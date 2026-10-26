@@ -1,0 +1,26 @@
+# 02 Core
+
+Technische Detaildokumente zu zentralen, von Department und Grossanlass gemeinsam genutzten Mechanismen. Überblick und Einordnung (Wiederverwendung / Erweiterung / eigenständig): [01/05/04](../01_architecture/05_Modularchitektur/04_Zentral-und-Bereichserweiterungen.md). Architekturgrundlagen: [01 Architektur](../01_architecture/README.md).
+
+## Statuslabels und Herkunft
+
+Labels wie in [01 Architektur](../01_architecture/README.md#statuslabels). Herkunftskennzeichnung wie in [04 Grossanlass](../04_grossanlass/README.md#statuslabels): `IMPLEMENTIERT` nur mit Code-Beleg; `ENTSCHIEDEN` nur mit Quelle (`AGENTS.md`, `Entscheid PO, Datum` oder `frühere Festlegung, docs/…`); Konzepte aus `docs/` ohne ausdrückliche Festlegung gelten als `GEPLANT (…, nicht bestätigt)`.
+
+## Gliederung je Dokument
+
+Verantwortung und Grenzen · Ablauf · Datenmodell, Services, API, Frontend · Verwendung im Department · Erweiterung im Grossanlass · Datenflüsse und Abhängigkeiten · Invarianten und Sicherheit · Fehlerfälle und Tests · Entscheidungen und Geplantes · Offen.
+
+## Wegweiser
+
+| Nr. | Dokument | Stand |
+| --- | --- | --- |
+| 01 | [Benutzer, Rollen und Zugriffsprüfung](./01_Benutzer-Rollen-und-Zugriffspruefung.md) | erstellt |
+| 02 | [Public Codes und QR](./02_Public-Codes-und-QR.md) | erstellt |
+| 03 | [ID-Generator](./03_ID-Generator.md) | erstellt |
+| 04 | [Karte und Adressen](./04_Karte-und-Adressen.md) | in Arbeit |
+| 05 | Infoscreen-Engine | folgt |
+| 06 | BusinessClock | folgt |
+| 07 | Material, Bestand und Chargen | folgt, nach Entscheid zum GA-Artikelstamm |
+| 08 | Nachrichten und Mail | folgt |
+
+Pfade sind relativ zum Repository-Root.
