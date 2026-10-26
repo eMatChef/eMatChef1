@@ -321,6 +321,39 @@ class IdGenerator
         return self::generate();
     }
 
+    /** Crockford-Base32 klein (ohne i, l, o, u). */
+    private const ID_ALPHABET = '0123456789abcdefghjkmnpqrstvwxyz';
+
+    /**
+     * 20-stellige ID nach Präfix-Register: Präfix (3) + Zufall (17)
+     * bzw. bei Jahresregel Präfix (3) + Jahr (4) + Zufall (13).
+     * Das Jahr liefert {@see \App\Util\Id\IdYearResolver}.
+     */
+    public static function forEntity(object $entity, ?int $year = null): string
+    {
+        $class = $entity::class;
+        $prefix = Id\IdRegistry::prefixFor($class);
+        if (Id\IdRegistry::yearRuleFor($class) === Id\IdRegistry::NONE) {
+            return $prefix . self::randomId(17);
+        }
+        if ($year === null || $year < 1000 || $year > 9999) {
+            throw new \InvalidArgumentException(sprintf('ID für %s braucht ein vierstelliges Jahr.', $class));
+        }
+
+        return $prefix . $year . self::randomId(13);
+    }
+
+    private static function randomId(int $length): string
+    {
+        $id = '';
+        // 256 ist durch 32 teilbar: & 31 ist gleichverteilt.
+        foreach (str_split(random_bytes($length)) as $byte) {
+            $id .= self::ID_ALPHABET[ord($byte) & 31];
+        }
+
+        return $id;
+    }
+
     /**
      * Generiert einen URL-sicheren Public-Code mit hoher Entropie.
      * Standard: 10 Bytes = 80 Bit Entropie.
