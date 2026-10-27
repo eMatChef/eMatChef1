@@ -868,7 +868,7 @@ class DepartmentController extends AbstractController
         }
 
         // Rolle validieren
-        $role = $data['role'] ?? ($department->isGrossanlass() ? 'ga-u' : 'dep-u');
+        $role = MembershipRoleCatalog::qualify($department, (string) ($data['role'] ?? '')) ?: MembershipRoleCatalog::defaultRole($department);
         if (!MembershipRoleCatalog::isAllowed($department, $role)) {
             return new JsonResponse(['error' => 'Ungültige Rolle'], 400);
         }
@@ -994,6 +994,7 @@ class DepartmentController extends AbstractController
 
         if (isset($data['role'])) {
             $department = $membership->getDepartment();
+            $data['role'] = MembershipRoleCatalog::qualify($department, (string) $data['role']);
             if (!MembershipRoleCatalog::isAllowed($department, $data['role'])) {
                 return new JsonResponse(['error' => 'Ungültige Rolle'], 400);
             }

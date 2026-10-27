@@ -98,4 +98,17 @@ final class MembershipRoleCatalogTest extends TestCase
         self::assertTrue(MembershipRoleCatalog::canRemoveHolder('ga-cmw', 0, false));
         self::assertTrue(MembershipRoleCatalog::canRemoveHolder('ga-u', 0, false));
     }
+
+    public function testQualifyAddsThePrefixOfTheDepartmentType(): void
+    {
+        $plain = (new Department())->setIsGrossanlass(false);
+        $ga = (new Department())->setIsGrossanlass(true);
+
+        self::assertSame('dep-mw', MembershipRoleCatalog::qualify($plain, 'mw'));
+        self::assertSame('ga-mw', MembershipRoleCatalog::qualify($ga, ' MW '));
+        self::assertSame('ga-u', MembershipRoleCatalog::qualify($ga, 'ga-u'));
+        self::assertSame('ga-mw', MembershipRoleCatalog::qualify($plain, 'ga-mw'), 'qualifizierte Rollen bleiben, der Wächter lehnt sie ab');
+        self::assertSame('', MembershipRoleCatalog::qualify($ga, ''));
+        self::assertSame('dep-u', MembershipRoleCatalog::qualify(null, 'u'));
+    }
 }

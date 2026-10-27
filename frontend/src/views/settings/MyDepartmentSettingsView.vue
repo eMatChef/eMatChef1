@@ -388,6 +388,7 @@
 </template>
 
 <script setup lang="ts">
+import { normalizeDeptRole } from '@/utils/departmentMemberRoles'
 import { ref, computed, onMounted, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -690,7 +691,7 @@ const departmentSelectItems = computed(() =>
 const currentRole = computed(() => {
   if (!selectedDepartmentId.value) return 'user'
   const dept = userDepartments.value.find(d => d.department_id === selectedDepartmentId.value)
-  return dept?.role || 'user'
+  return dept?.role ? normalizeDeptRole(dept.role) : 'user'
 })
 
 const canManageJoinCode = computed(() => {

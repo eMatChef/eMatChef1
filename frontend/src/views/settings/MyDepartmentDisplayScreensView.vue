@@ -340,6 +340,7 @@
 </template>
 
 <script setup lang="ts">
+import { normalizeDeptRole } from '@/utils/departmentMemberRoles'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -549,7 +550,7 @@ async function deletePermanently() {
 const currentRole = computed(() => {
   if (!selectedDepartmentId.value) return 'user'
   const dept = userDepartments.value.find((d) => d.department_id === selectedDepartmentId.value)
-  return dept?.role || 'user'
+  return dept?.role ? normalizeDeptRole(dept.role) : 'user'
 })
 const canManage = computed(() => {
   if ((authStore.userRoles || []).includes('ROLE_SUPERADMIN')) return true

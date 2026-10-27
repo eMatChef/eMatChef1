@@ -310,6 +310,7 @@
 </template>
 
 <script setup lang="ts">
+import { normalizeDeptRole } from '@/utils/departmentMemberRoles'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useTurnstile } from '@/composables/useTurnstile'
 import { useI18n } from 'vue-i18n'
@@ -790,7 +791,7 @@ onMounted(() => {
 
   const incomingRole = route.query.invite_role
   if (typeof incomingRole === 'string' && incomingRole.trim().length > 0) {
-    const normalized = incomingRole.trim().toLowerCase()
+    const normalized = normalizeDeptRole(incomingRole)
     inviteRole.value = ['mw', 'dc', 'l1', 'l2', 'l3', 'u'].includes(normalized) ? normalized : 'u'
   }
 

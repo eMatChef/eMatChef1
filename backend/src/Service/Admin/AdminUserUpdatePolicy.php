@@ -148,7 +148,7 @@ final class AdminUserUpdatePolicy
         $existing = [];
         foreach ($existingMemberships as $membership) {
             $existing[$membership->getDepartmentId()] = [
-                'role' => $membership->getRole(),
+                'role' => preg_replace('/^(dep|ga)-/', '', (string) $membership->getRole()),
                 'is_primary' => $membership->getIsPrimary(),
             ];
         }
@@ -163,7 +163,7 @@ final class AdminUserUpdatePolicy
             $isPrimary = (bool) ($row['is_primary'] ?? false);
             $hasPrimary = $hasPrimary || $isPrimary;
             $requested[(string) $row['department_id']] = [
-                'role' => strtolower((string) ($row['role'] ?? '')),
+                'role' => preg_replace('/^(dep|ga)-/', '', strtolower((string) ($row['role'] ?? ''))),
                 'is_primary' => $isPrimary,
             ];
         }

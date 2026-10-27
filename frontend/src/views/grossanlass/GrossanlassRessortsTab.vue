@@ -1389,7 +1389,7 @@ async function handleDeptRoleChange(userId: string, role: string) {
 async function applyAddMemberDeptRole(userId: string) {
   if (!departmentId.value || !canAssignDeptRoles.value) return
   const existing = deptMemberFor(userId)
-  if (!existing || existing.role === addMemberForm.value.deptRole) return
+  if (!existing || normalizeDeptRole(existing.role) === addMemberForm.value.deptRole) return
   if (!canManageMember(existing)) return
   await updateDepartmentMember(departmentId.value, userId, { role: addMemberForm.value.deptRole })
   await loadDepartmentMembers()
