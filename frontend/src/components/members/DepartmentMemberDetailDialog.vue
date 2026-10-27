@@ -265,7 +265,7 @@ import {
   type DepartmentMember,
 } from '@/api/departments'
 import { useDepartmentMemberAdmin } from '@/composables/useDepartmentMemberAdmin'
-import { normalizeDeptRole } from '@/utils/departmentMemberRoles'
+import { normalizeDeptRole, toRoleCode } from '@/utils/departmentMemberRoles'
 
 const props = withDefaults(
   defineProps<{
@@ -469,7 +469,7 @@ async function handleUpdate() {
         language: editForm.value.language,
       }),
       updateDepartmentMember(props.departmentId, member.user_id, {
-        role: editForm.value.role,
+        role: toRoleCode(editForm.value.role, !!props.isGrossanlass),
         is_primary: editForm.value.is_primary,
         is_js_coach: editForm.value.is_js_coach,
         ...(props.isGrossanlass ? { is_helper: editForm.value.is_helper } : {}),

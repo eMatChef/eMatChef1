@@ -310,7 +310,7 @@
 </template>
 
 <script setup lang="ts">
-import { normalizeDeptRole } from '@/utils/departmentMemberRoles'
+import { normalizeDeptRole, toRoleCode } from '@/utils/departmentMemberRoles'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useTurnstile } from '@/composables/useTurnstile'
 import { useI18n } from 'vue-i18n'
@@ -534,7 +534,10 @@ async function submitRequest() {
       joinCode:
         selectedDepartment.value || isMiDataManualFallback.value ? undefined : joinCode.value.trim(),
       message: message.value.trim() || undefined,
-      requestedRole: inviteRole.value,
+      // Ohne bekanntes Department (Join-Code) fehlt der Typ für das Präfix; dann entscheidet der Server (Standardrolle).
+      requestedRole: selectedDepartment.value
+        ? toRoleCode(inviteRole.value, !!selectedDepartment.value.is_grossanlass)
+        : undefined,
       turnstileToken,
     })
     if (created.auto_joined) {

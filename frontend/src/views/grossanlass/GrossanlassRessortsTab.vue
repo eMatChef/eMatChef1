@@ -751,7 +751,7 @@ import {
   showsGaBuildStatus,
   watchGrossanlassBuildPeriods,
 } from '@/utils/grossanlassBuildStatus'
-import { getDeptRoleShort, normalizeDeptRole, ROLE_HIERARCHY_GROSSANLASS } from '@/utils/departmentMemberRoles'
+import { getDeptRoleShort, normalizeDeptRole, ROLE_HIERARCHY_GROSSANLASS, toRoleCode } from '@/utils/departmentMemberRoles'
 import { getGrossanlassPlanung, updateGrossanlassPlanung } from '@/api/grossanlassPlanung'
 import { updateGrossanlassPlace } from '@/api/grossanlassLogistics'
 
@@ -1365,7 +1365,7 @@ async function handleGroupMemberAccessChange(member: GroupMember, value: string)
 async function handleDeptRoleChange(userId: string, role: string) {
   if (!departmentId.value || !canEditDeptRole(userId)) return
   try {
-    await updateDepartmentMember(departmentId.value, userId, { role })
+    await updateDepartmentMember(departmentId.value, userId, { role: toRoleCode(role, true) })
     await loadDepartmentMembers()
     if (
       gaDeptRoleSkipsGroupFlags(role) &&
@@ -1391,7 +1391,7 @@ async function applyAddMemberDeptRole(userId: string) {
   const existing = deptMemberFor(userId)
   if (!existing || normalizeDeptRole(existing.role) === addMemberForm.value.deptRole) return
   if (!canManageMember(existing)) return
-  await updateDepartmentMember(departmentId.value, userId, { role: addMemberForm.value.deptRole })
+  await updateDepartmentMember(departmentId.value, userId, { role: toRoleCode(addMemberForm.value.deptRole, true) })
   await loadDepartmentMembers()
 }
 

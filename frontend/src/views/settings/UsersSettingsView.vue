@@ -627,7 +627,7 @@ import {
   DepartmentMemberDetailDialog,
 } from '@/components/members'
 import { useDepartmentMemberAdmin } from '@/composables/useDepartmentMemberAdmin'
-import { hierarchyForDepartment, normalizeDeptRole, type DeptRoleKey } from '@/utils/departmentMemberRoles'
+import { hierarchyForDepartment, normalizeDeptRole, toRoleCode, type DeptRoleKey } from '@/utils/departmentMemberRoles'
 import { filterAvailableUsersByQuery } from '@/utils/availableUserSearch'
 import { EButton, EDialog, ESearchField, ESelect, ECheckbox } from '@/components/form/base'
 import { useConfirm } from '@/composables/useConfirm'
@@ -1391,7 +1391,7 @@ async function sendDepartmentInvite(email: string) {
       departmentId: departmentId.value,
       email,
       userId: selectedAvailableUser.value?.id,
-      role: addForm.value.role,
+      role: toRoleCode(addForm.value.role, isGrossanlassDept.value),
       groupIds: [...selectedGroupIds.value],
       isPrimary: addForm.value.is_primary,
     })

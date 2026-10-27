@@ -99,16 +99,16 @@ final class MembershipRoleCatalogTest extends TestCase
         self::assertTrue(MembershipRoleCatalog::canRemoveHolder('ga-u', 0, false));
     }
 
-    public function testQualifyAddsThePrefixOfTheDepartmentType(): void
+    public function testInputIsNormalizedButNeverQualified(): void
     {
         $plain = (new Department())->setIsGrossanlass(false);
         $ga = (new Department())->setIsGrossanlass(true);
 
-        self::assertSame('dep-mw', MembershipRoleCatalog::qualify($plain, 'mw'));
-        self::assertSame('ga-mw', MembershipRoleCatalog::qualify($ga, ' MW '));
-        self::assertSame('ga-u', MembershipRoleCatalog::qualify($ga, 'ga-u'));
-        self::assertSame('ga-mw', MembershipRoleCatalog::qualify($plain, 'ga-mw'), 'qualifizierte Rollen bleiben, der Wächter lehnt sie ab');
-        self::assertSame('', MembershipRoleCatalog::qualify($ga, ''));
-        self::assertSame('dep-u', MembershipRoleCatalog::qualify(null, 'u'));
+        self::assertSame('ga-mw', MembershipRoleCatalog::normalizeInput(' GA-MW '));
+        self::assertSame('', MembershipRoleCatalog::normalizeInput(''));
+        self::assertSame('mw', MembershipRoleCatalog::normalizeInput('mw'));
+        self::assertFalse(MembershipRoleCatalog::isAllowed($plain, 'mw'), 'Kurzform wird nicht mehr ergänzt');
+        self::assertFalse(MembershipRoleCatalog::isAllowed($ga, 'mw'));
+        self::assertTrue(MembershipRoleCatalog::isAllowed($ga, 'ga-mw'));
     }
 }

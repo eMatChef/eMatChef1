@@ -46,17 +46,12 @@ final class MembershipRoleCatalog
     }
 
     /**
-     * Rolle aus einer API-Eingabe: eine Kurzform ohne Präfix (`mw`) wird mit dem Präfix des Department-Typs ergänzt,
-     * eine qualifizierte Rolle bleibt unverändert. Gespeichert wird immer die qualifizierte Rolle.
+     * Rolle aus einer API-Eingabe (Entscheid PO, 2026-10-27: nur qualifizierte Codes, keine Kurzform): bereinigt nur
+     * Leerraum und Schreibweise; ob die Rolle zum Department-Typ passt, prüft {@see isAllowed()}.
      */
-    public static function qualify(?Department $department, string $role): string
+    public static function normalizeInput(string $role): string
     {
-        $role = strtolower(trim($role));
-        if ($role === '' || str_starts_with($role, 'dep-') || str_starts_with($role, 'ga-')) {
-            return $role;
-        }
-
-        return ($department instanceof Department && $department->isGrossanlass() ? 'ga-' : 'dep-') . $role;
+        return strtolower(trim($role));
     }
 
     public static function isAllowed(?Department $department, string $role): bool

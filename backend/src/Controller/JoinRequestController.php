@@ -177,7 +177,7 @@ class JoinRequestController extends AbstractController
         if (!$department) {
             return new JsonResponse(['error' => 'Kein Department fuer diesen Join-Code gefunden'], 404);
         }
-        $requestedRole = MembershipRoleCatalog::qualify($department, $requestedRole) ?: MembershipRoleCatalog::defaultRole($department);
+        $requestedRole = MembershipRoleCatalog::normalizeInput($requestedRole) ?: MembershipRoleCatalog::defaultRole($department);
         if (!MembershipRoleCatalog::isAllowed($department, $requestedRole)) {
             return new JsonResponse(['error' => 'Diese Rolle ist in diesem Department nicht erlaubt'], 400);
         }
@@ -463,7 +463,7 @@ class JoinRequestController extends AbstractController
             return new JsonResponse(['error' => 'Ziel-Department nicht gefunden'], 404);
         }
         $defaultRole = MembershipRoleCatalog::defaultRole($targetDepartment);
-        $requestedRole = MembershipRoleCatalog::qualify($targetDepartment, $requestedRole) ?: $defaultRole;
+        $requestedRole = MembershipRoleCatalog::normalizeInput($requestedRole) ?: $defaultRole;
         if (!MembershipRoleCatalog::isAllowed($targetDepartment, $requestedRole)) {
             return new JsonResponse(['error' => 'Diese Rolle ist in diesem Department nicht erlaubt'], 400);
         }
@@ -801,6 +801,7 @@ class JoinRequestController extends AbstractController
                 'id' => $department->getId(),
                 'name' => $department->getName(),
                 'organisation_name' => $department->getOrganisation()->getName(),
+                'is_grossanlass' => $department->isGrossanlass(),
             ];
         }
 
@@ -1076,7 +1077,7 @@ class JoinRequestController extends AbstractController
         if (!$department) {
             return new JsonResponse(['error' => 'Department nicht gefunden'], 404);
         }
-        $requestedRole = MembershipRoleCatalog::qualify($department, $requestedRole) ?: MembershipRoleCatalog::defaultRole($department);
+        $requestedRole = MembershipRoleCatalog::normalizeInput($requestedRole) ?: MembershipRoleCatalog::defaultRole($department);
         if (!MembershipRoleCatalog::isAllowed($department, $requestedRole)) {
             return new JsonResponse(['error' => 'Diese Rolle ist in diesem Department nicht erlaubt'], 400);
         }
@@ -1542,7 +1543,7 @@ class JoinRequestController extends AbstractController
             return new JsonResponse(['error' => 'Kein Join-Code vorhanden'], 400);
         }
 
-        $requestedRole = MembershipRoleCatalog::qualify($department, (string) ($old['role'] ?? ''));
+        $requestedRole = MembershipRoleCatalog::normalizeInput((string) ($old['role'] ?? ''));
         if (!MembershipRoleCatalog::isAllowed($department, $requestedRole)) {
             $requestedRole = MembershipRoleCatalog::defaultRole($department);
         }
@@ -2026,7 +2027,7 @@ class JoinRequestController extends AbstractController
             throw new \RuntimeException('Du bist bereits Mitglied dieses Departments');
         }
 
-        $role = MembershipRoleCatalog::qualify($department, (string) ($invite['role'] ?? ''));
+        $role = MembershipRoleCatalog::normalizeInput((string) ($invite['role'] ?? ''));
         if (!MembershipRoleCatalog::isAllowed($department, $role)) {
             $role = MembershipRoleCatalog::defaultRole($department);
         }

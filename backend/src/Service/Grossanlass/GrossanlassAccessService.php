@@ -142,6 +142,23 @@ class GrossanlassAccessService
         );
     }
 
+    /** Liegt die Gruppe im Ressort-Zweig der Bereichsleitung? (Mitgliederverwaltung: Zielgruppe beim Hinzufügen.) */
+    public function isGroupInAssignedBranch(User $user, Department $department, string $groupId): bool
+    {
+        return in_array($groupId, $this->resolveAssignedGroupBranchIds($user, $department->getId()), true);
+    }
+
+    /** Ist der Benutzer Mitglied einer Gruppe im Ressort-Zweig der Bereichsleitung? (Mitgliederverwaltung: bestehende Mitglieder.) */
+    public function isMemberInAssignedBranch(User $actor, Department $department, string $targetUserId): bool
+    {
+        $branch = $this->resolveAssignedGroupBranchIds($actor, $department->getId());
+        if ($branch === []) {
+            return false;
+        }
+
+        return $this->entityManager->getRepository(GroupMembership::class)->count(['userId' => $targetUserId, 'groupId' => $branch]) > 0;
+    }
+
     /** Materialübersicht: anlassweit (MW/CMW/OK) oder Bereichsleitung. */
     public function canSeeMaterialUebersicht(User $user, Department $department): bool
     {

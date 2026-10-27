@@ -467,7 +467,7 @@ class UserController extends AbstractController
             foreach ($requestedMemberships as $membershipRow) {
                 $departmentId = (string) $membershipRow['department_id'];
                 $department = $this->entityManager->getRepository(Department::class)->find($departmentId);
-                $role = MembershipRoleCatalog::qualify($department, (string) ($membershipRow['role'] ?? ''));
+                $role = MembershipRoleCatalog::normalizeInput((string) ($membershipRow['role'] ?? ''));
                 if ($role === '' && $department instanceof Department) {
                     $role = MembershipRoleCatalog::defaultRole($department);
                 }
@@ -508,7 +508,7 @@ class UserController extends AbstractController
 
             foreach ($requestedMemberships as $membershipRow) {
                 $departmentId = (string) $membershipRow['department_id'];
-                $role = strtolower((string) ($membershipRow['role'] ?? 'u'));
+                $role = MembershipRoleCatalog::normalizeInput((string) ($membershipRow['role'] ?? '')) ?: MembershipRoleCatalog::defaultRole($departments[$departmentId]);
                 $isPrimary = (bool) ($membershipRow['is_primary'] ?? false);
 
                 $membership = $existingByDepartment[$departmentId] ?? null;
