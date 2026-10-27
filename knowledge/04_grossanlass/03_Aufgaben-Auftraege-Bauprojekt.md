@@ -11,6 +11,15 @@ Aufträge und Bauaufträge mit Ort, Zeitfenster, Aufgaben, Material- und Helferb
 - `IMPLEMENTIERT` (`Service/Grossanlass/GrossanlassOrderArchiveService.php`) Bauaufträge mit ausgeführter oder protokollierter Arbeit werden archiviert statt gelöscht.
 - `GEPLANT` (UI-Prototyp `frontend/src/views/grossanlass/ressourcen/gaRessourcenMock.ts`, nicht bestätigt) Gemeinsame Ressourcenanforderungen (Kran, Stapler, Maschine, Fahrzeug, Anhänger, Werkzeug, Helfer) mit Zeitfenster aus der Planung, die die Logistik übernimmt; ohne zweite Ressourcen-/Transportstruktur.
 
+## Fachlicher Ablauf (Phase 3: Organisation)
+
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Aufgaben legt jede Rolle ausser der Ebene Helfer an (wie Aufträge); abnehmen darf die Ressortleitung des Auftrags sowie `mw`/`dc`. Ist: Abnahme-Rechte nicht per API getestet.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Ein Helfer kann eine Aufgabe **annehmen**. Damit wird er Verantwortlicher der Aufgabe und setzt deren Status selbst. Ist: Feld `assignee_user_id` an der Aufgabe vorhanden; Annehmen durch den Helfer selbst ist zu prüfen.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Anmeldung der Helfer: über Hitobito, Google, eMatChef-Konto oder weitere Anbieter. Ist die E-Mail bekannt und will jemand ohne Login etwas tun, erhält er einen **Einmalzugang per E-Mail**. Ist: Hitobito und Google-Anmeldung vorhanden; der Einmalzugang für Helfer fehlt (`GEPLANT`, siehe [04](./04_Helferpool-und-Einsatzplanung.md)).
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Die **Arbeit gibt frei, wer den Auftrag erstellt hat** (Status `build`). Danach geben `mw` und `lw` die Materialien und Fahrzeuge frei. Ist: `canSetBuildStatus` entscheidet über Rollen und Ressortzugehörigkeit; Freigabe von Material und Fahrzeugen durch `mw`/`lw` ist zu prüfen.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Fällt der Ersteller weg (Rolle geändert, Ressort verlassen), gibt frei, wer den Auftrag fachlich noch sieht, also wer im Ressort oder Bereich des Auftrags Mitglied ist.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Abhängigkeiten zwischen Aufgaben und Aufträgen sind **wichtig** und gehören zur Organisationsphase.
+
 ## Ist
 
 ### Aufträge und Bauaufträge

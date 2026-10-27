@@ -10,6 +10,30 @@ Grossanlass-Department anlegen, einrichten und freigeben; Ressort-Baum; Rollen u
 - `ENTSCHIEDEN` (frühere Festlegung, `docs/grossanlass/README.md` §7.2) Keine Rücknahme der Gast-Freigabe in v1.
 - `GEPLANT` (Konzept `docs/grossanlass/README.md` §0.7, nicht bestätigt) E-Mail/Push an Gast-Departments zusätzlich zur Inbox-Einladung; Rücknahme der Freigabe in einer späteren Version.
 
+## Fachlicher Ablauf
+
+Der Durchgang folgt dem Leben eines Grossanlasses; hier Phase 0, weitere Phasen folgen ([Arbeitsvorrat](../06_development/03_Architektur-Arbeitsvorrat.md)).
+
+### Phase 0: Anlegen
+
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Einen Grossanlass legt ein Admin mit Rolle `org` oder `sub` (im Scope) bzw. der Superadmin an.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Angaben beim Anlegen: Name; Organisation (ergibt sich aus dem Verwaltungskontext, wird nicht frei gewählt); Einordnung in die Struktur (übergeordnetes Department, Eltern/Kind); Zeitfenster des Anlasses; ein erster `ga-mw` **oder** `ga-dc` (eine der beiden Rollen ist Pflicht).
+- `IMPLEMENTIERT` Ist (`Service/Grossanlass/GrossanlassDepartmentCreateService.php`): Pflicht sind Name, Organisation und Anlassbeginn; Anlassende, übergeordnetes Department und Materialchef (`chief_mw_user_id`) sind optional; als erste Person ist nur ein Materialchef vorgesehen, keine OK-Leitung. Angelegt werden das Department (`is_grossanlass`), die Konfiguration (Entwurf, offene Struktur), die Aktivität «Anlass» (Typ `grossanlass`) und die Mitgliedschaft des Materialchefs, falls angegeben.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Der Anlass wird durch eine Zeitspanne mit Start- und Enddatum festgelegt; beide sind beim Anlegen Pflicht (Ist: nur der Beginn ist Pflicht).
+
+### Phase 1: Ersteinrichtung und Freigabe
+
+Stand: Ist verifiziert (`GrossanlassSetupService`, `GrossanlassSetupGateSubscriber`, `GrossanlassSetupPanel.vue`, `DemoOrganisationSeeder`). Die Zielbild-Zeilen unten sind **Vorschläge** und bis zur Bestätigung durch den PO `UNKLAR`.
+
+- `IMPLEMENTIERT` Ablauf: Nach dem Anlegen ist der Anlass gesperrt. `ga-mw`, `ga-cmw` und `ga-dc` richten ein (Stammdaten, Ressorts, Mitglieder), nur `ga-mw` und `ga-dc` geben frei. Alle anderen Rollen kommen erst nach der Freigabe hinein; der Server erzwingt das mit 403 `grossanlass_setup_pending`.
+- `IMPLEMENTIERT` Drei Pflichtschritte: Stammdaten (Name, Ort oder Adresse, GA-Typ Lager/Event, Ende nicht vor Beginn), Ressorts (mindestens eines, jedes mit einer Leitung), Mitglieder (mindestens ein `mw` und ein `dc`).
+- `IMPLEMENTIERT` Die Freigabe gilt einmalig und hat keine Rücknahme. Sie ist unabhängig von der Einladung der Gast-Departments (`publish`), die erst danach möglich ist.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Die Freigabe verlangt Start- und Enddatum sowie **mindestens einen** der beiden: `ga-mw` oder `ga-dc` (nicht beide). Freigeben ist erst möglich, wenn die Ersteinrichtung vollständig ist. Ist: Ende ist nicht Pflicht, und `steps()` verlangt `mw` **und** `dc`; beides ist anzupassen.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Keine Rücknahme der Freigabe.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Keine feste Grundausstattung an Ressorts; der Anlass organisiert sich selbst. Pflicht für die Freigabe bleibt mindestens ein Ressort **oder** Bereich (Unterebene im Ressort) mit Leitung. Ist: `steps()` prüft nur Ressorts der obersten Ebene (`parentId = null`); ob ein Bereich allein genügt, ist im Code anzupassen.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Seeds und Demo: siehe Task 13 im Arbeitsvorrat.
+- `UNKLAR` Der Schritt «Mitglieder» führt auf `GrossanlassEinstellungenBenutzer`; dafür gibt es kein eigenes Hilfethema (Rückfall auf die Übersicht). Wird mit Task 12 behoben (PO einverstanden, 2026-10-26).
+
 ## Ist
 
 ### Anlegen, Einrichtung, Freigabe
@@ -31,7 +55,7 @@ Grossanlass-Department anlegen, einrichten und freigeben; Ressort-Baum; Rollen u
 
 `ENTSCHIEDEN` (Entscheid PO, 2026-10-25) Die folgenden Rechte sind der Entwicklungsstand und teilweise bewusst weitreichend; die produktiven GA-Fachrechte werden je Funktion festgelegt. Rollenarchitektur und Abweichungen: [02_core/01](../02_core/01_Benutzer-Rollen-und-Zugriffspruefung.md#rollenarchitektur-zielbild-entscheid-po-2026-10-25).
 
-Rollen stehen an `membership.role` des GA-Departments (Katalog `Service/MembershipRoleCatalog.php::GROSSANLASS`, Enum `Enum/DepartmentRole.php`); Regeln in `Service/Grossanlass/GrossanlassAccessRoles.php`.
+Rollen stehen an `membership.role` des GA-Departments und tragen seit dem Neuaufbau das Präfix `ga-` (`ga-mw`, `ga-cmw`, `ga-dc`, `ga-komm`, `ga-spon`, `ga-lw`, `ga-clw`, `ga-bl`, `ga-hv`, `ga-subhv`, `ga-u`, `ga-b`, `ga-h`; Katalog `Service/MembershipRoleCatalog.php::GA_ROLES`). Rechte entscheidet `Security/Permission/DepartmentPermissionMatrix.php`; die Tabelle unten nennt die Rollen in Kurzform. `ga-b` (GA-Benutzer) ist neu. Regeln in `Service/Grossanlass/GrossanlassAccessRoles.php` (rechnet mit der Kurzform).
 
 | Rolle | UI-Name (`locales/de.json`) | Rechte im Code (Auszug) |
 | --- | --- | --- |
@@ -65,6 +89,9 @@ Rollenkürzel gemäss Zielkatalog ([02_core/01](../02_core/01_Benutzer-Rollen-un
 - Abweichung zum Zielbild zusätzlich: Begrenzung auf einen `mw` im Code entfällt mit der Umsetzung.
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-25) Schutz vor Aussperrung: Der letzte `ga-mw` und die letzte `ga-dc` eines Grossanlasses können durch GA-Rollen weder entfernt noch herabgestuft werden; Admin im Scope und Superadmin können jederzeit eingreifen. Passt zur Ersteinrichtung, die mindestens je einen `mw` und `dc` verlangt (`GrossanlassSetupService`). Im Code heute nicht vorhanden.
 
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) **Funktion «Gruppenchef» / Rollenchef:** Im Department gibt es bei den Mitgliedern ein Auswahlfeld «Funktion» (Mitglied oder Gruppenchef); Gruppenchef gibt es je Gruppe nur einmal. Im GA gibt es die Funktion **einmalig je Rolle** (Rollenchef). Sie ist gegen Aussperrung geschützt (wie `ga-mw`/`ga-dc`, siehe oben). Beim Anlegen eines GA werden die ersten Personen in `ga-dc`, `ga-lw` und `ga-mw` automatisch zugleich Rollenchef ihrer Rolle. Ist: `GroupMembership.role` kennt `leader` und `member` (Gruppenchef/Mitglied); ob die Einmaligkeit erzwungen wird, ist nicht belegt, und Rollenchef je GA-Rolle gibt es nicht.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) Neue GA-Rolle **`ga-archiveviewer`** (Archiv-Leser): liest den abgeschlossenen Anlass, solange er die Rolle hat; Einzelheiten in [13](./13_Abschluss-und-Archivierung.md). Nicht im Rollenkatalog von `02_core/01` und im Neuaufbau (Task 1).
+
 ### Durchsetzung
 
 - `IMPLEMENTIERT` Zweistufiges Muster: Controller prüfen GA-Department und Mitgliedschaft (`GroupAccessService::userHasDepartmentMembership`, meist in einer privaten `handle()`/`requireMember()`-Methode, z. B. `GrossanlassLogisticsController.php:400-415`); Rollenregeln prüfen die Services über `GrossanlassAccessService` (in 36 Dateien verwendet).
@@ -79,6 +106,8 @@ Am 2026-10-25 ausgeführt (Backend gegen Test-DB `val_proc_test`, vorher auf akt
 - Lücke: kein Integrationstest für die Gruppen-API (Rollen pro Aktion, fremdes Department im Pfad), kein Test, der systematisch alle GA-Controller auf Mitgliedschaftsprüfung abdeckt.
 
 ## Offen
+
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) `ga-bl` darf `ga-u` und `ga-b` nur im eigenen Ressort-Zweig vergeben und verwalten. `IMPLEMENTIERT`: Beim Hinzufügen (`POST …/members`) gibt `ga-bl` `group_id` einer Gruppe im eigenen Zweig an (das Mitglied wird dort aufgenommen); bestehende Mitglieder muss `ga-bl` in einer Gruppe im Zweig haben (`GrossanlassAccessService::isGroupInAssignedBranch`, `isMemberInAssignedBranch`). `department.manage` gilt im GA nur für `ga-mw`, `ga-cmw` und `ga-dc` (so beibehalten). `ga-cmw` und `ga-clw` bearbeiten Beitrittsanfragen und werden benachrichtigt. Die API nimmt nur qualifizierte Rollen (`dep-…`/`ga-…`) an; Kurzformen werden mit 400 abgelehnt.
 
 - `UNKLAR` Ob **jede** schreibende GA-Aktion zusätzlich zur Mitgliedschaft die passende Rolle prüft; belegt sind nur Stichproben. Prüfung aller 21 GA-Controller ist Produktionsblocker (siehe 12).
 - `GEPLANT` (Konzept `docs/grossanlass/rollen-postfach-fahrten.md` §3.5a «Rechte folgen», nicht bestätigt) Eigene Logistikrechte für Logistikwart/Co-Logistikwart (`lw`/`clw`); heute nur Rolle, Anzeige und Vergabe.

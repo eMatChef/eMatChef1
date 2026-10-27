@@ -2,14 +2,14 @@
 
 ## Was eMatChef ist
 
-`IMPLEMENTIERT` Webanwendung für Materialverwaltung und Ausleihe in Organisationen (Pfadi-Umfeld; Lokalisierungsvarianten `de-pfadi`, `de-cevi`, `de-jubla`, `fr-pfadi` in `frontend/src/i18n.ts`, `frontend/src/locales/`). Eine Single-Page-App (Vue) spricht mit einer JSON-API (Symfony) auf PostgreSQL. Lizenz AGPL-3.0 (`backend/composer.json`).
+`IMPLEMENTIERT` Webanwendung für Materialverwaltung und Ausleihe in Organisationen (Lokalisierungsvarianten `de-pfadi`, `de-cevi`, `de-jubla`, `fr-pfadi` in `frontend/src/i18n.ts`, `frontend/src/locales/`). Eine Single-Page-App (Vue) spricht mit einer JSON-API (Symfony) auf PostgreSQL. Lizenz AGPL-3.0 (`backend/composer.json`).
 
 ## Hauptbereiche
 
 | Bereich | Zweck | Einstieg Frontend | Einstieg Backend |
 | --- | --- | --- | --- |
 | **Department** (normal) | Material, Kategorien, Aktivitäten (Ausleihe/Packen/Retour), Werkstatt, Buchhaltung, Einstellungen, Nachrichten | `/{departmentId}/dept/*` | `backend/src/Controller/`, `backend/src/Service/` |
-| **Grossanlass (GA)** | Event-Planung als Department mit `isGrossanlass`: Ressorts, Wünsche, Beschaffung, Logistik, Personal, Infoscreens | `/{departmentId}/ga/*`, `frontend/src/views/grossanlass/` | `Grossanlass*Controller`, `backend/src/Service/Grossanlass/` |
+| **Grossanlass (GA)** | Grosanlass-Planung als Department mit `isGrossanlass`: Ressorts, Wünsche, Beschaffung, Logistik, Personal, Infoscreens | `/{departmentId}/ga/*`, `frontend/src/views/grossanlass/` | `Grossanlass*Controller`, `backend/src/Service/Grossanlass/` |
 | **Globale Verwaltung** | Organisationen, Benutzer, Support-Anfragen, Integrationen, Mail, Seiteninhalt | `/admin-dashboard`, `/site-inhalt` | `AdminCapability*`, `Organisation*`, `IntegrationAdminController` |
 | **Lieferantenportal** | Lieferfirmen mit Katalog, Lieferungen, Reparaturvorlagen | `/supplier/:companyId`, `frontend/src/views/supplier/` | `Supplier*Controller` |
 | **Profil / Konto** | Login, MFA, Sitzungen, E-Mail-Adressen, verknüpfte Anmeldungen | `/profile/*`, `/login` | `AuthController`, `Profile*Controller`, `backend/src/Service/Auth/` |

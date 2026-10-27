@@ -16,7 +16,25 @@ Gemeinsamer Kartenkern, Adressen und Geocoding sowie die Karten-Erweiterung des 
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Formen werden immer in Geokoordinaten (WGS84) gespeichert. Der Geländeplan ist über seine Eckkoordinaten verankert; Planpositionen werden daraus berechnet und nicht gespeichert (`map_x`/`map_y` entfallen). Wird der Plan neu ausgerichtet, bleiben die Objekte an ihrem Ort.
 
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Grundkarte ist meistens swisstopo, mit Suche und Zoom über Plus-/Minus-Knöpfe als Grundfunktionen. Liegt der Ort ausserhalb der Schweiz oder geht es um Navigation, wird OpenStreetMap verwendet.
-- Folgerung (Empfehlung, noch nicht ausdrücklich bestätigt): Da swisstopo und OSM gemischt werden, zeigt der Kern alle Karten in Web-Mercator an (swisstopo-Kacheln in dieser Projektion); LV95 und `proj4` entfallen in der Darstellung (Umrechnung LV95 → WGS84 bleibt für den DXF-Import nötig).
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Alle Karten werden in Web-Mercator angezeigt (swisstopo-Kacheln in dieser Projektion, OSM als Alternative); LV95 und `proj4leaflet` entfallen in der Darstellung. Die Umrechnung LV95 → WGS84 bleibt für den DXF-Import nötig.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Kartenbibliothek bleibt Leaflet, ergänzt um Zusätze für das verzerrbare Bild-Overlay und das Zeichnen/Bearbeiten von Linien und Polygonen. Wird die Darstellung zu langsam (z. B. sehr grosse CAD-Pläne), folgt der Wechsel auf MapLibre GL.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Ortssuche (Geocoding) läuft für alle Karten über einen Backend-Dienst (Vorschlag `GET /api/geo/search`, `GET /api/geo/reverse`) mit Zwischenspeicher, Ratenbegrenzung und korrekter Anwendungskennung gegenüber den Anbietern; Reihenfolge: zuerst swisstopo (geo.admin), dann Nominatim für das Ausland. Keine direkten Aufrufe aus dem Browser mehr; der heutige `GrossanlassPlaceGeocoder` geht darin auf.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Prinzip: Jede Karte lädt die zentrale Karte (Kern); Department- und GA-Funktionen werden als Ebenen bzw. Erweiterungen daraufgelegt. Was nur Adressen oder Punkte zeigt, kommt aus dem Kern.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Bausteine:
+
+| Baustein | Schicht | Inhalt |
+| --- | --- | --- |
+| Kartenfläche, Grundkarten (swisstopo/OSM), Suche, Zoom, Adress-/Punktmarker, Umkreis | Kern | für alle Karten |
+| Adresse, Aktivitätsort, J+S-Lieferpunkt | Department (auf dem Kern) | setzen und anzeigen |
+| Partnerkarte (Anfrage-Partner) | Kern | zeigt nur Adressen der Partner (und den Umkreis um den Anlassort); keine eigene GA-Karte |
+| GA-Lagekarte | GA-Erweiterung | eine Karte für alle GA-Benutzer: Grundkarte, Geländeplan (Bild oder DXF), alle Kartenobjekte (Punkt, Linie, Polygon), Ebenen und Filter nach Ressort, Bauprojekt, Aufgabe, Objektart; Klick öffnet Bauprojekt bzw. Aufgabe |
+| Kartenobjekt-Editor | GA-Erweiterung | Punkte, Linien, Polygone zeichnen; mit Bauprojekten, Aufträgen, Aufgaben verknüpfen |
+| Plan-Einpassung | GA-Erweiterung | Bild über Passpunkte drehen/verzerren; DXF hochladen |
+| Display-Karte | GA-Erweiterung | Lagekarte als Display-Widget; der SVG-Prototyp `GrossanlassSiteMap.vue` entfällt |
+| Ort-Scan | GA-Erweiterung | Ankommen bzw. Aufgaben und Material am Ort (wie heute) |
+
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Sichtbarkeit auf der GA-Lagekarte: Leitung, Bereichsleitung, Logistik, Helferverantwortliche und interne Mitglieder (`ga-u`) sehen alle Objekte des Anlasses; Externe (`ga-b`) sehen Grundkarte, Geländeplan, Anfahrt, Lieferpunkt und allgemeine Orte (z. B. Eingang, WC, Info) sowie ihre eigenen Bauprojekte und Aufgaben, nicht die Details anderer Bauprojekte; Helfer (`ga-h`) wie intern, aber nur freigegebene Aufgaben. Bearbeiten darf, wer das Bauprojekt bzw. den Auftrag bearbeiten darf; Plan-Einpassung und DXF-Upload nur `ga-mw`, `ga-cmw`, `ga-dc`.
+- Hinweis für die Umsetzung (Empfehlung, offen): DXF-Verarbeitung im Backend beim Hochladen (Umrechnung LV95 → WGS84, Vereinfachung, Speicherung je CAD-Ebene z. B. als GeoJSON), Werkzeugwahl (z. B. GDAL/`ogr2ogr`) bei der Umsetzung.
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) DXF-Import (CAD-Pläne) in zwei Stufen: zuerst als Hintergrundplan (Vektor-Ebene über der Karte, Ebenen ein-/ausblendbar, ersetzt bzw. ergänzt das Bild-Overlay), später ausgewählte Elemente als Kartenobjekte, die mit Bauprojekten und Aufgaben verknüpft werden.
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) DXF-Pläne sind in Schweizer Landeskoordinaten LV95 gezeichnet; das ist Vorgabe für den Import. Pläne werden beim Import nach WGS84 umgerechnet.
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Bild-Overlay (Geländeplan als Bild) wird über Passpunkte auf der Karte eingepasst und dabei gedreht bzw. verzerrt, so dass es korrekt auf der Karte liegt (heute nur nach Norden ausgerichtetes Rechteck über die Eckkoordinaten).
@@ -53,6 +71,5 @@ Gemeinsamer Kartenkern, Adressen und Geocoding sowie die Karten-Erweiterung des 
 
 ## Offen
 
-- `UNKLAR` Projektion: überall LV95 oder Web-Mercator.
-- `UNKLAR` Geocoding im Frontend oder über einen Backend-Dienst.
-- `UNKLAR` Zuordnung der GA-Kartenfunktionen zur Erweiterung (Partnerkarte, Ortsvorschau, Displays) und neue Funktionen.
+- `UNKLAR` Umsetzungsplan Kartenkern und GA-Erweiterung (Reihenfolge, Abhängigkeit zum Neuaufbau: Kartenobjekte und Geokoordinaten betreffen das neue Ausgangsschema).
+- `UNKLAR` Konkrete Liste der allgemeinen Ortsarten für Externe (Eingang, WC, Info, Sanität …).

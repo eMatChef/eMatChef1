@@ -1,0 +1,75 @@
+# 09 Hilfesystem eMatHelp und Anwenderhilfe
+
+Das integrierte Hilfesystem **eMatHelp** (in der App) und die öffentliche Anwenderhilfe `docs.ematchef.ch`. Beide werden bei jeder Phase des Grossanlasses mitgeführt ([Arbeitsvorrat](../06_development/03_Architektur-Arbeitsvorrat.md)).
+
+## Zielbild
+
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) `docs.ematchef.ch` und der blaue Hilfe-Button in der App werden aktiv genutzt und sauber mitgeführt; die Hilfe wird zusammen mit der Funktionsbeschreibung erweitert.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Die Hilfe richtet sich nach dem tatsächlichen Bereich: Im Grossanlass gibt es keine allgemeinen Department-Erklärungen, im Department keine GA-Erklärungen (keine Vermischung).
+
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Das Hilfe-Modal verlinkt auf die Anwenderhilfe `docs.ematchef.ch` (Auslegung der Antwort «modal verlinken»; Bestätigung offen, ob zusätzlich die In-App-Hilfe bleibt).
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Das Repository `eMatChef/documentation` wird laufend mitgepflegt, und Screenshots werden automatisch eingesetzt. Commits und Pushes in diesem Repository erfolgen nur nach ausdrücklicher Freigabe im Einzelfall.
+- `GEPLANT` (nicht bestätigt) Automatische Screenshots: ein Playwright-Skript meldet sich mit Demo-Konten an den Seed-Daten an, öffnet die Seiten laut `config/gaHelp.ts` je Sprache und legt die Bilder im Repository `documentation` ab. Voraussetzung: neue Seeds und URLs des Neuaufbaus.
+
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) `docs.ematchef.ch` hat zwei Zielgruppen: Die Hilfeseiten (Bereich «Hilfe») sind für Anwender; der Bereich «Entwicklung» enthält Inhalte, die Entwickler zum Weiterentwickeln brauchen (heute die Testumgebung).
+
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Verteilung des eMatHelp-Textes: Die Abschnitte «Wie funktioniert die Hilfe», «Hilfe passend zum Bereich» und «Mehrsprachigkeit» werden eine Anwenderseite unter «Hilfe»; die Abschnitte «Speicherorte» und «Erweiterbarkeit» werden eine Seite «eMatHelp erweitern» unter «Entwicklung» (mit korrigierten Dateinamen). Die Tiefe bleibt in `knowledge/`; die öffentlichen Seiten verweisen nicht auf `knowledge/`.
+- `ENTSCHIEDEN` (Angabe PO, 2026-10-26) Production und Development laufen auf getrennten Servern.
+
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Die Dokumentation auf `docs.ematchef.ch` wird nur noch auf Deutsch geschrieben (Hilfe und Entwicklung). Die englischen, französischen und italienischen Seiten sind entfernt (sie bleiben in der Git-Historie abrufbar). Weblate betreut nur die App-Texte; das README von `documentation` hält fest: «Weblate gilt nur für die App-UI, nicht für diese Seiten» (frühere Festlegung). Ob die Dokumentation später doch übersetzt wird, ist offen.
+- `IMPLEMENTIERT` Umgesetzt auf dem lokalen Zweig `feat/ga-dev-docs` (nicht gepusht): Die Paritätsprüfung (`scripts/check-build.mjs`) erlaubt nur deutsche Seiten (Commit «ci: allow German-only pages in the language parity check»); `de/entwicklung/grossanlass-beschaffung.md` ist mit Eintrag in der deutschen Seitenleiste übernommen (Commit «docs: Grossanlass procurement takeover and bundling (German only)»); Seitenbau und `npm run check` erfolgreich. Zusätzlich Commit «docs: German only, remove the English, French and Italian pages and the language switcher»: 24 Seiten, Sprachblöcke in `.vitepress/config.ts`, `lang-paths.mjs`, Sprachumschalter-Override, Startseite mit Sprachauswahl, Sprachabschnitte in `llms.txt` und die Paritätsprüfung entfernt bzw. angepasst; README aktualisiert. Seitenbau und `npm run check` erfolgreich (54 Dateien), keine Verweise auf `/en`, `/fr`, `/it` im Ergebnis und keine Verweise darauf im Hauptprojekt.
+
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Der Hilfe-Button in der App zeigt Hilfe, die **zur aktuellen Seite passt**, keine allgemeine oder irreführende Hilfe. Das gilt für den Grossanlass und für das normale Department.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Regel: Die Hilfe (Themen und Texte in der App, Seiten auf `docs.ematchef.ch`) wird bei jeder Änderung an einer Funktion oder Seite im selben Arbeitsschritt mitaktualisiert. Vorschlag (nicht umgesetzt): als Punkt in die Definition of Done in `AGENTS.md` aufnehmen.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Die beiden Hilfeseiten für `docs.ematchef.ch` (Anwenderseite «So funktioniert die Hilfe», Entwicklerseite «eMatHelp erweitern») werden auf Deutsch vorbereitet und vor jedem Commit von PO gelesen.
+
+## Ist (Stand Code 2026-10-26)
+
+### eMatHelp in der App
+
+| Teil | Ort | Funktion |
+| --- | --- | --- |
+| Hilfe-Button | `frontend/src/components/layout/AppLayout.vue` (`help-shortcut-btn`, `useHelpShortcut`) | blauer Hilfe-Button auf den Seiten |
+| Seite → Hilfethema | `frontend/src/config/gaHelp.ts` (`GA_HELP_TOPICS`, 19 Themen in den Gruppen `start`, `setup`, `planning`, `procurement`, `material`, `guest`; Ersatzthema `overview`) | ordnet Routen einem Kapitel zu; `gaHelpTopicIdForRoute` |
+| Modal | `frontend/src/components/grossanlass/GrossanlassHelpModal.vue` | kurze Erklärung zur aktuellen Seite und aufklappbare häufige Fragen, ohne Seitenwechsel; Link zur ausführlichen Hilfe |
+| Hover-Hilfe | `frontend/src/components/grossanlass/GrossanlassHelpHint.vue` | Info-Symbole an komplexen Feldern (z. B. `GrossanlassWishEnoughOnHandField.vue`) |
+| Ausführliche GA-Hilfe | `frontend/src/views/grossanlass/GrossanlassHilfeView.vue`, Route `/:departmentId/help/ga/:topic?` | Kapitel je Thema |
+| Department-Hilfe | `frontend/src/views/HelpView.vue`, `frontend/src/views/help/HelpDokumentationView.vue`, Route `help` | bestehende Hilfe für normale Departments |
+| Texte | `frontend/src/locales/*.json`, Namespace `grossanlass.help.topics.<id>.faq.<faqId>.q|a` | mehrsprachig, mit Sprachvarianten der Jugendverbände (Pfadi, Cevi, Jubla); Pflege über Weblate |
+| Tests | `GrossanlassHelpHint.spec.ts`, `gaHelp.spec.ts` | |
+
+- `IMPLEMENTIERT` Seiten ohne eigenes Kapitel zeigen das Ersatzthema `overview`.
+- `IMPLEMENTIERT` Touren und Onboarding sind eigene, bestehende Funktionen (`config/onboardingTours.ts`) und nicht Teil von eMatHelp.
+
+### Abdeckung der Seitenhilfe (Messung 2026-10-26)
+
+- `IMPLEMENTIERT` Grossanlass: Von 54 benannten GA-Routen sind 18 einem eigenen Hilfethema zugeordnet; 36 fallen auf das allgemeine Ersatzthema `overview` zurück (u. a. Helferpool, Disposition, Material Ausgabe/Packen/Rückbau/Weiterverkauf, Displays, Budget, Benutzer-Einstellungen, Werkstatt, Planung Konflikte/Belegung/Transporte).
+- `IMPLEMENTIERT` Normales Department: Der Hilfe-Button (`composables/useHelpShortcut.ts`) führt immer auf `/{id}/dept/help/tours` oder `/{id}/dept/help/department`, unabhängig von der aktuellen Seite; eine seitenspezifische Hilfe gibt es dort nicht.
+
+### Öffentliche Anwenderhilfe
+
+- `IMPLEMENTIERT` `docs.ematchef.ch` ist eine VitePress-Seite ohne Login in Deutsch, Englisch, Französisch und Italienisch. Quelle ist das öffentliche Repository `github.com/eMatChef/documentation` (Zweig `main`, letzter Stand 2026-10-07; Workflows `ci.yml`, `deploy.yml`).
+- `IMPLEMENTIERT` Inhalt auf GitHub (`origin/main`, Stand 2026-10-26): Startseite, Hilfeseiten «Aktivität anlegen», «Externe Ausleihe», «Touren und Hilfe» sowie «Testumgebung» (Entwicklung), je in vier Sprachen; Grossanlass-Hilfe für Anwender gibt es dort nicht.
+- `IMPLEMENTIERT` Lokaler Klon `~/projekte/eMatChef_app/documentation` weicht von GitHub ab. `origin/main` wurde mit neuen Hashes neu geschrieben (Force-Update): 4 frühe Commits vom 2026-10-06 (Migration, CI, Sprachumschalter) liegen dort in einer Fassung ohne KI-Hinweise vor; die alten Fassungen mit KI-Hinweis stehen noch im lokalen Verlauf (a6ae9a5-Vorgänger, de6c6ef, 996f3a6, a7862a6). Dazu gibt es 8 Commits vom 2026-10-08/09, die nur lokal existieren (ohne KI-Hinweis): Entwicklungsseiten zu Grossanlass-Einrichtung, Materialfluss (Verfügbarkeit, Gast-Reservierung), Demo-Seed-Befehle, Testumgebung (Rollen, Kontexte, Primär-Department), Rollen- und Szenariomatrix der `ga-*`-Demo-Konten; ausserdem die nicht verfolgte Datei `de/entwicklung/grossanlass-beschaffung.md`. Auf GitHub sind dagegen 2 neue Commits vom 2026-10-07 (E-Mail-Anzeige der Demo-Konten), die lokal fehlen. Ein einfacher Push ist deshalb nicht möglich und würde die alten Fassungen mit KI-Hinweis wieder einführen.
+- `IMPLEMENTIERT` Das README des Hauptprojekts verweist für Dokumentation auf `docs.ematchef.ch`; das GitHub-Wiki verweist dorthin.
+
+- `IMPLEMENTIERT` Bereich «Entwicklung» (Seite `de/entwicklung/testumgebung`, in vier Sprachen): Umgebungen (Production, Staging, Development, Local mit URLs und Mail-Anbietern; die Seite deckt nur Development und Staging ab), Demo-Konten mit Rollenkürzeln und Gruppen, Zwei-Faktor-Login (TOTP) der Admin-Demo-Konten, Test-E-Mails (Mailtrap). Demo-Konten stammen aus `demo-source.json` und den Skripten `scripts/fetch-demo-accounts.mjs` bzw. `demo-accounts-validate.mjs` im Repository `documentation`; im Hauptprojekt aus `backend/data/seeds/dev-demo/demo-accounts.json`, `backend/src/Util/DemoAccounts.php`, `CreateRoleUsersCommand`.
+- `IMPLEMENTIERT` Die Seite nennt Rollenkürzel (u. a. `sa`, `org`, `sub`, `mw`, `dc`, `l1`–`l3`, `u`), URLs und Befehle (`app:create-role-users`, `app:dev-demo:reset`). Nach dem Neuaufbau (Rollen `dep-`/`ga-`, Seeds, URLs `/dep/`) ist sie nicht mehr richtig und wird mitgeführt ([Arbeitsvorrat](../06_development/03_Architektur-Arbeitsvorrat.md)).
+- `IMPLEMENTIERT` Die Seite zeigt ein gemeinsames Demo-Passwort und TOTP-Schlüssel der Admin-Demo-Konten öffentlich. Das ist vertretbar, weil Production und Development auf getrennten Servern laufen und die Seite nur Development und Staging beschreibt; Staging ist in der Angabe nicht genannt und bleibt zu bestätigen.
+
+## Abweichungen zur mitgelieferten Beschreibung von eMatHelp (Entwurf PO, 2026-10-26)
+
+| Beschreibung | Code |
+| --- | --- |
+| `useGaHelp.ts` (Hilfe-Logik) | existiert nicht |
+| `GaHelpModal.vue` | heisst `GrossanlassHelpModal.vue` |
+| `GaHelpHint.vue` | heisst `GrossanlassHelpHint.vue` |
+| Namespace `gaHelp.*` | `grossanlass.help.*` |
+| Register `utils/gaHelp.ts` | `config/gaHelp.ts` |
+| «Technische Dokumentation: `docs/grossanlass/README.md`» | historische Quelle; massgeblich ist `knowledge/` |
+
+## Offen
+
+- `IMPLEMENTIERT` Zusammenführung vorbereitet (2026-10-26): Zweig `feat/ga-dev-docs` im lokalen Klon, ab `origin/main`, mit den 8 lokalen GA-Commits ohne Konflikte und ohne KI-Hinweise; Seitenbau (`npm run build:nofetch`) erfolgreich. Nicht gepusht; der lokale `main` und die nicht verfolgte Datei `de/entwicklung/grossanlass-beschaffung.md` sind unverändert. Offen: Freigabe zum Pushen.
+- `UNKLAR` Welche Inhalte stehen in der App (Kurzhilfe, FAQ, Hover) und welche auf `docs.ematchef.ch`; wie der Abgleich zwischen Hauptprojekt und `documentation` läuft (heute nur Verweise).
+- `UNKLAR` Ob die Beschreibung von eMatHelp (Entwurf PO) als Hilfeseite auf `docs.ematchef.ch` erscheinen soll; vorher Namen korrigieren.

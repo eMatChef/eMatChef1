@@ -20,7 +20,8 @@ Verantwortung und Grenzen · Ablauf · Datenmodell, Services, API, Frontend · V
 | 04 | [Karte und Adressen](./04_Karte-und-Adressen.md) | in Arbeit |
 | 05 | Infoscreen-Engine | folgt |
 | 06 | BusinessClock | folgt |
-| 07 | Material, Bestand und Chargen | folgt, nach Entscheid zum GA-Artikelstamm |
+| 07 | [Material, Bestand und Chargen](./07_Material-Bestand-und-Chargen.md) | in Arbeit |
 | 08 | Nachrichten und Mail | folgt |
+| 09 | [Hilfesystem eMatHelp und Anwenderhilfe](./09_Hilfesystem-eMatHelp.md) | erstellt |
 
 Pfade sind relativ zum Repository-Root.

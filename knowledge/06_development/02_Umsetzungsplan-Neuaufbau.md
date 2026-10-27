@@ -158,3 +158,35 @@ Gesamt etwa 11–16 Arbeitstage. Abhängigkeiten: 1 → 4 → 5; 2 → 7; 3 → 
 7. `ENTSCHIEDEN` `ga-b` und `ga-u` erhalten in der Anfangsmatrix dieselben Rechte wie heute `u`. Festgelegt für `ga-b`: sieht das zugeordnete Ressort bzw. Bauprojekt und meldet dort Materialbedarf. Wo heutige `u`-Rechte darüber hinausgehen: als `UNKLAR` festhalten, nicht eigenmächtig ändern.
 8. `ENTSCHIEDEN` `ga-komm`, `ga-spon`, `ga-lw`, `ga-clw`: keine Mitgliederverwaltung.
 9. `ENTSCHIEDEN` `ga-bl` ändert oder entfernt nur `ga-u`/`ga-b`, die ausschliesslich in Gruppen seines Ressort-Zweigs sind; beim Aufnehmen muss gleichzeitig eine Gruppe in seinem Zweig zugewiesen werden.
+
+## Phase E – Grossanlass-Umsetzung (eigener Chat, nach Phase D)
+
+Fachliche Grundlage: [04_grossanlass](../04_grossanlass/README.md); Liste der Abweichungen mit Terminen: [12](../04_grossanlass/12_Umsetzungsstand-und-Plan.md) (Gruppe A bis 2026-11-08). Grundsatz: Jede Datei wird in **einem** Durchgang geändert; vor jedem Task die betroffenen Dateien mit `.arch-index/` messen. Pro Task zusammen: Backend, Frontend, Hilfethema der geänderten Seiten, Tests, Nachführen von Moduldokument, Nummer in 12 und diesem Plan.
+
+### Task E1: Schema-Ergänzung im Ausgangsschema
+
+> **Stand 2026-10-27 (ungeprüft durch PO):** Umgesetzt in Entities und Basismigration (Block «Ergänzungen Task E1»): Konfiguration (`material_logistics_separate`, `procurement_approval_limit`, `procurement_approver_user_id`, `workshop_place_id`), Wunschzeile (`organizer_group_id`, `organizer_user_id`, beide leer erlaubt: die Pflicht gilt im Wunsch-Ablauf, Task E3 b), Mitgliedschaft (`is_role_chief`, Teil-Unique je Department und Rolle, Aussperrschutz in `MembershipRoleCatalog::canRemoveHolder`), Rolle `ga-archiveviewer` (Katalog, Vergaberegeln, Matrix ohne Rechte, Labels, Frontend), Department (`archived_at`, `archived_by_user_id`, `archive_reason`). **Offen:** `last_stage` bleibt bis zum Durchgang, der die Fein-Runde entfernt (A9); A12 (Firmenkategorien, Kontaktprotokoll) und A15 (Einmalzugang) brauchen noch Entscheide.
+
+Solange nichts produktiv ist, in das Ausgangsschema (Entities und Basismigration) aufnehmen, nicht als Folgemigration:
+
+- Konfiguration des Anlasses (`department_grossanlass_config`): Material und Logistik getrennt oder gemeinsam; Freigrenze (Betrag); Freigabeperson; Werkstatt-Ort (A8).
+- Wunschzeile: Organisator (Ressort oder Bereich zwingend, Person optional); `last_stage` entfällt (A7, A9).
+- Mitgliedschaft: Funktion Rollenchef, einmalig je GA-Rolle, gegen Aussperrung geschützt (A3).
+- Rollenkatalog und Registerprüfung: `ga-archiveviewer` (A4).
+- Anfrage und Firma: Firmenkategorien, Kontaktprotokoll (Mail/Anruf) (A12).
+- Helfer: Einmalzugang (A15).
+- Department: Archivierungs- und Abschlussfelder (B4).
+
+Shop (B3) und die Daten ab Herbst 2027 (C) kommen später als Migration.
+
+### Task E2: GA-Rechtematrix
+
+Task 5 des [Architektur-Arbeitsvorrats](./03_Architektur-Arbeitsvorrat.md): Feindefinition der GA-Rechte, **vor** jedem Rechte-Code (A1–A6, A14, A16, A19).
+
+### Task E3: Durchgänge pro Modul
+
+Reihenfolge: a) Einrichtung und Stammdaten (A1, A2, A5, A6, A8); b) Planung, Wünsche, Aufträge (A7, A9, A14); c) Beschaffung (A10–A13, A20); d) Helferpool und Disposition (A15, A16). Hilfe (A17) und Seeds (A18) laufen in jedem Durchgang mit; Prüfaufträge (A19) im Anschluss an E2.
+
+### Task E4: Gruppe B und C
+
+Nach Abschluss von A, in der Reihenfolge der Termine in [12](../04_grossanlass/12_Umsetzungsstand-und-Plan.md) (B bis Februar 2027, C ab Herbst 2027).

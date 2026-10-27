@@ -61,6 +61,16 @@ Antwort: `{state, code, message?, type?, view?, department?, data?, redirected_f
 - `IMPLEMENTIERT` Charge in andere Charge überführt: `redirectBatchCode(from, to)` setzt den alten Code auf `inactive` mit `redirect_to_code` auf den Code der neuen Charge. Aufrufer: noch keiner (die frühere Funktion `reassignBatchPublicCode` hatte auch keinen).
 - `IMPLEMENTIERT` Scan-Zählung: `scan_count`, `last_scanned_at`.
 
+## Shop für den Weiterverkauf (shop.ematchef.ch)
+
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) Der Weiterverkauf läuft auf einer **eigenen Subdomain** `shop.ematchef.ch`, nicht auf `qr.ematchef.ch`. `qr.` bleibt reiner Auflöser (Code rein, Seite oder Weiterleitung raus). Der Shop ist Teil derselben Codebasis, die Seiten werden nach Host getrennt.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) `qr.ematchef.ch/{CODE}` leitet **nicht** in den Shop weiter. Der QR auf dem Material zeigt wie bisher die **QR-Aktion** der externen Ansicht: «Das Material gehört X, Kontakt zum `mw`». Der Shop ist ein eigener Ort für Käufer und wird über seine Adresse erreicht.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) Der Code in der Shop-Adresse ist ein normaler **Public Code** (neuer Typ `offer`); er wird intern auf die richtige interne ID aufgelöst. Ein Angebot kann mehrere Chargen umfassen und hat darum einen eigenen Code. Scannt jemand diesen Code bei `qr.ematchef.ch/{CODE}`, erscheint dieselbe QR-Aktion (gehört X, Kontakt zum `mw`).
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) Adressschema: `shop.ematchef.ch/{shop-name}/{angebotsname}-{public-code}`, z. B. `shop.ematchef.ch/pff27/holzlatten-<CODE>`. Massgebend für die Auflösung im Shop ist **allein ein Public Code** (welcher, siehe oben). `{shop-name}` (der in der Datenbank am Anlass gespeicherte Anzeigename des Shops, frei wählbar und änderbar) und `{angebotsname}` sind reine Anzeige; stimmen sie nicht, leitet der Server auf die richtige Adresse weiter. Alte Namen bleiben als Weiterleitung gültig. Trennzeichen im Namen: Bindestrich (bestätigt).
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) Der Shop ist **öffentlich**. Jeder Anlass bestimmt selbst ein **Zeitfenster**, bis wann seine Angebote offen stehen. Nach Ablauf zeigt die Angebotsseite «Das Angebotsfenster ist geschlossen» (Entscheid PO, 2026-10-27). Ob einzelne Angebote ein anderes Ende haben dürfen, ist offen.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) Der Auflöser kennt den Anmeldestand (`GET /api/qr/{code}`); Angebote mit eingeschränkter Sichtbarkeit (nur eMatChef-Abteilungen) prüft der Server bei jeder Anfrage, nicht anhand der URL, und antwortet ohne Berechtigung wie bei «gibt es nicht».
+- `GEPLANT` Umsetzung: Typ `offer` im Register (`02_core/03`), Shop-Name am Anlass mit Weiterleitungstabelle, Shop-Routen im Frontend, Domain und Zertifikat. Fachliches zum Verkauf: `04_grossanlass/10` (folgt). Wie der Shop den Anmeldestand erhält, ist bei der Umsetzungsplanung zu klären (technisch, nicht fachlich).
+
 ## Verwendung im Department
 
 Etiketten für Material/Charge, Aktivitäts- und Werkstatt-QR, Lager-QR (Druckkorb, PDF über `StorageQrService` und `/api/storage-qr/pdf|queue-print`), Fundmeldungen über die öffentliche Seite (`PublicFoundItemContactService`), Import-Pfade (`MaterialImportService`, `SupplierImportService`, `SupplierTemplateImportService`), Material-QR-Export (`MaterialQrExportCollector`).

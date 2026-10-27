@@ -37,13 +37,14 @@ Pfade sind relativ zum Repository-Root.
 | 03 | [Aufgaben, Aufträge, Bauprojekt](./03_Aufgaben-Auftraege-Bauprojekt.md) | Organisation | erstellt |
 | 04 | [Helferpool und Einsatzplanung](./04_Helferpool-und-Einsatzplanung.md) | Organisation | erstellt |
 | 05 | [Materialbedarf und Beschaffung](./05_Materialbedarf-und-Beschaffung.md) | Organisation | erstellt |
-| 06 | Wareneingang und Lager | Vorbereitung / ab 2027 | folgt |
-| 07 | Packen, Ausgabe, Rücknahme | ab 2027 | folgt |
+| 06 | [Wareneingang und Lager](./06_Wareneingang-und-Lager.md) | Vorbereitung / ab 2027 | erstellt |
+| 07 | [Packen, Ausgabe, Rücknahme](./07_Packen-Ausgabe-Ruecknahme.md) | ab 2027 | erstellt |
 | 08 | [Transporte und Disposition](./08_Transporte-und-Disposition.md) | Organisation | erstellt |
-| 09 | Infoscreen und Displays | ab 2027 | folgt |
-| 10 | Rückbau und Weiterverkauf | ab 2027 | folgt |
-| 11 | Gäste, Werkstatt, Übersicht | gemischt | folgt |
-| 12 | Umsetzungsstand und Plan (einziger Arbeitsvorrat) | – | folgt |
+| 09 | [Infoscreen und Displays](./09_Infoscreen-und-Displays.md) | ab 2027 | erstellt |
+| 10 | [Rückbau und Weiterverkauf](./10_Rueckbau-und-Weiterverkauf.md) | ab 2027 | erstellt |
+| 11 | [Gäste, Werkstatt, Übersicht](./11_Gaeste-Werkstatt-Uebersicht.md) | gemischt | erstellt |
+| 12 | [Umsetzungsstand und Plan](./12_Umsetzungsstand-und-Plan.md) (einziger Arbeitsvorrat) | – | erstellt |
+| 13 | [Abschluss und Archivierung](./13_Abschluss-und-Archivierung.md) | Abschluss | erstellt |
 
 ## Code-Einstieg
 
@@ -66,4 +67,3 @@ Abhängigkeiten gezielt über `.arch-index/` und Graphify abfragen ([06_developm
 - `UNKLAR` Rollenprüfung jeder schreibenden GA-Aktion ist nur stichprobenartig belegt ([01](./01_Grundstruktur-und-Berechtigungen.md#offen)).
 - `UNKLAR` `doctrine:schema:validate` scheitert laut `docs/grossanlass/OFFENE-PUNKTE.md` (Stand 2026-10-11) an einem doppelt definierten Index auf `activity_grossanlass_round_form`; nicht erneut ausgeführt.
 - `docs/grossanlass/` ist an mehreren Stellen älter als der Code (z. B. Formularzwecke, Abhängigkeiten, Helferpool-Rechte); massgeblich sind die Moduldokumente hier.
-- Moduldokumente 01–03 haben noch keine eigenen Abschnitte «Fachlicher Ablauf» / «Fachliche Regeln»; Ergänzung folgt modulweise.

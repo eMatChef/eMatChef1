@@ -60,6 +60,15 @@ Fahrzeuge, Fahrzeugwünsche, Fahraufträge (Einsätze mit Fahrt), Touren, Chauff
 - `IMPLEMENTIERT` Änderungswünsche der Ressorts lassen die bestehende Planung gültig, bis die Logistik entscheidet.
 - `IMPLEMENTIERT` Fahren nur mit freigegebener Benutzerkarte des Anlasses und passender Klasse (`GrossanlassUserCardService::assertMayDrive`); Fahrkarten prüfen nur `mw`/`cmw`.
 
+## Entscheide (Phase 6: Durchführung)
+
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) **Fahrt frei** geben `lw` und `clw`. Sind Logistik und Material **ein** Ressort (Einstellung in den Stammdaten, [02](./02_Planung-und-Fragerunden.md)), darf auch `mw` freigeben. Ist: nur `mw`/`cmw`; `lw`/`clw` haben im Code keine GA-Rechte.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) Eine Fahrt wird erst freigegeben, wenn **sicher ist, dass das Fahrzeug zur Verfügung steht** (Zusage oder Bestellung vorhanden). Ist: Voraussetzung ist ein gepackter Pack; das Kriterium «Fahrzeug gesichert» fehlt. Bei Fahrten mit **Material** gelten beide Bedingungen (gepackt und Fahrzeug gesichert), bei einer reinen Fahrzeugfahrt nur «Fahrzeug gesichert» (Entscheid PO, 2026-10-27).
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) Ein Chauffeur darf auch mit **Einmalzugang per Mail** fahren und scannen, sofern sein Fahrausweis geprüft ist.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) Den Fahrausweis prüfen dürfen `mw`, `cmw`, `lw`, `clw`, `dc` sowie die Verantwortlichen des Helferpools (`hv`, `subhv`) oder wer zu dieser Zeit am **Helferdesk** Schicht hat. Ist: nur `mw`/`cmw`; ein Helferdesk als Schicht (Personalbedarf mit Zeitfenster, wie in [06](./06_Wareneingang-und-Lager.md)) existiert nicht.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) Inbound-Fahrten (Abholung bei der Firma) sind ein **normaler Fahrauftrag**; die Menge wird am Lager geprüft, die Ankunft bucht keinen Wareneingang.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) Leihfahrzeuge anderer Departments sind eine **Erweiterung** (`GEPLANT`), nicht Teil der Organisationsphase.
+
 ## Ist
 
 - `IMPLEMENTIERT` API `…/grossanlass/logistics/…` (`GrossanlassLogisticsController`): Disposition lesen; Touren anlegen, ändern, löschen, Bedarf hinzufügen/entfernen, Stopps ersetzen, bestätigen, zurücknehmen, freigeben, abschliessen; Bedarf freigeben, Freigabe widerrufen, Fahrzeugwunsch überführen; Änderungswünsche stellen und entscheiden. Services `GrossanlassDispatchService`, `GrossanlassTourService`, Protokoll `DepartmentGrossanlassTourEvent`, `DepartmentGrossanlassDispatchEvent`.
@@ -82,7 +91,6 @@ Am 2026-10-25 ausgeführt, grün:
 
 ## Offen
 
-- `UNKLAR` Ob und wie Helfer ohne reguläres Benutzerkonto als Chauffeur eingesetzt werden können (Entscheid PO 2026-10-25: fachlich zu klären).
 - `UNKLAR` Welche Logistikrechte Logistikwart/Co-Logistikwart erhalten (Disposition, Fahrt frei, Scans).
 - `UNKLAR` Organisationsphase: «Fahrt frei» setzt einen gepackten Pack voraus. Bis zur Ware 2027 lassen sich Touren planen und bestätigen, aber keine Fahrten freigeben; ob das für die Organisationsphase genügt, ist nicht bestätigt.
 - `GEPLANT` Inbound-Fahrten, Leihfahrzeuge anderer Departments, LW/CLW-Rechte (siehe [Zielbild](#zielbild)).

@@ -5,10 +5,25 @@ Stammdaten und Struktur des Anlasses, Teilnehmer-Departments, Planungsrunden mit
 ## Zielbild
 
 - `IMPLEMENTIERT` (Konzept `docs/grossanlass/README.md` §7) Der Anlass wird im Entwurf vorbereitet (Stammdaten, Struktur, Ressorts, Runden, Activities); erst die Freigabe lädt Gast-Departments ein.
-- `IMPLEMENTIERT` (Konzept `docs/grossanlass/README.md` §9, `20260823_New_concept.md` §9) Bedarf entsteht über Formulare in Planungsrunden. Ein Wunsch hat zwei Schärfen (Grob → Fein) am selben Datensatz, keine zweite Rundenart für die Detailplanung.
+- `IMPLEMENTIERT` (Konzept `docs/grossanlass/README.md` §9, `20260823_New_concept.md` §9) Bedarf entsteht über Formulare in Planungsrunden. Ein Wunsch hat heute zwei Schärfen (Grob → Fein) am selben Datensatz; diese Stufen **entfallen** (`ENTSCHIEDEN`, Entscheid PO, 2026-10-27, siehe [05](./05_Materialbedarf-und-Beschaffung.md)).
 - `IMPLEMENTIERT` (Konzept `docs/grossanlass/README.md` §9.0) Drei Formularzwecke: Materialwunsch (landet im Bedarf), Firmenvorschlag (Vorschlag für Anfragen) und freie Idee (Posteingang, explizite Übernahme).
 - `GEPLANT` (Konzept `docs/grossanlass/README.md` §9.0, §0.8, nicht bestätigt) Weitere Rundenarten: J+S-Vorgabe (`js_vorgabe`) mit automatischem Versand, Eigenmaterial der Gäste (`eigenmaterial`), zentrale Zuweisung Lager → Ressorts (`grossanlass_central`), Freigabe vor Aufbau (`freigabe`).
 - `GEPLANT` (Konzept `docs/grossanlass/README.md` §0.8, nicht bestätigt) Gäste sehen Aufbau/Abbau/Vorevent in ihrer Pfadi-Aktivitätsliste.
+
+## Fachlicher Ablauf (Phase 2: Planung)
+
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Der Kern der Planung sind die **Aufträge** ([03](./03_Aufgaben-Auftraege-Bauprojekt.md)): Sie erzeugen den Bedarf an Material und Fahrzeugen. Wünsche aus Planungsrunden sind dagegen ein Nebenkanal und weniger wichtig.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Die Planung (Stammdaten usw.) darf neben `mw` und `cmw` auch `dc` bearbeiten. Ist: `dc` ist in `canManagePlanung` ausgeschlossen, im Code anzupassen.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Teilnehmer-Departments (Gäste) sowie Einladung und Annahme werden bis 2026-11-08 nicht gebraucht; der PO kennt das Konzept noch nicht. Gilt damit als `GEPLANT`, nicht Teil der Organisationsphase.
+- `UNKLAR` Der Strukturmodus (`offen`, `verschachtelt`, `parallel`) betrifft nur die Zuordnung von Gast-Abteilungen zu Ressorts und Unterlagern (`GrossanlassPlanungStrukturView.vue`). Er ist damit ebenfalls zurückgestellt; Entscheid, ob er bestehen bleibt, steht aus.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Aufträge anlegen darf jede Rolle ausser der Ebene Helfer (`ga-h`). Ausnahme `ga-b`: siehe unten.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Material und Fahrzeuge am Auftrag laufen **indirekt** als Wunsch bzw. Bedarf. In der Beschaffung (Bedarf) fasst der `mw` die einzelnen Artikel aller Aufträge zusammen, kategorisiert und bündelt gleiche Artikel. Ist: so umgesetzt (Wunschzeile, Bündeln in `GrossanlassProcurementService`).
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Material und Fahrzeuge können in der Beschaffung **getrennt oder gemeinsam** geführt werden, einstellbar je Anlass (Logistik und Material können getrennte Ressorts sein). Ist: Fahrzeugbedarf wird gemeinsam mit Material gebündelt (`addVehicleQuantity`); die Einstellung gibt es nicht.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Material, das ein Ressort oder Bereich **selbst organisiert**, wird in der Beschaffung ebenfalls angezeigt (getrennt gekennzeichnet). Ist: Flag `self_organized` an der Wunschzeile; dann nicht in der Beschaffung des Materialchefs. Anzeige im Bedarf ist anzupassen.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Jeder Auftrag gehört zu genau einem Ressort oder Bereich. Mit weiteren Ressorts oder Bereichen wird er über **«Teilen»** geteilt (Knopf; kommt später, nicht Teil der Organisationsphase bis 2026-11-08, Entscheid PO 2026-10-26). Zusätzlich lassen sich einzelne Aufgaben, Materialzeilen und Fahrzeuge einem anderen Bereich **zur Verantwortung** zuordnen. Ist: Teilen von Knoten existiert (`GrossanlassGroupController` `…/shares`, Regeln in `GrossanlassGroupShareRules`, Ziel nur Ressort oder Bereich); ob sich Aufträge teilen lassen und die Zuordnung einzelner Aufgaben, Material und Fahrzeuge zu einem Bereich vorhanden sind, ist zu prüfen.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Externe (`ga-b`) legen keine Aufträge an. Sie bekommen einen Auftrag zugewiesen und erfassen darin Aufgaben, Material und Fahrzeuge.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Ob Material und Logistik ein gemeinsamer oder zwei getrennte Bereiche sind, wird in den **Stammdaten** des Anlasses festgelegt. Daran hängt, ob die Beschaffung Fahrzeuge und Material gemeinsam oder getrennt führt (ersetzt die frühere Einstellung in der Beschaffung).
+- `UNKLAR` Planungsrunden und Formulare für die Organisationsphase: «müssen wir schauen» (PO, 2026-10-26).
 
 ## Ist
 

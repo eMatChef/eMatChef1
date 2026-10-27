@@ -6,8 +6,8 @@ Vom Materialwunsch zur gedeckten Bedarfsposition: Bündelung, Anfragen bei Partn
 
 - `IMPLEMENTIERT` (Konzept `docs/grossanlass/materialfluss.md` §1) Herkunft, Eigentum und Standort werden getrennt geführt; Mengen werden mengenbasiert mit Teilmengen dokumentiert; bestehende Strukturen (Charge, Einsatz, Pack, Gast-Freigabe) werden erweitert, keine zweite Bestands- oder Beschaffungswelt.
 - `IMPLEMENTIERT` (Konzept `docs/grossanlass/20260823_New_concept.md` §3, §10) Beschaffung ist eine Partneranfrage, keine klassische Ausschreibung: mehrere Partner anfragen, Zusagen zuteilen («fünf anfragen, zwei nehmen»), auch Teilmengen von verschiedenen Quellen.
-- `IMPLEMENTIERT` (Konzept `materialfluss.md` §2) Es gibt keinen eigenen GA-Artikelstamm: Der GA-Bestand besteht aus Chargen (`department_grossanlass_commitment`); ein «Artikel» ist nur eine Gruppierung von Chargen im Frontend (`commitmentStemKey`).
-- `UNKLAR` (frühere Festlegung `docs/grossanlass/UI-MOCKUP-ABGLEICH.md` §7 «Department-Materialverwaltung als Grundlage … wiederverwenden») widerspricht dem Ist ohne Artikelstamm; siehe [Offen](#offen).
+- `IMPLEMENTIERT` (Konzept `materialfluss.md` §2) Es gibt keinen eigenen GA-Artikelstamm: Der GA-Bestand besteht aus Chargen (`department_grossanlass_commitment`); ein «Artikel» ist nur eine Gruppierung von Chargen im Frontend (`commitmentStemKey`). Zielbild: ein Bestandsmodell für Department und GA (`ENTSCHIEDEN`, Entscheid PO 2026-10-26, [02_core/07](../02_core/07_Material-Bestand-und-Chargen.md)); die Chargen gehen darin auf.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Die Material-Stammdaten des Departments werden im Grossanlass wiederverwendet (Widerspruch zwischen `README.md` §10 und `UI-MOCKUP-ABGLEICH.md` §7 damit zugunsten der Wiederverwendung gelöst); Umsetzung offen.
 - `GEPLANT` (Konzept `materialfluss.md` §4.1, §4.4, nicht bestätigt) Priorität am Wunsch, GA-Ort statt Freitext-Ort, Eigenbestand als Teilmenge statt Ja/Nein, angebotene Menge an der Offerte, Rückgabepflicht an der Charge statt nur an der Offerte.
 - `GEPLANT` (Konzept `materialfluss.md` §5, nicht bestätigt) Abholung bei der Firma als vollständiger Inbound-Fahrauftrag (externer Ursprung, Richtung, Ankunft = Wareneingang) im bestehenden Einsatz-/Pack-/Fahrt-Mechanismus.
 - `GEPLANT` (Konzept `20260823_New_concept.md` §16, nicht bestätigt) Erinnerung «Nachfassen» nach n Tagen ohne Antwort, Sperre «nicht kontaktieren», Erkennung doppelter Firmen beim Import, Abschlussmail «anderweitig gedeckt», Übergabeprotokoll, Löschen von Prospects nach dem Anlass, FR/IT-Vorlagen.
@@ -66,6 +66,28 @@ Vom Materialwunsch zur gedeckten Bedarfsposition: Bündelung, Anfragen bei Partn
 - `IMPLEMENTIERT` Auto-Antworten, Abwesenheitsnotizen und Unzustellbarkeitsmeldungen gelten nicht als Antwort (`GrossanlassGmailRouting`).
 - `ENTSCHIEDEN` (frühere Festlegung, `20260823_New_concept.md` §13 «Bewusst nicht hier») Kein Massenversand über SES/`ematchef.ch`; Prospects nicht als `SupplierCompany` (B2B-Portal); Antworten nicht vollautomatisch als Zusage parsen; Grob- und Feinmengen nicht still addieren; Tabellenblatt nicht als Dauer-Master, sobald Anfragen in eMatChef leben.
 
+## Entscheide (Phase 3: Mail und Firmenkontakte)
+
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Jeder Benutzer bindet **sein eigenes Postfach** ein. Ist: Gmail verbinden darf nur `mw` (`canConnectMailbox`); anzupassen.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) `komm`, `spon` und `dc` haben Zugriff auf alle erfassten und bearbeiteten Texte und Firmen sowie auf alle Mails und Anrufe, die an Firmen gingen (Überblick über Firmenkontakte).
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Vor einer Anfrage wird geprüft, ob die Firma schon über einen anderen Artikel oder ein anderes Ressort/Bereich in Kontakt steht; doppelte Anfragen werden vermieden, der Kontakt läuft dann über **eine** Person. Ist: Sperre «nicht doppelt anfragen» nur als Konzept (`20260823_New_concept.md` §16, nicht bestätigt).
+
+## Entscheide (Phase 4: Beschaffung)
+
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) Kosten und Budget (Zahler, Rahmen, Stufen) gehören zur Organisationsphase bis 2026-11-08.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) Bestellen und Kaufen: Bis zu welchem Betrag jemand ohne weitere Freigabe bestellen darf (**finanzielle Freigrenze**), ist in den Stammdaten des Anlasses einstellbar. Wer darüber freigibt, ist eine in den Stammdaten wählbare **Person** (Entscheid PO, 2026-10-27). Ist: keine Freigrenze.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) Das eigene Postfach zu verbinden ist **freiwillig**. Vieles läuft über die Knöpfe «Mail» und «Anruf», die den Kontakt festhalten. Wichtig: Wer das Material organisiert, wird schon in Planung und Aufträgen sauber festgelegt, nicht erst in der Beschaffung: das **Ressort oder der Bereich ist zwingend**, eine **Person kann** zusätzlich bestimmt werden.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) Department als Beschaffungsquelle («im eMatChef suchen», Offenstellen) ist ein eigener Punkt in der Beschaffung, aber eine **Erweiterung** und bis 2026-11-08 nicht nötig (`GEPLANT`).
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) Kein automatisches «Nachfassen». Stattdessen zeigt der Bedarf eine sortier- und filterbare Übersicht nach Material, Fahrzeug, Firma, frei und anders.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) Die Stufen Grob/Fein am Wunsch **entfallen**, ebenso die Aufteilung in zwei Phasen: Das Datum der Erfassung und der Änderung genügt. Ist: `last_stage` und Fein-Runde (`refine-candidates`) vorhanden, zu entfernen.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) «Offene Wünsche» heisst künftig **«Offener Bedarf»** und ist schlau: (a) Bündelvorschläge für gleiche **oder ähnliche** Artikel, in der Vorschau nach «gleich» und «ähnlich» getrennt; (b) Lückenanzeige (Bedarf höher als Zusagen) **erst, wenn für den Artikel schon Bestellungen raus sind**; (c) Hinweis bei der Anfrage, wenn die Firma schon in Kontakt steht. Ist: deterministischer Vorschlag ähnlicher Positionen (`GrossanlassProcurementLineMatcher`); Trennung gleich/ähnlich, Lückenanzeige und Hinweis sind zu ergänzen.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) Der Offene Bedarf hat Sortier- bzw. Filterknöpfe **Material / Fahrzeug / Firma / frei / anders**. Der `lw` organisiert seine Fahrzeuge **ebenfalls über die Beschaffung**, in derselben Seite `ga/procurement/demand` (Route `GrossanlassBeschaffungBedarf`): Der Filterknopf «Material» bekommt einen Nachbarn «Fahrzeug» (Entscheid PO, 2026-10-27). Keine eigene Fahrzeugliste; ob Material und Fahrzeuge dort gemeinsam oder getrennt erscheinen, bestimmt die Einstellung in den Stammdaten.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) Budget (Zahler, Rahmen, Stufen, Kostenliste) gehört **nicht** in die Beschaffung, sondern in den Bereich Finanzen/Kosten (Route `GrossanlassKosten`); die Reiter «Budget» und «Finanzen» der Beschaffung werden dorthin verschoben. Die Beschaffung zeigt nur den Betrag je Position.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) Eine Anfrage ist eine **Zusammenfassung der Artikel und Fahrzeuge**. Firmen sind Kategorien zugeordnet, und weil das Material ebenfalls in Kategorien liegt, entsteht ein **Vorschlag, welche Firmen anzufragen sind**. Ist: Firmenkategorien und Zuordnung zu Bedarfskategorien sind zu prüfen.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) Eine Offerte ist **grundsätzlich Pflicht**, damit etwas Schriftliches vorliegt. Ausnahme: Bestellung ohne Offerte (z. B. Webshop, wo die Kosten ohnehin ersichtlich sind) ist möglich. **Beträge über der Freigrenze** (Stammdaten) brauchen die Freigabe der dort gewählten Person. Ist: Bestellung geht auch per telefonischer Absprache ohne Offerte (`agreement_kind`); die Freigrenze und die Freigabe fehlen.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) Firmen haben Kategorien, die zu den Bedarfskategorien passen (Grundlage für den Anfragevorschlag). Ist: Zuordnung nicht geprüft.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) Begriffe: **Zusage** = Abmachung mit der Firma bzw. der Artikel wurde zugesagt. **Absprache** = genauere Planung, wann der Artikel bei uns ankommt und wieder geht (kleiner Kalender). Ist: Der Code nennt die telefonische Bestellgrundlage `agreement_kind` «Absprache»; das ist eine andere Bedeutung und umzubenennen.
+
 ## Ist
 
 ### Bedarf und Bündelung
@@ -106,7 +128,7 @@ Am 2026-10-25 ausgeführt, grün:
 
 ## Offen
 
-- `UNKLAR` Artikelstamm: Soll der Grossanlass bei Chargen ohne eigenen Artikelstamm bleiben (Ist, `README.md` §10) oder die Department-Materialverwaltung (Artikel, Einheiten, Bestände) wiederverwenden (`UI-MOCKUP-ABGLEICH.md` §7)?
+- Artikelstamm: entschieden, siehe [Zielbild](#zielbild) und [02_core/07](../02_core/07_Material-Bestand-und-Chargen.md); offen bleibt die Umstellung von Beschaffung und Wareneingang auf das gemeinsame Modell.
 - `UNKLAR` Begriff «Zusage» vs. «Absprache» (`UI-MOCKUP-ABGLEICH.md` §7: «Begriffsfrage offen»).
 - `UNKLAR` Produktivbetrieb Gmail: Welches Google-Konto ist das Anlass-Postfach, wer erneuert abgelaufene Tokens, sind OAuth-Client und Scopes für die Produktion eingerichtet (nicht im Repository prüfbar)?
 - `UNKLAR` Wird Outlook 365 für den Anlass gebraucht oder genügt Gmail?

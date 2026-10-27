@@ -74,6 +74,11 @@ Browser (SPA, Origin app.*) ──HTTPS/JSON, Cookies──► /api/* (Symfony) 
 - `IMPLEMENTIERT` CORS per Regex aus `CORS_ALLOW_ORIGIN` für `^/api` und `^/media` (`backend/config/packages/nelmio_cors.yaml`).
 - `IMPLEMENTIERT` Kein Message-Bus/Queue: keine `symfony/messenger`-Abhängigkeit; periodische Aufgaben sind Konsolen-Commands (`backend/src/Command/`, z. B. `MediaRetentionCommand`, `DisplayDeviceExpiryRemindersCommand`), laut `docs/authentication-security.md` per Host-Cron eingeplant (`UNKLAR`, ob produktiv eingerichtet).
 
+## URL-Schema der App
+
+- `IMPLEMENTIERT` Pfade unter `app.ematchef.ch/{departmentId}/…`: Grossanlass unter `/ga/…`, normales Department unter `/dept/…` (`frontend/src/router/index.ts`).
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Alles für das normale Department liegt unter `/dep/…` (Umstellung von `/dept/`, Router und rund 40 Links; Task im [Arbeitsvorrat](../06_development/03_Architektur-Arbeitsvorrat.md)).
+
 ## Qualitätssicherung (`.github/workflows/ci.yml`)
 
 - Frontend: ESLint, Vitest (`npm test`), `npm run build` (inkl. `vue-tsc`).

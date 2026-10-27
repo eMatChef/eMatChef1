@@ -59,6 +59,12 @@ Helfer, Verfügbarkeiten, Personalbedarf aus Aufgaben, Zuteilung, Deckung und ex
 - `ENTSCHIEDEN` (frühere Festlegung, `bauprojekt-ort-helfer.md` §9 «Bewusst nicht») Keine Rückschreibung in externe Quellen, keine Änderung externer Schichten, kein mehrseitiger Abruf, kein automatischer Zeitplan, kein Zusammenführen von Helfern über den Namen.
 - `ENTSCHIEDEN` (frühere Festlegung, `docs/grossanlass/README.md` §0.1 «Nicht in V1») Nicht in V1: Berufe/Qualifikationen als Pflicht, automatische Vorschläge, QR-Anwesenheit, Helferlinks, Teams. Hinweis: «Fremdbelegung/externe APIs» und «Import» aus derselben Liste sind inzwischen umgesetzt (externe Quellen).
 
+## Entscheide (Phase 3: Organisation)
+
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Der Helferpool soll bis 2026-11-08 funktionieren, «nicht bis ins Detail, aber recht gut».
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Verfügbarkeit erfassen der `hv` und der Helfer **selbst**; zusätzlich eine **API** zur Anbindung anderer Tools. Ist: nur Berechtigte des Pools erfassen; Selbsterfassung und API fehlen.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Helfer ohne Login: Einmalzugang per E-Mail; die frühere Idee (persönlicher Helferlink, Bestätigungscode, Gerät 45 Tage merken) bleibt gültig und wird damit ergänzt, nicht ersetzt. Einzelheiten (Einmal- oder Mehrfachbesuch, Sichtbarkeit) bei der Umsetzung festzulegen.
+
 ## Ist
 
 ### Helfer und Verfügbarkeit
