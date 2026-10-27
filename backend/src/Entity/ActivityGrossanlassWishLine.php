@@ -40,6 +40,21 @@ class ActivityGrossanlassWishLine
     #[ORM\JoinColumn(name: 'group_id', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     private Group $group;
 
+    /** Wer das Material organisiert (Entscheid PO, 2026-10-27): Ressort oder Bereich (Pflicht im Wunsch-Ablauf), Person optional. */
+    #[ORM\Column(name: 'organizer_group_id', type: 'string', length: 25, nullable: true)]
+    private ?string $organizerGroupId = null;
+
+    #[ORM\ManyToOne(targetEntity: Group::class)]
+    #[ORM\JoinColumn(name: 'organizer_group_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
+    private ?Group $organizerGroup = null;
+
+    #[ORM\Column(name: 'organizer_user_id', type: 'string', length: 25, nullable: true)]
+    private ?string $organizerUserId = null;
+
+    #[ORM\ManyToOne(targetEntity: User::class)]
+    #[ORM\JoinColumn(name: 'organizer_user_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
+    private ?User $organizerUser = null;
+
     #[ORM\Column(name: 'wish_kind', type: 'string', length: 20)]
     private string $wishKind;
 
@@ -193,6 +208,26 @@ class ActivityGrossanlassWishLine
     public function setWishKind(string $wishKind): self
     {
         $this->wishKind = $wishKind;
+
+        return $this;
+    }
+
+    public function getOrganizerGroupId(): ?string
+    {
+        return $this->organizerGroupId;
+    }
+
+    public function getOrganizerUserId(): ?string
+    {
+        return $this->organizerUserId;
+    }
+
+    public function setOrganizer(?Group $group, ?User $user = null): self
+    {
+        $this->organizerGroup = $group;
+        $this->organizerGroupId = $group?->getId();
+        $this->organizerUser = $user;
+        $this->organizerUserId = $user?->getId();
 
         return $this;
     }

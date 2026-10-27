@@ -16,7 +16,7 @@ final class MembershipRoleCatalogTest extends TestCase
     {
         self::assertSame(['dep-mw', 'dep-dc', 'dep-l1', 'dep-l2', 'dep-l3', 'dep-u'], MembershipRoleCatalog::rolesFor(false));
         self::assertSame(
-            ['ga-mw', 'ga-cmw', 'ga-dc', 'ga-komm', 'ga-spon', 'ga-lw', 'ga-clw', 'ga-bl', 'ga-hv', 'ga-subhv', 'ga-u', 'ga-b', 'ga-h'],
+            ['ga-mw', 'ga-cmw', 'ga-dc', 'ga-komm', 'ga-spon', 'ga-lw', 'ga-clw', 'ga-bl', 'ga-hv', 'ga-subhv', 'ga-u', 'ga-b', 'ga-h', 'ga-archiveviewer'],
             MembershipRoleCatalog::rolesFor(true),
         );
     }
@@ -63,10 +63,14 @@ final class MembershipRoleCatalogTest extends TestCase
         yield 'ga-mw' => ['ga-mw', $all];
         yield 'ga-dc' => ['ga-dc', $all];
         yield 'ga-cmw' => ['ga-cmw', array_values(array_diff($all, ['ga-mw', 'ga-dc']))];
-        yield 'ga-bl' => ['ga-bl', ['ga-u', 'ga-b']];
-        yield 'ga-hv' => ['ga-hv', ['ga-h']];
-        yield 'ga-subhv' => ['ga-subhv', ['ga-h']];
-        foreach (['ga-komm', 'ga-spon', 'ga-lw', 'ga-clw', 'ga-u', 'ga-b', 'ga-h'] as $role) {
+        yield 'ga-bl' => ['ga-bl', ['ga-u', 'ga-b', 'ga-archiveviewer']];
+        yield 'ga-hv' => ['ga-hv', ['ga-h', 'ga-archiveviewer']];
+        yield 'ga-subhv' => ['ga-subhv', ['ga-h', 'ga-archiveviewer']];
+        // Entscheid PO, 2026-10-27: Archiv-Leser vergeben ga-mw bis ga-bl sowie ga-hv und ga-subhv, sonst keine Mitgliederverwaltung.
+        foreach (['ga-komm', 'ga-spon', 'ga-lw', 'ga-clw'] as $role) {
+            yield $role => [$role, ['ga-archiveviewer']];
+        }
+        foreach (['ga-u', 'ga-b', 'ga-h', 'ga-archiveviewer'] as $role) {
             yield $role => [$role, []];
         }
     }
@@ -110,5 +114,12 @@ final class MembershipRoleCatalogTest extends TestCase
         self::assertFalse(MembershipRoleCatalog::isAllowed($plain, 'mw'), 'Kurzform wird nicht mehr ergänzt');
         self::assertFalse(MembershipRoleCatalog::isAllowed($ga, 'mw'));
         self::assertTrue(MembershipRoleCatalog::isAllowed($ga, 'ga-mw'));
+    }
+
+    public function testRoleChiefIsProtectedAgainstRemovalUnlessAdmin(): void
+    {
+        self::assertFalse(MembershipRoleCatalog::canRemoveHolder('ga-lw', 2, false, true), 'Rollenchef bleibt, auch wenn andere die Rolle haben');
+        self::assertTrue(MembershipRoleCatalog::canRemoveHolder('ga-lw', 2, true, true), 'Admin darf');
+        self::assertTrue(MembershipRoleCatalog::canRemoveHolder('ga-lw', 2, false, false), 'gewöhnlicher Logistikwart');
     }
 }

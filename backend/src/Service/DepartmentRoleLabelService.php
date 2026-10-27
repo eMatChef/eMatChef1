@@ -34,6 +34,7 @@ class DepartmentRoleLabelService
         'l3' => 'Leiter 3',
         'u' => 'Mitglied',
         'b' => 'GA-Benutzer',
+        'archiveviewer' => 'Archiv-Leser',
         'h' => 'Helfer',
     ];
 

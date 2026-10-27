@@ -74,6 +74,29 @@ class DepartmentGrossanlassConfig
     #[ORM\JoinColumn(name: 'venue_address_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
     private ?Address $venueAddress = null;
 
+    /** Material und Logistik als zwei getrennte Bereiche führen (Beschaffung trennt dann Fahrzeuge und Material). */
+    #[ORM\Column(name: 'material_logistics_separate', type: 'boolean', options: ['default' => false])]
+    private bool $materialLogisticsSeparate = false;
+
+    /** Bis zu diesem Betrag darf ohne weitere Freigabe bestellt werden; leer = keine Freigrenze. */
+    #[ORM\Column(name: 'procurement_approval_limit', type: 'decimal', precision: 12, scale: 2, nullable: true)]
+    private ?string $procurementApprovalLimit = null;
+
+    #[ORM\Column(name: 'procurement_approver_user_id', type: 'string', length: 25, nullable: true)]
+    private ?string $procurementApproverUserId = null;
+
+    #[ORM\ManyToOne(targetEntity: User::class)]
+    #[ORM\JoinColumn(name: 'procurement_approver_user_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
+    private ?User $procurementApprover = null;
+
+    /** Werkstatt-Ort des Anlasses; leer = Standort des Artikels. */
+    #[ORM\Column(name: 'workshop_place_id', type: 'string', length: 25, nullable: true)]
+    private ?string $workshopPlaceId = null;
+
+    #[ORM\ManyToOne(targetEntity: DepartmentGrossanlassPlace::class)]
+    #[ORM\JoinColumn(name: 'workshop_place_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
+    private ?DepartmentGrossanlassPlace $workshopPlace = null;
+
     #[ORM\Column(name: 'logistics_group_id', type: 'string', length: 25, nullable: true)]
     private ?string $logisticsGroupId = null;
 
@@ -334,6 +357,50 @@ class DepartmentGrossanlassConfig
     {
         $this->venueAddress = $venueAddress;
         $this->venueAddressId = $venueAddress?->getId();
+
+        return $this;
+    }
+
+    public function isMaterialLogisticsSeparate(): bool
+    {
+        return $this->materialLogisticsSeparate;
+    }
+
+    public function setMaterialLogisticsSeparate(bool $separate): self
+    {
+        $this->materialLogisticsSeparate = $separate;
+
+        return $this;
+    }
+
+    public function getProcurementApprovalLimit(): ?string
+    {
+        return $this->procurementApprovalLimit;
+    }
+
+    public function getProcurementApproverUserId(): ?string
+    {
+        return $this->procurementApproverUserId;
+    }
+
+    public function setProcurementApproval(?string $limit, ?User $approver): self
+    {
+        $this->procurementApprovalLimit = $limit;
+        $this->procurementApprover = $approver;
+        $this->procurementApproverUserId = $approver?->getId();
+
+        return $this;
+    }
+
+    public function getWorkshopPlaceId(): ?string
+    {
+        return $this->workshopPlaceId;
+    }
+
+    public function setWorkshopPlace(?DepartmentGrossanlassPlace $place): self
+    {
+        $this->workshopPlace = $place;
+        $this->workshopPlaceId = $place?->getId();
 
         return $this;
     }

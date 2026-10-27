@@ -7,6 +7,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity]
 #[ORM\Table(name: 'membership')]
+#[ORM\UniqueConstraint(name: 'uniq_membership_role_chief', columns: ['department_id', 'role'], options: ['where' => '(is_role_chief = true)'])]
 class Membership
 {
     #[ORM\Id]
@@ -28,7 +29,7 @@ class Membership
     #[ORM\Column(type: 'string', length: 20)]
     #[Assert\Choice(choices: [
         'dep-mw', 'dep-dc', 'dep-l1', 'dep-l2', 'dep-l3', 'dep-u',
-        'ga-mw', 'ga-cmw', 'ga-dc', 'ga-komm', 'ga-spon', 'ga-lw', 'ga-clw', 'ga-bl', 'ga-hv', 'ga-subhv', 'ga-u', 'ga-b', 'ga-h',
+        'ga-mw', 'ga-cmw', 'ga-dc', 'ga-komm', 'ga-spon', 'ga-lw', 'ga-clw', 'ga-bl', 'ga-hv', 'ga-subhv', 'ga-u', 'ga-b', 'ga-h', 'ga-archiveviewer',
     ], message: 'Ungültige Rolle')]
     private string $role = 'dep-u';
 
@@ -42,6 +43,10 @@ class Membership
     /** Helfer-Flag (Zusatz zur Rolle, verleiht keine Rechte). */
     #[ORM\Column(name: 'is_helper', type: 'boolean', options: ['default' => false])]
     private bool $isHelper = false;
+
+    /** Rollenchef (Entscheid PO, 2026-10-27): im Grossanlass einmalig je Rolle; als Funktion der Mitgliedschaft, nicht als eigene Rolle. */
+    #[ORM\Column(name: 'is_role_chief', type: 'boolean', options: ['default' => false])]
+    private bool $isRoleChief = false;
 
     /** Empfänger für Mails dieses Departments. Leer = Hauptadresse (Profil). */
     #[ORM\Column(name: 'notification_email', type: 'string', length: 180, nullable: true)]
@@ -123,6 +128,17 @@ class Membership
     public function setIsJsCoach(bool $isJsCoach): self
     {
         $this->isJsCoach = $isJsCoach;
+        return $this;
+    }
+
+    public function isRoleChief(): bool
+    {
+        return $this->isRoleChief;
+    }
+
+    public function setIsRoleChief(bool $isRoleChief): self
+    {
+        $this->isRoleChief = $isRoleChief;
         return $this;
     }
 

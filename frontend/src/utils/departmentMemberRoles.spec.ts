@@ -7,6 +7,7 @@ describe('Rollen mit Bereichspräfix', () => {
     expect(normalizeDeptRole('dep-mw')).toBe('mw')
     expect(normalizeDeptRole('ga-cmw')).toBe('cmw')
     expect(normalizeDeptRole(' GA-B ')).toBe('b')
+    expect(normalizeDeptRole('ga-archiveviewer')).toBe('archiveviewer')
     expect(normalizeDeptRole('mw')).toBe('mw')
   })
 

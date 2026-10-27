@@ -56,6 +56,21 @@ class Department
     #[ORM\Column(name: 'is_grossanlass', type: 'boolean', options: ['default' => false])]
     private bool $isGrossanlass = false;
 
+    /** Abschluss und Archivierung eines Grossanlasses in einem Schritt (knowledge/04_grossanlass/13); danach nur noch lesbar. */
+    #[ORM\Column(name: 'archived_at', type: 'datetime', nullable: true)]
+    private ?\DateTime $archivedAt = null;
+
+    #[ORM\Column(name: 'archived_by_user_id', type: 'string', length: 25, nullable: true)]
+    private ?string $archivedByUserId = null;
+
+    #[ORM\ManyToOne(targetEntity: User::class)]
+    #[ORM\JoinColumn(name: 'archived_by_user_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
+    private ?User $archivedByUser = null;
+
+    /** Begründung, wenn der Anlass mit offenen Punkten abgeschlossen wurde. */
+    #[ORM\Column(name: 'archive_reason', type: 'text', nullable: true)]
+    private ?string $archiveReason = null;
+
     /** Demo-Department: eigene, verstellbare Fachzeit (siehe BusinessClock). */
     #[ORM\Column(name: 'demo_mode', type: 'boolean', options: ['default' => false])]
     private bool $demoMode = false;
@@ -233,6 +248,36 @@ class Department
     {
         $this->billingAddress = $address;
         $this->billingAddressId = $address?->getId();
+        return $this;
+    }
+
+    public function getArchivedAt(): ?\DateTime
+    {
+        return $this->archivedAt;
+    }
+
+    public function getArchivedByUserId(): ?string
+    {
+        return $this->archivedByUserId;
+    }
+
+    public function getArchiveReason(): ?string
+    {
+        return $this->archiveReason;
+    }
+
+    public function isArchived(): bool
+    {
+        return $this->archivedAt !== null;
+    }
+
+    public function archive(\DateTime $at, ?User $by, ?string $reason): self
+    {
+        $this->archivedAt = $at;
+        $this->archivedByUser = $by;
+        $this->archivedByUserId = $by?->getId();
+        $this->archiveReason = $reason;
+
         return $this;
     }
 

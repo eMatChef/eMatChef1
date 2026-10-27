@@ -15,8 +15,11 @@ final class MembershipRoleCatalog
 
     public const GA_ROLES = [
         'ga-mw', 'ga-cmw', 'ga-dc', 'ga-komm', 'ga-spon', 'ga-lw', 'ga-clw',
-        'ga-bl', 'ga-hv', 'ga-subhv', 'ga-u', 'ga-b', 'ga-h',
+        'ga-bl', 'ga-hv', 'ga-subhv', 'ga-u', 'ga-b', 'ga-h', 'ga-archiveviewer',
     ];
+
+    /** Leserolle für den abgeschlossenen Anlass; ohne Schreibrechte. */
+    public const ARCHIVE_VIEWER = 'ga-archiveviewer';
 
     /** Rollen, deren letzter Inhaber im GA nicht durch GA-Rollen entfernt oder herabgestuft werden darf. */
     private const LOCKOUT_PROTECTED = ['ga-mw', 'ga-dc'];
@@ -80,6 +83,11 @@ final class MembershipRoleCatalog
             return self::DEPARTMENT_ASSIGN_RANK[$targetRole] > self::DEPARTMENT_ASSIGN_RANK[$actorRole];
         }
 
+        // Archiv-Leser (nur lesen, Entscheid PO, 2026-10-27) vergeben ga-mw bis ga-bl sowie ga-hv und ga-subhv.
+        if ($targetRole === self::ARCHIVE_VIEWER) {
+            return in_array($actorRole, ['ga-mw', 'ga-cmw', 'ga-dc', 'ga-komm', 'ga-spon', 'ga-lw', 'ga-clw', 'ga-bl', 'ga-hv', 'ga-subhv'], true);
+        }
+
         return match ($actorRole) {
             'ga-mw', 'ga-dc' => true,
             'ga-cmw' => !in_array($targetRole, ['ga-mw', 'ga-dc'], true),
@@ -92,10 +100,16 @@ final class MembershipRoleCatalog
     /**
      * Aussperrschutz: Der letzte `ga-mw` und der letzte `ga-dc` bleiben für GA-Rollen unantastbar.
      *
+     * Der Rollenchef (Funktion je GA-Rolle, Entscheid PO, 2026-10-27) ist ebenfalls geschützt: Zuerst wird ein anderer Rollenchef.
+     *
      * @param int $otherHolders Anzahl weiterer Inhaber derselben Rolle im Grossanlass
      */
-    public static function canRemoveHolder(string $role, int $otherHolders, bool $actorIsAdmin): bool
+    public static function canRemoveHolder(string $role, int $otherHolders, bool $actorIsAdmin, bool $isRoleChief = false): bool
     {
+        if ($isRoleChief) {
+            return $actorIsAdmin;
+        }
+
         return $actorIsAdmin || $otherHolders > 0 || !in_array($role, self::LOCKOUT_PROTECTED, true);
     }
 }

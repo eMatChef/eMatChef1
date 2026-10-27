@@ -68,4 +68,12 @@ final class DepartmentPermissionMatrixTest extends TestCase
         $this->expectException(\InvalidArgumentException::class);
         DepartmentPermissionMatrix::rolesFor('nope', false);
     }
+
+    public function testArchiveViewerHasNoRights(): void
+    {
+        foreach (DepartmentPermission::all() as $permission) {
+            self::assertFalse(DepartmentPermissionMatrix::allows('ga-archiveviewer', $permission), $permission);
+        }
+        self::assertNotContains('ga-archiveviewer', DepartmentPermissionMatrix::BASIC_MEMBER_ROLES);
+    }
 }

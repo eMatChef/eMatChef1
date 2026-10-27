@@ -756,7 +756,7 @@ class DepartmentController extends AbstractController
             ], 403);
         }
 
-        return $this->branchDenies($department, $currentUser, $myRole, $groupId, $targetUserId) ?? true;
+        return $this->branchDenies($department, $currentUser, $myRole, $targetRole, $groupId, $targetUserId) ?? true;
     }
 
     private function mayAssignAsMember(string $actorRole, string $targetRole, bool $grossanlass): bool
@@ -768,9 +768,10 @@ class DepartmentController extends AbstractController
      * `ga-bl` verwaltet nur Mitglieder im eigenen Ressort-Zweig (Entscheid PO, 2026-10-27): beim Hinzufügen muss die
      * Zielgruppe (`group_id`) im Zweig liegen, bestehende Mitglieder müssen Mitglied einer Gruppe im Zweig sein.
      */
-    private function branchDenies(Department $department, User $actor, string $actorRole, ?string $groupId, ?string $targetUserId): ?JsonResponse
+    private function branchDenies(Department $department, User $actor, string $actorRole, string $targetRole, ?string $groupId, ?string $targetUserId): ?JsonResponse
     {
-        if ($actorRole !== 'ga-bl') {
+        // Archiv-Leser gehören zu keiner Gruppe; für sie gibt es keinen Zweig.
+        if ($actorRole !== 'ga-bl' || $targetRole === MembershipRoleCatalog::ARCHIVE_VIEWER) {
             return null;
         }
         $inBranch = $targetUserId !== null
@@ -801,11 +802,11 @@ class DepartmentController extends AbstractController
             ->getQuery()
             ->getSingleScalarResult();
         $isAdmin = $currentUser instanceof User && $this->adminCapabilityChecker->canAdministerDepartment($currentUser, $departmentId);
-        if (MembershipRoleCatalog::canRemoveHolder((string) $membership->getRole(), $others, $isAdmin)) {
+        if (MembershipRoleCatalog::canRemoveHolder((string) $membership->getRole(), $others, $isAdmin, $membership->isRoleChief())) {
             return null;
         }
 
-        return new JsonResponse(['error' => 'Der letzte Inhaber dieser Rolle kann nicht entfernt oder herabgestuft werden'], 409);
+        return new JsonResponse(['error' => $membership->isRoleChief() ? 'Der Rollenchef kann nicht entfernt oder herabgestuft werden' : 'Der letzte Inhaber dieser Rolle kann nicht entfernt oder herabgestuft werden'], 409);
     }
 
     /**
@@ -838,7 +839,7 @@ class DepartmentController extends AbstractController
             ], 403);
         }
 
-        return $department instanceof Department ? ($this->branchDenies($department, $currentUser, (string) $myMembership->getRole(), null, $targetUserId) ?? true) : true;
+        return $department instanceof Department ? ($this->branchDenies($department, $currentUser, (string) $myMembership->getRole(), $targetRole, null, $targetUserId) ?? true) : true;
     }
 
     private function hashPasswordResetCode(string $email, string $code): string
@@ -1527,7 +1528,8 @@ class DepartmentController extends AbstractController
             ->findOneBy(['userId' => $user->getId(), 'departmentId' => $department->getId()]);
 
         return $membership instanceof Membership
-            && $this->mayAssignAsMember((string) $membership->getRole(), $department->isGrossanlass() ? 'ga-u' : 'dep-u', $department->isGrossanlass());
+            && ($this->mayAssignAsMember((string) $membership->getRole(), $department->isGrossanlass() ? 'ga-u' : 'dep-u', $department->isGrossanlass())
+                || ($department->isGrossanlass() && $this->mayAssignAsMember((string) $membership->getRole(), MembershipRoleCatalog::ARCHIVE_VIEWER, true)));
     }
 
     /**
