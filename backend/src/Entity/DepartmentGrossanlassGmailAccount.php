@@ -9,7 +9,7 @@ use Doctrine\ORM\Mapping as ORM;
 class DepartmentGrossanlassGmailAccount
 {
     #[ORM\Id]
-    #[ORM\Column(name: 'department_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'department_id', type: 'string', length: 25)]
     private string $departmentId;
 
     #[ORM\OneToOne(targetEntity: Department::class)]
@@ -39,7 +39,7 @@ class DepartmentGrossanlassGmailAccount
     #[ORM\Column(name: 'connected_at', type: 'datetime')]
     private \DateTime $connectedAt;
 
-    #[ORM\Column(name: 'connected_by_user_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'connected_by_user_id', type: 'string', length: 25, nullable: true)]
     private ?string $connectedByUserId = null;
 
     public function __construct()

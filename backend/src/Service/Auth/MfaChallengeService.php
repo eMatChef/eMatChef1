@@ -7,7 +7,6 @@ namespace App\Service\Auth;
 use App\Entity\MfaChallenge;
 use App\Entity\User;
 use App\Enum\AuthMethod;
-use App\Util\IdGenerator;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\Request;
@@ -53,9 +52,7 @@ class MfaChallengeService
         }
 
         $token = bin2hex(random_bytes(32));
-        $challenge = new MfaChallenge(
-            IdGenerator::generateUnique($this->entityManager, MfaChallenge::class),
-            $user,
+        $challenge = new MfaChallenge($user,
             hash('sha256', $token),
             $authMethod,
             new \DateTime(self::TTL),

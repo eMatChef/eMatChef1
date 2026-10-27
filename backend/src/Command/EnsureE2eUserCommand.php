@@ -8,7 +8,6 @@ use App\Entity\Department;
 use App\Entity\Membership;
 use App\Entity\Profile;
 use App\Entity\User;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -90,7 +89,6 @@ final class EnsureE2eUserCommand extends Command
         if (!$profile || !$user) {
             $created = true;
             $profile = new Profile();
-            $profile->setId(IdGenerator::generateUnique($this->em, Profile::class));
             $profile->setEmail($email);
             $profile->setFirstName('E2E');
             $profile->setLastName('Smoke');
@@ -100,8 +98,6 @@ final class EnsureE2eUserCommand extends Command
             $this->em->persist($profile);
 
             $user = new User();
-            $user->setId(IdGenerator::generateUnique($this->em, User::class));
-            $user->setProfileId($profile->getId());
             $user->setProfile($profile);
             $this->em->persist($user);
         }

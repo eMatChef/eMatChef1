@@ -10,6 +10,8 @@ use Doctrine\ORM\Mapping as ORM;
  */
 #[ORM\Entity]
 #[ORM\Table(name: 'inbox_message')]
+#[ORM\Index(name: 'idx_inbox_category_workflow', columns: ['department_id', 'category', 'workflow_status'])]
+#[ORM\Index(name: 'idx_inbox_source_ref', columns: ['source_ref_id'])]
 #[ORM\Index(name: 'idx_inbox_dept_recipient_unread', columns: ['department_id', 'recipient_user_id', 'read_at'])]
 #[ORM\Index(name: 'idx_inbox_dept_sender', columns: ['department_id', 'sender_user_id', 'category'])]
 #[ORM\Index(name: 'idx_inbox_dept_mw_unread', columns: ['department_id', 'recipient_scope', 'read_at'])]
@@ -66,7 +68,7 @@ class InboxMessage
     public const RECIPIENT_DEPARTMENT_MW = 'department_mw';
 
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     private string $id;
 
     #[ORM\ManyToOne(targetEntity: Department::class)]
@@ -82,13 +84,13 @@ class InboxMessage
     #[ORM\Column(name: 'recipient_scope', type: 'string', length: 20)]
     private string $recipientScope;
 
-    #[ORM\Column(name: 'recipient_user_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'recipient_user_id', type: 'string', length: 25, nullable: true)]
     private ?string $recipientUserId = null;
 
-    #[ORM\Column(name: 'sender_user_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'sender_user_id', type: 'string', length: 25, nullable: true)]
     private ?string $senderUserId = null;
 
-    #[ORM\Column(name: 'activity_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'activity_id', type: 'string', length: 25, nullable: true)]
     private ?string $activityId = null;
 
     #[ORM\Column(type: 'string', length: 512, nullable: true)]
@@ -110,7 +112,7 @@ class InboxMessage
     #[ORM\Column(name: 'read_at', type: 'datetime', nullable: true)]
     private ?\DateTimeInterface $readAt = null;
 
-    #[ORM\Column(name: 'read_by_user_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'read_by_user_id', type: 'string', length: 25, nullable: true)]
     private ?string $readByUserId = null;
 
     #[ORM\Column(name: 'created_at', type: 'datetime')]

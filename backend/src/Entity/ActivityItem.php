@@ -17,18 +17,18 @@ use Doctrine\ORM\Mapping as ORM;
 class ActivityItem
 {
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 13, columnDefinition: 'CHARACTER(13) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     #[ORM\GeneratedValue(strategy: 'NONE')]
     private ?string $id = null;
 
-    #[ORM\Column(name: 'activity_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'activity_id', type: 'string', length: 25)]
     private string $activityId;
 
     #[ORM\ManyToOne(targetEntity: Activity::class)]
     #[ORM\JoinColumn(name: 'activity_id', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     private Activity $activity;
 
-    #[ORM\Column(name: 'material_item_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'material_item_id', type: 'string', length: 25)]
     private string $materialItemId;
 
     #[ORM\ManyToOne(targetEntity: MaterialItem::class)]
@@ -40,7 +40,7 @@ class ActivityItem
      * gesetzt = Kind-Zeile (aufgelöstes stock-Teil) der referenzierten Eltern-Kombo-Zeile.
      * Die bestehende Reservierungs-SQL zählt die Kind-Zeilen automatisch mit.
      */
-    #[ORM\Column(name: 'parent_activity_item_id', type: 'string', length: 13, nullable: true, columnDefinition: 'CHARACTER(13) NULL')]
+    #[ORM\Column(name: 'parent_activity_item_id', type: 'string', length: 25, nullable: true)]
     private ?string $parentActivityItemId = null;
 
     #[ORM\ManyToOne(targetEntity: ActivityItem::class)]
@@ -93,7 +93,7 @@ class ActivityItem
     private \DateTime $updatedAt;
 
     /** Wer die Zeile angelegt hat (z. B. Nachlieferung). */
-    #[ORM\Column(name: 'created_by_user_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'created_by_user_id', type: 'string', length: 25, nullable: true)]
     private ?string $createdByUserId = null;
 
     #[ORM\ManyToOne(targetEntity: User::class)]
@@ -101,7 +101,7 @@ class ActivityItem
     private ?User $createdByUser = null;
 
     /** Department-Kontext des Erfassers (UI / Mitgliedschaft), relevant bei departmentübergreifenden Aktivitäten. */
-    #[ORM\Column(name: 'submitter_department_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'submitter_department_id', type: 'string', length: 25, nullable: true)]
     private ?string $submitterDepartmentId = null;
 
     #[ORM\ManyToOne(targetEntity: Department::class)]

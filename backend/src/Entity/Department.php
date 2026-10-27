@@ -12,11 +12,11 @@ use Doctrine\ORM\Mapping as ORM;
 class Department
 {
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     #[ORM\GeneratedValue(strategy: 'NONE')]
     private ?string $id = null; // Nullable für automatische ID-Generierung
 
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     private string $organisationId;
 
     #[ORM\ManyToOne(targetEntity: Organisation::class, inversedBy: 'departments')]
@@ -26,7 +26,7 @@ class Department
     #[ORM\Column(type: 'string', length: 255)]
     private string $name;
 
-    #[ORM\Column(name: 'parent_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'parent_id', type: 'string', length: 25, nullable: true)]
     private ?string $parentId = null;
 
     #[ORM\ManyToOne(targetEntity: Department::class, inversedBy: 'children')]
@@ -37,7 +37,7 @@ class Department
     private Collection $children;
 
     // Rechnungsadresse
-    #[ORM\Column(name: 'billing_address_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'billing_address_id', type: 'string', length: 25, nullable: true)]
     private ?string $billingAddressId = null;
 
     #[ORM\ManyToOne(targetEntity: Address::class)]

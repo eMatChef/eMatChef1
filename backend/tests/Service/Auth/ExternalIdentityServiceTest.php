@@ -214,6 +214,7 @@ final class ExternalIdentityServiceTest extends TestCase
         $em = $this->createMock(EntityManagerInterface::class);
         $em->method('getRepository')->willReturn($this->createMock(EntityRepository::class));
         $em->method('persist')->willReturnCallback(function (object $o): void {
+            \App\Tests\Support\IdAssigningPersist::assign($o);
             $this->persisted[] = $o;
             if ($o instanceof ExternalIdentity) {
                 $this->global[$o->getProvider() . '|' . $o->getExternalUserId()] = $o;

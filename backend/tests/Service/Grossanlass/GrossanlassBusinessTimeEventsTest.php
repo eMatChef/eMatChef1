@@ -75,7 +75,7 @@ final class GrossanlassBusinessTimeEventsTest extends TestCase
     {
         $offset = (new \DateTimeImmutable(self::WALL))->getTimestamp() - time();
         $task = $this->task()->setStatus(DepartmentGrossanlassTask::STATUS_PROGRESS);
-        $step = new DepartmentGrossanlassTaskStep('gs0000000001', $task->getId());
+        $step = new DepartmentGrossanlassTaskStep($task->getId());
         $repository = $this->createMock(ObjectRepository::class);
         $repository->method('find')->willReturn($step);
         $em = $this->createMock(EntityManagerInterface::class);

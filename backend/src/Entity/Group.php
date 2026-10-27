@@ -20,12 +20,12 @@ use Doctrine\ORM\Mapping as ORM;
 class Group
 {
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     #[ORM\GeneratedValue(strategy: 'NONE')]
     private ?string $id = null;
 
     // Department-Zugehörigkeit
-    #[ORM\Column(name: 'department_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'department_id', type: 'string', length: 25)]
     private string $departmentId;
 
     #[ORM\ManyToOne(targetEntity: Department::class)]
@@ -37,7 +37,7 @@ class Group
     private string $name;
 
     // Hierarchie (parent/child)
-    #[ORM\Column(name: 'parent_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'parent_id', type: 'string', length: 25, nullable: true)]
     private ?string $parentId = null;
 
     #[ORM\ManyToOne(targetEntity: Group::class, inversedBy: 'children')]
@@ -103,7 +103,7 @@ class Group
     #[ORM\Column(name: 'archived_at', type: 'datetime', nullable: true)]
     private ?\DateTime $archivedAt = null;
 
-    #[ORM\Column(name: 'archived_by_user_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'archived_by_user_id', type: 'string', length: 25, nullable: true)]
     private ?string $archivedByUserId = null;
 
     #[ORM\Column(name: 'archive_reason', type: 'text', nullable: true)]

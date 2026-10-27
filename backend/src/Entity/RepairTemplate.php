@@ -20,7 +20,7 @@ class RepairTemplate
     ];
 
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     #[ORM\GeneratedValue(strategy: 'NONE')]
     private ?string $id = null;
 

@@ -234,7 +234,6 @@ final class GrossanlassMailAttachmentService
             ->findOneBy(['departmentId' => $department->getId(), 'settingKey' => self::SETTING_KEY]);
         if (!$setting instanceof DepartmentSetting) {
             $setting = new DepartmentSetting();
-            $setting->setId(IdGenerator::generateUnique($this->entityManager, DepartmentSetting::class));
             $setting->setDepartment($department);
             $setting->setSettingKey(self::SETTING_KEY);
             $this->entityManager->persist($setting);

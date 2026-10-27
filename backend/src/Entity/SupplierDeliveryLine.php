@@ -12,32 +12,32 @@ use Doctrine\ORM\Mapping as ORM;
 class SupplierDeliveryLine
 {
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     #[ORM\GeneratedValue(strategy: 'NONE')]
     private ?string $id = null;
 
-    #[ORM\Column(name: 'delivery_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'delivery_id', type: 'string', length: 25)]
     private string $deliveryId;
 
     #[ORM\ManyToOne(targetEntity: SupplierDelivery::class, inversedBy: 'lines')]
     #[ORM\JoinColumn(name: 'delivery_id', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     private SupplierDelivery $delivery;
 
-    #[ORM\Column(name: 'catalog_item_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'catalog_item_id', type: 'string', length: 25)]
     private string $catalogItemId;
 
     #[ORM\ManyToOne(targetEntity: SupplierCatalogItem::class)]
     #[ORM\JoinColumn(name: 'catalog_item_id', referencedColumnName: 'id', nullable: false, onDelete: 'RESTRICT')]
     private SupplierCatalogItem $catalogItem;
 
-    #[ORM\Column(type: 'integer')]
+    #[ORM\Column(type: 'integer', options: ['default' => 1])]
     private int $qty = 1;
 
     #[ORM\Column(name: 'unit_price', type: 'decimal', precision: 12, scale: 2, nullable: true)]
     private ?string $unitPrice = null;
 
     /** @var list<string> */
-    #[ORM\Column(name: 'serial_numbers', type: 'json')]
+    #[ORM\Column(name: 'serial_numbers', type: 'json', options: ['default' => '[]'])]
     private array $serialNumbers = [];
 
     /** @var list<array<string, mixed>> */

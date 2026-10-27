@@ -21,18 +21,18 @@ use Doctrine\ORM\Mapping as ORM;
 class MaterialComboOptionDelta
 {
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 13, columnDefinition: 'CHARACTER(13) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     #[ORM\GeneratedValue(strategy: 'NONE')]
     private ?string $id = null;
 
-    #[ORM\Column(name: 'option_id', type: 'string', length: 13, columnDefinition: 'CHARACTER(13) NOT NULL')]
+    #[ORM\Column(name: 'option_id', type: 'string', length: 25)]
     private string $optionId;
 
     #[ORM\ManyToOne(targetEntity: MaterialComboOption::class)]
     #[ORM\JoinColumn(name: 'option_id', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     private MaterialComboOption $option;
 
-    #[ORM\Column(name: 'component_material_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'component_material_id', type: 'string', length: 25)]
     private string $componentMaterialId;
 
     #[ORM\ManyToOne(targetEntity: MaterialItem::class)]
@@ -40,7 +40,7 @@ class MaterialComboOptionDelta
     private MaterialItem $componentMaterial;
 
     /** ±Menge (z. B. +1, −12) */
-    #[ORM\Column(name: 'qty_delta', type: 'integer')]
+    #[ORM\Column(name: 'qty_delta', type: 'integer', options: ['default' => 0])]
     private int $qtyDelta = 0;
 
     /** on_issue / bulk */

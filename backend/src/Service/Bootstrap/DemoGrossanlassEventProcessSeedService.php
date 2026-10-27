@@ -22,6 +22,7 @@ use App\Entity\DepartmentGrossanlassVehicleNeed;
 use App\Entity\DepartmentGrossanlassPlace;
 use App\Entity\Group;
 use App\Entity\Profile;
+use App\Entity\PublicCode;
 use App\Entity\User;
 use App\Service\Demo\DemoStableCodes;
 use App\Service\Demo\Organisation\ManagedSeedApplier;
@@ -41,7 +42,6 @@ use App\Service\Grossanlass\GrossanlassWorkshopCaseService;
 use App\Service\Grossanlass\GrossanlassUebersichtService;
 use App\Service\Media\MediaStorageService;
 use App\Util\DemoAccounts;
-use App\Util\GrossanlassIdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
@@ -71,6 +71,7 @@ final class DemoGrossanlassEventProcessSeedService
         private GrossanlassPackService $packs,
         private GrossanlassMapService $maps,
         private GrossanlassPlaceService $places,
+        private \App\Service\Public\PublicCodeService $publicCodes,
         private GrossanlassMailMergeService $mail,
         private MediaStorageService $mediaStorage,
         private DemoGrossanlassQuotePdf $quotePdf,
@@ -421,7 +422,6 @@ final class DemoGrossanlassEventProcessSeedService
     private function createInquiry(Department $department, array $def, array $lineIds): DepartmentGrossanlassInquiry
     {
         $inquiry = new DepartmentGrossanlassInquiry();
-        $inquiry->setId(GrossanlassIdGenerator::unique($this->entityManager, GrossanlassIdGenerator::INQUIRY, DepartmentGrossanlassInquiry::class));
         $inquiry->setDepartment($department);
         $inquiry->setName((string) $def['name']);
         $inquiry->setEmail((string) $def['email']);
@@ -499,10 +499,7 @@ final class DemoGrossanlassEventProcessSeedService
             $this->once($context, $report, $packKey, $version, function () use ($department, $actor, $einsatz, $key, $packKey): ?DepartmentGrossanlassPack {
                 $pack = $this->nextUnrecordedPack($department, $actor, $einsatz);
                 if ($pack instanceof DepartmentGrossanlassPack) {
-                    $code = DemoStableCodes::prefixed(GrossanlassIdGenerator::prefix(GrossanlassIdGenerator::PACK), $key, $packKey);
-                    if ($this->entityManager->getRepository(DepartmentGrossanlassPack::class)->findOneBy(['publicCode' => $code]) === null) {
-                        $pack->setPublicCode($code);
-                    }
+                    $this->publicCodes->assignStableCode(PublicCode::TYPE_GA_PACK, (string) $pack->getId(), $pack->getDepartmentId(), DemoStableCodes::code($key, $packKey), true, true);
                 }
 
                 return $pack;

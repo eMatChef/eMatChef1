@@ -14,20 +14,20 @@ use Doctrine\ORM\Mapping as ORM;
 class DepartmentGrossanlassGroupShare
 {
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     private string $id;
 
-    #[ORM\Column(name: 'department_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'department_id', type: 'string', length: 25)]
     private string $departmentId;
 
     #[ORM\ManyToOne(targetEntity: Department::class)]
     #[ORM\JoinColumn(name: 'department_id', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     private Department $department;
 
-    #[ORM\Column(name: 'group_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'group_id', type: 'string', length: 25)]
     private string $groupId;
 
-    #[ORM\Column(name: 'target_group_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'target_group_id', type: 'string', length: 25)]
     private string $targetGroupId;
 
     #[ORM\Column(name: 'created_at', type: 'datetime')]

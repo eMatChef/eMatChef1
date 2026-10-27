@@ -21,17 +21,17 @@ class DepartmentGrossanlassGuestShare
     public const STATUS_COMPLETED = 'completed';
 
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     private string $id;
 
-    #[ORM\Column(name: 'host_department_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'host_department_id', type: 'string', length: 25)]
     private string $hostDepartmentId;
 
     #[ORM\ManyToOne(targetEntity: Department::class)]
     #[ORM\JoinColumn(name: 'host_department_id', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     private Department $hostDepartment;
 
-    #[ORM\Column(name: 'guest_department_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'guest_department_id', type: 'string', length: 25)]
     private string $guestDepartmentId;
 
     #[ORM\ManyToOne(targetEntity: Department::class)]
@@ -53,10 +53,10 @@ class DepartmentGrossanlassGuestShare
     #[ORM\Column(type: 'string', length: 16, options: ['default' => DepartmentGrossanlassCommitment::FAMILY_MATERIAL])]
     private string $family = DepartmentGrossanlassCommitment::FAMILY_MATERIAL;
 
-    #[ORM\Column(name: 'material_item_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'material_item_id', type: 'string', length: 25, nullable: true)]
     private ?string $materialItemId = null;
 
-    #[ORM\Column(name: 'commitment_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'commitment_id', type: 'string', length: 25, nullable: true)]
     private ?string $commitmentId = null;
 
     #[ORM\ManyToOne(targetEntity: DepartmentGrossanlassCommitment::class)]

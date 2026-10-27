@@ -13,7 +13,6 @@ use App\Entity\MaterialTemplateOptionGroup;
 use App\Entity\MaterialTemplateRelatedAccessory;
 use App\Entity\Address;
 use App\Entity\User;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -287,7 +286,6 @@ class TemplateImportExportService
                 $outcome['action'] = 'update';
             } else {
                 $template = new MaterialTemplate();
-                $template->setId(IdGenerator::generate());
                 $template->setDepartment($department);
                 $template->setScope($scope === 'global' ? 'global' : 'department');
                 $this->entityManager->persist($template);
@@ -383,7 +381,6 @@ class TemplateImportExportService
                 continue;
             }
             $comp = new MaterialTemplateComponent();
-            $comp->setId(IdGenerator::generate());
             $comp->setComponentType($this->readComponentType($compData));
             $comp->setName(trim((string) ($compData['name'] ?? $compData['component_type'] ?? $compData['type'] ?? 'Unbenannt')));
             $comp->setRequiredQty($this->readRequiredQty($compData));
@@ -414,7 +411,6 @@ class TemplateImportExportService
                 continue;
             }
             $acc = new MaterialTemplateRelatedAccessory();
-            $acc->setId(IdGenerator::generate());
             $acc->setName(trim((string) ($accData['name'] ?? 'Zubehör')));
             $type = $accData['component_type'] ?? null;
             $acc->setComponentType(is_string($type) && trim($type) !== '' ? trim($type) : null);
@@ -441,7 +437,6 @@ class TemplateImportExportService
                 continue;
             }
             $group = new MaterialTemplateOptionGroup();
-            $group->setId(IdGenerator::generate());
             $group->setTemplate($template);
             $group->setName(trim((string) ($g['name'] ?? 'Gruppe')) ?: 'Gruppe');
             $st = (string) ($g['selection_type'] ?? 'exclusive');
@@ -459,7 +454,6 @@ class TemplateImportExportService
                 continue;
             }
             $option = new MaterialTemplateOption();
-            $option->setId(IdGenerator::generate());
             $option->setTemplate($template);
             $option->setName(trim((string) ($o['name'] ?? 'Option')) ?: 'Option');
             $dm = (string) ($o['display_mode'] ?? 'toggle');
@@ -482,7 +476,6 @@ class TemplateImportExportService
                     continue;
                 }
                 $delta = new MaterialTemplateOptionDelta();
-                $delta->setId(IdGenerator::generate());
                 $delta->setOption($option);
                 $delta->setComponentType(trim((string) ($d['component_type'] ?? '')) ?: 'unknown');
                 $delta->setName(trim((string) ($d['name'] ?? '')) ?: (string) ($d['component_type'] ?? 'Teil'));

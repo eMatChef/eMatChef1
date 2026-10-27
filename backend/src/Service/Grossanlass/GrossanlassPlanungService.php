@@ -17,7 +17,6 @@ use App\Entity\Membership;
 use App\Entity\User;
 use App\Service\InboxMessageService;
 use App\Service\Public\PublicCodeService;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 
 final class GrossanlassPlanungService
@@ -269,7 +268,6 @@ final class GrossanlassPlanungService
             ->getSingleScalarResult();
 
         $activity = new Activity();
-        $activity->setId(IdGenerator::generate());
         $activity->setDepartment($department);
         $activity->setName($name);
         $activity->setType('grossanlass');
@@ -396,7 +394,6 @@ final class GrossanlassPlanungService
 
         $config = $this->requireConfig($department);
         $row = new DepartmentGrossanlassParticipant();
-        $row->setId(IdGenerator::generateUnique($this->entityManager, DepartmentGrossanlassParticipant::class));
         $row->setHostDepartment($department);
         $row->setGuestDepartment($guest);
         $row->setUnterlager($this->resolveUnterlager($department, $unterlagerId));
@@ -453,7 +450,6 @@ final class GrossanlassPlanungService
             : null;
         $parent = $this->resolveUnterlager($department, $parentId);
         $row = new DepartmentGrossanlassUnterlager();
-        $row->setId(IdGenerator::generateUnique($this->entityManager, DepartmentGrossanlassUnterlager::class));
         $row->setHostDepartment($department);
         $row->setName($name);
         $row->setParent($parent);
@@ -669,7 +665,6 @@ final class GrossanlassPlanungService
             ->getSingleScalarResult();
 
         $activity = new Activity();
-        $activity->setId(IdGenerator::generate());
         $activity->setDepartment($guest);
         $activity->setName($host->getName());
         $activity->setType($type);

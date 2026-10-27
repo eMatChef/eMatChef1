@@ -13,7 +13,6 @@ use App\Repository\ProfileRepository;
 use App\Repository\UserRepository;
 use App\Service\AuditLogger;
 use App\Service\UserEmailAliasService;
-use App\Util\IdGenerator;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
@@ -114,7 +113,6 @@ final class GoogleOAuthAccountService
         }
 
         $profile = new Profile();
-        $profile->setId(IdGenerator::generateUnique($this->entityManager, Profile::class));
         $profile->setEmail($info->email);
         $profile->setFirstName($info->firstName);
         $profile->setLastName($info->lastName);
@@ -122,8 +120,6 @@ final class GoogleOAuthAccountService
         $profile->setRoles(['ROLE_USER']);
 
         $user = new User();
-        $user->setId(IdGenerator::generateUnique($this->entityManager, User::class));
-        $user->setProfileId($profile->getId());
         $user->setProfile($profile);
         $user->setGoogleId($info->googleId);
         $user->setState('active');
@@ -210,7 +206,6 @@ final class GoogleOAuthAccountService
 
         $user->setGoogleId($externalUserId);
         $newIdentity = new ExternalIdentity();
-        $newIdentity->setId(IdGenerator::generateUnique($this->entityManager, ExternalIdentity::class));
         $newIdentity->setUser($user);
         $newIdentity->setProvider($provider);
         $newIdentity->setExternalUserId($externalUserId);

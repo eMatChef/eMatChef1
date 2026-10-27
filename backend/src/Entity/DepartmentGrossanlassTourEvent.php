@@ -11,17 +11,17 @@ use Doctrine\ORM\Mapping as ORM;
 class DepartmentGrossanlassTourEvent
 {
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     private string $id;
 
-    #[ORM\Column(name: 'tour_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'tour_id', type: 'string', length: 25)]
     private string $tourId;
 
     #[ORM\ManyToOne(targetEntity: DepartmentGrossanlassTour::class)]
     #[ORM\JoinColumn(name: 'tour_id', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     private DepartmentGrossanlassTour $tour;
 
-    #[ORM\Column(name: 'user_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'user_id', type: 'string', length: 25, nullable: true)]
     private ?string $userId = null;
 
     #[ORM\Column(type: 'string', length: 24)]

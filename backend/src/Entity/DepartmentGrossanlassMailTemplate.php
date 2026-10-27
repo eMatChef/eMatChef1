@@ -38,7 +38,7 @@ class DepartmentGrossanlassMailTemplate
     ];
 
     #[ORM\Id]
-    #[ORM\Column(name: 'department_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'department_id', type: 'string', length: 25)]
     private string $departmentId;
 
     #[ORM\Id]

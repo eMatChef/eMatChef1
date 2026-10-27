@@ -9,6 +9,7 @@ use Doctrine\ORM\Mapping as ORM;
 /** Synchronisationslauf einer externen Quelle (Historie: Zeitpunkt, Zähler, Fehler). Enthält keine Zugangsdaten. */
 #[ORM\Entity]
 #[ORM\Table(name: 'department_grossanlass_ext_run')]
+#[ORM\Index(name: 'idx_ga_ext_run_source', columns: ['source_id', 'started_at'])]
 class DepartmentGrossanlassExternalRun
 {
     public const OUTCOME_OK = 'ok';
@@ -16,16 +17,16 @@ class DepartmentGrossanlassExternalRun
     public const OUTCOME_FAILED = 'failed';
 
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     private string $id;
 
-    #[ORM\Column(name: 'source_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'source_id', type: 'string', length: 25)]
     private string $sourceId;
 
-    #[ORM\Column(name: 'department_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'department_id', type: 'string', length: 25)]
     private string $departmentId;
 
-    #[ORM\Column(name: 'payload_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'payload_id', type: 'string', length: 25, nullable: true)]
     private ?string $payloadId = null;
 
     #[ORM\Column(name: 'started_at', type: 'datetime')]
@@ -56,12 +57,11 @@ class DepartmentGrossanlassExternalRun
     #[ORM\Column(type: 'json', options: ['default' => '[]'])]
     private array $errors = [];
 
-    #[ORM\Column(name: 'user_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'user_id', type: 'string', length: 25, nullable: true)]
     private ?string $userId = null;
 
-    public function __construct(string $id, string $sourceId, string $departmentId, ?string $userId)
+    public function __construct(string $sourceId, string $departmentId, ?string $userId)
     {
-        $this->id = $id;
         $this->sourceId = $sourceId;
         $this->departmentId = $departmentId;
         $this->userId = $userId;
@@ -69,6 +69,7 @@ class DepartmentGrossanlassExternalRun
     }
 
     public function getId(): string { return $this->id; }
+    public function setId(string $id): self { $this->id = $id; return $this; }
     public function getSourceId(): string { return $this->sourceId; }
     public function setPayloadId(?string $v): self { $this->payloadId = $v; return $this; }
     public function getPayloadId(): ?string { return $this->payloadId; }

@@ -17,14 +17,14 @@ class DepartmentGrossanlassTaskHelperNeed
     public const TOTAL_LABEL = '';
 
     #[ORM\Id]
-    #[ORM\Column(name: 'task_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'task_id', type: 'string', length: 25)]
     private string $taskId;
 
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 120)]
+    #[ORM\Column(type: 'string', length: 120, options: ['default' => ''])]
     private string $label;
 
-    #[ORM\Column(name: 'required_count', type: 'integer')]
+    #[ORM\Column(name: 'required_count', type: 'integer', options: ['default' => 0])]
     private int $requiredCount = 0;
 
     #[ORM\Column(name: 'sort_order', type: 'integer', options: ['default' => 0])]

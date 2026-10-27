@@ -16,10 +16,10 @@ class ActivityGrossanlassProcurementOrder
     public const AGREEMENT_PHONE = 'phone';
 
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     private string $id;
 
-    #[ORM\Column(name: 'procurement_line_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'procurement_line_id', type: 'string', length: 25)]
     private string $procurementLineId;
 
     #[ORM\ManyToOne(targetEntity: ActivityGrossanlassProcurementLine::class)]
@@ -38,7 +38,7 @@ class ActivityGrossanlassProcurementOrder
     #[ORM\Column(name: 'delivery_at', type: 'datetime', nullable: true)]
     private ?\DateTime $deliveryAt = null;
 
-    #[ORM\Column(name: 'quote_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'quote_id', type: 'string', length: 25, nullable: true)]
     private ?string $quoteId = null;
 
     #[ORM\ManyToOne(targetEntity: ActivityGrossanlassProcurementQuote::class)]

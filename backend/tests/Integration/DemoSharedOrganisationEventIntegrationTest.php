@@ -225,7 +225,7 @@ final class DemoSharedOrganisationEventIntegrationTest extends TestCase
                 (int) $conn->fetchOne('SELECT count(*) FROM department_grossanlass_pack WHERE department_id=?', [$event]),
             ]);
             // Packaufträge: neue, eindeutige öffentliche Codes (keine Legacy-Codes)
-            $codes = $conn->fetchFirstColumn('SELECT public_code FROM department_grossanlass_pack WHERE department_id=?', [$event]);
+            $codes = $conn->fetchFirstColumn("SELECT public_code FROM public_code WHERE entity_type='ga_pack' AND department_id=?", [$event]);
             self::assertCount(13, array_unique($codes));
             self::assertSame([], array_values(array_intersect($codes, ['pk03ac0d0924', 'pk192ad9fe02', 'pkabe9899b32', 'pkbb2dde53cb'])));
             // Geländekarte: Datei (Hash im Katalog), Bounds, Opazität, platzierte Orte mit Koordinaten
@@ -308,16 +308,16 @@ final class DemoSharedOrganisationEventIntegrationTest extends TestCase
             self::assertSame(0, (int) $conn->fetchOne('SELECT count(*) FROM department_grossanlass_charge_movement WHERE department_id=?', [$event]));
 
             // QR-Identitäten: reproduzierbar aus dem Seed-Schlüssel und ohne Übernahme von Legacy-Codes
-            $placeCodes = $conn->fetchAllAssociative("SELECT p.public_code, r.seed_key FROM department_grossanlass_place p JOIN demo_seed_record r ON r.entity_id=p.id AND r.entity_class=? WHERE p.department_id=? AND r.seed_key LIKE '%:ort:%'", [\App\Entity\DepartmentGrossanlassPlace::class, $event]);
+            $placeCodes = $conn->fetchAllAssociative("SELECT c.public_code, r.seed_key FROM department_grossanlass_place p JOIN public_code c ON c.entity_type='ga_place' AND c.entity_id=p.id AND c.status='active' JOIN demo_seed_record r ON r.entity_id=p.id AND r.entity_class=? WHERE p.department_id=? AND r.seed_key LIKE '%:ort:%'", [\App\Entity\DepartmentGrossanlassPlace::class, $event]);
             // 20 Bauprojekt-Orte und der Ort des Unterbereichs «Hauptbühne»
             self::assertCount(21, $placeCodes);
             foreach ($placeCodes as $row) {
-                self::assertSame(\App\Service\Demo\DemoStableCodes::prefixed('ga', $key, $row['seed_key']), $row['public_code'], $row['seed_key']);
+                self::assertSame(\App\Service\Demo\DemoStableCodes::code($key, $row['seed_key']), $row['public_code'], $row['seed_key']);
             }
-            $packCodes = $conn->fetchAllAssociative("SELECT p.public_code, r.seed_key FROM department_grossanlass_pack p JOIN demo_seed_record r ON r.entity_id=p.id AND r.entity_class=? WHERE p.department_id=?", [\App\Entity\DepartmentGrossanlassPack::class, $event]);
+            $packCodes = $conn->fetchAllAssociative("SELECT c.public_code, r.seed_key FROM department_grossanlass_pack p JOIN public_code c ON c.entity_type='ga_pack' AND c.entity_id=p.id AND c.status='active' JOIN demo_seed_record r ON r.entity_id=p.id AND r.entity_class=? WHERE p.department_id=?", [\App\Entity\DepartmentGrossanlassPack::class, $event]);
             self::assertGreaterThanOrEqual(7, count($packCodes));
             foreach ($packCodes as $row) {
-                self::assertSame(\App\Service\Demo\DemoStableCodes::prefixed('pk', $key, $row['seed_key']), $row['public_code'], $row['seed_key']);
+                self::assertSame(\App\Service\Demo\DemoStableCodes::code($key, $row['seed_key']), $row['public_code'], $row['seed_key']);
             }
             $storageCodes = $conn->fetchFirstColumn("SELECT public_code FROM public_code WHERE department_id=? AND entity_type LIKE 'storage_%' ORDER BY public_code", [$event]);
             self::assertCount(1 + 2 + 5, $storageCodes);
@@ -351,10 +351,10 @@ final class DemoSharedOrganisationEventIntegrationTest extends TestCase
             self::assertFalse($inside($addr('event_delivery')));
 
             // Nach Löschen und erneutem Sync trägt der Datensatz denselben QR-Code
-            $before = $conn->fetchOne("SELECT p.public_code FROM department_grossanlass_place p JOIN \"group\" g ON g.id=p.group_id WHERE p.department_id=? AND g.name='Bar-Tresen West'", [$event]);
+            $before = $conn->fetchOne("SELECT c.public_code FROM department_grossanlass_place p JOIN public_code c ON c.entity_type='ga_place' AND c.entity_id=p.id AND c.status='active' JOIN \"group\" g ON g.id=p.group_id WHERE p.department_id=? AND g.name='Bar-Tresen West'", [$event]);
             $conn->executeStatement("DELETE FROM department_grossanlass_place WHERE department_id=? AND group_id=(SELECT id FROM \"group\" WHERE department_id=? AND name='Bar-Tresen West')", [$event, $event]);
             $this->syncAll($runner, $registry, $em);
-            $after = $conn->fetchOne("SELECT p.public_code FROM department_grossanlass_place p JOIN \"group\" g ON g.id=p.group_id WHERE p.department_id=? AND g.name='Bar-Tresen West'", [$event]);
+            $after = $conn->fetchOne("SELECT c.public_code FROM department_grossanlass_place p JOIN public_code c ON c.entity_type='ga_place' AND c.entity_id=p.id AND c.status='active' JOIN \"group\" g ON g.id=p.group_id WHERE p.department_id=? AND g.name='Bar-Tresen West'", [$event]);
             self::assertSame($before, $after);
             self::assertNotFalse($after);
         });
@@ -541,7 +541,7 @@ final class DemoSharedOrganisationEventIntegrationTest extends TestCase
             $podest = static fn (): array => $conn->fetchAssociative('SELECT description, window_end FROM "group" WHERE department_id=? AND name=?', [$event, 'Hauptbühnen-Podest']) ?: [];
             $venue = static fn (): string => (string) $conn->fetchOne("SELECT latitude FROM address WHERE department_id=? AND type='event'", [$event]);
             $storageCodes = static fn (): array => $conn->fetchFirstColumn("SELECT public_code FROM public_code WHERE department_id=? AND entity_type LIKE 'storage_%' ORDER BY public_code", [$event]);
-            $packCodes = static fn (): array => $conn->fetchFirstColumn('SELECT public_code FROM department_grossanlass_pack WHERE department_id=? ORDER BY public_code', [$event]);
+            $packCodes = static fn (): array => $conn->fetchFirstColumn("SELECT public_code FROM public_code WHERE entity_type='ga_pack' AND status='active' AND department_id=? ORDER BY public_code", [$event]);
             $others = static fn (): array => $conn->fetchAllAssociative("SELECT seed_key, managed_hash FROM demo_seed_record WHERE scenario_key IN ('grossanlass-camp','grossanlass-setup','materialverwaltung') ORDER BY seed_key");
             $members = static fn (): array => $conn->fetchAllAssociative('SELECT user_id, role FROM membership WHERE department_id=? ORDER BY user_id', [$event]);
             $seeded = ['podest' => $podest(), 'venue' => $venue(), 'storage' => $storageCodes(), 'packs' => $packCodes(), 'others' => $others(), 'members' => $members()];
@@ -724,7 +724,7 @@ final class DemoSharedOrganisationEventIntegrationTest extends TestCase
             self::assertGreaterThanOrEqual(3, \count($files)); // Karte und zwei Offerten-PDFs im Dateispeicher
             $pdfCount = \count(glob($uploads . '/documents/grossanlass-procurement-quote/*/*.pdf') ?: []);
             self::assertSame(2, $pdfCount);
-            $codesBefore = $conn->fetchFirstColumn('SELECT public_code FROM department_grossanlass_pack WHERE department_id=? ORDER BY public_code', [$department]);
+            $codesBefore = $conn->fetchFirstColumn("SELECT public_code FROM public_code WHERE entity_type='ga_pack' AND status='active' AND department_id=? ORDER BY public_code", [$department]);
 
             // fehlende Karte und fehlendes PDF werden vom Verify erkannt
             unlink($uploads . '/photos/grossanlass-map/' . $mapId . '/' . $mapFile);
@@ -740,7 +740,7 @@ final class DemoSharedOrganisationEventIntegrationTest extends TestCase
             $em->clear();
             $runner->sync($event);
             self::assertSame($before, $this->counts($conn));
-            self::assertSame($codesBefore, $conn->fetchFirstColumn('SELECT public_code FROM department_grossanlass_pack WHERE department_id=? ORDER BY public_code', [$department]));
+            self::assertSame($codesBefore, $conn->fetchFirstColumn("SELECT public_code FROM public_code WHERE entity_type='ga_pack' AND status='active' AND department_id=? ORDER BY public_code", [$department]));
             self::assertSame(1, (int) $conn->fetchOne('SELECT count(*) FROM department_grossanlass_map WHERE department_id=?', [$department]));
         });
     }

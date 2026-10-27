@@ -71,6 +71,7 @@ final class MfaChallengeServiceTest extends TestCase
             return $repo;
         });
         $em->method('persist')->willReturnCallback(function (object $o): void {
+            \App\Tests\Support\IdAssigningPersist::assign($o);
             $this->challenges[] = $o;
         });
         $em->method('wrapInTransaction')->willReturnCallback(static fn (callable $f) => $f());
@@ -96,7 +97,7 @@ final class MfaChallengeServiceTest extends TestCase
 
     public function testTrustedDeviceSkipsTheChallengeOnlyWhenARequestIsGiven(): void
     {
-        $this->trustedDevice = new \App\Entity\TrustedDevice('d1', $this->user(), str_repeat('a', 64), 'Chrome', new \DateTime('+1 day'));
+        $this->trustedDevice = new \App\Entity\TrustedDevice($this->user(), str_repeat('a', 64), 'Chrome', new \DateTime('+1 day'));
         $user = $this->user();
 
         self::assertNull($this->service->issueIfRequired($user, AuthMethod::PASSWORD, false, new \Symfony\Component\HttpFoundation\Request()));

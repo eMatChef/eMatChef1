@@ -11,7 +11,7 @@ use Doctrine\ORM\Mapping as ORM;
 class UserDriveLicense
 {
     #[ORM\Id]
-    #[ORM\Column(name: 'user_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'user_id', type: 'string', length: 25)]
     private string $userId;
 
     #[ORM\OneToOne(targetEntity: User::class)]

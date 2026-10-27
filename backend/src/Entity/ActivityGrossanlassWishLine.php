@@ -23,17 +23,17 @@ class ActivityGrossanlassWishLine
     public const STATUS_DISCARDED = 'discarded';
 
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     private string $id;
 
-    #[ORM\Column(name: 'round_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'round_id', type: 'string', length: 25)]
     private string $roundId;
 
     #[ORM\ManyToOne(targetEntity: ActivityGrossanlassRound::class)]
     #[ORM\JoinColumn(name: 'round_id', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     private ActivityGrossanlassRound $round;
 
-    #[ORM\Column(name: 'group_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'group_id', type: 'string', length: 25)]
     private string $groupId;
 
     #[ORM\ManyToOne(targetEntity: Group::class)]
@@ -98,27 +98,27 @@ class ActivityGrossanlassWishLine
     #[ORM\Column(name: 'enough_on_hand_detail', type: 'string', length: 255, nullable: true)]
     private ?string $enoughOnHandDetail = null;
 
-    #[ORM\Column(name: 'enough_on_hand_ref_id', type: 'string', length: 12, nullable: true)]
+    #[ORM\Column(name: 'enough_on_hand_ref_id', type: 'string', length: 25, nullable: true)]
     private ?string $enoughOnHandRefId = null;
 
-    #[ORM\Column(name: 'category_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'category_id', type: 'string', length: 25, nullable: true)]
     private ?string $categoryId = null;
 
     #[ORM\ManyToOne(targetEntity: ActivityGrossanlassProcurementCategory::class)]
     #[ORM\JoinColumn(name: 'category_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
     private ?ActivityGrossanlassProcurementCategory $category = null;
 
-    #[ORM\Column(type: 'string', length: 20)]
+    #[ORM\Column(type: 'string', length: 20, options: ['default' => 'requested'])]
     private string $status = self::STATUS_REQUESTED;
 
-    #[ORM\Column(name: 'created_by_user_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'created_by_user_id', type: 'string', length: 25)]
     private string $createdByUserId;
 
     #[ORM\ManyToOne(targetEntity: User::class)]
     #[ORM\JoinColumn(name: 'created_by_user_id', referencedColumnName: 'id', nullable: false, onDelete: 'RESTRICT')]
     private User $createdByUser;
 
-    #[ORM\Column(name: 'response_id', type: 'string', length: 12, nullable: true, unique: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'response_id', type: 'string', length: 25, nullable: true)]
     private ?string $responseId = null;
 
     #[ORM\OneToOne(targetEntity: ActivityGrossanlassWishResponse::class)]

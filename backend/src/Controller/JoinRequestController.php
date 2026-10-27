@@ -92,7 +92,6 @@ class JoinRequestController extends AbstractController
     private function logAdminJoinRequestEvent(AdminJoinRequest $adminRequest, User $actor, string $action, ?array $payload = null): void
     {
         $event = new AdminJoinRequestEvent();
-        $event->setId(IdGenerator::generateUnique($this->entityManager, AdminJoinRequestEvent::class));
         $event->setAdminJoinRequest($adminRequest);
         $event->setUser($actor);
         $event->setAction($action);
@@ -240,7 +239,6 @@ class JoinRequestController extends AbstractController
         }
 
         $adminRequest = new AdminJoinRequest();
-        $adminRequest->setId(IdGenerator::generateUnique($this->entityManager, AdminJoinRequest::class));
         $adminRequest->setUser($currentUser);
         $adminRequest->setRequestedDepartmentName($requestedDepartmentName);
         $adminRequest->setRequestedAffiliation($requestedAffiliation !== '' ? $requestedAffiliation : null);
@@ -520,7 +518,6 @@ class JoinRequestController extends AbstractController
         ]);
         if (!$joinRequest) {
             $joinRequest = new JoinRequest();
-            $joinRequest->setId(IdGenerator::generateUnique($this->entityManager, JoinRequest::class));
             $joinRequest->setUser($adminRequest->getUser());
             $joinRequest->setDepartment($targetDepartment);
             $joinRequest->setStatus('pending');
@@ -999,7 +996,6 @@ class JoinRequestController extends AbstractController
 
         if (!$inviteSetting) {
             $inviteSetting = new DepartmentSetting();
-            $inviteSetting->setId(IdGenerator::generateUnique($this->entityManager, DepartmentSetting::class));
             $inviteSetting->setDepartment($department);
             $inviteSetting->setSettingKey(self::INVITE_CODE_SETTING_KEY);
             $inviteSetting->setSettingValue($this->generateInviteCode());
@@ -1041,7 +1037,6 @@ class JoinRequestController extends AbstractController
         ]);
         if (!$inviteSetting) {
             $inviteSetting = new DepartmentSetting();
-            $inviteSetting->setId(IdGenerator::generateUnique($this->entityManager, DepartmentSetting::class));
             $inviteSetting->setDepartment($department);
             $inviteSetting->setSettingKey(self::INVITE_CODE_SETTING_KEY);
             $this->entityManager->persist($inviteSetting);
@@ -1108,7 +1103,6 @@ class JoinRequestController extends AbstractController
         ]);
         if (!$inviteSetting) {
             $inviteSetting = new DepartmentSetting();
-            $inviteSetting->setId(IdGenerator::generateUnique($this->entityManager, DepartmentSetting::class));
             $inviteSetting->setDepartment($department);
             $inviteSetting->setSettingKey(self::INVITE_CODE_SETTING_KEY);
             $inviteSetting->setSettingValue($this->generateInviteCode());
@@ -1137,7 +1131,7 @@ class JoinRequestController extends AbstractController
             }
         }
 
-        $entryId = IdGenerator::generateUnique($this->entityManager, DepartmentSetting::class);
+        $entryId = IdGenerator::forEntity(new DepartmentSetting());
         $pendingPath = '/pending-assignment?join_code=' . urlencode($inviteSetting->getSettingValue())
             . '&invite_role=' . urlencode($requestedRole)
             . '&invite_email=' . urlencode($email)
@@ -1567,7 +1561,7 @@ class JoinRequestController extends AbstractController
         $isPrimary = !empty($old['is_primary']);
         $groupIds = is_array($old['group_ids'] ?? null) ? array_values(array_filter($old['group_ids'], 'is_string')) : [];
 
-        $entryId = IdGenerator::generateUnique($this->entityManager, DepartmentSetting::class);
+        $entryId = IdGenerator::forEntity(new DepartmentSetting());
         $pendingPath = '/pending-assignment?join_code=' . urlencode($inviteSetting->getSettingValue())
             . '&invite_role=' . urlencode($requestedRole)
             . '&invite_email=' . urlencode($email)
@@ -1949,7 +1943,6 @@ class JoinRequestController extends AbstractController
 
         if (!$setting) {
             $setting = new DepartmentSetting();
-            $setting->setId(IdGenerator::generateUnique($this->entityManager, DepartmentSetting::class));
             $setting->setDepartment($department);
             $setting->setSettingKey(self::PENDING_INVITES_SETTING_KEY);
             $this->entityManager->persist($setting);

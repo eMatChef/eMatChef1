@@ -17,24 +17,25 @@ use Doctrine\ORM\Mapping as ORM;
  */
 #[ORM\Entity]
 #[ORM\Table(name: 'print_task_item')]
+#[ORM\UniqueConstraint(name: 'uq_print_task_pending_entity', columns: ['department_id', 'entity_type', 'entity_id'], options: ['where' => "((status)::text = 'pending'::text)"])]
 #[ORM\Index(name: 'idx_print_task_dept_status_created', columns: ['department_id', 'status', 'created_at'])]
 class PrintTaskItem
 {
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 13, columnDefinition: 'CHARACTER(13) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     #[ORM\GeneratedValue(strategy: 'NONE')]
     private ?string $id = null;
 
-    #[ORM\Column(name: 'department_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'department_id', type: 'string', length: 25)]
     private string $departmentId;
 
-    #[ORM\Column(name: 'created_by_user_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'created_by_user_id', type: 'string', length: 25, nullable: true)]
     private ?string $createdByUserId = null;
 
     #[ORM\Column(name: 'entity_type', type: 'string', length: 32)]
     private string $entityType;
 
-    #[ORM\Column(name: 'entity_id', type: 'string', length: 20)]
+    #[ORM\Column(name: 'entity_id', type: 'string', length: 25)]
     private string $entityId;
 
     #[ORM\Column(name: 'label', type: 'string', length: 255)]

@@ -7,7 +7,6 @@ use App\Entity\ActivityHistory;
 use App\Entity\ActivityPackContainer;
 use App\Entity\ActivityPackItem;
 use App\Entity\User;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -131,7 +130,6 @@ class ActivityPackEventHistoryService
     private function persist(Activity $activity, string $action, array $changes, ?User $user): void
     {
         $history = new ActivityHistory();
-        $history->setId(IdGenerator::generate13('ah'));
         $history->setActivity($activity);
         $history->setAction($action);
         $history->setSnapshot([]);

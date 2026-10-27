@@ -42,7 +42,6 @@ final class SuperadminBootstrapService
         $profile = $em->getRepository(Profile::class)->findOneBy(['email' => $email]);
         if (!$profile) {
             $profile = new Profile();
-            $profile->setId(\App\Util\IdGenerator::generateUnique($em, Profile::class));
             $profile->setEmail($email);
             $profile->setFirstName('Superadmin');
             $profile->setLastName('User');
@@ -54,9 +53,7 @@ final class SuperadminBootstrapService
         $user = $em->getRepository(User::class)->findOneBy(['profileId' => $profile->getId()]);
         if (!$user) {
             $user = new User();
-            $user->setId(\App\Util\IdGenerator::generateUnique($em, User::class));
             $user->setProfile($profile);
-            $user->setProfileId($profile->getId());
             $user->setState('active');
             $em->persist($user);
         }

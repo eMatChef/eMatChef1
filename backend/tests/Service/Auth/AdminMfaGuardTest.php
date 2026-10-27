@@ -143,7 +143,7 @@ final class AdminMfaGuardTest extends TestCase
     {
         $user = $this->user(['ROLE_ORGANISATIONSCHEF']);
         $session = $this->session($user);
-        $device = new \App\Entity\TrustedDevice('d1', $user, str_repeat('a', 64), 'Chrome', new \DateTime('+30 days'));
+        $device = new \App\Entity\TrustedDevice($user, str_repeat('a', 64), 'Chrome', new \DateTime('+30 days'));
         $session->markMfaViaTrustedDevice($device);
 
         self::assertNull($session->getStepUpAt());
@@ -171,7 +171,7 @@ final class AdminMfaGuardTest extends TestCase
         self::assertSame('step_up_required', json_decode((string) $withTotp->getResponse()?->getContent(), true)['error']);
 
         // Trusted Device ersetzt das Step-up nicht
-        $session->markMfaViaTrustedDevice(new \App\Entity\TrustedDevice('d1', $user, str_repeat('a', 64), 'Chrome', new \DateTime('+90 days')));
+        $session->markMfaViaTrustedDevice(new \App\Entity\TrustedDevice($user, str_repeat('a', 64), 'Chrome', new \DateTime('+90 days')));
         $trusted = $this->event('DELETE', '/api/profiles/p1/security/sessions/abc');
         $subscriber->onRequest($trusted);
         self::assertSame('step_up_required', json_decode((string) $trusted->getResponse()?->getContent(), true)['error']);

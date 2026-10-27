@@ -10,11 +10,11 @@ use Symfony\Component\Validator\Constraints as Assert;
 class Membership
 {
     #[ORM\Id]
-    #[ORM\Column(name: 'user_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'user_id', type: 'string', length: 25)]
     private string $userId;
 
     #[ORM\Id]
-    #[ORM\Column(name: 'department_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'department_id', type: 'string', length: 25)]
     private string $departmentId;
 
     #[ORM\ManyToOne(targetEntity: User::class, inversedBy: 'memberships')]

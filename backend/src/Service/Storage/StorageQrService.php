@@ -9,7 +9,6 @@ use App\Entity\StorageSlot;
 use App\Entity\User;
 use App\Service\Print\MaterialQrExportRow;
 use App\Service\Public\PublicCodeService;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 
 class StorageQrService
@@ -338,7 +337,6 @@ class StorageQrService
             }
 
             $item = new PrintTaskItem();
-            $item->setId(IdGenerator::generate13Unique($this->entityManager, PrintTaskItem::class, 'pt'));
             $item->setDepartmentId($departmentId);
             $item->setCreatedByUserId($userId);
             $item->setEntityType($payload['entity_type']);

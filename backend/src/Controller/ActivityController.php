@@ -39,7 +39,6 @@ use App\Service\InboxMessageService;
 use App\Service\ComboResolutionService;
 use App\Service\PackPipelineService;
 use App\Service\Public\PublicCodeService;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -892,7 +891,6 @@ class ActivityController extends AbstractController
 
         try {
             $activity = new Activity();
-            $activity->setId(IdGenerator::generate());
             $activity->setDepartment($department);
             $activity->setName($data['name']);
             $activity->setType($requestedType);
@@ -2624,7 +2622,6 @@ class ActivityController extends AbstractController
                 if (!$materialItem) continue;
 
                 $activityItem = new ActivityItem();
-                $activityItem->setId(IdGenerator::generate13('ai'));
                 $activityItem->setActivity($activity);
                 $activityItem->setMaterialItem($materialItem);
                 $activityItem->setQuantity(max(1, (int)($itemData['quantity'] ?? 1)));
@@ -2764,7 +2761,6 @@ class ActivityController extends AbstractController
                 // Eigene Zeile: Packliste kann Ursprung (Materiallager) vs. Nachbuchung ausweisen
                 $addQty = max(1, (int) ($data['quantity'] ?? 1));
                 $activityItem = new ActivityItem();
-                $activityItem->setId(IdGenerator::generate13('ai'));
                 $activityItem->setActivity($activity);
                 $activityItem->setMaterialItem($materialItem);
                 $activityItem->setQuantity($addQty);
@@ -2807,7 +2803,6 @@ class ActivityController extends AbstractController
             } else {
                 // Neues Item
                 $activityItem = new ActivityItem();
-                $activityItem->setId(IdGenerator::generate13('ai'));
                 $activityItem->setActivity($activity);
                 $activityItem->setMaterialItem($materialItem);
                 $activityItem->setQuantity(max(1, (int)($data['quantity'] ?? 1)));
@@ -3188,7 +3183,6 @@ class ActivityController extends AbstractController
     private function createHistoryEntry(Activity $activity, string $action, array $changes = []): void
     {
         $history = new ActivityHistory();
-        $history->setId(IdGenerator::generate13('ah'));
         $history->setActivity($activity);
         $history->setAction($action);
         $history->setSnapshot($this->buildSnapshot($activity));
@@ -3376,7 +3370,6 @@ class ActivityController extends AbstractController
         while (\count($existing) < $comboQty) {
             $setIndex = \count($existing) + 1;
             $container = new ActivityPackContainer();
-            $container->setId(IdGenerator::generate13Unique($this->entityManager, ActivityPackContainer::class, 'pc'));
             $container->setActivity($activity);
             $container->setLabel($this->virtualComboContainerLabel($comboName, $setIndex, $comboQty));
             $container->setStatus('draft');
@@ -3418,7 +3411,6 @@ class ActivityController extends AbstractController
                 $ci = $byMid[$mid] ?? null;
                 if ($ci === null) {
                     $ci = new ActivityPackContainerItem();
-                    $ci->setId(IdGenerator::generate13('pci'));
                     $ci->setPackContainer($container);
                     $ci->setMaterialItem($material);
                     $this->entityManager->persist($ci);
@@ -3689,7 +3681,6 @@ class ActivityController extends AbstractController
         }
 
         $activityItem = new ActivityItem();
-        $activityItem->setId(IdGenerator::generate13('ai'));
         $activityItem->setActivity($activity);
         $activityItem->setMaterialItem($materialItem);
         $activityItem->setQuantity($addQty);
@@ -3961,7 +3952,6 @@ class ActivityController extends AbstractController
         } else {
             // Neues PackItem erstellen
             $packItem = new ActivityPackItem();
-            $packItem->setId(IdGenerator::generate13('pk'));
             $packItem->setActivity($activity);
             $packItem->setMaterialItem($materialItem);
             $packItem->setQuantityOrdered($newQuantity);
@@ -4060,7 +4050,6 @@ class ActivityController extends AbstractController
             }
         } else {
             $parent = new ActivityItem();
-            $parent->setId(IdGenerator::generate13('ai'));
             $parent->setActivity($activity);
             $parent->setMaterialItem($combo);
             $parent->setQuantity($addQty);
@@ -4140,7 +4129,6 @@ class ActivityController extends AbstractController
                 continue;
             }
             $child = new ActivityItem();
-            $child->setId(IdGenerator::generate13('ai'));
             $child->setActivity($activity);
             $child->setMaterialItem($componentMaterial);
             $child->setQuantity($childQty);
@@ -5070,7 +5058,6 @@ class ActivityController extends AbstractController
 
         foreach ($packItems as $pi) {
             $returnItem = new ActivityReturnItem();
-            $returnItem->setId(IdGenerator::generate13('ri'));
             $returnItem->setActivity($activity);
             $returnItem->setMaterialItem($pi->getMaterialItem());
 

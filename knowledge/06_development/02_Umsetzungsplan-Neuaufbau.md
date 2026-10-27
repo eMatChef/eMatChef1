@@ -34,6 +34,8 @@ Status: **Freigegeben** (Entscheid PO, 2026-10-26; Umsetzung auf Zweig `feat/neu
 
 ---
 
+> **Reihenfolge (Entscheid PO, 2026-10-26):** ID und QR werden vorgezogen: 4 → 5 (Teil «automatische Vergabe») → 7 → 8 (nur `entityId.ts`), danach 3, 5 (Rollen-Wächter), 6, Rest von 8, 9, 10. Stand: Task 4 und 5 «Vergabe» umgesetzt (ungeprüft durch PO), `entityId.ts` angepasst; die Entwicklungsdatenbank `mvdb_neu` ist mit dem neuen Schema und den Demo-Szenarien aufgebaut.
+
 ## Phase A – Bausteine ohne Schemaänderung
 
 ### Task 1: ID-Format und Präfix-Register

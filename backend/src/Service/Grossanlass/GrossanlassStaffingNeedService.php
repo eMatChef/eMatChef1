@@ -8,7 +8,7 @@ use App\Entity\Department;
 use App\Entity\DepartmentGrossanlassStaffingNeed;
 use App\Entity\DepartmentGrossanlassTask;
 use App\Entity\Group;
-use App\Util\GrossanlassIdGenerator;
+use App\Util\IdGenerator;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -67,7 +67,7 @@ final class GrossanlassStaffingNeedService
             'INSERT INTO department_grossanlass_task (id, department_id, group_id, title, sort_order, is_default, created_at)
              VALUES (?, ?, ?, ?, 0, TRUE, NOW()) ON CONFLICT (group_id) WHERE is_default DO NOTHING',
             [
-                GrossanlassIdGenerator::unique($this->entityManager, GrossanlassIdGenerator::TASK, DepartmentGrossanlassTask::class),
+                IdGenerator::forEntity(new DepartmentGrossanlassTask()),
                 $department->getId(),
                 $group->getId(),
                 self::DEFAULT_TASK_TITLE,
@@ -106,9 +106,7 @@ final class GrossanlassStaffingNeedService
      */
     public function create(Department $department, DepartmentGrossanlassTask $task, Group $group, array $data): DepartmentGrossanlassStaffingNeed
     {
-        $need = new DepartmentGrossanlassStaffingNeed(
-            GrossanlassIdGenerator::unique($this->entityManager, GrossanlassIdGenerator::STAFFING_NEED, DepartmentGrossanlassStaffingNeed::class),
-            $department->getId(),
+        $need = new DepartmentGrossanlassStaffingNeed($department->getId(),
             $task->getId(),
         );
         $this->applyFields($need, $data);
@@ -199,9 +197,7 @@ final class GrossanlassStaffingNeedService
                 $existing[$label]->setSortOrder($order);
                 unset($existing[$label]);
             } else {
-                $need = new DepartmentGrossanlassStaffingNeed(
-                    GrossanlassIdGenerator::unique($this->entityManager, GrossanlassIdGenerator::STAFFING_NEED, DepartmentGrossanlassStaffingNeed::class),
-                    $department->getId(),
+                $need = new DepartmentGrossanlassStaffingNeed($department->getId(),
                     $task->getId(),
                 );
                 $need->setLabel($label)->setRequiredCount($count)->setSortOrder($order)->setWindow($window[0] ?? null, $window[1] ?? null);

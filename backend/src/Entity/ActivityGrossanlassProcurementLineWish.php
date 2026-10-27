@@ -10,11 +10,11 @@ use Doctrine\ORM\Mapping as ORM;
 class ActivityGrossanlassProcurementLineWish
 {
     #[ORM\Id]
-    #[ORM\Column(name: 'procurement_line_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'procurement_line_id', type: 'string', length: 25)]
     private string $procurementLineId;
 
     #[ORM\Id]
-    #[ORM\Column(name: 'wish_line_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'wish_line_id', type: 'string', length: 25)]
     private string $wishLineId;
 
     #[ORM\ManyToOne(targetEntity: ActivityGrossanlassProcurementLine::class)]
@@ -28,7 +28,7 @@ class ActivityGrossanlassProcurementLineWish
     #[ORM\Column(name: 'created_at', type: 'datetime')]
     private \DateTime $createdAt;
 
-    #[ORM\Column(name: 'received_quantity', type: 'integer')]
+    #[ORM\Column(name: 'received_quantity', type: 'integer', options: ['default' => 0])]
     private int $receivedQuantity = 0;
 
     public function __construct()

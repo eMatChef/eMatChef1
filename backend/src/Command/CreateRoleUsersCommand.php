@@ -19,7 +19,6 @@ use App\Service\Bootstrap\DemoSupplierSeedService;
 use App\Util\DemoAccounts;
 use App\Util\DemoUserNames;
 use App\Util\E2eSmokeUser;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -363,7 +362,6 @@ class CreateRoleUsersCommand extends Command
 
         // Profile erstellen
         $profile = new Profile();
-        $profile->setId(IdGenerator::generateUnique($this->em, Profile::class));
         $profile->setEmail($email);
         $profile->setFirstName($firstName);
         $profile->setLastName($lastName);
@@ -374,8 +372,6 @@ class CreateRoleUsersCommand extends Command
 
         // User erstellen
         $user = new User();
-        $user->setId(IdGenerator::generateUnique($this->em, User::class));
-        $user->setProfileId($profile->getId());
         $user->setProfile($profile);
         $user->setState('active');
         $hashedPassword = $this->passwordHasher->hashPassword($user, self::DEMO_PASSWORD);
@@ -419,7 +415,6 @@ class CreateRoleUsersCommand extends Command
             }
 
             $profile = new Profile();
-            $profile->setId(IdGenerator::generateUnique($this->em, Profile::class));
             $profile->setEmail($spec['email']);
             $profile->setFirstName(DemoUserNames::firstNameForEmail($spec['email']));
             $profile->setLastName($spec['last']);
@@ -428,8 +423,6 @@ class CreateRoleUsersCommand extends Command
             $this->em->persist($profile);
 
             $user = new User();
-            $user->setId(IdGenerator::generateUnique($this->em, User::class));
-            $user->setProfileId($profile->getId());
             $user->setProfile($profile);
             $user->setState('active');
             $user->setPassword($this->passwordHasher->hashPassword($user, self::DEMO_PASSWORD));

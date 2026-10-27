@@ -21,7 +21,7 @@ class DepartmentGrossanlassBudgetArea
     public const AREAS = [self::AREA_MATERIAL, self::AREA_LOGISTIK];
 
     #[ORM\Id]
-    #[ORM\Column(name: 'department_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'department_id', type: 'string', length: 25)]
     private string $departmentId;
 
     #[ORM\Id]

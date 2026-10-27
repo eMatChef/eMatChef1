@@ -12,10 +12,10 @@ use Doctrine\ORM\Mapping as ORM;
 class DepartmentGrossanlassSkill
 {
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     private string $id;
 
-    #[ORM\Column(name: 'department_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'department_id', type: 'string', length: 25)]
     private string $departmentId;
 
     #[ORM\Column(type: 'string', length: 80)]
@@ -24,15 +24,15 @@ class DepartmentGrossanlassSkill
     #[ORM\Column(name: 'created_at', type: 'datetime')]
     private \DateTime $createdAt;
 
-    public function __construct(string $id, string $departmentId, string $name)
+    public function __construct(string $departmentId, string $name)
     {
-        $this->id = $id;
         $this->departmentId = $departmentId;
         $this->name = $name;
         $this->createdAt = new \DateTime();
     }
 
     public function getId(): string { return $this->id; }
+    public function setId(string $id): self { $this->id = $id; return $this; }
     public function getDepartmentId(): string { return $this->departmentId; }
     public function getName(): string { return $this->name; }
 }

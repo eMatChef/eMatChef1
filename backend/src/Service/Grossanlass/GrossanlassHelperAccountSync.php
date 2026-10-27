@@ -8,7 +8,6 @@ use App\Entity\Department;
 use App\Entity\DepartmentGrossanlassHelper;
 use App\Entity\Membership;
 use App\Entity\User;
-use App\Util\GrossanlassIdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -66,9 +65,7 @@ final class GrossanlassHelperAccountSync
                     $helper->setUserId($userId);
                     unset($unlinkedByEmail[$email]);
                 } else {
-                    $helper = new DepartmentGrossanlassHelper(
-                        GrossanlassIdGenerator::unique($this->entityManager, GrossanlassIdGenerator::HELPER, DepartmentGrossanlassHelper::class),
-                        $deptId,
+                    $helper = new DepartmentGrossanlassHelper($deptId,
                     );
                     $helper->setUserId($userId)->setSource(DepartmentGrossanlassHelper::SOURCE_API);
                     $this->entityManager->persist($helper);

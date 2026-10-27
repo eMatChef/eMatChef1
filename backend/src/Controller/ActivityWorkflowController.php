@@ -24,7 +24,6 @@ use App\Service\InboxMessageService;
 use App\Service\Issue\IssuePhotoAccessService;
 use App\Service\Issue\IssueReportPhotoService;
 use App\Service\PackPipelineService;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -154,7 +153,6 @@ class ActivityWorkflowController extends AbstractController
 
         foreach ($activityItems as $ai) {
             $packItem = new ActivityPackItem();
-            $packItem->setId(IdGenerator::generate13('pk'));
             $packItem->setActivity($activity);
             $packItem->setMaterialItem($ai->getMaterialItem());
             $packItem->setQuantityOrdered($ai->getQuantity());
@@ -789,7 +787,6 @@ class ActivityWorkflowController extends AbstractController
 
         try {
             $report = new ActivityIssueReport();
-            $report->setId(IdGenerator::generate13('ir'));
             $report->setActivity($activity);
             $report->setType($type);
             $report->setQuantity($quantityRequested);
@@ -1169,7 +1166,6 @@ class ActivityWorkflowController extends AbstractController
         }
 
         $report = new ActivitySurplusReport();
-        $report->setId(IdGenerator::generate13Unique($this->entityManager, ActivitySurplusReport::class, 'sr'));
         $report->setDepartment($activity->getDepartment());
         $report->setActivity($activity);
         $report->setReportedByUser($user);
@@ -1495,7 +1491,6 @@ class ActivityWorkflowController extends AbstractController
 
         foreach ($packItems as $pi) {
             $returnItem = new ActivityReturnItem();
-            $returnItem->setId(IdGenerator::generate13('ri'));
             $returnItem->setActivity($activity);
             $returnItem->setMaterialItem($pi->getMaterialItem());
 
@@ -2114,7 +2109,6 @@ AND (r.id IS NOT NULL OR s.id IS NOT NULL)";
     private function createHistoryEntry(Activity $activity, string $action, array $changes = []): void
     {
         $history = new ActivityHistory();
-        $history->setId(IdGenerator::generate13('ah'));
         $history->setActivity($activity);
         $history->setAction($action);
         $history->setSnapshot([]);

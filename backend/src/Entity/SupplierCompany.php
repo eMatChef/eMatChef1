@@ -12,6 +12,8 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: SupplierCompanyRepository::class)]
 #[ORM\Table(name: 'supplier_company')]
+#[ORM\Index(name: 'idx_supplier_company_status', columns: ['status'])]
+#[ORM\UniqueConstraint(name: 'uniq_supplier_company_join_code', columns: ['join_code'])]
 #[ORM\UniqueConstraint(name: 'uniq_supplier_company_address', columns: ['supplier_address_id'])]
 #[ORM\UniqueConstraint(name: 'uniq_supplier_company_manufacturer_key', columns: ['manufacturer_key'])]
 class SupplierCompany
@@ -27,7 +29,7 @@ class SupplierCompany
     public const CAPABILITY_OPERATOR = 'operator';
 
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     #[ORM\GeneratedValue(strategy: 'NONE')]
     private ?string $id = null;
 
@@ -40,7 +42,7 @@ class SupplierCompany
     #[ORM\Column(name: 'join_code', type: 'string', length: 8, nullable: true)]
     private ?string $joinCode = null;
 
-    #[ORM\Column(name: 'supplier_address_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'supplier_address_id', type: 'string', length: 25, nullable: true)]
     private ?string $supplierAddressId = null;
 
     #[ORM\ManyToOne(targetEntity: Address::class)]
@@ -48,10 +50,10 @@ class SupplierCompany
     private ?Address $supplierAddress = null;
 
     /** @var list<string> */
-    #[ORM\Column(type: 'json')]
+    #[ORM\Column(type: 'json', options: ['default' => '[]'])]
     private array $capabilities = [];
 
-    #[ORM\Column(name: 'linked_department_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'linked_department_id', type: 'string', length: 25, nullable: true)]
     private ?string $linkedDepartmentId = null;
 
     #[ORM\ManyToOne(targetEntity: Department::class)]

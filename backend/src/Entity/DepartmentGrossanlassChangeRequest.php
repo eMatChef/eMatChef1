@@ -19,20 +19,20 @@ class DepartmentGrossanlassChangeRequest
     public const STATUS_REJECTED = 'rejected';
 
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     private string $id;
 
-    #[ORM\Column(name: 'department_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'department_id', type: 'string', length: 25)]
     private string $departmentId;
 
     #[ORM\ManyToOne(targetEntity: Department::class)]
     #[ORM\JoinColumn(name: 'department_id', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     private Department $department;
 
-    #[ORM\Column(name: 'einsatz_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'einsatz_id', type: 'string', length: 25)]
     private string $einsatzId;
 
-    #[ORM\Column(name: 'requested_by_user_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'requested_by_user_id', type: 'string', length: 25, nullable: true)]
     private ?string $requestedByUserId = null;
 
     #[ORM\Column(type: 'text', options: ['default' => ''])]
@@ -44,7 +44,7 @@ class DepartmentGrossanlassChangeRequest
     #[ORM\Column(name: 'proposed_ends_at', type: 'datetime', nullable: true)]
     private ?\DateTime $proposedEndsAt = null;
 
-    #[ORM\Column(name: 'proposed_destination_place_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'proposed_destination_place_id', type: 'string', length: 25, nullable: true)]
     private ?string $proposedDestinationPlaceId = null;
 
     #[ORM\Column(type: 'string', length: 12, options: ['default' => self::STATUS_OPEN])]
@@ -53,7 +53,7 @@ class DepartmentGrossanlassChangeRequest
     #[ORM\Column(name: 'decision_note', type: 'text', options: ['default' => ''])]
     private string $decisionNote = '';
 
-    #[ORM\Column(name: 'decided_by_user_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'decided_by_user_id', type: 'string', length: 25, nullable: true)]
     private ?string $decidedByUserId = null;
 
     #[ORM\Column(name: 'decided_at', type: 'datetime', nullable: true)]

@@ -8,16 +8,17 @@ use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity]
 #[ORM\Table(name: 'department_grossanlass_place')]
-#[ORM\UniqueConstraint(name: 'uniq_ga_place_code', columns: ['public_code'])]
+#[ORM\Index(name: 'idx_ga_place_kind', columns: ['kind'])]
+#[ORM\UniqueConstraint(name: 'uniq_ga_place_storage_address', columns: ['storage_address_id'], options: ['where' => "(storage_address_id IS NOT NULL)"])]
 #[ORM\Index(name: 'idx_ga_place_dept', columns: ['department_id'])]
 #[ORM\Index(name: 'idx_ga_place_map', columns: ['map_id'])]
 class DepartmentGrossanlassPlace
 {
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     private string $id;
 
-    #[ORM\Column(name: 'department_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'department_id', type: 'string', length: 25)]
     private string $departmentId;
 
     #[ORM\ManyToOne(targetEntity: Department::class)]
@@ -31,10 +32,10 @@ class DepartmentGrossanlassPlace
      * @deprecated Übergangsspalte. Führend ist department_grossanlass_place_group.
      *             Wird nur gespiegelt (eine Gruppe = Wert, sonst NULL) und später entfernt.
      */
-    #[ORM\Column(name: 'group_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'group_id', type: 'string', length: 25, nullable: true)]
     private ?string $legacyGroupId = null;
 
-    #[ORM\Column(name: 'unterlager_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'unterlager_id', type: 'string', length: 25, nullable: true)]
     private ?string $unterlagerId = null;
 
     /** bauprojekt | unterlager | anfahrt | poi | area — Event-Standort. lagerplatz = Lagerstandort (siehe storage_address_id). */
@@ -42,14 +43,14 @@ class DepartmentGrossanlassPlace
     private string $kind = 'poi';
 
     /** Führende Lageradresse (address.type=storage); 1:1 für Wareneingang und Bewegungen. */
-    #[ORM\Column(name: 'storage_address_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'storage_address_id', type: 'string', length: 25, nullable: true)]
     private ?string $storageAddressId = null;
 
     #[ORM\ManyToOne(targetEntity: Address::class)]
     #[ORM\JoinColumn(name: 'storage_address_id', referencedColumnName: 'id', nullable: true, onDelete: 'RESTRICT')]
     private ?Address $storageAddress = null;
 
-    #[ORM\Column(name: 'map_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'map_id', type: 'string', length: 25, nullable: true)]
     private ?string $mapId = null;
 
     #[ORM\ManyToOne(targetEntity: DepartmentGrossanlassMap::class)]
@@ -75,9 +76,6 @@ class DepartmentGrossanlassPlace
     /** Wichtige Punkte (Abladezone, Anfahrt) auf Stammdaten */
     #[ORM\Column(name: 'starred', type: 'boolean', options: ['default' => false])]
     private bool $starred = false;
-
-    #[ORM\Column(name: 'public_code', type: 'string', length: 32)]
-    private string $publicCode = '';
 
     #[ORM\Column(name: 'created_at', type: 'datetime')]
     private \DateTime $createdAt;
@@ -155,6 +153,4 @@ class DepartmentGrossanlassPlace
     public function isStarred(): bool { return $this->starred; }
     public function setStarred(bool $starred): self { $this->starred = $starred; return $this; }
 
-    public function getPublicCode(): string { return $this->publicCode; }
-    public function setPublicCode(string $publicCode): self { $this->publicCode = $publicCode; return $this; }
 }

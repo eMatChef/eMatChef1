@@ -24,8 +24,8 @@ final class AuthIntentTest extends TestCase
         yield 'email invitation' => ['/pending-assignment?join_code=AB12CD34&invite_role=mw&invite_email=a%40b.ch&invite_id=inv1&department_id=d1&auto_join=1', AuthIntent::INVITATION];
         yield 'invitation id only' => ['/pending-assignment?invite_id=inv1&department_id=d1', AuthIntent::INVITATION];
         yield 'QR code / join code' => ['/pending-assignment?join_code=AB12CD34', AuthIntent::JOIN_CODE];
-        yield 'MiData onboarding offer' => ['/pending-assignment?midata_onboarding=0a1b2c3d4e5f', AuthIntent::MIDATA_ONBOARDING];
-        yield 'MiData candidate' => ['/pending-assignment?midata_candidate=0a1b2c3d4e5f', AuthIntent::MIDATA_ONBOARDING];
+        yield 'MiData onboarding offer' => ['/pending-assignment?midata_onboarding=mdo0a1b2c3d4e5f6g7h8', AuthIntent::MIDATA_ONBOARDING];
+        yield 'MiData candidate' => ['/pending-assignment?midata_candidate=mdo0a1b2c3d4e5f6g7h8', AuthIntent::MIDATA_ONBOARDING];
         yield 'protected department route' => ['/d0000000001/dept/materials?x=1', AuthIntent::PROTECTED_ROUTE];
         yield 'pending page without intent' => ['/pending-assignment', AuthIntent::PROTECTED_ROUTE];
         yield 'group import settings' => ['/d0000000001/dept/settings/my-department?midata_group_import=d1', AuthIntent::PROTECTED_ROUTE];
@@ -65,7 +65,7 @@ final class AuthIntentTest extends TestCase
         self::assertSame(AuthIntent::LINK_IDENTITY, $google->verifyDetailed($link['cookieValue'], $link['token'])['intent']);
 
         $midata = new MiDataOAuthState('secret');
-        $onboarding = $midata->issue('/pending-assignment?midata_onboarding=0a1b2c3d4e5f', 'user1', 'sid1');
+        $onboarding = $midata->issue('/pending-assignment?midata_onboarding=mdo0a1b2c3d4e5f6g7h8', 'user1', 'sid1');
         $profile = $midata->issue('/dashboard', 'user1', 'sid1', true);
         $normal = $midata->issue('/d0000000001/materials');
         self::assertSame(AuthIntent::MIDATA_ONBOARDING, $midata->verify($onboarding['cookieValue'], $onboarding['token'])['intent']);

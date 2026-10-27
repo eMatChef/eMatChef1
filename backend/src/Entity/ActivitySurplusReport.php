@@ -41,25 +41,25 @@ class ActivitySurplusReport
     ];
 
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 13, columnDefinition: 'CHARACTER(13) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     #[ORM\GeneratedValue(strategy: 'NONE')]
     private ?string $id = null;
 
-    #[ORM\Column(name: 'department_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'department_id', type: 'string', length: 25)]
     private string $departmentId;
 
     #[ORM\ManyToOne(targetEntity: Department::class)]
     #[ORM\JoinColumn(name: 'department_id', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     private Department $department;
 
-    #[ORM\Column(name: 'activity_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'activity_id', type: 'string', length: 25)]
     private string $activityId;
 
     #[ORM\ManyToOne(targetEntity: Activity::class)]
     #[ORM\JoinColumn(name: 'activity_id', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     private Activity $activity;
 
-    #[ORM\Column(name: 'reported_by_user_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'reported_by_user_id', type: 'string', length: 25, nullable: true)]
     private ?string $reportedByUserId = null;
 
     #[ORM\ManyToOne(targetEntity: User::class)]
@@ -79,21 +79,21 @@ class ActivitySurplusReport
     #[ORM\Column(name: 'expiry_date', type: 'date', nullable: true)]
     private ?\DateTimeInterface $expiryDate = null;
 
-    #[ORM\Column(name: 'material_item_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'material_item_id', type: 'string', length: 25, nullable: true)]
     private ?string $materialItemId = null;
 
     #[ORM\ManyToOne(targetEntity: MaterialItem::class)]
     #[ORM\JoinColumn(name: 'material_item_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
     private ?MaterialItem $materialItem = null;
 
-    #[ORM\Column(name: 'resolved_batch_id', type: 'string', length: 13, nullable: true, columnDefinition: 'CHARACTER(13) NULL')]
+    #[ORM\Column(name: 'resolved_batch_id', type: 'string', length: 25, nullable: true)]
     private ?string $resolvedBatchId = null;
 
     #[ORM\ManyToOne(targetEntity: MaterialBatch::class)]
     #[ORM\JoinColumn(name: 'resolved_batch_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
     private ?MaterialBatch $resolvedBatch = null;
 
-    #[ORM\Column(name: 'inventory_task_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'inventory_task_id', type: 'string', length: 25, nullable: true)]
     private ?string $inventoryTaskId = null;
 
     #[ORM\ManyToOne(targetEntity: InventoryTask::class)]

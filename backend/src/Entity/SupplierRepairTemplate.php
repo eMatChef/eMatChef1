@@ -14,11 +14,11 @@ use Doctrine\ORM\Mapping as ORM;
 class SupplierRepairTemplate
 {
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     #[ORM\GeneratedValue(strategy: 'NONE')]
     private ?string $id = null;
 
-    #[ORM\Column(name: 'supplier_company_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'supplier_company_id', type: 'string', length: 25)]
     private string $supplierCompanyId;
 
     #[ORM\ManyToOne(targetEntity: SupplierCompany::class)]

@@ -16,11 +16,11 @@ class SupplierMembership
     public const ROLE_MEMBER = 'member';
 
     #[ORM\Id]
-    #[ORM\Column(name: 'supplier_company_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'supplier_company_id', type: 'string', length: 25)]
     private string $supplierCompanyId;
 
     #[ORM\Id]
-    #[ORM\Column(name: 'user_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'user_id', type: 'string', length: 25)]
     private string $userId;
 
     #[ORM\ManyToOne(targetEntity: SupplierCompany::class, inversedBy: 'memberships')]

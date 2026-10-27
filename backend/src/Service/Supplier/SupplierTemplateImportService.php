@@ -14,7 +14,6 @@ use App\Entity\SupplierMaterialTemplate;
 use App\Entity\SupplierMaterialTemplateComponent;
 use App\Repository\SupplierMaterialTemplateRepository;
 use App\Service\Public\PublicCodeService;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -98,7 +97,6 @@ class SupplierTemplateImportService
 
         try {
             $comboMaterial = new MaterialItem();
-            $comboMaterial->setId(IdGenerator::generate());
             $comboMaterial->setDepartment($department);
             $comboMaterial->setName($name);
             $comboMaterial->setDescription($template->getDescription());
@@ -121,7 +119,6 @@ class SupplierTemplateImportService
             $comboMainBatch = null;
             if ($isPhysicalCombo) {
                 $comboMainBatch = new MaterialBatch();
-                $comboMainBatch->setId(IdGenerator::generate13('ba', $year));
                 $comboMainBatch->setMaterialItem($comboMaterial);
                 $comboMainBatch->setQty(1);
                 $comboMainBatch->setIsInitial(true);
@@ -233,7 +230,6 @@ class SupplierTemplateImportService
         }
 
         $componentMaterial = new MaterialItem();
-        $componentMaterial->setId(IdGenerator::generate());
         $componentMaterial->setDepartment($department);
         $componentMaterial->setName($compName);
         $componentMaterial->setMaterialType('physical');
@@ -251,7 +247,6 @@ class SupplierTemplateImportService
         if (!$isVirtualCombo) {
             if ($tracking === 'serialized') {
                 $componentBatch = new MaterialBatch();
-                $componentBatch->setId(IdGenerator::generate13('ba', $year));
                 $componentBatch->setMaterialItem($componentMaterial);
                 $componentBatch->setQty(1);
                 $componentBatch->setIsInitial(true);
@@ -267,7 +262,6 @@ class SupplierTemplateImportService
                 $qty = 1;
             } else {
                 $componentBatch = new MaterialBatch();
-                $componentBatch->setId(IdGenerator::generate13('ba', $year));
                 $componentBatch->setMaterialItem($componentMaterial);
                 $componentBatch->setQty(max(1, $qty));
                 $componentBatch->setIsInitial(true);
@@ -281,7 +275,6 @@ class SupplierTemplateImportService
         }
 
         $comboComp = new MaterialComboComponent();
-        $comboComp->setId(IdGenerator::generate13('cc'));
         $comboComp->setParentMaterial($comboMaterial);
         $comboComp->setComponentMaterial($componentMaterial);
         $comboComp->setQty($qty);

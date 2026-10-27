@@ -19,7 +19,6 @@ use App\Service\OrganisationUserPickerFilter;
 use App\Service\Public\PublicCodeService;
 use App\Service\VerificationEmailService;
 use App\Service\Workshop\WorkshopSparePartsCategoryBootstrapService;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 
 class GrossanlassDepartmentCreateService
@@ -124,7 +123,6 @@ class GrossanlassDepartmentCreateService
             $departmentName,
         ) {
             $department = new Department();
-            $department->setId(IdGenerator::generateUnique($this->entityManager, Department::class));
             $department->setName($departmentName);
             $department->setOrganisation($organisation);
             $department->setIsGrossanlass(true);
@@ -145,7 +143,6 @@ class GrossanlassDepartmentCreateService
             $this->seedEventCalendarPeriod($department, $plannedStart, $plannedEnd, $currentUser->getId());
 
             $activity = new Activity();
-            $activity->setId(IdGenerator::generate());
             $activity->setDepartment($department);
             $activity->setName($department->getName());
             $activity->setType('grossanlass');
@@ -244,7 +241,6 @@ class GrossanlassDepartmentCreateService
         string $createdByUserId,
     ): void {
         $period = new DepartmentCalendarPeriod();
-        $period->setId(IdGenerator::generate());
         $period->setDepartmentId($department->getId());
         $period->setLabel(DepartmentCalendarPeriod::LABEL_GROSSANLASS);
         $period->setName($department->getName());

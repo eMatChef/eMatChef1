@@ -144,10 +144,10 @@ final class DepartmentDisplayScreenService
 
         $accessCode = $this->accessCodeGenerator->generate(8);
         $screen = new DepartmentDisplayScreen();
-        $screen->setId($this->generateUnusedId(DepartmentDisplayScreen::class, 'dsp', 'id'));
+        $screen->setId($this->generateUnusedId($screen));
         $screen->setDepartmentId($departmentId);
         $screen->setName($name);
-        $screen->setPublicId($this->generateUnusedId(DepartmentDisplayScreen::class, 'dsi', 'publicId'));
+        $screen->setPublicId($this->generateUnusedId($screen));
         $screen->setAccessCodeHash($this->hashAccessCode($accessCode));
         $screen->setAccessCodeHint(substr($accessCode, -2));
         $screen->setCreatedByUserId($createdBy?->getId());
@@ -267,11 +267,11 @@ final class DepartmentDisplayScreenService
     /**
      * Neue ID, die weder vergeben ist noch je vergeben war (gelöschte Screens hinterlassen einen Eintrag in display_deleted_id).
      */
-    public function generateUnusedId(string $entityClass, string $prefix, string $field): string
+    public function generateUnusedId(object $entity): string
     {
         $connection = $this->entityManager->getConnection();
         for ($attempt = 0; $attempt < 10; $attempt++) {
-            $id = IdGenerator::generate12UniqueWithPrefix($this->entityManager, $entityClass, $prefix, $field);
+            $id = IdGenerator::forEntity($entity);
             if ($connection->fetchOne('SELECT 1 FROM display_deleted_id WHERE id = ?', [$id]) === false) {
                 return $id;
             }

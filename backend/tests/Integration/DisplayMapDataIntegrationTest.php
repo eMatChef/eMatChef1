@@ -83,8 +83,7 @@ final class DisplayMapDataIntegrationTest extends TestCase
             ->setKind($kind)
             ->setLatitude($lat)
             ->setLongitude($lng)
-            ->setPolygon($polygon)
-            ->setPublicCode('pub-' . $id);
+            ->setPolygon($polygon);
         $this->em->persist($place);
         if ($group !== null) {
             $this->em->persist(new DepartmentGrossanlassPlaceGroup($place, $group));

@@ -14,7 +14,6 @@ use App\Entity\DepartmentGrossanlassPack;
 use App\Entity\DepartmentGrossanlassPackLine;
 use App\Entity\DepartmentGrossanlassPlace;
 use App\Entity\User;
-use App\Util\GrossanlassIdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
@@ -24,6 +23,7 @@ final class GrossanlassPackService
         private EntityManagerInterface $entityManager,
         private GrossanlassAccessService $access,
         private GrossanlassUserCardService $cards,
+        private \App\Service\Public\PublicCodeService $publicCodes,
         private BusinessClock $clock,
         private GrossanlassAvailabilityService $availability,
         private GrossanlassDispatchEventLog $eventLog,
@@ -246,8 +246,8 @@ final class GrossanlassPackService
 
     public function findByCode(string $code): ?DepartmentGrossanlassPack
     {
-        $row = $this->entityManager->getRepository(DepartmentGrossanlassPack::class)
-            ->findOneBy(['publicCode' => $code]);
+        $entry = $this->publicCodes->activeEntryForCode(\App\Entity\PublicCode::TYPE_GA_PACK, $code);
+        $row = $entry !== null ? $this->entityManager->find(DepartmentGrossanlassPack::class, $entry->getEntityId()) : null;
 
         return $row instanceof DepartmentGrossanlassPack ? $row : null;
     }
@@ -426,11 +426,13 @@ final class GrossanlassPackService
             $placeName = $place instanceof DepartmentGrossanlassPlace ? $place->getName() : null;
         }
 
+        $code = $this->publicCodes->codeFor(\App\Entity\PublicCode::TYPE_GA_PACK, $pack->getId());
+
         return [
             'id' => $pack->getId(),
             'einsatz_id' => $pack->getEinsatzId(),
-            'public_code' => $pack->getPublicCode(),
-            'qr_url' => $this->qrUrl($pack->getPublicCode()),
+            'public_code' => $code,
+            'qr_url' => $code !== null ? $this->qrUrl($code) : null,
             'status' => $pack->getStatus(),
             'trip_released' => $pack->isTripReleased(),
             'trip_released_at' => $pack->getTripReleasedAt()?->format(\DateTimeInterface::ATOM),
@@ -489,21 +491,11 @@ final class GrossanlassPackService
     private function makePack(DepartmentGrossanlassEinsatz $einsatz, int $sort): DepartmentGrossanlassPack
     {
         $pack = new DepartmentGrossanlassPack();
-        $pack->setId(GrossanlassIdGenerator::unique(
-            $this->entityManager,
-            GrossanlassIdGenerator::PACK,
-            DepartmentGrossanlassPack::class,
-        ));
         $pack->setDepartment($einsatz->getDepartment());
         $pack->setEinsatz($einsatz);
         $pack->setSortOrder($sort);
-        $pack->setPublicCode(GrossanlassIdGenerator::unique(
-            $this->entityManager,
-            GrossanlassIdGenerator::PACK,
-            DepartmentGrossanlassPack::class,
-            'publicCode',
-        ));
         $this->entityManager->persist($pack);
+        $this->publicCodes->ensureCode(\App\Entity\PublicCode::TYPE_GA_PACK, $pack->getId(), $einsatz->getDepartmentId());
 
         return $pack;
     }
@@ -520,11 +512,6 @@ final class GrossanlassPackService
         $sources = $from instanceof DepartmentGrossanlassPack ? $this->linesOf($from) : [];
         if ($sources === []) {
             $line = new DepartmentGrossanlassPackLine();
-            $line->setId(GrossanlassIdGenerator::unique(
-                $this->entityManager,
-                GrossanlassIdGenerator::PACK_LINE,
-                DepartmentGrossanlassPackLine::class,
-            ));
             $line->setPack($to);
             $line->setCommitmentId($einsatz->getCommitmentId());
             $line->setWishLineId($einsatz->getWishLineId());
@@ -550,11 +537,6 @@ final class GrossanlassPackService
                 continue;
             }
             $line = new DepartmentGrossanlassPackLine();
-            $line->setId(GrossanlassIdGenerator::unique(
-                $this->entityManager,
-                GrossanlassIdGenerator::PACK_LINE,
-                DepartmentGrossanlassPackLine::class,
-            ));
             $line->setPack($to);
             $line->setCommitmentId($source->getCommitmentId());
             $line->setWishLineId($source->getWishLineId());

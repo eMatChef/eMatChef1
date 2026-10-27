@@ -10,17 +10,17 @@ use Doctrine\ORM\Mapping as ORM;
 class ActivityGrossanlassWishResponseValue
 {
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     private string $id;
 
-    #[ORM\Column(name: 'response_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'response_id', type: 'string', length: 25)]
     private string $responseId;
 
     #[ORM\ManyToOne(targetEntity: ActivityGrossanlassWishResponse::class)]
     #[ORM\JoinColumn(name: 'response_id', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     private ActivityGrossanlassWishResponse $response;
 
-    #[ORM\Column(name: 'field_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'field_id', type: 'string', length: 25)]
     private string $fieldId;
 
     #[ORM\ManyToOne(targetEntity: ActivityGrossanlassRoundFormField::class)]

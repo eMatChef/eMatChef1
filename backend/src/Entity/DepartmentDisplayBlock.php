@@ -19,10 +19,10 @@ class DepartmentDisplayBlock
     public const KIND_ROTATION = 'rotation';
 
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     private string $id;
 
-    #[ORM\Column(name: 'department_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'department_id', type: 'string', length: 25)]
     private string $departmentId;
 
     #[ORM\Column(type: 'string', length: 80)]
@@ -41,7 +41,7 @@ class DepartmentDisplayBlock
     #[ORM\Column(name: 'default_h', type: 'integer')]
     private int $defaultH;
 
-    #[ORM\Column(name: 'created_by_user_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'created_by_user_id', type: 'string', length: 25, nullable: true)]
     private ?string $createdByUserId;
 
     #[ORM\Column(name: 'created_at', type: 'datetime')]
@@ -53,9 +53,8 @@ class DepartmentDisplayBlock
     /**
      * @param array<string, mixed> $content
      */
-    public function __construct(string $id, string $departmentId, string $name, string $kind, array $content, int $defaultW, int $defaultH, ?string $createdByUserId)
+    public function __construct(string $departmentId, string $name, string $kind, array $content, int $defaultW, int $defaultH, ?string $createdByUserId)
     {
-        $this->id = $id;
         $this->departmentId = $departmentId;
         $this->name = $name;
         $this->kind = $kind;
@@ -70,6 +69,13 @@ class DepartmentDisplayBlock
     public function getId(): string
     {
         return $this->id;
+    }
+
+    public function setId(string $id): self
+    {
+        $this->id = $id;
+
+        return $this;
     }
 
     public function getDepartmentId(): string

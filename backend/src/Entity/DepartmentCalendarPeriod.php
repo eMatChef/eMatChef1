@@ -8,6 +8,7 @@ use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity]
 #[ORM\Table(name: 'department_calendar_period')]
+#[ORM\Index(name: 'idx_department_calendar_period_dept_dates', columns: ['department_id', 'start_date', 'end_date'])]
 class DepartmentCalendarPeriod
 {
     public const LABEL_SCHOOL_VACATION = 'school_vacation';
@@ -37,10 +38,10 @@ class DepartmentCalendarPeriod
     ];
 
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     private string $id;
 
-    #[ORM\Column(name: 'department_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'department_id', type: 'string', length: 25)]
     private string $departmentId;
 
     #[ORM\Column(type: 'string', length: 32)]
@@ -55,13 +56,13 @@ class DepartmentCalendarPeriod
     #[ORM\Column(name: 'end_date', type: 'date')]
     private \DateTimeInterface $endDate;
 
-    #[ORM\Column(name: 'start_time', type: 'time')]
+    #[ORM\Column(name: 'start_time', type: 'time', options: ['default' => '00:00:00'])]
     private \DateTimeInterface $startTime;
 
-    #[ORM\Column(name: 'end_time', type: 'time')]
+    #[ORM\Column(name: 'end_time', type: 'time', options: ['default' => '23:59:00'])]
     private \DateTimeInterface $endTime;
 
-    #[ORM\Column(name: 'created_by_user_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'created_by_user_id', type: 'string', length: 25, nullable: true)]
     private ?string $createdByUserId = null;
 
     #[ORM\Column(name: 'created_at', type: 'datetime')]

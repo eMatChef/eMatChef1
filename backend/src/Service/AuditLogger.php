@@ -6,7 +6,6 @@ use App\Entity\AuditEvent;
 use App\Entity\Department;
 use App\Entity\User;
 use App\Service\Auth\SecurityActivityService;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\RequestStack;
 
@@ -34,7 +33,6 @@ class AuditLogger
         array $changes = []
     ): void {
         $event = new AuditEvent();
-        $event->setId(IdGenerator::generate13Unique($this->entityManager, AuditEvent::class, 'ae'));
         $event->setEntityType($entityType);
         $event->setEntityId($entityId);
         $event->setAction($action);

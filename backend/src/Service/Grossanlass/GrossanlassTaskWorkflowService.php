@@ -11,7 +11,6 @@ use App\Entity\Group;
 use App\Entity\GroupMembership;
 use App\Entity\User;
 use App\Service\Clock\BusinessClock;
-use App\Util\GrossanlassIdGenerator;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -268,9 +267,7 @@ final class GrossanlassTaskWorkflowService
             'SELECT COALESCE(MAX(sort_order), -1) FROM department_grossanlass_task_step WHERE task_id = ?',
             [$task->getId()],
         );
-        $step = new DepartmentGrossanlassTaskStep(
-            GrossanlassIdGenerator::unique($this->entityManager, GrossanlassIdGenerator::TASK_STEP, DepartmentGrossanlassTaskStep::class),
-            $task->getId(),
+        $step = new DepartmentGrossanlassTaskStep($task->getId(),
         );
         $step->setLabel($label)->setSortOrder($max + 1);
         $this->entityManager->persist($step);
@@ -362,9 +359,7 @@ final class GrossanlassTaskWorkflowService
 
     private function record(DepartmentGrossanlassTask $task, string $type, User $user, ?string $note): DepartmentGrossanlassTaskEvent
     {
-        $event = new DepartmentGrossanlassTaskEvent(
-            GrossanlassIdGenerator::unique($this->entityManager, GrossanlassIdGenerator::TASK_EVENT, DepartmentGrossanlassTaskEvent::class),
-            $task->getId(),
+        $event = new DepartmentGrossanlassTaskEvent($task->getId(),
             $type,
             $user->getId(),
             $note,

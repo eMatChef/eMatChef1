@@ -10,7 +10,6 @@ use App\Entity\DepartmentGrossanlassGmailAccount;
 use App\Entity\DepartmentGrossanlassInquiry;
 use App\Entity\User;
 use App\Service\Grossanlass\Mailbox\GrossanlassMailboxRegistry;
-use App\Util\GrossanlassIdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 
 class GrossanlassInquiryService
@@ -953,11 +952,6 @@ class GrossanlassInquiryService
     private function newInquiry(Department $department): DepartmentGrossanlassInquiry
     {
         $inquiry = new DepartmentGrossanlassInquiry();
-        $inquiry->setId(GrossanlassIdGenerator::unique(
-            $this->entityManager,
-            GrossanlassIdGenerator::INQUIRY,
-            DepartmentGrossanlassInquiry::class,
-        ));
         $inquiry->setDepartment($department);
 
         return $inquiry;

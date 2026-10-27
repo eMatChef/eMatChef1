@@ -8,7 +8,6 @@ use App\Entity\User;
 use App\Repository\OrganisationRepository;
 use App\Service\Admin\AdminCapabilityChecker;
 use App\Service\OrganisationUserPickerFilter;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -129,7 +128,6 @@ class OrganisationController extends AbstractController
             $organisation = new Organisation();
             
             // ID muss VOR persist() gesetzt werden (GeneratedValue strategy: 'NONE')
-            $organisation->setId(IdGenerator::generateUnique($this->entityManager, Organisation::class));
             $organisation->setName($data['name']);
             $organisation->setAllowedLanguages($this->languageConfig->normalizeAllowedLanguages(isset($data['allowed_languages']) && is_array($data['allowed_languages']) ? $data['allowed_languages'] : null));
 

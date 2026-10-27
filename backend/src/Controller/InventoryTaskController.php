@@ -10,7 +10,6 @@ use App\Entity\Membership;
 use App\Entity\User;
 use App\Entity\WorkshopTicket;
 use App\Service\Inventory\InventoryTaskValidator;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -121,7 +120,6 @@ class InventoryTaskController extends AbstractController
         }
 
         $task = new InventoryTask();
-        $task->setId(IdGenerator::generate12WithPrefix('iv'));
         $task->setDepartment($department);
         $task->setTitle($title);
         $task->setStatus($status);

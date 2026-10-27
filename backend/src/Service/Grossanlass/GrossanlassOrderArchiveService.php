@@ -9,7 +9,6 @@ use App\Entity\DepartmentGrossanlassDependency;
 use App\Entity\DepartmentGrossanlassOrderArchiveLog;
 use App\Entity\Group;
 use App\Entity\User;
-use App\Util\GrossanlassIdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -214,9 +213,7 @@ final class GrossanlassOrderArchiveService
 
     private function log(Department $department, Group $group, string $type, User $user, ?string $note): DepartmentGrossanlassOrderArchiveLog
     {
-        $row = new DepartmentGrossanlassOrderArchiveLog(
-            GrossanlassIdGenerator::unique($this->entityManager, GrossanlassIdGenerator::ARCHIVE_LOG, DepartmentGrossanlassOrderArchiveLog::class),
-            $department,
+        $row = new DepartmentGrossanlassOrderArchiveLog($department,
             $group,
             $type,
             $user->getId(),

@@ -14,7 +14,6 @@ use App\Entity\StorageRack;
 use App\Entity\StorageSlot;
 use App\Entity\User;
 use App\Service\Public\PublicCodeService;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -470,7 +469,6 @@ class MaterialImportService
         array $storagePlan,
     ): array {
         $material = new MaterialItem();
-        $material->setId(IdGenerator::generate());
         $material->setDepartment($department);
         $material->setName($parsed['name']);
         $material->setTrackingType('bulk');
@@ -507,7 +505,6 @@ class MaterialImportService
 
         $acquiredOn = new \DateTime($parsed['acquired_on']);
         $batch = new MaterialBatch();
-        $batch->setId(IdGenerator::generate13('ba', $acquiredOn->format('Y')));
         $batch->setMaterialItem($material);
         $batch->setQty($parsed['qty']);
         $batch->setIsInitial(true);
@@ -547,7 +544,6 @@ class MaterialImportService
 
         $acquiredOn = new \DateTime($parsed['acquired_on']);
         $batch = new MaterialBatch();
-        $batch->setId(IdGenerator::generate13('ba', $acquiredOn->format('Y')));
         $batch->setMaterialItem($material);
         $batch->setQty($parsed['qty']);
         $batch->setIsInitial(false);
@@ -585,7 +581,6 @@ class MaterialImportService
         if ($mode === 'kiste' && $storagePlan['container_batch'] instanceof MaterialBatch) {
             $containerBatch = $storagePlan['container_batch'];
             $allocation = new BatchStorageAllocation();
-            $allocation->setId(IdGenerator::generate13Unique($this->entityManager, BatchStorageAllocation::class, 'al'));
             $allocation->setBatch($batch);
             $allocation->setContainerBatch($containerBatch);
             $allocation->setQty($batch->getQty());
@@ -964,7 +959,6 @@ class MaterialImportService
     private function copySupplierToDepartment(Address $global, string $departmentId): Address
     {
         $local = new Address();
-        $local->setId(IdGenerator::generate());
         $local->setScope(Address::SCOPE_DEPARTMENT);
         $local->setDepartmentId($departmentId);
         $local->setType('supplier');
@@ -993,7 +987,6 @@ class MaterialImportService
     private function createMinimalLocalSupplier(string $departmentId, string $name): Address
     {
         $local = new Address();
-        $local->setId(IdGenerator::generate());
         $local->setScope(Address::SCOPE_DEPARTMENT);
         $local->setDepartmentId($departmentId);
         $local->setType('supplier');
@@ -1460,7 +1453,6 @@ class MaterialImportService
     private function createHistoryEntry(MaterialItem $material, string $action, array $changes, ?User $user): void
     {
         $history = new MaterialHistory();
-        $history->setId(IdGenerator::generate13('hi'));
         $history->setMaterialItem($material);
         $history->setAction($action);
         $history->setChanges($changes);

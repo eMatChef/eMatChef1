@@ -17,16 +17,16 @@ class DepartmentGrossanlassTaskEvent
     public const RETURNED = 'returned';
 
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     private string $id;
 
-    #[ORM\Column(name: 'task_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'task_id', type: 'string', length: 25)]
     private string $taskId;
 
     #[ORM\Column(type: 'string', length: 16)]
     private string $type;
 
-    #[ORM\Column(name: 'user_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'user_id', type: 'string', length: 25)]
     private string $userId;
 
     /** Optionaler Kommentar bei der Fertigmeldung bzw. Begründung bei der Rückgabe. */
@@ -36,9 +36,8 @@ class DepartmentGrossanlassTaskEvent
     #[ORM\Column(name: 'created_at', type: 'datetime')]
     private \DateTime $createdAt;
 
-    public function __construct(string $id, string $taskId, string $type, string $userId, ?string $note, ?\DateTime $at = null)
+    public function __construct(string $taskId, string $type, string $userId, ?string $note, ?\DateTime $at = null)
     {
-        $this->id = $id;
         $this->taskId = $taskId;
         $this->type = $type;
         $this->userId = $userId;
@@ -47,6 +46,7 @@ class DepartmentGrossanlassTaskEvent
     }
 
     public function getId(): string { return $this->id; }
+    public function setId(string $id): self { $this->id = $id; return $this; }
     public function getTaskId(): string { return $this->taskId; }
     public function getType(): string { return $this->type; }
     public function getUserId(): string { return $this->userId; }

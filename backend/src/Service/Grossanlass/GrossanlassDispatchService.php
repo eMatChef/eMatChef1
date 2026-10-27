@@ -15,7 +15,6 @@ use App\Entity\DepartmentGrossanlassUserCard;
 use App\Entity\DepartmentGrossanlassTour;
 use App\Entity\DepartmentGrossanlassVehicleNeed;
 use App\Entity\User;
-use App\Util\GrossanlassIdGenerator;
 use App\Service\Clock\BusinessClock;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -385,7 +384,6 @@ final class GrossanlassDispatchService
         }
 
         $request = new DepartmentGrossanlassChangeRequest();
-        $request->setId(GrossanlassIdGenerator::unique($this->entityManager, GrossanlassIdGenerator::CHANGE_REQUEST, DepartmentGrossanlassChangeRequest::class));
         $request->setDepartment($department)->setEinsatzId($einsatz->getId())->setRequestedByUserId($user->getId())->setNote(mb_substr($note, 0, 2000));
         $request->setProposedWindow($from, $to)->setProposedDestinationPlaceId($destination);
         $this->entityManager->persist($request);

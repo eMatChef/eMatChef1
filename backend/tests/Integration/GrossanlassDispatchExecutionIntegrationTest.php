@@ -40,9 +40,9 @@ final class GrossanlassDispatchExecutionIntegrationTest extends TestCase
             $conn->beginTransaction();
             try {
                 GrossanlassStaffingIntegrationTest::seed($conn);
-                $conn->executeStatement("INSERT INTO department_grossanlass_user_card (department_id, user_id, public_code, may_drive, drive_classes) VALUES (?, ?, 'codehv', true, '[\"b\"]')", [self::D, self::DRIVER]);
+                $conn->executeStatement("INSERT INTO department_grossanlass_user_card (department_id, user_id, may_drive, drive_classes) VALUES (?, ?, true, '[\"b\"]')", [self::D, self::DRIVER]);
                 $conn->executeStatement("INSERT INTO department_grossanlass_commitment (id, department_id, name, family, source, services, created_at, updated_at) VALUES ('cmsa00000001', ?, 'Transporter', 'vehicle', 'own', '[]', now(), now())", [self::D]);
-                $conn->executeStatement("INSERT INTO department_grossanlass_place (id, department_id, name, public_code, created_at) VALUES ('plsa00000001', ?, 'Festgelände Süd', 'plsacode1', now()), ('plsa00000002', ?, 'Festgelände Nord', 'plsacode2', now())", [self::D, self::D]);
+                $conn->executeStatement("INSERT INTO department_grossanlass_place (id, department_id, name, created_at) VALUES ('plsa00000001', ?, 'Festgelände Süd', now()), ('plsa00000002', ?, 'Festgelände Nord', now())", [self::D, self::D]);
                 $conn->executeStatement("INSERT INTO group_membership (user_id, group_id, role, is_primary, created_at, can_procure) VALUES (?, 'grpsa0000001', 'leader', false, now(), false)", [self::LEADER]);
                 $em->clear();
                 $test($c->get(GrossanlassDispatchService::class), $c->get(GrossanlassPackService::class), $em, $em->find(Department::class, self::D), $conn, $c->get(GrossanlassUebersichtService::class));
@@ -62,8 +62,8 @@ final class GrossanlassDispatchExecutionIntegrationTest extends TestCase
         );
         $suffix = substr($id, -6);
         $conn->executeStatement(
-            "INSERT INTO department_grossanlass_pack (id, department_id, einsatz_id, public_code, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, now(), now())",
-            ['pk' . $suffix . 'aaaa', self::D, $id, 'code' . $suffix, $packStatus],
+            "INSERT INTO department_grossanlass_pack (id, department_id, einsatz_id, status, created_at, updated_at) VALUES (?, ?, ?, ?, now(), now())",
+            ['pk' . $suffix . 'aaaa', self::D, $id, $packStatus],
         );
         $conn->executeStatement("INSERT INTO department_grossanlass_pack_line (id, pack_id, label, qty_needed, qty_packed) VALUES (?, ?, 'Material', 1, ?)", ['pl' . $suffix . 'aaaa', 'pk' . $suffix . 'aaaa', $packed ? 1 : 0]);
         if (in_array($packStatus, ['trip_released', 'in_transit', 'at_place'], true)) {

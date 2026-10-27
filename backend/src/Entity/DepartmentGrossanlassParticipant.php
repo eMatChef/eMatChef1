@@ -18,17 +18,17 @@ class DepartmentGrossanlassParticipant
     public const STATUS_REJECTED = 'rejected';
 
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     private string $id;
 
-    #[ORM\Column(name: 'host_department_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'host_department_id', type: 'string', length: 25)]
     private string $hostDepartmentId;
 
     #[ORM\ManyToOne(targetEntity: Department::class)]
     #[ORM\JoinColumn(name: 'host_department_id', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     private Department $hostDepartment;
 
-    #[ORM\Column(name: 'guest_department_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'guest_department_id', type: 'string', length: 25)]
     private string $guestDepartmentId;
 
     #[ORM\ManyToOne(targetEntity: Department::class)]
@@ -38,21 +38,21 @@ class DepartmentGrossanlassParticipant
     #[ORM\Column(type: 'string', length: 20, options: ['default' => self::STATUS_PLANNED])]
     private string $status = self::STATUS_PLANNED;
 
-    #[ORM\Column(name: 'guest_group_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'guest_group_id', type: 'string', length: 25, nullable: true)]
     private ?string $guestGroupId = null;
 
     #[ORM\ManyToOne(targetEntity: Group::class)]
     #[ORM\JoinColumn(name: 'guest_group_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
     private ?Group $guestGroup = null;
 
-    #[ORM\Column(name: 'guest_activity_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'guest_activity_id', type: 'string', length: 25, nullable: true)]
     private ?string $guestActivityId = null;
 
     #[ORM\ManyToOne(targetEntity: Activity::class)]
     #[ORM\JoinColumn(name: 'guest_activity_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
     private ?Activity $guestActivity = null;
 
-    #[ORM\Column(name: 'unterlager_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'unterlager_id', type: 'string', length: 25, nullable: true)]
     private ?string $unterlagerId = null;
 
     #[ORM\ManyToOne(targetEntity: DepartmentGrossanlassUnterlager::class)]
@@ -65,7 +65,7 @@ class DepartmentGrossanlassParticipant
     #[ORM\Column(name: 'decided_at', type: 'datetime', nullable: true)]
     private ?\DateTime $decidedAt = null;
 
-    #[ORM\Column(name: 'decided_by_user_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'decided_by_user_id', type: 'string', length: 25, nullable: true)]
     private ?string $decidedByUserId = null;
 
     #[ORM\Column(name: 'created_at', type: 'datetime')]

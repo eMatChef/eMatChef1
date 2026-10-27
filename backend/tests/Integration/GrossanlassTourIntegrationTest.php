@@ -37,7 +37,7 @@ final class GrossanlassTourIntegrationTest extends TestCase
             $conn->beginTransaction();
             try {
                 GrossanlassStaffingIntegrationTest::seed($conn);
-                $conn->executeStatement("INSERT INTO department_grossanlass_user_card (department_id, user_id, public_code, may_drive, drive_classes) VALUES (?, ?, 'codehv', true, '[\"b\"]')", [self::D, self::DRIVER]);
+                $conn->executeStatement("INSERT INTO department_grossanlass_user_card (department_id, user_id, may_drive, drive_classes) VALUES (?, ?, true, '[\"b\"]')", [self::D, self::DRIVER]);
                 $conn->executeStatement("INSERT INTO department_grossanlass_commitment (id, department_id, name, family, source, services, created_at, updated_at) VALUES ('cmsa00000001', ?, 'Transporter', 'vehicle', 'own', '[]', now(), now()), ('cmsa00000002', ?, 'Kipper', 'vehicle', 'own', '[]', now(), now())", [self::D, self::D]);
                 $em->clear();
                 $test($c->get(GrossanlassDispatchService::class), $em, $em->find(Department::class, self::D), $conn);
@@ -262,7 +262,7 @@ final class GrossanlassTourIntegrationTest extends TestCase
     public function testSuggestionsGroupOpenNeedsByTargetAndWindowButNeverConfirm(): void
     {
         $this->withService(function (GrossanlassDispatchService $service, EntityManagerInterface $em, Department $d, Connection $conn): void {
-            $conn->executeStatement("INSERT INTO department_grossanlass_place (id, department_id, name, public_code, created_at) VALUES ('plsa00000001', ?, 'Süd', 'c1', now())", [self::D]);
+            $conn->executeStatement("INSERT INTO department_grossanlass_place (id, department_id, name, created_at) VALUES ('plsa00000001', ?, 'Süd', now())", [self::D]);
             self::trip($conn, 'etsa00000001', '2027-06-04 08:00', '2027-06-04 09:00');
             self::trip($conn, 'etsa00000002', '2027-06-04 15:00', '2027-06-04 16:00');
             self::trip($conn, 'etsa00000003', '2027-06-04 16:30', '2027-06-04 17:00');

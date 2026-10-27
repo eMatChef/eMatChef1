@@ -5,7 +5,9 @@
 ## Verantwortung und Grenzen
 
 - `IMPLEMENTIERT` Zentral: Tabelle `public_code` mit `Service/Public/PublicCodeService.php` für Material, Charge, Aktivität, Werkstatt und Lager (Standort, Regal, Fach). Öffentliche Auflösung über `Controller/Public/PublicLookupController.php`, interne Lager-Auflösung über `Controller/StorageQrController.php`.
-- `IMPLEMENTIERT` Eigenständig (Grossanlass): GA-Orte, GA-Packs und GA-Benutzerkarten tragen ihren Code in einer eigenen Spalte `public_code` der jeweiligen Entity und werden über GA-Services aufgelöst; nur die Lookup-Routen liegen im zentralen Controller.
+- `IMPLEMENTIERT` (Neuaufbau Task 4) GA-Orte, GA-Packs und GA-Benutzerkarten tragen keine eigene Codespalte mehr; ihre Codes liegen in `public_code` (Typen `ga_place`, `ga_pack`, `ga_user_card`, `PublicCode::TYPE_GA_*`). Die GA-Services holen Codes über `PublicCodeService::ensureCode/codeFor/activeEntryForCode`. Die Benutzerkarte hat einen zusammengesetzten Schlüssel (Department + Benutzer): `entity_id` ist die Benutzer-ID, das Department gehört zur Suche. Die GA-Lookup-Routen bleiben bis Task 7 bestehen.
+- `IMPLEMENTIERT` (Neuaufbau Task 4) Tabelle `public_code`: `public_code` 18 Zeichen; `status` (`active`, `revoked`, `inactive`) ersetzt `is_active`; `redirect_to_code` für die Weiterleitung einer überführten Charge; Teil-Unique `uq_public_code_active_per_entity` über (`entity_type`, `entity_id`, `department_id`) für aktive Einträge. `PublicCodeService::createEntry` erzeugt Codes nur noch mit `PublicCodeFormat::generate()`; `IdGenerator::generatePublicCode` entfällt. Demo-Codes: `DemoStableCodes::code()` (reproduzierbar, gültiges Format; Seeds geben sie über `PublicCodeService::assignStableCode` und räumen dabei den Code gelöschter Seed-Objekte frei). Lebenszyklus und Auflösung folgen in Task 7.
+- `IMPLEMENTIERT` (Neuaufbau Task 2) Neues Code-Format: `Service/Public/PublicCodeFormat.php` (Erzeugung, Normalisierung, Prüfzeichen, fehlerhafter Block, Druckbild, Kandidaten bei einem falschen Zeichen) und `frontend/src/utils/publicCodeFormat.ts` (gleiche Prüflogik ohne Erzeugung). Prüfverfahren je Block: Σ (Position 1–9 × Zeichenwert) ≡ 0 mod 31; ergibt sich der Prüfwert 30, wird der Block neu gewürfelt (≈ 39,2 Bit Zufall je Block). Normalisierung: Leerzeichen und Bindestriche entfernt, Gross-/Kleinschreibung egal, Code = letzte 18 Zeichen am Ende der Eingabe.
 - `IMPLEMENTIERT` Nicht Teil dieses Mechanismus: Infoscreen-Adresse `app…/display/{publicId}` (`department_display_screen.public_id`, PIN + Geräte-Cookie) und das Geräte-Pairing (`DisplayPairingRequest`); siehe Infoscreen-Engine (folgt).
 - `IMPLEMENTIERT` `print_task_item.public_code` und `public_found_item_message.public_code` speichern nur eine Kopie des gescannten bzw. gedruckten Codes, keine eigenen Codes.
 
@@ -44,7 +46,7 @@
 4. Scan zählen (`scan_count`, `last_scanned_at`); Fehler beim Zählen werden geschluckt, die Antwort hat Vorrang (`recordSuccessfulPublicScan`).
 5. Schlanke Antwort: Name/Beschreibung des Objekts, Department, optional Kontakt.
 
-GA-Resolver (`GrossanlassPlaceService::resolvePublic`, `GrossanlassPackService::resolvePublic`, `GrossanlassUserCardService::resolvePublicByCode`) suchen direkt über die Spalte `public_code` der GA-Entity; Widerruf, Ablauf und Scan-Zählung des zentralen Mechanismus gibt es dort nicht.
+GA-Resolver (`GrossanlassPlaceService::resolvePublic`, `GrossanlassPackService::resolvePublic`, `GrossanlassUserCardService::resolvePublicByCode`) suchen seit Task 4 über die zentrale Tabelle (`activeEntryForCode`), liefern aber noch ihre eigene Antwort; Widerruf, Ablauf und Scan-Zählung des zentralen Mechanismus gibt es dort nicht.
 
 ### Auflösung (intern, Lager)
 
@@ -88,6 +90,8 @@ Ab dem neuen QR-Format (Neuaufbau). Die früheren Invarianten «keine Änderung 
 | Kollision bei Erzeugung | erneuter Versuch; nach 20 (zentral) bzw. 10 (GA) Versuchen `RuntimeException` |
 
 ## Tests
+
+Am 2026-10-26 ausgeführt, grün: `tests/Service/Public/PublicCodeFormatTest.php` und `frontend/src/utils/publicCodeFormat.spec.ts` (gleiche Testvektoren inkl. URL mit US-Layout; alle Einzelfehler und Nachbarvertauschungen für 200 bzw. 50 Stichproben-Codes erkannt, fehlerhafter Block korrekt).
 
 Am 2026-10-25 ausgeführt, grün: `GrossanlassPlaceCodesTest`, `GrossanlassPackServiceTest`, `GrossanlassStorageLagerplatzIntegrationTest`, Frontend `utils/scanParser.spec.ts`, `utils/displayPairingLink.spec.ts`. Weitere Bezüge in `DisplayMapDataIntegrationTest`, `DemoOrganisationSeedIntegrationTest`, `DemoSharedOrganisationEventIntegrationTest` (nicht einzeln ausgeführt).
 

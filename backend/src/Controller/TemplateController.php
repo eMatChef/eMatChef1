@@ -26,7 +26,6 @@ use App\Service\TemplateImportExportService;
 use App\Service\MaterialWizardSupplierService;
 use App\Entity\User;
 use App\Service\Security\DepartmentAccessGuard;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -331,7 +330,6 @@ class TemplateController extends AbstractController
 
         try {
             $template = new MaterialTemplate();
-            $template->setId(IdGenerator::generate());
             $template->setDepartment($department);
             $template->setScope($scope);
             $template->setName($data['name']);
@@ -633,7 +631,6 @@ class TemplateController extends AbstractController
             // ══════════════════════════════════════════════
             if (!$isIndividual) {
                 $comboMaterial = new MaterialItem();
-                $comboMaterial->setId(IdGenerator::generate());
                 $comboMaterial->setDepartment($department);
                 $comboMaterial->setName($data['name']);
                 $comboMaterial->setDescription($data['description'] ?? $template->getDescription());
@@ -658,7 +655,6 @@ class TemplateController extends AbstractController
                 // Für physical_combo: Eigenen Batch erstellen (das Zelt als Einheit = 1 Stk.)
                 if ($isPhysicalCombo) {
                     $comboMainBatch = new MaterialBatch();
-                    $comboMainBatch->setId(IdGenerator::generate13('ba', $year));
                     $comboMainBatch->setMaterialItem($comboMaterial);
                     $comboMainBatch->setQty(1);
                     $comboMainBatch->setIsInitial(true);
@@ -782,7 +778,6 @@ class TemplateController extends AbstractController
                 } elseif ($mode === 'new') {
                     $isNewArticle = true;
                     $componentMaterial = new MaterialItem();
-                    $componentMaterial->setId(IdGenerator::generate());
                     $componentMaterial->setDepartment($department);
                     $componentMaterial->setName($compName);
                     $componentMaterial->setMaterialType('physical');
@@ -827,7 +822,6 @@ class TemplateController extends AbstractController
                 } elseif ($mode === 'new') {
                     if ($tracking === 'serialized') {
                         $componentBatch = new MaterialBatch();
-                        $componentBatch->setId(IdGenerator::generate13('ba', $year));
                         $componentBatch->setMaterialItem($componentMaterial);
                         $componentBatch->setQty(1);
                         $componentBatch->setIsInitial(true);
@@ -848,7 +842,6 @@ class TemplateController extends AbstractController
                         // Bulk: eine Charge mit Menge — keine Seriennummer (SN nur bei serialisierten Artikeln)
                         $qtyInt = (int) $qty;
                         $componentBatch = new MaterialBatch();
-                        $componentBatch->setId(IdGenerator::generate13('ba', $year));
                         $componentBatch->setMaterialItem($componentMaterial);
                         $componentBatch->setQty($qtyInt);
                         $componentBatch->setIsInitial(true);
@@ -867,7 +860,6 @@ class TemplateController extends AbstractController
                 // ── ComboComponent-Verknüpfung (nur bei Kombo-Modi) ──
                 if (!$isIndividual && $comboMaterial) {
                     $comboComp = new MaterialComboComponent();
-                    $comboComp->setId(IdGenerator::generate13('cc'));
                     $comboComp->setParentMaterial($comboMaterial);
                     $comboComp->setComponentMaterial($componentMaterial);
                     $comboComp->setQty((int)$qty);
@@ -942,7 +934,6 @@ class TemplateController extends AbstractController
 
                     if (!$accessoryMaterial) {
                         $accessoryMaterial = new MaterialItem();
-                        $accessoryMaterial->setId(IdGenerator::generate());
                         $accessoryMaterial->setDepartment($department);
                         $accessoryMaterial->setName($accName);
                         $accessoryMaterial->setMaterialType('physical');
@@ -958,7 +949,6 @@ class TemplateController extends AbstractController
                     }
 
                     $link = new MaterialRelatedAccessory();
-                    $link->setId(IdGenerator::generate13Unique($this->entityManager, MaterialRelatedAccessory::class, 'ra'));
                     $link->setMaterial($comboMaterial);
                     $link->setAccessoryMaterial($accessoryMaterial);
                     $link->setSortOrder($accSort++);
@@ -1044,7 +1034,6 @@ class TemplateController extends AbstractController
     private function createComponent(array $compData, int $index): MaterialTemplateComponent
     {
         $comp = new MaterialTemplateComponent();
-        $comp->setId(IdGenerator::generate());
         $comp->setComponentType($compData['component_type'] ?? $compData['type'] ?? 'unknown');
         $comp->setName($compData['name'] ?? 'Unbenannt');
         $comp->setRequiredQty(isset($compData['required_qty']) ? (int) $compData['required_qty'] : 1);
@@ -1064,7 +1053,6 @@ class TemplateController extends AbstractController
     private function createTemplateAccessory(array $accData, int $index): MaterialTemplateRelatedAccessory
     {
         $acc = new MaterialTemplateRelatedAccessory();
-        $acc->setId(IdGenerator::generate());
         $acc->setName($accData['name'] ?? 'Zubehör');
         $type = $accData['component_type'] ?? null;
         $acc->setComponentType(is_string($type) && trim($type) !== '' ? trim($type) : null);
@@ -1105,7 +1093,6 @@ class TemplateController extends AbstractController
         $groupIdMap = [];
         foreach (($data['option_groups'] ?? []) as $index => $g) {
             $group = new MaterialTemplateOptionGroup();
-            $group->setId(IdGenerator::generate());
             $group->setTemplate($template);
             $group->setName(trim((string) ($g['name'] ?? 'Gruppe')) ?: 'Gruppe');
             $st = (string) ($g['selection_type'] ?? 'exclusive');
@@ -1121,7 +1108,6 @@ class TemplateController extends AbstractController
         // Optionen + Deltas anlegen.
         foreach (($data['options'] ?? []) as $index => $o) {
             $option = new MaterialTemplateOption();
-            $option->setId(IdGenerator::generate());
             $option->setTemplate($template);
             $option->setName(trim((string) ($o['name'] ?? 'Option')) ?: 'Option');
             $dm = (string) ($o['display_mode'] ?? 'toggle');
@@ -1141,7 +1127,6 @@ class TemplateController extends AbstractController
             $deltaSort = 0;
             foreach (($o['deltas'] ?? []) as $d) {
                 $delta = new MaterialTemplateOptionDelta();
-                $delta->setId(IdGenerator::generate());
                 $delta->setOption($option);
                 $delta->setComponentType(trim((string) ($d['component_type'] ?? '')) ?: 'unknown');
                 $delta->setName(trim((string) ($d['name'] ?? '')) ?: (string) ($d['component_type'] ?? 'Teil'));
@@ -1178,7 +1163,6 @@ class TemplateController extends AbstractController
         $groupIdMap = [];
         foreach ($tplGroups as $tg) {
             $group = new MaterialComboOptionGroup();
-            $group->setId(IdGenerator::generate13('og'));
             $group->setMaterialItem($combo);
             $group->setName($tg->getName());
             $group->setSelectionType($tg->getSelectionType());
@@ -1207,7 +1191,6 @@ class TemplateController extends AbstractController
             }
 
             $option = new MaterialComboOption();
-            $option->setId(IdGenerator::generate13('op'));
             $option->setMaterialItem($combo);
             $option->setName($to->getName());
             $option->setDisplayMode($to->getDisplayMode());
@@ -1220,7 +1203,6 @@ class TemplateController extends AbstractController
 
             foreach ($resolvedDeltas as [$td, $material]) {
                 $delta = new MaterialComboOptionDelta();
-                $delta->setId(IdGenerator::generate13('dt'));
                 $delta->setOption($option);
                 $delta->setComponentMaterial($material);
                 $delta->setQtyDelta($td->getQtyDelta());
@@ -1491,7 +1473,6 @@ class TemplateController extends AbstractController
                 return new JsonResponse(['error' => 'initial_container_batch_id ist ungültig'], 400);
             }
             $allocation = new BatchStorageAllocation();
-            $allocation->setId(IdGenerator::generate13Unique($this->entityManager, BatchStorageAllocation::class, 'al'));
             $allocation->setBatch($batch);
             $allocation->setContainerBatch($containerBatch);
             $allocation->setQty(1);

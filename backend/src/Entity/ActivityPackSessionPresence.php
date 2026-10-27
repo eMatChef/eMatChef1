@@ -6,22 +6,23 @@ use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity]
 #[ORM\Table(name: 'activity_pack_session_presence')]
+#[ORM\UniqueConstraint(name: 'uniq_pack_presence_activity_user', columns: ['activity_id', 'user_id'])]
 #[ORM\Index(name: 'idx_pack_presence_activity', columns: ['activity_id', 'last_seen_at'])]
 class ActivityPackSessionPresence
 {
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 13, columnDefinition: 'CHARACTER(13) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     #[ORM\GeneratedValue(strategy: 'NONE')]
     private ?string $id = null;
 
-    #[ORM\Column(name: 'activity_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'activity_id', type: 'string', length: 25)]
     private string $activityId;
 
     #[ORM\ManyToOne(targetEntity: Activity::class)]
     #[ORM\JoinColumn(name: 'activity_id', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     private Activity $activity;
 
-    #[ORM\Column(name: 'user_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'user_id', type: 'string', length: 25)]
     private string $userId;
 
     #[ORM\Column(name: 'display_name', type: 'string', length: 120)]
@@ -30,7 +31,7 @@ class ActivityPackSessionPresence
     #[ORM\Column(type: 'string', length: 80, nullable: true)]
     private ?string $shelf = null;
 
-    #[ORM\Column(name: 'container_id', type: 'string', length: 13, nullable: true, columnDefinition: 'CHARACTER(13) NULL')]
+    #[ORM\Column(name: 'container_id', type: 'string', length: 25, nullable: true)]
     private ?string $containerId = null;
 
     #[ORM\Column(name: 'journey_step', type: 'string', length: 32, nullable: true)]

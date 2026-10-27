@@ -10,10 +10,10 @@ use Doctrine\ORM\Mapping as ORM;
 class ActivityGrossanlassProcurementQuote
 {
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     private string $id;
 
-    #[ORM\Column(name: 'procurement_line_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'procurement_line_id', type: 'string', length: 25)]
     private string $procurementLineId;
 
     #[ORM\ManyToOne(targetEntity: ActivityGrossanlassProcurementLine::class)]
@@ -23,7 +23,7 @@ class ActivityGrossanlassProcurementQuote
     #[ORM\Column(type: 'string', length: 255)]
     private string $supplier;
 
-    #[ORM\Column(name: 'supplier_address_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'supplier_address_id', type: 'string', length: 25, nullable: true)]
     private ?string $supplierAddressId = null;
 
     #[ORM\ManyToOne(targetEntity: Address::class)]
@@ -31,7 +31,7 @@ class ActivityGrossanlassProcurementQuote
     private ?Address $supplierAddress = null;
 
     /** Anfrage, auf die diese Offerte antwortet (null bei unaufgeforderter Offerte). */
-    #[ORM\Column(name: 'inquiry_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'inquiry_id', type: 'string', length: 25, nullable: true)]
     private ?string $inquiryId = null;
 
     #[ORM\ManyToOne(targetEntity: DepartmentGrossanlassInquiry::class)]
@@ -63,7 +63,7 @@ class ActivityGrossanlassProcurementQuote
     #[ORM\Column(name: 'return_at', type: 'datetime', nullable: true)]
     private ?\DateTime $returnAt = null;
 
-    #[ORM\Column(type: 'boolean')]
+    #[ORM\Column(type: 'boolean', options: ['default' => false])]
     private bool $selected = false;
 
     #[ORM\Column(name: 'created_at', type: 'datetime')]

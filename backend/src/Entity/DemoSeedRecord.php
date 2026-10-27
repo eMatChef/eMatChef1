@@ -2,7 +2,6 @@
 
 namespace App\Entity;
 
-use App\Util\IdGenerator;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
@@ -16,7 +15,7 @@ use Doctrine\ORM\Mapping as ORM;
 class DemoSeedRecord
 {
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     #[ORM\GeneratedValue(strategy: 'NONE')]
     private string $id;
 
@@ -48,7 +47,6 @@ class DemoSeedRecord
 
     public function __construct(string $scenarioKey, string $seedKey, string $entityClass, string $entityId, ?Department $department)
     {
-        $this->id = IdGenerator::generate();
         $this->scenarioKey = $scenarioKey;
         $this->seedKey = $seedKey;
         $this->entityClass = $entityClass;
@@ -60,6 +58,13 @@ class DemoSeedRecord
     public function getId(): string
     {
         return $this->id;
+    }
+
+    public function setId(string $id): self
+    {
+        $this->id = $id;
+
+        return $this;
     }
 
     public function getScenarioKey(): string

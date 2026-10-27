@@ -15,7 +15,6 @@ use App\Repository\ExternalStructureIdentityRepository;
 use App\Service\Accounting\AccountingCostCenterBootstrapService;
 use App\Service\AuditLogger;
 use App\Service\Workshop\WorkshopSparePartsCategoryBootstrapService;
-use App\Util\IdGenerator;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -150,7 +149,6 @@ class MiDataDepartmentStructureProvisioner
         }
 
         $department = new Department();
-        $department->setId(IdGenerator::generateUnique($this->entityManager, Department::class));
         $department->setName($name);
         $department->setOrganisation($organisation);
         $department->setParent($expectedParent);
@@ -201,7 +199,6 @@ class MiDataDepartmentStructureProvisioner
     private function persistMapping(HitobitoGroup $externalGroup, Department $department): void
     {
         $mapping = new ExternalStructureIdentity();
-        $mapping->setId(IdGenerator::generateUnique($this->entityManager, ExternalStructureIdentity::class));
         $mapping->setProvider(self::PROVIDER);
         $mapping->setExternalGroupId($externalGroup->id);
         $mapping->setExternalType($externalGroup->type);

@@ -23,12 +23,12 @@ use Doctrine\ORM\Mapping as ORM;
 class MaterialRelatedAccessory
 {
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 13, columnDefinition: 'CHARACTER(13) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     #[ORM\GeneratedValue(strategy: 'NONE')]
     private ?string $id = null;
 
     /** Das Material, dem das Zubehör zugeordnet ist (z.B. die Kombo). */
-    #[ORM\Column(name: 'material_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'material_id', type: 'string', length: 25)]
     private string $materialId;
 
     #[ORM\ManyToOne(targetEntity: MaterialItem::class)]
@@ -36,7 +36,7 @@ class MaterialRelatedAccessory
     private MaterialItem $material;
 
     /** Das empfohlene Zubehör-Material. */
-    #[ORM\Column(name: 'accessory_material_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'accessory_material_id', type: 'string', length: 25)]
     private string $accessoryMaterialId;
 
     #[ORM\ManyToOne(targetEntity: MaterialItem::class)]

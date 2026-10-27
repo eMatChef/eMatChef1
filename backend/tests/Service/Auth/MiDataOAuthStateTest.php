@@ -68,11 +68,11 @@ final class MiDataOAuthStateTest extends TestCase
         $state = new MiDataOAuthState('test-secret');
 
         self::assertSame(
-            '0a1b2c3d4e5f',
-            $state->extractDepartmentOnboardingIntent('/pending-assignment?midata_onboarding=0a1b2c3d4e5f'),
+            'mdo0a1b2c3d4e5f6g7h8',
+            $state->extractDepartmentOnboardingIntent('/pending-assignment?midata_onboarding=mdo0a1b2c3d4e5f6g7h8'),
         );
-        self::assertNull($state->extractDepartmentOnboardingIntent('/dashboard?midata_onboarding=0a1b2c3d4e5f'));
-        self::assertNull($state->extractDepartmentOnboardingIntent('/pending-assignment?midata_onboarding[]=0a1b2c3d4e5f'));
+        self::assertNull($state->extractDepartmentOnboardingIntent('/dashboard?midata_onboarding=mdo0a1b2c3d4e5f6g7h8'));
+        self::assertNull($state->extractDepartmentOnboardingIntent('/pending-assignment?midata_onboarding[]=mdo0a1b2c3d4e5f6g7h8'));
         self::assertNull($state->extractDepartmentOnboardingIntent('/pending-assignment?midata_onboarding=51'));
         self::assertNull($state->extractDepartmentOnboardingIntent('/pending-assignment?midata_onboarding=0A1B2C3D4E5F%27'));
         self::assertNull($state->extractDepartmentOnboardingIntent('/pending-assignment'));

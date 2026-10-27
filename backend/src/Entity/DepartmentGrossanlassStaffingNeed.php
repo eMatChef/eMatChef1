@@ -15,6 +15,8 @@ use Doctrine\ORM\Mapping as ORM;
  */
 #[ORM\Entity]
 #[ORM\Table(name: 'department_grossanlass_staffing_need')]
+#[ORM\UniqueConstraint(name: 'uniq_ga_staffing_need_id_dept', columns: ['id', 'department_id'])]
+#[ORM\UniqueConstraint(name: 'uniq_ga_staffing_need_migrated', columns: ['task_id', 'label'], options: ['where' => "((origin)::text = 'migrated'::text)"])]
 #[ORM\Index(name: 'idx_ga_staffing_need_task', columns: ['task_id'])]
 #[ORM\Index(name: 'idx_ga_staffing_need_dept_window', columns: ['department_id', 'starts_at', 'ends_at'])]
 class DepartmentGrossanlassStaffingNeed
@@ -23,13 +25,13 @@ class DepartmentGrossanlassStaffingNeed
     public const ORIGIN_MIGRATED = 'migrated';
 
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     private string $id;
 
-    #[ORM\Column(name: 'department_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'department_id', type: 'string', length: 25)]
     private string $departmentId;
 
-    #[ORM\Column(name: 'task_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'task_id', type: 'string', length: 25)]
     private string $taskId;
 
     #[ORM\Column(type: 'string', length: 120, options: ['default' => ''])]
@@ -56,9 +58,8 @@ class DepartmentGrossanlassStaffingNeed
     #[ORM\Column(name: 'updated_at', type: 'datetime')]
     private \DateTime $updatedAt;
 
-    public function __construct(string $id, string $departmentId, string $taskId)
+    public function __construct(string $departmentId, string $taskId)
     {
-        $this->id = $id;
         $this->departmentId = $departmentId;
         $this->taskId = $taskId;
         $this->createdAt = new \DateTime();
@@ -66,6 +67,7 @@ class DepartmentGrossanlassStaffingNeed
     }
 
     public function getId(): string { return $this->id; }
+    public function setId(string $id): self { $this->id = $id; return $this; }
     public function getDepartmentId(): string { return $this->departmentId; }
     public function getTaskId(): string { return $this->taskId; }
     public function getLabel(): string { return $this->label; }

@@ -5,7 +5,6 @@ namespace App\Controller;
 use App\Entity\Category;
 use App\Entity\Department;
 use App\Entity\User;
-use App\Util\IdGenerator;
 use App\Service\Security\DepartmentAccessGuard;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -144,7 +143,6 @@ class CategoryController extends AbstractController
 
         try {
             $category = new Category();
-            $category->setId(IdGenerator::generate()); // ID manuell generieren
             $category->setDepartment($department);
             $category->setName($data['name']);
             

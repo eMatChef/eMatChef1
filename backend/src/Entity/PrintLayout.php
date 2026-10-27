@@ -8,6 +8,8 @@ use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity]
 #[ORM\Table(name: 'print_layout')]
+#[ORM\Index(name: 'idx_print_layout_org', columns: ['organisation_id'])]
+#[ORM\Index(name: 'idx_print_layout_template_sha', columns: ['template_sha256'])]
 class PrintLayout
 {
     public const STATUS_PENDING = 'pending';
@@ -18,23 +20,23 @@ class PrintLayout
     public const SCOPE_ORGANISATION = 'organisation';
 
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     private string $id;
 
     #[ORM\Column(type: 'string', length: 120)]
     private string $name;
 
-    #[ORM\Column(name: 'media_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'media_id', type: 'string', length: 25)]
     private string $mediaId;
 
     #[ORM\ManyToOne(targetEntity: PrintMedia::class)]
     #[ORM\JoinColumn(name: 'media_id', referencedColumnName: 'id', nullable: false, onDelete: 'RESTRICT')]
     private PrintMedia $media;
 
-    #[ORM\Column(name: 'department_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'department_id', type: 'string', length: 25, nullable: true)]
     private ?string $departmentId = null;
 
-    #[ORM\Column(name: 'organisation_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'organisation_id', type: 'string', length: 25, nullable: true)]
     private ?string $organisationId = null;
 
     /** @var list<array<string, mixed>> */
@@ -59,10 +61,10 @@ class PrintLayout
     #[ORM\Column(name: 'global_requested', type: 'boolean', options: ['default' => false])]
     private bool $globalRequested = false;
 
-    #[ORM\Column(name: 'created_by_user_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'created_by_user_id', type: 'string', length: 25, nullable: true)]
     private ?string $createdByUserId = null;
 
-    #[ORM\Column(name: 'reviewed_by_user_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'reviewed_by_user_id', type: 'string', length: 25, nullable: true)]
     private ?string $reviewedByUserId = null;
 
     #[ORM\Column(name: 'reviewed_at', type: 'datetime', nullable: true)]

@@ -12,6 +12,7 @@ use Doctrine\ORM\Mapping as ORM;
  */
 #[ORM\Entity]
 #[ORM\Table(name: 'department_grossanlass_ext_source')]
+#[ORM\UniqueConstraint(name: 'uniq_ga_ext_source_id_dept', columns: ['id', 'department_id'])]
 class DepartmentGrossanlassExternalSource
 {
     public const AUTH_NONE = 'none';
@@ -25,10 +26,10 @@ class DepartmentGrossanlassExternalSource
     public const STATUS_ERROR = 'error';
 
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     private string $id;
 
-    #[ORM\Column(name: 'department_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'department_id', type: 'string', length: 25)]
     private string $departmentId;
 
     #[ORM\Column(type: 'string', length: 120)]
@@ -80,15 +81,15 @@ class DepartmentGrossanlassExternalSource
     #[ORM\Column(name: 'updated_at', type: 'datetime')]
     private \DateTime $updatedAt;
 
-    public function __construct(string $id, string $departmentId)
+    public function __construct(string $departmentId)
     {
-        $this->id = $id;
         $this->departmentId = $departmentId;
         $this->createdAt = new \DateTime();
         $this->updatedAt = new \DateTime();
     }
 
     public function getId(): string { return $this->id; }
+    public function setId(string $id): self { $this->id = $id; return $this; }
     public function getDepartmentId(): string { return $this->departmentId; }
     public function getName(): string { return $this->name; }
     public function setName(string $v): self { $this->name = $v; return $this->touch(); }

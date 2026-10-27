@@ -12,20 +12,20 @@ use Doctrine\ORM\Mapping as ORM;
 class DepartmentGrossanlassPackLine
 {
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     private string $id;
 
-    #[ORM\Column(name: 'pack_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'pack_id', type: 'string', length: 25)]
     private string $packId;
 
     #[ORM\ManyToOne(targetEntity: DepartmentGrossanlassPack::class)]
     #[ORM\JoinColumn(name: 'pack_id', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     private DepartmentGrossanlassPack $pack;
 
-    #[ORM\Column(name: 'commitment_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'commitment_id', type: 'string', length: 25, nullable: true)]
     private ?string $commitmentId = null;
 
-    #[ORM\Column(name: 'wish_line_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'wish_line_id', type: 'string', length: 25, nullable: true)]
     private ?string $wishLineId = null;
 
     #[ORM\Column(type: 'string', length: 255, options: ['default' => ''])]

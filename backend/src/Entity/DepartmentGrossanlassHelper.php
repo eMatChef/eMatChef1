@@ -13,6 +13,9 @@ use Doctrine\ORM\Mapping as ORM;
  */
 #[ORM\Entity]
 #[ORM\Table(name: 'department_grossanlass_helper')]
+#[ORM\UniqueConstraint(name: 'uniq_ga_helper_ext', columns: ['ext_source_id', 'ext_key'], options: ['where' => "(ext_source_id IS NOT NULL)"])]
+#[ORM\UniqueConstraint(name: 'uniq_ga_helper_id_dept', columns: ['id', 'department_id'])]
+#[ORM\UniqueConstraint(name: 'uniq_ga_helper_user', columns: ['department_id', 'user_id'], options: ['where' => "(user_id IS NOT NULL)"])]
 #[ORM\Index(name: 'idx_ga_helper_dept_status_name', columns: ['department_id', 'status', 'last_name', 'first_name'])]
 class DepartmentGrossanlassHelper
 {
@@ -24,17 +27,17 @@ class DepartmentGrossanlassHelper
     public const STATUS_ARCHIVED = 'archived';
 
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     private string $id;
 
-    #[ORM\Column(name: 'department_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'department_id', type: 'string', length: 25)]
     private string $departmentId;
 
     /** Herkunfts-Department des Helfers (optional, z. B. Pfadi-Abteilung). */
-    #[ORM\Column(name: 'origin_department_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'origin_department_id', type: 'string', length: 25, nullable: true)]
     private ?string $originDepartmentId = null;
 
-    #[ORM\Column(name: 'user_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'user_id', type: 'string', length: 25, nullable: true)]
     private ?string $userId = null;
 
     #[ORM\Column(name: 'first_name', type: 'string', length: 100, options: ['default' => ''])]
@@ -84,7 +87,7 @@ class DepartmentGrossanlassHelper
     private array $qualifications = [];
 
     /** Externe Datenquelle (API-Daten) und Schlüssel der Person dort; nie per Namen zusammengeführt. */
-    #[ORM\Column(name: 'ext_source_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'ext_source_id', type: 'string', length: 25, nullable: true)]
     private ?string $extSourceId = null;
 
     #[ORM\Column(name: 'ext_key', type: 'string', length: 190, nullable: true)]
@@ -96,15 +99,15 @@ class DepartmentGrossanlassHelper
     #[ORM\Column(name: 'updated_at', type: 'datetime')]
     private \DateTime $updatedAt;
 
-    public function __construct(string $id, string $departmentId)
+    public function __construct(string $departmentId)
     {
-        $this->id = $id;
         $this->departmentId = $departmentId;
         $this->createdAt = new \DateTime();
         $this->updatedAt = new \DateTime();
     }
 
     public function getId(): string { return $this->id; }
+    public function setId(string $id): self { $this->id = $id; return $this; }
     public function getDepartmentId(): string { return $this->departmentId; }
     public function getOriginDepartmentId(): ?string { return $this->originDepartmentId; }
     public function setOriginDepartmentId(?string $id): self { $this->originDepartmentId = $id; return $this->touch(); }

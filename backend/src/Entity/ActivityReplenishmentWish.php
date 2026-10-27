@@ -6,6 +6,7 @@ use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity]
 #[ORM\Table(name: 'activity_replenishment_wish')]
+#[ORM\Index(name: 'idx_replenishment_wish_status', columns: ['activity_id', 'status'])]
 #[ORM\Index(name: 'idx_replenishment_wish_activity', columns: ['activity_id'])]
 class ActivityReplenishmentWish
 {
@@ -15,18 +16,18 @@ class ActivityReplenishmentWish
     public const STATUS_CANCELLED = 'cancelled';
 
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 13, columnDefinition: 'CHARACTER(13) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     #[ORM\GeneratedValue(strategy: 'NONE')]
     private ?string $id = null;
 
-    #[ORM\Column(name: 'activity_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'activity_id', type: 'string', length: 25)]
     private string $activityId;
 
     #[ORM\ManyToOne(targetEntity: Activity::class)]
     #[ORM\JoinColumn(name: 'activity_id', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     private Activity $activity;
 
-    #[ORM\Column(name: 'material_item_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'material_item_id', type: 'string', length: 25)]
     private string $materialItemId;
 
     #[ORM\ManyToOne(targetEntity: MaterialItem::class)]
@@ -39,16 +40,16 @@ class ActivityReplenishmentWish
     #[ORM\Column(type: 'text', nullable: true)]
     private ?string $notes = null;
 
-    #[ORM\Column(type: 'string', length: 16)]
+    #[ORM\Column(type: 'string', length: 16, options: ['default' => 'pending'])]
     private string $status = self::STATUS_PENDING;
 
-    #[ORM\Column(name: 'requested_by_user_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'requested_by_user_id', type: 'string', length: 25)]
     private string $requestedByUserId;
 
     #[ORM\Column(name: 'requested_at', type: 'datetime')]
     private \DateTime $requestedAt;
 
-    #[ORM\Column(name: 'decided_by_user_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'decided_by_user_id', type: 'string', length: 25, nullable: true)]
     private ?string $decidedByUserId = null;
 
     #[ORM\Column(name: 'decided_at', type: 'datetime', nullable: true)]
@@ -57,7 +58,7 @@ class ActivityReplenishmentWish
     #[ORM\Column(name: 'rejection_reason', type: 'text', nullable: true)]
     private ?string $rejectionReason = null;
 
-    #[ORM\Column(name: 'fulfilled_activity_item_id', type: 'string', length: 13, nullable: true, columnDefinition: 'CHARACTER(13) NULL')]
+    #[ORM\Column(name: 'fulfilled_activity_item_id', type: 'string', length: 25, nullable: true)]
     private ?string $fulfilledActivityItemId = null;
 
     /** @var array<string, mixed>|null */

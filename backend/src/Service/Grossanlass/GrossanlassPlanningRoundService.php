@@ -11,7 +11,6 @@ use App\Entity\Group;
 use App\Entity\GroupMembership;
 use App\Entity\User;
 use App\Service\InboxMessageService;
-use App\Util\GrossanlassIdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 
 class GrossanlassPlanningRoundService
@@ -79,7 +78,6 @@ class GrossanlassPlanningRoundService
         $this->assertValidWindow($opensAt, $closesAt);
 
         $round = new ActivityGrossanlassRound();
-        $round->setId(GrossanlassIdGenerator::unique($this->entityManager, GrossanlassIdGenerator::ROUND, ActivityGrossanlassRound::class));
         $round->setActivity($activity);
         $round->setName($name);
         $round->setRoundType($roundType);
@@ -125,7 +123,6 @@ class GrossanlassPlanningRoundService
         }
 
         $round = new ActivityGrossanlassRound();
-        $round->setId(GrossanlassIdGenerator::unique($this->entityManager, GrossanlassIdGenerator::ROUND, ActivityGrossanlassRound::class));
         $round->setActivity($activity);
         $round->setName('Material am Projekt');
         $round->setRoundType(ActivityGrossanlassRound::TYPE_RESSORT_WUENSCHE);

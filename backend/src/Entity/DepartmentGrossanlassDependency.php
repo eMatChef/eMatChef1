@@ -29,10 +29,10 @@ class DepartmentGrossanlassDependency
     public const MODE_SIMULTANEOUS = 'simultaneous';
 
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     private string $id;
 
-    #[ORM\Column(name: 'department_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'department_id', type: 'string', length: 25)]
     private string $departmentId;
 
     #[ORM\ManyToOne(targetEntity: Department::class)]
@@ -45,25 +45,25 @@ class DepartmentGrossanlassDependency
     #[ORM\Column(type: 'string', length: 16, options: ['default' => 'sequential'])]
     private string $mode = self::MODE_SEQUENTIAL;
 
-    #[ORM\Column(name: 'mode_changed_by_user_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'mode_changed_by_user_id', type: 'string', length: 25, nullable: true)]
     private ?string $modeChangedByUserId = null;
 
     #[ORM\Column(name: 'mode_changed_at', type: 'datetime', nullable: true)]
     private ?\DateTime $modeChangedAt = null;
 
-    #[ORM\Column(name: 'successor_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'successor_id', type: 'string', length: 25)]
     private string $successorId;
 
-    #[ORM\Column(name: 'predecessor_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'predecessor_id', type: 'string', length: 25)]
     private string $predecessorId;
 
-    #[ORM\Column(name: 'created_by_user_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'created_by_user_id', type: 'string', length: 25)]
     private string $createdByUserId;
 
     #[ORM\Column(name: 'created_at', type: 'datetime')]
     private \DateTime $createdAt;
 
-    #[ORM\Column(name: 'released_by_user_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'released_by_user_id', type: 'string', length: 25, nullable: true)]
     private ?string $releasedByUserId = null;
 
     #[ORM\Column(name: 'released_at', type: 'datetime', nullable: true)]
@@ -72,15 +72,14 @@ class DepartmentGrossanlassDependency
     #[ORM\Column(name: 'release_reason', type: 'text', nullable: true)]
     private ?string $releaseReason = null;
 
-    #[ORM\Column(name: 'removed_by_user_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'removed_by_user_id', type: 'string', length: 25, nullable: true)]
     private ?string $removedByUserId = null;
 
     #[ORM\Column(name: 'removed_at', type: 'datetime', nullable: true)]
     private ?\DateTime $removedAt = null;
 
-    public function __construct(string $id, Department $department, string $kind, string $successorId, string $predecessorId, string $createdByUserId)
+    public function __construct(Department $department, string $kind, string $successorId, string $predecessorId, string $createdByUserId)
     {
-        $this->id = $id;
         $this->department = $department;
         $this->departmentId = $department->getId();
         $this->kind = $kind;
@@ -91,6 +90,7 @@ class DepartmentGrossanlassDependency
     }
 
     public function getId(): string { return $this->id; }
+    public function setId(string $id): self { $this->id = $id; return $this; }
     public function getDepartmentId(): string { return $this->departmentId; }
     public function getKind(): string { return $this->kind; }
     public function getMode(): string { return $this->mode; }

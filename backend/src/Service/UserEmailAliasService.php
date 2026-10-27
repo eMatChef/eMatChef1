@@ -8,7 +8,6 @@ use App\Entity\Profile;
 use App\Entity\User;
 use App\Entity\UserEmailAlias;
 use App\Repository\ProfileRepository;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -123,7 +122,6 @@ class UserEmailAliasService
         $this->removeExpiredUnverifiedAlias($email);
 
         $alias = new UserEmailAlias();
-        $alias->setId(IdGenerator::generateUnique($this->entityManager, UserEmailAlias::class));
         $alias->setUser($user);
         $alias->setEmail($email);
         $alias->markVerified();
@@ -213,7 +211,6 @@ class UserEmailAliasService
         $this->removeExpiredUnverifiedAlias($email);
 
         $alias = new UserEmailAlias();
-        $alias->setId(IdGenerator::generateUnique($this->entityManager, UserEmailAlias::class));
         $alias->setUser($user);
         $alias->setEmail($email);
         $token = $this->issueVerificationToken($alias);

@@ -6,15 +6,16 @@ use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity]
 #[ORM\Table(name: 'storage_slot')]
+#[ORM\UniqueConstraint(name: 'uniq_storage_slot_name', columns: ['rack_id', 'name'])]
 #[ORM\Index(name: 'idx_storage_slot_rack', columns: ['rack_id'])]
 class StorageSlot
 {
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     #[ORM\GeneratedValue(strategy: 'NONE')]
     private ?string $id = null;
 
-    #[ORM\Column(name: 'rack_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'rack_id', type: 'string', length: 25)]
     private string $rackId;
 
     #[ORM\ManyToOne(targetEntity: StorageRack::class)]

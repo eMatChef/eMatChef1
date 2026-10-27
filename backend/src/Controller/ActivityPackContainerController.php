@@ -15,7 +15,6 @@ use App\Service\ActivityKisteMaterialLinker;
 use App\Service\ActivityPackEventHistoryService;
 use App\Service\ActivityWetDryingService;
 use App\Service\PackPipelineService;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -95,7 +94,6 @@ class ActivityPackContainerController extends AbstractController
         }
 
         $container = new ActivityPackContainer();
-        $container->setId(IdGenerator::generate13Unique($this->entityManager, ActivityPackContainer::class, 'pc'));
         $container->setActivity($activity);
         $container->setLabel($label);
         $container->setStatus((string) ($data['status'] ?? 'draft'));
@@ -376,7 +374,6 @@ class ActivityPackContainerController extends AbstractController
         }
 
         $item = new ActivityPackContainerItem();
-        $item->setId(IdGenerator::generate13Unique($this->entityManager, ActivityPackContainerItem::class, 'pi'));
         $item->setPackContainer($container);
         $item->setMaterialItem($material);
         $item->setQuantityPacked(max(0, (int) ($data['quantity_packed'] ?? 0)));

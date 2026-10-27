@@ -9,7 +9,6 @@ use App\Entity\User;
 use App\Service\GroupAccessService;
 use App\Service\GroupDeletionService;
 use App\Service\GroupNotDeletableException;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -205,7 +204,6 @@ class GroupController extends AbstractController
 
         try {
             $group = new Group();
-            $group->setId(IdGenerator::generate12UniqueWithPrefix($this->entityManager, Group::class, 'grp'));
             $group->setDepartment($department);
             $group->setName($data['name']);
             

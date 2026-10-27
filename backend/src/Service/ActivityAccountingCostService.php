@@ -9,7 +9,6 @@ use App\Entity\ActivityItem;
 use App\Entity\Department;
 use App\Entity\MaterialItem;
 use App\Entity\WorkshopTicket;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -764,7 +763,6 @@ class ActivityAccountingCostService
             }
 
             $followUp = new AccountingAcquisitionFollowUp();
-            $followUp->setId(IdGenerator::generateUnique($this->entityManager, AccountingAcquisitionFollowUp::class));
             $followUp->setDepartment($department);
             $followUp->setActivity($activity);
             $followUp->setSourceKind($sourceKind);

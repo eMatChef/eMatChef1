@@ -17,6 +17,7 @@ use App\Entity\DepartmentGrossanlassTask;
 use App\Entity\DepartmentGrossanlassVehicleNeed;
 use App\Entity\Group;
 use App\Entity\Profile;
+use App\Entity\PublicCode;
 use App\Entity\User;
 use App\Service\Demo\DemoStableCodes;
 use App\Service\Demo\Organisation\ManagedSeedApplier;
@@ -27,7 +28,7 @@ use App\Service\Grossanlass\GrossanlassMaterialStage;
 use App\Service\Grossanlass\GrossanlassPlaceService;
 use App\Service\Grossanlass\GrossanlassPlanningRoundService;
 use App\Service\Grossanlass\GrossanlassRoundFormService;
-use App\Util\GrossanlassIdGenerator;
+use App\Service\Public\PublicCodeService;
 use App\Util\DemoAccounts;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -48,6 +49,7 @@ final class DemoGrossanlassEventJobsSeedService
         private ?ManagedSeedApplier $applier = null,
         private ?GrossanlassPlanningRoundService $planningRounds = null,
         private ?GrossanlassPlaceService $places = null,
+        private ?PublicCodeService $publicCodes = null,
     ) {
     }
 
@@ -402,7 +404,6 @@ final class DemoGrossanlassEventJobsSeedService
             seedKey: $seedKey,
             create: function () use ($department): Group {
                 $g = new Group();
-                $g->setId(GrossanlassIdGenerator::unique($this->entityManager, GrossanlassIdGenerator::GROUP, Group::class));
                 $g->setDepartment($department);
 
                 return $g;
@@ -452,9 +453,8 @@ final class DemoGrossanlassEventJobsSeedService
             adopt: fn (): ?object => $this->adoptUnrecordedPlace($department, $job),
             afterCreate: function (object $p) use ($context, $seedKey): void {
                 // Neu angelegter Ort: QR-Code reproduzierbar aus dem Seed-Schlüssel, damit er nach einem Reset derselbe bleibt.
-                $code = DemoStableCodes::prefixed(GrossanlassIdGenerator::prefix(GrossanlassIdGenerator::PLACE_PUBLIC), $context->scenarioKey(), $seedKey);
-                if ($p instanceof DepartmentGrossanlassPlace && $this->entityManager->getRepository(DepartmentGrossanlassPlace::class)->findOneBy(['publicCode' => $code]) === null) {
-                    $p->setPublicCode($code);
+                if ($p instanceof DepartmentGrossanlassPlace) {
+                    $this->publicCodes?->assignStableCode(PublicCode::TYPE_GA_PLACE, (string) $p->getId(), $p->getDepartmentId(), DemoStableCodes::code($context->scenarioKey(), $seedKey), true, true);
                 }
             },
             resettable: true,
@@ -475,9 +475,8 @@ final class DemoGrossanlassEventJobsSeedService
             desired: ['group_id' => $bereich->getId(), 'kind' => 'area'],
             adopt: fn (): ?object => $this->adoptUnrecordedPlace($department, $bereich),
             afterCreate: function (object $p) use ($context, $seedKey): void {
-                $code = DemoStableCodes::prefixed(GrossanlassIdGenerator::prefix(GrossanlassIdGenerator::PLACE_PUBLIC), $context->scenarioKey(), $seedKey);
-                if ($p instanceof DepartmentGrossanlassPlace && $this->entityManager->getRepository(DepartmentGrossanlassPlace::class)->findOneBy(['publicCode' => $code]) === null) {
-                    $p->setPublicCode($code);
+                if ($p instanceof DepartmentGrossanlassPlace) {
+                    $this->publicCodes?->assignStableCode(PublicCode::TYPE_GA_PLACE, (string) $p->getId(), $p->getDepartmentId(), DemoStableCodes::code($context->scenarioKey(), $seedKey), true, true);
                 }
             },
             resettable: true,
@@ -505,7 +504,6 @@ final class DemoGrossanlassEventJobsSeedService
             seedKey: $seedKey,
             create: function () use ($round, $form, $job, $actor): ActivityGrossanlassWishLine {
                 $response = new ActivityGrossanlassWishResponse();
-                $response->setId(GrossanlassIdGenerator::unique($this->entityManager, GrossanlassIdGenerator::WISH_RESPONSE, ActivityGrossanlassWishResponse::class));
                 $response->setRound($round);
                 $response->setForm($form);
                 $response->setGroup($job);
@@ -514,7 +512,6 @@ final class DemoGrossanlassEventJobsSeedService
                 $this->entityManager->persist($response);
 
                 $line = new ActivityGrossanlassWishLine();
-                $line->setId(GrossanlassIdGenerator::unique($this->entityManager, GrossanlassIdGenerator::WISH_LINE, ActivityGrossanlassWishLine::class));
                 $line->setRound($round);
                 $line->setGroup($job);
                 $line->setCreatedByUser($actor);
@@ -581,7 +578,6 @@ final class DemoGrossanlassEventJobsSeedService
             seedKey: $seedKey,
             create: function () use ($department, $group): DepartmentGrossanlassTask {
                 $t = new DepartmentGrossanlassTask();
-                $t->setId(GrossanlassIdGenerator::unique($this->entityManager, GrossanlassIdGenerator::TASK, DepartmentGrossanlassTask::class));
                 $t->setDepartment($department);
                 $t->setGroup($group);
 
@@ -624,7 +620,6 @@ final class DemoGrossanlassEventJobsSeedService
             seedKey: $seedKey,
             create: function () use ($department, $group): DepartmentGrossanlassVehicleNeed {
                 $n = new DepartmentGrossanlassVehicleNeed();
-                $n->setId(GrossanlassIdGenerator::unique($this->entityManager, GrossanlassIdGenerator::VEHICLE_NEED, DepartmentGrossanlassVehicleNeed::class));
                 $n->setDepartment($department);
                 $n->setGroup($group);
 
@@ -668,7 +663,6 @@ final class DemoGrossanlassEventJobsSeedService
             seedKey: $seedKey,
             create: function () use ($department, $group, $actor): ActivityGrossanlassProcurementLine {
                 $l = new ActivityGrossanlassProcurementLine();
-                $l->setId(GrossanlassIdGenerator::unique($this->entityManager, GrossanlassIdGenerator::PROCUREMENT_LINE, ActivityGrossanlassProcurementLine::class));
                 $l->setDepartment($department);
                 $l->setGroup($group);
                 $l->setCreatedByUser($actor);
@@ -717,7 +711,6 @@ final class DemoGrossanlassEventJobsSeedService
             seedKey: $seedKey,
             create: function () use ($department): DepartmentGrossanlassCost {
                 $c = new DepartmentGrossanlassCost();
-                $c->setId(GrossanlassIdGenerator::unique($this->entityManager, GrossanlassIdGenerator::COST, DepartmentGrossanlassCost::class));
                 $c->setDepartment($department);
 
                 return $c;
@@ -963,7 +956,6 @@ final class DemoGrossanlassEventJobsSeedService
         $isNew = !$group instanceof Group;
         if ($isNew) {
             $group = new Group();
-            $group->setId(GrossanlassIdGenerator::unique($this->entityManager, GrossanlassIdGenerator::GROUP, Group::class));
             $group->setDepartment($department);
             $group->setName($name);
             $group->setParent($parent);
@@ -1013,11 +1005,6 @@ final class DemoGrossanlassEventJobsSeedService
         $isNew = !$existing instanceof ActivityGrossanlassWishLine;
         if ($isNew) {
             $response = new ActivityGrossanlassWishResponse();
-            $response->setId(GrossanlassIdGenerator::unique(
-                $this->entityManager,
-                GrossanlassIdGenerator::WISH_RESPONSE,
-                ActivityGrossanlassWishResponse::class,
-            ));
             $response->setRound($round);
             $response->setForm($form);
             $response->setGroup($job);
@@ -1026,11 +1013,6 @@ final class DemoGrossanlassEventJobsSeedService
             $this->entityManager->persist($response);
 
             $existing = new ActivityGrossanlassWishLine();
-            $existing->setId(GrossanlassIdGenerator::unique(
-                $this->entityManager,
-                GrossanlassIdGenerator::WISH_LINE,
-                ActivityGrossanlassWishLine::class,
-            ));
             $existing->setRound($round);
             $existing->setGroup($job);
             $existing->setCreatedByUser($actor);

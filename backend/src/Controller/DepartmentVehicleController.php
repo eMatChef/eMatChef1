@@ -10,7 +10,6 @@ use App\Entity\Membership;
 use App\Entity\User;
 use App\Service\ActivityAccessService;
 use App\Service\Onboarding\OnboardingSandboxVisibility;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -136,7 +135,6 @@ class DepartmentVehicleController extends AbstractController
         }
 
         $vehicle = new DepartmentVehicle();
-        $vehicle->setId(IdGenerator::generate());
         $vehicle->setDepartment($department);
         $vehicle->setName($name);
         $this->applyVehicleFields($vehicle, $data, $departmentId);

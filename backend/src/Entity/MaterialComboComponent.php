@@ -26,12 +26,12 @@ use Doctrine\ORM\Mapping as ORM;
 class MaterialComboComponent
 {
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 13, columnDefinition: 'CHARACTER(13) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     #[ORM\GeneratedValue(strategy: 'NONE')]
     private ?string $id = null;
 
     /** Das Combo-Material (z.B. "Spatz braun", "Phoenix Zelt #1") */
-    #[ORM\Column(name: 'parent_material_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'parent_material_id', type: 'string', length: 25)]
     private string $parentMaterialId;
 
     #[ORM\ManyToOne(targetEntity: MaterialItem::class)]
@@ -39,7 +39,7 @@ class MaterialComboComponent
     private MaterialItem $parentMaterial;
 
     /** Der Komponenten-Artikeltyp (z.B. "Spatz Aussenzelt", "Heringe") */
-    #[ORM\Column(name: 'component_material_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'component_material_id', type: 'string', length: 25)]
     private string $componentMaterialId;
 
     #[ORM\ManyToOne(targetEntity: MaterialItem::class)]
@@ -47,7 +47,7 @@ class MaterialComboComponent
     private MaterialItem $componentMaterial;
 
     /** Die konkrete Seriennummer-Instanz (nur bei serialized, NULL bei bulk/on_issue) */
-    #[ORM\Column(name: 'component_batch_id', type: 'string', length: 13, nullable: true, columnDefinition: 'CHARACTER(13) NULL')]
+    #[ORM\Column(name: 'component_batch_id', type: 'string', length: 25, nullable: true)]
     private ?string $componentBatchId = null;
 
     #[ORM\ManyToOne(targetEntity: MaterialBatch::class)]
@@ -79,7 +79,7 @@ class MaterialComboComponent
     #[ORM\Column(name: 'sort_order', type: 'integer', options: ['default' => 0])]
     private int $sortOrder = 0;
 
-    #[ORM\Column(name: 'created_at', type: 'datetime')]
+    #[ORM\Column(name: 'created_at', type: 'datetime', options: ['default' => 'CURRENT_TIMESTAMP'])]
     private \DateTime $createdAt;
 
     public function __construct()

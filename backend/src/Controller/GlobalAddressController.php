@@ -3,7 +3,6 @@
 namespace App\Controller;
 
 use App\Entity\Address;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -78,7 +77,6 @@ class GlobalAddressController extends AbstractController
 
         try {
             $address = new Address();
-            $address->setId(IdGenerator::generateUnique($this->entityManager, Address::class));
             $address->setScope(Address::SCOPE_GLOBAL);
             $address->setType(self::GLOBAL_ADDRESS_TYPE);
 

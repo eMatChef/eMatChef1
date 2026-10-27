@@ -315,6 +315,7 @@ import { useTurnstile } from '@/composables/useTurnstile'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import { isValidEntityId } from '@/utils/entityId'
 import { midataLinkStartUrl } from '@/api/auth'
 import {
   createAdminJoinRequest,
@@ -597,7 +598,7 @@ async function openMiDataOnboardedDepartment(message: string) {
       ? route.query.midata_onboarding_department_id.trim()
       : ''
   await authStore.loadDepartments()
-  if (/^[a-f0-9]{12}$/.test(departmentId)) {
+  if (isValidEntityId(departmentId)) {
     window.location.href = `/${departmentId}`
   }
 }

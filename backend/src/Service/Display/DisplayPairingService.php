@@ -6,7 +6,6 @@ use App\Entity\DepartmentDisplayDevice;
 use App\Entity\DepartmentDisplayScreen;
 use App\Entity\DisplayPairingRequest;
 use App\Entity\User;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
@@ -55,7 +54,6 @@ class DisplayPairingService
         $pollSecret = $this->randomSecret();
 
         $request = new DisplayPairingRequest();
-        $request->setId(IdGenerator::generate12UniqueWithPrefix($this->entityManager, DisplayPairingRequest::class, 'dpr'));
         $request->setTokenHash(self::hash($token));
         $request->setPollSecretHash(self::hash($pollSecret));
         $request->setUserCode($this->generateUserCode());

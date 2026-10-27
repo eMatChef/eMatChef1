@@ -78,13 +78,13 @@ final class MiDataOAuthControllerStartTest extends TestCase
     public function testOnboardingFlowDoesNotRequestPromptLogin(): void
     {
         $response = $this->controller($this->user())->linkStart(
-            Request::create('/api/auth/link/midata', 'GET', ['redirect' => '/pending-assignment?midata_onboarding=0a1b2c3d4e5f']),
+            Request::create('/api/auth/link/midata', 'GET', ['redirect' => '/pending-assignment?midata_onboarding=mdo0a1b2c3d4e5f6g7h8']),
         );
 
         $query = $this->authorizationQuery($response);
         self::assertArrayNotHasKey('prompt', $query);
         $verified = $this->verifiedState($response, $query);
-        self::assertSame('0a1b2c3d4e5f', $this->state->extractDepartmentOnboardingIntent($verified['redirect']));
+        self::assertSame('mdo0a1b2c3d4e5f6g7h8', $this->state->extractDepartmentOnboardingIntent($verified['redirect']));
         self::assertSame('user00000001', $verified['link_user_id']);
     }
 
@@ -230,7 +230,7 @@ final class MiDataOAuthControllerStartTest extends TestCase
         $invite = $this->controller()->start(Request::create('/api/auth/midata', 'GET', ['redirect' => '/pending-assignment?join_code=AB12&invite_id=i1&department_id=d1']));
         self::assertSame(\App\Service\Auth\AuthIntent::INVITATION, $this->verifiedState($invite, $this->authorizationQuery($invite))['intent']);
 
-        $onboarding = $this->controller($this->user())->linkStart(Request::create('/api/auth/link/midata', 'GET', ['redirect' => '/pending-assignment?midata_onboarding=0a1b2c3d4e5f']));
+        $onboarding = $this->controller($this->user())->linkStart(Request::create('/api/auth/link/midata', 'GET', ['redirect' => '/pending-assignment?midata_onboarding=mdo0a1b2c3d4e5f6g7h8']));
         self::assertSame(\App\Service\Auth\AuthIntent::MIDATA_ONBOARDING, $this->verifiedState($onboarding, $this->authorizationQuery($onboarding))['intent']);
 
         $profile = $this->controller($this->user())->profileLinkStart(Request::create('/api/auth/link/midata', 'POST', [], [], [], [], (string) json_encode(['redirect' => '/dashboard'])));
@@ -247,7 +247,7 @@ final class MiDataOAuthControllerStartTest extends TestCase
 
     public function testAbortedOnboardingOrInvitationReturnsToTheOriginalEntry(): void
     {
-        foreach (['/pending-assignment?midata_onboarding=0a1b2c3d4e5f', '/pending-assignment?join_code=AB12CD34&invite_id=i1&department_id=d1'] as $entry) {
+        foreach (['/pending-assignment?midata_onboarding=mdo0a1b2c3d4e5f6g7h8', '/pending-assignment?join_code=AB12CD34&invite_id=i1&department_id=d1'] as $entry) {
             $issued = $this->state->issue($entry);
             $request = Request::create('/api/auth/midata/callback', 'GET', ['error' => 'access_denied', 'state' => $issued['token']]);
             $request->cookies->set(MiDataOAuthState::COOKIE_NAME, $issued['cookieValue']);

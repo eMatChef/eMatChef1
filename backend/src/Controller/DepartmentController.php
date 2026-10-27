@@ -28,7 +28,6 @@ use App\Service\Grossanlass\GrossanlassDepartmentSerializer;
 use App\Service\MembershipRoleCatalog;
 use App\Service\VerificationEmailService;
 use App\Util\E2eSmokeUser;
-use App\Util\IdGenerator;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -406,7 +405,6 @@ class DepartmentController extends AbstractController
             $department = new Department();
             
             // ID muss VOR persist() gesetzt werden (GeneratedValue strategy: 'NONE')
-            $department->setId(IdGenerator::generateUnique($this->entityManager, Department::class));
             $department->setName($departmentName);
             $department->setOrganisation($organisation);
             

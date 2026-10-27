@@ -12,7 +12,6 @@ use App\Entity\Membership;
 use App\Entity\SupplierMembership;
 use App\Entity\User;
 use App\Util\E2eSmokeUser;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
@@ -122,7 +121,6 @@ class UnassignedUserSupportQueue
         }
 
         $request = new AdminJoinRequest();
-        $request->setId(IdGenerator::generateUnique($this->entityManager, AdminJoinRequest::class));
         $request->setUser($user);
         $request->setRequestedDepartmentName(self::UNKNOWN_DEPARTMENT_NAME);
         $request->setStatus('pending');
@@ -266,7 +264,6 @@ class UnassignedUserSupportQueue
     private function logEvent(AdminJoinRequest $request, User $actor, string $action, array $payload): void
     {
         $event = new AdminJoinRequestEvent();
-        $event->setId(IdGenerator::generateUnique($this->entityManager, AdminJoinRequestEvent::class));
         $event->setAdminJoinRequest($request);
         $event->setUser($actor);
         $event->setAction($action);

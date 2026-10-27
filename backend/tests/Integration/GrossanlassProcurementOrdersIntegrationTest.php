@@ -49,6 +49,7 @@ final class GrossanlassProcurementOrdersIntegrationTest extends TestCase
             try {
                 $conn->executeStatement("INSERT INTO organisation (id,name,created_at,updated_at) VALUES ('orgpr0000001','Org GA',now(),now())");
                 $conn->executeStatement("INSERT INTO department (id,organisation_id,name,created_at,updated_at,demo_mode,is_grossanlass) VALUES ('deptpr000001','orgpr0000001','GA Beschaffung',now(),now(),false,true)");
+                $conn->executeStatement("INSERT INTO department_grossanlass_config (department_id, planned_event_start) VALUES ('deptpr000001', '2027-06-01') ON CONFLICT DO NOTHING");
                 $conn->executeStatement("INSERT INTO profile (id,email,first_name,last_name,nickname,roles,created_at,updated_at) VALUES ('ppr000000001','mw-pr@example.org','Mat','Wart','MW','[\"ROLE_USER\"]',now(),now())");
                 $conn->executeStatement("INSERT INTO \"user\" (id,profile_id,state,password,email_verified,created_at,updated_at) VALUES ('upr000000001','ppr000000001','active','pw',true,now(),now())");
                 $conn->executeStatement("INSERT INTO membership (user_id,department_id,role,is_primary) VALUES ('upr000000001','deptpr000001','mw',false)");
@@ -90,8 +91,16 @@ final class GrossanlassProcurementOrdersIntegrationTest extends TestCase
     }
 
     /** @param array<string, mixed> $line @return array<string, mixed> */
+    /** Bestellungen derselben Sekunde haben keine feste Reihenfolge: A (Index 0) und B (Index 1) werden am Lieferanten erkannt. */
     private static function order(array $line, int $index): array
     {
+        $supplier = [0 => 'A AG', 1 => 'B AG'][$index] ?? null;
+        foreach ($line['orders'] as $order) {
+            if ($supplier !== null && ($order['supplier'] ?? null) === $supplier) {
+                return $order;
+            }
+        }
+
         return $line['orders'][$index];
     }
 

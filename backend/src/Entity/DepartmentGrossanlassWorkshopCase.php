@@ -39,10 +39,10 @@ class DepartmentGrossanlassWorkshopCase
     ];
 
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     private string $id;
 
-    #[ORM\Column(name: 'department_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'department_id', type: 'string', length: 25)]
     private string $departmentId;
 
     #[ORM\ManyToOne(targetEntity: Department::class)]
@@ -52,25 +52,25 @@ class DepartmentGrossanlassWorkshopCase
     #[ORM\Column(type: 'string', length: 255)]
     private string $title = '';
 
-    #[ORM\Column(type: 'text')]
+    #[ORM\Column(type: 'text', options: ['default' => ''])]
     private string $description = '';
 
-    #[ORM\Column(type: 'string', length: 16)]
+    #[ORM\Column(type: 'string', length: 16, options: ['default' => 'loan'])]
     private string $origin = self::ORIGIN_LOAN;
 
-    #[ORM\Column(name: 'owner_firm_name', type: 'string', length: 255)]
+    #[ORM\Column(name: 'owner_firm_name', type: 'string', length: 255, options: ['default' => ''])]
     private string $ownerFirmName = '';
 
-    #[ORM\Column(name: 'material_label', type: 'string', length: 255)]
+    #[ORM\Column(name: 'material_label', type: 'string', length: 255, options: ['default' => ''])]
     private string $materialLabel = '';
 
-    #[ORM\Column(name: 'path', type: 'string', length: 24)]
+    #[ORM\Column(name: 'path', type: 'string', length: 24, options: ['default' => 'repair'])]
     private string $path = self::PATH_REPAIR;
 
-    #[ORM\Column(type: 'string', length: 24)]
+    #[ORM\Column(type: 'string', length: 24, options: ['default' => 'open'])]
     private string $status = self::STATUS_OPEN;
 
-    #[ORM\Column(name: 'created_by_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'created_by_id', type: 'string', length: 25)]
     private string $createdById;
 
     #[ORM\Column(name: 'created_at', type: 'datetime')]

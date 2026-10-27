@@ -9,7 +9,6 @@ use App\Entity\DepartmentGrossanlassDependency;
 use App\Entity\DepartmentGrossanlassTask;
 use App\Entity\Group;
 use App\Entity\User;
-use App\Util\GrossanlassIdGenerator;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -64,9 +63,7 @@ final class GrossanlassDependencyService
         if ($mode === DepartmentGrossanlassDependency::MODE_SEQUENTIAL && $this->reaches($department->getId(), $kind, $predecessorId, $successorId)) {
             throw new \InvalidArgumentException('Zyklische Abhängigkeit: Der Vorgänger wartet bereits (direkt oder indirekt) auf diese Aufgabe');
         }
-        $dependency = new DepartmentGrossanlassDependency(
-            GrossanlassIdGenerator::unique($this->entityManager, GrossanlassIdGenerator::DEPENDENCY, DepartmentGrossanlassDependency::class),
-            $department,
+        $dependency = new DepartmentGrossanlassDependency($department,
             $kind,
             $successorId,
             $predecessorId,

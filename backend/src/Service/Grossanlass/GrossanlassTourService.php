@@ -11,7 +11,6 @@ use App\Entity\DepartmentGrossanlassTourItem;
 use App\Entity\DepartmentGrossanlassTourStop;
 use App\Entity\User;
 use App\Service\Clock\BusinessClock;
-use App\Util\GrossanlassIdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -55,7 +54,6 @@ final class GrossanlassTourService
         }
 
         $tour = new DepartmentGrossanlassTour();
-        $tour->setId(GrossanlassIdGenerator::unique($this->entityManager, GrossanlassIdGenerator::TOUR, DepartmentGrossanlassTour::class));
         $tour->setDepartment($department);
         $tour->setCreatedByUserId($user->getId());
         $tour->setName(trim((string) ($data['name'] ?? '')) !== '' ? $this->name((string) $data['name']) : $this->nextName($department));
@@ -182,7 +180,6 @@ final class GrossanlassTourService
         $this->entityManager->flush();
         foreach ($new as $row) {
             $stop = new DepartmentGrossanlassTourStop();
-            $stop->setId(GrossanlassIdGenerator::unique($this->entityManager, GrossanlassIdGenerator::TOUR_STOP, DepartmentGrossanlassTourStop::class));
             $stop->setTour($tour)->setItem($row['item'])->setKind($row['kind'])->setSortOrder($row['sort']);
             $stop->setPlaceId(is_string($row['place']) ? $row['place'] : null)->setLabel(mb_substr(trim($row['label']), 0, 255));
             $stop->setPlannedAt($this->date($row['at']));
@@ -516,7 +513,6 @@ final class GrossanlassTourService
     private function newItem(DepartmentGrossanlassTour $tour, array $need, int $sort): DepartmentGrossanlassTourItem
     {
         $item = new DepartmentGrossanlassTourItem();
-        $item->setId(GrossanlassIdGenerator::unique($this->entityManager, GrossanlassIdGenerator::TOUR_ITEM, DepartmentGrossanlassTourItem::class));
         $item->setTour($tour)->setSortOrder($sort);
         if (!empty($need['einsatz_id'])) {
             $item->setEinsatzId((string) $need['einsatz_id']);
@@ -536,13 +532,11 @@ final class GrossanlassTourService
     private function defaultStops(DepartmentGrossanlassTour $tour, DepartmentGrossanlassTourItem $item, array $need): array
     {
         $load = new DepartmentGrossanlassTourStop();
-        $load->setId(GrossanlassIdGenerator::unique($this->entityManager, GrossanlassIdGenerator::TOUR_STOP, DepartmentGrossanlassTourStop::class));
         $load->setTour($tour)->setItem($item)
             ->setKind(in_array($need['source'] ?? '', ['beschaffung', 'retour'], true) ? DepartmentGrossanlassTourStop::KIND_PICKUP : DepartmentGrossanlassTourStop::KIND_LOAD)
             ->setPlaceId($need['from_place_id'] ?? null)->setLabel((string) ($need['from'] ?? ''))->setPlannedAt($this->date($need['starts_at'] ?? null));
         $this->entityManager->persist($load);
         $unload = new DepartmentGrossanlassTourStop();
-        $unload->setId(GrossanlassIdGenerator::unique($this->entityManager, GrossanlassIdGenerator::TOUR_STOP, DepartmentGrossanlassTourStop::class));
         $unload->setTour($tour)->setItem($item)->setKind(DepartmentGrossanlassTourStop::KIND_UNLOAD)
             ->setPlaceId($need['to_place_id'] ?? null)->setLabel((string) ($need['to'] ?? ''))->setPlannedAt($this->date($need['ends_at'] ?? null));
         $this->entityManager->persist($unload);
@@ -623,7 +617,6 @@ final class GrossanlassTourService
     {
         $this->infoCache = [];
         $event = new DepartmentGrossanlassTourEvent();
-        $event->setId(GrossanlassIdGenerator::unique($this->entityManager, GrossanlassIdGenerator::TOUR_EVENT, DepartmentGrossanlassTourEvent::class));
         $event->setTour($tour)->setUserId($user->getId())->setAction($action)->setNote(mb_substr($note, 0, 500))->setCreatedAt($this->clock->now($tour->getDepartmentId()));
         $this->entityManager->persist($event);
         $this->entityManager->flush();

@@ -15,7 +15,6 @@ use App\Service\Media\MediaPhotoNormalizer;
 use App\Service\Workshop\WorkshopPhotoStorageService;
 use App\Service\Workshop\WorkshopTicketCompletionException;
 use App\Service\Workshop\WorkshopTicketCompletionService;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
@@ -373,7 +372,6 @@ class SupplierRepairTicketService
         ?User $actor,
     ): void {
         $history = new WorkshopTicketHistory();
-        $history->setId(IdGenerator::generate13('wh'));
         $history->setWorkshopTicket($ticket);
         $history->setAction($action);
 

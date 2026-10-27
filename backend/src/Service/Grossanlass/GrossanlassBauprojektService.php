@@ -18,7 +18,6 @@ use App\Entity\DepartmentGrossanlassVehicleNeed;
 use App\Entity\Group;
 use App\Entity\User;
 use App\Service\InboxMessageService;
-use App\Util\GrossanlassIdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -211,11 +210,6 @@ final class GrossanlassBauprojektService
             ->getSingleScalarResult();
 
         $task = new DepartmentGrossanlassTask();
-        $task->setId(GrossanlassIdGenerator::unique(
-            $this->entityManager,
-            GrossanlassIdGenerator::TASK,
-            DepartmentGrossanlassTask::class,
-        ));
         $task->setDepartment($department);
         $task->setGroup($group);
         $task->setTitle($title);
@@ -769,11 +763,6 @@ final class GrossanlassBauprojektService
             ->getSingleScalarResult();
 
         $row = new DepartmentGrossanlassVehicleNeed();
-        $row->setId(GrossanlassIdGenerator::unique(
-            $this->entityManager,
-            GrossanlassIdGenerator::VEHICLE_NEED,
-            DepartmentGrossanlassVehicleNeed::class,
-        ));
         $row->setDepartment($department);
         $row->setGroup($group);
         $row->setVehicleLabel($vehicle);

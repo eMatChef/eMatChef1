@@ -2,8 +2,8 @@
 import { describe, expect, it } from 'vitest'
 import { pathAfterDepartmentSwitch } from './departmentRoute'
 
-const OLD = 'aaaaaaaaaaaa'
-const NEW = 'bbbbbbbbbbbb'
+const OLD = 'odpaaaaaaaaaaaaaaaaa'
+const NEW = 'odpbbbbbbbbbbbbbbbbb'
 
 const known = (path: string) => {
   const staticPaths = [`/${NEW}/dept/settings`, `/${NEW}/ga/planning/transports`]

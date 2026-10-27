@@ -6,7 +6,6 @@ use App\Controller\Trait\AccountingMwOrDcTrait;
 use App\Entity\AccountingBudgetLine;
 use App\Entity\AccountingCostCenter;
 use App\Entity\Department;
-use App\Util\IdGenerator;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -244,7 +243,6 @@ class AccountingBudgetController extends AbstractController
         }
 
         $line = new AccountingBudgetLine();
-        $line->setId(IdGenerator::generate13Unique($this->entityManager, AccountingBudgetLine::class, 'bg'));
         $line->setDepartment($dept);
         $line->setCostCenter($cc);
         $line->setCalendarYear($cy);

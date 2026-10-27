@@ -19,7 +19,7 @@ use Doctrine\ORM\Mapping as ORM;
 class ExternalStructureIdentity
 {
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, options: ['fixed' => true])]
+    #[ORM\Column(type: 'string', length: 25)]
     #[ORM\GeneratedValue(strategy: 'NONE')]
     private ?string $id = null;
 

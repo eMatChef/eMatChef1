@@ -15,7 +15,6 @@ use App\Entity\DepartmentGrossanlassHelperAvailability;
 use App\Entity\DepartmentGrossanlassStaffingAssignment as Assignment;
 use App\Entity\DepartmentGrossanlassStaffingLog;
 use App\Entity\User;
-use App\Util\GrossanlassIdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -59,7 +58,7 @@ final class GrossanlassExternalSyncService
             try {
                 $payload = $this->sources->fetchPayload($source, $user);
             } catch (GrossanlassExternalFetchException $e) {
-                $run = new Run($this->id(GrossanlassIdGenerator::EXT_RUN, Run::class), $source->getId(), $source->getDepartmentId(), $user->getId());
+                $run = new Run($source->getId(), $source->getDepartmentId(), $user->getId());
                 $run->finish(Run::OUTCOME_FAILED, self::zero(), [['level' => 'error', 'code' => 'fetch_failed', 'message' => $e->getMessage()]]);
                 $this->entityManager->persist($run);
                 $this->entityManager->flush();
@@ -154,7 +153,7 @@ final class GrossanlassExternalSyncService
     {
         $runId = null;
         if (!$dry) {
-            $run = new Run($this->id(GrossanlassIdGenerator::EXT_RUN, Run::class), $source->getId(), $source->getDepartmentId(), $userId);
+            $run = new Run($source->getId(), $source->getDepartmentId(), $userId);
             $run->setPayloadId($payload->getId())->finish(Run::OUTCOME_FAILED, self::zero(), $errors);
             $this->entityManager->persist($run);
             $this->entityManager->flush();
@@ -173,7 +172,7 @@ final class GrossanlassExternalSyncService
     {
         $em = $this->entityManager;
         $deptId = $source->getDepartmentId();
-        $run = new Run($this->id(GrossanlassIdGenerator::EXT_RUN, Run::class), $source->getId(), $deptId, $userId);
+        $run = new Run($source->getId(), $deptId, $userId);
         $run->setPayloadId($payload->getId());
         if (!$dry) {
             $em->persist($run);
@@ -218,7 +217,7 @@ final class GrossanlassExternalSyncService
             $state = $row['cancelled'] ? Rec::STATE_CANCELLED : Rec::STATE_ACTIVE;
             $rec = $existing[$key] ?? null;
             if ($rec === null) {
-                $rec = new Rec($this->id(GrossanlassIdGenerator::EXT_RECORD, Rec::class), $source->getId(), $deptId, $key);
+                $rec = new Rec($source->getId(), $deptId, $key);
                 $rec->setState($state)->setData($data, $hash)->setPayloadId($payload->getId())->setHelperId($helper->getId());
                 $em->persist($rec);
                 $em->flush();
@@ -315,11 +314,10 @@ final class GrossanlassExternalSyncService
         $helper = $helpers[$key] ?? null;
         $isNew = $helper === null;
         if ($helper === null) {
-            $helper = new DepartmentGrossanlassHelper(
-                GrossanlassIdGenerator::unique($this->entityManager, GrossanlassIdGenerator::HELPER, DepartmentGrossanlassHelper::class),
-                $source->getDepartmentId(),
+            $helper = new DepartmentGrossanlassHelper($source->getDepartmentId(),
             );
             $helper->setSource(DepartmentGrossanlassHelper::SOURCE_API)->setExternal($source->getId(), $key);
+            $this->entityManager->persist($helper); // die ID entsteht beim Speichern und wird unten für die E-Mail-Zuordnung gebraucht
         }
         $email = $row['helper_email'];
         if ($email !== null && $email !== $helper->getEmail()) {
@@ -393,9 +391,7 @@ final class GrossanlassExternalSyncService
 
             return;
         }
-        $av = new DepartmentGrossanlassHelperAvailability(
-            GrossanlassIdGenerator::unique($this->entityManager, GrossanlassIdGenerator::HELPER_AVAILABILITY, DepartmentGrossanlassHelperAvailability::class),
-            $rec->getDepartmentId(),
+        $av = new DepartmentGrossanlassHelperAvailability($rec->getDepartmentId(),
             $helper->getId(),
             $from,
             $to,
@@ -467,9 +463,7 @@ final class GrossanlassExternalSyncService
     /** @param array<string, mixed> $details */
     private function log(Assignment $a, string $action, ?string $userId, array $details): void
     {
-        $this->entityManager->persist(new DepartmentGrossanlassStaffingLog(
-            GrossanlassIdGenerator::unique($this->entityManager, GrossanlassIdGenerator::STAFFING_LOG, DepartmentGrossanlassStaffingLog::class),
-            $a->getDepartmentId(),
+        $this->entityManager->persist(new DepartmentGrossanlassStaffingLog($a->getDepartmentId(),
             $a->getId(),
             $a->getHelperId(),
             $action,
@@ -488,9 +482,7 @@ final class GrossanlassExternalSyncService
         if ($dry) {
             return;
         }
-        $this->entityManager->persist(new Change(
-            $this->id(GrossanlassIdGenerator::EXT_CHANGE, Change::class),
-            $rec->getId(),
+        $this->entityManager->persist(new Change($rec->getId(),
             $run->getId(),
             $type,
             $old,
@@ -519,10 +511,5 @@ final class GrossanlassExternalSyncService
     private static function zero(): array
     {
         return ['created' => 0, 'updated' => 0, 'unchanged' => 0, 'removed' => 0, 'conflicts' => 0];
-    }
-
-    private function id(string $kind, string $class): string
-    {
-        return GrossanlassIdGenerator::unique($this->entityManager, $kind, $class);
     }
 }

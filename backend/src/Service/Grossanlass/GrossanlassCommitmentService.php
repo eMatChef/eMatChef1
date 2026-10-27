@@ -17,7 +17,6 @@ use App\Entity\DepartmentGrossanlassGuestShare;
 use App\Entity\DepartmentGrossanlassInquiry;
 use App\Entity\DepartmentGrossanlassPackLine;
 use App\Entity\User;
-use App\Util\GrossanlassIdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 
 final class GrossanlassCommitmentService
@@ -72,19 +71,23 @@ final class GrossanlassCommitmentService
     {
         $this->assertManage($department, $user);
         $row = new DepartmentGrossanlassCommitment();
-        $row->setId(GrossanlassIdGenerator::unique(
-            $this->entityManager,
-            GrossanlassIdGenerator::COMMITMENT,
-            DepartmentGrossanlassCommitment::class,
-        ));
         $row->setDepartment($department);
         $this->apply($row, $department, $data, true);
         $this->assertNoOvercoverage($row, $department, 0, null, $data);
         $this->entityManager->persist($row);
+        $this->defaultBarcode($row, $data);
         $this->syncCost($row, $data);
         $this->entityManager->flush();
 
         return $this->serialize($row);
+    }
+
+    /** Standard-Barcode aus der ID; die ID entsteht erst beim Speichern. */
+    private function defaultBarcode(DepartmentGrossanlassCommitment $row, array $data): void
+    {
+        if (!array_key_exists('barcode', $data) && $row->getBarcode() === null) {
+            $row->setBarcode('ZS-' . strtoupper($row->getId()));
+        }
     }
 
     /**
@@ -191,7 +194,7 @@ final class GrossanlassCommitmentService
         }
         $others = [];
         foreach ($this->commitmentsForLine($department, $line->getId()) as $other) {
-            if ($other->getId() !== $row->getId()) {
+            if ($other->getId() !== \App\Util\IdGenerator::idOrNull($row)) {
                 $others[] = ['origin' => $other->getOrigin(), 'quantity' => max(0, $other->getQuantity())];
             }
         }
@@ -402,11 +405,6 @@ final class GrossanlassCommitmentService
         }
 
         $row = new DepartmentGrossanlassCommitment();
-        $row->setId(GrossanlassIdGenerator::unique(
-            $this->entityManager,
-            GrossanlassIdGenerator::COMMITMENT,
-            DepartmentGrossanlassCommitment::class,
-        ));
         $row->setDepartment($department);
         $this->apply($row, $department, [
             'name' => $line->getLabel(),
@@ -421,6 +419,7 @@ final class GrossanlassCommitmentService
         ] + $ownership, true);
         $row->setOrder($order);
         $this->entityManager->persist($row);
+        $this->defaultBarcode($row, []);
         $this->entityManager->flush();
     }
 
@@ -519,8 +518,6 @@ final class GrossanlassCommitmentService
         }
         if (array_key_exists('barcode', $data)) {
             $row->setBarcode(trim((string) $data['barcode']) ?: null);
-        } elseif ($creating && $row->getBarcode() === null) {
-            $row->setBarcode('ZS-' . strtoupper($row->getId()));
         }
         if (array_key_exists('category_id', $data) || $creating) {
             $row->setCategoryId(isset($data['category_id']) ? trim((string) $data['category_id']) ?: null : null);
@@ -565,7 +562,7 @@ final class GrossanlassCommitmentService
                     continue;
                 }
                 $services[] = [
-                    'id' => (string) ($item['id'] ?? GrossanlassIdGenerator::hex()),
+                    'id' => (string) ($item['id'] ?? bin2hex(random_bytes(6))),
                     'kind' => (string) ($item['kind'] ?? 'other'),
                     'fromIso' => (string) ($item['fromIso'] ?? $item['from'] ?? ''),
                     'toIso' => (string) ($item['toIso'] ?? $item['to'] ?? ''),
@@ -732,7 +729,7 @@ final class GrossanlassCommitmentService
         }
         $fromLineId = trim((string) ($raw['from_line_id'] ?? ''));
         if ($fromLineId !== '') {
-            $out['from_line_id'] = mb_substr($fromLineId, 0, 12);
+            $out['from_line_id'] = mb_substr($fromLineId, 0, 25);
         }
         $inboundStatus = trim((string) ($raw['inbound_status'] ?? ''));
         if (in_array($inboundStatus, ['expected', 'here'], true)) {
@@ -744,11 +741,11 @@ final class GrossanlassCommitmentService
         }
         $quoteId = trim((string) ($raw['quote_id'] ?? ''));
         if ($quoteId !== '') {
-            $out['quote_id'] = mb_substr($quoteId, 0, 12);
+            $out['quote_id'] = mb_substr($quoteId, 0, 25);
         }
         $orderId = trim((string) ($raw['order_id'] ?? ''));
         if ($orderId !== '') {
-            $out['order_id'] = mb_substr($orderId, 0, 12);
+            $out['order_id'] = mb_substr($orderId, 0, 25);
         }
         $orderRef = trim((string) ($raw['order_ref'] ?? ''));
         if ($orderRef !== '') {
@@ -759,11 +756,11 @@ final class GrossanlassCommitmentService
         }
         $pickupEinsatzId = trim((string) ($raw['pickup_einsatz_id'] ?? ''));
         if ($pickupEinsatzId !== '') {
-            $out['pickup_einsatz_id'] = mb_substr($pickupEinsatzId, 0, 12);
+            $out['pickup_einsatz_id'] = mb_substr($pickupEinsatzId, 0, 25);
         }
         $deliveryEinsatzId = trim((string) ($raw['delivery_einsatz_id'] ?? ''));
         if ($deliveryEinsatzId !== '') {
-            $out['delivery_einsatz_id'] = mb_substr($deliveryEinsatzId, 0, 12);
+            $out['delivery_einsatz_id'] = mb_substr($deliveryEinsatzId, 0, 25);
         }
 
         $parts = [];

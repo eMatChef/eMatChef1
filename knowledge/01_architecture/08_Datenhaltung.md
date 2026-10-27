@@ -21,12 +21,12 @@ Spalte `department_id` an fachlichen Tabellen, `organisation_id` am Department; 
 
 ## Migrationen
 
-- `IMPLEMENTIERT` Doctrine Migrations: `backend/migrations/` (Namespace `DoctrineMigrations`, `doctrine_migrations.yaml`), 290 Dateien `VersionYYYYMMDDHHMMSS.php` (erste `20260203…`, jüngste im Arbeitsstand `20261106…`), Hilfstrait `migrations/CreatesTableUnlessExistsTrait.php` (macht Tabellenanlage nach fehlgeschlagenem Lauf wiederholbar).
+- `IMPLEMENTIERT` (Neuaufbau Task 4, 2026-10-26) Doctrine Migrations: `backend/migrations/` enthält nur die Basismigration `Version20261026120000.php` (Namespace `DoctrineMigrations`, `doctrine_migrations.yaml`). Sie bildet das Schema der Entities ab (IDs `VARCHAR(25)`) und ergänzt, was das Mapping nicht beschreibt: Tabelle `display_deleted_id` (Roh-SQL im Display-Code), zwei Eindeutigkeitsindizes über `lower(name)`, 18 CHECK-Constraints und die Referenzdaten (Druckgeräte, Etikettenmedien, Reparaturvorlagen, Seiten `faq`/`landing`) mit IDs im neuen Format. Die 294 früheren Migrationen liegen unverändert in `backend/migrations-archive/` (nicht in `migrations_paths`). Die Funktion `get_materials_available_for_period` und die Tabelle `activity_pack_group_intent` (kein Aufrufer, keine Entity) entfallen. Indizes, die nur in Migrationen standen (u. a. 16 Teil-Unique-Indizes), sind als Attribute in die Entities übernommen. Prüfung: `tests/Integration/SchemaMatchesMappingTest.php` (bekannte Abweichung: die beiden `lower(name)`-Indizes).
 - `IMPLEMENTIERT` Migrationen laufen automatisch beim Backend-Start (`backend/docker-entrypoint.sh`: `doctrine:migrations:migrate --no-interaction`) und in der CI gegen eine Test-DB (`.github/workflows/ci.yml`).
-- `IMPLEMENTIERT` Alle 290 Migrationen enthalten eine `down()`-Methode (Suche nach `function down`); ob diese jeweils verlustfrei umkehrbar sind, wurde nicht geprüft (`UNKLAR`). Kein Schema-Dump/Baseline-File.
+- `IMPLEMENTIERT` Die Basismigration ist nicht umkehrbar (`down()` wirft); frühere Stände gibt es nur im Archiv.
 - `ENTSCHIEDEN` (`AGENTS.md`): Schemaänderung = Entity anpassen → neue Migration → Produktivdaten bedenken → Tests; bestehende, möglicherweise angewandte Migrationen nie ändern; keine destruktive Datenänderung ohne Auftrag.
 - `UNKLAR` Abgleich Entity-Mapping ↔ Schema (`doctrine:schema:validate`) wurde nicht ausgeführt.
-- `UNKLAR` Der in `Service/PrimaryDepartmentService.php` genannte Unique-Index `uniq_membership_one_primary_per_user` ist in `backend/migrations/` nicht auffindbar.
+- `UNKLAR` Der in `Service/PrimaryDepartmentService.php` genannte Unique-Index `uniq_membership_one_primary_per_user` ist weder in `backend/migrations/` noch im Archiv `backend/migrations-archive/` auffindbar.
 
 ## Dateien und weitere Speicher
 

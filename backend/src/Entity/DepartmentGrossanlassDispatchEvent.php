@@ -18,10 +18,10 @@ class DepartmentGrossanlassDispatchEvent
     public const SUBJECT_REQUEST = 'request';
 
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     private string $id;
 
-    #[ORM\Column(name: 'department_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'department_id', type: 'string', length: 25)]
     private string $departmentId;
 
     #[ORM\ManyToOne(targetEntity: Department::class)]
@@ -34,7 +34,7 @@ class DepartmentGrossanlassDispatchEvent
     #[ORM\Column(name: 'subject_id', type: 'string', length: 40)]
     private string $subjectId = '';
 
-    #[ORM\Column(name: 'user_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'user_id', type: 'string', length: 25, nullable: true)]
     private ?string $userId = null;
 
     #[ORM\Column(type: 'string', length: 32)]

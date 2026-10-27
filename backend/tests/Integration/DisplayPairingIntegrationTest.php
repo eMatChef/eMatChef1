@@ -55,7 +55,7 @@ final class DisplayPairingIntegrationTest extends TestCase
         self::assertSame('approved', $polled['status']);
         self::assertSame($screen->getId(), $polled['screen']->getId());
         // Erst bei der Abholung entsteht das Gerät mit eigener Identität und 90 Tagen Freigabe.
-        self::assertMatchesRegularExpression('/^ddv/', $polled['device']->getId());
+        self::assertMatchesRegularExpression('/^pdd/', $polled['device']->getId());
         self::assertSame($screen->getName(), $polled['device']->getName());
         self::assertSame(hash('sha256', $polled['secret']), $polled['device']->getCredentialHash());
         self::assertGreaterThan(time() + 89 * 86400, $polled['device']->getApprovalExpiresAt()->getTimestamp());
@@ -130,8 +130,8 @@ final class DisplayPairingIntegrationTest extends TestCase
         self::assertSame(DisplayPairingService::APPROVE_OK, $outcome['result']);
         self::assertSame('Neu am Eingang', $outcome['screen']->getName());
         self::assertSame(self::DEPT, $outcome['screen']->getDepartmentId());
-        self::assertMatchesRegularExpression('/^dsp/', $outcome['screen']->getId());
-        self::assertMatchesRegularExpression('/^dsi/', $outcome['screen']->getPublicId());
+        self::assertMatchesRegularExpression('/^pds/', $outcome['screen']->getId());
+        self::assertMatchesRegularExpression('/^pds/', $outcome['screen']->getPublicId());
 
         $polled = $this->service()->poll($created['request']->getId(), $created['poll_secret']);
         self::assertSame('approved', $polled['status']);

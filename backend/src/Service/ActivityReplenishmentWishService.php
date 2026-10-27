@@ -8,7 +8,6 @@ use App\Entity\ActivityPackItem;
 use App\Entity\ActivityReplenishmentWish;
 use App\Entity\MaterialItem;
 use App\Entity\User;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 
 class ActivityReplenishmentWishService
@@ -30,7 +29,6 @@ class ActivityReplenishmentWishService
         ?array $availabilitySnapshot,
     ): ActivityReplenishmentWish {
         $wish = new ActivityReplenishmentWish();
-        $wish->setId(IdGenerator::generate13('rw'));
         $wish->setActivity($activity);
         $wish->setMaterialItem($material);
         $wish->setQuantityRequested(max(1, $quantity));
@@ -80,7 +78,6 @@ class ActivityReplenishmentWishService
             $activityItem = $existing;
         } else {
             $activityItem = new ActivityItem();
-            $activityItem->setId(IdGenerator::generate13('ai'));
             $activityItem->setActivity($activity);
             $activityItem->setMaterialItem($material);
             $activityItem->setQuantity($qty);
@@ -145,7 +142,6 @@ class ActivityReplenishmentWishService
 
         if ($packItem === null) {
             $packItem = new ActivityPackItem();
-            $packItem->setId(IdGenerator::generate13('pk'));
             $packItem->setActivity($activity);
             $packItem->setMaterialItem($material);
             $packItem->setQuantityOrdered($addQty);

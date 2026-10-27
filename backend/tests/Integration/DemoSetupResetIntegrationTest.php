@@ -106,7 +106,7 @@ final class DemoSetupResetIntegrationTest extends TestCase
         $conn->executeStatement("INSERT INTO group_membership (user_id, group_id, role, created_at) VALUES (?, 'rsttg0000001', 'leader', now())", [$mw]);
         $conn->executeStatement("INSERT INTO address (id, department_id, type, name, created_at, updated_at) VALUES ('rstad0000001', ?, 'event', 'Testwiese', now(), now())", [$setup]);
         $conn->executeStatement("INSERT INTO join_request (id, user_id, department_id, status, created_at, updated_at) VALUES ('rstjr0000001', ?, ?, 'pending', now(), now())", [$c->userId('matwart'), $setup]);
-        $conn->executeStatement("INSERT INTO department_grossanlass_place (id, department_id, name, public_code, created_at) VALUES ('rstpl0000001', ?, 'Pin', 'RSTPIN000001', now())", [$setup]);
+        $conn->executeStatement("INSERT INTO department_grossanlass_place (id, department_id, name, created_at) VALUES ('rstpl0000001', ?, 'Pin', now())", [$setup]);
         $conn->executeStatement(
             "UPDATE department_grossanlass_config SET location_text = 'Testwiese', notes = 'Notiz', guest_activity_type = 'event', has_guest_departments = true, struktur_modus = 'verschachtelt', status = 'published', published_at = now(), planned_event_start = '2031-01-01', planned_event_end = '2031-01-05', logistics_group_id = 'rsttg0000001', venue_address_id = 'rstad0000001', setup_released_at = now(), setup_released_by_user_id = ? WHERE department_id = ?",
             [$mw, $setup],

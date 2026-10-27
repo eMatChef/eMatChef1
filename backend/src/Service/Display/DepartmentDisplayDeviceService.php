@@ -59,7 +59,7 @@ class DepartmentDisplayDeviceService
         $now = new \DateTime();
 
         $device = new DepartmentDisplayDevice();
-        $device->setId($this->screenService->generateUnusedId(DepartmentDisplayDevice::class, 'ddv', 'id'));
+        $device->setId($this->screenService->generateUnusedId($device));
         $device->setScreenId($screen->getId());
         $device->setName($name);
         $device->setCredentialHash(self::hash($secret));

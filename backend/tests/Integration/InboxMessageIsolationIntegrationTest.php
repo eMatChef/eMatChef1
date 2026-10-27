@@ -138,7 +138,6 @@ final class InboxMessageIsolationIntegrationTest extends TestCase
         $this->assertInstanceOf(Department::class, $department);
 
         $row = new InboxMessage();
-        $row->setId(IdGenerator::generateUnique($this->em, InboxMessage::class));
         $row->setDepartment($department);
         $row->setCategory($category);
         $row->setType($type);

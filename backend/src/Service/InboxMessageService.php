@@ -9,7 +9,6 @@ use App\Entity\Department;
 use App\Entity\GroupMembership;
 use App\Entity\InboxMessage;
 use App\Entity\User;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -41,7 +40,6 @@ class InboxMessageService
         $recipientProfile = $recipient->getProfile();
 
         $row = new InboxMessage();
-        $row->setId(IdGenerator::generateUnique($this->entityManager, InboxMessage::class));
         $row->setDepartment($department);
         $row->setCategory(InboxMessage::CATEGORY_USER_MESSAGE);
         $row->setType('user_message');
@@ -723,7 +721,6 @@ class InboxMessageService
         $group = $activity->getGroup();
 
         $row = new InboxMessage();
-        $row->setId(IdGenerator::generateUnique($this->entityManager, InboxMessage::class));
         $row->setDepartment($activity->getDepartment());
         $row->setCategory($category);
         $row->setType($type);

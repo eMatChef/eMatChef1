@@ -15,7 +15,7 @@ class ActivityGrossanlassConfig
     public const ROLE_NACH_EVENT = 'nach_event';
 
     #[ORM\Id]
-    #[ORM\Column(name: 'activity_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'activity_id', type: 'string', length: 25)]
     private string $activityId;
 
     #[ORM\OneToOne(targetEntity: Activity::class)]

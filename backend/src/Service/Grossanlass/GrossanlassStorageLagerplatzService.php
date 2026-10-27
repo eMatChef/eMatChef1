@@ -10,7 +10,6 @@ use App\Entity\DepartmentGrossanlassChargeMovement;
 use App\Entity\DepartmentGrossanlassEinsatz;
 use App\Entity\DepartmentGrossanlassPack;
 use App\Entity\DepartmentGrossanlassPlace;
-use App\Util\GrossanlassIdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -20,6 +19,7 @@ final class GrossanlassStorageLagerplatzService
 {
     public function __construct(
         private EntityManagerInterface $entityManager,
+        private \App\Service\Public\PublicCodeService $publicCodes,
     ) {}
 
     public function syncStorageAddress(Address $address): void
@@ -103,23 +103,13 @@ final class GrossanlassStorageLagerplatzService
             throw new \InvalidArgumentException('Lageradresse ohne Name kann keinen Lagerplatz erhalten');
         }
         $place = new DepartmentGrossanlassPlace();
-        $place->setId(GrossanlassIdGenerator::unique(
-            $this->entityManager,
-            GrossanlassIdGenerator::PLACE,
-            DepartmentGrossanlassPlace::class,
-        ));
         $place->setDepartment($department);
         $place->setName($name);
         $place->setKind(GrossanlassPlaceCodes::KIND_LAGERPLATZ);
         $place->setStorageAddress($address);
-        $place->setPublicCode(GrossanlassIdGenerator::unique(
-            $this->entityManager,
-            GrossanlassIdGenerator::PLACE_PUBLIC,
-            DepartmentGrossanlassPlace::class,
-            'publicCode',
-        ));
         $this->applyAddressToLagerplatz($address, $place);
         $this->entityManager->persist($place);
+        $this->publicCodes->ensureCode(\App\Entity\PublicCode::TYPE_GA_PLACE, $place->getId(), $department->getId());
 
         return $place;
     }

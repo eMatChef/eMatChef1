@@ -16,17 +16,17 @@ class DepartmentGrossanlassTourStop
     public const KINDS = [self::KIND_LOAD, self::KIND_PICKUP, self::KIND_UNLOAD];
 
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     private string $id;
 
-    #[ORM\Column(name: 'tour_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'tour_id', type: 'string', length: 25)]
     private string $tourId;
 
     #[ORM\ManyToOne(targetEntity: DepartmentGrossanlassTour::class)]
     #[ORM\JoinColumn(name: 'tour_id', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     private DepartmentGrossanlassTour $tour;
 
-    #[ORM\Column(name: 'item_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'item_id', type: 'string', length: 25, nullable: true)]
     private ?string $itemId = null;
 
     #[ORM\ManyToOne(targetEntity: DepartmentGrossanlassTourItem::class)]
@@ -39,7 +39,7 @@ class DepartmentGrossanlassTourStop
     #[ORM\Column(type: 'string', length: 10)]
     private string $kind = self::KIND_LOAD;
 
-    #[ORM\Column(name: 'place_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'place_id', type: 'string', length: 25, nullable: true)]
     private ?string $placeId = null;
 
     #[ORM\Column(type: 'string', length: 255, options: ['default' => ''])]

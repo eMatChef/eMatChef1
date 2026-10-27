@@ -9,6 +9,8 @@ use Doctrine\ORM\Mapping as ORM;
 /** Arbeitspaket am Bauprojekt — nicht in Bedarf/Wünsche. */
 #[ORM\Entity]
 #[ORM\Table(name: 'department_grossanlass_task')]
+#[ORM\UniqueConstraint(name: 'uniq_ga_task_default_per_group', columns: ['group_id'], options: ['where' => "is_default"])]
+#[ORM\UniqueConstraint(name: 'uniq_ga_task_id_dept', columns: ['id', 'department_id'])]
 #[ORM\Index(name: 'idx_ga_task_dept', columns: ['department_id'])]
 #[ORM\Index(name: 'idx_ga_task_group', columns: ['group_id'])]
 #[ORM\Index(name: 'idx_ga_task_rework_event', columns: ['rework_event_id'])]
@@ -22,17 +24,17 @@ class DepartmentGrossanlassTask
     public const STATUSES = [self::STATUS_OPEN, self::STATUS_PROGRESS, self::STATUS_REVIEW, self::STATUS_DONE];
 
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     private string $id;
 
-    #[ORM\Column(name: 'department_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'department_id', type: 'string', length: 25)]
     private string $departmentId;
 
     #[ORM\ManyToOne(targetEntity: Department::class)]
     #[ORM\JoinColumn(name: 'department_id', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     private Department $department;
 
-    #[ORM\Column(name: 'group_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'group_id', type: 'string', length: 25)]
     private string $groupId;
 
     #[ORM\ManyToOne(targetEntity: Group::class)]
@@ -54,7 +56,7 @@ class DepartmentGrossanlassTask
     #[ORM\Column(name: 'duration_minutes', type: 'integer', nullable: true)]
     private ?int $durationMinutes = null;
 
-    #[ORM\Column(name: 'assignee_user_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'assignee_user_id', type: 'string', length: 25, nullable: true)]
     private ?string $assigneeUserId = null;
 
     /** Automatisch angelegte Standardaufgabe «Allgemein» für Personalbedarf direkt am Bauprojekt; nicht in der Aufgabenübersicht. */
@@ -69,7 +71,7 @@ class DepartmentGrossanlassTask
     #[ORM\Column(name: 'blocked_reason', type: 'text', nullable: true)]
     private ?string $blockedReason = null;
 
-    #[ORM\Column(name: 'blocked_by_user_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'blocked_by_user_id', type: 'string', length: 25, nullable: true)]
     private ?string $blockedByUserId = null;
 
     #[ORM\Column(name: 'blocked_at', type: 'datetime', nullable: true)]
@@ -79,7 +81,7 @@ class DepartmentGrossanlassTask
      * Nachbesserungsaufgabe: Verknüpfung mit dem Rückweisungsereignis der Gesamtabnahme (`department_grossanlass_order_event.id`,
      * Typ `returned`). NULL = normale Aufgabe. Wird nur beim Anlegen gesetzt.
      */
-    #[ORM\Column(name: 'rework_event_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'rework_event_id', type: 'string', length: 25, nullable: true)]
     private ?string $reworkEventId = null;
 
     #[ORM\Column(name: 'created_at', type: 'datetime')]

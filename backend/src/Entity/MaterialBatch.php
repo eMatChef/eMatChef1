@@ -11,21 +11,24 @@ use Doctrine\ORM\Mapping as ORM;
  */
 #[ORM\Entity]
 #[ORM\Table(name: 'material_batch')]
+#[ORM\Index(name: 'idx_material_batch_acquired', columns: ['acquired_on'])]
+#[ORM\Index(name: 'idx_material_batch_conversion_group', columns: ['conversion_group_id'])]
+#[ORM\Index(name: 'idx_material_batch_status', columns: ['status'])]
 class MaterialBatch
 {
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 13, columnDefinition: 'CHARACTER(13) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     #[ORM\GeneratedValue(strategy: 'NONE')]
     private ?string $id = null;
 
-    #[ORM\Column(name: 'material_item_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'material_item_id', type: 'string', length: 25)]
     private string $materialItemId;
 
     #[ORM\ManyToOne(targetEntity: MaterialItem::class, inversedBy: 'batches')]
     #[ORM\JoinColumn(name: 'material_item_id', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     private MaterialItem $materialItem;
 
-    #[ORM\Column(name: 'supplier_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'supplier_id', type: 'string', length: 25, nullable: true)]
     private ?string $supplierId = null;
 
     #[ORM\ManyToOne(targetEntity: Address::class)]
@@ -95,21 +98,21 @@ class MaterialBatch
     #[ORM\Column(name: 'expiry_date', type: 'date', nullable: true)]
     private ?\DateTime $expiryDate = null;
 
-    #[ORM\Column(name: 'storage_address_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'storage_address_id', type: 'string', length: 25, nullable: true)]
     private ?string $storageAddressId = null;
 
     #[ORM\ManyToOne(targetEntity: Address::class)]
     #[ORM\JoinColumn(name: 'storage_address_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
     private ?Address $storageAddress = null;
 
-    #[ORM\Column(name: 'rack_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'rack_id', type: 'string', length: 25, nullable: true)]
     private ?string $rackId = null;
 
     #[ORM\ManyToOne(targetEntity: StorageRack::class)]
     #[ORM\JoinColumn(name: 'rack_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
     private ?StorageRack $rack = null;
 
-    #[ORM\Column(name: 'slot_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'slot_id', type: 'string', length: 25, nullable: true)]
     private ?string $slotId = null;
 
     #[ORM\ManyToOne(targetEntity: StorageSlot::class)]
@@ -120,7 +123,7 @@ class MaterialBatch
     #[ORM\Column(name: 'is_container', type: 'boolean', options: ['default' => false])]
     private bool $isContainer = false;
 
-    #[ORM\Column(name: 'source_batch_id', type: 'string', length: 13, nullable: true, columnDefinition: 'CHARACTER(13) NULL')]
+    #[ORM\Column(name: 'source_batch_id', type: 'string', length: 25, nullable: true)]
     private ?string $sourceBatchId = null;
 
     #[ORM\ManyToOne(targetEntity: MaterialBatch::class)]

@@ -45,17 +45,17 @@ class DepartmentGrossanlassChargeMovement
     public const BOOKABLE_KINDS = [self::KIND_RECEIVED, self::KIND_RECEIPT_REVERSED];
 
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     private string $id;
 
-    #[ORM\Column(name: 'department_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'department_id', type: 'string', length: 25)]
     private string $departmentId;
 
     #[ORM\ManyToOne(targetEntity: Department::class)]
     #[ORM\JoinColumn(name: 'department_id', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     private Department $department;
 
-    #[ORM\Column(name: 'commitment_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'commitment_id', type: 'string', length: 25)]
     private string $commitmentId;
 
     #[ORM\ManyToOne(targetEntity: DepartmentGrossanlassCommitment::class)]
@@ -71,14 +71,14 @@ class DepartmentGrossanlassChargeMovement
     #[ORM\Column(name: 'occurred_at', type: 'datetime')]
     private \DateTime $occurredAt;
 
-    #[ORM\Column(name: 'place_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'place_id', type: 'string', length: 25, nullable: true)]
     private ?string $placeId = null;
 
     #[ORM\ManyToOne(targetEntity: DepartmentGrossanlassPlace::class)]
     #[ORM\JoinColumn(name: 'place_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
     private ?DepartmentGrossanlassPlace $place = null;
 
-    #[ORM\Column(name: 'einsatz_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'einsatz_id', type: 'string', length: 25, nullable: true)]
     private ?string $einsatzId = null;
 
     #[ORM\ManyToOne(targetEntity: DepartmentGrossanlassEinsatz::class)]
@@ -86,13 +86,13 @@ class DepartmentGrossanlassChargeMovement
     private ?DepartmentGrossanlassEinsatz $einsatz = null;
 
     /** Bei Gegenbuchungen der korrigierte Wareneingang. */
-    #[ORM\Column(name: 'reverses_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'reverses_id', type: 'string', length: 25, nullable: true)]
     private ?string $reversesId = null;
 
     #[ORM\Column(type: 'text', nullable: true)]
     private ?string $note = null;
 
-    #[ORM\Column(name: 'created_by_user_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'created_by_user_id', type: 'string', length: 25, nullable: true)]
     private ?string $createdByUserId = null;
 
     /** Null bei Übernahme aus Altdaten (Migration) oder gelöschtem User. */

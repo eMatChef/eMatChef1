@@ -13,17 +13,17 @@ use Doctrine\ORM\Mapping as ORM;
 class DepartmentGrossanlassVehicleNeed
 {
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     private string $id;
 
-    #[ORM\Column(name: 'department_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'department_id', type: 'string', length: 25)]
     private string $departmentId;
 
     #[ORM\ManyToOne(targetEntity: Department::class)]
     #[ORM\JoinColumn(name: 'department_id', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     private Department $department;
 
-    #[ORM\Column(name: 'group_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'group_id', type: 'string', length: 25)]
     private string $groupId;
 
     #[ORM\ManyToOne(targetEntity: Group::class)]
@@ -37,10 +37,10 @@ class DepartmentGrossanlassVehicleNeed
     #[ORM\Column(type: 'string', length: 16, options: ['default' => self::PURPOSE_SITE_USE])]
     private string $purpose = self::PURPOSE_SITE_USE;
 
-    #[ORM\Column(name: 'vehicle_label', type: 'string', length: 255)]
+    #[ORM\Column(name: 'vehicle_label', type: 'string', length: 255, options: ['default' => ''])]
     private string $vehicleLabel = '';
 
-    #[ORM\Column(name: 'task_label', type: 'string', length: 255)]
+    #[ORM\Column(name: 'task_label', type: 'string', length: 255, options: ['default' => ''])]
     private string $taskLabel = '';
 
     #[ORM\Column(name: 'category_label', type: 'string', length: 255, nullable: true)]
@@ -55,7 +55,7 @@ class DepartmentGrossanlassVehicleNeed
     #[ORM\Column(name: 'duration_minutes', type: 'integer', nullable: true)]
     private ?int $durationMinutes = null;
 
-    #[ORM\Column(name: 'procurement_line_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'procurement_line_id', type: 'string', length: 25, nullable: true)]
     private ?string $procurementLineId = null;
 
     #[ORM\ManyToOne(targetEntity: ActivityGrossanlassProcurementLine::class)]

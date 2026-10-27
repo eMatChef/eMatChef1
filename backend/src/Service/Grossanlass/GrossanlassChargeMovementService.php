@@ -15,7 +15,6 @@ use App\Entity\DepartmentGrossanlassPackLine;
 use App\Entity\ActivityGrossanlassProcurementQuote;
 use App\Entity\DepartmentGrossanlassPlace;
 use App\Entity\User;
-use App\Util\GrossanlassIdGenerator;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -219,11 +218,6 @@ final class GrossanlassChargeMovementService
         self::assertReceivable($commitment->getQuantity(), $this->receivedQuantity($commitment), $quantity);
 
         $row = new DepartmentGrossanlassChargeMovement();
-        $row->setId(GrossanlassIdGenerator::unique(
-            $this->entityManager,
-            GrossanlassIdGenerator::CHARGE_MOVEMENT,
-            DepartmentGrossanlassChargeMovement::class,
-        ));
         $row->setCommitment($commitment);
         $row->setKind(DepartmentGrossanlassChargeMovement::KIND_RECEIVED);
         $row->setQuantity($quantity);
@@ -284,11 +278,6 @@ final class GrossanlassChargeMovementService
         }
 
         $row = new DepartmentGrossanlassChargeMovement();
-        $row->setId(GrossanlassIdGenerator::unique(
-            $this->entityManager,
-            GrossanlassIdGenerator::CHARGE_MOVEMENT,
-            DepartmentGrossanlassChargeMovement::class,
-        ));
         $row->setCommitment($commitment);
         $row->setKind(DepartmentGrossanlassChargeMovement::KIND_RECEIPT_REVERSED);
         $row->setQuantity($quantity);
@@ -401,7 +390,9 @@ final class GrossanlassChargeMovementService
 
     public function receivedQuantity(DepartmentGrossanlassCommitment $commitment): int
     {
-        return $this->receivedByCommitment([$commitment->getId()])[$commitment->getId()] ?? 0;
+        $id = \App\Util\IdGenerator::idOrNull($commitment);
+
+        return $id === null ? 0 : ($this->receivedByCommitment([$id])[$id] ?? 0);
     }
 
     /**

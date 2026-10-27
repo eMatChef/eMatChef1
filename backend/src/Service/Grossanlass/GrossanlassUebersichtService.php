@@ -18,7 +18,6 @@ use App\Entity\DepartmentGrossanlassVehicleNeed;
 use App\Entity\Group;
 use App\Entity\User;
 use App\Service\GroupHierarchyService;
-use App\Util\GrossanlassIdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 
 final class GrossanlassUebersichtService
@@ -132,11 +131,6 @@ final class GrossanlassUebersichtService
         $from = clone $need->getStartsAt();
         $to = (clone $from)->modify(sprintf('+%d minutes', max(15, (int) $need->getDurationMinutes())));
         $row = new DepartmentGrossanlassEinsatz();
-        $row->setId(GrossanlassIdGenerator::unique(
-            $this->entityManager,
-            GrossanlassIdGenerator::EINSATZ,
-            DepartmentGrossanlassEinsatz::class,
-        ));
         $row->setDepartment($department);
         $row->setKind(DepartmentGrossanlassEinsatz::KIND_EINSATZ);
         $row->setQty(1);
@@ -185,11 +179,6 @@ final class GrossanlassUebersichtService
         }
 
         $row = new DepartmentGrossanlassEinsatz();
-        $row->setId(GrossanlassIdGenerator::unique(
-            $this->entityManager,
-            GrossanlassIdGenerator::EINSATZ,
-            DepartmentGrossanlassEinsatz::class,
-        ));
         $row->setDepartment($department);
         $row->setKind($kind);
         $row->setQty(max(1, (int) ($data['qty'] ?? 1)));

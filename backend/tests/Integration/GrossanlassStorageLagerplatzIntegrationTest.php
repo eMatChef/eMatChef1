@@ -58,7 +58,7 @@ final class GrossanlassStorageLagerplatzIntegrationTest extends TestCase
                 $this->eventDept = (string) $conn->fetchOne("SELECT id FROM department WHERE demo_scenario_key='grossanlass-event'");
                 // Zweite Lageradresse über den produktiven Sync-Pfad (der Demo-Seed liefert nur den Geländeplatz).
                 $container = new Address();
-                $container->setId(IdGenerator::generateUnique($em, Address::class));
+                $container->setId(IdGenerator::forEntity(new Address()));
                 $container->setScope(Address::SCOPE_DEPARTMENT);
                 $container->setDepartmentId($this->eventDept);
                 $container->setType('storage');
@@ -157,7 +157,7 @@ final class GrossanlassStorageLagerplatzIntegrationTest extends TestCase
     {
         $this->withServices(function (EntityManagerInterface $em, GrossanlassStorageLagerplatzService $sync): void {
             $address = new Address();
-            $address->setId(IdGenerator::generateUnique($em, Address::class));
+            $address->setId(IdGenerator::forEntity(new Address()));
             $address->setScope(Address::SCOPE_DEPARTMENT);
             $address->setDepartmentId($this->eventDept);
             $address->setType('storage');

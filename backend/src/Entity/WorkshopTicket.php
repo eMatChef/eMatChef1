@@ -116,18 +116,18 @@ class WorkshopTicket
     // === Fields ===
 
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 13, columnDefinition: 'CHARACTER(13) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     #[ORM\GeneratedValue(strategy: 'NONE')]
     private ?string $id = null;
 
-    #[ORM\Column(name: 'department_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'department_id', type: 'string', length: 25)]
     private string $departmentId;
 
     #[ORM\ManyToOne(targetEntity: Department::class)]
     #[ORM\JoinColumn(name: 'department_id', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     private Department $department;
 
-    #[ORM\Column(name: 'material_item_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'material_item_id', type: 'string', length: 25)]
     private string $materialItemId;
 
     #[ORM\ManyToOne(targetEntity: MaterialItem::class)]
@@ -135,21 +135,21 @@ class WorkshopTicket
     private MaterialItem $materialItem;
 
     /** Bei serialisierten Artikeln: konkrete Instanz (Charge/Seriennummer) */
-    #[ORM\Column(name: 'material_batch_id', type: 'string', length: 13, nullable: true, columnDefinition: 'CHARACTER(13) NULL')]
+    #[ORM\Column(name: 'material_batch_id', type: 'string', length: 25, nullable: true)]
     private ?string $materialBatchId = null;
 
     #[ORM\ManyToOne(targetEntity: MaterialBatch::class)]
     #[ORM\JoinColumn(name: 'material_batch_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
     private ?MaterialBatch $materialBatch = null;
 
-    #[ORM\Column(name: 'activity_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'activity_id', type: 'string', length: 25, nullable: true)]
     private ?string $activityId = null;
 
     #[ORM\ManyToOne(targetEntity: Activity::class)]
     #[ORM\JoinColumn(name: 'activity_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
     private ?Activity $activity = null;
 
-    #[ORM\Column(name: 'issue_report_id', type: 'string', length: 13, nullable: true, columnDefinition: 'CHARACTER(13) NULL')]
+    #[ORM\Column(name: 'issue_report_id', type: 'string', length: 25, nullable: true)]
     private ?string $issueReportId = null;
 
     #[ORM\ManyToOne(targetEntity: ActivityIssueReport::class)]
@@ -193,14 +193,14 @@ class WorkshopTicket
     private ?string $description = null;
 
     /** Zugewiesen an */
-    #[ORM\Column(name: 'assigned_to_user_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'assigned_to_user_id', type: 'string', length: 25, nullable: true)]
     private ?string $assignedToUserId = null;
 
     #[ORM\ManyToOne(targetEntity: User::class)]
     #[ORM\JoinColumn(name: 'assigned_to_user_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
     private ?User $assignedToUser = null;
 
-    #[ORM\Column(name: 'assigned_to_supplier_company_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'assigned_to_supplier_company_id', type: 'string', length: 25, nullable: true)]
     private ?string $assignedToSupplierCompanyId = null;
 
     #[ORM\ManyToOne(targetEntity: SupplierCompany::class)]
@@ -232,7 +232,7 @@ class WorkshopTicket
     private ?\DateTime $completedAt = null;
 
     /** Erstellt von */
-    #[ORM\Column(name: 'created_by_user_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'created_by_user_id', type: 'string', length: 25, nullable: true)]
     private ?string $createdByUserId = null;
 
     #[ORM\ManyToOne(targetEntity: User::class)]
@@ -247,10 +247,10 @@ class WorkshopTicket
     #[ORM\Column(name: 'resolution_action', type: 'string', length: 20, nullable: true)]
     private ?string $resolutionAction = null;
 
-    #[ORM\Column(name: 'created_at', type: 'datetime')]
+    #[ORM\Column(name: 'created_at', type: 'datetime', options: ['default' => 'CURRENT_TIMESTAMP'])]
     private \DateTime $createdAt;
 
-    #[ORM\Column(name: 'updated_at', type: 'datetime')]
+    #[ORM\Column(name: 'updated_at', type: 'datetime', options: ['default' => 'CURRENT_TIMESTAMP'])]
     private \DateTime $updatedAt;
 
     public function __construct()

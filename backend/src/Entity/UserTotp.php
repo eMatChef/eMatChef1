@@ -19,7 +19,7 @@ use Doctrine\ORM\Mapping as ORM;
 class UserTotp
 {
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12)]
+    #[ORM\Column(type: 'string', length: 25)]
     private string $id;
 
     #[ORM\ManyToOne(targetEntity: User::class)]

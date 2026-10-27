@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\Grossanlass;
 
+use App\Util\IdGenerator;
 use App\Entity\Department;
 use App\Entity\DepartmentGrossanlassExternalChange;
 use App\Entity\DepartmentGrossanlassExternalPayload;
@@ -12,7 +13,6 @@ use App\Entity\DepartmentGrossanlassExternalRun;
 use App\Entity\DepartmentGrossanlassExternalSource;
 use App\Entity\User;
 use App\Service\Crypto\SecretBox;
-use App\Util\GrossanlassIdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -54,9 +54,7 @@ final class GrossanlassExternalSourceService
     public function create(Department $department, User $user, array $data): array
     {
         $this->assertCanManage($department, $user);
-        $source = new DepartmentGrossanlassExternalSource(
-            GrossanlassIdGenerator::unique($this->entityManager, GrossanlassIdGenerator::EXT_SOURCE, DepartmentGrossanlassExternalSource::class),
-            $department->getId(),
+        $source = new DepartmentGrossanlassExternalSource($department->getId(),
         );
         $this->apply($department, $source, $data, true);
         $this->entityManager->persist($source);
@@ -345,9 +343,7 @@ final class GrossanlassExternalSourceService
         if ($existing instanceof DepartmentGrossanlassExternalPayload) {
             return $existing->seenAgain();
         }
-        $payload = new DepartmentGrossanlassExternalPayload(
-            GrossanlassIdGenerator::unique($this->entityManager, GrossanlassIdGenerator::EXT_PAYLOAD, DepartmentGrossanlassExternalPayload::class),
-            $source->getId(),
+        $payload = new DepartmentGrossanlassExternalPayload($source->getId(),
             $source->getDepartmentId(),
             $origin,
             $body,
@@ -371,7 +367,7 @@ final class GrossanlassExternalSourceService
             }
             $dup = $this->entityManager->getConnection()->fetchOne(
                 'SELECT id FROM department_grossanlass_ext_source WHERE department_id = ? AND LOWER(name) = LOWER(?) AND id <> ?',
-                [$department->getId(), $name, $source->getId()],
+                [$department->getId(), $name, IdGenerator::idOrNull($source) ?? ''],
             );
             if ($dup !== false) {
                 throw new \InvalidArgumentException('Eine Datenquelle mit diesem Namen existiert bereits');

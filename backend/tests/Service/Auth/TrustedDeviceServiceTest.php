@@ -73,6 +73,7 @@ final class TrustedDeviceServiceTest extends TestCase
             return $repo;
         });
         $em->method('persist')->willReturnCallback(function (object $o): void {
+            \App\Tests\Support\IdAssigningPersist::assign($o);
             $this->devices[] = $o;
         });
 

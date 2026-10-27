@@ -12,7 +12,6 @@ use App\Entity\ActivityGrossanlassWishResponseValue;
 use App\Entity\Department;
 use App\Entity\DepartmentGrossanlassConfig;
 use App\Entity\User;
-use App\Util\GrossanlassIdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 
 class GrossanlassRoundFormService
@@ -81,7 +80,6 @@ class GrossanlassRoundFormService
         }
 
         $form = new ActivityGrossanlassRoundForm();
-        $form->setId(GrossanlassIdGenerator::unique($this->entityManager, GrossanlassIdGenerator::FORM, ActivityGrossanlassRoundForm::class));
         $form->setRound($round);
 
         $this->entityManager->persist($form);
@@ -377,7 +375,7 @@ class GrossanlassRoundFormService
                 continue;
             }
             $def = $this->normalizeFieldPayload($payload, $sort);
-            $payloadId = isset($payload['id']) && is_string($payload['id']) && strlen($payload['id']) === 12
+            $payloadId = isset($payload['id']) && is_string($payload['id']) && \App\Util\IdGenerator::isValid($payload['id'])
                 ? $payload['id']
                 : null;
 
@@ -483,7 +481,6 @@ class GrossanlassRoundFormService
     private function createFieldFromDefinition(ActivityGrossanlassRoundForm $form, array $def): ActivityGrossanlassRoundFormField
     {
         $field = new ActivityGrossanlassRoundFormField();
-        $field->setId(GrossanlassIdGenerator::unique($this->entityManager, GrossanlassIdGenerator::FORM_FIELD, ActivityGrossanlassRoundFormField::class));
         $field->setForm($form);
         $this->applyFieldDefinition($field, $def);
 

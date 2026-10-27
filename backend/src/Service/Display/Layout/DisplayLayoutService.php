@@ -356,9 +356,7 @@ final class DisplayLayoutService
         $connection->beginTransaction();
         try {
             $next = (int) $connection->fetchOne('SELECT COALESCE(MAX(number), 0) FROM department_display_layout_revision WHERE screen_id = ?', [$screen->getId()]) + 1;
-            $revision = new DepartmentDisplayLayoutRevision(
-                $this->screenService->generateUnusedId(DepartmentDisplayLayoutRevision::class, 'dlr', 'id'),
-                $screen->getId(),
+            $revision = new DepartmentDisplayLayoutRevision($screen->getId(),
                 $next,
                 $layout,
                 $user?->getId(),

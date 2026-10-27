@@ -289,7 +289,7 @@ final class UserSessionManagerTest extends TestCase
     {
         $user = $this->user('u1');
         $session = $this->manager()->startSession($user, AuthMethod::PASSWORD);
-        $device = new TrustedDevice('d1', $user, str_repeat('a', 64), 'Chrome / Windows', new \DateTime('+30 days'));
+        $device = new TrustedDevice($user, str_repeat('a', 64), 'Chrome / Windows', new \DateTime('+30 days'));
 
         $this->manager()->markTrustedDeviceLogin($session, $device);
 

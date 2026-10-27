@@ -11,7 +11,6 @@ use App\Entity\ActivityPackContainerItem;
 use App\Entity\ActivityPackItem;
 use App\Entity\MaterialItem;
 use App\Entity\User;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -356,7 +355,6 @@ class ActivityPackCrateCheckService
         $materialItem = $this->entityManager->getRepository(MaterialItem::class)->find($materialItemId);
 
         $report = new ActivityIssueReport();
-        $report->setId(IdGenerator::generate13('ir'));
         $report->setActivity($activity);
         $report->setType($type);
         $report->setQuantity($quantity);
@@ -459,7 +457,6 @@ class ActivityPackCrateCheckService
     private function createActivityHistory(Activity $activity, string $action, array $changes, ?User $user): void
     {
         $history = new ActivityHistory();
-        $history->setId(IdGenerator::generate13('ah'));
         $history->setActivity($activity);
         $history->setAction($action);
         $history->setSnapshot([]);

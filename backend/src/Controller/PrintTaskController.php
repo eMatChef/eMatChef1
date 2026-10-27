@@ -8,7 +8,6 @@ use App\Entity\PrintTaskItem;
 use App\Entity\User;
 use App\Service\Print\MaterialQrExportCollector;
 use App\Service\Print\MaterialQrPdfService;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -83,7 +82,6 @@ class PrintTaskController extends AbstractController
 
         $currentUser = $this->getUser();
         $item = new PrintTaskItem();
-        $item->setId(IdGenerator::generate13Unique($this->entityManager, PrintTaskItem::class, 'pt'));
         $item->setDepartmentId($departmentId);
         $item->setCreatedByUserId($currentUser instanceof User ? $currentUser->getId() : null);
         $item->setEntityType($entityType);
@@ -145,7 +143,6 @@ class PrintTaskController extends AbstractController
             }
 
             $item = new PrintTaskItem();
-            $item->setId(IdGenerator::generate13Unique($this->entityManager, PrintTaskItem::class, 'pt'));
             $item->setDepartmentId($departmentId);
             $item->setCreatedByUserId($currentUser instanceof User ? $currentUser->getId() : null);
             $item->setEntityType($entityType);

@@ -181,7 +181,7 @@ final class MiDataOAuthState
 
         $id = trim($id);
 
-        return preg_match('/^[a-f0-9]{12}$/', $id) === 1 ? $id : null;
+        return \App\Util\IdGenerator::isValid($id) ? $id : null;
     }
 
     private function sign(string $payload): string

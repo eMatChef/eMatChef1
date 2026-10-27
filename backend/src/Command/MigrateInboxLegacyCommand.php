@@ -264,7 +264,7 @@ class MigrateInboxLegacyCommand extends Command
 
     private function isValidId(string $id): bool
     {
-        return strlen($id) === 12 && (ctype_xdigit($id) || str_starts_with($id, 'pf'));
+        return strlen($id) <= 25 && $id !== '';
     }
 
     private function normalizeOptionalId(mixed $value): ?string

@@ -56,7 +56,7 @@ final class GrossanlassDispatchIntegrationTest extends TestCase
     {
         $this->withService(function (GrossanlassDispatchService $service, EntityManagerInterface $em, Department $department): void {
             $conn = $em->getConnection();
-            $conn->executeStatement("INSERT INTO department_grossanlass_place (id, department_id, name, public_code, created_at) VALUES ('plsa00000001', ?, 'Festgelände Süd', 'plsacode1', now())", [self::D]);
+            $conn->executeStatement("INSERT INTO department_grossanlass_place (id, department_id, name, created_at) VALUES ('plsa00000001', ?, 'Festgelände Süd', now())", [self::D]);
             self::trip($conn, 'etsa00000001', self::D, 'planned');
             self::trip($conn, 'etsa00000002', self::D, 'planned', self::MW, false, 'plsa00000001');
             self::trip($conn, 'etsa00000003', self::D, 'issued', self::MW, true);
@@ -91,8 +91,8 @@ final class GrossanlassDispatchIntegrationTest extends TestCase
             self::trip($conn, 'etsa00000001', self::D, 'planned');
             self::trip($conn, 'etsa00000002', self::D, 'planned');
             $pack = static fn (string $id, string $einsatz, string $status) => $conn->executeStatement(
-                "INSERT INTO department_grossanlass_pack (id, department_id, einsatz_id, public_code, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, now(), now())",
-                [$id, self::D, $einsatz, 'code' . $id, $status],
+                "INSERT INTO department_grossanlass_pack (id, department_id, einsatz_id, status, created_at, updated_at) VALUES (?, ?, ?, ?, now(), now())",
+                [$id, self::D, $einsatz, $status],
             );
             $pack('pksa00000001', 'etsa00000001', 'in_transit');
             $pack('pksa00000002', 'etsa00000002', 'at_place');

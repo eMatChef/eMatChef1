@@ -5,7 +5,6 @@ namespace App\Service;
 use App\Entity\BatchStorageAllocation;
 use App\Entity\MaterialBatch;
 use App\Entity\MaterialItem;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -73,7 +72,6 @@ class BatchStorageMoveService
             $existingTarget->setQty($existingTarget->getQty() + $moveQty);
         } else {
             $newAlloc = new BatchStorageAllocation();
-            $newAlloc->setId(IdGenerator::generate13Unique($this->entityManager, BatchStorageAllocation::class, 'al'));
             $newAlloc->setBatch($batch);
             $newAlloc->setContainerBatch($toContainerBatch);
             $newAlloc->setRack(null);
@@ -153,7 +151,6 @@ class BatchStorageMoveService
             $existingLoose->setQty($existingLoose->getQty() + $moveQty);
         } else {
             $newAlloc = new BatchStorageAllocation();
-            $newAlloc->setId(IdGenerator::generate13Unique($this->entityManager, BatchStorageAllocation::class, 'al'));
             $newAlloc->setBatch($batch);
             $newAlloc->setContainerBatch(null);
             $newAlloc->setRack($rack);

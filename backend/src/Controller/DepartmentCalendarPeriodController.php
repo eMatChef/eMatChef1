@@ -8,7 +8,6 @@ use App\Entity\Department;
 use App\Entity\DepartmentCalendarPeriod;
 use App\Entity\Membership;
 use App\Entity\User;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -82,7 +81,6 @@ class DepartmentCalendarPeriodController extends AbstractController
         }
 
         $period = new DepartmentCalendarPeriod();
-        $period->setId(IdGenerator::generate());
         $period->setDepartmentId($departmentId);
         $period->setLabel($label);
         $period->setName($name);

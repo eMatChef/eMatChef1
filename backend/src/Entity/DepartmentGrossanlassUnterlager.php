@@ -13,17 +13,17 @@ use Doctrine\ORM\Mapping as ORM;
 class DepartmentGrossanlassUnterlager
 {
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     private string $id;
 
-    #[ORM\Column(name: 'host_department_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'host_department_id', type: 'string', length: 25)]
     private string $hostDepartmentId;
 
     #[ORM\ManyToOne(targetEntity: Department::class)]
     #[ORM\JoinColumn(name: 'host_department_id', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     private Department $hostDepartment;
 
-    #[ORM\Column(name: 'parent_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'parent_id', type: 'string', length: 25, nullable: true)]
     private ?string $parentId = null;
 
     #[ORM\ManyToOne(targetEntity: self::class)]

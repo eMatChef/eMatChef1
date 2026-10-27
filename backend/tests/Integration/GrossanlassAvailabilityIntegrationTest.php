@@ -51,6 +51,7 @@ final class GrossanlassAvailabilityIntegrationTest extends TestCase
             try {
                 $conn->executeStatement("INSERT INTO organisation (id,name,created_at,updated_at) VALUES ('orgga0000001','Org GA',now(),now())");
                 $conn->executeStatement("INSERT INTO department (id,organisation_id,name,created_at,updated_at,demo_mode,is_grossanlass) VALUES ('deptga000001','orgga0000001','GA Test',now(),now(),false,true)");
+            $conn->executeStatement("INSERT INTO department_grossanlass_config (department_id, planned_event_start) VALUES ('deptga000001', '2027-06-01') ON CONFLICT DO NOTHING");
                 $conn->executeStatement("INSERT INTO profile (id,email,first_name,last_name,nickname,roles,created_at,updated_at) VALUES ('pga000000001','mw@example.org','Mat','Wart','MW','[\"ROLE_USER\"]',now(),now())");
                 $conn->executeStatement("INSERT INTO \"user\" (id,profile_id,state,password,email_verified,created_at,updated_at) VALUES ('uga000000001','pga000000001','active','pw',true,now(),now())");
                 $conn->executeStatement("INSERT INTO membership (user_id,department_id,role,is_primary) VALUES ('uga000000001','deptga000001','mw',false)");
@@ -206,7 +207,7 @@ final class GrossanlassAvailabilityIntegrationTest extends TestCase
             $e = self::expectConflict(fn () => $ueb->issueEinsatz($d, $u, (string) $ids[0], []), 'not_on_hand');
             self::assertSame(0, $e->toPayload()['conflict']['on_hand']);
 
-            $conn->executeStatement("INSERT INTO department_grossanlass_place (id, department_id, name, kind, public_code, created_at) VALUES ('plga00000001', 'deptga000001', 'Lager', 'lagerplatz', 'plgacode1', now())");
+            $conn->executeStatement("INSERT INTO department_grossanlass_place (id, department_id, name, kind, created_at) VALUES ('plga00000001', 'deptga000001', 'Lager', 'lagerplatz', now())");
             $movements->record($d, $u, $loan, ['kind' => 'received', 'place_id' => 'plga00000001', 'quantity' => 3]);
             $ueb->issueEinsatz($d, $u, (string) $ids[0], []);
             // schon ausgegeben (2) zählt einmal: 3 vorhanden − 2 ausgegeben = 1 frei, der zweite Einsatz braucht 2

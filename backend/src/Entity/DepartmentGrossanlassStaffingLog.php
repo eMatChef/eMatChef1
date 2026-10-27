@@ -21,23 +21,23 @@ class DepartmentGrossanlassStaffingLog
     public const ACTION_CONFLICT_RESOLVED = 'resolved';
 
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     private string $id;
 
-    #[ORM\Column(name: 'department_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'department_id', type: 'string', length: 25)]
     private string $departmentId;
 
     /** Bewusst ohne Fremdschlüssel: das Protokoll überlebt das Löschen von Zuteilung und Helfer. */
-    #[ORM\Column(name: 'assignment_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'assignment_id', type: 'string', length: 25, nullable: true)]
     private ?string $assignmentId;
 
-    #[ORM\Column(name: 'helper_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'helper_id', type: 'string', length: 25)]
     private string $helperId;
 
     #[ORM\Column(type: 'string', length: 16)]
     private string $action;
 
-    #[ORM\Column(name: 'user_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'user_id', type: 'string', length: 25, nullable: true)]
     private ?string $userId;
 
     #[ORM\Column(type: 'text', nullable: true)]
@@ -51,9 +51,8 @@ class DepartmentGrossanlassStaffingLog
     private \DateTime $createdAt;
 
     /** @param array<string, mixed> $details */
-    public function __construct(string $id, string $departmentId, ?string $assignmentId, string $helperId, string $action, ?string $userId, ?string $reason = null, array $details = [])
+    public function __construct(string $departmentId, ?string $assignmentId, string $helperId, string $action, ?string $userId, ?string $reason = null, array $details = [])
     {
-        $this->id = $id;
         $this->departmentId = $departmentId;
         $this->assignmentId = $assignmentId;
         $this->helperId = $helperId;
@@ -65,6 +64,7 @@ class DepartmentGrossanlassStaffingLog
     }
 
     public function getId(): string { return $this->id; }
+    public function setId(string $id): self { $this->id = $id; return $this; }
     public function getDepartmentId(): string { return $this->departmentId; }
     public function getAssignmentId(): ?string { return $this->assignmentId; }
     public function getHelperId(): string { return $this->helperId; }

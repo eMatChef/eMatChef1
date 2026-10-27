@@ -8,7 +8,6 @@ use App\Entity\ExternalIdentity;
 use App\Entity\User;
 use App\Repository\ExternalIdentityRepository;
 use App\Service\AuditLogger;
-use App\Util\IdGenerator;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -140,7 +139,6 @@ class ExternalIdentityService
         }
 
         $identity = new ExternalIdentity();
-        $identity->setId(IdGenerator::generateUnique($this->entityManager, ExternalIdentity::class));
         $identity->setUser($user);
         $identity->setProvider($provider);
         $identity->setExternalUserId($externalUserId);

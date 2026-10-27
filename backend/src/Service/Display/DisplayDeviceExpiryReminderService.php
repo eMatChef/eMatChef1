@@ -9,7 +9,6 @@ use App\Entity\InboxMessage;
 use App\Entity\Membership;
 use App\Service\Mail\MailOutboundSettingsStore;
 use App\Service\MembershipNotificationEmailResolver;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -126,7 +125,6 @@ class DisplayDeviceExpiryReminderService
 
             if ($this->entityManager->getRepository(InboxMessage::class)->findOneBy(['sourceRefId' => $sourceRef, 'recipientUserId' => $user->getId()]) === null) {
                 $row = new InboxMessage();
-                $row->setId(IdGenerator::generateUnique($this->entityManager, InboxMessage::class));
                 $row->setDepartment($department);
                 $row->setCategory(InboxMessage::CATEGORY_USER_MESSAGE);
                 $row->setType(self::TYPE);

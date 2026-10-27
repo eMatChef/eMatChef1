@@ -6,6 +6,7 @@ use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity]
 #[ORM\Table(name: 'activity_grossanlass_procurement_line')]
+#[ORM\Index(name: 'idx_gpl_source', columns: ['source'])]
 #[ORM\Index(name: 'idx_grossanlass_procurement_dept', columns: ['department_id'])]
 #[ORM\Index(name: 'idx_grossanlass_procurement_group', columns: ['group_id'])]
 #[ORM\Index(name: 'idx_grossanlass_procurement_status', columns: ['status'])]
@@ -30,17 +31,17 @@ class ActivityGrossanlassProcurementLine
     public const SUPPLY_MODES = [self::SUPPLY_OPEN, self::SUPPLY_PARTNER, self::SUPPLY_BUY];
 
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     private string $id;
 
-    #[ORM\Column(name: 'department_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'department_id', type: 'string', length: 25)]
     private string $departmentId;
 
     #[ORM\ManyToOne(targetEntity: Department::class)]
     #[ORM\JoinColumn(name: 'department_id', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     private Department $department;
 
-    #[ORM\Column(name: 'group_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'group_id', type: 'string', length: 25)]
     private string $groupId;
 
     #[ORM\ManyToOne(targetEntity: Group::class)]
@@ -73,14 +74,14 @@ class ActivityGrossanlassProcurementLine
     #[ORM\Column(name: 'source_quantity_ack', type: 'integer', nullable: true)]
     private ?int $sourceQuantityAck = null;
 
-    #[ORM\Column(name: 'category_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'category_id', type: 'string', length: 25, nullable: true)]
     private ?string $categoryId = null;
 
     #[ORM\ManyToOne(targetEntity: ActivityGrossanlassProcurementCategory::class)]
     #[ORM\JoinColumn(name: 'category_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
     private ?ActivityGrossanlassProcurementCategory $category = null;
 
-    #[ORM\Column(type: 'string', length: 32)]
+    #[ORM\Column(type: 'string', length: 32, options: ['default' => 'bedarf'])]
     private string $status = self::STATUS_BEDARF;
 
     #[ORM\Column(type: 'string', length: 20, options: ['default' => self::SOURCE_FROM_WISH])]
@@ -104,7 +105,7 @@ class ActivityGrossanlassProcurementLine
     #[ORM\Column(name: 'quantity_unit', type: 'string', length: 8, options: ['default' => 'Stk'])]
     private string $quantityUnit = 'Stk';
 
-    #[ORM\Column(name: 'created_by_user_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'created_by_user_id', type: 'string', length: 25)]
     private string $createdByUserId;
 
     #[ORM\ManyToOne(targetEntity: User::class)]

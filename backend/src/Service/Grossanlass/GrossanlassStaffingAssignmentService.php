@@ -11,7 +11,6 @@ use App\Entity\DepartmentGrossanlassStaffingAssignment;
 use App\Entity\DepartmentGrossanlassStaffingLog;
 use App\Entity\DepartmentGrossanlassStaffingNeed;
 use App\Entity\User;
-use App\Util\GrossanlassIdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -51,9 +50,7 @@ final class GrossanlassStaffingAssignmentService
             [$from, $to] = $this->window($need, $data['starts_at'] ?? null, $data['ends_at'] ?? null);
             $override = $this->check($helper, $need, $from, $to, null, $data, $user);
 
-            $assignment = new DepartmentGrossanlassStaffingAssignment(
-                GrossanlassIdGenerator::unique($this->entityManager, GrossanlassIdGenerator::STAFFING_ASSIGNMENT, DepartmentGrossanlassStaffingAssignment::class),
-                $department->getId(),
+            $assignment = new DepartmentGrossanlassStaffingAssignment($department->getId(),
                 $need->getId(),
                 $helper->getId(),
                 $from,
@@ -262,9 +259,7 @@ final class GrossanlassStaffingAssignmentService
     /** @param array<string, mixed> $details */
     private function log(DepartmentGrossanlassStaffingAssignment $row, string $action, User $user, ?string $reason, array $details): void
     {
-        $this->entityManager->persist(new DepartmentGrossanlassStaffingLog(
-            GrossanlassIdGenerator::unique($this->entityManager, GrossanlassIdGenerator::STAFFING_LOG, DepartmentGrossanlassStaffingLog::class),
-            $row->getDepartmentId(),
+        $this->entityManager->persist(new DepartmentGrossanlassStaffingLog($row->getDepartmentId(),
             $row->getId(),
             $row->getHelperId(),
             $action,

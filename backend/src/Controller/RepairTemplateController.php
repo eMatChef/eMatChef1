@@ -4,7 +4,6 @@ namespace App\Controller;
 
 use App\Entity\RepairTemplate;
 use App\Repository\RepairTemplateRepository;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -76,7 +75,6 @@ class RepairTemplateController extends AbstractController
 
         try {
             $template = new RepairTemplate();
-            $template->setId(IdGenerator::generateUnique($this->entityManager, RepairTemplate::class));
             $template->setTemplateKey($templateKey);
             $this->applyWritePayload($template, $data);
 

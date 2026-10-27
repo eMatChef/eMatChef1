@@ -15,7 +15,7 @@ final class GrossanlassExternalHttpFetcherTest extends TestCase
 {
     private static function source(string $auth = S::AUTH_BEARER): S
     {
-        return (new S('xs0000000001', 'dept00000001'))->setBaseUrl('https://93.184.216.34/v1/')->setEndpointPath('/bookings')->setAuthType($auth)->setAuthHeader('X-Key')->setAuthUser('svc');
+        return (new S('dept00000001'))->setBaseUrl('https://93.184.216.34/v1/')->setEndpointPath('/bookings')->setAuthType($auth)->setAuthHeader('X-Key')->setAuthUser('svc');
     }
 
     public function testBuildsUrlAndRejectsUnsafeAddresses(): void
@@ -77,7 +77,7 @@ final class GrossanlassExternalHttpFetcherTest extends TestCase
         foreach (['https://127.0.0.1', 'https://10.0.0.5', 'https://169.254.169.254', 'https://192.168.1.10'] as $base) {
             $client = new MockHttpClient(new MockResponse('{}'));
             try {
-                (new GrossanlassExternalHttpFetcher($client))->fetch((new S('xs0000000001', 'dept00000001'))->setBaseUrl($base), null);
+                (new GrossanlassExternalHttpFetcher($client))->fetch((new S('dept00000001'))->setBaseUrl($base), null);
                 self::fail("Erwartet: blockiert: $base");
             } catch (GrossanlassExternalFetchException) {
                 self::assertTrue(true);

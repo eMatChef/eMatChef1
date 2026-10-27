@@ -9,7 +9,6 @@ use App\Entity\Department;
 use App\Entity\DepartmentVehicle;
 use App\Entity\User;
 use App\Service\ActivityAccessService;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -87,7 +86,6 @@ class ActivityVehicleController extends AbstractController
             }
 
             $vehicle = new DepartmentVehicle();
-            $vehicle->setId(IdGenerator::generate());
             $vehicle->setDepartment($department);
             $vehicle->setName($name);
             $this->applyVehicleFields($vehicle, $vehicleData, $activity->getDepartmentId());
@@ -107,7 +105,6 @@ class ActivityVehicleController extends AbstractController
         ]);
 
         $assignment = new ActivityVehicle();
-        $assignment->setId(IdGenerator::generate13Unique($this->entityManager, ActivityVehicle::class, 'av'));
         $assignment->setActivity($activity);
         $assignment->setVehicle($vehicle);
         $assignment->setSortOrder((int) ($data['sort_order'] ?? $count));

@@ -9,10 +9,10 @@ use Doctrine\ORM\Mapping as ORM;
 class ActivityGrossanlassRoundForm
 {
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     private string $id;
 
-    #[ORM\Column(name: 'round_id', type: 'string', length: 12, unique: true, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'round_id', type: 'string', length: 25)]
     private string $roundId;
 
     #[ORM\OneToOne(targetEntity: ActivityGrossanlassRound::class)]

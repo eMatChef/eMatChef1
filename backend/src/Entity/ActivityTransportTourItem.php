@@ -10,21 +10,21 @@ use Doctrine\ORM\Mapping as ORM;
 class ActivityTransportTourItem
 {
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 13, columnDefinition: 'CHARACTER(13) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     #[ORM\GeneratedValue(strategy: 'NONE')]
     private ?string $id = null;
 
-    #[ORM\Column(name: 'tour_id', type: 'string', length: 13, columnDefinition: 'CHARACTER(13) NOT NULL')]
+    #[ORM\Column(name: 'tour_id', type: 'string', length: 25)]
     private string $tourId;
 
     #[ORM\ManyToOne(targetEntity: ActivityTransportTour::class)]
     #[ORM\JoinColumn(name: 'tour_id', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     private ActivityTransportTour $tour;
 
-    #[ORM\Column(name: 'pack_container_id', type: 'string', length: 13, nullable: true, columnDefinition: 'CHARACTER(13) NULL')]
+    #[ORM\Column(name: 'pack_container_id', type: 'string', length: 25, nullable: true)]
     private ?string $packContainerId = null;
 
-    #[ORM\Column(name: 'pack_item_id', type: 'string', length: 13, nullable: true, columnDefinition: 'CHARACTER(13) NULL')]
+    #[ORM\Column(name: 'pack_item_id', type: 'string', length: 25, nullable: true)]
     private ?string $packItemId = null;
 
     #[ORM\Column(type: 'integer', nullable: true)]

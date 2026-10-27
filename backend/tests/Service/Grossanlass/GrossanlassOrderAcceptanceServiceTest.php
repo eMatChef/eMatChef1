@@ -175,7 +175,7 @@ final class GrossanlassOrderAcceptanceServiceTest extends TestCase
         $group = $this->createMock(Group::class);
         $group->method('getId')->willReturn($groupId);
 
-        return new DepartmentGrossanlassOrderEvent('gz0000000001', $this->department(), $group, 1, $type, 'u0000000001', 'Kante fehlt');
+        return new DepartmentGrossanlassOrderEvent($this->department(), $group, 1, $type, 'u0000000001', 'Kante fehlt');
     }
 
     public function testReworkMayOnlyLinkToARejectionOfThisOrder(): void

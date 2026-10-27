@@ -11,18 +11,18 @@ use Doctrine\ORM\Mapping as ORM;
 class ActivityJsOrderItem
 {
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 13, columnDefinition: 'CHARACTER(13) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     #[ORM\GeneratedValue(strategy: 'NONE')]
     private ?string $id = null;
 
-    #[ORM\Column(name: 'js_order_id', type: 'string', length: 13, columnDefinition: 'CHARACTER(13) NOT NULL')]
+    #[ORM\Column(name: 'js_order_id', type: 'string', length: 25)]
     private string $jsOrderId;
 
     #[ORM\ManyToOne(targetEntity: ActivityJsOrder::class, inversedBy: 'items')]
     #[ORM\JoinColumn(name: 'js_order_id', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     private ?ActivityJsOrder $jsOrder = null;
 
-    #[ORM\Column(name: 'material_item_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'material_item_id', type: 'string', length: 25)]
     private string $materialItemId;
 
     #[ORM\ManyToOne(targetEntity: MaterialItem::class)]

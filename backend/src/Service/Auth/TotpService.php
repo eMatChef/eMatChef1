@@ -10,7 +10,6 @@ use App\Entity\UserTotp;
 use App\Service\Admin\AdminCapabilityChecker;
 use App\Service\AuditLogger;
 use App\Service\Crypto\SecretBox;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 use OTPHP\TOTP;
 use ParagonIE\ConstantTime\Base32;
@@ -106,7 +105,6 @@ class TotpService
         }
         if (!$totp instanceof UserTotp) {
             $totp = new UserTotp();
-            $totp->setId(IdGenerator::generateUnique($this->entityManager, UserTotp::class));
             $totp->setUser($user);
             $this->entityManager->persist($totp);
         }
@@ -242,7 +240,6 @@ class TotpService
         }
         if (!$totp instanceof UserTotp) {
             $totp = new UserTotp();
-            $totp->setId(IdGenerator::generateUnique($this->entityManager, UserTotp::class));
             $totp->setUser($user);
             $this->entityManager->persist($totp);
         }
@@ -342,7 +339,6 @@ class TotpService
         for ($i = 0; $i < self::RECOVERY_CODE_COUNT; ++$i) {
             $code = $this->generateRecoveryCode();
             $row = new UserRecoveryCode();
-            $row->setId(IdGenerator::generateUnique($this->entityManager, UserRecoveryCode::class));
             $row->setUser($user);
             $row->setCodeHash($this->hashRecoveryCode($this->normalizeRecoveryCode($code)));
             $this->entityManager->persist($row);

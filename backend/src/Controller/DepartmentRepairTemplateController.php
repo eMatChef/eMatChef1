@@ -12,7 +12,6 @@ use App\Entity\User;
 use App\Repository\DepartmentRepairTemplateRepository;
 use App\Repository\RepairTemplateRepository;
 use App\Service\Admin\AdminCapabilityChecker;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -88,7 +87,6 @@ class DepartmentRepairTemplateController extends AbstractController
 
         try {
             $departmentTemplate = new DepartmentRepairTemplate();
-            $departmentTemplate->setId(IdGenerator::generateUnique($this->entityManager, DepartmentRepairTemplate::class));
             $departmentTemplate->setDepartment($department);
             $departmentTemplate->setTemplateKey($templateKey);
             $departmentTemplate->setPricesJson($this->buildDefaultPricesJson($platform));

@@ -12,8 +12,9 @@ use App\Entity\DepartmentGrossanlassPlace;
 use App\Entity\DepartmentGrossanlassPlaceGroup;
 use App\Entity\DepartmentGrossanlassUnterlager;
 use App\Entity\Group;
+use App\Entity\PublicCode;
 use App\Entity\User;
-use App\Util\GrossanlassIdGenerator;
+use App\Service\Public\PublicCodeService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
@@ -23,6 +24,7 @@ final class GrossanlassPlaceService
         private EntityManagerInterface $entityManager,
         private GrossanlassAccessService $access,
         private GrossanlassStorageLagerplatzService $storageLagerplatz,
+        private PublicCodeService $publicCodes,
         #[Autowire('%env(APP_FRONTEND_URL)%')] private string $appFrontendUrl,
         #[Autowire('%env(APP_PUBLIC_QR_URL)%')] private string $appPublicQrUrl,
     ) {}
@@ -168,8 +170,8 @@ final class GrossanlassPlaceService
 
     public function findByCode(string $code): ?DepartmentGrossanlassPlace
     {
-        $row = $this->entityManager->getRepository(DepartmentGrossanlassPlace::class)
-            ->findOneBy(['publicCode' => $code]);
+        $entry = $this->publicCodes->activeEntryForCode(PublicCode::TYPE_GA_PLACE, $code);
+        $row = $entry !== null ? $this->entityManager->find(DepartmentGrossanlassPlace::class, $entry->getEntityId()) : null;
 
         return $row instanceof DepartmentGrossanlassPlace ? $row : null;
     }
@@ -658,21 +660,11 @@ final class GrossanlassPlaceService
     private function makePlace(Department $department, string $name): DepartmentGrossanlassPlace
     {
         $row = new DepartmentGrossanlassPlace();
-        $row->setId(GrossanlassIdGenerator::unique(
-            $this->entityManager,
-            GrossanlassIdGenerator::PLACE,
-            DepartmentGrossanlassPlace::class,
-        ));
         $row->setDepartment($department);
         $row->setName($name);
         $row->setKind(GrossanlassPlaceCodes::KIND_POI);
-        $row->setPublicCode(GrossanlassIdGenerator::unique(
-            $this->entityManager,
-            GrossanlassIdGenerator::PLACE_PUBLIC,
-            DepartmentGrossanlassPlace::class,
-            'publicCode',
-        ));
         $this->entityManager->persist($row);
+        $this->publicCodes->ensureCode(PublicCode::TYPE_GA_PLACE, $row->getId(), $department->getId());
 
         return $row;
     }
@@ -685,6 +677,7 @@ final class GrossanlassPlaceService
     {
         $department = $row->getDepartment();
         $groupIds ??= $this->groupIdsForPlace($row);
+        $code = $this->publicCodes->codeFor(PublicCode::TYPE_GA_PLACE, $row->getId());
 
         return [
             'id' => $row->getId(),
@@ -701,8 +694,8 @@ final class GrossanlassPlaceService
             'longitude' => $row->getLongitude(),
             'polygon' => $row->getPolygon(),
             'starred' => $row->isStarred(),
-            'public_code' => $row->getPublicCode(),
-            'qr_url' => $this->qrUrl($row->getPublicCode()),
+            'public_code' => $code,
+            'qr_url' => $code !== null ? $this->qrUrl($code) : null,
             'can_delete' => $this->canDelete($department, $row, $groupIds),
             'can_change_kind' => $this->canChangeKind($row, $groupIds),
         ];

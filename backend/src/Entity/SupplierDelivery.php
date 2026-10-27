@@ -11,6 +11,7 @@ use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity(repositoryClass: SupplierDeliveryRepository::class)]
 #[ORM\Table(name: 'supplier_delivery')]
+#[ORM\Index(name: 'idx_supplier_delivery_status', columns: ['status'])]
 class SupplierDelivery
 {
     public const STATUS_DRAFT = 'draft';
@@ -19,18 +20,18 @@ class SupplierDelivery
     public const STATUS_CANCELLED = 'cancelled';
 
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     #[ORM\GeneratedValue(strategy: 'NONE')]
     private ?string $id = null;
 
-    #[ORM\Column(name: 'supplier_company_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'supplier_company_id', type: 'string', length: 25)]
     private string $supplierCompanyId;
 
     #[ORM\ManyToOne(targetEntity: SupplierCompany::class)]
     #[ORM\JoinColumn(name: 'supplier_company_id', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     private SupplierCompany $supplierCompany;
 
-    #[ORM\Column(name: 'department_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'department_id', type: 'string', length: 25)]
     private string $departmentId;
 
     #[ORM\ManyToOne(targetEntity: Department::class)]
@@ -46,7 +47,7 @@ class SupplierDelivery
     #[ORM\Column(name: 'delivered_at', type: 'datetime', nullable: true)]
     private ?\DateTime $deliveredAt = null;
 
-    #[ORM\Column(type: 'string', length: 20)]
+    #[ORM\Column(type: 'string', length: 20, options: ['default' => 'draft'])]
     private string $status = self::STATUS_DRAFT;
 
     #[ORM\Column(type: 'text', nullable: true)]

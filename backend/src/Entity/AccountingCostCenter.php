@@ -6,7 +6,7 @@ use Doctrine\ORM\Mapping as ORM;
 
 /**
  * Kostenstelle für die unterstützende Buchhaltung (Budgetlinien, Sammelkörbe).
- * ID: 13-stellig zentral (Prefix ks + Jahr + Hex), vgl. IdGenerator::generate13 — nicht „cc“ (belegt für Kombi-Komponenten).
+ * ID: 13-stellig zentral (Prefix ks + Jahr + Hex), vgl. Präfix-Register — nicht „cc“ (belegt für Kombi-Komponenten).
  * Optional: account_code als kleiner „Konten“-Bezug zum Vereins-Finanztool (ohne Doppelbuch).
  */
 #[ORM\Entity]
@@ -15,7 +15,7 @@ use Doctrine\ORM\Mapping as ORM;
 class AccountingCostCenter
 {
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 13, columnDefinition: 'CHARACTER(13) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     #[ORM\GeneratedValue(strategy: 'NONE')]
     private ?string $id = null;
 

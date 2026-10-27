@@ -50,7 +50,10 @@ Wie Primärschlüssel und öffentliche Codes entstehen. Kurzfassung in [01/03](.
 
 ## Datenmodell
 
-- `IMPLEMENTIERT` ID-Spalten der Entities (Zählung der `#[ORM\Id]`-Definitionen in `backend/src/Entity/`): überwiegend `CHARACTER(12)`; 32 Entities mit `CHARACTER(13)` (z. B. `MaterialBatch`, `ActivityItem`, `ActivityPackItem`, `WorkshopTicket`, `AccountingBooking`, `AuditEvent`); wenige Entities ohne festes 12/13-Format sind nicht einzeln geprüft.
+- `IMPLEMENTIERT` (Neuaufbau Task 5, Teil «Vergabe», 2026-10-26) Neue IDs vergibt der Doctrine-Listener `EventListener/IdGeneratorSubscriber` beim Speichern (`prePersist`) über `Util/Id/EntityIdFactory` (Register + Jahresregel); Entities ausserhalb des Registers behalten ihren Schlüssel. Der frühere Subscriber war über das Tag `doctrine.event_subscriber` nie im Event-Manager registriert (deshalb setzte der Code überall selbst IDs); jetzt registriert ihn das Attribut `#[AsDoctrineListener]`, abgesichert durch `tests/Wiring/IdGeneratorListenerWiringTest.php`. Entfernt: `GrossanlassIdGenerator`, `IdGenerator::generate12*/generate13*/generateUnique*/generateForEntity`, die Befehle `TestIdGeneratorCommand` und `UpdateUserIdsCommand`, ca. 370 explizite `setId(…)`-Aufrufe und die ID-Parameter von 20 Entity-Konstruktoren. `IdGenerator::isValid()` prüft das Muster (3 Buchstaben + 17 Zeichen); `IdGenerator::generate()` bleibt nur für technische Kennungen ohne Entity (Dateinamen).
+- `IMPLEMENTIERT` Regeln für Code, der die ID vor dem Speichern braucht: Entities mit Jahresregel (`event`, `created`, `booking`, `activity`) erst nach dem Setzen von Department bzw. Elternobjekt persistieren (das Jahr kommt aus dem Department); die ID eines noch nicht gespeicherten Objekts liefert `IdGenerator::idOrNull()`; Fremdschlüsselspalten, die ein neues Objekt referenzieren, werden beim Speichern nachgezogen (`User::syncProfileId`, `ExternalIdentity::syncUserId`). Unit-Tests mit gemocktem EntityManager rufen den Listener über `tests/Support/IdAssigningPersist.php` auf.
+- `IMPLEMENTIERT` (Neuaufbau Task 4) Alle ID- und Fremdschlüsselspalten der Entities sind `VARCHAR(25)` (kein `columnDefinition`, keine `fixed`-Option); Prüfung: `tests/Entity/EntityIdMappingTest.php`. Reine Hash-Spalten bleiben `CHAR(64)` (`fixed`). `PublicCode.entity_id`, `PublicFoundItemMessage.batch_id`, `PrintTaskItem.entity_id` ebenfalls 25; mehrtypige Verweise (`AuditEvent.entity_id`, `DemoSeedRecord.entity_id`) und Fremdsystem-IDs (Gmail, MiData) behalten ihre Länge. Vergabe und `isValid()` folgen in Task 5.
+- `IMPLEMENTIERT` (vor Task 4) ID-Spalten der Entities (Zählung der `#[ORM\Id]`-Definitionen in `backend/src/Entity/`): überwiegend `CHARACTER(12)`; 32 Entities mit `CHARACTER(13)` (z. B. `MaterialBatch`, `ActivityItem`, `ActivityPackItem`, `WorkshopTicket`, `AccountingBooking`, `AuditEvent`); wenige Entities ohne festes 12/13-Format sind nicht einzeln geprüft.
 - `IMPLEMENTIERT` Fremdschlüssel übernehmen die Länge der Ziel-ID (`department_id` z. B. `CHARACTER(12) NOT NULL`).
 
 ## Invarianten
@@ -82,7 +85,7 @@ Wie Primärschlüssel und öffentliche Codes entstehen. Kurzfassung in [01/03](.
 
 Am 2026-10-26 ausgeführt, grün: `tests/Util/Id/IdRegistryTest.php` (jede Entity in Register oder Ausnahmen, Präfixe eindeutig und nach Bereichsschema, reservierte Präfixe frei), `IdGeneratorV2Test.php` (Länge 20, Jahr in der ID, 1 Mio. IDs ohne Duplikat), `IdYearResolverTest.php` (Jahresregeln inkl. Demo-Uhr und Fallback Aktivität), `IdYearResolverReachabilityTest.php` (alle Entities mit Regel «Anlass»/«Aktivität» erreichen ihre Quelle).
 
-Am 2026-10-25 ausgeführt, grün: `tests/Util/GrossanlassIdGeneratorTest.php` (Präfix `gt` 12-stellig, Präfix `gl`). Manuell: Konsolenbefehl `Command/TestIdGeneratorCommand.php`.
+Der frühere Test `tests/Util/GrossanlassIdGeneratorTest.php` und der Befehl `TestIdGeneratorCommand` sind mit dem alten Generator entfallen (Ersatz: `tests/Util/Id/*`, `tests/EventListener/IdGeneratorSubscriberTest.php`).
 
 Lücken: keine Tests für `IdGenerator` (Formate, Längen, Kollisionswiederholung, Public-Code-Entropie) und `IdGeneratorSubscriber` (Strategiewahl, gesetzte IDs bleiben).
 

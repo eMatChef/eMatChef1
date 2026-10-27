@@ -6,19 +6,21 @@ use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity]
 #[ORM\Table(name: 'department_display_screen')]
+#[ORM\Index(name: 'idx_department_display_department', columns: ['department_id'])]
+#[ORM\UniqueConstraint(name: 'uniq_department_display_public_id', columns: ['public_id'])]
 class DepartmentDisplayScreen
 {
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     private string $id;
 
-    #[ORM\Column(name: 'department_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'department_id', type: 'string', length: 25)]
     private string $departmentId;
 
     #[ORM\Column(type: 'string', length: 120)]
     private string $name;
 
-    #[ORM\Column(name: 'public_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'public_id', type: 'string', length: 25)]
     private string $publicId;
 
     #[ORM\Column(name: 'access_code_hash', type: 'string', length: 255)]
@@ -27,10 +29,10 @@ class DepartmentDisplayScreen
     #[ORM\Column(name: 'access_code_hint', type: 'string', length: 2, nullable: true)]
     private ?string $accessCodeHint = null;
 
-    #[ORM\Column(name: 'code_version', type: 'integer')]
+    #[ORM\Column(name: 'code_version', type: 'integer', options: ['default' => 1])]
     private int $codeVersion = 1;
 
-    #[ORM\Column(name: 'created_by_user_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'created_by_user_id', type: 'string', length: 25, nullable: true)]
     private ?string $createdByUserId = null;
 
     #[ORM\Column(name: 'revoked_at', type: 'datetime', nullable: true)]
@@ -48,25 +50,25 @@ class DepartmentDisplayScreen
     #[ORM\Column(name: 'subtitle_text', type: 'string', length: 500, nullable: true)]
     private ?string $subtitleText = null;
 
-    #[ORM\Column(name: 'show_activities', type: 'boolean')]
+    #[ORM\Column(name: 'show_activities', type: 'boolean', options: ['default' => true])]
     private bool $showActivities = true;
 
-    #[ORM\Column(name: 'show_workshop', type: 'boolean')]
+    #[ORM\Column(name: 'show_workshop', type: 'boolean', options: ['default' => true])]
     private bool $showWorkshop = true;
 
     /** @var list<string> */
-    #[ORM\Column(name: 'activity_types', type: 'json')]
+    #[ORM\Column(name: 'activity_types', type: 'json', options: ['default' => '["activity","camp","event","external"]'])]
     private array $activityTypes = ['activity', 'camp', 'event', 'external'];
 
     /** @var list<string> */
-    #[ORM\Column(name: 'activity_statuses', type: 'json')]
+    #[ORM\Column(name: 'activity_statuses', type: 'json', options: ['default' => '["submitted","approved","packing","packed","at_event"]'])]
     private array $activityStatuses = ['submitted', 'approved', 'packing', 'packed', 'at_event'];
 
     /** @var list<string> */
-    #[ORM\Column(name: 'workshop_statuses', type: 'json')]
+    #[ORM\Column(name: 'workshop_statuses', type: 'json', options: ['default' => '["open","in_progress","waiting_parts"]'])]
     private array $workshopStatuses = ['triage', 'planning', 'in_progress', 'awaiting_quote'];
 
-    #[ORM\Column(name: 'show_statistics', type: 'boolean')]
+    #[ORM\Column(name: 'show_statistics', type: 'boolean', options: ['default' => false])]
     private bool $showStatistics = false;
 
     /** Bearbeitbarer Layout-Entwurf (Schema siehe DisplayLayoutValidator); null = noch kein Layout angelegt. */

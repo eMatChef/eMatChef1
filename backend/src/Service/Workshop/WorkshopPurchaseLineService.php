@@ -8,7 +8,6 @@ use App\Entity\Address;
 use App\Entity\MaterialBatch;
 use App\Entity\MaterialItem;
 use App\Entity\WorkshopTicket;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 
 final class WorkshopPurchaseLineService
@@ -67,7 +66,6 @@ final class WorkshopPurchaseLineService
         $acquiredOn = $this->resolveAcquiredOn($line, $data);
 
         $batch = new MaterialBatch();
-        $batch->setId(IdGenerator::generate13('ba'));
         $batch->setMaterialItem($material);
         $batch->setQty((int) ceil($qty));
         $batch->setBatchType('purchase');

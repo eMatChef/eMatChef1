@@ -14,7 +14,6 @@ use App\Repository\SupplierMaterialTemplateRepository;
 use App\Security\Voter\SupplierCompanyVoter;
 use App\Service\Supplier\SupplierCompanyAccessService;
 use App\Service\Supplier\SupplierLegacyTemplateImportService;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -101,7 +100,6 @@ class SupplierMaterialTemplateController extends AbstractController
 
         try {
             $template = new SupplierMaterialTemplate();
-            $template->setId(IdGenerator::generateUnique($this->entityManager, SupplierMaterialTemplate::class));
             $template->setSupplierCompany($company);
             $this->applyHeaderData($template, $data);
             $this->replaceStructure($template, $data);
@@ -343,7 +341,6 @@ class SupplierMaterialTemplateController extends AbstractController
             }
 
             $component = new SupplierMaterialTemplateComponent();
-            $component->setId(IdGenerator::generateUnique($this->entityManager, SupplierMaterialTemplateComponent::class));
             $component->setComponentType($componentType);
             $component->setName($name);
             $component->setRequiredQty(max(1, (int) ($line['required_qty'] ?? 1)));
@@ -379,7 +376,6 @@ class SupplierMaterialTemplateController extends AbstractController
             }
 
             $group = new SupplierMaterialTemplateOptionGroup();
-            $group->setId(IdGenerator::generateUnique($this->entityManager, SupplierMaterialTemplateOptionGroup::class));
             $group->setName($groupName);
             $group->setSelectionType($this->normalizeSelectionType($groupData['selection_type'] ?? 'exclusive'));
             $group->setMinSelect((int) ($groupData['min_select'] ?? 0));
@@ -417,7 +413,6 @@ class SupplierMaterialTemplateController extends AbstractController
         }
 
         $option = new SupplierMaterialTemplateOption();
-        $option->setId(IdGenerator::generateUnique($this->entityManager, SupplierMaterialTemplateOption::class));
         $option->setName($name);
         $option->setDisplayMode($this->normalizeDisplayMode($optionData['display_mode'] ?? 'toggle'));
         $option->setDefaultSelected((bool) ($optionData['default_selected'] ?? false));
@@ -440,7 +435,6 @@ class SupplierMaterialTemplateController extends AbstractController
             }
 
             $delta = new SupplierMaterialTemplateOptionDelta();
-            $delta->setId(IdGenerator::generateUnique($this->entityManager, SupplierMaterialTemplateOptionDelta::class));
             $delta->setComponentType($componentType);
             $delta->setName($deltaName);
             $delta->setQtyDelta((int) ($deltaData['qty_delta'] ?? 0));

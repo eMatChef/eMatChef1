@@ -112,6 +112,7 @@ final class GrossanlassStaffingIntegrationTest extends TestCase
                 $conn->executeStatement('INSERT INTO membership (user_id,department_id,role,is_primary) VALUES (?,?,?,false)', [$uid, self::D, $role]);
             }
         }
+        $conn->executeStatement("INSERT INTO department_grossanlass_config (department_id, planned_event_start) VALUES (?, '2027-06-01'), (?, '2027-06-01') ON CONFLICT DO NOTHING", [self::D, self::OTHER]);
         $conn->executeStatement("INSERT INTO \"group\" (id,department_id,name,sort_order,created_at,updated_at,window_start,window_end) VALUES ('grpsa0000001',?,'Bühne',0,now(),now(),'2027-05-31','2027-06-02')", [self::D]);
         $conn->executeStatement("INSERT INTO department_grossanlass_task (id,department_id,group_id,title,sort_order,created_at) VALUES ('gtsa00000001',?,'grpsa0000001','Aufbau',0,now())", [self::D]);
     }
@@ -156,7 +157,7 @@ final class GrossanlassStaffingIntegrationTest extends TestCase
     /** GA-Einstellungsreihe mit beiden Helferpool-Schaltern (Standard true). */
     public static function seedConfig(Connection $conn, bool $mwAllowed, bool $okAllowed): void
     {
-        $conn->executeStatement(sprintf('INSERT INTO department_grossanlass_config (department_id, planned_event_start, staffing_mw_allowed, staffing_ok_allowed) VALUES (?, now(), %s, %s)', $mwAllowed ? 'TRUE' : 'FALSE', $okAllowed ? 'TRUE' : 'FALSE'), [self::D]);
+        $conn->executeStatement(sprintf('INSERT INTO department_grossanlass_config (department_id, planned_event_start, staffing_mw_allowed, staffing_ok_allowed) VALUES (?, now(), %s, %s) ON CONFLICT (department_id) DO UPDATE SET staffing_mw_allowed = EXCLUDED.staffing_mw_allowed, staffing_ok_allowed = EXCLUDED.staffing_ok_allowed', $mwAllowed ? 'TRUE' : 'FALSE', $okAllowed ? 'TRUE' : 'FALSE'), [self::D]);
     }
 
     public function testMwAllowedByDefaultAndDeniedWhenSwitchedOff(): void

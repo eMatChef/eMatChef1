@@ -29,31 +29,31 @@ class DepartmentGrossanlassEinsatz
     public const DELIVERY_PICKUP = 'pickup';
 
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     private string $id;
 
-    #[ORM\Column(name: 'department_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'department_id', type: 'string', length: 25)]
     private string $departmentId;
 
     #[ORM\ManyToOne(targetEntity: Department::class)]
     #[ORM\JoinColumn(name: 'department_id', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     private Department $department;
 
-    #[ORM\Column(name: 'commitment_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'commitment_id', type: 'string', length: 25, nullable: true)]
     private ?string $commitmentId = null;
 
     #[ORM\ManyToOne(targetEntity: DepartmentGrossanlassCommitment::class)]
     #[ORM\JoinColumn(name: 'commitment_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
     private ?DepartmentGrossanlassCommitment $commitment = null;
 
-    #[ORM\Column(name: 'wish_line_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'wish_line_id', type: 'string', length: 25, nullable: true)]
     private ?string $wishLineId = null;
 
     /** Direkte Verknüpfung zum Fahrzeugwunsch, aus dem dieser Fahrauftrag überführt wurde (höchstens ein Fahrauftrag je Wunsch). */
-    #[ORM\Column(name: 'vehicle_need_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'vehicle_need_id', type: 'string', length: 25, nullable: true)]
     private ?string $vehicleNeedId = null;
 
-    #[ORM\Column(name: 'group_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'group_id', type: 'string', length: 25, nullable: true)]
     private ?string $groupId = null;
 
     #[ORM\ManyToOne(targetEntity: Group::class)]
@@ -87,13 +87,13 @@ class DepartmentGrossanlassEinsatz
     #[ORM\Column(name: 'trip_released_at', type: 'datetime', nullable: true)]
     private ?\DateTime $tripReleasedAt = null;
 
-    #[ORM\Column(name: 'chauffeur_user_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'chauffeur_user_id', type: 'string', length: 25, nullable: true)]
     private ?string $chauffeurUserId = null;
 
-    #[ORM\Column(name: 'destination_place_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'destination_place_id', type: 'string', length: 25, nullable: true)]
     private ?string $destinationPlaceId = null;
 
-    #[ORM\Column(name: 'issued_to_user_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'issued_to_user_id', type: 'string', length: 25, nullable: true)]
     private ?string $issuedToUserId = null;
 
     #[ORM\Column(type: 'boolean', options: ['default' => false])]

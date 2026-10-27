@@ -5,7 +5,6 @@ namespace App\Service\Grossanlass;
 use App\Entity\Department;
 use App\Entity\DepartmentGrossanlassWorkshopCase;
 use App\Entity\User;
-use App\Util\GrossanlassIdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 
 class GrossanlassWorkshopCaseService
@@ -41,11 +40,6 @@ class GrossanlassWorkshopCaseService
         }
 
         $row = new DepartmentGrossanlassWorkshopCase();
-        $row->setId(GrossanlassIdGenerator::unique(
-            $this->entityManager,
-            GrossanlassIdGenerator::WORKSHOP_CASE,
-            DepartmentGrossanlassWorkshopCase::class,
-        ));
         $row->setDepartment($department);
         $row->setCreatedById($user->getId());
         $row->setTitle($title);

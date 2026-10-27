@@ -10,7 +10,6 @@ use App\Entity\Group;
 use App\Entity\Organisation;
 use App\Repository\ExternalStructureIdentityRepository;
 use App\Service\Auth\PbsGroupTypeClassifier;
-use App\Util\IdGenerator;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -160,7 +159,6 @@ final class MapExternalStructureCommand extends Command
         }
 
         $mapping = new ExternalStructureIdentity();
-        $mapping->setId(IdGenerator::generateUnique($this->entityManager, ExternalStructureIdentity::class));
         $mapping->setProvider($provider);
         $mapping->setExternalGroupId($externalGroupId);
         $mapping->setExternalType($externalType);

@@ -22,32 +22,32 @@ use Doctrine\ORM\Mapping as ORM;
 class BatchStorageAllocation
 {
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 13, columnDefinition: 'CHARACTER(13) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     #[ORM\GeneratedValue(strategy: 'NONE')]
     private ?string $id = null;
 
-    #[ORM\Column(name: 'batch_id', type: 'string', length: 13, columnDefinition: 'CHARACTER(13) NOT NULL')]
+    #[ORM\Column(name: 'batch_id', type: 'string', length: 25)]
     private string $batchId;
 
-    #[ORM\ManyToOne(targetEntity: MaterialBatch::class)]
+    #[ORM\ManyToOne(targetEntity: MaterialBatch::class, inversedBy: 'allocations')]
     #[ORM\JoinColumn(name: 'batch_id', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     private MaterialBatch $batch;
 
-    #[ORM\Column(name: 'container_batch_id', type: 'string', length: 13, nullable: true, columnDefinition: 'CHARACTER(13) NULL')]
+    #[ORM\Column(name: 'container_batch_id', type: 'string', length: 25, nullable: true)]
     private ?string $containerBatchId = null;
 
     #[ORM\ManyToOne(targetEntity: MaterialBatch::class)]
     #[ORM\JoinColumn(name: 'container_batch_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
     private ?MaterialBatch $containerBatch = null;
 
-    #[ORM\Column(name: 'rack_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'rack_id', type: 'string', length: 25, nullable: true)]
     private ?string $rackId = null;
 
     #[ORM\ManyToOne(targetEntity: StorageRack::class)]
     #[ORM\JoinColumn(name: 'rack_id', referencedColumnName: 'id', nullable: true, onDelete: 'CASCADE')]
     private ?StorageRack $rack = null;
 
-    #[ORM\Column(name: 'slot_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'slot_id', type: 'string', length: 25, nullable: true)]
     private ?string $slotId = null;
 
     #[ORM\ManyToOne(targetEntity: StorageSlot::class)]
@@ -57,7 +57,7 @@ class BatchStorageAllocation
     #[ORM\Column(type: 'integer')]
     private int $qty;
 
-    #[ORM\Column(name: 'department_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'department_id', type: 'string', length: 25)]
     private string $departmentId;
 
     public function getId(): ?string

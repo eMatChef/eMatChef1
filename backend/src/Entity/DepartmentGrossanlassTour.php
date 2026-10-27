@@ -19,10 +19,10 @@ class DepartmentGrossanlassTour
     public const STATUS_CLOSED = 'closed';
 
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     private string $id;
 
-    #[ORM\Column(name: 'department_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'department_id', type: 'string', length: 25)]
     private string $departmentId;
 
     #[ORM\ManyToOne(targetEntity: Department::class)]
@@ -36,19 +36,19 @@ class DepartmentGrossanlassTour
     private string $status = self::STATUS_DRAFT;
 
     /** Fahrzeug aus den Beständen des Anlasses (Commitment der Familie «vehicle»). */
-    #[ORM\Column(name: 'vehicle_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'vehicle_id', type: 'string', length: 25, nullable: true)]
     private ?string $vehicleId = null;
 
-    #[ORM\Column(name: 'chauffeur_user_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'chauffeur_user_id', type: 'string', length: 25, nullable: true)]
     private ?string $chauffeurUserId = null;
 
     #[ORM\Column(type: 'string', length: 80, nullable: true)]
     private ?string $trailer = null;
 
-    #[ORM\Column(name: 'created_by_user_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'created_by_user_id', type: 'string', length: 25, nullable: true)]
     private ?string $createdByUserId = null;
 
-    #[ORM\Column(name: 'confirmed_by_user_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'confirmed_by_user_id', type: 'string', length: 25, nullable: true)]
     private ?string $confirmedByUserId = null;
 
     #[ORM\Column(name: 'confirmed_at', type: 'datetime', nullable: true)]
@@ -57,7 +57,7 @@ class DepartmentGrossanlassTour
     #[ORM\Column(name: 'closed_at', type: 'datetime', nullable: true)]
     private ?\DateTime $closedAt = null;
 
-    #[ORM\Column(name: 'closed_by_user_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'closed_by_user_id', type: 'string', length: 25, nullable: true)]
     private ?string $closedByUserId = null;
 
     #[ORM\Column(name: 'created_at', type: 'datetime')]

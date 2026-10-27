@@ -8,7 +8,6 @@ use App\Entity\Department;
 use App\Entity\PrintLayout;
 use App\Entity\PrintMedia;
 use App\Entity\User;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
@@ -80,7 +79,6 @@ final class PrintLayoutService
         }
 
         $layout = new PrintLayout();
-        $layout->setId(IdGenerator::generateUnique($this->entityManager, PrintLayout::class));
         $layout->setName($name);
         $layout->setMedia($media);
         $layout->setDepartmentId($department->getId());
@@ -222,7 +220,6 @@ final class PrintLayoutService
             throw new \RuntimeException('Layout nicht sichtbar');
         }
         $copy = new PrintLayout();
-        $copy->setId(IdGenerator::generateUnique($this->entityManager, PrintLayout::class));
         $copy->setName($source->getName());
         $copy->setMedia($source->getMedia());
         $copy->setDepartmentId($department->getId());

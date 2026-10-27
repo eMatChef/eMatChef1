@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\Grossanlass;
 
+use App\Util\IdGenerator;
 use App\Entity\Department;
 use App\Entity\DepartmentGrossanlassHelper;
 use App\Entity\DepartmentGrossanlassHelperAvailability;
@@ -11,7 +12,6 @@ use App\Entity\DepartmentGrossanlassSkill;
 use App\Entity\Membership;
 use App\Entity\User;
 use App\Entity\UserDriveLicense;
-use App\Util\GrossanlassIdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -74,9 +74,7 @@ final class GrossanlassHelperPoolService
     public function create(Department $department, User $user, array $data): array
     {
         $this->assertCanManage($department, $user);
-        $helper = new DepartmentGrossanlassHelper(
-            GrossanlassIdGenerator::unique($this->entityManager, GrossanlassIdGenerator::HELPER, DepartmentGrossanlassHelper::class),
-            $department->getId(),
+        $helper = new DepartmentGrossanlassHelper($department->getId(),
         );
         $this->apply($department, $helper, $data, true);
         $this->assertNoDuplicate($department, $helper);
@@ -153,9 +151,7 @@ final class GrossanlassHelperPoolService
         return $this->locks->transactional(function () use ($department, $helperId, $start, $end): array {
             $this->locks->lockHelper($department->getId(), $helperId);
             $this->assertNoOverlap($helperId, $start, $end, null);
-            $row = new DepartmentGrossanlassHelperAvailability(
-                GrossanlassIdGenerator::unique($this->entityManager, GrossanlassIdGenerator::HELPER_AVAILABILITY, DepartmentGrossanlassHelperAvailability::class),
-                $department->getId(),
+            $row = new DepartmentGrossanlassHelperAvailability($department->getId(),
                 $helperId,
                 $start,
                 $end,
@@ -317,11 +313,11 @@ final class GrossanlassHelperPoolService
         }
         $rows = $this->entityManager->getRepository(DepartmentGrossanlassHelper::class)->createQueryBuilder('h')
             ->where('h.departmentId = :d')->andWhere('LOWER(h.email) = :e')->andWhere('h.id <> :id')
-            ->setParameter('d', $department->getId())->setParameter('e', $email)->setParameter('id', $helper->getId())
+            ->setParameter('d', $department->getId())->setParameter('e', $email)->setParameter('id', IdGenerator::idOrNull($helper) ?? '')
             ->setMaxResults(1)->getQuery()->getResult();
         // Verknüpfte Helfer führen die E-Mail im Profil, nicht in der eigenen Spalte.
         foreach ($this->entityManager->getRepository(DepartmentGrossanlassHelper::class)->findBy(['departmentId' => $department->getId()]) as $other) {
-            if ($other->getId() !== $helper->getId() && $other->getUserId() !== null && strtolower((string) $this->profileEmail($other->getUserId())) === $email) {
+            if ($other->getId() !== IdGenerator::idOrNull($helper) && $other->getUserId() !== null && strtolower((string) $this->profileEmail($other->getUserId())) === $email) {
                 $rows[] = $other;
             }
         }
@@ -415,9 +411,7 @@ final class GrossanlassHelperPoolService
         $known = array_map('mb_strtolower', array_column($this->catalogRows($department->getId()), 'name'));
         foreach ($names as $name) {
             if (!in_array(mb_strtolower($name), $known, true)) {
-                $this->entityManager->persist(new DepartmentGrossanlassSkill(
-                    GrossanlassIdGenerator::unique($this->entityManager, GrossanlassIdGenerator::SKILL, DepartmentGrossanlassSkill::class),
-                    $department->getId(),
+                $this->entityManager->persist(new DepartmentGrossanlassSkill($department->getId(),
                     $name,
                 ));
                 $this->entityManager->flush();

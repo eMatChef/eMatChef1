@@ -16,7 +16,6 @@ use App\Entity\DepartmentCalendarPeriod;
 use App\Entity\DepartmentGrossanlassCommitment;
 use App\Entity\Group;
 use App\Entity\User;
-use App\Util\GrossanlassIdGenerator;
 use App\Service\GroupHierarchyService;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -486,7 +485,6 @@ class GrossanlassWishService
         }
 
         $response = new ActivityGrossanlassWishResponse();
-        $response->setId(GrossanlassIdGenerator::unique($this->entityManager, GrossanlassIdGenerator::WISH_RESPONSE, ActivityGrossanlassWishResponse::class));
         $response->setRound($round);
         $response->setForm($form);
         $response->setGroup($parsed['group']);
@@ -494,7 +492,6 @@ class GrossanlassWishService
         $response->setStatus(ActivityGrossanlassWishResponse::STATUS_REQUESTED);
 
         $line = new ActivityGrossanlassWishLine();
-        $line->setId(GrossanlassIdGenerator::unique($this->entityManager, GrossanlassIdGenerator::WISH_LINE, ActivityGrossanlassWishLine::class));
         $line->setRound($round);
         $line->setGroup($parsed['group']);
         $line->setWishKind($parsed['wish_kind']);
@@ -673,7 +670,6 @@ class GrossanlassWishService
         $response = $line->getResponse();
         if ($response === null) {
             $response = new ActivityGrossanlassWishResponse();
-            $response->setId(GrossanlassIdGenerator::unique($this->entityManager, GrossanlassIdGenerator::WISH_RESPONSE, ActivityGrossanlassWishResponse::class));
             $response->setRound($line->getRound());
             $response->setForm($form);
             $response->setCreatedByUser($line->getCreatedByUser());
@@ -1022,7 +1018,6 @@ class GrossanlassWishService
                 continue;
             }
             $value = new ActivityGrossanlassWishResponseValue();
-            $value->setId(GrossanlassIdGenerator::unique($this->entityManager, GrossanlassIdGenerator::WISH_VALUE, ActivityGrossanlassWishResponseValue::class));
             $value->setResponse($response);
             $value->setField($field);
             $this->applyValueToEntity($value, $field, $raw);
@@ -1062,11 +1057,6 @@ class GrossanlassWishService
             $value = $byField[$fieldId] ?? null;
             if ($value === null) {
                 $value = new ActivityGrossanlassWishResponseValue();
-                $value->setId(GrossanlassIdGenerator::unique(
-                    $this->entityManager,
-                    GrossanlassIdGenerator::WISH_VALUE,
-                    ActivityGrossanlassWishResponseValue::class,
-                ));
                 $value->setResponse($response);
                 $value->setField($field);
                 $this->entityManager->persist($value);

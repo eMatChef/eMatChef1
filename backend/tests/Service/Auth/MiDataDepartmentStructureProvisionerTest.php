@@ -422,6 +422,7 @@ final class MiDataDepartmentStructureProvisionerTest extends TestCase
             static fn (callable $callback): mixed => $callback($entityManager),
         );
         $entityManager->method('persist')->willReturnCallback(function (object $entity): void {
+            \App\Tests\Support\IdAssigningPersist::assign($entity);
             $this->persisted[] = $entity;
             match (true) {
                 $entity instanceof ExternalStructureIdentity => $this->mappings[$entity->getExternalGroupId()] = $entity,

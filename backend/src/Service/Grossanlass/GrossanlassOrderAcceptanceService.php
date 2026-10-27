@@ -10,7 +10,6 @@ use App\Entity\DepartmentGrossanlassTask;
 use App\Entity\Group;
 use App\Entity\User;
 use App\Service\Clock\BusinessClock;
-use App\Util\GrossanlassIdGenerator;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -342,9 +341,7 @@ final class GrossanlassOrderAcceptanceService
             'SELECT COALESCE(MAX(seq), 0) FROM department_grossanlass_order_event WHERE group_id = ?',
             [$group->getId()],
         ) + 1;
-        $event = new DepartmentGrossanlassOrderEvent(
-            GrossanlassIdGenerator::unique($this->entityManager, GrossanlassIdGenerator::ORDER_EVENT, DepartmentGrossanlassOrderEvent::class),
-            $department,
+        $event = new DepartmentGrossanlassOrderEvent($department,
             $group,
             $seq,
             $type,

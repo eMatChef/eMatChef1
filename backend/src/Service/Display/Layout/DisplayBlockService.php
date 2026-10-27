@@ -56,9 +56,7 @@ final class DisplayBlockService
         }
         $normalized = $checked['content'];
 
-        $block = new DepartmentDisplayBlock(
-            $this->screenService->generateUnusedId(DepartmentDisplayBlock::class, 'dbl', 'id'),
-            $departmentId,
+        $block = new DepartmentDisplayBlock($departmentId,
             $name,
             match ($normalized['type']) {
                 'group' => DepartmentDisplayBlock::KIND_GROUP,

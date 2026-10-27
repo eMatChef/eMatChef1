@@ -57,24 +57,24 @@ class DepartmentGrossanlassCost
     ];
 
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     private string $id;
 
-    #[ORM\Column(name: 'department_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'department_id', type: 'string', length: 25)]
     private string $departmentId;
 
     #[ORM\ManyToOne(targetEntity: Department::class)]
     #[ORM\JoinColumn(name: 'department_id', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     private Department $department;
 
-    #[ORM\Column(name: 'procurement_line_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'procurement_line_id', type: 'string', length: 25, nullable: true)]
     private ?string $procurementLineId = null;
 
     #[ORM\ManyToOne(targetEntity: ActivityGrossanlassProcurementLine::class)]
     #[ORM\JoinColumn(name: 'procurement_line_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
     private ?ActivityGrossanlassProcurementLine $procurementLine = null;
 
-    #[ORM\Column(name: 'commitment_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'commitment_id', type: 'string', length: 25, nullable: true)]
     private ?string $commitmentId = null;
 
     #[ORM\ManyToOne(targetEntity: DepartmentGrossanlassCommitment::class)]
@@ -87,21 +87,21 @@ class DepartmentGrossanlassCost
     #[ORM\Column(name: 'asset_treatment', type: 'string', length: 16, nullable: true)]
     private ?string $assetTreatment = null;
 
-    #[ORM\Column(name: 'requesting_group_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'requesting_group_id', type: 'string', length: 25, nullable: true)]
     private ?string $requestingGroupId = null;
 
     #[ORM\ManyToOne(targetEntity: Group::class)]
     #[ORM\JoinColumn(name: 'requesting_group_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
     private ?Group $requestingGroup = null;
 
-    #[ORM\Column(name: 'payer_group_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'payer_group_id', type: 'string', length: 25, nullable: true)]
     private ?string $payerGroupId = null;
 
     #[ORM\ManyToOne(targetEntity: Group::class)]
     #[ORM\JoinColumn(name: 'payer_group_id', referencedColumnName: 'id', nullable: true, onDelete: 'RESTRICT')]
     private ?Group $payerGroup = null;
 
-    #[ORM\Column(name: 'category_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'category_id', type: 'string', length: 25, nullable: true)]
     private ?string $categoryId = null;
 
     #[ORM\ManyToOne(targetEntity: ActivityGrossanlassProcurementCategory::class)]
@@ -111,7 +111,7 @@ class DepartmentGrossanlassCost
     #[ORM\Column(type: 'string', length: 255)]
     private string $label = '';
 
-    #[ORM\Column(name: 'partner_address_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'partner_address_id', type: 'string', length: 25, nullable: true)]
     private ?string $partnerAddressId = null;
 
     #[ORM\ManyToOne(targetEntity: Address::class)]

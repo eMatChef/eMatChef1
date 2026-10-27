@@ -10,7 +10,6 @@ use App\Entity\ActivityPackItem;
 use App\Entity\MaterialBatch;
 use App\Entity\MaterialItem;
 use App\Entity\User;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -58,7 +57,6 @@ class ActivityKisteMaterialLinker
             }
         } else {
             $activityItem = new ActivityItem();
-            $activityItem->setId(IdGenerator::generate13('ai'));
             $activityItem->setActivity($activity);
             $activityItem->setMaterialItem($materialItem);
             $activityItem->setQuantity(1);
@@ -254,7 +252,6 @@ class ActivityKisteMaterialLinker
             }
 
             $activityItem = new ActivityItem();
-            $activityItem->setId(IdGenerator::generate13('ai'));
             $activityItem->setActivity($activity);
             $activityItem->setMaterialItem($materialItem);
             $activityItem->setQuantity(max(1, $needContainers));
@@ -456,7 +453,6 @@ class ActivityKisteMaterialLinker
             $existingPackItem->setUpdatedAt(new \DateTime());
         } else {
             $packItem = new ActivityPackItem();
-            $packItem->setId(IdGenerator::generate13('pk'));
             $packItem->setActivity($activity);
             $packItem->setMaterialItem($materialItem);
             $packItem->setQuantityOrdered($newQuantity);

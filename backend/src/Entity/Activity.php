@@ -12,6 +12,8 @@ use Doctrine\ORM\Mapping as ORM;
  */
 #[ORM\Entity]
 #[ORM\Table(name: 'activity')]
+#[ORM\Index(name: 'idx_activity_onboarding_sandbox', columns: ['department_id', 'onboarding_sandbox'])]
+#[ORM\Index(name: 'idx_activity_usage_start', columns: ['usage_start'])]
 #[ORM\Index(name: 'idx_activity_department', columns: ['department_id'])]
 #[ORM\Index(name: 'idx_activity_status', columns: ['status'])]
 #[ORM\Index(name: 'idx_activity_type', columns: ['type'])]
@@ -19,12 +21,12 @@ use Doctrine\ORM\Mapping as ORM;
 class Activity
 {
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     #[ORM\GeneratedValue(strategy: 'NONE')]
     private ?string $id = null;
 
     // Department (Owner)
-    #[ORM\Column(name: 'department_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'department_id', type: 'string', length: 25)]
     private string $departmentId;
 
     #[ORM\ManyToOne(targetEntity: Department::class)]
@@ -32,7 +34,7 @@ class Activity
     private Department $department;
 
     // Gruppe (Group-Entity, für die die Aktivität erstellt wird)
-    #[ORM\Column(name: 'group_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'group_id', type: 'string', length: 25, nullable: true)]
     private ?string $groupId = null;
 
     #[ORM\ManyToOne(targetEntity: Group::class)]
@@ -100,7 +102,7 @@ class Activity
     private ?\DateTime $usageEnd = null;
 
     // Kunden-/Mieteradresse (z. B. bei Typ extern)
-    #[ORM\Column(name: 'address_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'address_id', type: 'string', length: 25, nullable: true)]
     private ?string $addressId = null;
 
     #[ORM\ManyToOne(targetEntity: Address::class)]
@@ -108,7 +110,7 @@ class Activity
     private ?Address $address = null;
 
     // Eventstandort (Lager, Event, extern)
-    #[ORM\Column(name: 'venue_address_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'venue_address_id', type: 'string', length: 25, nullable: true)]
     private ?string $venueAddressId = null;
 
     #[ORM\ManyToOne(targetEntity: Address::class)]
@@ -116,7 +118,7 @@ class Activity
     private ?Address $venueAddress = null;
 
     /** J+S-Leihmaterial: Lieferadresse (kann vom Eventstandort abweichen) */
-    #[ORM\Column(name: 'js_delivery_address_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'js_delivery_address_id', type: 'string', length: 25, nullable: true)]
     private ?string $jsDeliveryAddressId = null;
 
     #[ORM\ManyToOne(targetEntity: Address::class)]
@@ -124,7 +126,7 @@ class Activity
     private ?Address $jsDeliveryAddress = null;
 
     // Verantwortlicher User
-    #[ORM\Column(name: 'responsible_user_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'responsible_user_id', type: 'string', length: 25, nullable: true)]
     private ?string $responsibleUserId = null;
 
     #[ORM\ManyToOne(targetEntity: User::class)]
@@ -132,14 +134,14 @@ class Activity
     private ?User $responsibleUser = null;
 
     // Ersteller
-    #[ORM\Column(name: 'created_by_user_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'created_by_user_id', type: 'string', length: 25, nullable: true)]
     private ?string $createdByUserId = null;
 
     #[ORM\ManyToOne(targetEntity: User::class)]
     #[ORM\JoinColumn(name: 'created_by_user_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
     private ?User $createdByUser = null;
 
-    #[ORM\Column(name: 'submitted_by_user_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'submitted_by_user_id', type: 'string', length: 25, nullable: true)]
     private ?string $submittedByUserId = null;
 
     #[ORM\ManyToOne(targetEntity: User::class)]
@@ -167,7 +169,7 @@ class Activity
     #[ORM\Column(name: 'costs_released_at', type: 'datetime', nullable: true)]
     private ?\DateTime $costsReleasedAt = null;
 
-    #[ORM\Column(name: 'costs_released_by_user_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'costs_released_by_user_id', type: 'string', length: 25, nullable: true)]
     private ?string $costsReleasedByUserId = null;
 
     #[ORM\ManyToOne(targetEntity: User::class)]
@@ -187,7 +189,7 @@ class Activity
     #[ORM\Column(name: 'collection_note_at', type: 'datetime', nullable: true)]
     private ?\DateTime $collectionNoteAt = null;
 
-    #[ORM\Column(name: 'collection_note_by_user_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'collection_note_by_user_id', type: 'string', length: 25, nullable: true)]
     private ?string $collectionNoteByUserId = null;
 
     #[ORM\ManyToOne(targetEntity: User::class)]

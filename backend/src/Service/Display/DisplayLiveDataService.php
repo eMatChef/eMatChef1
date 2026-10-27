@@ -50,6 +50,7 @@ final class DisplayLiveDataService
         private GrossanlassStaffingCoverageService $staffing,
         private BusinessClock $clock,
         private DisplayClockPayload $clockPayload,
+        private \App\Service\Public\PublicCodeService $publicCodes,
     ) {
     }
 
@@ -234,6 +235,7 @@ final class DisplayLiveDataService
                 }
             }
         }
+        $codes = $this->publicCodes->codesFor(\App\Entity\PublicCode::TYPE_GA_PACK, array_values($ids));
         $places = [];
         foreach ($this->entityManager->getRepository(DepartmentGrossanlassPlace::class)->findBy(['departmentId' => $department->getId()]) as $place) {
             if ($place instanceof DepartmentGrossanlassPlace) {
@@ -253,7 +255,7 @@ final class DisplayLiveDataService
             $lines = $labels[$pack->getId()] ?? [];
             $out[] = [
                 'id' => $pack->getId(),
-                'code' => $pack->getPublicCode(),
+                'code' => $codes[$pack->getId()] ?? '',
                 'status' => $pack->getStatus(),
                 'group_id' => $groupId,
                 'title' => $lines !== [] ? $lines[0]['label'] : '',

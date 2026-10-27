@@ -6,15 +6,16 @@ use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity]
 #[ORM\Table(name: 'department_vehicle')]
+#[ORM\Index(name: 'idx_vehicle_onboarding_sandbox', columns: ['department_id', 'onboarding_sandbox'])]
 #[ORM\Index(name: 'idx_department_vehicle_dept', columns: ['department_id'])]
 class DepartmentVehicle
 {
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     #[ORM\GeneratedValue(strategy: 'NONE')]
     private ?string $id = null;
 
-    #[ORM\Column(name: 'department_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'department_id', type: 'string', length: 25)]
     private string $departmentId;
 
     #[ORM\ManyToOne(targetEntity: Department::class)]
@@ -52,7 +53,7 @@ class DepartmentVehicle
     #[ORM\Column(type: 'text', nullable: true)]
     private ?string $notes = null;
 
-    #[ORM\Column(name: 'owner_address_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'owner_address_id', type: 'string', length: 25, nullable: true)]
     private ?string $ownerAddressId = null;
 
     #[ORM\ManyToOne(targetEntity: Address::class)]

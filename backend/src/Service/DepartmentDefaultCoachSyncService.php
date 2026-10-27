@@ -6,7 +6,6 @@ use App\Entity\Department;
 use App\Entity\DepartmentSetting;
 use App\Entity\Membership;
 use App\Entity\User;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -117,7 +116,6 @@ class DepartmentDefaultCoachSyncService
         ]);
         if (!$setting instanceof DepartmentSetting) {
             $setting = new DepartmentSetting();
-            $setting->setId(IdGenerator::generateUnique($this->entityManager, DepartmentSetting::class));
             $setting->setDepartment($department);
             $setting->setSettingKey($key);
             $this->entityManager->persist($setting);

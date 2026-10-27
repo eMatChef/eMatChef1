@@ -22,7 +22,6 @@ use App\Entity\DepartmentGrossanlassEinsatz;
 use App\Entity\DepartmentGrossanlassInquiry;
 use App\Entity\Group;
 use App\Entity\User;
-use App\Util\GrossanlassIdGenerator;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
@@ -230,11 +229,6 @@ class GrossanlassProcurementService
         }
 
         $line = new ActivityGrossanlassProcurementLine();
-        $line->setId(GrossanlassIdGenerator::unique(
-            $this->entityManager,
-            GrossanlassIdGenerator::PROCUREMENT_LINE,
-            ActivityGrossanlassProcurementLine::class,
-        ));
         $line->setDepartment($department);
         $line->setCreatedByUser($user);
         $line->setStatus(ActivityGrossanlassProcurementLine::STATUS_BEDARF);
@@ -313,11 +307,6 @@ class GrossanlassProcurementService
         }
 
         $line = new ActivityGrossanlassProcurementLine();
-        $line->setId(GrossanlassIdGenerator::unique(
-            $this->entityManager,
-            GrossanlassIdGenerator::PROCUREMENT_LINE,
-            ActivityGrossanlassProcurementLine::class,
-        ));
         $line->setDepartment($department);
         $line->setGroup($group);
         $line->setLabel($label);
@@ -862,11 +851,6 @@ class GrossanlassProcurementService
         $this->assertUniqueCategoryName($department, $name, $parent?->getId(), null);
 
         $category = new ActivityGrossanlassProcurementCategory();
-        $category->setId(GrossanlassIdGenerator::unique(
-            $this->entityManager,
-            GrossanlassIdGenerator::PROCUREMENT_CATEGORY,
-            ActivityGrossanlassProcurementCategory::class,
-        ));
         $category->setDepartment($department);
         $category->setParent($parent);
         $category->setName($name);
@@ -925,11 +909,6 @@ class GrossanlassProcurementService
                 continue;
             }
             $category = new ActivityGrossanlassProcurementCategory();
-            $category->setId(GrossanlassIdGenerator::unique(
-                $this->entityManager,
-                GrossanlassIdGenerator::PROCUREMENT_CATEGORY,
-                ActivityGrossanlassProcurementCategory::class,
-            ));
             $category->setDepartment($department);
             $category->setParent(null);
             $category->setName($name);
@@ -1319,11 +1298,6 @@ class GrossanlassProcurementService
         $amount = $this->parseAmountChf($data['amount_chf'] ?? null);
 
         $quote = new ActivityGrossanlassProcurementQuote();
-        $quote->setId(GrossanlassIdGenerator::unique(
-            $this->entityManager,
-            GrossanlassIdGenerator::PROCUREMENT_QUOTE,
-            ActivityGrossanlassProcurementQuote::class,
-        ));
         $quote->setProcurementLine($line);
         $quote->setSupplier($supplier);
         if ($supplierAddress !== null) {
@@ -1670,11 +1644,6 @@ class GrossanlassProcurementService
             $isNew = $order === null;
             if ($isNew) {
                 $order = new ActivityGrossanlassProcurementOrder();
-                $order->setId(GrossanlassIdGenerator::unique(
-                    $this->entityManager,
-                    GrossanlassIdGenerator::PROCUREMENT_ORDER,
-                    ActivityGrossanlassProcurementOrder::class,
-                ));
                 $order->setProcurementLine($line);
                 $this->entityManager->persist($order);
             }

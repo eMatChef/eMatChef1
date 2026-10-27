@@ -42,10 +42,8 @@ class SupplierCompanyFactory
             $status,
             $linkedDepartmentId,
         ): SupplierCompany {
-            $companyId = IdGenerator::generateUnique($this->entityManager, SupplierCompany::class);
-            $addressId = IdGenerator::generateUnique($this->entityManager, Address::class);
-
             $company = new SupplierCompany();
+            $companyId = IdGenerator::forEntity($company);
             $company->setId($companyId);
             $company->setName(trim($name));
             $company->setManufacturerKey($manufacturerKey);
@@ -54,6 +52,7 @@ class SupplierCompanyFactory
             $company->setLinkedDepartmentId($linkedDepartmentId);
 
             $address = new Address();
+            $addressId = IdGenerator::forEntity($address);
             $address->setId($addressId);
             $address->setScope(Address::SCOPE_SUPPLIER);
             $address->setType('supplier');
@@ -193,9 +192,8 @@ class SupplierCompanyFactory
             $status,
             $linkedDepartmentId,
         ): SupplierCompany {
-            $companyId = IdGenerator::generateUnique($this->entityManager, SupplierCompany::class);
-
             $company = new SupplierCompany();
+            $companyId = IdGenerator::forEntity($company);
             $company->setId($companyId);
             $company->setName($companyName);
             $company->setManufacturerKey($manufacturerKey);

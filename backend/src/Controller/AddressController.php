@@ -11,7 +11,6 @@ use App\Service\Grossanlass\GrossanlassStorageLagerplatzService;
 use App\Service\Onboarding\OnboardingSandboxService;
 use App\Service\Onboarding\OnboardingSandboxVisibility;
 use App\Service\MaterialWizardSupplierService;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -206,7 +205,6 @@ class AddressController extends AbstractController
         
         try {
             $address = new Address();
-            $address->setId(IdGenerator::generateUnique($this->entityManager, Address::class));
             $address->setScope(Address::SCOPE_DEPARTMENT);
             $address->setDepartmentId($data['department_id']);
             

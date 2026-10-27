@@ -10,7 +10,6 @@ use App\Service\InboxMessageService;
 use App\Entity\Department;
 use App\Entity\MaterialBatch;
 use App\Entity\MaterialItem;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -132,7 +131,6 @@ class AccountingAcquisitionFollowUpController extends AbstractController
         try {
             $followUp = new AccountingAcquisitionFollowUp();
             // generateUnique() queried die Tabelle → bei fehlender Migration hier Exception (vorher außerhalb try)
-            $followUp->setId(IdGenerator::generateUnique($this->entityManager, AccountingAcquisitionFollowUp::class));
             $followUp->setDepartment($dept);
             $followUp->setAmount($amount);
             $followUp->setSuggestedDate($suggested);

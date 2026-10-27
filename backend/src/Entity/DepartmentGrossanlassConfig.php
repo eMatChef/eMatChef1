@@ -19,14 +19,14 @@ class DepartmentGrossanlassConfig
     public const GUEST_ACTIVITY_EVENT = 'event';
 
     #[ORM\Id]
-    #[ORM\Column(name: 'department_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'department_id', type: 'string', length: 25)]
     private string $departmentId;
 
     #[ORM\OneToOne(targetEntity: Department::class, inversedBy: 'grossanlassConfig')]
     #[ORM\JoinColumn(name: 'department_id', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     private Department $department;
 
-    #[ORM\Column(name: 'main_activity_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'main_activity_id', type: 'string', length: 25, nullable: true)]
     private ?string $mainActivityId = null;
 
     #[ORM\ManyToOne(targetEntity: Activity::class)]
@@ -39,7 +39,7 @@ class DepartmentGrossanlassConfig
     #[ORM\Column(name: 'published_at', type: 'datetime', nullable: true)]
     private ?\DateTime $publishedAt = null;
 
-    #[ORM\Column(name: 'published_by_user_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'published_by_user_id', type: 'string', length: 25, nullable: true)]
     private ?string $publishedByUserId = null;
 
     #[ORM\Column(name: 'struktur_modus', type: 'string', length: 20, options: ['default' => self::STRUKTUR_OFFEN])]
@@ -67,14 +67,14 @@ class DepartmentGrossanlassConfig
     #[ORM\Column(name: 'invite_group_ids', type: 'json', options: ['default' => '[]'])]
     private array $inviteGroupIds = [];
 
-    #[ORM\Column(name: 'venue_address_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'venue_address_id', type: 'string', length: 25, nullable: true)]
     private ?string $venueAddressId = null;
 
     #[ORM\ManyToOne(targetEntity: Address::class)]
     #[ORM\JoinColumn(name: 'venue_address_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
     private ?Address $venueAddress = null;
 
-    #[ORM\Column(name: 'logistics_group_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'logistics_group_id', type: 'string', length: 25, nullable: true)]
     private ?string $logisticsGroupId = null;
 
     /**
@@ -93,7 +93,7 @@ class DepartmentGrossanlassConfig
     #[ORM\Column(name: 'setup_released_at', type: 'datetime', nullable: true)]
     private ?\DateTime $setupReleasedAt = null;
 
-    #[ORM\Column(name: 'setup_released_by_user_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'setup_released_by_user_id', type: 'string', length: 25, nullable: true)]
     private ?string $setupReleasedByUserId = null;
 
     #[ORM\ManyToOne(targetEntity: Group::class)]

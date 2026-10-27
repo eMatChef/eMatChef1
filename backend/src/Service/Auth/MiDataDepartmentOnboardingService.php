@@ -14,7 +14,6 @@ use App\Repository\ExternalStructureIdentityRepository;
 use App\Repository\MiDataDepartmentOnboardingRepository;
 use App\Repository\MiDataMembershipCandidateRepository;
 use App\Service\Support\UnassignedUserSupportQueue;
-use App\Util\IdGenerator;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
@@ -434,7 +433,6 @@ final class MiDataDepartmentOnboardingService
             $candidate = $existingByGroupId[(string) $groupId] ?? null;
             if (!$candidate instanceof MiDataMembershipCandidate) {
                 $candidate = new MiDataMembershipCandidate();
-                $candidate->setId(IdGenerator::generateUnique($this->entityManager, MiDataMembershipCandidate::class));
                 $candidate->setUser($user);
                 $candidate->setProvider('midata');
                 $candidate->setExternalGroupId((string) $groupId);
@@ -466,7 +464,6 @@ final class MiDataDepartmentOnboardingService
         $onboarding = $this->onboardings->findOneForUserAndExternalGroup($user, $department->id);
         if (!$onboarding instanceof MiDataDepartmentOnboarding) {
             $onboarding = new MiDataDepartmentOnboarding();
-            $onboarding->setId(IdGenerator::generateUnique($this->entityManager, MiDataDepartmentOnboarding::class));
             $onboarding->setUser($user);
             $onboarding->setProvider('midata');
             $onboarding->setExternalDepartmentGroupId($department->id);

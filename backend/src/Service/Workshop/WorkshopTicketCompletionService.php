@@ -9,7 +9,6 @@ use App\Entity\MaterialHistory;
 use App\Entity\MaterialItem;
 use App\Entity\User;
 use App\Entity\WorkshopTicket;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -327,7 +326,6 @@ final class WorkshopTicketCompletionService
             }
 
             $consumptionBatch = new MaterialBatch();
-            $consumptionBatch->setId(IdGenerator::generate13('ba'));
             $consumptionBatch->setMaterialItem($spareMaterial);
             $consumptionBatch->setQty(-(int) ceil($qty));
             $consumptionBatch->setBatchType('adjustment');
@@ -344,7 +342,6 @@ final class WorkshopTicketCompletionService
             $surplusQty = $surplusByLineId[$lineId] ?? 0.0;
             if ($surplusQty > 0) {
                 $surplusBatch = new MaterialBatch();
-                $surplusBatch->setId(IdGenerator::generate13('ba'));
                 $surplusBatch->setMaterialItem($spareMaterial);
                 $surplusBatch->setQty((int) ceil($surplusQty));
                 $surplusBatch->setBatchType('purchase');
@@ -402,7 +399,6 @@ final class WorkshopTicketCompletionService
 
         $writeoffQty = (int) ($data['writeoff_qty'] ?? 1);
         $writeoffBatch = new MaterialBatch();
-        $writeoffBatch->setId(IdGenerator::generate13('ba'));
         $writeoffBatch->setMaterialItem($material);
         $writeoffBatch->setQty(-$writeoffQty);
         $writeoffBatch->setBatchType('writeoff');
@@ -512,7 +508,6 @@ final class WorkshopTicketCompletionService
         ?User $actor,
     ): void {
         $history = new MaterialHistory();
-        $history->setId(IdGenerator::generate13('hi'));
         $history->setMaterialItem($material);
         $history->setAction($action);
         $history->setSnapshot([

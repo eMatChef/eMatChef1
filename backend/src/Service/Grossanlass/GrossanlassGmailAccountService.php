@@ -15,7 +15,8 @@ use App\Service\Crypto\SecretBox;
 use App\Service\Grossanlass\Mailbox\GrossanlassMailboxProvider;
 use App\Service\Grossanlass\Mailbox\GrossanlassMailboxRegistry;
 use App\Service\Grossanlass\Mailbox\MailboxMessage;
-use App\Util\GrossanlassIdGenerator;
+use App\Util\Id\IdRegistry;
+use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 
 final class GrossanlassGmailAccountService
@@ -850,11 +851,6 @@ final class GrossanlassGmailAccountService
         }
         $email = strtolower(trim((string) ($data['email'] ?? $row->getFromEmail())));
         $inquiry = new DepartmentGrossanlassInquiry();
-        $inquiry->setId(GrossanlassIdGenerator::unique(
-            $this->entityManager,
-            GrossanlassIdGenerator::INQUIRY,
-            DepartmentGrossanlassInquiry::class,
-        ));
         $inquiry->setDepartment($department);
         $inquiry->setName($name);
         $inquiry->setEmail($email);
@@ -1037,7 +1033,7 @@ final class GrossanlassGmailAccountService
             (string) ($message['body'] ?? ''),
             (string) ($message['snippet'] ?? ''),
         );
-        if ($headerId !== '' && !in_array($headerId, $ids, true) && GrossanlassIdGenerator::matches($headerId, GrossanlassIdGenerator::INQUIRY)) {
+        if ($headerId !== '' && !in_array($headerId, $ids, true) && IdGenerator::isValid($headerId) && str_starts_with($headerId, IdRegistry::prefixFor(DepartmentGrossanlassInquiry::class))) {
             array_unshift($ids, $headerId);
         }
         foreach ($ids as $inquiryId) {
@@ -1132,11 +1128,6 @@ final class GrossanlassGmailAccountService
         }
         $from = GrossanlassGmailInbound::parseFrom((string) ($message['from'] ?? ''));
         $row = new DepartmentGrossanlassGmailUnmatched();
-        $row->setId(GrossanlassIdGenerator::unique(
-            $this->entityManager,
-            GrossanlassIdGenerator::GMAIL_UNMATCHED,
-            DepartmentGrossanlassGmailUnmatched::class,
-        ));
         $row->setDepartment($department);
         $row->setGmailMessageId($id);
         $row->setGmailThreadId((string) ($message['threadId'] ?? ''));

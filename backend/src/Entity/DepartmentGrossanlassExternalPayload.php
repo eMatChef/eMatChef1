@@ -12,19 +12,20 @@ use Doctrine\ORM\Mapping as ORM;
  */
 #[ORM\Entity]
 #[ORM\Table(name: 'department_grossanlass_ext_payload')]
+#[ORM\Index(name: 'idx_ga_ext_payload_source', columns: ['source_id', 'fetched_at'])]
 class DepartmentGrossanlassExternalPayload
 {
     public const ORIGIN_FETCH = 'fetch';
     public const ORIGIN_IMPORT = 'import';
 
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     private string $id;
 
-    #[ORM\Column(name: 'source_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'source_id', type: 'string', length: 25)]
     private string $sourceId;
 
-    #[ORM\Column(name: 'department_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'department_id', type: 'string', length: 25)]
     private string $departmentId;
 
     #[ORM\Column(type: 'string', length: 8)]
@@ -33,7 +34,7 @@ class DepartmentGrossanlassExternalPayload
     #[ORM\Column(name: 'http_status', type: 'integer', nullable: true)]
     private ?int $httpStatus = null;
 
-    #[ORM\Column(name: 'body_hash', type: 'string', length: 64, columnDefinition: 'CHAR(64) NOT NULL')]
+    #[ORM\Column(name: 'body_hash', type: 'string', length: 64, options: ['fixed' => true])]
     private string $bodyHash;
 
     #[ORM\Column(type: 'text')]
@@ -51,12 +52,11 @@ class DepartmentGrossanlassExternalPayload
     #[ORM\Column(name: 'seen_count', type: 'integer', options: ['default' => 1])]
     private int $seenCount = 1;
 
-    #[ORM\Column(name: 'fetched_by_user_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'fetched_by_user_id', type: 'string', length: 25, nullable: true)]
     private ?string $fetchedByUserId = null;
 
-    public function __construct(string $id, string $sourceId, string $departmentId, string $origin, string $body, ?int $httpStatus, ?string $userId)
+    public function __construct(string $sourceId, string $departmentId, string $origin, string $body, ?int $httpStatus, ?string $userId)
     {
-        $this->id = $id;
         $this->sourceId = $sourceId;
         $this->departmentId = $departmentId;
         $this->origin = $origin;
@@ -70,6 +70,7 @@ class DepartmentGrossanlassExternalPayload
     }
 
     public function getId(): string { return $this->id; }
+    public function setId(string $id): self { $this->id = $id; return $this; }
     public function getSourceId(): string { return $this->sourceId; }
     public function getDepartmentId(): string { return $this->departmentId; }
     public function getOrigin(): string { return $this->origin; }

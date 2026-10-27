@@ -9,6 +9,8 @@ use Doctrine\ORM\Mapping as ORM;
 /** Append-only: alter und neuer Zustand eines externen Datensatzes bei Anlage, Änderung, Stornierung oder Entfernung. */
 #[ORM\Entity]
 #[ORM\Table(name: 'department_grossanlass_ext_change')]
+#[ORM\Index(name: 'idx_ga_ext_change_record', columns: ['record_id', 'created_at'])]
+#[ORM\Index(name: 'idx_ga_ext_change_run', columns: ['run_id'])]
 class DepartmentGrossanlassExternalChange
 {
     public const TYPE_CREATED = 'created';
@@ -18,13 +20,13 @@ class DepartmentGrossanlassExternalChange
     public const TYPE_RESTORED = 'restored';
 
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     private string $id;
 
-    #[ORM\Column(name: 'record_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'record_id', type: 'string', length: 25)]
     private string $recordId;
 
-    #[ORM\Column(name: 'run_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'run_id', type: 'string', length: 25, nullable: true)]
     private ?string $runId;
 
     #[ORM\Column(name: 'change_type', type: 'string', length: 12)]
@@ -45,9 +47,8 @@ class DepartmentGrossanlassExternalChange
      * @param ?array<string, mixed> $old
      * @param ?array<string, mixed> $new
      */
-    public function __construct(string $id, string $recordId, ?string $runId, string $type, ?array $old, ?array $new)
+    public function __construct(string $recordId, ?string $runId, string $type, ?array $old, ?array $new)
     {
-        $this->id = $id;
         $this->recordId = $recordId;
         $this->runId = $runId;
         $this->changeType = $type;
@@ -57,6 +58,7 @@ class DepartmentGrossanlassExternalChange
     }
 
     public function getId(): string { return $this->id; }
+    public function setId(string $id): self { $this->id = $id; return $this; }
     public function getRecordId(): string { return $this->recordId; }
     public function getRunId(): ?string { return $this->runId; }
     public function getChangeType(): string { return $this->changeType; }

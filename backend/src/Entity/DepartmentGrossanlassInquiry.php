@@ -29,10 +29,10 @@ class DepartmentGrossanlassInquiry
     ];
 
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     private string $id;
 
-    #[ORM\Column(name: 'department_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'department_id', type: 'string', length: 25)]
     private string $departmentId;
 
     #[ORM\ManyToOne(targetEntity: Department::class)]
@@ -42,10 +42,10 @@ class DepartmentGrossanlassInquiry
     #[ORM\Column(type: 'string', length: 255)]
     private string $name;
 
-    #[ORM\Column(type: 'string', length: 180)]
+    #[ORM\Column(type: 'string', length: 180, options: ['default' => ''])]
     private string $email = '';
 
-    #[ORM\Column(type: 'string', length: 255)]
+    #[ORM\Column(type: 'string', length: 255, options: ['default' => ''])]
     private string $place = '';
 
     #[ORM\Column(type: 'float', nullable: true)]
@@ -54,28 +54,28 @@ class DepartmentGrossanlassInquiry
     #[ORM\Column(type: 'float', nullable: true)]
     private ?float $longitude = null;
 
-    #[ORM\Column(type: 'string', length: 500)]
+    #[ORM\Column(type: 'string', length: 500, options: ['default' => ''])]
     private string $website = '';
 
-    #[ORM\Column(type: 'text')]
+    #[ORM\Column(type: 'text', options: ['default' => ''])]
     private string $offering = '';
 
-    #[ORM\Column(type: 'text')]
+    #[ORM\Column(type: 'text', options: ['default' => ''])]
     private string $notes = '';
 
-    #[ORM\Column(name: 'contact_name', type: 'string', length: 255)]
+    #[ORM\Column(name: 'contact_name', type: 'string', length: 255, options: ['default' => ''])]
     private string $contactName = '';
 
-    #[ORM\Column(name: 'contact_first_name', type: 'string', length: 128)]
+    #[ORM\Column(name: 'contact_first_name', type: 'string', length: 128, options: ['default' => ''])]
     private string $contactFirstName = '';
 
-    #[ORM\Column(name: 'contact_last_name', type: 'string', length: 128)]
+    #[ORM\Column(name: 'contact_last_name', type: 'string', length: 128, options: ['default' => ''])]
     private string $contactLastName = '';
 
-    #[ORM\Column(name: 'contact_salutation', type: 'string', length: 16)]
+    #[ORM\Column(name: 'contact_salutation', type: 'string', length: 16, options: ['default' => ''])]
     private string $contactSalutation = '';
 
-    #[ORM\Column(type: 'string', length: 64)]
+    #[ORM\Column(type: 'string', length: 64, options: ['default' => ''])]
     private string $phone = '';
 
     /** @var list<string> */
@@ -96,10 +96,10 @@ class DepartmentGrossanlassInquiry
     #[ORM\Column(name: 'asked_lines', type: 'json', nullable: true)]
     private ?array $askedLines = null;
 
-    #[ORM\Column(type: 'string', length: 20)]
+    #[ORM\Column(type: 'string', length: 20, options: ['default' => 'entwurf'])]
     private string $status = self::STATUS_ENTWURF;
 
-    #[ORM\Column(name: 'tip_wish_id', type: 'string', length: 12, nullable: true, unique: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'tip_wish_id', type: 'string', length: 25, nullable: true, unique: true)]
     private ?string $tipWishId = null;
 
     #[ORM\ManyToOne(targetEntity: ActivityGrossanlassWishLine::class)]
