@@ -1,0 +1,72 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Security\Permission;
+
+/**
+ * Welche Department- bzw. GA-Rolle welche Funktion darf. Anfangsstand = heutige Rechte, abgebildet auf die neuen
+ * Kürzel. Im Grossanlass (`ga-*`) sind sie vorläufig und werden je Funktion festgelegt (Entscheid PO, 2026-10-25);
+ * `department.manage` im GA gilt bis dahin nur für `ga-mw`, `ga-cmw`, `ga-dc`.
+ * `admin` = Admin im Scope (org/sub) darf ohne Mitgliedschaft; der Superadmin darf immer.
+ */
+final class DepartmentPermissionMatrix
+{
+    /**
+     * @return array<string, array{dep: list<string>, ga: list<string>, admin: bool}>
+     */
+    public static function all(): array
+    {
+        $mwDc = ['dep' => ['dep-mw', 'dep-dc'], 'ga' => ['ga-mw', 'ga-dc']];
+        $mwCmwDc = ['dep' => ['dep-mw', 'dep-dc'], 'ga' => ['ga-mw', 'ga-cmw', 'ga-dc']];
+
+        return [
+            DepartmentPermission::DEPARTMENT_MANAGE => $mwCmwDc + ['admin' => true],
+            // Rollenvergabe im Einzelnen: MembershipRoleCatalog::canAssign()
+            DepartmentPermission::MEMBERS_MANAGE => [
+                'dep' => ['dep-mw', 'dep-dc'],
+                'ga' => ['ga-mw', 'ga-cmw', 'ga-dc', 'ga-bl', 'ga-hv', 'ga-subhv'],
+                'admin' => true,
+            ],
+            DepartmentPermission::GROUPS_MANAGE_ALL => $mwCmwDc + ['admin' => true],
+            DepartmentPermission::JOIN_REQUESTS_MANAGE => $mwCmwDc + ['admin' => true],
+            DepartmentPermission::INVENTORY_MANAGE => $mwDc + ['admin' => false],
+            DepartmentPermission::REPAIR_TEMPLATES_MANAGE => $mwDc + ['admin' => true],
+            DepartmentPermission::CALENDAR_MANAGE => $mwDc + ['admin' => false],
+            DepartmentPermission::DEPARTMENT_INBOX_MANAGE => $mwDc + ['admin' => true],
+            DepartmentPermission::FOUND_ITEMS_MANAGE => $mwDc + ['admin' => true],
+            DepartmentPermission::ACCOUNTING_MANAGE => $mwDc + ['admin' => true],
+            DepartmentPermission::ACCOUNTING_VIEW => [
+                'dep' => ['dep-mw', 'dep-dc', 'dep-l1', 'dep-l2', 'dep-l3'],
+                'ga' => ['ga-mw', 'ga-dc'],
+                'admin' => true,
+            ],
+            DepartmentPermission::ADDRESSES_MANAGE => $mwDc + ['admin' => false],
+            DepartmentPermission::SUPPLIER_SHOP_USE => $mwDc + ['admin' => false],
+            DepartmentPermission::SUPPLIER_DELIVERIES_VIEW => $mwDc + ['admin' => false],
+            DepartmentPermission::MATERIAL_PHOTOS_MANAGE => $mwDc + ['admin' => true],
+            DepartmentPermission::MATERIAL_IMPORT => $mwDc + ['admin' => false],
+            DepartmentPermission::TEMPLATES_IMPORT_EXPORT => ['dep' => ['dep-mw'], 'ga' => ['ga-mw'], 'admin' => false],
+            DepartmentPermission::WORKSHOP_MANAGE => $mwDc + ['admin' => false],
+            DepartmentPermission::WORKSHOP_PHOTOS_UPLOAD => $mwDc + ['admin' => true],
+            DepartmentPermission::ISSUE_PHOTOS_MANAGE => $mwDc + ['admin' => true],
+            DepartmentPermission::PRINT_CATALOG_MANAGE => $mwDc + ['admin' => false],
+            DepartmentPermission::DISPLAYS_MANAGE => $mwDc + ['admin' => true],
+        ];
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function rolesFor(string $permission, bool $grossanlass): array
+    {
+        $row = self::all()[$permission] ?? throw new \InvalidArgumentException('Unbekanntes Recht: ' . $permission);
+
+        return $row[$grossanlass ? 'ga' : 'dep'];
+    }
+
+    public static function adminScopeGrants(string $permission): bool
+    {
+        return (self::all()[$permission] ?? throw new \InvalidArgumentException('Unbekanntes Recht: ' . $permission))['admin'];
+    }
+}

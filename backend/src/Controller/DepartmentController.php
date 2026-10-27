@@ -747,7 +747,7 @@ class DepartmentController extends AbstractController
         }
 
         $myRole = $myMembership->getRole();
-        if (!MembershipRoleCatalog::canAssign($myRole, $targetRole, $isGrossanlass)) {
+        if (!MembershipRoleCatalog::canAssignLegacy($myRole, $targetRole, $isGrossanlass)) {
             return new JsonResponse([
                 'error' => 'Du kannst nur Rollen unterhalb deiner eigenen vergeben',
             ], 403);
@@ -780,7 +780,7 @@ class DepartmentController extends AbstractController
 
         $department = $this->entityManager->getRepository(Department::class)->find($departmentId);
         $isGrossanlass = $department instanceof Department && $department->isGrossanlass();
-        if (!MembershipRoleCatalog::canAssign($myMembership->getRole(), $targetRole, $isGrossanlass)) {
+        if (!MembershipRoleCatalog::canAssignLegacy($myMembership->getRole(), $targetRole, $isGrossanlass)) {
             return new JsonResponse([
                 'error' => 'Du kannst nur Mitglieder mit niedrigerer Rolle bearbeiten',
             ], 403);
@@ -1480,7 +1480,7 @@ class DepartmentController extends AbstractController
 
     /**
      * Wer Mitglieder hinzufügen darf: Verwaltungszuständige im Baum oder Mitglieder, die mindestens die Rolle «u» vergeben
-     * dürfen (gleiche Regel wie die Rollenvergabe, MembershipRoleCatalog::canAssign).
+     * dürfen (gleiche Regel wie die Rollenvergabe, MembershipRoleCatalog::canAssignLegacy).
      */
     private function canInviteMembers(User $user, Department $department): bool
     {
@@ -1491,7 +1491,7 @@ class DepartmentController extends AbstractController
             ->findOneBy(['userId' => $user->getId(), 'departmentId' => $department->getId()]);
 
         return $membership instanceof Membership
-            && MembershipRoleCatalog::canAssign((string) $membership->getRole(), 'u', $department->isGrossanlass());
+            && MembershipRoleCatalog::canAssignLegacy((string) $membership->getRole(), 'u', $department->isGrossanlass());
     }
 
     /**

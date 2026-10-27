@@ -98,7 +98,7 @@ final class AdminJoinRequestManagerScope
         if (!MembershipRoleCatalog::isAllowed($targetDepartment, $role)) {
             return ['status' => 400, 'error' => 'Diese Rolle ist in diesem Department nicht erlaubt'];
         }
-        if (!MembershipRoleCatalog::canAssign($scope->role, $role, $targetDepartment->isGrossanlass())) {
+        if (!MembershipRoleCatalog::canAssignLegacy($scope->role, $role, $targetDepartment->isGrossanlass())) {
             return ['status' => 403, 'error' => 'Diese Rolle darfst du nicht vergeben'];
         }
 

@@ -1,0 +1,232 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Service\Security;
+
+use App\Entity\Department;
+use App\Entity\Membership;
+use App\Entity\Organisation;
+use App\Entity\Profile;
+use App\Entity\User;
+use App\Security\Permission\DepartmentPermission;
+use App\Security\Permission\DepartmentPermissionMatrix;
+use App\Service\Admin\AdminCapabilityChecker;
+use App\Service\Admin\AdminCapabilityDepartmentScope;
+use App\Service\MembershipRoleCatalog;
+use App\Service\Security\DepartmentPermissionChecker;
+use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\EntityRepository;
+use PHPUnit\Framework\TestCase;
+
+final class DepartmentPermissionCheckerTest extends TestCase
+{
+    private const PLAIN = 'dept0000plain';
+    private const GA = 'dept000000ga0';
+    private const OTHER = 'dept0000other';
+
+    /** @var array<string, Department> */
+    private array $departments = [];
+    /** @var list<Membership> */
+    private array $memberships = [];
+
+    protected function setUp(): void
+    {
+        $org = (new Organisation())->setId('orga00000001');
+        $foreign = (new Organisation())->setId('orga00000002');
+        $this->departments = [
+            self::PLAIN => (new Department())->setId(self::PLAIN)->setName('Abt')->setOrganisation($org),
+            self::GA => (new Department())->setId(self::GA)->setName('GA')->setOrganisation($org)->setIsGrossanlass(true),
+            self::OTHER => (new Department())->setId(self::OTHER)->setName('Fremd')->setOrganisation($foreign),
+        ];
+    }
+
+    public function testEveryRoleOfBothAreasMatchesTheMatrix(): void
+    {
+        $users = [];
+        foreach ([[self::PLAIN, false, MembershipRoleCatalog::DEPARTMENT_ROLES], [self::GA, true, MembershipRoleCatalog::GA_ROLES]] as [$departmentId, $ga, $roles]) {
+            foreach ($roles as $role) {
+                $user = $this->user('u' . $role);
+                $this->memberships[] = $this->membership($user, $departmentId, $role);
+                $users[] = [$user, $departmentId, $ga, $role];
+            }
+        }
+        $checker = $this->checker();
+        foreach ($users as [$user, $departmentId, $ga, $role]) {
+            foreach (DepartmentPermission::all() as $permission) {
+                self::assertSame(
+                    \in_array($role, DepartmentPermissionMatrix::rolesFor($permission, $ga), true),
+                    $checker->can($user, $departmentId, $permission),
+                    "$role / $permission",
+                );
+            }
+        }
+    }
+
+    public function testRoleOfTheOtherAreaNeverGrants(): void
+    {
+        $user = $this->user('mix');
+        $this->memberships[] = $this->membership($user, self::GA, 'dep-mw');
+        $this->memberships[] = $this->membership($user, self::PLAIN, 'ga-mw');
+        $checker = $this->checker();
+
+        self::assertFalse($checker->can($user, self::GA, DepartmentPermission::DEPARTMENT_MANAGE));
+        self::assertFalse($checker->can($user, self::PLAIN, DepartmentPermission::DEPARTMENT_MANAGE));
+    }
+
+    public function testNonMemberEmptyIdAndAnonymousAreDenied(): void
+    {
+        $user = $this->user('non');
+        $this->memberships[] = $this->membership($user, self::PLAIN, 'dep-mw');
+        $checker = $this->checker();
+
+        self::assertFalse($checker->can($user, self::OTHER, DepartmentPermission::INVENTORY_MANAGE));
+        self::assertFalse($checker->can($user, '', DepartmentPermission::INVENTORY_MANAGE));
+        self::assertFalse($checker->can($user, null, DepartmentPermission::INVENTORY_MANAGE));
+        self::assertFalse($checker->can(null, self::PLAIN, DepartmentPermission::INVENTORY_MANAGE));
+        self::assertSame(401, $checker->deny(null, self::PLAIN, DepartmentPermission::INVENTORY_MANAGE)?->getStatusCode());
+        self::assertSame(403, $checker->deny($user, self::OTHER, DepartmentPermission::INVENTORY_MANAGE)?->getStatusCode());
+        self::assertNull($checker->deny($user, self::PLAIN, DepartmentPermission::INVENTORY_MANAGE));
+    }
+
+    public function testSuperadminMayDoEverythingWithoutMembership(): void
+    {
+        $sa = $this->user('sa', ['ROLE_USER', 'ROLE_SUPERADMIN']);
+        $checker = $this->checker();
+        foreach (DepartmentPermission::all() as $permission) {
+            self::assertTrue($checker->can($sa, self::GA, $permission), $permission);
+            self::assertTrue($checker->can($sa, self::OTHER, $permission), $permission);
+        }
+        self::assertFalse($checker->can($sa, '', DepartmentPermission::DEPARTMENT_MANAGE));
+    }
+
+    public function testAdminInScopeWithoutMembershipFollowsTheMatrixAndStopsAtTheScope(): void
+    {
+        $admin = $this->user('adm', ['ROLE_USER', 'ROLE_ORGANISATIONSCHEF'], ['orga00000001']);
+        $checker = $this->checker();
+        foreach (DepartmentPermission::all() as $permission) {
+            self::assertSame(
+                DepartmentPermissionMatrix::adminScopeGrants($permission),
+                $checker->can($admin, self::PLAIN, $permission),
+                "im Scope: $permission",
+            );
+            self::assertFalse($checker->can($admin, self::OTHER, $permission), "ausser Scope: $permission");
+        }
+    }
+
+    public function testAdminRoleWithoutScopeGrantsNothing(): void
+    {
+        $admin = $this->user('nos', ['ROLE_USER', 'ROLE_ORGANISATIONSCHEF']);
+
+        self::assertFalse($this->checker()->can($admin, self::PLAIN, DepartmentPermission::DEPARTMENT_MANAGE));
+    }
+
+    public function testMembershipRoleIsNormalised(): void
+    {
+        $user = $this->user('mw');
+        $this->memberships[] = $this->membership($user, self::PLAIN, 'dep-mw');
+
+        self::assertSame('dep-mw', $this->checker()->membershipRole($user, self::PLAIN));
+        self::assertNull($this->checker()->membershipRole($user, self::GA));
+    }
+
+    private function checker(): DepartmentPermissionChecker
+    {
+        $em = $this->entityManager();
+
+        return new DepartmentPermissionChecker($em, new AdminCapabilityChecker($em, new AdminCapabilityDepartmentScope($em)));
+    }
+
+    private function entityManager(): EntityManagerInterface
+    {
+        $departments = new class($this->departments) extends EntityRepository {
+            /** @param array<string, Department> $departments */
+            public function __construct(private array $departments)
+            {
+            }
+
+            public function find(mixed $id, $lockMode = null, $lockVersion = null): ?object
+            {
+                return $this->departments[$id] ?? null;
+            }
+
+            public function findAll(): array
+            {
+                return array_values($this->departments);
+            }
+
+            public function findBy(array $criteria, ?array $orderBy = null, $limit = null, $offset = null): array
+            {
+                $organisation = $criteria['organisationId'] ?? null;
+
+                return array_values(array_filter(
+                    $this->departments,
+                    static fn (Department $d): bool => $organisation === null || $d->getOrganisationId() === $organisation,
+                ));
+            }
+        };
+        $memberships = new class($this->memberships) extends EntityRepository {
+            /** @param list<Membership> $memberships */
+            public function __construct(private array $memberships)
+            {
+            }
+
+            public function findOneBy(array $criteria, ?array $orderBy = null): ?object
+            {
+                foreach ($this->memberships as $m) {
+                    if ($m->getUserId() === $criteria['userId'] && $m->getDepartmentId() === $criteria['departmentId']) {
+                        return $m;
+                    }
+                }
+
+                return null;
+            }
+
+            public function findBy(array $criteria, ?array $orderBy = null, $limit = null, $offset = null): array
+            {
+                return array_values(array_filter($this->memberships, static fn (Membership $m): bool => $m->getUserId() === ($criteria['userId'] ?? null)));
+            }
+        };
+        $em = $this->createStub(EntityManagerInterface::class);
+        $em->method('getRepository')->willReturnCallback(static fn (string $class) => match ($class) {
+            Department::class => $departments,
+            Membership::class => $memberships,
+            default => new class extends EntityRepository {
+                public function __construct()
+                {
+                }
+
+                public function findBy(array $criteria, ?array $orderBy = null, $limit = null, $offset = null): array
+                {
+                    return [];
+                }
+            },
+        });
+
+        return $em;
+    }
+
+    /**
+     * @param list<string> $roles
+     * @param list<string> $organisations Scope: ganze Organisationen
+     */
+    private function user(string $id, array $roles = ['ROLE_USER'], array $organisations = []): User
+    {
+        $profile = (new Profile())->setId(str_pad('p' . $id, 12, '0'))->setRoles($roles);
+        if ($organisations !== []) {
+            $profile->setAdminCapabilities(['scope' => ['organisation_ids' => $organisations, 'department_root_ids' => []]]);
+        }
+        $user = (new User())->setId(str_pad($id, 12, '0'));
+        $user->setProfile($profile);
+
+        return $user;
+    }
+
+    private function membership(User $user, string $departmentId, string $role): Membership
+    {
+        $membership = (new Membership())->setUser($user)->setDepartment($this->departments[$departmentId])->setRole($role);
+        $membership->setDepartmentId($departmentId);
+
+        return $membership;
+    }
+}

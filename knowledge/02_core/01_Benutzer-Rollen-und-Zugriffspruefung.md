@@ -91,6 +91,8 @@ Wie eine Anfrage autorisiert wird und welche Ebenen von Rechten es gibt. Überbl
 - `IMPLEMENTIERT` Welche Rollen ein Department-Typ kennt, legt `MembershipRoleCatalog` fest (`PFADI`: `mw`, `dc`, `l1`–`l3`, `u`; `GROSSANLASS`: `mw`, `cmw`, `dc`, `bl`, `hv`, `subhv`, `komm`, `spon`, `lw`, `clw`, `u`, `h`).
 - `IMPLEMENTIERT` Gruppen voll verwalten (alle Gruppen eines Departments): Department-Rolle `mw`, `cmw`, `dc`, `sa`, `org`, `sub` (`GroupAccessService::DEPARTMENT_GROUP_MANAGER_ROLES`); sonst nur als `leader` der Gruppe.
 
+- `IMPLEMENTIERT` (Task 3, noch ohne Aufrufer) Neue Prüfstelle für Department-Rechte: `Security/Permission/DepartmentPermission` (Schlüssel), `DepartmentPermissionMatrix` (Rolle je Recht, getrennt für Department und GA, Admin-im-Scope-Flag) und `Service/Security/DepartmentPermissionChecker::can()/deny()`. Superadmin darf alles; Admin im Scope nur, wo die Matrix es vorsieht; leere Department-ID liefert `false`. Rollen mit Zielkürzeln und Vergaberegeln inkl. Aussperrschutz: `MembershipRoleCatalog` (`rolesFor`, `assertAllowed`, `canAssign`, `canRemoveHolder`). Die lokalen Rollenlisten oben werden mit Task 6 darauf umgestellt.
+
 ### Globale Verwaltung
 
 - `IMPLEMENTIERT` Globale Rolle aus `profile.roles` (`AdminCapabilityRegistry::resolveGlobalRole`): `superadmin`, `org`, `sub`, sonst `none`. Superadmin hat alle Rechte und unbeschränkten Scope.

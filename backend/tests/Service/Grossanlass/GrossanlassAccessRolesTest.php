@@ -100,22 +100,22 @@ class GrossanlassAccessRolesTest extends TestCase
 
     public function testGrossanlassAssignmentRanks(): void
     {
-        self::assertTrue(MembershipRoleCatalog::canAssign('mw', 'cmw', true));
-        self::assertTrue(MembershipRoleCatalog::canAssign('cmw', 'dc', true));
-        self::assertTrue(MembershipRoleCatalog::canAssign('dc', 'cmw', true));
-        self::assertTrue(MembershipRoleCatalog::canAssign('dc', 'dc', true));
-        self::assertTrue(MembershipRoleCatalog::canAssign('dc', 'bl', true));
-        self::assertTrue(MembershipRoleCatalog::canAssign('cmw', 'cmw', true));
-        self::assertFalse(MembershipRoleCatalog::canAssign('dc', 'mw', true));
-        self::assertFalse(MembershipRoleCatalog::canAssign('bl', 'u', true));
-        self::assertFalse(MembershipRoleCatalog::canAssign('bl', 'dc', true));
-        self::assertFalse(MembershipRoleCatalog::canAssign('komm', 'spon', true));
-        self::assertTrue(MembershipRoleCatalog::canAssign('komm', 'u', true));
+        self::assertTrue(MembershipRoleCatalog::canAssignLegacy('mw', 'cmw', true));
+        self::assertTrue(MembershipRoleCatalog::canAssignLegacy('cmw', 'dc', true));
+        self::assertTrue(MembershipRoleCatalog::canAssignLegacy('dc', 'cmw', true));
+        self::assertTrue(MembershipRoleCatalog::canAssignLegacy('dc', 'dc', true));
+        self::assertTrue(MembershipRoleCatalog::canAssignLegacy('dc', 'bl', true));
+        self::assertTrue(MembershipRoleCatalog::canAssignLegacy('cmw', 'cmw', true));
+        self::assertFalse(MembershipRoleCatalog::canAssignLegacy('dc', 'mw', true));
+        self::assertFalse(MembershipRoleCatalog::canAssignLegacy('bl', 'u', true));
+        self::assertFalse(MembershipRoleCatalog::canAssignLegacy('bl', 'dc', true));
+        self::assertFalse(MembershipRoleCatalog::canAssignLegacy('komm', 'spon', true));
+        self::assertTrue(MembershipRoleCatalog::canAssignLegacy('komm', 'u', true));
         foreach (['lw', 'clw'] as $role) {
-            self::assertTrue(MembershipRoleCatalog::canAssign('mw', $role, true));
-            self::assertTrue(MembershipRoleCatalog::canAssign('cmw', $role, true));
-            self::assertTrue(MembershipRoleCatalog::canAssign('dc', $role, true));
-            self::assertFalse(MembershipRoleCatalog::canAssign($role, 'dc', true));
+            self::assertTrue(MembershipRoleCatalog::canAssignLegacy('mw', $role, true));
+            self::assertTrue(MembershipRoleCatalog::canAssignLegacy('cmw', $role, true));
+            self::assertTrue(MembershipRoleCatalog::canAssignLegacy('dc', $role, true));
+            self::assertFalse(MembershipRoleCatalog::canAssignLegacy($role, 'dc', true));
             self::assertTrue(MembershipRoleCatalog::isAllowed((new Department())->setIsGrossanlass(true), $role));
             self::assertFalse(MembershipRoleCatalog::isAllowed(null, $role));
             self::assertFalse(GrossanlassAccessRoles::canWorkMailbox($role));
