@@ -44,13 +44,13 @@ SupplierCompany 1—* SupplierMembership *—1 User ; SupplierCompany 0..1—1 D
 
 ## Identifikatoren
 
-`IMPLEMENTIERT` IDs sind überwiegend 12-stellige Strings (`CHARACTER(12)`), erzeugt in `backend/src/Util/IdGenerator.php` und beim `prePersist` via `backend/src/EventListener/IdGeneratorSubscriber.php`. Es gibt auch Präfix-IDs (`IdGenerator::generateWithPrefix`, `GrossanlassIdGenerator`) und feste System-IDs (z. B. `org_js000000` in `Service/SystemScopeVisibility.php`).
+`IMPLEMENTIERT` IDs sind 20-stellige Strings nach dem Präfix-Register (3 Buchstaben + 17 Zeichen, bei Jahresregel Präfix + Jahr + 13 Zeichen; Spalten `VARCHAR(25)`), vergeben beim `prePersist` über `Util/Id/IdRegistry.php`, `Util/IdGenerator.php` und `EventListener/IdGeneratorSubscriber.php`. Zusammengesetzte Schlüssel (z. B. `Membership`: Benutzer + Department) und feste System-IDs (z. B. `org_js000000` in `Service/SystemScopeVisibility.php`) bleiben Ausnahmen. QR-Codes sind getrennt davon 18 Zeichen mit Prüfzeichen (Tabelle `public_code`). Einzelheiten: [02_core/03](../02_core/03_ID-Generator.md).
 
 ## Rollen im Modell
 
-- `Membership.role` trägt operative Rollen (`mw`, `cmw`, `dc`, `bl`, `komm`, `spon`, `lw`, `clw`, `l1`–`l3`, `u`, GA-spezifisch `hv`, `subhv`, `h`) gemäss `backend/src/Enum/DepartmentRole.php`; welche Rollen in welchem Departmenttyp zulässig bzw. vergebbar sind, entscheidet `backend/src/Service/MembershipRoleCatalog.php` (`allowedFor`, `canAssign`, getrennt für normales Department und Grossanlass).
+- `Membership.role` trägt ausschliesslich qualifizierte Codes: `dep-mw`, `dep-dc`, `dep-l1`–`dep-l3`, `dep-u` im normalen Department und `ga-mw`, `ga-cmw`, `ga-dc`, `ga-komm`, `ga-spon`, `ga-lw`, `ga-clw`, `ga-bl`, `ga-hv`, `ga-subhv`, `ga-u`, `ga-b`, `ga-h` im Grossanlass. Welche Rolle in welchem Departmenttyp zulässig ist, entscheidet `backend/src/Service/MembershipRoleCatalog.php`; die Doctrine-Wächter (`MembershipRoleGuardSubscriber`) lehnen andere Werte ab. Rechte je Rolle: `Security/Permission/DepartmentPermissionMatrix.php`.
 - Globale Rollen (`ROLE_SUPERADMIN`, `ROLE_ORGANISATIONSCHEF`, `ROLE_SUBORGCHEF`, …) stehen in `Profile.roles`, nicht in `Membership`.
-- Lieferanten haben eigene Mitgliedschaft (`SupplierMembership`), nicht `DepartmentRole`.
+- Lieferanten haben eigene Mitgliedschaft (`SupplierMembership`), nicht eine Department-Rolle.
 
 Berechtigungslogik: [07](./07_Sicherheit-und-Berechtigungen.md).
 

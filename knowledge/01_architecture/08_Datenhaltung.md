@@ -25,7 +25,8 @@ Spalte `department_id` an fachlichen Tabellen, `organisation_id` am Department; 
 - `IMPLEMENTIERT` Migrationen laufen automatisch beim Backend-Start (`backend/docker-entrypoint.sh`: `doctrine:migrations:migrate --no-interaction`) und in der CI gegen eine Test-DB (`.github/workflows/ci.yml`).
 - `IMPLEMENTIERT` Die Basismigration ist nicht umkehrbar (`down()` wirft); frühere Stände gibt es nur im Archiv.
 - `ENTSCHIEDEN` (`AGENTS.md`): Schemaänderung = Entity anpassen → neue Migration → Produktivdaten bedenken → Tests; bestehende, möglicherweise angewandte Migrationen nie ändern; keine destruktive Datenänderung ohne Auftrag.
-- `UNKLAR` Abgleich Entity-Mapping ↔ Schema (`doctrine:schema:validate`) wurde nicht ausgeführt.
+- `IMPLEMENTIERT` (Stand 2026-10-27) Nach dem Neuaufbau von `mvdb_neu` meldet `doctrine:schema:validate` 64 Abweichungen, ausschliesslich überzählige Fremdschlüssel und Indizes in der Datenbank (Basismigration), die das Mapping nicht beschreibt; die alte `mvdb` weicht mit über 1300 Anweisungen stärker ab. Angleichen ist ein eigener Schritt.
+- `IMPLEMENTIERT` Bestandsprüfung nach Neuaufbau und Seeds: `php bin/console app:integrity:check` (nur lesend: Rollen je Department-Typ, höchstens eine Adminrolle je Profil, IDs nach Register, QR-Prüfzeichen, keine GA-Code-Spalten).
 - `UNKLAR` Der in `Service/PrimaryDepartmentService.php` genannte Unique-Index `uniq_membership_one_primary_per_user` ist weder in `backend/migrations/` noch im Archiv `backend/migrations-archive/` auffindbar.
 
 ## Dateien und weitere Speicher

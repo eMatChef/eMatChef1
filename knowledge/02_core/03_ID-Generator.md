@@ -4,25 +4,20 @@ Wie Primärschlüssel und öffentliche Codes entstehen. Kurzfassung in [01/03](.
 
 ## Verantwortung und Grenzen
 
-- `IMPLEMENTIERT` IDs werden in der Anwendung erzeugt, nicht von der Datenbank (`#[ORM\GeneratedValue(strategy: 'NONE')]` bzw. ohne Generator; Spalten `CHARACTER(12)` oder `CHARACTER(13)`).
-- `IMPLEMENTIERT` Zentral: `backend/src/Util/IdGenerator.php` (Formate, Kollisionsprüfung, Public Codes) und `backend/src/EventListener/IdGeneratorSubscriber.php` (automatische Vergabe beim Persistieren, registriert in `backend/config/services.yaml`).
-- `IMPLEMENTIERT` Erweiterung: `backend/src/Util/GrossanlassIdGenerator.php` (feste Präfixe je GA-Entität, nutzt den zentralen Generator).
-- `IMPLEMENTIERT` (Neuaufbau Task 1, noch ohne Aufrufer) Neues Format: Register `Util/Id/IdRegistry.php` (142 Präfixe, Jahresregel je Entity, 18 Ausnahmen), `IdGenerator::forEntity($entity, $year)` (20 Zeichen, Crockford-Base32 klein), Jahresauflösung `Util/Id/IdYearResolver.php` (Geschäftszeit des Departments, Buchungsdatum bzw. Budgetjahr, `planned_event_start`, Aktivität `usage_start` → `planning_start` → Entstehung; Department bzw. Aktivität über übergeordnete Objekte). Umstellung von Subscriber, Aufrufern und `isValid()` folgt mit dem neuen Schema (Task 4/5).
+- `IMPLEMENTIERT` IDs werden in der Anwendung erzeugt, nicht von der Datenbank (ohne `GeneratedValue`; alle ID- und Fremdschlüsselspalten `VARCHAR(25)`). Seit dem Neuaufbau (2026-10-27) gilt das Präfix-Register für alle Entities.
+- `IMPLEMENTIERT` Zentral: `backend/src/Util/IdGenerator.php` (Format, `forEntity`, `isValid`), `Util/Id/IdRegistry.php` (Präfix und Jahresregel je Entity), `Util/Id/EntityIdFactory.php` und der Listener `EventListener/IdGeneratorSubscriber` (Vergabe beim `prePersist`).
+- `IMPLEMENTIERT` Prüfung des Bestands: `app:integrity:check` (`Service/Integrity/IntegrityChecker.php`, nur lesend) vergleicht alle IDs mit dem Register (Präfix, Jahr, Alphabet).
+- `IMPLEMENTIERT` (Neuaufbau Task 1, in Betrieb seit Task 5) Format: Register `Util/Id/IdRegistry.php` (142 Präfixe, Jahresregel je Entity, 18 Ausnahmen), `IdGenerator::forEntity($entity, $year)` (20 Zeichen, Crockford-Base32 klein), Jahresauflösung `Util/Id/IdYearResolver.php` (Geschäftszeit des Departments, Buchungsdatum bzw. Budgetjahr, `planned_event_start`, Aktivität `usage_start` → `planning_start` → Entstehung; Department bzw. Aktivität über übergeordnete Objekte).
 
 ## Formate
 
-| Format | Aufbau | Länge | Zufall | Funktion | Kollisionsprüfung |
-| --- | --- | --- | --- | --- | --- |
-| Stammdaten | 12 Hex-Zeichen (klein) aus 6 Zufallsbytes | 12 | 48 Bit | `generate()` | nein (`generateUnique()`: bis 10 Versuche mit DB-Abfrage) |
-| Stammdaten mit Präfix | Präfix + Hex, insgesamt 12; mind. 4 Hex, Präfix max. 8 | 12 | 4 × (12 − Präfixlänge) Bit | `generate12WithPrefix()` | `generate12UniqueWithPrefix()`: bis 10 Versuche |
-| Bewegungsdaten | 2-stelliges Präfix + Jahr (4) + 7 Hex | 13 | 28 Bit je Präfix und Jahr | `generate13()` | `generate13Unique()`: bis 50 Versuche; `generate13UniqueForYear()` mit vorgegebenem Jahr |
-| Public Code | Base64url ohne `=` aus mind. 10 Zufallsbytes | i. d. R. 14 (Spalte 64) | ≥ 80 Bit | `generatePublicCode()` | `generateUniquePublicCode()`: bis 20 Versuche |
-| GA-Entität | GA-Präfix (2–3 Zeichen) + Hex | 12 | 36–40 Bit | `GrossanlassIdGenerator::unique()` → `generate12UniqueWithPrefix()` | ja, bis 10 Versuche |
-| GA-JSON-Unter-IDs | 12 Hex ohne eigene Tabelle | 12 | 48 Bit | `GrossanlassIdGenerator::hex()` | nein |
+| Format | Aufbau | Länge | Zufall | Funktion |
+| --- | --- | --- | --- | --- |
+| Entity ohne Jahresregel | Präfix (3 Buchstaben) + 17 Zeichen Crockford-Base32 (klein) | 20 | 85 Bit | `IdGenerator::forEntity()` |
+| Entity mit Jahresregel | Präfix (3) + Jahr (4) + 13 Zeichen | 20 | 65 Bit je Präfix und Jahr | `IdGenerator::forEntity($entity, $year)` |
+| Technische Kennung ohne Entity | 12 Hex-Zeichen | 12 | 48 Bit | `IdGenerator::generate()` (z. B. Dateinamen) |
+| QR-Code (öffentlich) | 2 × 9 Zeichen mit Prüfzeichen | 18 | siehe [02](./02_Public-Codes-und-QR.md) | `PublicCodeFormat::generate()` |
 
-- `IMPLEMENTIERT` `generate13()` nimmt das Jahr aus `date('Y')` (Systemzeit, nicht `BusinessClock`); `generate13UniqueForYear()` erlaubt ein fachliches Jahr (z. B. Buchungsjahr in `AccountingBookingController`, `AccountingFollowUpRecordingService`).
-- `IMPLEMENTIERT` Prüffunktionen: `isValid()` akzeptiert nur 12 Hex-Zeichen (keine Präfix- oder 13er-IDs), `isValid13()` prüft das 13er-Format, `GrossanlassIdGenerator::matches()` das GA-Format je Art.
-- `IMPLEMENTIERT` `generateWithPrefix()` (Präfix in Grossbuchstaben + 12 Hex, also länger als 12) hat keinen Aufrufer.
 
 ## Ablauf beim Persistieren
 
@@ -38,23 +33,18 @@ Wie Primärschlüssel und öffentliche Codes entstehen. Kurzfassung in [01/03](.
 
 ### Department und zentrale Module
 
-- `IMPLEMENTIERT` Die meisten Stammdaten erhalten ihre ID automatisch über den Subscriber (12 Hex).
-- `IMPLEMENTIERT` Viele Bewegungs- und Historieneinträge setzen ihre 13er-ID explizit in Services und Controllern, z. B. `generate13('ba')` für Chargen (24 Stellen), `generate13Unique(…, BatchStorageAllocation::class, 'al')`, `generate13Unique(…, PrintTaskItem::class, 'pt')`, `generate13Unique(…, ActivityJsOrder::class, 'jo')`.
-- `IMPLEMENTIERT` Public-Code-Einträge: ID `pc` + 10 Hex (`PublicCodeService`), Code über `generateUniquePublicCode()`.
-- Aufrufzahlen (ohne `IdGenerator.php`): `generateUnique()` 122, `generate()` 59, `generate12UniqueWithPrefix()` 12.
+- `IMPLEMENTIERT` Alle Entities (Department und Grossanlass) erhalten ihre ID automatisch beim Speichern; Services und Controller setzen keine ID mehr. Public-Code-Einträge tragen das Präfix `ppc`, der Code selbst stammt aus `PublicCodeFormat`.
 
 ### Grossanlass
 
-- `IMPLEMENTIERT` GA-Services setzen IDs explizit über `GrossanlassIdGenerator::unique(Art, Entity-Klasse[, Feld])` (95 Aufrufe); der Subscriber greift dann nicht mehr. Dieselbe Funktion erzeugt die GA-Public-Codes (Feld `publicCode`, Präfixe `ga`, `pk`, `uc`).
-- `IMPLEMENTIERT` 51 Präfixe, innerhalb des GA eindeutig (z. B. `gt` Aufgabe, `gh` Helfer, `ei` Einsatz, `pk` Pack, `ko` Kosten, `grp` Gruppe). Test: `tests/Util/GrossanlassIdGeneratorTest.php`.
+- `IMPLEMENTIERT` GA-Entities liegen im selben Register wie alle anderen (z. B. Aufgabe, Helfer, Einsatz, Pack); `GrossanlassIdGenerator` ist entfernt. GA-Codes (Ort, Pack, Benutzerkarte) liegen in `public_code`.
 
 ## Datenmodell
 
 - `IMPLEMENTIERT` (Neuaufbau Task 5, Teil «Vergabe», 2026-10-26) Neue IDs vergibt der Doctrine-Listener `EventListener/IdGeneratorSubscriber` beim Speichern (`prePersist`) über `Util/Id/EntityIdFactory` (Register + Jahresregel); Entities ausserhalb des Registers behalten ihren Schlüssel. Der frühere Subscriber war über das Tag `doctrine.event_subscriber` nie im Event-Manager registriert (deshalb setzte der Code überall selbst IDs); jetzt registriert ihn das Attribut `#[AsDoctrineListener]`, abgesichert durch `tests/Wiring/IdGeneratorListenerWiringTest.php`. Entfernt: `GrossanlassIdGenerator`, `IdGenerator::generate12*/generate13*/generateUnique*/generateForEntity`, die Befehle `TestIdGeneratorCommand` und `UpdateUserIdsCommand`, ca. 370 explizite `setId(…)`-Aufrufe und die ID-Parameter von 20 Entity-Konstruktoren. `IdGenerator::isValid()` prüft das Muster (3 Buchstaben + 17 Zeichen); `IdGenerator::generate()` bleibt nur für technische Kennungen ohne Entity (Dateinamen).
 - `IMPLEMENTIERT` Regeln für Code, der die ID vor dem Speichern braucht: Entities mit Jahresregel (`event`, `created`, `booking`, `activity`) erst nach dem Setzen von Department bzw. Elternobjekt persistieren (das Jahr kommt aus dem Department); die ID eines noch nicht gespeicherten Objekts liefert `IdGenerator::idOrNull()`; Fremdschlüsselspalten, die ein neues Objekt referenzieren, werden beim Speichern nachgezogen (`User::syncProfileId`, `ExternalIdentity::syncUserId`). Unit-Tests mit gemocktem EntityManager rufen den Listener über `tests/Support/IdAssigningPersist.php` auf.
 - `IMPLEMENTIERT` (Neuaufbau Task 4) Alle ID- und Fremdschlüsselspalten der Entities sind `VARCHAR(25)` (kein `columnDefinition`, keine `fixed`-Option); Prüfung: `tests/Entity/EntityIdMappingTest.php`. Reine Hash-Spalten bleiben `CHAR(64)` (`fixed`). `PublicCode.entity_id`, `PublicFoundItemMessage.batch_id`, `PrintTaskItem.entity_id` ebenfalls 25; mehrtypige Verweise (`AuditEvent.entity_id`, `DemoSeedRecord.entity_id`) und Fremdsystem-IDs (Gmail, MiData) behalten ihre Länge. Vergabe und `isValid()` folgen in Task 5.
-- `IMPLEMENTIERT` (vor Task 4) ID-Spalten der Entities (Zählung der `#[ORM\Id]`-Definitionen in `backend/src/Entity/`): überwiegend `CHARACTER(12)`; 32 Entities mit `CHARACTER(13)` (z. B. `MaterialBatch`, `ActivityItem`, `ActivityPackItem`, `WorkshopTicket`, `AccountingBooking`, `AuditEvent`); wenige Entities ohne festes 12/13-Format sind nicht einzeln geprüft.
-- `IMPLEMENTIERT` Fremdschlüssel übernehmen die Länge der Ziel-ID (`department_id` z. B. `CHARACTER(12) NOT NULL`).
+- `IMPLEMENTIERT` Fremdschlüssel haben dieselbe Spaltenlänge wie die Ziel-ID (`VARCHAR(25)`).
 
 ## Invarianten
 
