@@ -16,6 +16,9 @@ final class DepartmentPermissionMatrix
     public const BASIC_MEMBER_ROLES = ['dep-u', 'dep-l1', 'dep-l2', 'dep-l3', 'ga-u', 'ga-b', 'ga-h'];
 
     /**
+     * `admin` = Superadmin, Orgchef und Suborgchef im Scope haben das Recht ohne Mitgliedschaft. Nur Struktur und Mitglieder
+     * (Entscheid PO, 2026-10-27); Arbeit im Department läuft über die Mitgliedschaft, ein Admin kann zusätzlich Mitglied sein.
+     *
      * @return array<string, array{dep: list<string>, ga: list<string>, admin: bool}>
      */
     public static function all(): array
@@ -34,40 +37,41 @@ final class DepartmentPermissionMatrix
                 'admin' => true,
             ],
             DepartmentPermission::GROUPS_MANAGE_ALL => $mwCmwDc + ['admin' => true],
-            DepartmentPermission::JOIN_REQUESTS_MANAGE => $mwCmwDc + ['admin' => true],
+            // Entscheid PO, 2026-10-27: Co-Logistikwart bearbeitet Beitrittsanfragen und wird benachrichtigt.
+            DepartmentPermission::JOIN_REQUESTS_MANAGE => ['dep' => ['dep-mw', 'dep-dc'], 'ga' => ['ga-mw', 'ga-cmw', 'ga-dc', 'ga-clw'], 'admin' => true],
             DepartmentPermission::INVENTORY_MANAGE => $mwDc + ['admin' => false],
-            DepartmentPermission::REPAIR_TEMPLATES_MANAGE => $mwDc + ['admin' => true],
+            DepartmentPermission::REPAIR_TEMPLATES_MANAGE => $mwDc + ['admin' => false],
             DepartmentPermission::CALENDAR_MANAGE => $mwDc + ['admin' => false],
-            DepartmentPermission::DEPARTMENT_INBOX_MANAGE => $mwDc + ['admin' => true],
-            DepartmentPermission::FOUND_ITEMS_MANAGE => $mwDc + ['admin' => true],
-            DepartmentPermission::ACCOUNTING_MANAGE => $mwDc + ['admin' => true],
+            DepartmentPermission::DEPARTMENT_INBOX_MANAGE => $mwDc + ['admin' => false],
+            DepartmentPermission::FOUND_ITEMS_MANAGE => $mwDc + ['admin' => false],
+            DepartmentPermission::ACCOUNTING_MANAGE => $mwDc + ['admin' => false],
             DepartmentPermission::ACCOUNTING_VIEW => [
                 'dep' => ['dep-mw', 'dep-dc', 'dep-l1', 'dep-l2', 'dep-l3'],
                 'ga' => ['ga-mw', 'ga-dc'],
-                'admin' => true,
+                'admin' => false,
             ],
             DepartmentPermission::ADDRESSES_MANAGE => $mwDc + ['admin' => false],
             DepartmentPermission::SUPPLIER_SHOP_USE => $mwDc + ['admin' => false],
             DepartmentPermission::SUPPLIER_DELIVERIES_VIEW => $mwDc + ['admin' => false],
-            DepartmentPermission::MATERIAL_PHOTOS_MANAGE => $mwDc + ['admin' => true],
+            DepartmentPermission::MATERIAL_PHOTOS_MANAGE => $mwDc + ['admin' => false],
             DepartmentPermission::MATERIAL_IMPORT => $mwDc + ['admin' => false],
             DepartmentPermission::TEMPLATES_IMPORT_EXPORT => ['dep' => ['dep-mw'], 'ga' => ['ga-mw'], 'admin' => false],
             DepartmentPermission::WORKSHOP_MANAGE => $mwDc + ['admin' => false],
-            DepartmentPermission::WORKSHOP_PHOTOS_UPLOAD => $mwDc + ['admin' => true],
-            DepartmentPermission::ISSUE_PHOTOS_MANAGE => $mwDc + ['admin' => true],
+            DepartmentPermission::WORKSHOP_PHOTOS_UPLOAD => $mwDc + ['admin' => false],
+            DepartmentPermission::ISSUE_PHOTOS_MANAGE => $mwDc + ['admin' => false],
             DepartmentPermission::PRINT_CATALOG_MANAGE => $mwDc + ['admin' => false],
-            DepartmentPermission::DISPLAYS_MANAGE => $mwDc + ['admin' => true],
+            DepartmentPermission::DISPLAYS_MANAGE => $mwDc + ['admin' => false],
             // Aktivitäten: alle Aktivitäten des Departments sehen und verwalten, externe anlegen
-            DepartmentPermission::ACTIVITIES_MANAGE_ALL => $mwDc + ['admin' => true],
+            DepartmentPermission::ACTIVITIES_MANAGE_ALL => $mwDc + ['admin' => false],
             DepartmentPermission::ACTIVITIES_CREATE_CAMP_EVENT => [
                 'dep' => ['dep-mw', 'dep-dc', 'dep-l1', 'dep-l2', 'dep-l3'],
                 'ga' => ['ga-mw', 'ga-dc'],
-                'admin' => true,
+                'admin' => false,
             ],
             DepartmentPermission::ACTIVITIES_SELECT_GROUP_LEVEL => [
                 'dep' => ['dep-mw', 'dep-dc', 'dep-l1', 'dep-l2', 'dep-l3'],
                 'ga' => ['ga-mw', 'ga-dc'],
-                'admin' => true,
+                'admin' => false,
             ],
         ];
     }
