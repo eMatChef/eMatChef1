@@ -12,14 +12,11 @@ use App\Entity\PublicCode;
 use App\Service\Public\PublicCodeService;
 use App\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use App\Service\DepartmentRoleLabelService;
 
 class GrossanlassUserCardService
 {
-    private string $publicQrBaseUrl;
-
     public function __construct(
         private EntityManagerInterface $entityManager,
         private GrossanlassAccessService $access,
@@ -28,51 +25,7 @@ class GrossanlassUserCardService
         private DepartmentRoleLabelService $roleLabels,
         private BusinessClock $clock,
         private PublicCodeService $publicCodes,
-        #[Autowire('%env(APP_FRONTEND_URL)%')] private string $appFrontendUrl,
-        #[Autowire('%env(APP_PUBLIC_QR_URL)%')] private string $appPublicQrUrl,
     ) {
-        $trimmedQr = trim($this->appPublicQrUrl);
-        $this->publicQrBaseUrl = $trimmedQr !== ''
-            ? rtrim($trimmedQr, '/')
-            : rtrim($this->appFrontendUrl, '/');
-    }
-
-    public function buildPublicUrl(string $publicCode): string
-    {
-        return $this->publicQrBaseUrl . '/i/c/' . rawurlencode($publicCode);
-    }
-
-    /**
-     * Öffentliche Ausweis-Seite (ohne Fahrdokument / User-ID).
-     *
-     * @return array<string, mixed>|null
-     */
-    public function resolvePublicByCode(string $publicCode): ?array
-    {
-        $normalized = trim($publicCode);
-        if ($normalized === '') {
-            return null;
-        }
-
-        $entry = $this->publicCodes->activeEntryForCode(PublicCode::TYPE_GA_USER_CARD, $normalized);
-        $card = $entry !== null
-            ? $this->entityManager->getRepository(DepartmentGrossanlassUserCard::class)->find([
-                'departmentId' => $entry->getDepartmentId(),
-                'userId' => $entry->getEntityId(),
-            ])
-            : null;
-        if (!$card instanceof DepartmentGrossanlassUserCard) {
-            return null;
-        }
-
-        $people = $this->collectMembers($card->getDepartment());
-        $person = $people[$card->getUserId()] ?? [
-            'user' => $card->getUser(),
-            'ressort' => '',
-            'role' => '',
-        ];
-
-        return $this->serializePublic($card, $person);
     }
 
     /**
@@ -410,7 +363,7 @@ class GrossanlassUserCardService
             'ressort' => $person['ressort'],
             'role' => $person['role'],
             'code' => $code,
-            'qr_url' => $this->buildPublicUrl($code),
+            'qr_url' => $this->publicCodes->buildQrUrl($code),
             'may_drive' => $card->getMayDrive(),
             'drive_classes' => $card->getDriveClasses(),
             'drive_proof_kind' => $card->getDriveProofKind(),
@@ -456,36 +409,6 @@ class GrossanlassUserCardService
         }
 
         return $user->getProfile()?->getDisplayName();
-    }
-
-    /**
-     * @param array{user: User, ressort: string, role: string} $person
-     * @return array<string, mixed>
-     */
-    private function serializePublic(DepartmentGrossanlassUserCard $card, array $person): array
-    {
-        $profile = $person['user']->getProfile();
-        $code = $this->codeOf($card);
-
-        return [
-            'code' => $code,
-            'entity_type' => 'user_card',
-            'public_url' => $this->buildPublicUrl($code),
-            'event' => [
-                'name' => $card->getDepartment()->getName(),
-            ],
-            'person' => [
-                'name' => $profile ? $profile->getDisplayName() : 'Unbekannt',
-            ],
-            'ressort' => $person['ressort'],
-            'role' => $person['role'],
-            'may_drive' => $card->getMayDrive(),
-            'drive_classes' => $card->getDriveClasses(),
-            'department' => [
-                'id' => $card->getDepartmentId(),
-                'name' => $card->getDepartment()->getName(),
-            ],
-        ];
     }
 
     private function codeOf(DepartmentGrossanlassUserCard $card): string

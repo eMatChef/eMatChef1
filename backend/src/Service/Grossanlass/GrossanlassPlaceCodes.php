@@ -36,9 +36,6 @@ final class GrossanlassPlaceCodes
         self::KIND_POI,
     ];
 
-    public const QR_SEGMENT = 'ga';
-    public const QR_SEGMENT_LEGACY = 'p';
-
     public static function isKind(string $kind): bool
     {
         return in_array($kind, self::KINDS, true);
@@ -73,18 +70,6 @@ final class GrossanlassPlaceCodes
         }
 
         return self::KIND_POI;
-    }
-
-    public static function qrPath(string $code, bool $legacy = false): string
-    {
-        $segment = $legacy ? self::QR_SEGMENT_LEGACY : self::QR_SEGMENT;
-
-        return '/i/' . $segment . '/' . rawurlencode($code);
-    }
-
-    public static function qrUrl(string $base, string $code): string
-    {
-        return rtrim($base, '/') . self::qrPath($code);
     }
 
     public static function clampAxis(mixed $value): ?float

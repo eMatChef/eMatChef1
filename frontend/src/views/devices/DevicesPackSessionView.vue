@@ -329,11 +329,6 @@ async function runHinMove(
 }
 
 async function onScan(result: ScanParseResult) {
-  if (result.type === 'activity') {
-    setFeedback('warning', t('devices.pack.scanExpectMaterial'))
-    return
-  }
-
   if (result.type === 'unknown') {
     setFeedback('error', t('devices.pack.scanUnknown'))
     return

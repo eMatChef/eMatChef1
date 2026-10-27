@@ -16,8 +16,6 @@ const RESERVED_TOP_SEGMENTS = new Set([
   'supplier',
   'pending-assignment',
   'display',
-  'i',
-  'open-from-qr',
   'help',
   'blog',
   'faq',

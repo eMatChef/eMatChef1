@@ -15,7 +15,6 @@ use App\Entity\DepartmentGrossanlassPackLine;
 use App\Entity\DepartmentGrossanlassPlace;
 use App\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 final class GrossanlassPackService
 {
@@ -27,8 +26,6 @@ final class GrossanlassPackService
         private BusinessClock $clock,
         private GrossanlassAvailabilityService $availability,
         private GrossanlassDispatchEventLog $eventLog,
-        #[Autowire('%env(APP_FRONTEND_URL)%')] private string $appFrontendUrl,
-        #[Autowire('%env(APP_PUBLIC_QR_URL)%')] private string $appPublicQrUrl,
     ) {}
 
     /**
@@ -244,33 +241,6 @@ final class GrossanlassPackService
         $pack->setStatus(DepartmentGrossanlassPack::STATUS_STAGING);
     }
 
-    public function findByCode(string $code): ?DepartmentGrossanlassPack
-    {
-        $entry = $this->publicCodes->activeEntryForCode(\App\Entity\PublicCode::TYPE_GA_PACK, $code);
-        $row = $entry !== null ? $this->entityManager->find(DepartmentGrossanlassPack::class, $entry->getEntityId()) : null;
-
-        return $row instanceof DepartmentGrossanlassPack ? $row : null;
-    }
-
-    /**
-     * @return array<string, mixed>|null
-     */
-    public function resolvePublic(string $code): ?array
-    {
-        $row = $this->findByCode($code);
-        if (!$row instanceof DepartmentGrossanlassPack) {
-            return null;
-        }
-
-        return $this->serializePack($row) + [
-            'entity_type' => 'ga_pack',
-            'department' => [
-                'id' => $row->getDepartmentId(),
-                'name' => $row->getEinsatz()->getDepartment()->getName(),
-            ],
-        ];
-    }
-
     public function ensureDefaultPack(DepartmentGrossanlassEinsatz $einsatz): DepartmentGrossanlassPack
     {
         $existing = $this->packsOf($einsatz);
@@ -396,15 +366,6 @@ final class GrossanlassPackService
         return $out;
     }
 
-    public function qrUrl(string $code): string
-    {
-        $base = trim($this->appPublicQrUrl) !== ''
-            ? rtrim($this->appPublicQrUrl, '/')
-            : rtrim($this->appFrontendUrl, '/');
-
-        return $base . '/i/k/' . rawurlencode($code);
-    }
-
     /**
      * @return list<array<string, mixed>>
      */
@@ -432,7 +393,7 @@ final class GrossanlassPackService
             'id' => $pack->getId(),
             'einsatz_id' => $pack->getEinsatzId(),
             'public_code' => $code,
-            'qr_url' => $code !== null ? $this->qrUrl($code) : null,
+            'qr_url' => $code !== null ? $this->publicCodes->buildQrUrl($code) : null,
             'status' => $pack->getStatus(),
             'trip_released' => $pack->isTripReleased(),
             'trip_released_at' => $pack->getTripReleasedAt()?->format(\DateTimeInterface::ATOM),

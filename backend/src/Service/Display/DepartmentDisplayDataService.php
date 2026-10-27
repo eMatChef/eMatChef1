@@ -450,7 +450,7 @@ final class DepartmentDisplayDataService
             'planning_end' => $activity->getPlanningEnd()?->format('c'),
             'public_code' => $activityPublicCode,
             'public_url' => $activityPublicCode
-                ? $this->publicCodeService->buildActivityPublicUrl($activityPublicCode)
+                ? $this->publicCodeService->buildQrUrl($activityPublicCode)
                 : null,
         ];
     }
@@ -482,7 +482,7 @@ final class DepartmentDisplayDataService
             ],
             'public_code' => $workshopPublicCode,
             'public_url' => $workshopPublicCode
-                ? $this->publicCodeService->buildWorkshopPublicUrl($workshopPublicCode)
+                ? $this->publicCodeService->buildQrUrl($workshopPublicCode)
                 : null,
         ];
     }

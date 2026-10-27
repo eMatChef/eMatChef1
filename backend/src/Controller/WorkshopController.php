@@ -1400,7 +1400,7 @@ class WorkshopController extends AbstractController
         $workshopPublicCode = $workshopPublicEntry?->getPublicCode();
         $result['public_code'] = $workshopPublicCode;
         $result['public_url'] = $workshopPublicCode
-            ? $this->publicCodeService->buildWorkshopPublicUrl($workshopPublicCode)
+            ? $this->publicCodeService->buildQrUrl($workshopPublicCode)
             : null;
 
         if ($detailed) {

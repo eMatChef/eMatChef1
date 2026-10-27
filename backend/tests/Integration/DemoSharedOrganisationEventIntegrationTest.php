@@ -49,7 +49,7 @@ final class DemoSharedOrganisationEventIntegrationTest extends TestCase
             } finally {
                 $conn->rollBack();
             }
-        }, $url, [DemoScenarioRunner::class, DemoScenarioRegistry::class, DemoOrganisationCatalog::class, \App\Service\Demo\Legacy\LegacyDemoRename::class, \App\Service\Bootstrap\DemoGrossanlassSeedService::class, \App\Service\Grossanlass\GrossanlassBudgetAreaService::class, \App\Service\Grossanlass\GrossanlassChargeMovementService::class, \App\Service\Grossanlass\GrossanlassPackService::class, \App\Service\Clock\BusinessClock::class, \App\Service\Grossanlass\GrossanlassPlaceService::class, \App\Service\Grossanlass\GrossanlassProcurementService::class, \App\Service\Grossanlass\GrossanlassDispatchService::class]);
+        }, $url, [DemoScenarioRunner::class, DemoScenarioRegistry::class, DemoOrganisationCatalog::class, \App\Service\Demo\Legacy\LegacyDemoRename::class, \App\Service\Bootstrap\DemoGrossanlassSeedService::class, \App\Service\Grossanlass\GrossanlassBudgetAreaService::class, \App\Service\Grossanlass\GrossanlassChargeMovementService::class, \App\Service\Grossanlass\GrossanlassPackService::class, \App\Service\Clock\BusinessClock::class, \App\Service\Grossanlass\GrossanlassPlaceService::class, \App\Service\Grossanlass\GrossanlassProcurementService::class, \App\Service\Grossanlass\GrossanlassDispatchService::class, \App\Service\Public\QrResolver::class]);
     }
 
     /** Annahmeort des Wareneingangs: der Lagerplatz des Seeds (vorhandener GA-Standort, keine zweite Standortverwaltung). */
@@ -322,14 +322,15 @@ final class DemoSharedOrganisationEventIntegrationTest extends TestCase
             $storageCodes = $conn->fetchFirstColumn("SELECT public_code FROM public_code WHERE department_id=? AND entity_type LIKE 'storage_%' ORDER BY public_code", [$event]);
             self::assertCount(1 + 2 + 5, $storageCodes);
 
-            // Die Codes lösen tatsächlich auf (Pack-QR /i/k/…, Ort-QR /i/ga/…) und die Orte liegen auf der Karte innerhalb ihrer Grenzen
-            $packService = $container->get(\App\Service\Grossanlass\GrossanlassPackService::class);
+            // Die Codes lösen zentral auf (`/api/qr/{code}`) und die Orte liegen auf der Karte innerhalb ihrer Grenzen
+            $resolver = $container->get(\App\Service\Public\QrResolver::class);
             foreach ($packCodes as $row) {
-                self::assertNotNull($packService->resolvePublic($row['public_code']), $row['seed_key']);
+                $resolved = $resolver->resolve($row['public_code'], null)->toArray();
+                self::assertSame(['ok', 'ga_pack'], [$resolved['state'], $resolved['type']], $row['seed_key']);
             }
-            $placeService = $container->get(\App\Service\Grossanlass\GrossanlassPlaceService::class);
             foreach ($placeCodes as $row) {
-                self::assertSame($event, $placeService->resolvePublic($row['public_code'])['department']['id'] ?? null, $row['seed_key']);
+                $resolved = $resolver->resolve($row['public_code'], null)->toArray();
+                self::assertSame(['ok', 'ga_place', $event], [$resolved['state'], $resolved['type'], $resolved['department']['id'] ?? null], $row['seed_key']);
             }
             $map = $conn->fetchAssociative('SELECT * FROM department_grossanlass_map WHERE department_id=?', [$event]);
             $placed = $conn->fetchAllAssociative('SELECT name, map_x, map_y, latitude, longitude FROM department_grossanlass_place WHERE department_id=? AND map_id=?', [$event, $map['id']]);

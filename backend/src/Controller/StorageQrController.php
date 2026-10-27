@@ -209,41 +209,6 @@ class StorageQrController extends AbstractController
         ]);
     }
 
-    #[Route('/lookup/l/{code}', name: 'lookup_address', methods: ['GET'])]
-    #[Route('/lookup/r/{code}', name: 'lookup_rack', methods: ['GET'])]
-    #[Route('/lookup/s/{code}', name: 'lookup_slot', methods: ['GET'])]
-    #[IsGranted('ROLE_USER')]
-    public function lookup(Request $request, string $code): JsonResponse
-    {
-        $departmentId = trim((string) $request->query->get('department_id', ''));
-        if ($departmentId === '') {
-            return new JsonResponse(['error' => 'department_id ist erforderlich'], 400);
-        }
-
-        $access = $this->assertDepartmentAccess($departmentId);
-        if ($access instanceof JsonResponse) {
-            return $access;
-        }
-
-        $path = $request->getPathInfo();
-        $entityType = match (true) {
-            str_contains($path, '/lookup/l/') => PublicCodeService::ENTITY_STORAGE_ADDRESS,
-            str_contains($path, '/lookup/r/') => PublicCodeService::ENTITY_STORAGE_RACK,
-            str_contains($path, '/lookup/s/') => PublicCodeService::ENTITY_STORAGE_SLOT,
-            default => null,
-        };
-        if ($entityType === null) {
-            return new JsonResponse(['error' => 'Unbekannter Lookup-Typ'], 400);
-        }
-
-        $resolved = $this->publicCodeService->resolveInternalStorageByPublicCode($entityType, $code);
-        if ($resolved === null || ($resolved['department_id'] ?? '') !== $departmentId) {
-            return new JsonResponse(['error' => 'Code nicht gefunden'], 404);
-        }
-
-        return new JsonResponse($resolved);
-    }
-
     private function getActorUserId(): ?string
     {
         $user = $this->getUser();

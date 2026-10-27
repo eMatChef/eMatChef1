@@ -217,7 +217,7 @@ import {
 import { getDisplayDeviceData, getDisplayDeviceLiveData, getDisplayDeviceMapData, getDisplayDeviceSession } from '@/api/displayDevice'
 import { collectWidgets } from '@/components/display/layout/studio/liveSupport'
 import type { GaLiveData } from '@/api/displayLayout'
-import { resolveActivityPublicUrl, resolveWorkshopPublicUrl } from '@/utils/publicQrUrl'
+import { resolveQrUrl } from '@/utils/publicQrUrl'
 import { activityStatusClass, activityStatusI18nKey } from '@/utils/activityStatus'
 
 const PIN_CHARSET = /[^23456789ABCDEFGHJKLMNPQRSTUVWXYZ]/g
@@ -330,7 +330,7 @@ const displayActivities = computed((): DisplayActivityItem[] => {
     .map((a) => ({
       ...a,
       periodLabel: formatPeriod(a),
-      publicUrl: resolveActivityPublicUrl(a.public_url, a.public_code),
+      publicUrl: resolveQrUrl(a.public_url, a.public_code),
     }))
     .sort((a, b) => {
       const aStart = a.usage_start || a.planning_start || ''
@@ -349,7 +349,7 @@ const displayWorkshopTickets = computed((): DisplayWorkshopItem[] => {
     .filter((ticket) => !filterByStatus || statusSet.has(ticket.display_phase || ticket.phase || 'triage'))
     .map((ticket) => ({
       ...ticket,
-      publicUrl: resolveWorkshopPublicUrl(ticket.public_url, ticket.public_code),
+      publicUrl: resolveQrUrl(ticket.public_url, ticket.public_code),
     }))
     .sort((a, b) => {
       const pa = PRIORITY_ORDER[a.priority] ?? 9

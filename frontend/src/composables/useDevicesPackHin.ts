@@ -1,6 +1,6 @@
 import { postMovePackItem } from '@/api/activityPackItems'
 import type { ActivityPackItem } from '@/api/activityPackItems'
-import { getPublicMaterialBatchByCodes } from '@/api/public/publicLookup'
+import { resolveScanTarget } from '@/composables/qrScanTarget'
 import {
   getBackendStage,
   getStageLeftQty,
@@ -140,21 +140,23 @@ export async function executeDevicesHinMove(params: {
   scan: ScanParseResult
   canManageMaterials: boolean
 }): Promise<DevicesHinResult> {
-  if (params.scan.type !== 'material_batch') {
+  if (params.scan.type !== 'qr') {
     return { ok: false, code: 'wrong_scan_type' }
   }
 
-  let lookup
+  let target
   try {
-    lookup = await getPublicMaterialBatchByCodes(params.scan.materialCode, params.scan.batchCode)
+    target = await resolveScanTarget(params.scan.code, params.departmentId)
   } catch {
     return { ok: false, code: 'lookup_failed' }
   }
-
-  const matDept = lookup.department?.id
-  if (matDept && matDept !== params.departmentId) {
-    return { ok: false, code: 'wrong_department' }
+  if (target.kind === 'none') {
+    return { ok: false, code: target.reason === 'foreign' ? 'wrong_department' : 'lookup_failed' }
   }
+  if (target.kind !== 'batch') {
+    return { ok: false, code: 'wrong_scan_type' }
+  }
+  const lookup = target.lookup
 
   const materialId = lookup.material?.id
   if (!materialId) {

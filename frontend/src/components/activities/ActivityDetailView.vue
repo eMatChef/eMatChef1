@@ -954,7 +954,7 @@ import { useDetailTabsStore } from '@/stores/detailTabs'
 import { useHeaderNotificationsStore } from '@/stores/headerNotifications'
 import { useToast } from '@/composables/useToast'
 import { resolvePackUiPreference } from '@/utils/packUiPreference'
-import { resolveActivityPublicUrl } from '@/utils/publicQrUrl'
+import { resolveQrUrl } from '@/utils/publicQrUrl'
 import { activityStatusClass, activityStatusI18nKey } from '@/utils/activityStatus'
 import {
   allowsAtEventToReturnedHandoff,
@@ -1131,7 +1131,7 @@ const canManageActivityQr = computed(() =>
   ['mw', 'dc', 'matwart', 'depchef'].includes(departmentRole.value)
 )
 const activityPublicUrl = computed(() =>
-  resolveActivityPublicUrl(activity.value?.public_url, activity.value?.public_code),
+  resolveQrUrl(activity.value?.public_url, activity.value?.public_code),
 )
 const showGenerateActivityQrButton = computed(
   () => canManageActivityQr.value && !activityPublicUrl.value && !!activity.value

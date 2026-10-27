@@ -3,7 +3,7 @@ import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { ActivityPackItem } from '@/api/activityPackItems'
 import { getStorageOverview, type StorageOverviewRack } from '@/api/storageLocations'
-import { lookupStorageQr } from '@/api/storageQr'
+import { resolveScanTarget } from '@/composables/qrScanTarget'
 import { packRackLabel } from '@/components/activities/packMaterialDisplay'
 import BarcodeScannerPanel from '@/components/common/BarcodeScannerPanel.vue'
 import EButton from '@/components/form/base/EButton.vue'
@@ -255,26 +255,22 @@ async function onLocationScanSubmit(scannedText?: string): Promise<void> {
 
   try {
     const parsed = parseScanInput(trimmed)
-    if (
-      parsed.type !== 'storage_address' &&
-      parsed.type !== 'storage_rack' &&
-      parsed.type !== 'storage_slot'
-    ) {
+    if (parsed.type !== 'qr') {
       setLocationScanError(t('activities.materialJourney.storeSheet.scanNotStorage'))
       return
     }
 
-    const kind =
-      parsed.type === 'storage_address' ? 'l' : parsed.type === 'storage_rack' ? 'r' : 's'
-    const code =
-      parsed.type === 'storage_address'
-        ? parsed.locationCode
-        : parsed.type === 'storage_rack'
-          ? parsed.rackCode
-          : parsed.slotCode
+    const target = await resolveScanTarget(parsed.code, props.departmentId)
+    if (target.kind === 'none') {
+      setLocationScanError(t('activities.materialJourney.storeSheet.scanNotFound'))
+      return
+    }
+    if (target.kind !== 'storage') {
+      setLocationScanError(t('activities.materialJourney.storeSheet.scanNotStorage'))
+      return
+    }
 
-    const rawLookup = await lookupStorageQr(props.departmentId, kind, code)
-    const lookup = parseStorageLookupData(rawLookup)
+    const lookup = parseStorageLookupData(target.data)
     if (!lookup) {
       setLocationScanError(t('activities.materialJourney.storeSheet.scanNotFound'))
       return

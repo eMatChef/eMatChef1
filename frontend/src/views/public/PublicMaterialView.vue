@@ -41,9 +41,6 @@
       <p v-else-if="error" class="error">{{ error }}</p>
 
       <template v-else-if="data">
-        <p v-if="displayMaterialCode" class="public-code">
-          {{ t('public.lookup.materialCodePrefix') }}: {{ displayMaterialCode }}
-        </p>
         <p v-if="displayBatchCode" class="public-code">
           {{ t('public.lookup.batchCodePrefix') }}: {{ displayBatchCode }}
         </p>
@@ -179,9 +176,8 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRouter } from 'vue-router'
 import {
-  getPublicMaterialBatchByCodes,
   submitPublicFoundItemContact,
   type PublicLookupBatchResponse,
 } from '../../api/public/publicLookup'
@@ -196,46 +192,20 @@ import { usePageHeadStore } from '../../stores/pageHead'
 import { getAppEntryTarget, resolvePublicLinkOrigin } from '../../utils/appLoginUrl'
 import { isQrPublicHost, navigateToAppMaterialDetail } from '../../utils/qrAppNavigation'
 
+const props = defineProps<{ lookup: PublicLookupBatchResponse }>()
+
 const { t } = useI18n()
-const route = useRoute()
 const router = useRouter()
 const authStore = useAuthStore()
 const pageHeadStore = usePageHeadStore()
 const PUBLIC_SESSION_POLL_MS = 10_000
 let sessionPollTimer: number | null = null
 
-type LookupKind = 'material_batch' | 'material_legacy'
-
-const lookupKind = computed<LookupKind>(() => {
-  if (route.name === 'PublicLookupMaterialBatch') return 'material_batch'
-  if (route.name === 'PublicLookupMaterialLegacy') return 'material_legacy'
-  const type = String(route.params.type || '').trim().toLowerCase()
-  if (type === 'm') return 'material_legacy'
-  return 'material_legacy'
-})
-
-const matCodeParam = computed(() => {
-  if (lookupKind.value === 'material_batch') {
-    return String(route.params.matCode || '').trim()
-  }
-  return ''
-})
-
-const batchCodeParam = computed(() => {
-  if (lookupKind.value === 'material_batch') {
-    return String(route.params.batchCode || '').trim()
-  }
-  return ''
-})
-
 const loading = ref(false)
 const error = ref<string | null>(null)
 const data = ref<PublicLookupBatchResponse | null>(null)
 
 const publicPageTitle = computed(() => {
-  if (lookupKind.value === 'material_legacy') {
-    return t('public.lookup.materialInfoTitle')
-  }
   const batch = data.value?.batch
   if (batch?.serial_number || batch?.label) {
     return t('public.lookup.serialInfoTitle')
@@ -243,17 +213,7 @@ const publicPageTitle = computed(() => {
   return t('public.lookup.batchInfoTitle')
 })
 
-const displayMaterialCode = computed(() => {
-  const d = data.value
-  if (!d) return ''
-  return String(d.material_code || '').trim()
-})
-
-const displayBatchCode = computed(() => {
-  const d = data.value
-  if (!d) return batchCodeParam.value
-  return String(d.batch_code || d.code || batchCodeParam.value || '').trim()
-})
+const displayBatchCode = computed(() => String(data.value?.code || '').trim())
 
 const isPublicLoggedIn = computed(() => authStore.isLoggedIn)
 const publicAvatarStyle = computed(() => ({
@@ -368,7 +328,6 @@ async function submitFoundContact() {
   foundFormSubmitting.value = true
   try {
     await submitPublicFoundItemContact({
-      entity_type: 'batch',
       public_code: d.code,
       message: msg,
       sender_name: foundForm.value.sender_name.trim() || undefined,
@@ -452,37 +411,11 @@ function goToApp() {
   void router.push('/pending-assignment')
 }
 
-async function loadData() {
-  if (lookupKind.value === 'material_legacy') {
-    loading.value = false
-    error.value = t('public.lookup.errorBatchRequired')
-    data.value = null
-    resetFoundForm()
-    return
-  }
-
-  if (lookupKind.value === 'material_batch') {
-    if (!matCodeParam.value || !batchCodeParam.value) {
-      error.value = t('public.lookup.errorInvalidCode')
-      data.value = null
-      return
-    }
-  }
-
-  loading.value = true
+function loadData() {
+  loading.value = false
   error.value = null
   resetFoundForm()
-
-  try {
-    if (lookupKind.value === 'material_batch') {
-      data.value = await getPublicMaterialBatchByCodes(matCodeParam.value, batchCodeParam.value)
-    }
-  } catch {
-    error.value = t('public.lookup.errorCodeNotFound')
-    data.value = null
-  } finally {
-    loading.value = false
-  }
+  data.value = props.lookup
 }
 
 onMounted(() => {
@@ -515,7 +448,7 @@ function onVisibilityChange() {
     refreshPublicSession()
   }
 }
-watch([lookupKind, matCodeParam, batchCodeParam], loadData)
+watch(() => props.lookup, loadData)
 </script>
 
 <style scoped>

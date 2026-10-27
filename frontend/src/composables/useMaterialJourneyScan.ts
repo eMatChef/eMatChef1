@@ -3,7 +3,7 @@ import { useI18n } from 'vue-i18n'
 import type { ActivityPackContainer, ActivityPackContainerItem } from '@/api/activityContainers'
 import type { ActivityPackItem } from '@/api/activityPackItems'
 import { useToast } from '@/composables/useToast'
-import { getPublicMaterialBatchByCodes } from '@/api/public/publicLookup'
+import { resolveScanTarget } from '@/composables/qrScanTarget'
 import { lookupMaterialByScanCode, type LookupBatchByCodeResponse } from '@/api/materials'
 import type { PublicLookupBatchResponse } from '@/api/public/publicLookup'
 import type { JourneyStep } from '@/components/activities/materialJourneySteps'
@@ -23,7 +23,6 @@ import {
   type MaterialScanResolveResult,
   type MaterialScanTone,
 } from '@/composables/materialScanResolve'
-import { lookupStorageQr } from '@/api/storageQr'
 import { parseStorageLookupData, type StorageLookupResult } from '@/utils/packStorageLocationMatch'
 import { parseScanInput, isScanLikeInput } from '@/utils/scanParser'
 import type { MaterialJourneyTaskRow } from '@/components/activities/materialJourneyTaskList'
@@ -177,18 +176,19 @@ export function useMaterialJourneyScan(options: {
       }
 
       const parsed = parseScanInput(trimmed)
+      const target = parsed.type === 'qr' ? await resolveScanTarget(parsed.code, options.departmentId.value) : null
       let result: MaterialScanResolveResult | null = null
       let materialItemId: string | null = null
 
-      if (parsed.type === 'material_batch') {
-        const lookup = await getPublicMaterialBatchByCodes(parsed.materialCode, parsed.batchCode)
+      if (target?.kind === 'none') {
+        atEventScanFilterRowIds.value = []
+        toast.error(t('activities.materialJourney.inventoryAtEvent.scanNotFound'))
+        return
+      } else if (target?.kind === 'batch') {
+        const lookup = target.lookup
         materialItemId = lookup.material.id
         result = resolveMaterialBatchScan(lookup, resolveCtx.value)
-      } else       if (
-        parsed.type === 'storage_address' ||
-        parsed.type === 'storage_rack' ||
-        parsed.type === 'storage_slot'
-      ) {
+      } else if (target?.kind === 'storage') {
         if (!materialJourneyAllowsShelfSearch(options.journeyStep.value)) {
           const fail: MaterialScanResolveResult = {
             type: 'unknown',
@@ -201,16 +201,7 @@ export function useMaterialJourneyScan(options: {
           pushSession(trimmed.slice(0, 40), 'muted')
           return
         }
-        const kind =
-          parsed.type === 'storage_address' ? 'l' : parsed.type === 'storage_rack' ? 'r' : 's'
-        const code =
-          parsed.type === 'storage_address'
-            ? parsed.locationCode
-            : parsed.type === 'storage_rack'
-              ? parsed.rackCode
-              : parsed.slotCode
-        const rawLookup = await lookupStorageQr(options.departmentId.value, kind, code)
-        const lookup = parseStorageLookupData(rawLookup)
+        const lookup = parseStorageLookupData(target.data)
         if (!lookup) {
           atEventScanFilterRowIds.value = []
           toast.error(t('activities.materialJourney.inventoryAtEvent.scanNotFound'))
@@ -223,7 +214,7 @@ export function useMaterialJourneyScan(options: {
           toast.error(t('activities.materialJourney.inventoryAtEvent.scanNotFound'))
         }
         return
-      } else if (parsed.type === 'unknown' || parsed.type === 'activity') {
+      } else if (parsed.type === 'unknown' || target?.kind === 'activity') {
         if (parsed.type === 'unknown') {
           try {
             const codeLookup = await lookupMaterialByScanCode(options.departmentId.value, trimmed)
@@ -275,35 +266,35 @@ export function useMaterialJourneyScan(options: {
 
     try {
       const parsed = parseScanInput(trimmed)
+      const target = parsed.type === 'qr' ? await resolveScanTarget(parsed.code, options.departmentId.value) : null
 
-      if (parsed.type === 'material_batch') {
-        const lookup = await getPublicMaterialBatchByCodes(parsed.materialCode, parsed.batchCode)
-        const result = resolveMaterialBatchScan(lookup, resolveCtx.value)
+      if (target?.kind === 'none') {
+        const fail: MaterialScanResolveResult = {
+          type: 'unknown',
+          tone: 'error',
+          title: trimmed.slice(0, 80),
+          detail: 'unknown',
+          canAct: false,
+        }
+        activeResult.value = fail
+        pushSession(trimmed.slice(0, 40), 'error')
+        return fail
+      }
+
+      if (target?.kind === 'batch') {
+        const result = resolveMaterialBatchScan(target.lookup, resolveCtx.value)
         activeResult.value = result
         pushSession(resultLabel(result), result.tone)
         return result
       }
 
-      if (
-        parsed.type === 'storage_address' ||
-        parsed.type === 'storage_rack' ||
-        parsed.type === 'storage_slot'
-      ) {
+      if (target?.kind === 'storage') {
         if (!materialJourneyAllowsShelfSearch(options.journeyStep.value)) {
           toast.error(t('activities.materialJourney.scan.shelfNotInStep'))
           atEventScanFilterRowIds.value = []
           return null
         }
-        const kind =
-          parsed.type === 'storage_address' ? 'l' : parsed.type === 'storage_rack' ? 'r' : 's'
-        const code =
-          parsed.type === 'storage_address'
-            ? parsed.locationCode
-            : parsed.type === 'storage_rack'
-              ? parsed.rackCode
-              : parsed.slotCode
-        const raw = await lookupStorageQr(options.departmentId.value, kind, code)
-        const lookup = parseStorageLookupData(raw)
+        const lookup = parseStorageLookupData(target.data)
         if (!lookup) {
           const fail: MaterialScanResolveResult = {
             type: 'unknown',

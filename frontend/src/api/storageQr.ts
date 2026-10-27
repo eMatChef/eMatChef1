@@ -67,17 +67,6 @@ export async function queueStorageQrPrint(
   return response.data
 }
 
-export async function lookupStorageQr(
-  departmentId: string,
-  kind: 'l' | 'r' | 's',
-  code: string,
-): Promise<Record<string, unknown>> {
-  const response = await apiClient.get<Record<string, unknown>>(
-    `/api/storage-qr/lookup/${kind}/${encodeURIComponent(code)}?department_id=${encodeURIComponent(departmentId)}`,
-  )
-  return response.data
-}
-
 export async function downloadStorageQrPdf(
   departmentId: string,
   addressId: string,

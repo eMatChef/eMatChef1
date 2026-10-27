@@ -9,16 +9,6 @@ use PHPUnit\Framework\TestCase;
 
 class GrossanlassPlaceCodesTest extends TestCase
 {
-    public function testQrPathIsNamespacedUnderGa(): void
-    {
-        self::assertSame('/i/ga/ga1a2b3c4d', GrossanlassPlaceCodes::qrPath('ga1a2b3c4d'));
-        self::assertSame('/i/p/pl1a2b3c4d', GrossanlassPlaceCodes::qrPath('pl1a2b3c4d', true));
-        self::assertSame(
-            'https://qr.example/i/ga/ga1a2b3c4d',
-            GrossanlassPlaceCodes::qrUrl('https://qr.example/', 'ga1a2b3c4d'),
-        );
-    }
-
     public function testInferKindPrefersUnterlagerThenRequestThenBauprojekt(): void
     {
         self::assertSame(

@@ -339,10 +339,10 @@ class StorageLocationController extends AbstractController
         $access = $this->assertDepartmentAccess($rack->getDepartmentId());
         if ($access instanceof JsonResponse) return $access;
 
-        $this->publicCodeService->revokePublicCodeForEntity(PublicCodeService::ENTITY_STORAGE_RACK, $id);
+        $this->publicCodeService->retireCodesForEntity(PublicCodeService::ENTITY_STORAGE_RACK, $id);
         $slots = $this->entityManager->getRepository(StorageSlot::class)->findBy(['rackId' => $id]);
         foreach ($slots as $slot) {
-            $this->publicCodeService->revokePublicCodeForEntity(PublicCodeService::ENTITY_STORAGE_SLOT, $slot->getId());
+            $this->publicCodeService->retireCodesForEntity(PublicCodeService::ENTITY_STORAGE_SLOT, $slot->getId());
         }
 
         $this->entityManager->remove($rack);
@@ -659,7 +659,7 @@ class StorageLocationController extends AbstractController
         $access = $this->assertDepartmentAccess($slot->getRack()->getDepartmentId());
         if ($access instanceof JsonResponse) return $access;
 
-        $this->publicCodeService->revokePublicCodeForEntity(PublicCodeService::ENTITY_STORAGE_SLOT, $id);
+        $this->publicCodeService->retireCodesForEntity(PublicCodeService::ENTITY_STORAGE_SLOT, $id);
 
         $this->entityManager->remove($slot);
         $this->entityManager->flush();

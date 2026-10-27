@@ -16,7 +16,6 @@ use App\Entity\PublicCode;
 use App\Entity\User;
 use App\Service\Public\PublicCodeService;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 final class GrossanlassPlaceService
 {
@@ -25,8 +24,6 @@ final class GrossanlassPlaceService
         private GrossanlassAccessService $access,
         private GrossanlassStorageLagerplatzService $storageLagerplatz,
         private PublicCodeService $publicCodes,
-        #[Autowire('%env(APP_FRONTEND_URL)%')] private string $appFrontendUrl,
-        #[Autowire('%env(APP_PUBLIC_QR_URL)%')] private string $appPublicQrUrl,
     ) {}
 
     /**
@@ -166,42 +163,6 @@ final class GrossanlassPlaceService
             return;
         }
         $this->assertMemberCanSeePlaces($user, $department);
-    }
-
-    public function findByCode(string $code): ?DepartmentGrossanlassPlace
-    {
-        $entry = $this->publicCodes->activeEntryForCode(PublicCode::TYPE_GA_PLACE, $code);
-        $row = $entry !== null ? $this->entityManager->find(DepartmentGrossanlassPlace::class, $entry->getEntityId()) : null;
-
-        return $row instanceof DepartmentGrossanlassPlace ? $row : null;
-    }
-
-    /**
-     * @return array<string, mixed>|null
-     */
-    public function resolvePublic(string $code): ?array
-    {
-        $row = $this->findByCode($code);
-        if (!$row instanceof DepartmentGrossanlassPlace) {
-            return null;
-        }
-
-        return $this->serialize($row) + [
-            'entity_type' => 'ga_place',
-            'department' => [
-                'id' => $row->getDepartmentId(),
-                'name' => $row->getDepartment()->getName(),
-            ],
-        ];
-    }
-
-    public function qrUrl(string $code): string
-    {
-        $base = trim($this->appPublicQrUrl) !== ''
-            ? rtrim($this->appPublicQrUrl, '/')
-            : rtrim($this->appFrontendUrl, '/');
-
-        return GrossanlassPlaceCodes::qrUrl($base, $code);
     }
 
     /**
@@ -695,7 +656,7 @@ final class GrossanlassPlaceService
             'polygon' => $row->getPolygon(),
             'starred' => $row->isStarred(),
             'public_code' => $code,
-            'qr_url' => $code !== null ? $this->qrUrl($code) : null,
+            'qr_url' => $code !== null ? $this->publicCodes->buildQrUrl($code) : null,
             'can_delete' => $this->canDelete($department, $row, $groupIds),
             'can_change_kind' => $this->canChangeKind($row, $groupIds),
         ];

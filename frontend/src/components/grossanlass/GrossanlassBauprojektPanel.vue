@@ -714,7 +714,7 @@ import {
 } from '@/utils/grossanlassBuildStatus'
 import type { AutoSaveFieldValue } from '@/components/common/autoSave/types'
 import { gaMapOverlayBounds } from '@/utils/grossanlassGaMap'
-import { resolveGaPlacePublicUrl } from '@/utils/publicQrUrl'
+import { resolveQrUrl } from '@/utils/publicQrUrl'
 import {
   createGrossanlassPlace,
   updateGrossanlassPlace,
@@ -819,7 +819,7 @@ const windowText = computed(() =>
 )
 const standorteTo = computed(() => `/${props.departmentId}/ga/activity-settings/locations`)
 const publicPlaceUrl = computed(() =>
-  resolveGaPlacePublicUrl(briefing.value?.place?.qr_url, briefing.value?.place?.public_code),
+  resolveQrUrl(briefing.value?.place?.qr_url, briefing.value?.place?.public_code),
 )
 const placeOverlay = computed(() => {
   const map = briefing.value?.map as GaMap | null | undefined

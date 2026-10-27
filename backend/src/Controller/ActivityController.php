@@ -4957,7 +4957,7 @@ class ActivityController extends AbstractController
         $activityPublicCode = $activityPublicEntry?->getPublicCode();
         $data['public_code'] = $activityPublicCode;
         $data['public_url'] = $activityPublicCode
-            ? $this->publicCodeService->buildActivityPublicUrl($activityPublicCode)
+            ? $this->publicCodeService->buildQrUrl($activityPublicCode)
             : null;
 
         if ($detailed) {

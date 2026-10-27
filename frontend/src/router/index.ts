@@ -7,6 +7,7 @@ import { useDepartmentRoleLabelsStore } from '@/stores/departmentRoleLabels'
 import { usePageHeadStore } from '@/stores/pageHead'
 import { syncDocumentHead } from '@/composables/usePageHead'
 import { getMainSiteOrigin, isAppOrigin } from '@/utils/appLoginUrl'
+import { isQrCodePath, QR_CODE_ROUTE_PATTERN } from '@/utils/qrRoute'
 import {
   parseInternalRedirectPath,
   resolveAuthenticatedHomePath,
@@ -440,100 +441,13 @@ const routes: RouteRecordRaw[] = [
     },
   },
   {
-    path: '/i/m/:matCode/b/:batchCode',
-    name: 'PublicLookupMaterialBatch',
-    component: () => import('@/views/public/PublicMaterialView.vue'),
+    path: QR_CODE_ROUTE_PATTERN,
+    name: 'QrResolve',
+    component: () => import('@/views/public/QrResolveView.vue'),
     meta: {
       requiresAuth: false,
       ...routeHead('publicLookup', 'publicLookup'),
     },
-  },
-  {
-    path: '/i/a/:activityCode',
-    name: 'PublicLookupActivity',
-    component: () => import('@/views/public/PublicActivityView.vue'),
-    meta: {
-      requiresAuth: false,
-      ...routeHead('publicLookup', 'publicLookup'),
-    },
-  },
-  {
-    path: '/i/w/:workshopCode',
-    name: 'PublicLookupWorkshop',
-    component: () => import('@/views/public/PublicWorkshopView.vue'),
-    meta: {
-      requiresAuth: false,
-      ...routeHead('publicLookup', 'publicLookup'),
-    },
-  },
-  {
-    path: '/i/m/:code',
-    name: 'PublicLookupMaterialLegacy',
-    component: () => import('@/views/public/PublicMaterialView.vue'),
-    meta: {
-      requiresAuth: false,
-      ...routeHead('publicLookup', 'publicLookup'),
-    },
-  },
-  {
-    path: '/i/c/:cardCode',
-    name: 'PublicLookupUserCard',
-    component: () => import('@/views/public/PublicGrossanlassCardView.vue'),
-    meta: {
-      requiresAuth: false,
-      ...routeHead('publicLookup', 'publicLookup'),
-    },
-  },
-  {
-    path: '/i/ga/:placeCode',
-    name: 'PublicLookupGaPlace',
-    component: () => import('@/views/public/PublicGrossanlassPlaceView.vue'),
-    meta: {
-      requiresAuth: false,
-      ...routeHead('publicLookup', 'publicLookup'),
-    },
-  },
-  {
-    path: '/i/p/:placeCode',
-    name: 'PublicLookupGaPlaceLegacy',
-    component: () => import('@/views/public/PublicGrossanlassPlaceView.vue'),
-    meta: {
-      requiresAuth: false,
-      ...routeHead('publicLookup', 'publicLookup'),
-    },
-  },
-  {
-    path: '/i/k/:packCode',
-    name: 'PublicLookupGaPack',
-    component: () => import('@/views/public/PublicGrossanlassPackView.vue'),
-    meta: {
-      requiresAuth: false,
-      ...routeHead('publicLookup', 'publicLookup'),
-    },
-  },
-  {
-    path: '/i/:type/:code',
-    redirect: (to) => {
-      const type = String(to.params.type || '').toLowerCase()
-      const code = encodeURIComponent(String(to.params.code || ''))
-      if (type === 'a' && code) return `/i/a/${code}`
-      if (type === 'w' && code) return `/i/w/${code}`
-      if (type === 'm' && code) return `/i/m/${code}`
-      if (type === 'c' && code) return `/i/c/${code}`
-      if (type === 'ga' && code) return `/i/ga/${code}`
-      if (type === 'p' && code) return `/i/p/${code}`
-      if (type === 'k' && code) return `/i/k/${code}`
-      return '/'
-    },
-  },
-  {
-    path: '/open-from-qr',
-    name: 'OpenFromQr',
-    component: () => import('@/views/public/OpenFromQrView.vue'),
-    meta: {
-      requiresAuth: false,
-      ...routeHead('openFromQr'),
-    }
   },
   {
     path: '/display',
@@ -2424,7 +2338,7 @@ const router = createRouter({
 })
 
 /**
- * QR-Subdomain: öffentliche Links bleiben unter /i/…, Login & Rechtstexte auf anderen Origins.
+ * QR-Subdomain: gedruckte Codes (`/{CODE}`) bleiben dort, Login & Rechtstexte auf anderen Origins.
  * Konfiguration: VITE_QR_PUBLIC_HOST, VITE_APP_ORIGIN, VITE_MAIN_SITE_ORIGIN (siehe .env.example).
  */
 function applyQrHostRedirects(to: RouteLocationNormalized): boolean {
@@ -2438,15 +2352,8 @@ function applyQrHostRedirects(to: RouteLocationNormalized): boolean {
 
   const path = to.path
 
-  // Öffentlicher /i/…-Lookup bleibt auf der QR-Domain (kein automatischer Sprung zur App).
-  const parts = path.split('/').filter(Boolean)
-  if (parts[0] === 'i') {
-    if (parts[1] === 'm' && parts[2] && parts[3] === 'b' && parts[4]) return false
-    if (parts[1] === 'a' && parts[2]) return false
-    if (parts[1] === 'w' && parts[2]) return false
-    if (parts[1] === 'c' && parts[2]) return false
-    if (parts[1] === 'm' && parts[2]) return false
-  }
+  // Die Auflösung eines gedruckten Codes (`/{CODE}`) bleibt auf der QR-Domain (kein automatischer Sprung zur App).
+  if (isQrCodePath(path)) return false
 
   // Start & Login → Hauptdomain (ematchef.*), nicht app.*
   if ((path === '/' || isAuthEntryPath(path)) && mainSite) {

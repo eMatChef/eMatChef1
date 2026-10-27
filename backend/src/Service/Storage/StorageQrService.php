@@ -194,9 +194,10 @@ class StorageQrService
     {
         return new MaterialQrExportRow(
             materialName: (string) $payload['label'],
-            lineLabel: $typeLabel,
+            lineLabel: '',
             publicCode: (string) $payload['public_code'],
             publicUrl: (string) $payload['public_url'],
+            typeLabel: $typeLabel,
         );
     }
 

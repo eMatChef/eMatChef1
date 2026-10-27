@@ -2631,7 +2631,7 @@ import { usePrintJob } from '@/composables/usePrintJob'
 import PrintCartQueueHint from '@/components/print/PrintCartQueueHint.vue'
 import type { PrintJobItem } from '@/print/printJob'
 import { unitPriceFromPackSaleChf } from '@/utils/packPricing'
-import { isPrintableBatchPublicUrl } from '@/utils/publicQrUrl'
+import { isPrintableQrUrl } from '@/utils/publicQrUrl'
 import { isComboMaterial as isComboMaterialType, COMBO_BADGE } from '@/utils/comboDisplay'
 import MaterialImagePicker from '@/components/media/MaterialImagePicker.vue'
 import { EButton, EDialog } from '@/components/form/base'
@@ -4045,7 +4045,7 @@ const serialBatches = computed(() => {
 })
 
 const batchesWithPrintableQr = computed(() =>
-  (batches.value || []).filter((batch: any) => isPrintableBatchPublicUrl(batch?.public_url))
+  (batches.value || []).filter((batch: any) => isPrintableQrUrl(batch?.public_url))
 )
 
 const linkedContainerQrBatch = computed((): MaterialBatch | null => {
@@ -4069,7 +4069,7 @@ const linkedContainerQrBatch = computed((): MaterialBatch | null => {
 })
 
 const hasLinkedContainerPrintableQr = computed(
-  () => isPrintableBatchPublicUrl(linkedContainerQrBatch.value?.public_url),
+  () => isPrintableQrUrl(linkedContainerQrBatch.value?.public_url),
 )
 
 const printableQrRows = computed((): MaterialBatch[] => {
@@ -4078,7 +4078,7 @@ const printableQrRows = computed((): MaterialBatch[] => {
   if (
     isPhysicalComboFromLinkedContainer.value &&
     linked &&
-    isPrintableBatchPublicUrl(linked.public_url) &&
+    isPrintableQrUrl(linked.public_url) &&
     !rows.some((r) => r.id === linked.id)
   ) {
     rows.unshift(linked)
@@ -4976,9 +4976,9 @@ async function maybeAutoEnsureComboPublicCodes(data: Material) {
   const missingLinkedSackQr =
     data.material_type === 'physical_combo' &&
     !!(linked?.material_id || '').trim() &&
-    !isPrintableBatchPublicUrl(linked?.public_url)
+    !isPrintableQrUrl(linked?.public_url)
   const missingComponentBatchQr = (data.combo_components ?? []).some(
-    (comp) => comp.component_batch?.id && !isPrintableBatchPublicUrl(comp.component_batch?.public_url),
+    (comp) => comp.component_batch?.id && !isPrintableQrUrl(comp.component_batch?.public_url),
   )
   if (!missingLinkedSackQr && !missingComponentBatchQr) return data
 
@@ -6189,7 +6189,7 @@ async function handleQrPrint() {
     const rows: PrintJobItem[] = []
     for (const batch of printableQrRows.value) {
       const url = String(batch?.public_url || '').trim()
-      if (!isPrintableBatchPublicUrl(url)) continue
+      if (!isPrintableQrUrl(url)) continue
       const label = t('components.materialDetail.qrCartLabel', { material: materialName, line: batchPrintLine(batch) })
       rows.push(materialQrPrintItem({
         entityId: String(batch?.id || ''),

@@ -12,6 +12,8 @@ final class MaterialQrExportRow
         public readonly string $publicCode,
         public readonly string $publicUrl,
         public readonly string $batchId = '',
+        /** Klartext neben dem QR («Charge», «Lagerort», «Regal», «Fach», …): der Typ steht nicht im Code. */
+        public readonly string $typeLabel = '',
     ) {
     }
 }

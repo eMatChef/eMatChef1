@@ -45,7 +45,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import apiClient from '@/api/apiClient'
-import { getPublicActivityByCode } from '@/api/public/publicLookup'
+import { resolveScanTarget } from '@/composables/qrScanTarget'
 import DevicesLayout from '@/components/devices/DevicesLayout.vue'
 import DevicesScanCapture from '@/components/devices/DevicesScanCapture.vue'
 import { useDevicesUiMode } from '@/composables/useDevicesUiMode'
@@ -136,20 +136,23 @@ function openPack(activityId: string) {
 
 async function onScan(result: ScanParseResult) {
   scanError.value = ''
-  if (result.type !== 'activity') {
+  if (result.type !== 'qr') {
     scanError.value = t('devices.home.scanExpectActivity')
     return
   }
   try {
-    const lookup = await getPublicActivityByCode(result.activityCode)
-    const actDept = lookup.department?.id
-    const actId = lookup.activity?.id
-    if (!actId) {
-      scanError.value = t('devices.home.scanNotFound')
+    const target = await resolveScanTarget(result.code, departmentId.value)
+    if (target.kind === 'none') {
+      scanError.value = target.reason === 'foreign' ? t('devices.home.scanWrongDepartment') : t('devices.home.scanNotFound')
       return
     }
-    if (actDept && actDept !== departmentId.value) {
-      scanError.value = t('devices.home.scanWrongDepartment')
+    if (target.kind !== 'activity') {
+      scanError.value = t('devices.home.scanExpectActivity')
+      return
+    }
+    const actId = target.lookup.activity?.id
+    if (!actId) {
+      scanError.value = t('devices.home.scanNotFound')
       return
     }
     openPack(actId)

@@ -1045,7 +1045,7 @@ import { parseSearchQuery, type SearchSuggestion } from '@/composables/useSearch
 import PublicQrTag from '@/components/common/PublicQrTag.vue'
 import PublicQrActionModal from '@/components/common/PublicQrActionModal.vue'
 import { usePrintJob } from '@/composables/usePrintJob'
-import { resolveWorkshopPublicUrl } from '@/utils/publicQrUrl'
+import { resolveQrUrl } from '@/utils/publicQrUrl'
 import {
   getTicketDisplayPhase,
   isActivePhase,
@@ -1198,7 +1198,7 @@ const issueReportPhotos = computed((): MediaPhoto[] => {
   return normalizeMediaPhotos(report.photos, report.photo_url)
 })
 const workshopPublicUrl = computed(() =>
-  resolveWorkshopPublicUrl(selectedTicket.value?.public_url, selectedTicket.value?.public_code),
+  resolveQrUrl(selectedTicket.value?.public_url, selectedTicket.value?.public_code),
 )
 // Filter
 const searchQuery = ref('')
@@ -1579,7 +1579,7 @@ function clearMaterialFilter() {
 }
 
 async function ensureTicketPublicCodeQuiet(ticket: WorkshopTicket): Promise<WorkshopTicket> {
-  if (!canManageWorkshopQr.value || resolveWorkshopPublicUrl(ticket.public_url, ticket.public_code)) {
+  if (!canManageWorkshopQr.value || resolveQrUrl(ticket.public_url, ticket.public_code)) {
     return ticket
   }
   try {

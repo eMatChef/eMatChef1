@@ -213,16 +213,12 @@ class MaterialController extends AbstractController
         $material = $batch->getMaterialItem();
         $matchType = ($batch->getEan() !== null && $batch->getEan() === $code) ? 'ean' : 'barcode_tag';
 
-        $matCode = $this->publicCodeService->getActiveMaterialPublicCode((string) $material->getId())?->getPublicCode();
         $batchCode = $this->publicCodeService->getActiveBatchPublicCode((string) $batch->getId())?->getPublicCode();
-        $publicUrl = ($matCode && $batchCode)
-            ? $this->publicCodeService->buildMaterialBatchPublicUrl($matCode, $batchCode)
-            : null;
+        $publicUrl = $this->publicCodeService->buildBatchQrUrl((string) $batch->getId());
 
         return new JsonResponse([
             'match_type' => $matchType,
             'entity_type' => 'batch',
-            'material_code' => $matCode,
             'batch_code' => $batchCode,
             'public_url' => $publicUrl,
             'batch' => [
@@ -5880,12 +5876,9 @@ class MaterialController extends AbstractController
             && trim((string) $batch->getSerialNumber()) === '';
     }
 
-    /** Kanonische Etiketten-URL (/i/m/…/b/…) — nur mit Material- und Batch-public_code. */
+    /** Etiketten-URL der Charge (`{QR-Host}/{CODE}`) — nur mit Batch-public_code. */
     private function resolveBatchPublicUrlForApi(MaterialItem $material, MaterialBatch $batch): ?string
     {
-        return $this->publicCodeService->buildCanonicalMaterialBatchPublicUrlForIds(
-            (string) $material->getId(),
-            (string) $batch->getId(),
-        );
+        return $this->publicCodeService->buildBatchQrUrl((string) $batch->getId());
     }
 }

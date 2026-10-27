@@ -4,7 +4,7 @@
 
 ## Verantwortung und Grenzen
 
-- `IMPLEMENTIERT` Zentral: Tabelle `public_code` mit `Service/Public/PublicCodeService.php` für Material, Charge, Aktivität, Werkstatt und Lager (Standort, Regal, Fach). Öffentliche Auflösung über `Controller/Public/PublicLookupController.php`, interne Lager-Auflösung über `Controller/StorageQrController.php`.
+- `IMPLEMENTIERT` (Neuaufbau Task 7) Zentrales QR-System: Tabelle `public_code` (`Service/Public/PublicCodeService.php`) für alle Typen (Material, Charge, Aktivität, Werkstatt, Lagerort/Regal/Fach, GA-Ort, GA-Pack, GA-Benutzerkarte) und eine Auflösung für alle Kanäle: `GET /api/qr/{code}` (`Controller/QrResolveController.php`, `Service/Public/QrResolver.php`). Die früheren Wege (`/api/public/lookup/*`, `/api/storage-qr/lookup/*`, GA-Resolver, Frontend-Routen `/i/…`, `/open-from-qr`) entfallen.
 - `IMPLEMENTIERT` (Neuaufbau Task 4) GA-Orte, GA-Packs und GA-Benutzerkarten tragen keine eigene Codespalte mehr; ihre Codes liegen in `public_code` (Typen `ga_place`, `ga_pack`, `ga_user_card`, `PublicCode::TYPE_GA_*`). Die GA-Services holen Codes über `PublicCodeService::ensureCode/codeFor/activeEntryForCode`. Die Benutzerkarte hat einen zusammengesetzten Schlüssel (Department + Benutzer): `entity_id` ist die Benutzer-ID, das Department gehört zur Suche. Die GA-Lookup-Routen bleiben bis Task 7 bestehen.
 - `IMPLEMENTIERT` (Neuaufbau Task 4) Tabelle `public_code`: `public_code` 18 Zeichen; `status` (`active`, `revoked`, `inactive`) ersetzt `is_active`; `redirect_to_code` für die Weiterleitung einer überführten Charge; Teil-Unique `uq_public_code_active_per_entity` über (`entity_type`, `entity_id`, `department_id`) für aktive Einträge. `PublicCodeService::createEntry` erzeugt Codes nur noch mit `PublicCodeFormat::generate()`; `IdGenerator::generatePublicCode` entfällt. Demo-Codes: `DemoStableCodes::code()` (reproduzierbar, gültiges Format; Seeds geben sie über `PublicCodeService::assignStableCode` und räumen dabei den Code gelöschter Seed-Objekte frei). Lebenszyklus und Auflösung folgen in Task 7.
 - `IMPLEMENTIERT` (Neuaufbau Task 2) Neues Code-Format: `Service/Public/PublicCodeFormat.php` (Erzeugung, Normalisierung, Prüfzeichen, fehlerhafter Block, Druckbild, Kandidaten bei einem falschen Zeichen) und `frontend/src/utils/publicCodeFormat.ts` (gleiche Prüflogik ohne Erzeugung). Prüfverfahren je Block: Σ (Position 1–9 × Zeichenwert) ≡ 0 mod 31; ergibt sich der Prüfwert 30, wird der Block neu gewürfelt (≈ 39,2 Bit Zufall je Block). Normalisierung: Leerzeichen und Bindestriche entfernt, Gross-/Kleinschreibung egal, Code = letzte 18 Zeichen am Ende der Eingabe.
@@ -13,20 +13,21 @@
 
 ## Code-Typen und URLs
 
-| Typ | Speicher | Format | Gedruckte URL | Frontend-Route | Lookup-API | Öffentlich |
-| --- | --- | --- | --- | --- | --- | --- |
-| Material + Charge | `public_code` (`material`, `batch`) | Base64url aus 10 Zufallsbytes (80 Bit, i. d. R. 14 Zeichen) | `{APP_PUBLIC_QR_URL}/i/m/{materialCode}/b/{batchCode}` | `/i/m/:matCode/b/:batchCode` | `GET /api/public/lookup/m/{m}/b/{b}` | ja |
-| Material allein | `public_code` (`material`) | wie oben | (nicht mehr als Etikett) | `/i/m/:code` | `GET …/lookup/m/{code}` | ja |
-| Aktivität | `public_code` (`activity`) | wie oben | `…/i/a/{code}` | `/i/a/:activityCode` | `GET …/lookup/a/{code}` | ja |
-| Werkstatt | `public_code` (`workshop`) | wie oben | `…/i/w/{code}` | `/i/w/:workshopCode` | `GET …/lookup/w/{code}` | ja |
-| Lager Standort/Regal/Fach | `public_code` (`storage_address`, `storage_rack`, `storage_slot`), `is_public = false` | wie oben | `app…/i/l/{code}`, `/i/r/{code}`, `/i/s/{code}` (`frontend/src/utils/internalStorageQrUrl.ts`) | keine eigene Route | `GET /api/storage-qr/lookup/{l|r|s}/{code}?department_id=…` (angemeldet) | nein |
-| GA-Ort | `department_grossanlass_place.public_code` | Präfix `ga` + 10 Hex (12 Zeichen, 40 Bit Zufall) | `…/i/ga/{code}` (Alias `/i/p/{code}`) | `/i/ga/:placeCode`, `/i/p/:placeCode` | `GET …/lookup/ga/{code}`, `…/p/{code}` | ja |
-| GA-Pack | `department_grossanlass_pack.public_code` | Präfix `pk` + 10 Hex | `…/i/k/{code}` | `/i/k/:packCode` | `GET …/lookup/k/{code}` | ja |
-| GA-Benutzerkarte | `department_grossanlass_user_card.public_code` | Präfix `uc` + 10 Hex | `…/i/c/{code}` | `/i/c/:cardCode` | `GET …/lookup/c/{code}` | ja |
+Gedruckte URL für alle Typen: `{APP_PUBLIC_QR_URL}/{CODE}` (18 Zeichen, ohne Bindestrich; Druckbild `XXXXXXXXX-XXXXXXXXX`). Der Typ steht nur in der Tabelle; auf dem Etikett steht er als Klartext neben dem QR.
 
-- `IMPLEMENTIERT` Sammelroute `/i/:type/:code` leitet `a`, `w`, `m`, `c`, `ga`, `p`, `k` auf die jeweilige Route, alles andere auf `/` (`frontend/src/router/index.ts`, Zeile um 515).
-- `IMPLEMENTIERT` Auf dem QR-Host (`VITE_QR_PUBLIC_HOST`) bleiben `/i/…`-Aufrufe dort; Start, Login und Rechtstexte springen zur Hauptdomain (`applyQrHostRedirects`).
-- `IMPLEMENTIERT` Basis-URL für gedruckte Codes: Env `APP_PUBLIC_QR_URL` (`PublicCodeService`, `GrossanlassPlaceCodes::qrUrl`).
+| Typ (`entity_type`) | Objekt | Extern (ohne Anmeldung oder ohne Zugriff aufs Department) | Intern (Zugriff aufs Department) |
+| --- | --- | --- | --- |
+| `batch` | Charge (das Etikett von Material) | Name, Department, Kontaktformular | Verweise `batch_id`, `material_id` plus dieselben Angaben |
+| `material` | Material allein (kein Etikett mehr) | wie Charge | `material_id` plus Angaben |
+| `activity` | Aktivität | Kurzinfo, Department, Kontakt | `activity_id` plus Angaben |
+| `workshop` | Werkstatt-Ticket | Kurzstatus, Kontakt | `workshop_ticket_id` plus Angaben |
+| `storage_address`, `storage_rack`, `storage_slot` | Lagerort, Regal, Fach | nur «bitte anmelden» (`login_required`, keine Angaben) | `entity_id`, `name`, `label`, Ort/Regal |
+| `ga_place` | GA-Ort | Name des Orts und des Anlasses | `place_id`, `name` |
+| `ga_pack` | GA-Pack | «Material des Grossanlasses X, bitte anmelden» (`login_required`, nur Anlassname) | `pack_id`, `einsatz_id` |
+| `ga_user_card` | GA-Benutzerkarte | «Ausweis des Grossanlasses X», ohne Personendaten (Feindefinition folgt) | `user_id` (Schlüssel: Department + Benutzer) |
+
+- `IMPLEMENTIERT` Frontend: eine Route `/:code` (`views/public/QrResolveView.vue`, Muster `QR_CODE_ROUTE_PATTERN`) für alle Typen; sie zeigt je Typ die externe Seite (`PublicMaterialView`, `PublicActivityView`, `PublicWorkshopView` erhalten die aufgelöste Antwort als Prop) oder eine Infokarte, öffnet bei interner Ansicht die Seite des Objekts (Material, Aktivität, Werkstatt-Ticket) und zeigt bei Tippfehlern den fehlerhaften Block, Vorschläge (nur angemeldet) und ein Eingabefeld. Auf dem QR-Host bleibt `/{CODE}` dort (`applyQrHostRedirects`); der Pfad ist ohne Anmeldung erreichbar (`isPublicAnonymousPath`).
+- `IMPLEMENTIERT` Basis-URL für gedruckte Codes: Env `APP_PUBLIC_QR_URL` (`PublicCodeService::buildQrUrl`), im Frontend `VITE_QR_PUBLIC_HOST` (`utils/publicQrUrl.ts`).
 
 ## Ablauf
 
@@ -38,25 +39,27 @@
 4. Charge ohne Seriennummer bei serialisiertem Material erhält keinen Batch-Code (Kommentar an `ensureBatchPublicCode`).
 5. GA-Codes entstehen beim Anlegen von Ort, Pack und Benutzerkarte über `GrossanlassIdGenerator::unique(…, 'publicCode')` (bis 10 Versuche).
 
-### Auflösung (öffentlich)
+### Auflösung (zentral)
 
-1. Code normalisieren (trim), Eintrag zu Typ und Code suchen.
-2. Ablehnen (404), wenn nicht öffentlich, nicht aktiv, widerrufen, abgelaufen (`expires_at`) oder die Ziel-Entity gelöscht ist.
-3. Öffentliche Einstellungen des Departments lesen (Kontaktformular, Kontakt-E-Mail, Hinweis).
-4. Scan zählen (`scan_count`, `last_scanned_at`); Fehler beim Zählen werden geschluckt, die Antwort hat Vorrang (`recordSuccessfulPublicScan`).
-5. Schlanke Antwort: Name/Beschreibung des Objekts, Department, optional Kontakt.
+`GET /api/qr/{code}` (öffentlich erreichbar; ist ein Benutzer angemeldet, gilt er):
 
-GA-Resolver (`GrossanlassPlaceService::resolvePublic`, `GrossanlassPackService::resolvePublic`, `GrossanlassUserCardService::resolvePublicByCode`) suchen seit Task 4 über die zentrale Tabelle (`activeEntryForCode`), liefern aber noch ihre eigene Antwort; Widerruf, Ablauf und Scan-Zählung des zentralen Mechanismus gibt es dort nicht.
+1. Ratenbegrenzung je IP-Adresse (`framework.rate_limiter.qr_resolve`, gleitendes Fenster, 60 Abfragen pro Minute) → sonst 429 mit `Retry-After`.
+2. Normalisieren (`PublicCodeFormat::normalize`: Gross-/Kleinschreibung, Bindestrich, URL, Tastaturlayout) und Prüfzeichen prüfen → bei Fehler `state: invalid` (422) mit `faulty_block`; angemeldete Benutzer erhalten `suggestions`: bestehende, aktive Codes mit einem falschen Zeichen, **nur aus Departments, in denen der Benutzer Mitglied ist** (ohne Anmeldung kein Vorschlag).
+3. Eintrag suchen → unbekannt: `state: unknown` (404).
+4. Weiterleitung (`redirect_to_code`, höchstens 5 Schritte; Schleife = «nicht mehr aktiv») → die Antwort nennt den neuen Code und `redirected_from`.
+5. Lebenszyklus: `revoked` oder abgelaufen → «Dieser Code ist nicht mehr gültig.» (410); `inactive` oder Ziel gelöscht → «Dieser Code ist nicht mehr aktiv.» (410). Nie wird ein anderes Objekt gezeigt.
+6. Ansicht: Zugriff aufs Department (`DepartmentAccessGuard::canAccess`, also Mitglied oder zuständige Verwaltung) → `view: internal`; sonst je Typ `external` oder `login_required` (Tabelle oben).
+7. Scan zählen (`scan_count`, `last_scanned_at`) bei jeder erfolgreichen Auflösung.
 
-### Auflösung (intern, Lager)
-
-`GET /api/storage-qr/lookup/{l|r|s}/{code}` verlangt `department_id`, prüft den Department-Zugriff und lehnt Codes eines anderen Departments ab; genutzt vom Scanner im Packablauf (`composables/useMaterialJourneyScan.ts`, `MaterialStoreShelveSheet.vue`, `utils/scanParser.ts`).
+Antwort: `{state, code, message?, type?, view?, department?, data?, redirected_from?, faulty_block?, suggestions?}`. Scan-Abläufe im Department (Pack-Session, Einlagern, Geräte-Hub, GA-Helfer-Scan) lösen über `composables/qrScanTarget.ts` auf: Codes fremder Departments oder ohne Zugriff zählen wie «nicht gefunden».
 
 ### Lebenszyklus
 
-- `IMPLEMENTIERT` Widerruf: `revokePublicCodeForEntity()` setzt `is_active = false` und `revoked_at`; Aufrufer heute nur `StorageLocationController` (Löschen von Lagerorten).
-- `IMPLEMENTIERT` `reassignBatchPublicCode()` (Code einer Charge auf eine andere übertragen) existiert, hat aber keinen Aufrufer.
-- `IMPLEMENTIERT` Felder `expires_at`, `version` werden bei der Erzeugung nicht befristet bzw. nur auf 1 gesetzt.
+- `IMPLEMENTIERT` Beschädigtes Etikett: gleicher Code wird neu gedruckt (kein Eingriff in die Tabelle).
+- `IMPLEMENTIERT` Etikett verloren oder missbraucht: `PublicCodeService::revokeAndReissue()` setzt den alten Code auf `revoked` (`revoked_at`) und legt für das Objekt einen neuen Code an. Eine Oberfläche dafür gibt es noch nicht.
+- `IMPLEMENTIERT` Objekt gelöscht oder ausgemustert: `retireCodesForEntity()` setzt auf `inactive`; der Code bleibt reserviert und wird nie neu vergeben. Aufrufer heute: Löschen von Lagerorten; bei anderen Typen genügt, dass die Auflösung ein fehlendes Ziel als «nicht mehr aktiv» zeigt.
+- `IMPLEMENTIERT` Charge in andere Charge überführt: `redirectBatchCode(from, to)` setzt den alten Code auf `inactive` mit `redirect_to_code` auf den Code der neuen Charge. Aufrufer: noch keiner (die frühere Funktion `reassignBatchPublicCode` hatte auch keinen).
+- `IMPLEMENTIERT` Scan-Zählung: `scan_count`, `last_scanned_at`.
 
 ## Verwendung im Department
 
@@ -82,20 +85,21 @@ Ab dem neuen QR-Format (Neuaufbau). Die früheren Invarianten «keine Änderung 
 
 | Fall | Ergebnis |
 | --- | --- |
-| Code unbekannt, inaktiv, widerrufen, abgelaufen, Ziel gelöscht | 404 (`Public-Code nicht gefunden oder nicht aktiv`) |
-| Lager-Lookup ohne `department_id` | 400 |
-| Lager-Code anderes Department | 404 `Code nicht gefunden` (Abgleich `department_id`, kein Hinweis auf Existenz) |
-| Unbekannter Typ in `/i/:type/:code` | Weiterleitung auf `/` |
-| Lager-Etikett im normalen Browser geöffnet (`/i/l|r|s/…`) | keine eigene Route → Sammelroute → `/` |
-| Kollision bei Erzeugung | erneuter Versuch; nach 20 (zentral) bzw. 10 (GA) Versuchen `RuntimeException` |
+| Eingabe ohne 18-stelligen Code | 422, `state: invalid` |
+| Prüfzeichen falsch | 422, `state: invalid`, `faulty_block` (1 oder 2); Vorschläge nur angemeldet und nur aus eigenen Departments |
+| Code gültig, aber nicht vergeben | 404, `state: unknown` |
+| Code widerrufen oder abgelaufen | 410, «nicht mehr gültig» |
+| Code ausser Betrieb oder Ziel gelöscht | 410, «nicht mehr aktiv» |
+| Zu viele Abfragen | 429, `Retry-After` |
+| Lager-/Pack-Code ohne Anmeldung | 200, `view: login_required`, keine Objektangaben |
 
 ## Tests
 
 Am 2026-10-26 ausgeführt, grün: `tests/Service/Public/PublicCodeFormatTest.php` und `frontend/src/utils/publicCodeFormat.spec.ts` (gleiche Testvektoren inkl. URL mit US-Layout; alle Einzelfehler und Nachbarvertauschungen für 200 bzw. 50 Stichproben-Codes erkannt, fehlerhafter Block korrekt).
 
-Am 2026-10-25 ausgeführt, grün: `GrossanlassPlaceCodesTest`, `GrossanlassPackServiceTest`, `GrossanlassStorageLagerplatzIntegrationTest`, Frontend `utils/scanParser.spec.ts`, `utils/displayPairingLink.spec.ts`. Weitere Bezüge in `DisplayMapDataIntegrationTest`, `DemoOrganisationSeedIntegrationTest`, `DemoSharedOrganisationEventIntegrationTest` (nicht einzeln ausgeführt).
+Am 2026-10-27 ausgeführt, grün: `tests/Integration/QrResolverIntegrationTest.php` (Format, Prüfzeichen, Vorschläge nur aus eigenen Departments, unbekannt, widerrufen, nicht mehr aktiv, Weiterleitung inkl. Schleife, extern/intern je Typ, Lager nur «bitte anmelden», GA-Ort/-Pack/-Karte ohne Personendaten, Scan-Zählung), `tests/Controller/QrResolveControllerTest.php` (Statuscodes, Ratenbegrenzung je IP, `Retry-After`), `tests/Service/Print/MaterialQrPdfServiceTest.php` (Stufe H, Code im Druckbild, Typ als Klartext, ein QR je Etikett), `tests/Wiring/ControllersAreRegisteredTest.php`; Frontend `utils/scanParser.spec.ts`, `utils/qrRoute.spec.ts`, `composables/qrScanTarget.spec.ts`. Zusätzlich von Hand gegen die Entwicklungsdatenbank `mvdb_neu`: anonym, angemeldet, Tippfehler mit Vorschlag.
 
-Lücken: kein Test für `PublicCodeService` (Erzeugung, Idempotenz, Ablehnung inaktiver/abgelaufener Codes, Scan-Zählung), kein Test für `PublicLookupController`, keine Tests für Lager-Lookup über fremde Departments.
+Lücken: Das Frontend-Rendering von `QrResolveView` (alle Zustände) ist nicht automatisch getestet; die Ratenbegrenzung läuft ohne `symfony/lock` (`lock_factory: null`), bei Gleichzeitigkeit sind wenige Abfragen mehr möglich; keine Oberfläche für «Code widerrufen und neu vergeben» und kein Aufrufer für die Weiterleitung überführter Chargen.
 
 ## Entscheidungen und Geplantes
 
