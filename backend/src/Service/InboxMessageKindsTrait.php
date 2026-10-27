@@ -154,7 +154,7 @@ trait InboxMessageKindsTrait
             'department_name' => $department->getName(),
             'invited_by_user_id' => $inviterId,
             'invited_by_name' => (string) ($pendingInviteEntry['created_by_name'] ?? ''),
-            'role' => (string) ($pendingInviteEntry['role'] ?? 'u'),
+            'role' => (string) ($pendingInviteEntry['role'] ?? 'dep-u'),
             'invite_url' => (string) ($pendingInviteEntry['invite_url'] ?? ''),
             'status' => 'pending',
         ], $this->inviterProfilePayload($inviterId)));
@@ -351,7 +351,7 @@ trait InboxMessageKindsTrait
         $row->setPayload([
             'department_id' => $deptId,
             'department_name' => $department->getName(),
-            'role' => 'mw',
+            'role' => 'ga-mw',
             'is_grossanlass' => true,
             'dashboard_url' => $dashboardUrl,
             'planned_event_start' => $config->getPlannedEventStart()->format(\DateTimeInterface::ATOM),
@@ -417,7 +417,7 @@ trait InboxMessageKindsTrait
             'user_name' => $profile ? $profile->getDisplayName() : '',
             'invited_by_user_id' => $inviterId,
             'invited_by_name' => (string) ($invite['created_by_name'] ?? ''),
-            'role' => (string) ($invite['role'] ?? 'u'),
+            'role' => (string) ($invite['role'] ?? 'dep-u'),
         ]);
 
         $this->entityManager->persist($row);
@@ -871,7 +871,7 @@ trait InboxMessageKindsTrait
             'user_name' => $p['user_name'] ?? '',
             'invited_by_user_id' => $p['invited_by_user_id'] ?? $m->getRecipientUserId(),
             'invited_by_name' => $p['invited_by_name'] ?? '',
-            'role' => $p['role'] ?? 'u',
+            'role' => $p['role'] ?? 'dep-u',
             'accepted_at' => $m->getCreatedAt()->format(\DateTimeInterface::ATOM),
             'read' => $m->isRead(),
         ];

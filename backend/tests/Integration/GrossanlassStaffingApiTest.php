@@ -269,7 +269,7 @@ final class GrossanlassStaffingApiTest extends TestCase
     {
         $this->withApi(function (Api $a): void {
             $other = 'deptsa000002';
-            $a->connection()->executeStatement("INSERT INTO membership (user_id,department_id,role,is_primary) VALUES ('ushsa00000hv',?,'u',false)", [$other]);
+            $a->connection()->executeStatement("INSERT INTO membership (user_id,department_id,role,is_primary) VALUES ('ushsa00000hv',?,'ga-u',false)", [$other]);
             $a->clear();
             $a->as('ushsa00000hv');
             [, $helper] = self::out($a->call('createHelper', [self::D, $a->json(['first_name' => 'A', 'skills' => ['Nur-D']])]));

@@ -124,7 +124,7 @@ final class GrossanlassSetupIntegrationTest extends TestCase
         foreach ($users as $n => [$uid, $role]) {
             $conn->executeStatement("INSERT INTO profile (id,email,first_name,last_name,nickname,roles,created_at,updated_at) VALUES (?,?, 'T','T','T','[\"ROLE_USER\"]',now(),now())", ['psetup00000' . $n, "s$n@example.org"]);
             $conn->executeStatement("INSERT INTO \"user\" (id,profile_id,state,password,email_verified,created_at,updated_at) VALUES (?,?, 'active','pw',true,now(),now())", [$uid, 'psetup00000' . $n]);
-            $conn->executeStatement("INSERT INTO membership (user_id,department_id,role,is_primary) VALUES (?,?,?,false)", [$uid, self::GA, $role]);
+            $conn->executeStatement("INSERT INTO membership (user_id,department_id,role,is_primary) VALUES (?,?,?,false)", [$uid, self::GA, 'ga-' . $role]);
         }
         // Benutzer ohne Mitgliedschaft im GA und Superadmin
         $conn->executeStatement("INSERT INTO profile (id,email,first_name,last_name,nickname,roles,created_at,updated_at) VALUES ('psetupout001','out@example.org','T','T','T','[\"ROLE_USER\"]',now(),now())");

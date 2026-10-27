@@ -52,7 +52,7 @@ final class GrossanlassProcurementOrdersIntegrationTest extends TestCase
                 $conn->executeStatement("INSERT INTO department_grossanlass_config (department_id, planned_event_start) VALUES ('deptpr000001', '2027-06-01') ON CONFLICT DO NOTHING");
                 $conn->executeStatement("INSERT INTO profile (id,email,first_name,last_name,nickname,roles,created_at,updated_at) VALUES ('ppr000000001','mw-pr@example.org','Mat','Wart','MW','[\"ROLE_USER\"]',now(),now())");
                 $conn->executeStatement("INSERT INTO \"user\" (id,profile_id,state,password,email_verified,created_at,updated_at) VALUES ('upr000000001','ppr000000001','active','pw',true,now(),now())");
-                $conn->executeStatement("INSERT INTO membership (user_id,department_id,role,is_primary) VALUES ('upr000000001','deptpr000001','mw',false)");
+                $conn->executeStatement("INSERT INTO membership (user_id,department_id,role,is_primary) VALUES ('upr000000001','deptpr000001','ga-mw',false)");
                 $conn->executeStatement("INSERT INTO \"group\" (id,department_id,name,created_at,updated_at) VALUES ('grpr00000001','deptpr000001','Ressort Bau',now(),now())");
                 $conn->executeStatement("INSERT INTO activity (id,department_id,name,created_at,updated_at) VALUES ('actpr0000001','deptpr000001','Anlass',now(),now())");
                 $conn->executeStatement("INSERT INTO activity_grossanlass_round (id,activity_id,name,created_by_user_id,created_at,updated_at) VALUES ('rdpr00000001','actpr0000001','Runde 1','upr000000001',now(),now())");

@@ -75,7 +75,7 @@ final class JoinRequestControllerSupportQueueTest extends TestCase
 
     public function testDepartmentManagersNeverSeeTheQueue(): void
     {
-        $this->actorRole('mw');
+        $this->actorRole('dep-mw');
         $this->queue->expects(self::never())->method('findUnassignedUsers');
 
         $response = $this->controller()->pendingAdminRequests($this->request('GET', ['department_id' => 'dept0000000d']));
@@ -97,13 +97,13 @@ final class JoinRequestControllerSupportQueueTest extends TestCase
 
         $response = $this->controller()->assignUnassignedUser(
             'lonely000001',
-            $this->request('POST', [], ['target_department_id' => 'dept0000000c', 'target_role' => 'u']),
+            $this->request('POST', [], ['target_department_id' => 'dept0000000c', 'target_role' => 'dep-u']),
         );
 
         self::assertSame(200, $response->getStatusCode(), (string) $response->getContent());
         self::assertSame('assigned', $claimed->getStatus());
         self::assertSame('dept0000000c', $claimed->getAssignedDepartmentId());
-        self::assertSame('u', $this->createdMembership('lonely000001')?->getRole());
+        self::assertSame('dep-u', $this->createdMembership('lonely000001')?->getRole());
         self::assertGreaterThan(0, $this->flushes);
     }
 
@@ -126,7 +126,7 @@ final class JoinRequestControllerSupportQueueTest extends TestCase
     public function testQueueActionsRequireAGlobalAdminAndAStillUnassignedUser(): void
     {
         $this->user('lonely000001');
-        $this->actorRole('mw');
+        $this->actorRole('dep-mw');
         $this->queue->expects(self::never())->method('dismiss');
         $this->queue->expects(self::never())->method('claimSystemRequest');
         $controller = $this->controller();

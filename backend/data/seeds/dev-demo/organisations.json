@@ -74,13 +74,13 @@
       "members": [
         {
           "account": "superadmin",
-          "role": "u",
+          "role": "dep-u",
           "primary": false,
           "groups": []
         },
         {
           "account": "matwart",
-          "role": "mw",
+          "role": "dep-mw",
           "primary": true,
           "groups": [
             {
@@ -92,13 +92,13 @@
         },
         {
           "account": "depchef",
-          "role": "dc",
+          "role": "dep-dc",
           "primary": true,
           "groups": []
         },
         {
           "account": "leader1",
-          "role": "l1",
+          "role": "dep-l1",
           "primary": true,
           "groups": [
             {
@@ -110,7 +110,7 @@
         },
         {
           "account": "leader2",
-          "role": "l2",
+          "role": "dep-l2",
           "primary": true,
           "groups": [
             {
@@ -122,7 +122,7 @@
         },
         {
           "account": "leader3",
-          "role": "l3",
+          "role": "dep-l3",
           "primary": true,
           "groups": [
             {
@@ -134,7 +134,7 @@
         },
         {
           "account": "user",
-          "role": "u",
+          "role": "dep-u",
           "primary": true,
           "groups": [
             {
@@ -146,7 +146,7 @@
         },
         {
           "account": "suborgchef",
-          "role": "u",
+          "role": "dep-u",
           "primary": true,
           "groups": []
         }
@@ -270,7 +270,7 @@
       "members": [
         {
           "account": "ga-mw",
-          "role": "mw",
+          "role": "ga-mw",
           "primary": true,
           "groups": [
             {
@@ -287,7 +287,7 @@
         },
         {
           "account": "ga-cmw",
-          "role": "cmw",
+          "role": "ga-cmw",
           "primary": true,
           "groups": [
             {
@@ -304,7 +304,7 @@
         },
         {
           "account": "ga-ok",
-          "role": "dc",
+          "role": "ga-dc",
           "primary": true,
           "groups": [
             {
@@ -321,7 +321,7 @@
         },
         {
           "account": "ga-komm",
-          "role": "komm",
+          "role": "ga-komm",
           "primary": true,
           "groups": [
             {
@@ -333,7 +333,7 @@
         },
         {
           "account": "ga-spon",
-          "role": "spon",
+          "role": "ga-spon",
           "primary": true,
           "groups": [
             {
@@ -345,7 +345,7 @@
         },
         {
           "account": "ga-lw",
-          "role": "lw",
+          "role": "ga-lw",
           "helper": true,
           "primary": true,
           "groups": [
@@ -363,7 +363,7 @@
         },
         {
           "account": "ga-clw",
-          "role": "clw",
+          "role": "ga-clw",
           "primary": true,
           "groups": [
             {
@@ -380,7 +380,7 @@
         },
         {
           "account": "ga-bereich",
-          "role": "bl",
+          "role": "ga-bl",
           "primary": true,
           "groups": [
             {
@@ -392,7 +392,7 @@
         },
         {
           "account": "ga-helfer",
-          "role": "h",
+          "role": "ga-h",
           "helper": false,
           "primary": true,
           "groups": [
@@ -405,7 +405,7 @@
         },
         {
           "account": "ga-user",
-          "role": "u",
+          "role": "ga-u",
           "primary": true,
           "groups": [
             {
@@ -417,14 +417,14 @@
         },
         {
           "account": "superadmin",
-          "role": "lw",
+          "role": "ga-lw",
           "primary": false,
           "groups": []
         },
         {
           "account": "matwart",
           "department": "gast-abteilung",
-          "role": "mw",
+          "role": "dep-mw",
           "primary": false,
           "groups": []
         }
@@ -758,7 +758,7 @@
       "members": [
         {
           "account": "camp-mw",
-          "role": "mw",
+          "role": "ga-mw",
           "primary": true,
           "groups": [
             {
@@ -770,7 +770,7 @@
         },
         {
           "account": "camp-lw",
-          "role": "lw",
+          "role": "ga-lw",
           "primary": true,
           "groups": [
             {
@@ -782,7 +782,7 @@
         },
         {
           "account": "camp-bereich",
-          "role": "bl",
+          "role": "ga-bl",
           "primary": true,
           "groups": [
             {
@@ -794,7 +794,7 @@
         },
         {
           "account": "camp-helfer",
-          "role": "u",
+          "role": "ga-u",
           "primary": true,
           "groups": [
             {
@@ -806,61 +806,61 @@
         },
         {
           "account": "orgchef",
-          "role": "u",
+          "role": "ga-u",
           "primary": false,
           "groups": []
         },
         {
           "account": "suborgchef",
-          "role": "l2",
+          "role": "ga-u",
           "primary": false,
           "groups": []
         },
         {
           "account": "ga-mw",
-          "role": "mw",
+          "role": "ga-mw",
           "primary": false,
           "groups": []
         },
         {
           "account": "ga-cmw",
-          "role": "cmw",
+          "role": "ga-cmw",
           "primary": false,
           "groups": []
         },
         {
           "account": "ga-ok",
-          "role": "dc",
+          "role": "ga-dc",
           "primary": false,
           "groups": []
         },
         {
           "account": "ga-komm",
-          "role": "komm",
+          "role": "ga-komm",
           "primary": false,
           "groups": []
         },
         {
           "account": "ga-spon",
-          "role": "spon",
+          "role": "ga-spon",
           "primary": false,
           "groups": []
         },
         {
           "account": "ga-lw",
-          "role": "lw",
+          "role": "ga-lw",
           "primary": false,
           "groups": []
         },
         {
           "account": "ga-clw",
-          "role": "clw",
+          "role": "ga-clw",
           "primary": false,
           "groups": []
         },
         {
           "account": "ga-bereich",
-          "role": "bl",
+          "role": "ga-bl",
           "primary": false,
           "groups": [
             {
@@ -872,7 +872,7 @@
         },
         {
           "account": "ga-helfer",
-          "role": "u",
+          "role": "ga-u",
           "primary": false,
           "groups": [
             {
@@ -913,55 +913,55 @@
       "members": [
         {
           "account": "ga-mw",
-          "role": "mw",
+          "role": "ga-mw",
           "primary": false,
           "groups": []
         },
         {
           "account": "ga-cmw",
-          "role": "cmw",
+          "role": "ga-cmw",
           "primary": false,
           "groups": []
         },
         {
           "account": "ga-ok",
-          "role": "dc",
+          "role": "ga-dc",
           "primary": false,
           "groups": []
         },
         {
           "account": "ga-bereich",
-          "role": "bl",
+          "role": "ga-bl",
           "primary": false,
           "groups": []
         },
         {
           "account": "ga-lw",
-          "role": "lw",
+          "role": "ga-lw",
           "primary": false,
           "groups": []
         },
         {
           "account": "ga-helfer",
-          "role": "u",
+          "role": "ga-u",
           "primary": false,
           "groups": []
         },
         {
           "account": "ga-komm",
-          "role": "komm",
+          "role": "ga-komm",
           "primary": false,
           "groups": []
         },
         {
           "account": "ga-spon",
-          "role": "spon",
+          "role": "ga-spon",
           "primary": false,
           "groups": []
         },
         {
           "account": "ga-clw",
-          "role": "clw",
+          "role": "ga-clw",
           "primary": false,
           "groups": []
         }

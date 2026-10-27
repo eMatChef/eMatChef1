@@ -86,6 +86,8 @@ Status: **Freigegeben** (Entscheid PO, 2026-10-26; Umsetzung auf Zweig `feat/neu
 - [ ] Leere Test-DB: `doctrine:migrations:migrate` mit nur der Basismigration läuft; `doctrine:schema:validate` grün.
 - [ ] Commit nach Freigabe.
 
+> **Stand 2026-10-27 (Task 5b und Task 6, Backend, ungeprüft durch PO):** `MembershipRoleGuardSubscriber` und `ProfileAdminRoleGuardSubscriber` sind aktiv; `AdminCapabilityRegistry::withGlobalRole` ersetzt `profileRolesForGlobalRole` (Superadmin ersetzt `org`/`sub`, Entscheid PO 2026-10-27). Alle Rollenlisten im Backend nutzen `DepartmentPermissionMatrix::allows()`; `DepartmentRole` und `RoleHierarchyService` sind entfernt, `MembershipRoleCatalog` kennt nur noch `dep-*`/`ga-*`. Seeds (`organisationen.json`) und Backend-Tests sind umgestellt. **Frontend (Task 8) ist noch nicht umgestellt:** bis dahin passen die Rollenkürzel der Oberfläche nicht zur API; `mvdb_neu` muss nach der Frontend-Umstellung neu gesät werden.
+
 ### Task 5: Automatische Vergabe und Schreibprüfungen
 
 **Dateien:** ändern `backend/src/EventListener/IdGeneratorSubscriber.php` (Registry + Jahresauflösung); alle expliziten `IdGenerator::generate13*`/`generate12*`/`GrossanlassIdGenerator::unique`-Aufrufe in Services und Controllern entfernen bzw. auf `forEntity` umstellen; neu `backend/src/EventListener/MembershipRoleGuardSubscriber.php`, `ProfileAdminRoleGuardSubscriber.php`; `AdminCapabilityRegistry::withGlobalRole(array $roles, string $globalRole): list<string>` (behält `ROLE_USER`, `ROLE_WEBADMIN`, `ROLE_SUPERADMIN` als Zusatzrecht; genau eine Adminrolle `org`/`sub`).

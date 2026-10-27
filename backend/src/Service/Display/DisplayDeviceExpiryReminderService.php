@@ -7,6 +7,8 @@ use App\Entity\DepartmentDisplayDevice;
 use App\Entity\DepartmentDisplayScreen;
 use App\Entity\InboxMessage;
 use App\Entity\Membership;
+use App\Security\Permission\DepartmentPermission;
+use App\Security\Permission\DepartmentPermissionMatrix;
 use App\Service\Mail\MailOutboundSettingsStore;
 use App\Service\MembershipNotificationEmailResolver;
 use Doctrine\ORM\EntityManagerInterface;
@@ -103,7 +105,7 @@ class DisplayDeviceExpiryReminderService
         $seen = [];
 
         foreach ($this->entityManager->getRepository(Membership::class)->findBy(['departmentId' => $department->getId()]) as $membership) {
-            if (!\in_array(strtolower((string) $membership->getRole()), DepartmentDisplayScreenService::MANAGER_ROLES, true)) {
+            if (!DepartmentPermissionMatrix::allows(strtolower((string) $membership->getRole()), DepartmentPermission::DISPLAYS_MANAGE)) {
                 continue;
             }
             $user = $membership->getUser();

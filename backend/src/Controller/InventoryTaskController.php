@@ -9,6 +9,8 @@ use App\Entity\InventoryTask;
 use App\Entity\Membership;
 use App\Entity\User;
 use App\Entity\WorkshopTicket;
+use App\Security\Permission\DepartmentPermission;
+use App\Security\Permission\DepartmentPermissionMatrix;
 use App\Service\Inventory\InventoryTaskValidator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -20,7 +22,6 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[Route('/api/inventory-tasks', name: 'api_inventory_tasks_')]
 class InventoryTaskController extends AbstractController
 {
-    private const MANAGER_ROLES = ['mw', 'matwart', 'dc', 'depchef'];
 
     public function __construct(
         private EntityManagerInterface $entityManager,
@@ -294,6 +295,6 @@ class InventoryTaskController extends AbstractController
 
     private function isManagerRole(string $role): bool
     {
-        return \in_array(strtolower(trim($role)), self::MANAGER_ROLES, true);
+        return DepartmentPermissionMatrix::allows(strtolower(trim($role)), DepartmentPermission::INVENTORY_MANAGE);
     }
 }

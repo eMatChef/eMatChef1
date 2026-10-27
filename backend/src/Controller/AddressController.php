@@ -6,6 +6,8 @@ use App\Entity\Address;
 use App\Entity\Department;
 use App\Entity\Membership;
 use App\Entity\User;
+use App\Security\Permission\DepartmentPermission;
+use App\Security\Permission\DepartmentPermissionMatrix;
 use App\Service\ActivitySharedVenueService;
 use App\Service\Grossanlass\GrossanlassStorageLagerplatzService;
 use App\Service\Onboarding\OnboardingSandboxService;
@@ -716,7 +718,7 @@ class AddressController extends AbstractController
     /** MW/DC: Papierkorb einsehen, wiederherstellen, endgültig löschen. */
     private function canManageDeletedContacts(?string $role): bool
     {
-        return $role !== null && in_array($role, ['mw', 'dc', 'matwart', 'depchef'], true);
+        return DepartmentPermissionMatrix::allows($role, DepartmentPermission::ADDRESSES_MANAGE);
     }
 
     private function assertCanManageDeletedContacts(?string $role): void

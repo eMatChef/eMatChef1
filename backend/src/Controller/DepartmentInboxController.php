@@ -19,7 +19,6 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[Route('/api/departments/{departmentId}/inbox', name: 'api_department_inbox_')]
 class DepartmentInboxController extends AbstractController
 {
-    private const MANAGER_ROLES = ['mw', 'dc', 'org', 'sub', 'sa'];
 
     public function __construct(
         private EntityManagerInterface $entityManager,

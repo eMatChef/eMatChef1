@@ -21,8 +21,8 @@ use Doctrine\ORM\QueryBuilder;
  */
 final class AdminJoinRequestManagerScope
 {
-    public const VIEW_ROLES = ['mw', 'dc'];
-    public const ASSIGN_ROLES = ['mw'];
+    public const VIEW_ROLES = ['dep-mw', 'dep-dc'];
+    public const ASSIGN_ROLES = ['dep-mw'];
 
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
@@ -98,7 +98,7 @@ final class AdminJoinRequestManagerScope
         if (!MembershipRoleCatalog::isAllowed($targetDepartment, $role)) {
             return ['status' => 400, 'error' => 'Diese Rolle ist in diesem Department nicht erlaubt'];
         }
-        if (!MembershipRoleCatalog::canAssignLegacy($scope->role, $role, $targetDepartment->isGrossanlass())) {
+        if (!MembershipRoleCatalog::canAssign($scope->role, $role, $targetDepartment->isGrossanlass())) {
             return ['status' => 403, 'error' => 'Diese Rolle darfst du nicht vergeben'];
         }
 

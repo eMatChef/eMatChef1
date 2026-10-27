@@ -24,7 +24,7 @@ final class JoinRequestControllerAdminScopeTest extends TestCase
 
     public function testManagerPendingListIsRestrictedToTheManagedSubtreeAndCreatesNothing(): void
     {
-        $this->actorRole('mw');
+        $this->actorRole('dep-mw');
 
         $response = $this->controller()->pendingAdminRequests($this->request('GET', ['department_id' => 'dept0000000d']));
 
@@ -38,7 +38,7 @@ final class JoinRequestControllerAdminScopeTest extends TestCase
 
     public function testDcPendingAndHistoryUseTheSameScope(): void
     {
-        $this->actorRole('dc');
+        $this->actorRole('dep-dc');
         $controller = $this->controller();
 
         self::assertSame(200, $controller->pendingAdminRequests($this->request('GET', ['department_id' => 'dept0000000d']))->getStatusCode());
@@ -52,7 +52,7 @@ final class JoinRequestControllerAdminScopeTest extends TestCase
 
     public function testOrdinaryMemberCannotListRequests(): void
     {
-        $this->actorRole('u');
+        $this->actorRole('dep-u');
         $controller = $this->controller();
 
         self::assertSame(403, $controller->pendingAdminRequests($this->request('GET', ['department_id' => 'dept0000000d']))->getStatusCode());
@@ -75,13 +75,13 @@ final class JoinRequestControllerAdminScopeTest extends TestCase
      */
     public static function rejectCases(): iterable
     {
-        yield 'mw, own department' => ['mw', 'orga00000001', 'dept0000000d', 200];
-        yield 'mw, sub-department' => ['mw', 'orga00000001', 'dept0000000c', 200];
-        yield 'dc, sub-department' => ['dc', 'orga00000001', 'dept0000000c', 200];
-        yield 'other subtree' => ['mw', 'orga00000001', 'dept0000000s', 403];
-        yield 'other organisation' => ['mw', 'orgb00000001', 'deptx0000001', 403];
-        yield 'organisation without parent' => ['dc', 'orga00000001', null, 403];
-        yield 'unknown department without organisation' => ['mw', null, null, 403];
+        yield 'mw, own department' => ['dep-mw', 'orga00000001', 'dept0000000d', 200];
+        yield 'mw, sub-department' => ['dep-mw', 'orga00000001', 'dept0000000c', 200];
+        yield 'dc, sub-department' => ['dep-dc', 'orga00000001', 'dept0000000c', 200];
+        yield 'other subtree' => ['dep-mw', 'orga00000001', 'dept0000000s', 403];
+        yield 'other organisation' => ['dep-mw', 'orgb00000001', 'deptx0000001', 403];
+        yield 'organisation without parent' => ['dep-dc', 'orga00000001', null, 403];
+        yield 'unknown department without organisation' => ['dep-mw', null, null, 403];
     }
 
     #[DataProvider('rejectCases')]
@@ -101,14 +101,14 @@ final class JoinRequestControllerAdminScopeTest extends TestCase
 
     public function testMwAssignsInScopeRequestToSubDepartment(): void
     {
-        $this->actorRole('mw');
+        $this->actorRole('dep-mw');
         $adminRequest = $this->adminRequest('ajr000000001', 'orga00000001', 'dept0000000d');
 
-        $response = $this->assign(['target_department_id' => 'dept0000000c', 'target_role' => 'l1']);
+        $response = $this->assign(['target_department_id' => 'dept0000000c', 'target_role' => 'dep-l1']);
 
         self::assertSame(200, $response->getStatusCode(), (string) $response->getContent());
         self::assertSame('assigned', $adminRequest->getStatus());
-        self::assertSame('l1', $this->createdMembership()?->getRole());
+        self::assertSame('dep-l1', $this->createdMembership()?->getRole());
         self::assertSame('dept0000000c', $this->createdMembership()?->getDepartmentId());
     }
 
@@ -117,10 +117,10 @@ final class JoinRequestControllerAdminScopeTest extends TestCase
      */
     public static function deniedAssignments(): iterable
     {
-        yield 'target outside the subtree' => [['target_department_id' => 'dept0000000s', 'target_role' => 'u'], 403];
-        yield 'target in another organisation' => [['target_department_id' => 'deptx0000001', 'target_role' => 'u'], 403];
-        yield 'mw cannot create another mw' => [['target_department_id' => 'dept0000000c', 'target_role' => 'mw'], 403];
-        yield 'role not allowed for a Pfadi department' => [['target_department_id' => 'dept0000000c', 'target_role' => 'cmw'], 400];
+        yield 'target outside the subtree' => [['target_department_id' => 'dept0000000s', 'target_role' => 'dep-u'], 403];
+        yield 'target in another organisation' => [['target_department_id' => 'deptx0000001', 'target_role' => 'dep-u'], 403];
+        yield 'mw cannot create another mw' => [['target_department_id' => 'dept0000000c', 'target_role' => 'dep-mw'], 403];
+        yield 'role not allowed for a Pfadi department' => [['target_department_id' => 'dept0000000c', 'target_role' => 'ga-cmw'], 400];
     }
 
     /**
@@ -129,7 +129,7 @@ final class JoinRequestControllerAdminScopeTest extends TestCase
     #[DataProvider('deniedAssignments')]
     public function testMwAssignmentOutsideScopeOrRankIsDenied(array $payload, int $status): void
     {
-        $this->actorRole('mw');
+        $this->actorRole('dep-mw');
         $adminRequest = $this->adminRequest('ajr000000001', 'orga00000001', 'dept0000000d');
 
         $response = $this->assign($payload);
@@ -141,10 +141,10 @@ final class JoinRequestControllerAdminScopeTest extends TestCase
 
     public function testMwCannotAssignRequestOutsideItsScope(): void
     {
-        $this->actorRole('mw');
+        $this->actorRole('dep-mw');
         $adminRequest = $this->adminRequest('ajr000000001', 'orgb00000001', 'deptx0000001');
 
-        $response = $this->assign(['target_department_id' => 'dept0000000c', 'target_role' => 'u']);
+        $response = $this->assign(['target_department_id' => 'dept0000000c', 'target_role' => 'dep-u']);
 
         self::assertSame(403, $response->getStatusCode());
         self::assertSame('pending', $adminRequest->getStatus());
@@ -152,25 +152,25 @@ final class JoinRequestControllerAdminScopeTest extends TestCase
 
     public function testDcCannotAssignAtAll(): void
     {
-        $this->actorRole('dc');
+        $this->actorRole('dep-dc');
         $this->adminRequest('ajr000000001', 'orga00000001', 'dept0000000d');
 
-        self::assertSame(403, $this->assign(['target_department_id' => 'dept0000000c', 'target_role' => 'u'])->getStatusCode());
+        self::assertSame(403, $this->assign(['target_department_id' => 'dept0000000c', 'target_role' => 'dep-u'])->getStatusCode());
         self::assertNull($this->createdMembership());
     }
 
     public function testBootstrapFallbackNeverPromotesForDepartmentManagers(): void
     {
-        $this->actorRole('mw');
+        $this->actorRole('dep-mw');
         $this->leadersInTarget = 0;
         $this->adminRequest('ajr000000001', 'orga00000001', 'dept0000000d');
 
-        $response = $this->assign(['target_department_id' => 'dept0000000c', 'target_role' => 'u']);
+        $response = $this->assign(['target_department_id' => 'dept0000000c', 'target_role' => 'dep-u']);
 
         self::assertSame(200, $response->getStatusCode());
-        self::assertSame('u', $this->createdMembership()?->getRole());
+        self::assertSame('dep-u', $this->createdMembership()?->getRole());
         $data = json_decode((string) $response->getContent(), true);
-        self::assertSame('u', $data['assigned_role']);
+        self::assertSame('dep-u', $data['assigned_role']);
         self::assertArrayNotHasKey('role_forced_to_mw_warning', $data);
     }
 
@@ -181,11 +181,11 @@ final class JoinRequestControllerAdminScopeTest extends TestCase
         $this->leadersInTarget = 0;
         $this->adminRequest('ajr000000001', 'orgb00000001', 'deptx0000001');
 
-        $response = $this->assign(['target_department_id' => 'dept0000000s', 'target_role' => 'u'], '');
+        $response = $this->assign(['target_department_id' => 'dept0000000s', 'target_role' => 'dep-u'], '');
 
         self::assertSame(200, $response->getStatusCode());
         self::assertInstanceOf(Membership::class, $this->createdMembership());
-        self::assertSame('mw', $this->createdMembership()?->getRole());
+        self::assertSame('dep-mw', $this->createdMembership()?->getRole());
     }
 
     /**

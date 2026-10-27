@@ -8,7 +8,6 @@ use App\Entity\Department;
 use App\Entity\Membership;
 use App\Entity\Profile;
 use App\Entity\User;
-use App\Enum\DepartmentRole;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
@@ -71,7 +70,7 @@ final class SuperadminBootstrapService
             $membership->setDepartment($department);
             $em->persist($membership);
         }
-        $membership->setRole(DepartmentRole::MATWART->value);
+        $membership->setRole('dep-mw');
         $membership->setIsPrimary(true);
 
         $user->setLastUsedDepartment($department);

@@ -13,6 +13,8 @@ use App\Entity\MaterialItem;
 use App\Entity\StorageRack;
 use App\Entity\StorageSlot;
 use App\Entity\User;
+use App\Security\Permission\DepartmentPermission;
+use App\Security\Permission\DepartmentPermissionMatrix;
 use App\Service\Public\PublicCodeService;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -21,7 +23,6 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 class MaterialImportService
 {
-    private const MANAGE_ROLES = ['mw', 'dc', 'matwart', 'depchef'];
 
     public function __construct(
         private EntityManagerInterface $entityManager,
@@ -242,7 +243,7 @@ class MaterialImportService
         }
 
         $role = strtolower(trim($membership->getRole()));
-        if (!in_array($role, self::MANAGE_ROLES, true)) {
+        if (!DepartmentPermissionMatrix::allows($role, DepartmentPermission::MATERIAL_IMPORT)) {
             return 'Nur Materialchef (MW) oder Departmentchef (DC) dürfen Material importieren';
         }
 

@@ -176,7 +176,7 @@ class GrossanlassAccessService
 
     public function isGrossanlassHelper(User $user, Department $department): bool
     {
-        return \in_array($this->membershipRole($user, $department) ?? '', ['u', 'h'], true);
+        return \in_array($this->membershipRole($user, $department) ?? '', ['u', 'b', 'h'], true);
     }
 
     /** Helfer sehen operative Arbeiten und Fahraufträge erst nach der Freigabe; Planungsrollen sehen alle Status. */
@@ -265,6 +265,7 @@ class GrossanlassAccessService
         return $this->canManageGrossanlassForm($user, $department);
     }
 
+    /** Rolle in Kurzform ohne Bereichspräfix (`ga-mw` → `mw`), wie sie die Regeln in GrossanlassAccessRoles erwarten. */
     public function membershipRole(User $user, Department $department): ?string
     {
         $membership = $this->entityManager->getRepository(\App\Entity\Membership::class)->findOneBy([
@@ -297,9 +298,7 @@ class GrossanlassAccessService
             return false;
         }
 
-        $role = GrossanlassAccessRoles::normalize((string) ($membership->getRole() ?? ''));
-
-        return $role === 'mw';
+        return \in_array((string) ($membership->getRole() ?? ''), ['dep-mw', 'ga-mw'], true);
     }
 
     public function canCreateRootRessort(User $user, Department $department): bool

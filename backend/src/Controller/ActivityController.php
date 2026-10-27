@@ -22,6 +22,8 @@ use App\Entity\MaterialItem;
 use App\Entity\WorkshopTicket;
 use App\Entity\Address;
 use App\Entity\User;
+use App\Security\Permission\DepartmentPermission;
+use App\Security\Permission\DepartmentPermissionMatrix;
 use App\Service\Admin\AdminCapabilityChecker;
 use App\Service\ActivityAccessService;
 use App\Service\Onboarding\OnboardingSandboxService;
@@ -52,7 +54,6 @@ class ActivityController extends AbstractController
 {
     use AccountingMwOrDcTrait;
 
-    private const DEPARTMENT_MANAGER_ROLES = ['mw', 'dc', 'org', 'sub', 'sa'];
     private const COLLECTION_NOTE_VALUES = ['cash', 'invoice'];
     private const COLLECTION_NOTE_STATUSES = [
         Activity::STATUS_RETURNED,
@@ -182,7 +183,7 @@ class ActivityController extends AbstractController
             'userId' => $user->getId(),
             'departmentId' => $departmentId,
         ]);
-        if (!$membership || !in_array($membership->getRole(), self::DEPARTMENT_MANAGER_ROLES, true)) {
+        if (!$membership || !DepartmentPermissionMatrix::allows($membership->getRole(), DepartmentPermission::ACTIVITIES_MANAGE_ALL)) {
             throw new AccessDeniedException('Keine Berechtigung für dieses Department');
         }
     }
@@ -677,7 +678,7 @@ class ActivityController extends AbstractController
             return false;
         }
 
-        return in_array((string) ($membership->getRole() ?? ''), ['mw', 'dc'], true);
+        return DepartmentPermissionMatrix::allows((string) ($membership->getRole() ?? ''), DepartmentPermission::ACTIVITIES_MANAGE_ALL);
     }
 
     /**
@@ -2241,17 +2242,10 @@ class ActivityController extends AbstractController
         $membership = $this->entityManager->getRepository(Membership::class)
             ->findOneBy(['userId' => $userId, 'departmentId' => $departmentId]);
         $departmentRole = $membership?->getRole();
-        if ($this->activityAccess->isRestrictedGroupMember($user, (string) $departmentId)) {
-            $departmentRole = ActivityAccessService::normalizeBasicMemberDepartmentRole($departmentRole);
-        }
+        $departmentRole = ActivityAccessService::normalizeBasicMemberDepartmentRole($departmentRole);
 
         // sa und org haben immer Zugriff wenn in requiredRoles
         if ($departmentRole && in_array($departmentRole, $requiredRoles, true)) {
-            return true;
-        }
-
-        // Materialwart-Check (Department-Rolle 'mw')
-        if (in_array('mw', $requiredRoles) && $departmentRole === 'mw') {
             return true;
         }
 
@@ -4818,7 +4812,7 @@ class ActivityController extends AbstractController
             return false;
         }
 
-        return in_array((string) ($membership->getRole() ?? ''), ['mw', 'dc'], true);
+        return DepartmentPermissionMatrix::allows((string) ($membership->getRole() ?? ''), DepartmentPermission::ACTIVITIES_MANAGE_ALL);
     }
 
     /**

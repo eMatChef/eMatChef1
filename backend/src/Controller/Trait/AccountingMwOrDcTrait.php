@@ -6,6 +6,8 @@ use App\Entity\Department;
 use App\Entity\GroupMembership;
 use App\Entity\Membership;
 use App\Entity\User;
+use App\Security\Permission\DepartmentPermission;
+use App\Security\Permission\DepartmentPermissionMatrix;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 
@@ -30,7 +32,7 @@ trait AccountingMwOrDcTrait
         }
 
         $role = strtolower(trim((string) $m->getRole()));
-        if (!in_array($role, ['mw', 'dc', 'matwart', 'depchef'], true)) {
+        if (!DepartmentPermissionMatrix::allows($role, DepartmentPermission::ACCOUNTING_MANAGE)) {
             return new JsonResponse(['error' => 'Nur Materialchef oder Departmentchef'], 403);
         }
 
@@ -59,7 +61,7 @@ trait AccountingMwOrDcTrait
         }
 
         $role = strtolower(trim((string) $m->getRole()));
-        if (in_array($role, ['mw', 'dc', 'matwart', 'depchef', 'l1', 'l2', 'l3'], true)) {
+        if (DepartmentPermissionMatrix::allows($role, DepartmentPermission::ACCOUNTING_VIEW)) {
             return null;
         }
 
@@ -113,7 +115,7 @@ trait AccountingMwOrDcTrait
         }
 
         $role = strtolower(trim((string) $m->getRole()));
-        if (in_array($role, ['mw', 'dc', 'matwart', 'depchef', 'l1', 'l2', 'l3'], true)) {
+        if (DepartmentPermissionMatrix::allows($role, DepartmentPermission::ACCOUNTING_VIEW)) {
             return 'full';
         }
 

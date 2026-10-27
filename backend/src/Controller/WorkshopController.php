@@ -12,6 +12,8 @@ use App\Entity\ActivityIssueReport;
 use App\Entity\Department;
 use App\Entity\Membership;
 use App\Entity\User;
+use App\Security\Permission\DepartmentPermission;
+use App\Security\Permission\DepartmentPermissionMatrix;
 use App\Service\Admin\AdminCapabilityChecker;
 use App\Service\ActivityAccountingCostService;
 use App\Service\Media\MediaPhotoNormalizer;
@@ -1461,7 +1463,7 @@ class WorkshopController extends AbstractController
             return false;
         }
 
-        return in_array((string) ($membership->getRole() ?? ''), ['mw', 'dc'], true);
+        return DepartmentPermissionMatrix::allows((string) ($membership->getRole() ?? ''), DepartmentPermission::WORKSHOP_MANAGE);
     }
 
     /**

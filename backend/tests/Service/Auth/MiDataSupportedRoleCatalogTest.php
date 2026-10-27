@@ -11,8 +11,8 @@ final class MiDataSupportedRoleCatalogTest extends TestCase
 {
     public function testMapsTechnicalRoleClassesToMembershipRolesAndPriority(): void
     {
-        self::assertSame('mw', MiDataSupportedRoleCatalog::membershipRole('Group::Abteilung::Materialwart'));
-        self::assertSame('dc', MiDataSupportedRoleCatalog::membershipRole('Group::Abteilung::Abteilungsleitung'));
+        self::assertSame('dep-mw', MiDataSupportedRoleCatalog::membershipRole('Group::Abteilung::Materialwart'));
+        self::assertSame('dep-dc', MiDataSupportedRoleCatalog::membershipRole('Group::Abteilung::Abteilungsleitung'));
         self::assertSame('Group::Abteilung', MiDataSupportedRoleCatalog::expectedGroupType('Group::Abteilung::Abteilungsleitung'));
         self::assertTrue(MiDataSupportedRoleCatalog::outranks('Group::Abteilung::Materialwart', 'Group::Abteilung::Abteilungsleitung'));
         self::assertFalse(MiDataSupportedRoleCatalog::isSupported('Group::Abteilung::AbteilungsleitungStv'));

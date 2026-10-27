@@ -6,6 +6,7 @@ namespace App\Service\Demo\Organisation;
 
 use App\Service\Demo\Scenario\DemoScenarioException;
 use App\Service\Demo\Scenario\DemoScenarioKey;
+use App\Service\MembershipRoleCatalog;
 use App\Util\DemoAccounts;
 
 /**
@@ -17,13 +18,12 @@ class DemoOrganisationCatalog
 {
     public const FILE = __DIR__ . '/../../../../data/seeds/dev-demo/organisations.json';
 
-    private const MEMBERSHIP_ROLES = ['mw', 'cmw', 'dc', 'bl', 'hv', 'subhv', 'komm', 'spon', 'lw', 'clw', 'l1', 'l2', 'l3', 'u', 'h'];
     private const GROUP_ROLES = ['leader', 'member'];
     private const KINDS = ['ressort', 'bereich', 'teilbereich'];
     /** Schlüssel des Szenario-Departments in members[].department, adminScopes[].roots usw. */
     public const MAIN = 'main';
     private const GLOBAL_ROLES = ['sa', 'org', 'sub'];
-    private const FORBIDDEN_FOR_GLOBAL = ['mw', 'cmw'];
+    private const FORBIDDEN_FOR_GLOBAL = ['dep-mw', 'ga-mw', 'ga-cmw'];
 
     /** @var array{catalogVersion: string, organisation: array{name: string}, sharedAccounts?: list<string>, scenarios: array<string, array<string, mixed>>}|null */
     private ?array $data = null;
@@ -141,7 +141,7 @@ class DemoOrganisationCatalog
                     $fail(sprintf('%s: Konto «%s» ist ein sharedAccount und hat keine Mitgliedschaft.', $key, $account));
                 }
                 $accountsInScenario[$memberDepartment . '|' . $account] = true;
-                if (!\in_array($member['role'] ?? null, self::MEMBERSHIP_ROLES, true)) {
+                if (!\in_array($member['role'] ?? null, MembershipRoleCatalog::rolesFor($memberDepartment === self::MAIN && isset($scenario['grossanlass'])), true)) {
                     $fail(sprintf('%s: Rolle «%s» von «%s» ungültig.', $key, $member['role'] ?? '', $account));
                 }
                 // Globale Rollen (sa/org/sub) sind keine operativen Rollen: nie automatisch MW.

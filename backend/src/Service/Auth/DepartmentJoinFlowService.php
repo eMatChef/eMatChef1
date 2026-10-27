@@ -11,6 +11,7 @@ use App\Entity\Membership;
 use App\Entity\User;
 use App\Service\AuditLogger;
 use App\Service\JoinRequestNotifier;
+use App\Service\MembershipRoleCatalog;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -207,7 +208,7 @@ final class DepartmentJoinFlowService
             }
         }
 
-        return ($best !== null ? MiDataSupportedRoleCatalog::membershipRole($best) : null) ?? 'u';
+        return ($best !== null ? MiDataSupportedRoleCatalog::membershipRole($best) : null) ?? 'dep-u';
     }
 
     private function resolveDepartment(string $joinCode): ?Department

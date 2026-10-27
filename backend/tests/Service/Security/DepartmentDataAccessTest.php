@@ -66,15 +66,12 @@ final class DepartmentDataAccessTest extends TestCase
     /** @return iterable<string, array{string, bool, bool}> */
     public static function memberRoles(): iterable
     {
-        yield 'u' => ['u', true, false];
-        yield 'l1' => ['l1', true, false];
-        yield 'l2' => ['l2', true, false];
-        yield 'l3' => ['l3', true, false];
-        yield 'mw' => ['mw', true, true];
-        yield 'cmw' => ['cmw', true, true];
-        yield 'dc' => ['dc', true, true];
-        yield 'bl' => ['bl', true, true];
-        yield 'lw' => ['lw', true, true];
+        yield 'u' => ['dep-u', true, false];
+        yield 'l1' => ['dep-l1', true, false];
+        yield 'l2' => ['dep-l2', true, false];
+        yield 'l3' => ['dep-l3', true, false];
+        yield 'mw' => ['dep-mw', true, true];
+        yield 'dc' => ['dep-dc', true, true];
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('memberRoles')]
@@ -116,8 +113,8 @@ final class DepartmentDataAccessTest extends TestCase
     {
         $u = $this->user('u', ['ROLE_USER']);
         $mw = $this->user('mw', ['ROLE_USER']);
-        $this->memberships[] = $this->membership($u, self::MAT, 'u');
-        $this->memberships[] = $this->membership($mw, self::MAT, 'mw');
+        $this->memberships[] = $this->membership($u, self::MAT, 'dep-u');
+        $this->memberships[] = $this->membership($mw, self::MAT, 'dep-mw');
         $controller = $this->controller(DepartmentSettingController::class, [$this->guard()]);
 
         // Fremde ohne Mitgliedschaft: weder lesen noch schreiben
@@ -140,8 +137,8 @@ final class DepartmentDataAccessTest extends TestCase
     {
         $u = $this->user('u', ['ROLE_USER']);
         $mw = $this->user('mw', ['ROLE_USER']);
-        $this->memberships[] = $this->membership($u, self::MAT, 'u');
-        $this->memberships[] = $this->membership($mw, self::MAT, 'mw');
+        $this->memberships[] = $this->membership($u, self::MAT, 'dep-u');
+        $this->memberships[] = $this->membership($mw, self::MAT, 'dep-mw');
         $controller = $this->controller(CategoryController::class, [$this->guard()]);
         $create = fn (string $dept): Request => $this->json(['department_id' => $dept, 'name' => 'Zelte']);
 
@@ -233,8 +230,8 @@ final class DepartmentDataAccessTest extends TestCase
         $catalog = $this->catalog();
         $mw = $this->user('mw', ['ROLE_USER']);
         $u = $this->user('u', ['ROLE_USER']);
-        $this->memberships[] = $this->membership($mw, self::MAT, 'mw');
-        $this->memberships[] = $this->membership($u, self::MAT, 'u');
+        $this->memberships[] = $this->membership($mw, self::MAT, 'dep-mw');
+        $this->memberships[] = $this->membership($u, self::MAT, 'dep-u');
         $sub = $this->user('sub', ['ROLE_USER', 'ROLE_SUBORGCHEF'], [self::SUED]);
         $noScope = $this->user('nos', ['ROLE_USER', 'ROLE_ORGANISATIONSCHEF']);
 
@@ -258,7 +255,7 @@ final class DepartmentDataAccessTest extends TestCase
         $scope = new UserPickerScope($this->entityManager(), $this->checker());
         $sa = $this->user('sa', ['ROLE_USER', 'ROLE_SUPERADMIN']);
         $mw = $this->user('mw', ['ROLE_USER']);
-        $this->memberships[] = $this->membership($mw, self::MAT, 'mw');
+        $this->memberships[] = $this->membership($mw, self::MAT, 'dep-mw');
         $sub = $this->user('sub', ['ROLE_USER', 'ROLE_SUBORGCHEF'], [self::SUED]);
         $noScope = $this->user('nos', ['ROLE_USER', 'ROLE_ORGANISATIONSCHEF']);
 
@@ -301,9 +298,9 @@ final class DepartmentDataAccessTest extends TestCase
         $mw = $this->user('mw', ['ROLE_USER']);
         $u = $this->user('u', ['ROLE_USER']);
         $l3 = $this->user('l3', ['ROLE_USER']);
-        $this->memberships[] = $this->membership($mw, self::MAT, 'mw');
-        $this->memberships[] = $this->membership($u, self::MAT, 'u');
-        $this->memberships[] = $this->membership($l3, self::MAT, 'l3');
+        $this->memberships[] = $this->membership($mw, self::MAT, 'dep-mw');
+        $this->memberships[] = $this->membership($u, self::MAT, 'dep-u');
+        $this->memberships[] = $this->membership($l3, self::MAT, 'dep-l3');
         $departmentRepository = $this->createMock(DepartmentRepository::class);
         $departmentRepository->method('find')->willReturnCallback(fn (string $id): ?Department => $this->departments[$id] ?? null);
         $checker = $this->checker();

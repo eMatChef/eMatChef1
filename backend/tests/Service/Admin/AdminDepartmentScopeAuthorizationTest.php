@@ -96,12 +96,12 @@ final class AdminDepartmentScopeAuthorizationTest extends TestCase
         $checker = $this->checker();
         // Materialchef (operative Rolle) im Kantonalverband: keine Verwaltungszuständigkeit
         $matwart = $this->user('mw', ['ROLE_USER', 'ROLE_MATWART']);
-        $this->memberships[] = $this->membership($matwart, self::KV, 'mw');
+        $this->memberships[] = $this->membership($matwart, self::KV, 'dep-mw');
         self::assertFalse($checker->canAdministerDepartment($matwart, self::KV));
 
         // Orgchef mit normaler User-Rolle in einem fremden Department: Verwaltung bleibt im Scope, die Rolle dort ist nur «u»
         $orgchef = $this->user('org', ['ROLE_USER', 'ROLE_ORGANISATIONSCHEF'], [self::KV]);
-        $this->memberships[] = $this->membership($orgchef, self::FOREIGN, 'u');
+        $this->memberships[] = $this->membership($orgchef, self::FOREIGN, 'dep-u');
         self::assertFalse($checker->canAdministerDepartment($orgchef, self::FOREIGN), 'normale Mitgliedschaft ist keine Verwaltungszuständigkeit');
         self::assertTrue($checker->canAdministerDepartment($orgchef, self::MAT));
         // … und die Verwaltungszuständigkeit im Kantonalverband macht ihn dort nicht zum Mitglied oder Materialchef
@@ -187,12 +187,12 @@ final class AdminDepartmentScopeAuthorizationTest extends TestCase
     {
         $checker = $this->checker();
         $orgchef = $this->user('org', ['ROLE_USER', 'ROLE_ORGANISATIONSCHEF'], [], ['orga00000001']);
-        $this->memberships[] = $this->membership($orgchef, self::MAT, 'u');
+        $this->memberships[] = $this->membership($orgchef, self::MAT, 'dep-u');
         $guard = new DepartmentAccessGuard($this->entityManager(), $checker);
 
         // beides gilt unabhängig: Verwaltung im Baum, ausdrücklich zugewiesene Rolle «u» in der Materialverwaltung
         self::assertTrue($checker->canAdministerDepartment($orgchef, self::MAT));
-        self::assertSame('u', $this->memberships[0]->getRole());
+        self::assertSame('dep-u', $this->memberships[0]->getRole());
         self::assertTrue($guard->canAccess($orgchef, self::MAT));
         // die Verwaltungsrolle erzeugt keine Mitgliedschaft: im Camp (ebenfalls Organisation 1 nicht) bleibt es bei der einen
         self::assertCount(1, $this->memberships);
@@ -204,7 +204,7 @@ final class AdminDepartmentScopeAuthorizationTest extends TestCase
         $checker = $this->checker();
         $guard = new DepartmentAccessGuard($this->entityManager(), $checker);
         $matwart = $this->user('mw', ['ROLE_USER']);
-        $this->memberships[] = $this->membership($matwart, self::MAT, 'mw');
+        $this->memberships[] = $this->membership($matwart, self::MAT, 'dep-mw');
         $suborgchef = $this->user('sub', ['ROLE_USER', 'ROLE_SUBORGCHEF'], [self::SUED]);
         $noScope = $this->user('org', ['ROLE_USER', 'ROLE_ORGANISATIONSCHEF']);
 
@@ -225,7 +225,7 @@ final class AdminDepartmentScopeAuthorizationTest extends TestCase
     public function testSymfonyRolesNeverCarryDepartmentRoles(): void
     {
         $user = $this->user('mw', ['ROLE_USER']);
-        $this->memberships[] = $this->membership($user, self::MAT, 'mw');
+        $this->memberships[] = $this->membership($user, self::MAT, 'dep-mw');
         $user->getMemberships()->add($this->memberships[0]);
 
         self::assertSame(['ROLE_USER'], array_values($user->getRoles()), 'ROLE_MATWART aus Department A darf nirgends global wirken');

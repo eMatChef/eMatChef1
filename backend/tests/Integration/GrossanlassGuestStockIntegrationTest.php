@@ -101,7 +101,7 @@ final class GrossanlassGuestStockIntegrationTest extends TestCase
         foreach ([['ugstmgr00001', self::GUEST], ['ugamw0000001', self::GA1], ['ugamw0000002', self::GA2], ['uother000001', 'deptother001']] as $n => [$uid, $dept]) {
             $conn->executeStatement("INSERT INTO profile (id,email,first_name,last_name,nickname,roles,created_at,updated_at) VALUES (?,?, 'T','T','T','[\"ROLE_USER\"]',now(),now())", ['pgst0000000' . $n, "g$n@example.org"]);
             $conn->executeStatement("INSERT INTO \"user\" (id,profile_id,state,password,email_verified,created_at,updated_at) VALUES (?,?, 'active','pw',true,now(),now())", [$uid, 'pgst0000000' . $n]);
-            $conn->executeStatement("INSERT INTO membership (user_id,department_id,role,is_primary) VALUES (?,?,'mw',false)", [$uid, $dept]);
+            $conn->executeStatement("INSERT INTO membership (user_id,department_id,role,is_primary) VALUES (?,?,?,false)", [$uid, $dept, $dept === self::GUEST || $dept === 'deptother001' ? 'dep-mw' : 'ga-mw']);
         }
         foreach ([self::GA1 => 'pgstpart0001', self::GA2 => 'pgstpart0002'] as $host => $pid) {
             $conn->executeStatement("INSERT INTO department_grossanlass_participant (id,host_department_id,guest_department_id,status,created_at) VALUES (?,?,?,'accepted',now())", [$pid, $host, self::GUEST]);

@@ -10,6 +10,8 @@ use App\Entity\Profile;
 use App\Entity\User;
 use App\Entity\Membership;
 use App\Repository\DepartmentRepository;
+use App\Security\Permission\DepartmentPermission;
+use App\Security\Permission\DepartmentPermissionMatrix;
 use App\Service\Accounting\AccountingCostCenterBootstrapService;
 use App\Service\Workshop\WorkshopSparePartsCategoryBootstrapService;
 use App\Service\Admin\AdminCapabilityChecker;
@@ -185,7 +187,7 @@ class DepartmentController extends AbstractController
 
         $isGlobalAdmin = $this->adminCapabilityChecker->canAdministerDepartment($currentUser, $departmentId);
         $deptRole = $deptMembership ? strtolower(trim((string) $deptMembership->getRole())) : '';
-        $isDepartmentAdmin = in_array($deptRole, ['mw', 'dc'], true);
+        $isDepartmentAdmin = DepartmentPermissionMatrix::allows($deptRole, DepartmentPermission::GROUPS_VIEW_ALL);
         $isAdmin = $isGlobalAdmin || $isDepartmentAdmin;
 
         // 3. Group-Memberships des Users laden (für ALLE seine Gruppen in diesem Department)
@@ -628,8 +630,8 @@ class DepartmentController extends AbstractController
         $count = (int) $this->entityManager->createQuery(
             'SELECT COUNT(m.userId) FROM App\Entity\Membership m WHERE m.departmentId = :deptId AND (m.role = :mw OR m.role = :dc)'
         )->setParameter('deptId', $departmentId)
-            ->setParameter('mw', 'mw')
-            ->setParameter('dc', 'dc')
+            ->setParameter('mw', $department->isGrossanlass() ? 'ga-mw' : 'dep-mw')
+            ->setParameter('dc', $department->isGrossanlass() ? 'ga-dc' : 'dep-dc')
             ->getSingleScalarResult();
 
         return new JsonResponse(['has_mw_or_dc' => $count > 0]);
@@ -703,7 +705,7 @@ class DepartmentController extends AbstractController
     private const PASSWORD_RESET_MAX_REQUESTS_PER_HOUR = 5;
 
     /**
-     * Prüft ob der aktuelle User die Zielrolle vergeben darf (streng niedriger als eigene).
+     * Prüft ob der aktuelle User die Zielrolle vergeben darf (Department: streng niedriger als eigene; GA: gemäss Mitgliederverwaltung).
      */
     private function canAssignRole(string $departmentId, string $targetRole): bool|JsonResponse
     {
@@ -726,7 +728,7 @@ class DepartmentController extends AbstractController
             ->getQuery()
             ->getSingleScalarResult();
 
-        $bootstrapRoles = ['mw', 'dc'];
+        $bootstrapRoles = $isGrossanlass ? ['ga-mw', 'ga-dc'] : ['dep-mw', 'dep-dc'];
         $hasBootstrapPrivilege = $this->adminCapabilityChecker->canAdministerDepartment($currentUser, $departmentId);
 
         // Bootstrap-Sonderfall: leeres Department darf initial mit MW/DC besetzt werden.
@@ -747,13 +749,45 @@ class DepartmentController extends AbstractController
         }
 
         $myRole = $myMembership->getRole();
-        if (!MembershipRoleCatalog::canAssignLegacy($myRole, $targetRole, $isGrossanlass)) {
+        if (!$this->mayAssignAsMember($myRole, $targetRole, $isGrossanlass)) {
             return new JsonResponse([
-                'error' => 'Du kannst nur Rollen unterhalb deiner eigenen vergeben',
+                'error' => $isGrossanlass ? 'Diese Rolle darfst du nicht vergeben' : 'Du kannst nur Rollen unterhalb deiner eigenen vergeben',
             ], 403);
         }
 
         return true;
+    }
+
+    /**
+     * `ga-bl` darf laut Festlegung nur im eigenen Ressort-Zweig vergeben; die Zweigprüfung gibt es noch nicht,
+     * daher bleibt `ga-bl` hier gesperrt (UNKLAR, knowledge/04_grossanlass/01).
+     */
+    private function mayAssignAsMember(string $actorRole, string $targetRole, bool $grossanlass): bool
+    {
+        return $actorRole !== 'ga-bl' && MembershipRoleCatalog::canAssign($actorRole, $targetRole, $grossanlass);
+    }
+
+    /**
+     * Aussperrschutz: der letzte `ga-mw` und der letzte `ga-dc` bleiben für GA-Rollen unantastbar.
+     */
+    private function lockoutProtectionDenies(Membership $membership): ?JsonResponse
+    {
+        $currentUser = $this->getUser();
+        $departmentId = $membership->getDepartmentId();
+        $others = (int) $this->entityManager->getRepository(Membership::class)->createQueryBuilder('m')
+            ->select('COUNT(m.userId)')
+            ->where('m.departmentId = :departmentId AND m.role = :role AND m.userId != :userId')
+            ->setParameter('departmentId', $departmentId)
+            ->setParameter('role', $membership->getRole())
+            ->setParameter('userId', $membership->getUserId())
+            ->getQuery()
+            ->getSingleScalarResult();
+        $isAdmin = $currentUser instanceof User && $this->adminCapabilityChecker->canAdministerDepartment($currentUser, $departmentId);
+        if (MembershipRoleCatalog::canRemoveHolder((string) $membership->getRole(), $others, $isAdmin)) {
+            return null;
+        }
+
+        return new JsonResponse(['error' => 'Der letzte Inhaber dieser Rolle kann nicht entfernt oder herabgestuft werden'], 409);
     }
 
     /**
@@ -780,9 +814,9 @@ class DepartmentController extends AbstractController
 
         $department = $this->entityManager->getRepository(Department::class)->find($departmentId);
         $isGrossanlass = $department instanceof Department && $department->isGrossanlass();
-        if (!MembershipRoleCatalog::canAssignLegacy($myMembership->getRole(), $targetRole, $isGrossanlass)) {
+        if (!$this->mayAssignAsMember($myMembership->getRole(), $targetRole, $isGrossanlass)) {
             return new JsonResponse([
-                'error' => 'Du kannst nur Mitglieder mit niedrigerer Rolle bearbeiten',
+                'error' => $isGrossanlass ? 'Dieses Mitglied darfst du nicht bearbeiten' : 'Du kannst nur Mitglieder mit niedrigerer Rolle bearbeiten',
             ], 403);
         }
 
@@ -834,26 +868,9 @@ class DepartmentController extends AbstractController
         }
 
         // Rolle validieren
-        $role = $data['role'] ?? 'u';
+        $role = $data['role'] ?? ($department->isGrossanlass() ? 'ga-u' : 'dep-u');
         if (!MembershipRoleCatalog::isAllowed($department, $role)) {
             return new JsonResponse(['error' => 'Ungültige Rolle'], 400);
-        }
-
-        if ($department->isGrossanlass()) {
-            if ($role === 'mw') {
-                $existingMw = $this->entityManager->getRepository(Membership::class)
-                    ->createQueryBuilder('m')
-                    ->select('COUNT(m.userId)')
-                    ->where('m.departmentId = :departmentId')
-                    ->andWhere('m.role = :role')
-                    ->setParameter('departmentId', $departmentId)
-                    ->setParameter('role', 'mw')
-                    ->getQuery()
-                    ->getSingleScalarResult();
-                if ((int) $existingMw > 0) {
-                    return new JsonResponse(['error' => 'Dieser Grossanlass hat bereits einen Materialchef'], 409);
-                }
-            }
         }
 
         // Rollen-Hierarchie prüfen: darf der aktuelle User diese Rolle vergeben?
@@ -981,29 +998,14 @@ class DepartmentController extends AbstractController
                 return new JsonResponse(['error' => 'Ungültige Rolle'], 400);
             }
 
-            if ($department->isGrossanlass()) {
-                if ($data['role'] === 'mw' && $oldRole !== 'mw') {
-                    $existingMw = $this->entityManager->getRepository(Membership::class)
-                        ->createQueryBuilder('m')
-                        ->select('COUNT(m.userId)')
-                        ->where('m.departmentId = :departmentId')
-                        ->andWhere('m.role = :role')
-                        ->andWhere('m.userId != :userId')
-                        ->setParameter('departmentId', $departmentId)
-                        ->setParameter('role', 'mw')
-                        ->setParameter('userId', $userId)
-                        ->getQuery()
-                        ->getSingleScalarResult();
-                    if ((int) $existingMw > 0) {
-                        return new JsonResponse(['error' => 'Dieser Grossanlass hat bereits einen Materialchef'], 409);
-                    }
-                }
-            }
 
             // Rollen-Hierarchie prüfen: darf der aktuelle User diese Rolle vergeben?
             $roleCheck = $this->canAssignRole($departmentId, $data['role']);
             if ($roleCheck instanceof JsonResponse) {
                 return $roleCheck;
+            }
+            if ($data['role'] !== $oldRole && ($lockout = $this->lockoutProtectionDenies($membership)) instanceof JsonResponse) {
+                return $lockout;
             }
 
             $membership->setRole($data['role']);
@@ -1432,6 +1434,10 @@ class DepartmentController extends AbstractController
             return $manageCheck;
         }
 
+        if (($lockout = $this->lockoutProtectionDenies($membership)) instanceof JsonResponse) {
+            return $lockout;
+        }
+
         $wasJsCoach = $membership->getIsJsCoach();
         $department = $membership->getDepartment();
 
@@ -1480,7 +1486,7 @@ class DepartmentController extends AbstractController
 
     /**
      * Wer Mitglieder hinzufügen darf: Verwaltungszuständige im Baum oder Mitglieder, die mindestens die Rolle «u» vergeben
-     * dürfen (gleiche Regel wie die Rollenvergabe, MembershipRoleCatalog::canAssignLegacy).
+     * dürfen (gleiche Regel wie die Rollenvergabe, MembershipRoleCatalog::canAssign).
      */
     private function canInviteMembers(User $user, Department $department): bool
     {
@@ -1491,7 +1497,7 @@ class DepartmentController extends AbstractController
             ->findOneBy(['userId' => $user->getId(), 'departmentId' => $department->getId()]);
 
         return $membership instanceof Membership
-            && MembershipRoleCatalog::canAssignLegacy((string) $membership->getRole(), 'u', $department->isGrossanlass());
+            && $this->mayAssignAsMember((string) $membership->getRole(), $department->isGrossanlass() ? 'ga-u' : 'dep-u', $department->isGrossanlass());
     }
 
     /**
@@ -1699,8 +1705,8 @@ class DepartmentController extends AbstractController
         $membership = $this->entityManager->getRepository(Membership::class)
             ->findOneBy(['departmentId' => $departmentId, 'userId' => $currentUser->getId()]);
         $role = $membership?->getRole() ?? '';
-        $managerRoles = ['sa', 'superadmin', 'org', 'organisationschef', 'sub', 'suborgchef', 'mw', 'matwart', 'dc', 'depchef'];
-        $isManager = in_array(strtolower($role), array_map('strtolower', $managerRoles));
+        $isManager = DepartmentPermissionMatrix::allows(strtolower($role), DepartmentPermission::DEPARTMENT_DATA_RESET)
+            || $this->adminCapabilityChecker->canAdministerDepartment($currentUser, $departmentId);
 
         if (!$isSuperadmin && !$isManager) {
             return new JsonResponse(['error' => $forbiddenMessage], 403);

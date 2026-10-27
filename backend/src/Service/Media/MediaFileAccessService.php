@@ -14,6 +14,8 @@ use App\Entity\ActivityJsOrder;
 use App\Entity\Department;
 use App\Entity\Membership;
 use App\Entity\User;
+use App\Security\Permission\DepartmentPermission;
+use App\Security\Permission\DepartmentPermissionMatrix;
 use App\Service\Admin\AdminCapabilityChecker;
 use App\Service\ActivityAccessService;
 use App\Service\Grossanlass\GrossanlassAccessService;
@@ -25,11 +27,7 @@ use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 class MediaFileAccessService
 {
-    /** @var list<string> */
-    private const ACCOUNTING_ROLES = ['mw', 'dc', 'matwart', 'depchef'];
 
-    /** @var list<string> */
-    private const BASIC_ROLES = ['u', 'user', 'h', 'l1', 'l2', 'l3'];
 
     public function __construct(
         private EntityManagerInterface $entityManager,
@@ -212,7 +210,7 @@ class MediaFileAccessService
         }
 
         $role = strtolower(trim((string) ($membership->getRole() ?? '')));
-        if (\in_array($role, self::BASIC_ROLES, true)) {
+        if (\in_array($role, DepartmentPermissionMatrix::BASIC_MEMBER_ROLES, true)) {
             throw new AccessDeniedHttpException('Kein Zugriff auf die Mediathek');
         }
     }
@@ -228,7 +226,7 @@ class MediaFileAccessService
             throw new AccessDeniedHttpException('Kein Zugriff auf diese Datei');
         }
         $role = strtolower(trim((string) ($membership->getRole() ?? '')));
-        if (!\in_array($role, self::ACCOUNTING_ROLES, true)) {
+        if (!DepartmentPermissionMatrix::allows($role, DepartmentPermission::ACCOUNTING_MANAGE)) {
             throw new AccessDeniedHttpException('Kein Zugriff auf diese Datei');
         }
     }

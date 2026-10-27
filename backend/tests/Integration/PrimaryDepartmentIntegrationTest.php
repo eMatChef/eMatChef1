@@ -49,7 +49,7 @@ final class PrimaryDepartmentIntegrationTest extends TestCase
                 }
                 // uprim1: drei Mitgliedschaften, die erste primär; uprim2: fremder Benutzer mit eigenem Primär
                 foreach ([['uprim0000001', 'deptprim0001', true], ['uprim0000001', 'deptprim0002', false], ['uprim0000001', 'deptprim0003', false], ['uprim0000002', 'deptprim0004', true]] as [$u, $d, $p]) {
-                    $conn->executeStatement('INSERT INTO membership (user_id,department_id,role,is_primary) VALUES (?,?,?,?)', [$u, $d, 'u', $p ? 'true' : 'false'], [1 => \PDO::PARAM_STR, 2 => \PDO::PARAM_STR, 3 => \PDO::PARAM_STR, 4 => \PDO::PARAM_STR]);
+                    $conn->executeStatement('INSERT INTO membership (user_id,department_id,role,is_primary) VALUES (?,?,?,?)', [$u, $d, 'dep-u', $p ? 'true' : 'false'], [1 => \PDO::PARAM_STR, 2 => \PDO::PARAM_STR, 3 => \PDO::PARAM_STR, 4 => \PDO::PARAM_STR]);
                 }
                 $test($c->get(PrimaryDepartmentService::class), $conn, $em);
             } finally {

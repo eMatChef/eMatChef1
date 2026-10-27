@@ -78,7 +78,7 @@ final class MiDataDepartmentOnboardingService
         if (count($candidates) > self::DIRECT_OFFER_LIMIT) {
             $direct = array_keys(array_filter(
                 $candidates,
-                static fn (array $candidate): bool => MiDataSupportedRoleCatalog::membershipRole($candidate['role_class']) === 'mw',
+                static fn (array $candidate): bool => MiDataSupportedRoleCatalog::membershipRole($candidate['role_class']) === 'dep-mw',
             ));
             if (count($direct) > self::DIRECT_OFFER_LIMIT) {
                 $direct = [];

@@ -44,7 +44,7 @@ class CreateTestUserCommand extends Command
             'Admin',
             'admin'
         );
-        $this->assignToDepartment($adminUser, $department, 'admin', true);
+        $this->assignToDepartment($adminUser, $department, 'dep-mw', true);
 
         // Test-User: manager@ematchef.ch
         $managerUser = $this->createUser(
@@ -55,7 +55,7 @@ class CreateTestUserCommand extends Command
             'Manager',
             'manager'
         );
-        $this->assignToDepartment($managerUser, $department, 'manager', false);
+        $this->assignToDepartment($managerUser, $department, 'dep-dc', false);
 
         // Test-User: user@ematchef.ch
         $normalUser = $this->createUser(
@@ -66,7 +66,7 @@ class CreateTestUserCommand extends Command
             'User',
             'user'
         );
-        $this->assignToDepartment($normalUser, $department, 'user', false);
+        $this->assignToDepartment($normalUser, $department, 'dep-u', false);
 
         $this->em->flush();
 

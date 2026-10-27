@@ -7,6 +7,8 @@ namespace App\Service\Material;
 use App\Entity\MaterialItem;
 use App\Entity\Membership;
 use App\Entity\User;
+use App\Security\Permission\DepartmentPermission;
+use App\Security\Permission\DepartmentPermissionMatrix;
 use App\Service\Admin\AdminCapabilityChecker;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
@@ -16,8 +18,6 @@ use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
  */
 class MaterialPhotoAccessService
 {
-    /** @var list<string> */
-    private const MANAGE_ROLES = ['mw', 'dc', 'matwart', 'depchef'];
 
     public function __construct(
         private EntityManagerInterface $entityManager,
@@ -69,7 +69,7 @@ class MaterialPhotoAccessService
 
         $role = strtolower(trim((string) ($membership->getRole() ?? '')));
 
-        return \in_array($role, self::MANAGE_ROLES, true);
+        return DepartmentPermissionMatrix::allows($role, DepartmentPermission::MATERIAL_PHOTOS_MANAGE);
     }
 
     public function requireMaterialById(string $materialId): MaterialItem

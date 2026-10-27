@@ -100,11 +100,12 @@ trait IsolatedDatabase
     /** Verantwortliche (dc, mw) eines Departments, wie sie Freigabe-Erinnerungen erhalten. */
     private function seedManagers(Connection $conn, string $departmentId): void
     {
+        $prefix = $conn->fetchOne('SELECT is_grossanlass FROM department WHERE id = ?', [$departmentId]) ? 'ga-' : 'dep-';
         foreach (['dc' => 1, 'mw' => 2] as $role => $n) {
             $uid = 'uitest00000' . $n;
             $conn->executeStatement("INSERT INTO profile (id,email,first_name,last_name,nickname,roles,created_at,updated_at) VALUES (?,?, 'T','T','T','[\"ROLE_USER\"]',now(),now())", ['pitest00000' . $n, "m$n@example.org"]);
             $conn->executeStatement("INSERT INTO \"user\" (id,profile_id,state,password,email_verified,created_at,updated_at) VALUES (?,?, 'active','pw',true,now(),now())", [$uid, 'pitest00000' . $n]);
-            $conn->executeStatement('INSERT INTO membership (user_id,department_id,role,is_primary) VALUES (?,?,?,false)', [$uid, $departmentId, $role]);
+            $conn->executeStatement('INSERT INTO membership (user_id,department_id,role,is_primary) VALUES (?,?,?,false)', [$uid, $departmentId, $prefix . $role]);
         }
     }
 }

@@ -54,7 +54,7 @@ final class GrossanlassAvailabilityIntegrationTest extends TestCase
             $conn->executeStatement("INSERT INTO department_grossanlass_config (department_id, planned_event_start) VALUES ('deptga000001', '2027-06-01') ON CONFLICT DO NOTHING");
                 $conn->executeStatement("INSERT INTO profile (id,email,first_name,last_name,nickname,roles,created_at,updated_at) VALUES ('pga000000001','mw@example.org','Mat','Wart','MW','[\"ROLE_USER\"]',now(),now())");
                 $conn->executeStatement("INSERT INTO \"user\" (id,profile_id,state,password,email_verified,created_at,updated_at) VALUES ('uga000000001','pga000000001','active','pw',true,now(),now())");
-                $conn->executeStatement("INSERT INTO membership (user_id,department_id,role,is_primary) VALUES ('uga000000001','deptga000001','mw',false)");
+                $conn->executeStatement("INSERT INTO membership (user_id,department_id,role,is_primary) VALUES ('uga000000001','deptga000001','ga-mw',false)");
                 $department = $em->find(Department::class, 'deptga000001');
                 $user = $em->find(User::class, 'uga000000001');
                 self::assertInstanceOf(Department::class, $department);

@@ -44,8 +44,8 @@ final class QrResolverIntegrationTest extends TestCase
             $this->conn->executeStatement("INSERT INTO profile (id,email,first_name,last_name,nickname,roles,created_at,updated_at) VALUES (?,?, 'T','T','T','[\"ROLE_USER\"]',now(),now())", ['opr' . substr($uid, 3), "qr$i@example.org"]);
             $this->conn->executeStatement("INSERT INTO \"user\" (id,profile_id,state,password,email_verified,created_at,updated_at) VALUES (?,?, 'active','pw',true,now(),now())", [$uid, 'opr' . substr($uid, 3)]);
         }
-        $this->conn->executeStatement("INSERT INTO membership (user_id,department_id,role,is_primary) VALUES (?,?,'u',true)", [self::MEMBER, self::D1]);
-        $this->conn->executeStatement("INSERT INTO membership (user_id,department_id,role,is_primary) VALUES (?,?,'u',true)", [self::MEMBER, self::GA]);
+        $this->conn->executeStatement("INSERT INTO membership (user_id,department_id,role,is_primary) VALUES (?,?,'dep-u',true)", [self::MEMBER, self::D1]);
+        $this->conn->executeStatement("INSERT INTO membership (user_id,department_id,role,is_primary) VALUES (?,?,'ga-u',true)", [self::MEMBER, self::GA]);
 
         $admin = $this->createStub(AdminCapabilityChecker::class);
         $admin->method('canAdministerDepartment')->willReturn(false);

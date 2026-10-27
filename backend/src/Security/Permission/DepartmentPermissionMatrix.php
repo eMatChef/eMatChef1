@@ -12,6 +12,9 @@ namespace App\Security\Permission;
  */
 final class DepartmentPermissionMatrix
 {
+    /** Basis-Mitgliedsrollen: Mitglied, Leiter 1–3, Helfer und GA-Benutzer (kein Zugang zu Verwaltungsfunktionen). */
+    public const BASIC_MEMBER_ROLES = ['dep-u', 'dep-l1', 'dep-l2', 'dep-l3', 'ga-u', 'ga-b', 'ga-h'];
+
     /**
      * @return array<string, array{dep: list<string>, ga: list<string>, admin: bool}>
      */
@@ -22,6 +25,8 @@ final class DepartmentPermissionMatrix
 
         return [
             DepartmentPermission::DEPARTMENT_MANAGE => $mwCmwDc + ['admin' => true],
+            DepartmentPermission::DEPARTMENT_DATA_RESET => $mwDc + ['admin' => true],
+            DepartmentPermission::GROUPS_VIEW_ALL => $mwDc + ['admin' => true],
             // Rollenvergabe im Einzelnen: MembershipRoleCatalog::canAssign()
             DepartmentPermission::MEMBERS_MANAGE => [
                 'dep' => ['dep-mw', 'dep-dc'],
@@ -52,6 +57,18 @@ final class DepartmentPermissionMatrix
             DepartmentPermission::ISSUE_PHOTOS_MANAGE => $mwDc + ['admin' => true],
             DepartmentPermission::PRINT_CATALOG_MANAGE => $mwDc + ['admin' => false],
             DepartmentPermission::DISPLAYS_MANAGE => $mwDc + ['admin' => true],
+            // Aktivitäten: alle Aktivitäten des Departments sehen und verwalten, externe anlegen
+            DepartmentPermission::ACTIVITIES_MANAGE_ALL => $mwDc + ['admin' => true],
+            DepartmentPermission::ACTIVITIES_CREATE_CAMP_EVENT => [
+                'dep' => ['dep-mw', 'dep-dc', 'dep-l1', 'dep-l2', 'dep-l3'],
+                'ga' => ['ga-mw', 'ga-dc'],
+                'admin' => true,
+            ],
+            DepartmentPermission::ACTIVITIES_SELECT_GROUP_LEVEL => [
+                'dep' => ['dep-mw', 'dep-dc', 'dep-l1', 'dep-l2', 'dep-l3'],
+                'ga' => ['ga-mw', 'ga-dc'],
+                'admin' => true,
+            ],
         ];
     }
 
@@ -63,6 +80,17 @@ final class DepartmentPermissionMatrix
         $row = self::all()[$permission] ?? throw new \InvalidArgumentException('Unbekanntes Recht: ' . $permission);
 
         return $row[$grossanlass ? 'ga' : 'dep'];
+    }
+
+    /** Die Rolle bestimmt über ihr Präfix (`dep-`/`ga-`), in welchem Bereich sie gilt; fremde oder alte Kürzel erhalten nie ein Recht. */
+    public static function allows(?string $role, string $permission): bool
+    {
+        if ($role === null) {
+            return false;
+        }
+        $grossanlass = str_starts_with($role, 'ga-');
+
+        return \in_array($role, self::rolesFor($permission, $grossanlass), true);
     }
 
     public static function adminScopeGrants(string $permission): bool

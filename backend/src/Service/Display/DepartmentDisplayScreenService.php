@@ -6,6 +6,8 @@ use App\Entity\Department;
 use App\Entity\DepartmentDisplayScreen;
 use App\Entity\Membership;
 use App\Entity\User;
+use App\Security\Permission\DepartmentPermission;
+use App\Security\Permission\DepartmentPermissionMatrix;
 use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -36,8 +38,6 @@ final class DepartmentDisplayScreenService
     /** @var list<string> */
     public const DEFAULT_DISPLAY_WORKSHOP_STATUSES = ['triage', 'planning', 'in_progress', 'awaiting_quote'];
 
-    /** @var list<string> Rollen, die Infoscreens verwalten (und koppeln) dürfen. */
-    public const MANAGER_ROLES = ['mw', 'matwart', 'dc', 'depchef', 'sa', 'superadmin', 'org', 'organisationschef', 'sub', 'suborgchef'];
 
     public function __construct(
         private EntityManagerInterface $entityManager,
@@ -63,7 +63,7 @@ final class DepartmentDisplayScreenService
 
         $role = strtolower((string) $membership->getRole());
 
-        return \in_array($role, self::MANAGER_ROLES, true);
+        return DepartmentPermissionMatrix::allows($role, DepartmentPermission::DISPLAYS_MANAGE);
     }
 
     /**
@@ -85,7 +85,7 @@ final class DepartmentDisplayScreenService
             $memberships = $this->entityManager->getRepository(Membership::class)->findBy(['userId' => $user->getId()]);
             $departmentIds = [];
             foreach ($memberships as $membership) {
-                if (\in_array(strtolower((string) $membership->getRole()), self::MANAGER_ROLES, true)) {
+                if (DepartmentPermissionMatrix::allows(strtolower((string) $membership->getRole()), DepartmentPermission::DISPLAYS_MANAGE)) {
                     $departmentIds[] = $membership->getDepartmentId();
                 }
             }

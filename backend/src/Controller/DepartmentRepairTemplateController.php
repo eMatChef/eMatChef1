@@ -11,6 +11,8 @@ use App\Entity\RepairTemplate;
 use App\Entity\User;
 use App\Repository\DepartmentRepairTemplateRepository;
 use App\Repository\RepairTemplateRepository;
+use App\Security\Permission\DepartmentPermission;
+use App\Security\Permission\DepartmentPermissionMatrix;
 use App\Service\Admin\AdminCapabilityChecker;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -22,7 +24,6 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[Route('/api/departments/{departmentId}/repair-templates', name: 'api_department_repair_templates_')]
 class DepartmentRepairTemplateController extends AbstractController
 {
-    private const MANAGER_ROLES = ['mw', 'matwart', 'dc', 'depchef'];
 
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
@@ -234,7 +235,7 @@ class DepartmentRepairTemplateController extends AbstractController
             'departmentId' => $departmentId,
         ]);
 
-        if (!$membership || !in_array($membership->getRole(), self::MANAGER_ROLES, true)) {
+        if (!$membership || !DepartmentPermissionMatrix::allows($membership->getRole(), DepartmentPermission::REPAIR_TEMPLATES_MANAGE)) {
             return new JsonResponse(['error' => 'Nur Materialwart oder Department-Leitung'], 403);
         }
 

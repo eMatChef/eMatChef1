@@ -13,6 +13,8 @@ use App\Entity\MaterialTemplateOptionGroup;
 use App\Entity\MaterialTemplateRelatedAccessory;
 use App\Entity\Address;
 use App\Entity\User;
+use App\Security\Permission\DepartmentPermission;
+use App\Security\Permission\DepartmentPermissionMatrix;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -20,8 +22,6 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 class TemplateImportExportService
 {
-    /** Nur Materialwart (nicht Depchef) darf Vorlagen importieren/exportieren. */
-    private const MATERIALWART_ROLES = ['mw', 'matwart'];
 
     /** Filter-Wert für Export: Vorlagen ohne Hersteller. */
     public const NO_MANUFACTURER_FILTER = '__NO_MANUFACTURER__';
@@ -216,7 +216,7 @@ class TemplateImportExportService
         }
 
         $role = strtolower(trim($membership->getRole()));
-        if (!in_array($role, self::MATERIALWART_ROLES, true)) {
+        if (!DepartmentPermissionMatrix::allows($role, DepartmentPermission::TEMPLATES_IMPORT_EXPORT)) {
             return 'Nur Materialwart (MW) darf Vorlagen importieren oder exportieren';
         }
 

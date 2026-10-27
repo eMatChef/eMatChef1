@@ -42,7 +42,8 @@ final class DepartmentPermissionChecker
             return false;
         }
 
-        return \in_array($role, DepartmentPermissionMatrix::rolesFor($permission, $department->isGrossanlass()), true);
+        return DepartmentPermissionMatrix::allows($role, $permission)
+            && str_starts_with($role, $department->isGrossanlass() ? 'ga-' : 'dep-');
     }
 
     public function deny(?User $user, ?string $departmentId, string $permission): ?JsonResponse

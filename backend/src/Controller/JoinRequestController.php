@@ -13,6 +13,8 @@ use App\Entity\Membership;
 use App\Entity\Organisation;
 use App\Entity\Profile;
 use App\Entity\User;
+use App\Security\Permission\DepartmentPermission;
+use App\Security\Permission\DepartmentPermissionMatrix;
 use App\Service\Admin\AdminCapabilityChecker;
 use App\Service\Admin\AdminJoinRequestManagerScope;
 use App\Service\Support\UnassignedUserSupportQueue;
@@ -46,10 +48,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[Route('/api/join-requests', name: 'api_join_requests_')]
 class JoinRequestController extends AbstractController
 {
-    private const MANAGER_ROLES = ['mw', 'dc', 'cmw'];
     private const GLOBAL_ADMIN_ROLES = ['ROLE_SUPERADMIN', 'ROLE_ORGANISATIONSCHEF', 'ROLE_SUBORGCHEF'];
     private const INVITE_CODE_SETTING_KEY = 'join.invite_code';
-    private const VALID_MEMBER_ROLES = MembershipRoleCatalog::ALL;
     private const PENDING_INVITES_SETTING_KEY = 'join.pending_invites';
 
     public function __construct(
@@ -129,7 +129,7 @@ class JoinRequestController extends AbstractController
             'status' => $joinRequest->getStatus(),
             'department_id' => $department->getId(),
             'department_name' => $department->getName(),
-            'assigned_role' => $autoJoined ? 'u' : null,
+            'assigned_role' => $autoJoined ? MembershipRoleCatalog::defaultRole($department) : null,
             'auto_joined' => $autoJoined,
             'created_at' => $joinRequest->getCreatedAt()->format(\DateTimeInterface::ATOM),
         ], 201);
@@ -153,13 +153,7 @@ class JoinRequestController extends AbstractController
         $joinCode = trim((string) ($data['join_code'] ?? ''));
         $departmentId = trim((string) ($data['department_id'] ?? ''));
         $message = trim((string) ($data['message'] ?? ''));
-        $requestedRole = strtolower(trim((string) ($data['requested_role'] ?? 'u')));
-        if ($requestedRole === '') {
-            $requestedRole = 'u';
-        }
-        if (!in_array($requestedRole, self::VALID_MEMBER_ROLES, true)) {
-            return new JsonResponse(['error' => 'Ungueltige Rolle. Erlaubt: mw, cmw, dc, komm, spon, lw, clw, l1, l2, l3, u'], 400);
-        }
+        $requestedRole = strtolower(trim((string) ($data['requested_role'] ?? '')));
         if ($joinCode === '' && $departmentId === '') {
             return new JsonResponse(['error' => 'Join-Code oder department_id ist erforderlich'], 400);
         }
@@ -183,6 +177,7 @@ class JoinRequestController extends AbstractController
         if (!$department) {
             return new JsonResponse(['error' => 'Kein Department fuer diesen Join-Code gefunden'], 404);
         }
+        $requestedRole = $requestedRole !== '' ? $requestedRole : MembershipRoleCatalog::defaultRole($department);
         if (!MembershipRoleCatalog::isAllowed($department, $requestedRole)) {
             return new JsonResponse(['error' => 'Diese Rolle ist in diesem Department nicht erlaubt'], 400);
         }
@@ -461,19 +456,14 @@ class JoinRequestController extends AbstractController
             return new JsonResponse(['error' => 'target_department_id ist erforderlich'], 400);
         }
 
-        $validRoles = self::VALID_MEMBER_ROLES;
-        $requestedRole = trim((string) ($data['target_role'] ?? 'u'));
-        if ($requestedRole === '') {
-            $requestedRole = 'u';
-        }
-        if (!in_array($requestedRole, $validRoles, true)) {
-            return new JsonResponse(['error' => 'Ungueltige Rolle. Erlaubt: mw, cmw, dc, komm, spon, lw, clw, l1, l2, l3, u'], 400);
-        }
+        $requestedRole = trim((string) ($data['target_role'] ?? ''));
 
         $targetDepartment = $this->entityManager->getRepository(Department::class)->find($targetDepartmentId);
         if (!$targetDepartment) {
             return new JsonResponse(['error' => 'Ziel-Department nicht gefunden'], 404);
         }
+        $defaultRole = MembershipRoleCatalog::defaultRole($targetDepartment);
+        $requestedRole = $requestedRole !== '' ? $requestedRole : $defaultRole;
         if (!MembershipRoleCatalog::isAllowed($targetDepartment, $requestedRole)) {
             return new JsonResponse(['error' => 'Diese Rolle ist in diesem Department nicht erlaubt'], 400);
         }
@@ -491,14 +481,14 @@ class JoinRequestController extends AbstractController
         $hasMwOrDc = (int) $this->entityManager->createQuery(
             'SELECT COUNT(m.userId) FROM App\Entity\Membership m WHERE m.departmentId = :deptId AND (m.role = :mw OR m.role = :dc)'
         )->setParameter('deptId', $targetDepartmentId)
-            ->setParameter('mw', 'mw')
-            ->setParameter('dc', 'dc')
+            ->setParameter('mw', $targetDepartment->isGrossanlass() ? 'ga-mw' : 'dep-mw')
+            ->setParameter('dc', $targetDepartment->isGrossanlass() ? 'ga-dc' : 'dep-dc')
             ->getSingleScalarResult() > 0;
 
         $assignedRole = $requestedRole;
         $roleForcedToMwWarning = null;
-        if ($isGlobalAdmin && !$hasMwOrDc && $requestedRole === 'u') {
-            $assignedRole = 'mw';
+        if ($isGlobalAdmin && !$hasMwOrDc && $requestedRole === $defaultRole) {
+            $assignedRole = $targetDepartment->isGrossanlass() ? 'ga-mw' : 'dep-mw';
             $roleForcedToMwWarning = 'Department hat keinen Materialchef (mw) oder Departmentchef (dc). User wurde automatisch als Materialchef (mw) zugeordnet.';
         }
 
@@ -1062,7 +1052,7 @@ class JoinRequestController extends AbstractController
         $departmentId = trim((string) ($data['department_id'] ?? ''));
         $email = strtolower(trim((string) ($data['email'] ?? '')));
         $userId = trim((string) ($data['user_id'] ?? ''));
-        $requestedRole = strtolower(trim((string) ($data['role'] ?? 'u')));
+        $requestedRole = strtolower(trim((string) ($data['role'] ?? '')));
         $isPrimary = !empty($data['is_primary']);
         $groupIds = is_array($data['group_ids'] ?? null) ? array_values(array_filter($data['group_ids'], 'is_string')) : [];
 
@@ -1081,14 +1071,12 @@ class JoinRequestController extends AbstractController
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
             return new JsonResponse(['error' => 'Ungueltige E-Mail-Adresse'], 400);
         }
-        if (!in_array($requestedRole, self::VALID_MEMBER_ROLES, true)) {
-            return new JsonResponse(['error' => 'Ungueltige Rolle. Erlaubt: mw, cmw, dc, komm, spon, lw, clw, l1, l2, l3, u'], 400);
-        }
 
         $department = $this->entityManager->getRepository(Department::class)->find($departmentId);
         if (!$department) {
             return new JsonResponse(['error' => 'Department nicht gefunden'], 404);
         }
+        $requestedRole = $requestedRole !== '' ? $requestedRole : MembershipRoleCatalog::defaultRole($department);
         if (!MembershipRoleCatalog::isAllowed($department, $requestedRole)) {
             return new JsonResponse(['error' => 'Diese Rolle ist in diesem Department nicht erlaubt'], 400);
         }
@@ -1554,9 +1542,9 @@ class JoinRequestController extends AbstractController
             return new JsonResponse(['error' => 'Kein Join-Code vorhanden'], 400);
         }
 
-        $requestedRole = strtolower(trim((string) ($old['role'] ?? 'u')));
-        if (!in_array($requestedRole, self::VALID_MEMBER_ROLES, true)) {
-            $requestedRole = 'u';
+        $requestedRole = strtolower(trim((string) ($old['role'] ?? '')));
+        if (!MembershipRoleCatalog::isAllowed($department, $requestedRole)) {
+            $requestedRole = MembershipRoleCatalog::defaultRole($department);
         }
         $isPrimary = !empty($old['is_primary']);
         $groupIds = is_array($old['group_ids'] ?? null) ? array_values(array_filter($old['group_ids'], 'is_string')) : [];
@@ -1717,7 +1705,7 @@ class JoinRequestController extends AbstractController
         $joinRequest->setStatus($decision);
 
         if ($decision === 'approved' && $joinRequest->getDepartment()) {
-            $this->createMembershipForUser($joinRequest->getUser(), $joinRequest->getDepartment(), 'u', $currentUser);
+            $this->createMembershipForUser($joinRequest->getUser(), $joinRequest->getDepartment(), MembershipRoleCatalog::defaultRole($joinRequest->getDepartment()), $currentUser);
         }
 
         $this->entityManager->flush();
@@ -1744,7 +1732,7 @@ class JoinRequestController extends AbstractController
             'departmentId' => $departmentId,
         ]);
 
-        return $myMembership !== null && in_array($myMembership->getRole(), self::MANAGER_ROLES, true);
+        return $myMembership !== null && DepartmentPermissionMatrix::allows($myMembership->getRole(), DepartmentPermission::JOIN_REQUESTS_MANAGE);
     }
 
     /**
@@ -1963,7 +1951,7 @@ class JoinRequestController extends AbstractController
             'departmentId' => $departmentId,
         ]);
 
-        return $myMembership !== null && in_array($myMembership->getRole(), self::MANAGER_ROLES, true);
+        return $myMembership !== null && DepartmentPermissionMatrix::allows($myMembership->getRole(), DepartmentPermission::JOIN_REQUESTS_MANAGE);
     }
 
     /**
@@ -2038,9 +2026,9 @@ class JoinRequestController extends AbstractController
             throw new \RuntimeException('Du bist bereits Mitglied dieses Departments');
         }
 
-        $role = strtolower(trim((string) ($invite['role'] ?? 'u')));
+        $role = strtolower(trim((string) ($invite['role'] ?? '')));
         if (!MembershipRoleCatalog::isAllowed($department, $role)) {
-            $role = 'u';
+            $role = MembershipRoleCatalog::defaultRole($department);
         }
 
         $membership = new Membership();

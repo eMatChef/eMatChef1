@@ -27,7 +27,7 @@ final class MiDataGroupImportService
     public const SNAPSHOT_TTL_SECONDS = 900;
     private const MAX_DEPTH = 3;
     private const MAX_NODES = 300;
-    private const ALLOWED_ROLES = ['mw', 'dc'];
+    private const ALLOWED_ROLES = ['dep-mw', 'dep-dc'];
 
     public function __construct(
         private readonly EntityManagerInterface $entityManager,

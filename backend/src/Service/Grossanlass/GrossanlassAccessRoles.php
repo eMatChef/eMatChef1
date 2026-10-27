@@ -5,22 +5,19 @@ declare(strict_types=1);
 namespace App\Service\Grossanlass;
 
 /**
- * Reine Rollen-Matrix für Grossanlass (ohne DB). membership.role → Checks §4.
+ * Reine Rollen-Matrix für Grossanlass (ohne DB). membership.role (`ga-*`) → Checks §4.
  */
 final class GrossanlassAccessRoles
 {
+    /**
+     * `ga-mw` → `mw`: Kurzform ohne Bereichspräfix für die Regeln unten. Kürzel anderer Bereiche (`dep-*`) bleiben
+     * unverändert und treffen keine GA-Regel. Mehrfaches Aufrufen ändert nichts.
+     */
     public static function normalize(string $role): string
     {
         $value = strtolower(trim($role));
 
-        return match ($value) {
-            'matwart' => 'mw',
-            'depchef' => 'dc',
-            'bereichsleitung' => 'bl',
-            'logistikwart' => 'lw',
-            'co_logistikwart' => 'clw',
-            default => $value,
-        };
+        return str_starts_with($value, 'ga-') ? substr($value, 3) : $value;
     }
 
     /**

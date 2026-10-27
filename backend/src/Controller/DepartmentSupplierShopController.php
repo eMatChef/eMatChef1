@@ -6,6 +6,8 @@ namespace App\Controller;
 
 use App\Entity\Membership;
 use App\Entity\User;
+use App\Security\Permission\DepartmentPermission;
+use App\Security\Permission\DepartmentPermissionMatrix;
 use App\Service\Supplier\SupplierImportService;
 use App\Service\Supplier\SupplierRepairTemplateService;
 use App\Service\Supplier\SupplierShopService;
@@ -20,7 +22,6 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[Route('/api/departments/{departmentId}/supplier-shop', name: 'api_department_supplier_shop_')]
 class DepartmentSupplierShopController extends AbstractController
 {
-    private const SHOP_ROLES = ['mw', 'dc', 'matwart', 'depchef'];
 
     public function __construct(
         private SupplierShopService $shopService,
@@ -194,6 +195,6 @@ class DepartmentSupplierShopController extends AbstractController
             return false;
         }
 
-        return \in_array(strtolower(trim($membership->getRole())), self::SHOP_ROLES, true);
+        return DepartmentPermissionMatrix::allows(strtolower(trim($membership->getRole())), DepartmentPermission::SUPPLIER_SHOP_USE);
     }
 }

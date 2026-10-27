@@ -184,20 +184,20 @@ final class AdminUserUpdatePolicyTest extends TestCase
     {
         $actor = $this->orgChef('org_actor', [], ['org_1']);
         $target = $this->normalUser('user_in');
-        $existing = [$this->membership($target, 'dep_a1', 'u', true)];
+        $existing = [$this->membership($target, 'dep_a1', 'dep-u', true)];
 
         $policy = $this->policy();
         $policy->assertUpdateAllowed($actor, $target, [
             'memberships' => [
-                ['department_id' => 'dep_a1', 'role' => 'u', 'is_primary' => true],
-                ['department_id' => 'dep_a', 'role' => 'mw', 'is_primary' => false],
+                ['department_id' => 'dep_a1', 'role' => 'dep-u', 'is_primary' => true],
+                ['department_id' => 'dep_a', 'role' => 'dep-mw', 'is_primary' => false],
             ],
         ], $existing);
 
         $this->assertDenied(403, fn () => $policy->assertUpdateAllowed($actor, $target, [
             'memberships' => [
-                ['department_id' => 'dep_a1', 'role' => 'u', 'is_primary' => true],
-                ['department_id' => 'dep_b', 'role' => 'mw', 'is_primary' => false],
+                ['department_id' => 'dep_a1', 'role' => 'dep-u', 'is_primary' => true],
+                ['department_id' => 'dep_b', 'role' => 'dep-mw', 'is_primary' => false],
             ],
         ], $existing));
     }
@@ -206,7 +206,7 @@ final class AdminUserUpdatePolicyTest extends TestCase
     {
         $actor = $this->orgChef('org_actor', ['dep_a']);
         $target = $this->normalUser('user_out');
-        $existing = [$this->membership($target, 'dep_b', 'mw', true)];
+        $existing = [$this->membership($target, 'dep_b', 'dep-mw', true)];
 
         $this->assertDenied(403, fn () => $this->policy()->assertUpdateAllowed($actor, $target, [], $existing));
     }
@@ -216,8 +216,8 @@ final class AdminUserUpdatePolicyTest extends TestCase
         $actor = $this->orgChef('org_actor', ['dep_a']);
         $target = $this->normalUser('user_mixed');
         $existing = [
-            $this->membership($target, 'dep_b', 'mw', true),
-            $this->membership($target, 'dep_a1', 'u', false),
+            $this->membership($target, 'dep_b', 'dep-mw', true),
+            $this->membership($target, 'dep_a1', 'dep-u', false),
         ];
 
         $this->policy()->assertUpdateAllowed($actor, $target, ['nickname' => 'X'], $existing);
@@ -230,7 +230,7 @@ final class AdminUserUpdatePolicyTest extends TestCase
         $target = $this->normalUser('user_free');
 
         $this->policy()->assertUpdateAllowed($actor, $target, [
-            'memberships' => [['department_id' => 'dep_a1', 'role' => 'u', 'is_primary' => true]],
+            'memberships' => [['department_id' => 'dep_a1', 'role' => 'dep-u', 'is_primary' => true]],
         ], []);
         $this->addToAssertionCount(1);
     }
@@ -239,12 +239,12 @@ final class AdminUserUpdatePolicyTest extends TestCase
     {
         $actor = $this->orgChef('org_actor', ['dep_a']);
         $target = $this->normalUser('user_in');
-        $existing = [$this->membership($target, 'dep_a1', 'u', true)];
+        $existing = [$this->membership($target, 'dep_a1', 'dep-u', true)];
 
         $this->assertDenied(403, fn () => $this->policy()->assertUpdateAllowed($actor, $target, [
             'memberships' => [
-                ['department_id' => 'dep_a1', 'role' => 'u', 'is_primary' => true],
-                ['department_id' => 'dep_b', 'role' => 'mw', 'is_primary' => false],
+                ['department_id' => 'dep_a1', 'role' => 'dep-u', 'is_primary' => true],
+                ['department_id' => 'dep_b', 'role' => 'dep-mw', 'is_primary' => false],
             ],
         ], $existing));
     }
@@ -254,12 +254,12 @@ final class AdminUserUpdatePolicyTest extends TestCase
         $actor = $this->orgChef('org_actor', ['dep_a']);
         $target = $this->normalUser('user_mixed');
         $existing = [
-            $this->membership($target, 'dep_a1', 'u', true),
-            $this->membership($target, 'dep_b', 'mw', false),
+            $this->membership($target, 'dep_a1', 'dep-u', true),
+            $this->membership($target, 'dep_b', 'dep-mw', false),
         ];
 
         $this->assertDenied(403, fn () => $this->policy()->assertUpdateAllowed($actor, $target, [
-            'memberships' => [['department_id' => 'dep_a1', 'role' => 'u', 'is_primary' => true]],
+            'memberships' => [['department_id' => 'dep_a1', 'role' => 'dep-u', 'is_primary' => true]],
         ], $existing));
     }
 
@@ -268,14 +268,14 @@ final class AdminUserUpdatePolicyTest extends TestCase
         $actor = $this->orgChef('org_actor', ['dep_a']);
         $target = $this->normalUser('user_mixed');
         $existing = [
-            $this->membership($target, 'dep_a1', 'u', true),
-            $this->membership($target, 'dep_b', 'u', false),
+            $this->membership($target, 'dep_a1', 'dep-u', true),
+            $this->membership($target, 'dep_b', 'dep-u', false),
         ];
 
         $this->assertDenied(403, fn () => $this->policy()->assertUpdateAllowed($actor, $target, [
             'memberships' => [
-                ['department_id' => 'dep_a1', 'role' => 'u', 'is_primary' => true],
-                ['department_id' => 'dep_b', 'role' => 'mw', 'is_primary' => false],
+                ['department_id' => 'dep_a1', 'role' => 'dep-u', 'is_primary' => true],
+                ['department_id' => 'dep_b', 'role' => 'dep-mw', 'is_primary' => false],
             ],
         ], $existing));
     }
@@ -285,14 +285,14 @@ final class AdminUserUpdatePolicyTest extends TestCase
         $actor = $this->orgChef('org_actor', ['dep_a']);
         $target = $this->normalUser('user_mixed');
         $existing = [
-            $this->membership($target, 'dep_b', 'mw', true),
-            $this->membership($target, 'dep_a1', 'u', false),
+            $this->membership($target, 'dep_b', 'dep-mw', true),
+            $this->membership($target, 'dep_a1', 'dep-u', false),
         ];
 
         $this->policy()->assertUpdateAllowed($actor, $target, [
             'memberships' => [
-                ['department_id' => 'dep_b', 'role' => 'MW', 'is_primary' => true],
-                ['department_id' => 'dep_a1', 'role' => 'dc', 'is_primary' => false],
+                ['department_id' => 'dep_b', 'role' => 'DEP-MW', 'is_primary' => true],
+                ['department_id' => 'dep_a1', 'role' => 'dep-dc', 'is_primary' => false],
             ],
         ], $existing);
         $this->addToAssertionCount(1);
@@ -353,13 +353,13 @@ final class AdminUserUpdatePolicyTest extends TestCase
         $actor = $this->superAdmin('sa_actor');
         $orgTarget = $this->orgChef('org_target', ['dep_b']);
         $userTarget = $this->normalUser('user_out');
-        $existing = [$this->membership($userTarget, 'dep_b', 'u', true)];
+        $existing = [$this->membership($userTarget, 'dep_b', 'dep-u', true)];
 
         $policy = $this->policy();
         $policy->assertUpdateAllowed($actor, $orgTarget, ['state' => 'active'], []);
         $policy->assertUpdateAllowed($actor, $userTarget, [
             'memberships' => [
-                ['department_id' => 'dep_a', 'role' => 'mw', 'is_primary' => true],
+                ['department_id' => 'dep_a', 'role' => 'dep-mw', 'is_primary' => true],
             ],
         ], $existing);
         $this->addToAssertionCount(1);

@@ -98,32 +98,26 @@ class GrossanlassAccessRolesTest extends TestCase
         }
     }
 
-    public function testGrossanlassAssignmentRanks(): void
+    public function testLogisticsRolesHaveNoMailboxRights(): void
     {
-        self::assertTrue(MembershipRoleCatalog::canAssignLegacy('mw', 'cmw', true));
-        self::assertTrue(MembershipRoleCatalog::canAssignLegacy('cmw', 'dc', true));
-        self::assertTrue(MembershipRoleCatalog::canAssignLegacy('dc', 'cmw', true));
-        self::assertTrue(MembershipRoleCatalog::canAssignLegacy('dc', 'dc', true));
-        self::assertTrue(MembershipRoleCatalog::canAssignLegacy('dc', 'bl', true));
-        self::assertTrue(MembershipRoleCatalog::canAssignLegacy('cmw', 'cmw', true));
-        self::assertFalse(MembershipRoleCatalog::canAssignLegacy('dc', 'mw', true));
-        self::assertFalse(MembershipRoleCatalog::canAssignLegacy('bl', 'u', true));
-        self::assertFalse(MembershipRoleCatalog::canAssignLegacy('bl', 'dc', true));
-        self::assertFalse(MembershipRoleCatalog::canAssignLegacy('komm', 'spon', true));
-        self::assertTrue(MembershipRoleCatalog::canAssignLegacy('komm', 'u', true));
-        foreach (['lw', 'clw'] as $role) {
-            self::assertTrue(MembershipRoleCatalog::canAssignLegacy('mw', $role, true));
-            self::assertTrue(MembershipRoleCatalog::canAssignLegacy('cmw', $role, true));
-            self::assertTrue(MembershipRoleCatalog::canAssignLegacy('dc', $role, true));
-            self::assertFalse(MembershipRoleCatalog::canAssignLegacy($role, 'dc', true));
+        foreach (['ga-lw', 'ga-clw'] as $role) {
             self::assertTrue(MembershipRoleCatalog::isAllowed((new Department())->setIsGrossanlass(true), $role));
             self::assertFalse(MembershipRoleCatalog::isAllowed(null, $role));
             self::assertFalse(GrossanlassAccessRoles::canWorkMailbox($role));
             self::assertFalse(GrossanlassAccessRoles::canTakeInquiry($role));
         }
-        self::assertSame('lw', GrossanlassAccessRoles::normalize('logistikwart'));
-        self::assertSame('clw', GrossanlassAccessRoles::normalize('co_logistikwart'));
-        self::assertFalse(MembershipRoleCatalog::isAllowed(null, 'cmw'));
-        self::assertFalse(MembershipRoleCatalog::isAllowed(null, 'bl'));
+        self::assertFalse(MembershipRoleCatalog::isAllowed(null, 'ga-cmw'));
+    }
+
+    public function testNormalizeStripsTheGaPrefixAndKeepsOtherAreasUnmatched(): void
+    {
+        self::assertSame('mw', GrossanlassAccessRoles::normalize('ga-mw'));
+        self::assertSame('mw', GrossanlassAccessRoles::normalize(' GA-MW '));
+        self::assertSame('mw', GrossanlassAccessRoles::normalize('mw'), 'idempotent');
+        self::assertSame('dep-mw', GrossanlassAccessRoles::normalize('dep-mw'));
+        self::assertFalse(GrossanlassAccessRoles::canSetup('dep-mw'));
+        self::assertTrue(GrossanlassAccessRoles::canSetup('ga-mw'));
+        self::assertTrue(GrossanlassAccessRoles::canSetup('ga-cmw'));
+        self::assertFalse(GrossanlassAccessRoles::canSetup('ga-lw'));
     }
 }

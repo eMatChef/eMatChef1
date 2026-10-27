@@ -25,8 +25,8 @@ final class SessionContextResolverTest extends TestCase
         $user = $this->user($b);
 
         $context = $this->resolve($user, [
-            $this->membership($user, $a, 'mw', true),
-            $this->membership($user, $b, 'u', false),
+            $this->membership($user, $a, 'dep-mw', true),
+            $this->membership($user, $b, 'dep-u', false),
         ]);
 
         self::assertSame('dep_a', $context['primary_department']);
@@ -40,8 +40,8 @@ final class SessionContextResolverTest extends TestCase
         $user = $this->user($this->department('dep_gone'));
 
         $context = $this->resolve($user, [
-            $this->membership($user, $a, 'u', false),
-            $this->membership($user, $b, 'mw', true),
+            $this->membership($user, $a, 'dep-u', false),
+            $this->membership($user, $b, 'dep-mw', true),
         ]);
 
         self::assertSame('dep_b', $context['primary_department']);
@@ -55,8 +55,8 @@ final class SessionContextResolverTest extends TestCase
         $user = $this->user(null);
 
         $context = $this->resolve($user, [
-            $this->membership($user, $a, 'u', false),
-            $this->membership($user, $b, 'mw', true),
+            $this->membership($user, $a, 'dep-u', false),
+            $this->membership($user, $b, 'dep-mw', true),
         ]);
 
         self::assertSame('dep_b', $context['primary_department']);
@@ -70,8 +70,8 @@ final class SessionContextResolverTest extends TestCase
         $user = $this->user(null);
 
         $context = $this->resolve($user, [
-            $this->membership($user, $a, 'u', false),
-            $this->membership($user, $b, 'mw', false),
+            $this->membership($user, $a, 'dep-u', false),
+            $this->membership($user, $b, 'dep-mw', false),
         ]);
 
         self::assertNull($context['primary_department']);
@@ -85,8 +85,8 @@ final class SessionContextResolverTest extends TestCase
         $user = $this->user(null);
 
         $context = $this->resolve($user, [
-            $this->membership($user, $zeta, 'u', false),
-            $this->membership($user, $alpha, 'mw', false),
+            $this->membership($user, $zeta, 'dep-u', false),
+            $this->membership($user, $alpha, 'dep-mw', false),
         ]);
 
         self::assertNull($context['primary_department']);
@@ -103,8 +103,8 @@ final class SessionContextResolverTest extends TestCase
         $user = $this->user(null);
 
         $context = $this->resolve($user, [
-            $this->membership($user, $a, 'u', true),
-            $this->membership($user, $b, 'mw', true),
+            $this->membership($user, $a, 'dep-u', true),
+            $this->membership($user, $b, 'dep-mw', true),
         ]);
 
         self::assertSame('dep_b', $context['primary_department']);
@@ -142,13 +142,13 @@ final class SessionContextResolverTest extends TestCase
         $a = $this->department('dep_a');
         $user = $this->user(null);
 
-        $context = $this->resolve($user, [$this->membership($user, $a, 'dc', true)]);
+        $context = $this->resolve($user, [$this->membership($user, $a, 'dep-dc', true)]);
 
         self::assertSame([[
             'id' => 'dep_a',
             'name' => 'Department dep_a',
             'organisation_id' => 'org_1',
-            'role' => 'dc',
+            'role' => 'dep-dc',
             'is_primary' => true,
             'is_grossanlass' => false,
         ]], $context['departments']);
@@ -168,7 +168,7 @@ final class SessionContextResolverTest extends TestCase
         $ga->setGrossanlassConfig($config);
         $user = $this->user(null);
 
-        $context = $this->resolve($user, [$this->membership($user, $ga, 'cmw', true)]);
+        $context = $this->resolve($user, [$this->membership($user, $ga, 'ga-cmw', true)]);
 
         $entry = $context['departments'][0];
         self::assertSame(
@@ -189,7 +189,7 @@ final class SessionContextResolverTest extends TestCase
         $ga->setIsGrossanlass(true);
         $user = $this->user(null);
 
-        $entry = $this->resolve($user, [$this->membership($user, $ga, 'u', true)])['departments'][0];
+        $entry = $this->resolve($user, [$this->membership($user, $ga, 'ga-u', true)])['departments'][0];
 
         self::assertTrue($entry['is_grossanlass']);
         self::assertArrayNotHasKey('grossanlass_config', $entry);

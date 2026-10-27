@@ -387,7 +387,7 @@ class UserController extends AbstractController
                 }
 
                 $oldGlobalRole = AdminCapabilityRegistry::resolveGlobalRole($profile->getRoles());
-                $profile->setRoles($this->adminCapabilityChecker->profileRolesForGlobalRole($globalRole));
+                $profile->setRoles(AdminCapabilityRegistry::withGlobalRole($profile->getRoles(), $globalRole));
                 if ($globalRole === AdminCapabilityRegistry::GLOBAL_ROLE_NONE) {
                     $profile->setAdminCapabilities(null);
                 } elseif (array_key_exists('admin_capabilities', $data) && \is_array($data['admin_capabilities'])) {
@@ -466,8 +466,11 @@ class UserController extends AbstractController
             $hasPrimary = false;
             foreach ($requestedMemberships as $membershipRow) {
                 $departmentId = (string) $membershipRow['department_id'];
-                $role = strtolower((string) ($membershipRow['role'] ?? 'u'));
                 $department = $this->entityManager->getRepository(Department::class)->find($departmentId);
+                $role = strtolower((string) ($membershipRow['role'] ?? ''));
+                if ($role === '' && $department instanceof Department) {
+                    $role = MembershipRoleCatalog::defaultRole($department);
+                }
                 if (!MembershipRoleCatalog::isAllowed($department, $role)) {
                     return new JsonResponse(['error' => "Ungültige Rolle für Department {$departmentId}"], 400);
                 }

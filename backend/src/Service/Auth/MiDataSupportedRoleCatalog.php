@@ -22,13 +22,13 @@ final class MiDataSupportedRoleCatalog
     private const ROLES = [
         self::MATERIALWART => [
             'group_type' => 'Group::Abteilung',
-            'membership_role' => 'mw',
+            'membership_role' => 'dep-mw',
             'label' => 'materialwart',
             'priority' => 0,
         ],
         self::ABTEILUNGSLEITUNG => [
             'group_type' => 'Group::Abteilung',
-            'membership_role' => 'dc',
+            'membership_role' => 'dep-dc',
             'label' => 'abteilungsleitung',
             'priority' => 1,
         ],
@@ -45,7 +45,7 @@ final class MiDataSupportedRoleCatalog
     }
 
     /**
-     * Internal membership role (mw, dc) granted for a verified role.
+     * Internal membership role (dep-mw, dep-dc) granted for a verified role.
      */
     public static function membershipRole(string $roleClass): ?string
     {

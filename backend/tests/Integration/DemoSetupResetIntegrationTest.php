@@ -112,9 +112,9 @@ final class DemoSetupResetIntegrationTest extends TestCase
             [$mw, $setup],
         );
         $conn->executeStatement("UPDATE department SET name = 'Mein eigener Name' WHERE id = ?", [$setup]);
-        $conn->executeStatement("UPDATE membership SET role = 'u' WHERE department_id = ? AND user_id = ?", [$setup, $c->userId('ga-ok')]);
+        $conn->executeStatement("UPDATE membership SET role = 'ga-u' WHERE department_id = ? AND user_id = ?", [$setup, $c->userId('ga-ok')]);
         $conn->executeStatement('DELETE FROM membership WHERE department_id = ? AND user_id = ?', [$setup, $c->userId('ga-spon')]);
-        $conn->executeStatement("INSERT INTO membership (user_id, department_id, role, is_primary) VALUES (?, ?, 'l1', false)", [$c->userId('matwart'), $setup]);
+        $conn->executeStatement("INSERT INTO membership (user_id, department_id, role, is_primary) VALUES (?, ?, 'ga-u', false)", [$c->userId('matwart'), $setup]);
         $c->em->clear();
     }
 
@@ -212,9 +212,9 @@ final class DemoSetupResetIntegrationTest extends TestCase
             self::assertNull($after['config']['venue_address_id']);
             self::assertSame((new \DateTime('today'))->modify('+7 days')->format('Y-m-d'), substr((string) $after['config']['planned_event_start'], 0, 10));
             // Seed-Rollen wiederhergestellt, Seed-Mitgliedschaft neu angelegt, fremde Mitgliedschaft unverändert
-            self::assertSame('dc', $after['roles'][$c->userId('ga-ok')]);
+            self::assertSame('ga-dc', $after['roles'][$c->userId('ga-ok')]);
             self::assertSame($seed['roles'][$c->userId('ga-spon')], $after['roles'][$c->userId('ga-spon')]);
-            self::assertSame('l1', $after['roles'][$c->userId('matwart')]);
+            self::assertSame('ga-u', $after['roles'][$c->userId('matwart')]);
             unset($after['roles'][$c->userId('matwart')]);
             self::assertSame($seed['roles'], $after['roles']);
             // nichts ausserhalb des Setup-Departments (Konten, Passwörter, Profile, andere Departments, Szenarien)

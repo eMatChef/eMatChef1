@@ -10,6 +10,8 @@ namespace App\Security\Permission;
 final class DepartmentPermission
 {
     public const DEPARTMENT_MANAGE = 'department.manage';
+    public const DEPARTMENT_DATA_RESET = 'department.data_reset';
+    public const GROUPS_VIEW_ALL = 'groups.view_all';
     public const MEMBERS_MANAGE = 'members.manage';
     public const GROUPS_MANAGE_ALL = 'groups.manage_all';
     public const JOIN_REQUESTS_MANAGE = 'join_requests.manage';
@@ -31,6 +33,9 @@ final class DepartmentPermission
     public const ISSUE_PHOTOS_MANAGE = 'issue.photos.manage';
     public const PRINT_CATALOG_MANAGE = 'print_catalog.manage';
     public const DISPLAYS_MANAGE = 'displays.manage';
+    public const ACTIVITIES_MANAGE_ALL = 'activities.manage_all';
+    public const ACTIVITIES_CREATE_CAMP_EVENT = 'activities.create_camp_event';
+    public const ACTIVITIES_SELECT_GROUP_LEVEL = 'activities.select_group_level';
 
     /**
      * @return list<string>

@@ -6,6 +6,8 @@ use App\Entity\Group;
 use App\Entity\GroupMembership;
 use App\Entity\Membership;
 use App\Entity\User;
+use App\Security\Permission\DepartmentPermission;
+use App\Security\Permission\DepartmentPermissionMatrix;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -13,7 +15,6 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 class GroupAccessService
 {
-    private const DEPARTMENT_GROUP_MANAGER_ROLES = ['mw', 'cmw', 'dc', 'sa', 'org', 'sub'];
 
     public function __construct(
         private EntityManagerInterface $entityManager,
@@ -23,7 +24,7 @@ class GroupAccessService
     {
         $role = $this->departmentRoleForUser($user, $departmentId);
 
-        return $role !== null && \in_array($role, self::DEPARTMENT_GROUP_MANAGER_ROLES, true);
+        return DepartmentPermissionMatrix::allows($role, DepartmentPermission::GROUPS_MANAGE_ALL);
     }
 
     public function isGroupLeaderOfGroup(User $user, string $groupId): bool

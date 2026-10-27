@@ -158,7 +158,7 @@ class MigrateInboxLegacyCommand extends Command
                     'user_name' => $entry['user_name'] ?? '',
                     'invited_by_user_id' => $inviterId,
                     'invited_by_name' => $entry['invited_by_name'] ?? '',
-                    'role' => $entry['role'] ?? 'u',
+                    'role' => $entry['role'] ?? 'dep-u',
                 ]);
 
                 $acceptedAt = isset($entry['accepted_at']) ? strtotime((string) $entry['accepted_at']) : false;

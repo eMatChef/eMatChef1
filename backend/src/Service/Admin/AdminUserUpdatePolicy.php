@@ -163,7 +163,7 @@ final class AdminUserUpdatePolicy
             $isPrimary = (bool) ($row['is_primary'] ?? false);
             $hasPrimary = $hasPrimary || $isPrimary;
             $requested[(string) $row['department_id']] = [
-                'role' => strtolower((string) ($row['role'] ?? 'u')),
+                'role' => strtolower((string) ($row['role'] ?? '')),
                 'is_primary' => $isPrimary,
             ];
         }

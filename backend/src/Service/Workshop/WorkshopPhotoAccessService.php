@@ -7,6 +7,8 @@ namespace App\Service\Workshop;
 use App\Entity\Membership;
 use App\Entity\SupplierCompany;
 use App\Entity\User;
+use App\Security\Permission\DepartmentPermission;
+use App\Security\Permission\DepartmentPermissionMatrix;
 use App\Service\Admin\AdminCapabilityChecker;
 use App\Entity\WorkshopTicket;
 use App\Repository\SupplierMembershipRepository;
@@ -19,8 +21,6 @@ use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
  */
 class WorkshopPhotoAccessService
 {
-    /** @var list<string> */
-    private const UPLOAD_ROLES = ['mw', 'dc', 'matwart', 'depchef'];
 
     public function __construct(
         private EntityManagerInterface $entityManager,
@@ -62,7 +62,7 @@ class WorkshopPhotoAccessService
 
         $role = strtolower(trim((string) ($membership->getRole() ?? '')));
 
-        return \in_array($role, self::UPLOAD_ROLES, true);
+        return DepartmentPermissionMatrix::allows($role, DepartmentPermission::WORKSHOP_PHOTOS_UPLOAD);
     }
 
     public function assertSupplierCanViewTicket(User $user, string $companyId, WorkshopTicket $ticket): void

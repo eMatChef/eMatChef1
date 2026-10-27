@@ -120,7 +120,7 @@ final class EnsureE2eUserCommand extends Command
             $membership = new Membership();
             $membership->setUser($user);
             $membership->setDepartment($department);
-            $membership->setRole('u');
+            $membership->setRole('dep-u');
             $membership->setIsPrimary(true);
             $this->em->persist($membership);
             $this->em->flush();

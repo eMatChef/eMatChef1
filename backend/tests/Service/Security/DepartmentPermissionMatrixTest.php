@@ -14,7 +14,7 @@ final class DepartmentPermissionMatrixTest extends TestCase
     public function testEveryPermissionHasARow(): void
     {
         $all = DepartmentPermission::all();
-        self::assertCount(22, $all);
+        self::assertCount(27, $all);
         self::assertEqualsCanonicalizing($all, array_keys(DepartmentPermissionMatrix::all()));
     }
 
@@ -34,6 +34,8 @@ final class DepartmentPermissionMatrixTest extends TestCase
         }
         self::assertSame([
             'department.manage | dep-mw,dep-dc | ga-mw,ga-cmw,ga-dc | admin',
+            'department.data_reset | dep-mw,dep-dc | ga-mw,ga-dc | admin',
+            'groups.view_all | dep-mw,dep-dc | ga-mw,ga-dc | admin',
             'members.manage | dep-mw,dep-dc | ga-mw,ga-cmw,ga-dc,ga-bl,ga-hv,ga-subhv | admin',
             'groups.manage_all | dep-mw,dep-dc | ga-mw,ga-cmw,ga-dc | admin',
             'join_requests.manage | dep-mw,dep-dc | ga-mw,ga-cmw,ga-dc | admin',
@@ -55,6 +57,9 @@ final class DepartmentPermissionMatrixTest extends TestCase
             'issue.photos.manage | dep-mw,dep-dc | ga-mw,ga-dc | admin',
             'print_catalog.manage | dep-mw,dep-dc | ga-mw,ga-dc | -',
             'displays.manage | dep-mw,dep-dc | ga-mw,ga-dc | admin',
+            'activities.manage_all | dep-mw,dep-dc | ga-mw,ga-dc | admin',
+            'activities.create_camp_event | dep-mw,dep-dc,dep-l1,dep-l2,dep-l3 | ga-mw,ga-dc | admin',
+            'activities.select_group_level | dep-mw,dep-dc,dep-l1,dep-l2,dep-l3 | ga-mw,ga-dc | admin',
         ], $lines);
     }
 

@@ -27,9 +27,10 @@ class Membership
 
     #[ORM\Column(type: 'string', length: 20)]
     #[Assert\Choice(choices: [
-        'mw', 'cmw', 'dc', 'bl', 'hv', 'subhv', 'komm', 'spon', 'lw', 'clw', 'l1', 'l2', 'l3', 'u', 'h'
+        'dep-mw', 'dep-dc', 'dep-l1', 'dep-l2', 'dep-l3', 'dep-u',
+        'ga-mw', 'ga-cmw', 'ga-dc', 'ga-komm', 'ga-spon', 'ga-lw', 'ga-clw', 'ga-bl', 'ga-hv', 'ga-subhv', 'ga-u', 'ga-b', 'ga-h',
     ], message: 'Ungültige Rolle')]
-    private string $role = 'u';
+    private string $role = 'dep-u';
 
     #[ORM\Column(name: 'is_primary', type: 'boolean', options: ['default' => false])]
     private bool $isPrimary = false;

@@ -37,7 +37,7 @@ final class GrossanlassHelperAccountSync
         $wanted = [];
         foreach ($this->entityManager->getRepository(Membership::class)->findBy(['departmentId' => $deptId]) as $m) {
             $user = $m->getUser();
-            if (($m->getIsHelper() || $m->getRole() === 'h') && $user->getState() === 'active' && !$user->hasSuperAdminProfile()) {
+            if (($m->getIsHelper() || $m->getRole() === 'ga-h') && $user->getState() === 'active' && !$user->hasSuperAdminProfile()) {
                 $wanted[$user->getId()] = $user;
             }
         }

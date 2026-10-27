@@ -109,7 +109,7 @@ final class GrossanlassStaffingIntegrationTest extends TestCase
             $conn->executeStatement("INSERT INTO profile (id,email,first_name,last_name,nickname,roles,created_at,updated_at) VALUES (?,?, 'T','T','T','[\"ROLE_USER\"]',now(),now())", [$pid, "$uid@example.org"]);
             $conn->executeStatement("INSERT INTO \"user\" (id,profile_id,state,password,email_verified,created_at,updated_at) VALUES (?,?, 'active','pw',true,now(),now())", [$uid, $pid]);
             if ($role !== '') { // '' = Benutzer ohne Mitgliedschaft im Grossanlass
-                $conn->executeStatement('INSERT INTO membership (user_id,department_id,role,is_primary) VALUES (?,?,?,false)', [$uid, self::D, $role]);
+                $conn->executeStatement('INSERT INTO membership (user_id,department_id,role,is_primary) VALUES (?,?,?,false)', [$uid, self::D, 'ga-' . $role]);
             }
         }
         $conn->executeStatement("INSERT INTO department_grossanlass_config (department_id, planned_event_start) VALUES (?, '2027-06-01'), (?, '2027-06-01') ON CONFLICT DO NOTHING", [self::D, self::OTHER]);

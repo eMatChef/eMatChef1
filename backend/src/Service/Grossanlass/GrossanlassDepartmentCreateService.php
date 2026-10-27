@@ -172,7 +172,7 @@ class GrossanlassDepartmentCreateService
                 $membership = new Membership();
                 $membership->setUser($chiefMwUser);
                 $membership->setDepartment($department);
-                $membership->setRole('mw');
+                $membership->setRole('ga-mw');
                 $membership->setIsPrimary(true);
 
                 $this->auditLogger->log(
@@ -183,7 +183,7 @@ class GrossanlassDepartmentCreateService
                     $chiefMwUser,
                     $department,
                     [
-                        'role' => ['old' => null, 'new' => 'mw'],
+                        'role' => ['old' => null, 'new' => 'ga-mw'],
                         'is_primary' => ['old' => null, 'new' => true],
                     ]
                 );

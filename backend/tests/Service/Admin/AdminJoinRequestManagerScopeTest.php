@@ -37,19 +37,19 @@ final class AdminJoinRequestManagerScopeTest extends TestCase
 
     public function testDepartmentManagerScopeCoversOwnSubtreeWithinTheOrganisation(): void
     {
-        $actor = $this->member('mw');
+        $actor = $this->member('dep-mw');
 
         $scope = $this->scope()->resolve($actor, 'dept0000000d', AdminJoinRequestManagerScope::VIEW_ROLES);
 
         self::assertNotNull($scope);
         self::assertSame('orga00000001', $scope->organisationId);
-        self::assertSame('mw', $scope->role);
+        self::assertSame('dep-mw', $scope->role);
         self::assertSame(['dept0000000d', 'dept0000000c'], $scope->departmentIds);
     }
 
     public function testDcMayViewButNotAssign(): void
     {
-        $actor = $this->member('dc');
+        $actor = $this->member('dep-dc');
 
         self::assertNotNull($this->scope()->resolve($actor, 'dept0000000d', AdminJoinRequestManagerScope::VIEW_ROLES));
         self::assertNull($this->scope()->resolve($actor, 'dept0000000d', AdminJoinRequestManagerScope::ASSIGN_ROLES));
@@ -57,9 +57,9 @@ final class AdminJoinRequestManagerScopeTest extends TestCase
 
     public function testOrdinaryMembersAndNonMembersHaveNoScope(): void
     {
-        self::assertNull($this->scope()->resolve($this->member('u'), 'dept0000000d', AdminJoinRequestManagerScope::VIEW_ROLES));
+        self::assertNull($this->scope()->resolve($this->member('dep-u'), 'dept0000000d', AdminJoinRequestManagerScope::VIEW_ROLES));
         self::assertNull($this->scope()->resolve((new User())->setId('stranger0001'), 'dept0000000d', AdminJoinRequestManagerScope::VIEW_ROLES));
-        self::assertNull($this->scope()->resolve($this->member('mw'), '', AdminJoinRequestManagerScope::VIEW_ROLES));
+        self::assertNull($this->scope()->resolve($this->member('dep-mw'), '', AdminJoinRequestManagerScope::VIEW_ROLES));
     }
 
     /**
@@ -90,7 +90,7 @@ final class AdminJoinRequestManagerScopeTest extends TestCase
                 default => null,
             });
 
-        self::assertSame($expected, $this->scope()->contains($request, $this->context('mw')));
+        self::assertSame($expected, $this->scope()->contains($request, $this->context('dep-mw')));
     }
 
     public function testQueryRestrictionUsesTheSameRule(): void
@@ -99,7 +99,7 @@ final class AdminJoinRequestManagerScopeTest extends TestCase
             ->select('ajr')
             ->from(AdminJoinRequest::class, 'ajr');
 
-        $this->scope()->restrictQuery($queryBuilder, 'ajr', $this->context('mw'));
+        $this->scope()->restrictQuery($queryBuilder, 'ajr', $this->context('dep-mw'));
 
         $dql = $queryBuilder->getDQL();
         self::assertStringContainsString('ajr.requestedOrganisationId = :managerScopeOrganisationId', $dql);
@@ -112,26 +112,26 @@ final class AdminJoinRequestManagerScopeTest extends TestCase
     public function testAssignmentIsLimitedToTheSubtreeAndTheRoleCatalog(): void
     {
         $scope = $this->scope();
-        $mw = $this->context('mw');
+        $mw = $this->context('dep-mw');
         $otherOrganisation = $this->department('deptx0000001', (new Organisation())->setId('orgb00000001'));
 
-        self::assertNull($scope->assignmentDenial($mw, $this->child, 'u'));
-        self::assertNull($scope->assignmentDenial($mw, $this->managed, 'dc'));
-        self::assertSame(403, $scope->assignmentDenial($mw, $this->sibling, 'u')['status'] ?? null);
-        self::assertSame(403, $scope->assignmentDenial($mw, $otherOrganisation, 'u')['status'] ?? null);
-        self::assertSame(403, $scope->assignmentDenial($mw, $this->child, 'mw')['status'] ?? null);
-        self::assertSame(400, $scope->assignmentDenial($mw, $this->child, 'cmw')['status'] ?? null);
+        self::assertNull($scope->assignmentDenial($mw, $this->child, 'dep-u'));
+        self::assertNull($scope->assignmentDenial($mw, $this->managed, 'dep-dc'));
+        self::assertSame(403, $scope->assignmentDenial($mw, $this->sibling, 'dep-u')['status'] ?? null);
+        self::assertSame(403, $scope->assignmentDenial($mw, $otherOrganisation, 'dep-u')['status'] ?? null);
+        self::assertSame(403, $scope->assignmentDenial($mw, $this->child, 'dep-mw')['status'] ?? null);
+        self::assertSame(400, $scope->assignmentDenial($mw, $this->child, 'ga-cmw')['status'] ?? null);
         self::assertSame(400, $scope->assignmentDenial($mw, $this->child, 'admin')['status'] ?? null);
     }
 
     public function testDcMayOnlyAssignRolesBelowItself(): void
     {
         $scope = $this->scope();
-        $dc = $this->context('dc');
+        $dc = $this->context('dep-dc');
 
-        self::assertNull($scope->assignmentDenial($dc, $this->child, 'l1'));
-        self::assertSame(403, $scope->assignmentDenial($dc, $this->child, 'dc')['status'] ?? null);
-        self::assertSame(403, $scope->assignmentDenial($dc, $this->child, 'mw')['status'] ?? null);
+        self::assertNull($scope->assignmentDenial($dc, $this->child, 'dep-l1'));
+        self::assertSame(403, $scope->assignmentDenial($dc, $this->child, 'dep-dc')['status'] ?? null);
+        self::assertSame(403, $scope->assignmentDenial($dc, $this->child, 'dep-mw')['status'] ?? null);
     }
 
     private function context(string $role): AdminJoinRequestManagerScopeContext

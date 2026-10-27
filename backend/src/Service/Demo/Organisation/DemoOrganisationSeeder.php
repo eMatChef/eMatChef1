@@ -332,7 +332,7 @@ class DemoOrganisationSeeder
             if ($record !== null && ($expectedDepartmentId === null || !str_ends_with($record->getEntityId(), ':' . $expectedDepartmentId))) {
                 $violations[] = sprintf('Mitgliedschaft von «%s» liegt nicht im vorgesehenen Department.', $m['account']);
             }
-            if (($m['role'] ?? '') === 'mw' && \in_array(DemoAccounts::accountByKey($m['account'])['role'] ?? '', ['sa', 'org', 'sub'], true)) {
+            if (\in_array($m['role'] ?? '', ['dep-mw', 'ga-mw'], true) && \in_array(DemoAccounts::accountByKey($m['account'])['role'] ?? '', ['sa', 'org', 'sub'], true)) {
                 $violations[] = sprintf('«%s» hat eine globale Rolle und darf keine automatische MW-Mitgliedschaft haben.', $m['account']);
             }
         }

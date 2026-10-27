@@ -85,7 +85,7 @@ final class MiDataDepartmentStructureProvisionerTest extends TestCase
         self::assertSame($this->bundOrganisation, $this->mappings['1']->getOrganisation(), 'Bund mapping is unchanged');
         self::assertArrayNotHasKey('1113', $this->mappings, 'technical Root is never mapped');
         self::assertCount(1, $this->memberships);
-        self::assertSame('mw', $this->memberships[0]->getRole());
+        self::assertSame('dep-mw', $this->memberships[0]->getRole());
         self::assertTrue($this->memberships[0]->getIsPrimary());
         self::assertSame($abteilung->getId(), $this->memberships[0]->getDepartmentId());
         self::assertNotNull($onboarding->getCompletedAt());
@@ -198,13 +198,13 @@ final class MiDataDepartmentStructureProvisionerTest extends TestCase
         $kantonalverband = $this->existingDepartment($this->bundOrganisation, 'Pfadi Luzern', null, '49');
         $region = $this->existingDepartment($this->bundOrganisation, 'Corps Musegg', $kantonalverband, '50');
         $abteilung = $this->existingDepartment($this->bundOrganisation, 'Pfadi Zytturm', $region, '51');
-        $membership = (new Membership())->setUser($this->user)->setDepartment($abteilung)->setRole('dc');
+        $membership = (new Membership())->setUser($this->user)->setDepartment($abteilung)->setRole('dep-dc');
         $this->memberships[] = $membership;
 
         $result = $this->provisioner()->provision($this->user, $this->verification());
 
         self::assertFalse($result->membershipCreated);
-        self::assertSame('dc', $membership->getRole());
+        self::assertSame('dep-dc', $membership->getRole());
         self::assertCount(1, $this->memberships);
     }
 
@@ -223,12 +223,12 @@ final class MiDataDepartmentStructureProvisionerTest extends TestCase
 
         $this->provisioner()->provision($this->user, $dc);
 
-        self::assertSame('dc', $this->memberships[0]->getRole());
+        self::assertSame('dep-dc', $this->memberships[0]->getRole());
     }
 
     public function testAdditionalMembershipIsNotPrimary(): void
     {
-        $this->memberships[] = (new Membership())->setUser($this->user)->setDepartment($this->departments[0])->setRole('u')->setIsPrimary(true);
+        $this->memberships[] = (new Membership())->setUser($this->user)->setDepartment($this->departments[0])->setRole('dep-u')->setIsPrimary(true);
 
         $this->provisioner()->provision($this->user, $this->verification());
 
