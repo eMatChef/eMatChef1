@@ -123,9 +123,9 @@ Je Bereich ein Teilschritt mit Test vor und nach der Umstellung: (a) Mitglieder,
 
 ### Task 10: Datenbanken neu aufbauen und prüfen
 
-- [ ] **Freigabe PO einholen** (löscht `mvdb` und alle Test-DBs).
+- [x] Freigabe PO (2026-10-27): nur `mvdb_neu` wird gelöscht und neu aufgebaut; die alte `mvdb` bleibt als Backup unverändert, Test-DBs werden nicht gelöscht.
 - [ ] Datenbanken löschen und mit Basismigration neu anlegen; Seeds/Szenarien ausführen.
-- [ ] Prüfbefehl `app:integrity:check` (neu, nur lesend): Rollen passen zum Department-Typ; höchstens eine Adminrolle je Profil; alle IDs passen zum Register; alle QR-Codes gültig (Prüfzeichen); keine GA-Codes ausserhalb der zentralen Tabelle.
+- [x] (umgesetzt: `IntegrityChecker`, `IntegrityCheckCommand`, Integrationstest; `mvdb_neu` meldet «Integrität OK») Prüfbefehl `app:integrity:check` (neu, nur lesend): Rollen passen zum Department-Typ; höchstens eine Adminrolle je Profil; alle IDs passen zum Register; alle QR-Codes gültig (Prüfzeichen); keine GA-Codes ausserhalb der zentralen Tabelle.
 - [ ] Voller Backend-Testlauf, Frontend-Typecheck und Vitest, E2E-Smoke (`frontend/e2e/`).
 - [ ] `knowledge/` nachführen: Ist-Abschnitte in 02_core/01–03, 04_grossanlass/01, 01_architecture/03 und 08.
 
