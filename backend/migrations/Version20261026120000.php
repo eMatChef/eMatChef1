@@ -2847,18 +2847,6 @@ ALTER TABLE department_grossanlass_tour_item ADD CONSTRAINT chk_ga_tour_item_one
 SQL);
         // Fremdschlüssel, die das Mapping nicht beschreibt (Spalten ohne Beziehung in der Entity)
         $this->addSql(<<<'SQL'
-ALTER TABLE activity_grossanlass_round ADD CONSTRAINT fk_grossanlass_round_created_by FOREIGN KEY (created_by_user_id) REFERENCES "user"(id)
-SQL);
-        $this->addSql(<<<'SQL'
-ALTER TABLE activity_grossanlass_wish_line ADD CONSTRAINT fk_grossanlass_wish_created_by FOREIGN KEY (created_by_user_id) REFERENCES "user"(id)
-SQL);
-        $this->addSql(<<<'SQL'
-ALTER TABLE activity_grossanlass_wish_response ADD CONSTRAINT fk_grossanlass_wish_response_created_by FOREIGN KEY (created_by_user_id) REFERENCES "user"(id)
-SQL);
-        $this->addSql(<<<'SQL'
-ALTER TABLE activity_grossanlass_wish_response ADD CONSTRAINT fk_grossanlass_wish_response_updated_by FOREIGN KEY (updated_by_user_id) REFERENCES "user"(id)
-SQL);
-        $this->addSql(<<<'SQL'
 ALTER TABLE address ADD CONSTRAINT fk_address_department FOREIGN KEY (department_id) REFERENCES department(id) ON DELETE CASCADE
 SQL);
         $this->addSql(<<<'SQL'
