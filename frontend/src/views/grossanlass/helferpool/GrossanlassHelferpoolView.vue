@@ -107,10 +107,12 @@
         :groups="overview?.groups ?? []"
         :group-names="groupNames"
         :can-manage="canManage"
+        :can-set-desk-shift="overview?.can_set_desk_shift ?? false"
         :details="details"
         @assign="openAssign"
         @edit="openEditAssignment"
         @cancel="cancelAssignment"
+        @toggle-desk="toggleDeskShift"
         @load-detail="loadDetail"
       />
     </div>
@@ -138,6 +140,7 @@ import {
   getGaStaffingConflicts,
   getGaStaffingNeedDetail,
   getGaStaffingOverview,
+  updateGaGroupStaffingNeed,
   getGaStaffingSchedule,
   listGaHelpers,
   type GaHelper,
@@ -328,6 +331,14 @@ async function loadDetail(needId: string) {
     details.value = { ...details.value, [needId]: await getGaStaffingNeedDetail(departmentId.value, needId) }
   } catch (err) {
     toast.error(apiErrorMessage(err, t('grossanlass.helferpool.error.load')))
+  }
+}
+async function toggleDeskShift(need: GaStaffingNeedRow) {
+  try {
+    await updateGaGroupStaffingNeed(departmentId.value, need.group_id, need.id, { desk_shift: !need.desk_shift })
+    await reload()
+  } catch (err) {
+    toast.error(apiErrorMessage(err, t('grossanlass.helferpool.error.assign')))
   }
 }
 async function cancelAssignment(assignmentId: string) {

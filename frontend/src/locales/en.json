@@ -9244,8 +9244,7 @@
           "periodEndBeforeStart": "The end must be after the start.",
           "no_ressort": "There is no area yet.",
           "ressort_without_leader": "Area “{name}” has no lead yet.",
-          "no_mw": "A material lead (MW) is missing.",
-          "no_ok": "An OK lead is missing."
+          "no_mw_or_dc": "A material lead (MW) or an OK lead is missing."
         }
       },
     "displays": {
@@ -9694,6 +9693,9 @@
         "emptyText": "Staffing needs are entered on the tasks and construction projects.",
         "projectNeed": "Project-level need",
         "undatedHint": "No time window – cannot be assigned yet",
+        "deskShift": "Material office shift",
+        "deskShiftOn": "Mark as material office shift",
+        "deskShiftOff": "Remove material office shift",
         "count": "{assigned} of {required}",
         "groupSum": "{required} people · peak {peak}",
         "gap": "{from}–{to}: {missing} missing",
@@ -13950,6 +13952,16 @@
             "selfOrganized": {
               "q": "What does “self-organised” mean?",
               "a": "The area procures the item itself. It therefore does not appear in the demand of procurement."
+            }
+          }
+        },
+        "helferpool": {
+          "title": "Helper pool",
+          "summary": "Staffing needs, helper assignment and coverage per order.",
+          "faq": {
+            "deskShift": {
+              "q": "What is a material office shift?",
+              "a": "Material lead, co-lead, logistics lead and co-logistics lead can mark a staffing need as «material office shift» (helper desk, goods receipt or issue). A helper with an account who is assigned to this shift may verify driver's licences during its time window."
             }
           }
         },

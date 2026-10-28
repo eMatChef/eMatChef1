@@ -192,6 +192,9 @@ final class GrossanlassBauprojektService
         $this->assertBauprojekt($department, $group);
         $this->archive->assertNotArchived($group); // archivierte Bauaufträge sind nicht mehr bearbeitbar oder ausführbar
         $this->assertCanEdit($department, $user, $group);
+        if (!$this->access->canCreateTask($user, $department, $group)) {
+            throw new \RuntimeException('Keine Berechtigung, Aufgaben anzulegen');
+        }
         $this->acceptance->assertTasksMutable($group->getId()); // keine neue Aufgabe in einem gemeldeten/abgenommenen Bauauftrag
         $title = trim((string) ($data['title'] ?? ''));
         $description = trim((string) ($data['description'] ?? ''));
@@ -700,6 +703,7 @@ final class GrossanlassBauprojektService
         $this->archive->assertNotArchived($group); // archivierte Bauaufträge sind nicht mehr bearbeitbar
         $this->assertBauprojekt($department, $group);
         $this->assertCanEdit($department, $user, $group);
+        $this->assertMayFlagDeskShift($department, $user, $data);
         $taskId = trim((string) ($data['task_id'] ?? ''));
         $task = $taskId === '' ? $this->staffingNeeds->ensureDefaultTask($department, $group) : $this->findTask($department, $user, $group, $taskId);
 
@@ -716,8 +720,17 @@ final class GrossanlassBauprojektService
         $this->archive->assertNotArchived($group); // archivierte Bauaufträge sind nicht mehr bearbeitbar
         $this->assertBauprojekt($department, $group);
         $this->assertCanEdit($department, $user, $group);
+        $this->assertMayFlagDeskShift($department, $user, $data);
 
         return $this->staffingNeeds->serialize($this->staffingNeeds->update($this->findStaffingNeed($department, $group, $needId), $data));
+    }
+
+    /** @param array<string, mixed> $data */
+    private function assertMayFlagDeskShift(Department $department, User $user, array $data): void
+    {
+        if (array_key_exists('desk_shift', $data) && !$this->access->canManageDeskShift($user, $department)) {
+            throw new \RuntimeException('Nur MW, Co-MW, LW oder Co-LW legen eine Schicht im Materialbüro fest');
+        }
     }
 
     public function deleteStaffingNeed(Department $department, User $user, Group $group, string $needId): void

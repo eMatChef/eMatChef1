@@ -183,6 +183,8 @@ Shop (B3) und die Daten ab Herbst 2027 (C) kommen später als Migration.
 
 Task 5 des [Architektur-Arbeitsvorrats](./03_Architektur-Arbeitsvorrat.md): Feindefinition der GA-Rechte, **vor** jedem Rechte-Code (A1–A6, A14, A16, A19).
 
+> **Stand 2026-10-27 (ungeprüft durch PO, nicht committet):** umgesetzt: `dc` in der Planung, Fahrt freigeben (`lw`/`clw`, `mw`/`cmw` nur bei einem Ressort), Fahrausweis prüfen inkl. Schicht Materialbüro (`desk_shift` am Personalbedarf, Spalte in der Basismigration), Einrichtung mit `mw` **oder** `dc`, Aufträge/Aufgaben anlegen nach Rolle. Offen: Material- und Fahrzeugfreigabe durch `mw`/`lw` (03 Z19, Abgrenzung zu C4 ungeklärt), Rolle `lw`/`clw` im Helferpool (Seite und Übersicht), `ga-archiveviewer`-Leserechte (B4), Einrichtungssperre für allgemeine Department-Endpunkte.
+
 ### Task E3: Durchgänge pro Modul
 
 Reihenfolge: a) Einrichtung und Stammdaten (A1, A2, A5, A6, A8); b) Planung, Wünsche, Aufträge (A7, A9, A14); c) Beschaffung (A10–A13, A20); d) Helferpool und Disposition (A15, A16). Hilfe (A17) und Seeds (A18) laufen in jedem Durchgang mit; Prüfaufträge (A19) im Anschluss an E2.

@@ -49,6 +49,10 @@ class DepartmentGrossanlassStaffingNeed
     #[ORM\Column(name: 'sort_order', type: 'integer', options: ['default' => 0])]
     private int $sortOrder = 0;
 
+    /** Schicht im Materialbüro (Helferdesk, Wareneingang, Ausgang): wer zugeteilt ist, darf dort Fahrausweise prüfen. */
+    #[ORM\Column(name: 'desk_shift', type: 'boolean', options: ['default' => false])]
+    private bool $deskShift = false;
+
     #[ORM\Column(type: 'string', length: 10, options: ['default' => self::ORIGIN_MANUAL])]
     private string $origin = self::ORIGIN_MANUAL;
 
@@ -79,6 +83,8 @@ class DepartmentGrossanlassStaffingNeed
     public function isDated(): bool { return $this->startsAt !== null && $this->endsAt !== null; }
     public function getSortOrder(): int { return $this->sortOrder; }
     public function setSortOrder(int $order): self { $this->sortOrder = $order; return $this; }
+    public function isDeskShift(): bool { return $this->deskShift; }
+    public function setDeskShift(bool $deskShift): self { $this->deskShift = $deskShift; return $this->touch(); }
     public function getOrigin(): string { return $this->origin; }
     public function getCreatedAt(): \DateTime { return $this->createdAt; }
     public function getUpdatedAt(): \DateTime { return $this->updatedAt; }

@@ -47,6 +47,39 @@ class GrossanlassAccessRolesTest extends TestCase
         self::assertFalse(GrossanlassAccessRoles::canConnectGmail('cmw'));
     }
 
+    public function testTripReleaseIsLogisticsAndMaterialOnlyWhenOneRessort(): void
+    {
+        foreach (['lw', 'clw'] as $role) {
+            self::assertTrue(GrossanlassAccessRoles::canReleaseTrip($role, true), $role);
+            self::assertTrue(GrossanlassAccessRoles::canReleaseTrip($role, false), $role);
+        }
+        foreach (['mw', 'cmw'] as $role) {
+            self::assertTrue(GrossanlassAccessRoles::canReleaseTrip($role, false), $role);
+            self::assertFalse(GrossanlassAccessRoles::canReleaseTrip($role, true), $role);
+        }
+        foreach (['dc', 'bl', 'u', 'hv'] as $role) {
+            self::assertFalse(GrossanlassAccessRoles::canReleaseTrip($role, false), $role);
+        }
+    }
+
+    public function testLogisticsSeesStaffingOverviewButCannotManage(): void
+    {
+        foreach (['lw', 'clw'] as $role) {
+            self::assertTrue(GrossanlassAccessRoles::canSeeStaffingOverview($role), $role);
+            self::assertFalse(GrossanlassAccessRoles::canManageStaffing($role), $role);
+        }
+    }
+
+    public function testDriveCardCheckRoles(): void
+    {
+        foreach (['mw', 'cmw', 'lw', 'clw', 'dc', 'hv', 'subhv'] as $role) {
+            self::assertTrue(GrossanlassAccessRoles::canVerifyDriveCard($role), $role);
+        }
+        foreach (['bl', 'komm', 'spon', 'u', 'b', 'h'] as $role) {
+            self::assertFalse(GrossanlassAccessRoles::canVerifyDriveCard($role), $role);
+        }
+    }
+
     public function testKommCannotTake(): void
     {
         self::assertTrue(GrossanlassAccessRoles::canWorkMailbox('komm'));

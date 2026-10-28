@@ -1,6 +1,6 @@
 # 12 Umsetzungsstand und Plan
 
-Einziger Arbeitsvorrat des Grossanlasses (GA). Er sammelt alle Abweichungen zwischen dem Code und den Entscheiden in `04_grossanlass/` und ordnet sie nach Termin. Stand: 2026-10-27. Allgemeine Architektur-Tasks (Neuaufbau, Karte, Materialumbau, Hilfe): [06_development/03](../06_development/03_Architektur-Arbeitsvorrat.md). Die Rechtematrix (Task 5) folgt erst nach diesem Durchgang.
+Einziger Arbeitsvorrat des Grossanlasses (GA). Er sammelt alle Abweichungen zwischen dem Code und den Entscheiden in `04_grossanlass/` und ordnet sie nach Termin. Stand: 2026-10-27. Allgemeine Architektur-Tasks (Neuaufbau, Karte, Materialumbau, Hilfe): [06_development/03](../06_development/03_Architektur-Arbeitsvorrat.md). Die Rechtematrix (Task 5) ist teilweise umgesetzt (Stand E2 im [Umsetzungsplan](../06_development/02_Umsetzungsplan-Neuaufbau.md#task-e2-ga-rechtematrix)): A5 und A6 (Aufträge, Aufgaben), A16 (Fahrt freigeben, Fahrausweis, Schicht Materialbüro) und die Freigabe-Bedingung aus A2 (`mw` oder `dc`).
 
 ## Termine
 

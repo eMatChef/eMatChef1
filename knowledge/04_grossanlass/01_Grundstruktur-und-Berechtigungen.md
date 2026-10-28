@@ -28,7 +28,7 @@ Stand: Ist verifiziert (`GrossanlassSetupService`, `GrossanlassSetupGateSubscrib
 - `IMPLEMENTIERT` Ablauf: Nach dem Anlegen ist der Anlass gesperrt. `ga-mw`, `ga-cmw` und `ga-dc` richten ein (Stammdaten, Ressorts, Mitglieder), nur `ga-mw` und `ga-dc` geben frei. Alle anderen Rollen kommen erst nach der Freigabe hinein; der Server erzwingt das mit 403 `grossanlass_setup_pending`.
 - `IMPLEMENTIERT` Drei Pflichtschritte: Stammdaten (Name, Ort oder Adresse, GA-Typ Lager/Event, Ende nicht vor Beginn), Ressorts (mindestens eines, jedes mit einer Leitung), Mitglieder (mindestens ein `mw` und ein `dc`).
 - `IMPLEMENTIERT` Die Freigabe gilt einmalig und hat keine Rücknahme. Sie ist unabhängig von der Einladung der Gast-Departments (`publish`), die erst danach möglich ist.
-- `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Die Freigabe verlangt Start- und Enddatum sowie **mindestens einen** der beiden: `ga-mw` oder `ga-dc` (nicht beide). Freigeben ist erst möglich, wenn die Ersteinrichtung vollständig ist. Ist: Ende ist nicht Pflicht, und `steps()` verlangt `mw` **und** `dc`; beides ist anzupassen.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Die Freigabe verlangt Start- und Enddatum sowie **mindestens einen** der beiden: `ga-mw` oder `ga-dc` (nicht beide). Freigeben ist erst möglich, wenn die Ersteinrichtung vollständig ist. `IMPLEMENTIERT` (2026-10-27, ungeprüft durch PO): `steps()` verlangt `mw` **oder** `dc` (Textkürzel `no_mw_or_dc`). Ist: Ende ist nicht Pflicht (A1/A2, offen).
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Keine Rücknahme der Freigabe.
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Keine feste Grundausstattung an Ressorts; der Anlass organisiert sich selbst. Pflicht für die Freigabe bleibt mindestens ein Ressort **oder** Bereich (Unterebene im Ressort) mit Leitung. Ist: `steps()` prüft nur Ressorts der obersten Ebene (`parentId = null`); ob ein Bereich allein genügt, ist im Code anzupassen.
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Seeds und Demo: siehe Task 13 im Arbeitsvorrat.
@@ -112,6 +112,6 @@ Am 2026-10-25 ausgeführt (Backend gegen Test-DB `val_proc_test`, vorher auf akt
 - `UNKLAR` Ob **jede** schreibende GA-Aktion zusätzlich zur Mitgliedschaft die passende Rolle prüft; belegt sind nur Stichproben. Prüfung aller 21 GA-Controller ist Produktionsblocker (siehe 12).
 - `GEPLANT` (Konzept `docs/grossanlass/rollen-postfach-fahrten.md` §3.5a «Rechte folgen», nicht bestätigt) Eigene Logistikrechte für Logistikwart/Co-Logistikwart (`lw`/`clw`); heute nur Rolle, Anzeige und Vergabe.
 - `UNKLAR` Fachlich: Welche Rechte genau (Disposition, Fahrt freigeben, Wareneingang)? Im Code darf nur `mw`/`cmw` disponieren.
-- `UNKLAR` Fachlich: Soll `dc` (OK-Leitung) Planung bearbeiten dürfen? Heute bewusst ausgeschlossen (`canManagePlanung`), Herkunft der Entscheidung nicht dokumentiert.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) `dc` darf Planung bearbeiten; umgesetzt, siehe [02](./02_Planung-und-Fragerunden.md).
 - `UNKLAR` Weitere allgemeine Department-Endpunkte (Kalenderperioden, Druck, Benutzerkarten) unterliegen nicht der Einrichtungssperre (`docs/grossanlass/README.md` §2.7 «OFFEN»).
 - `GEPLANT` (nicht bestätigt) Rücknahme der Gast-Freigabe; Benachrichtigung der Gast-Departments per E-Mail/Push.

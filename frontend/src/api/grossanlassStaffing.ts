@@ -79,6 +79,8 @@ export type GaStaffingNeedRow = {
   starts_at: string | null
   ends_at: string | null
   dated: boolean
+  /** Schicht im Materialbüro: Zugeteilte dürfen Fahrausweise prüfen. */
+  desk_shift?: boolean
   assigned_count: number
   coverage: GaCoverage | null
 }
@@ -99,6 +101,8 @@ export type GaStaffingOverview = {
   totals: { required_total: number; fill_ratio: number | null; open_needs: number; undated_needs: number }
   /** Darf der aktuelle Benutzer den Helferpool verwalten (Backend-Entscheid inkl. GA-Einstellungen). */
   can_manage?: boolean
+  /** Darf der Benutzer einen Bedarf als Schicht im Materialbüro markieren (MW, Co-MW, LW, Co-LW). */
+  can_set_desk_shift?: boolean
 }
 
 export type GaStaffingNeedInput = {
@@ -107,6 +111,7 @@ export type GaStaffingNeedInput = {
   required_count?: number
   starts_at?: string | null
   ends_at?: string | null
+  desk_shift?: boolean
 }
 
 export type GaStaffingNeed = {
@@ -118,6 +123,7 @@ export type GaStaffingNeed = {
   ends_at: string | null
   dated: boolean
   sort_order: number
+  desk_shift?: boolean
   group_id?: string
   is_default_task?: boolean
 }

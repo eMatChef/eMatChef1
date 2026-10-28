@@ -95,6 +95,7 @@ export const GA_HELP_TOPICS: readonly GaHelpTopic[] = [
     faq: ['empty'],
   },
   { id: 'kosten', group: 'procurement', routeNames: ['GrossanlassKosten'], faq: ['cashNetto', 'payer'] },
+  { id: 'helferpool', group: 'planning', routeNames: ['GrossanlassHelferpool'], faq: ['deskShift'] },
   { id: 'wareneingang', group: 'material', routeNames: ['GrossanlassMaterialWareneingang'], faq: ['partial'] },
   { id: 'gastVorschau', group: 'guest', routeNames: ['GrossanlassGastVorschau'], faq: ['preview', 'real'] },
 ]

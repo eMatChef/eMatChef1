@@ -98,7 +98,10 @@ class GrossanlassGroupService
         $parent = null;
         if (!empty($data['parent_id'])) {
             $parent = $this->findGroupInDepartment($department, (string) $data['parent_id']);
-            if (!$this->access->canCreateChildGroup($user, $department, $parent)) {
+            $mayCreate = $this->kindFromChoice($parent, $data['kind'] ?? null) === Group::GROSSANLASS_KIND_AUFTRAG
+                ? $this->access->canCreateAuftrag($user, $department, $parent)
+                : $this->access->canCreateChildGroup($user, $department, $parent);
+            if (!$mayCreate) {
                 throw new \RuntimeException('Keine Berechtigung, Kind anzulegen');
             }
             $parentDepth = $this->hierarchy->computeDepth($department->getId(), $parent->getId());

@@ -11885,8 +11885,7 @@
           "periodEndBeforeStart": "Das Ende muss nach dem Beginn liegen.",
           "no_ressort": "Es gibt noch kein Ressort.",
           "ressort_without_leader": "Ressort «{name}» hat noch keine Leitung.",
-          "no_mw": "Es fehlt ein Materialchef (MW).",
-          "no_ok": "Es fehlt eine OK-Leitung."
+          "no_mw_or_dc": "Es fehlt ein Materialchef (MW) oder eine OK-Leitung."
         }
       },
     "displays": {
@@ -12335,6 +12334,9 @@
         "emptyText": "Der Personalbedarf wird bei den Aufgaben und Bauprojekten erfasst.",
         "projectNeed": "Bedarf am Bauprojekt",
         "undatedHint": "Ohne Zeitfenster – noch nicht zuteilbar",
+        "deskShift": "Schicht Materialbüro",
+        "deskShiftOn": "Als Schicht Materialbüro markieren",
+        "deskShiftOff": "Schicht Materialbüro aufheben",
         "count": "{assigned} von {required}",
         "groupSum": "{required} Personen · Spitze {peak}",
         "gap": "{from}–{to}: {missing} fehlen",
@@ -16789,6 +16791,16 @@
             "selfOrganized": {
               "q": "Was bedeutet «selbst organisiert»?",
               "a": "Das Ressort beschafft die Position selbst. Sie landet deshalb nicht im Bedarf der Beschaffung."
+            }
+          }
+        },
+        "helferpool": {
+          "title": "Helferpool",
+          "summary": "Personalbedarf, Zuteilung der Helfer und Deckung je Auftrag.",
+          "faq": {
+            "deskShift": {
+              "q": "Was ist eine Schicht im Materialbüro?",
+              "a": "Materialwart, Co-Materialwart, Logistikwart und Co-Logistikwart können einen Personalbedarf als «Schicht Materialbüro» markieren (Helferdesk, Wareneingang oder Ausgang). Wer als Helfer mit Konto in dieser Schicht zugeteilt ist, darf während des Zeitfensters Fahrausweise prüfen."
             }
           }
         },

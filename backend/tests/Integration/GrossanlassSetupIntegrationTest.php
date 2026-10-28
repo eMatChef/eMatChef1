@@ -177,12 +177,17 @@ final class GrossanlassSetupIntegrationTest extends TestCase
         });
     }
 
-    public function testMembersStepNeedsAnMwAndAnOkLeader(): void
+    public function testMembersStepNeedsAnMwOrAnOkLeader(): void
     {
         $this->withDb(function (object $c): void {
             $c->conn->executeStatement("DELETE FROM membership WHERE user_id='usetdc000001'");
             $steps = $c->setup->status($c->dept(), $c->user('usetmw000001'))['steps'];
-            self::assertSame([['code' => 'no_ok']], $steps[2]['missing']);
+            self::assertSame([], $steps[2]['missing']);
+
+            $c->conn->executeStatement("UPDATE membership SET role='ga-u' WHERE user_id='usetmw000001'");
+            $dept = $c->dept();
+            $steps = $c->setup->steps($dept, $dept->getGrossanlassConfig());
+            self::assertSame([['code' => 'no_mw_or_dc']], $steps[2]['missing']);
         });
     }
 

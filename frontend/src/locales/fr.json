@@ -33,8 +33,7 @@
           "period": "La fin est avant le début.",
           "no_ressort": "Il n’y a pas encore de secteur.",
           "ressort_without_leader": "Le secteur « {name} » n’a pas encore de direction.",
-          "no_mw": "Un chef du matériel (MW) manque.",
-          "no_ok": "Une direction OK manque."
+          "no_mw_or_dc": "Il manque un chef du matériel (MW) ou une direction OK."
         }
       }
   },

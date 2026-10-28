@@ -34,7 +34,7 @@ final class GrossanlassStaffingCoverageService
         [$where, $params, $types] = $this->scope($department, $filter);
         $conn = $this->entityManager->getConnection();
         $needs = $conn->fetchAllAssociative(
-            "SELECT n.id, n.task_id, n.label, n.required_count, n.starts_at, n.ends_at, t.group_id, t.title, t.is_default
+            "SELECT n.id, n.task_id, n.label, n.required_count, n.starts_at, n.ends_at, n.desk_shift, t.group_id, t.title, t.is_default
              FROM department_grossanlass_staffing_need n
              JOIN department_grossanlass_task t ON t.id = n.task_id
              WHERE $where ORDER BY t.group_id, t.sort_order, n.sort_order, n.starts_at, n.label",
@@ -72,6 +72,7 @@ final class GrossanlassStaffingCoverageService
                 'is_default_task' => (bool) $row['is_default'],
                 'group_id' => $groupId,
                 'label' => $row['label'],
+                'desk_shift' => (bool) $row['desk_shift'],
                 'required_count' => $required,
                 'starts_at' => $from?->format('Y-m-d\TH:i:s'),
                 'ends_at' => $to?->format('Y-m-d\TH:i:s'),

@@ -299,6 +299,7 @@ final class GrossanlassStaffingNeedService
             'ends_at' => $need->getEndsAt()?->format('Y-m-d\TH:i:s'),
             'dated' => $need->isDated(),
             'sort_order' => $need->getSortOrder(),
+            'desk_shift' => $need->isDeskShift(),
         ];
     }
 
@@ -345,6 +346,9 @@ final class GrossanlassStaffingNeedService
         }
         if (array_key_exists('sort_order', $data)) {
             $need->setSortOrder((int) $data['sort_order']);
+        }
+        if (array_key_exists('desk_shift', $data)) {
+            $need->setDeskShift(filter_var($data['desk_shift'], FILTER_VALIDATE_BOOLEAN));
         }
     }
 

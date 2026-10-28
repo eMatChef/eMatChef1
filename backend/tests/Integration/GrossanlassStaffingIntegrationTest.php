@@ -8,6 +8,7 @@ use App\Entity\Department;
 use App\Entity\DepartmentGrossanlassTask;
 use App\Entity\Group;
 use App\Entity\User;
+use App\Service\Grossanlass\GrossanlassAccessService;
 use App\Service\Grossanlass\GrossanlassBauprojektService;
 use App\Service\Grossanlass\GrossanlassHelperPoolService;
 use App\Service\Grossanlass\GrossanlassStaffingAssignmentService;
@@ -81,6 +82,7 @@ final class GrossanlassStaffingIntegrationTest extends TestCase
                     $c->get(GrossanlassStaffingNeedService::class),
                     $c->get(GrossanlassBauprojektService::class),
                     $c->get(GrossanlassStaffingLocks::class),
+                    $c->get(GrossanlassAccessService::class),
                 ));
             } finally {
                 if ($rollback) {
@@ -94,7 +96,7 @@ final class GrossanlassStaffingIntegrationTest extends TestCase
             }
         }, $url, [
             GrossanlassHelperPoolService::class, GrossanlassStaffingAssignmentService::class, GrossanlassStaffingCoverageService::class,
-            GrossanlassStaffingNeedService::class, GrossanlassBauprojektService::class, GrossanlassStaffingLocks::class,
+            GrossanlassStaffingNeedService::class, GrossanlassBauprojektService::class, GrossanlassStaffingLocks::class, GrossanlassAccessService::class,
         ]);
     }
 
@@ -180,6 +182,80 @@ final class GrossanlassStaffingIntegrationTest extends TestCase
             }
             $x->pool->create($dept, $hv, ['first_name' => 'Hv']);
             self::assertCount(1, $x->pool->list($dept, $hv));
+        });
+    }
+
+    public function testDeskShiftAllowsDriveCardCheckOnlyWhileAssigned(): void
+    {
+        $this->withDb(function (Ctx $x): void {
+            $u = $x->em->find(User::class, 'ushsa000000u');
+            $task = $x->em->find(DepartmentGrossanlassTask::class, 'gtsa00000001');
+            $group = $x->em->find(Group::class, 'grpsa0000001');
+            $from = (new \DateTime('-1 hour'))->format('Y-m-d\TH:i:s');
+            $to = (new \DateTime('+1 hour'))->format('Y-m-d\TH:i:s');
+            $helperId = (string) $x->pool->create($x->dept, $x->hv, ['first_name' => 'Desk', 'last_name' => 'Helfer', 'user_id' => $u->getId()])['id'];
+            $x->pool->addAvailability($x->dept, $x->hv, $helperId, $from, $to);
+            $plain = $x->needs->create($x->dept, $task, $group, ['required_count' => 1, 'starts_at' => $from, 'ends_at' => $to])->getId();
+            $desk = $x->needs->create($x->dept, $task, $group, ['required_count' => 1, 'starts_at' => $from, 'ends_at' => $to, 'desk_shift' => true])->getId();
+
+            self::assertFalse($x->access->canVerifyDriveCard($u, $x->dept));
+            $x->assignments->assign($x->dept, $x->hv, ['need_id' => $plain, 'helper_id' => $helperId]);
+            self::assertFalse($x->access->canVerifyDriveCard($u, $x->dept), 'gewöhnliche Zuteilung genügt nicht');
+
+            $x->assignments->assign($x->dept, $x->hv, ['need_id' => $desk, 'helper_id' => $helperId, 'override_reason' => 'Doppelschicht']);
+            self::assertTrue($x->access->canVerifyDriveCard($u, $x->dept));
+
+            $x->conn->executeStatement("UPDATE department_grossanlass_staffing_assignment SET status='cancelled' WHERE need_id=?", [$desk]);
+            self::assertFalse($x->access->canVerifyDriveCard($u, $x->dept), 'storniert');
+            $x->conn->executeStatement("UPDATE department_grossanlass_staffing_assignment SET status='planned', starts_at=now() - interval '3 hour', ends_at=now() - interval '2 hour' WHERE need_id=?", [$desk]);
+            self::assertFalse($x->access->canVerifyDriveCard($u, $x->dept), 'ausserhalb des Zeitfensters');
+        });
+    }
+
+    public function testOnlyMwCmwLwClwFlagDeskShift(): void
+    {
+        $this->withDb(function (Ctx $x): void {
+            $group = $x->em->find(Group::class, 'grpsa0000001');
+            $dc = $x->em->find(User::class, 'ushsa00000dc');
+            self::assertTrue($x->access->canManageDeskShift($x->mw, $x->dept));
+            self::assertFalse($x->access->canManageDeskShift($dc, $x->dept));
+            try {
+                $x->bauprojekt->createStaffingNeed($x->dept, $dc, $group, ['required_count' => 1, 'desk_shift' => true]);
+                self::fail('dc darf keine Schicht festlegen');
+            } catch (\RuntimeException $e) {
+                self::assertStringContainsString('Materialbüro', $e->getMessage());
+            }
+            $row = $x->bauprojekt->createStaffingNeed($x->dept, $x->mw, $group, ['required_count' => 1, 'desk_shift' => true]);
+            self::assertTrue($row['desk_shift']);
+        });
+    }
+
+    public function testAuftragAndTaskCreationByRole(): void
+    {
+        $this->withDb(function (Ctx $x): void {
+            $asRole = function (string $role) use ($x): User {
+                $x->conn->executeStatement('UPDATE membership SET role=? WHERE user_id=?', ['ga-' . $role, 'ushsa000000u']);
+                $x->em->clear();
+
+                return $x->em->find(User::class, 'ushsa000000u');
+            };
+            $dept = fn (): Department => $x->em->find(Department::class, self::D);
+            $group = fn (): Group => $x->em->find(Group::class, 'grpsa0000001');
+
+            $u = $asRole('u');
+            self::assertFalse($x->access->canCreateAuftrag($u, $dept(), $group()), 'Mitglied ausserhalb des Zweigs');
+            $x->conn->executeStatement("INSERT INTO group_membership (user_id,group_id,role,is_primary,can_procure,created_at) VALUES ('ushsa000000u','grpsa0000001','member',false,false,now())");
+            $x->em->clear();
+            self::assertTrue($x->access->canCreateAuftrag($asRole('u'), $dept(), $group()), 'ga-u im Zweig');
+            self::assertTrue($x->access->canCreateTask($asRole('u'), $dept(), $group()));
+            foreach (['h', 'b'] as $role) {
+                self::assertFalse($x->access->canCreateAuftrag($asRole($role), $dept(), $group()), $role);
+            }
+            self::assertFalse($x->access->canCreateTask($asRole('h'), $dept(), $group()), 'h legt keine Aufgaben an');
+            self::assertTrue($x->access->canCreateTask($asRole('b'), $dept(), $group()), 'b im zugewiesenen Auftrag');
+            $x->conn->executeStatement("INSERT INTO \"group\" (id,department_id,name,sort_order,created_at,updated_at) VALUES ('grpsa0000002',?,'Anderer',0,now(),now())", [self::D]);
+            $x->em->clear();
+            self::assertFalse($x->access->canCreateTask($asRole('b'), $dept(), $x->em->find(Group::class, 'grpsa0000002')), 'b nicht im fremden Auftrag');
         });
     }
 
@@ -510,6 +586,7 @@ final class Ctx
         public GrossanlassStaffingNeedService $needs,
         public GrossanlassBauprojektService $bauprojekt,
         public GrossanlassStaffingLocks $locks,
+        public GrossanlassAccessService $access,
     ) {
     }
 }

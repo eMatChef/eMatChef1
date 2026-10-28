@@ -49,7 +49,7 @@ class GrossanlassAccessService
     }
 
     /**
-     * Planung anlassweit: MW/CMW (nicht OK-Leitung, nicht Bereichsleitung).
+     * Planung anlassweit: MW/CMW/OK-Leitung (nicht Bereichsleitung).
      */
     public function canManagePlanung(User $user, Department $department): bool
     {
@@ -58,11 +58,8 @@ class GrossanlassAccessService
         }
 
         $role = GrossanlassAccessRoles::normalize($this->gaRole($user, $department));
-        if (GrossanlassAccessRoles::isOneOf($role, ['mw', 'cmw'])) {
+        if (GrossanlassAccessRoles::isOneOf($role, ['mw', 'cmw', 'dc'])) {
             return true;
-        }
-        if ($role === 'dc') {
-            return false;
         }
 
         return $this->groupAccess->canFullyManageDepartmentGroups($user, $department->getId());
@@ -168,7 +165,10 @@ class GrossanlassAccessService
 
     public function canReleaseTrip(User $user, Department $department): bool
     {
-        return GrossanlassAccessRoles::canReleaseTrip($this->gaRole($user, $department));
+        return GrossanlassAccessRoles::canReleaseTrip(
+            $this->gaRole($user, $department),
+            $department->getGrossanlassConfig()?->isMaterialLogisticsSeparate() ?? false,
+        );
     }
 
     public function canManageProcurement(User $user, Department $department): bool
@@ -240,9 +240,33 @@ class GrossanlassAccessService
         return GrossanlassAccessRoles::canOperateAusgabe($this->gaRole($user, $department));
     }
 
+    /** Rollen oder aktuelle Schicht im Materialbüro (Helferdesk, Wareneingang, Ausgang). */
     public function canVerifyDriveCard(User $user, Department $department): bool
     {
-        return GrossanlassAccessRoles::canVerifyDriveCard($this->gaRole($user, $department));
+        return GrossanlassAccessRoles::canVerifyDriveCard($this->gaRole($user, $department))
+            || $this->isOnDeskShift($user, $department);
+    }
+
+    public function canManageDeskShift(User $user, Department $department): bool
+    {
+        return GrossanlassAccessRoles::canManageDeskShift($this->gaRole($user, $department));
+    }
+
+    /** Ist der Benutzer jetzt als Helfer (mit verknüpftem Konto) einem Schicht-Bedarf im Materialbüro zugeteilt? */
+    public function isOnDeskShift(User $user, Department $department): bool
+    {
+        if (!$department->isGrossanlass()) {
+            return false;
+        }
+
+        return (bool) $this->entityManager->getConnection()->fetchOne(
+            "SELECT 1 FROM department_grossanlass_staffing_assignment a
+             JOIN department_grossanlass_staffing_need n ON n.id = a.need_id
+             JOIN department_grossanlass_helper h ON h.id = a.helper_id
+             WHERE a.department_id = ? AND h.user_id = ? AND h.archived_at IS NULL AND n.desk_shift = TRUE
+               AND a.status IN ('planned', 'confirmed') AND a.starts_at <= ? AND a.ends_at > ? LIMIT 1",
+            [$department->getId(), $user->getId(), $now = (new \DateTime())->format('Y-m-d H:i:s'), $now],
+        );
     }
 
     /**
@@ -339,6 +363,42 @@ class GrossanlassAccessService
         }
 
         return $this->isLeaderOfGroupOrAncestor($user, $parent);
+    }
+
+    /**
+     * Auftrag anlegen: jede GA-Rolle ausser Helfer (`h`) und Externe (`b`), im eigenen Ressort-Zweig; Strukturrollen
+     * und Leitungen wie bei jedem Kind-Element (Entscheid PO, 2026-10-26).
+     */
+    public function canCreateAuftrag(User $user, Department $department, Group $parent): bool
+    {
+        if (!$department->isGrossanlass()) {
+            return false;
+        }
+        if ($this->canCreateChildGroup($user, $department, $parent)) {
+            return true;
+        }
+        $role = $this->membershipRole($user, $department) ?? '';
+        if ($role === '' || \in_array($role, ['h', 'b'], true)) {
+            return false;
+        }
+
+        return $this->userIsMemberInRessortBranch($user, $department->getId(), $parent);
+    }
+
+    /**
+     * Aufgabe anlegen: nicht der Helfer (`h`); Externe (`b`) nur in einem Auftrag, dem sie direkt zugewiesen sind.
+     */
+    public function canCreateTask(User $user, Department $department, Group $group): bool
+    {
+        $role = $this->membershipRole($user, $department) ?? '';
+        if ($role === 'h') {
+            return false;
+        }
+        if ($role === 'b') {
+            return $this->entityManager->getRepository(GroupMembership::class)->count(['userId' => $user->getId(), 'groupId' => $group->getId()]) > 0;
+        }
+
+        return true;
     }
 
     public function canSelectRessortForWish(User $user, Department $department, Group $group, bool $leaderOnly = false): bool

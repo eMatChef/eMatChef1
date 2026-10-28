@@ -167,7 +167,7 @@ import { useGrossanlassRessortScope } from '@/composables/useGrossanlassRessortS
 import { EButton } from '@/components/form/base'
 import EEmptyState from '@/components/layout/EEmptyState.vue'
 import ELoadingState from '@/components/layout/ELoadingState.vue'
-import { gaCanManagePlanung, gaCanOperateAusgabe, gaIsMaterialwart } from '@/utils/grossanlassAccess'
+import { gaCanManagePlanung, gaCanOperateAusgabe, gaCanReleaseTrip, gaIsMaterialwart } from '@/utils/grossanlassAccess'
 import { buildGrossanlassGroupPathLabel } from '@/utils/grossanlassGroupHierarchy'
 import { listGrossanlassChangeRequests, type GaDispatchChangeRequest } from '@/api/grossanlassLogistics'
 import GrossanlassTripChangeRequestDialog from '@/views/grossanlass/GrossanlassTripChangeRequestDialog.vue'
@@ -557,7 +557,7 @@ async function loadChangeRequests() {
 function requestOf(row: GaPreviewEinsatz): GaDispatchChangeRequest | undefined {
   return changeRequests.value.find((item) => item.need_id === row.id && item.status === 'open') ?? changeRequests.value.find((item) => item.need_id === row.id)
 }
-const canOpenDispatch = computed(() => gaCanManagePlanung(authStore.currentDepartmentRole) || gaCanOperateAusgabe(authStore.currentDepartmentRole))
+const canOpenDispatch = computed(() => gaCanReleaseTrip(authStore.currentDepartmentRole) || gaCanOperateAusgabe(authStore.currentDepartmentRole))
 function onChangeSent() {
   toast.success(t('grossanlass.material.changeRequest.sent'))
   void loadChangeRequests()

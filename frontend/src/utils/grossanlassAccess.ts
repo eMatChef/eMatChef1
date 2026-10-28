@@ -38,14 +38,14 @@ export function gaCanSeeAnlassOverview(role: string | null | undefined): boolean
   return ['mw', 'cmw', 'dc'].includes(gaRole(role))
 }
 
-/** Planung/Ressorts anlassweit — nur Materialwart-Rollen, nicht OK-Leitung. */
+/** Planung/Ressorts anlassweit — Materialwart-Rollen und OK-Leitung. */
 export function gaCanManagePlanung(role: string | null | undefined): boolean {
-  return ['mw', 'cmw'].includes(gaRole(role))
+  return ['mw', 'cmw', 'dc'].includes(gaRole(role))
 }
 
 /** MW/CMW: voller Anlass-Zugriff über Dept-Rolle — keine Ressort-Flags nötig. */
 export function gaDeptRoleSkipsGroupFlags(role: string | null | undefined): boolean {
-  return gaCanManagePlanung(role)
+  return ['mw', 'cmw'].includes(gaRole(role))
 }
 
 /** MW/CMW überall, OK-Leitung nur als Leitung dieses Ressorts oder eines Eltern-Ressorts. */
@@ -158,15 +158,16 @@ export function gaCanManageStaffing(
 
 /** Personalbedarf und Deckung lesen (ohne Helfernamen): GA-HV/GA-SUBHV und die GA-Leitung. */
 export function gaCanSeeStaffing(role: string | null | undefined): boolean {
-  return gaCanManageStaffing(role) || ['mw', 'cmw', 'dc'].includes(gaRole(role))
+  return gaCanManageStaffing(role) || ['mw', 'cmw', 'dc', 'lw', 'clw'].includes(gaRole(role))
 }
 
 export function gaCanApproveEinsatz(role: string | null | undefined): boolean {
   return ['mw', 'cmw', 'dc'].includes(gaRole(role))
 }
 
-export function gaCanReleaseTrip(role: string | null | undefined): boolean {
-  return ['mw', 'cmw'].includes(gaRole(role))
+/** Fahrt freigeben: Logistik; MW/CMW nur, wenn Material und Logistik ein Ressort sind. */
+export function gaCanReleaseTrip(role: string | null | undefined, logisticsSeparate = false): boolean {
+  return (logisticsSeparate ? ['lw', 'clw'] : ['lw', 'clw', 'mw', 'cmw']).includes(gaRole(role))
 }
 
 /** Router `requiredRoles` für Beschaffung ohne Postfach. */
@@ -195,7 +196,7 @@ export const GA_MATERIALS_ROUTE_ROLES = [...GA_MATERIAL_ROUTE_ROLES] as const
 export const GA_PLANUNG_ROUTE_ROLES = [...GA_UEBERSICHT_ROUTE_ROLES] as const
 
 /** Router: Helferpool (Verwaltung hv/subhv, Personalbedarf lesen auch MW/CMW/OK-Leitung). */
-export const GA_HELFERPOOL_ROUTE_ROLES = ['matwart', 'mw', 'cmw', 'depchef', 'dc', 'hv', 'subhv'] as const
+export const GA_HELFERPOOL_ROUTE_ROLES = ['matwart', 'mw', 'cmw', 'depchef', 'dc', 'hv', 'subhv', 'lw', 'clw'] as const
 
 /** Router: Meine Einsätze (Helfer). */
 export const GA_HELPER_ROUTE_ROLES = ['user', 'u', 'h'] as const

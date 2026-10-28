@@ -145,11 +145,8 @@ final class GrossanlassSetupService
             $this->entityManager->getRepository(Membership::class)->findBy(['departmentId' => $department->getId()]),
         );
         $mitglieder = [];
-        if (!\in_array('mw', $roles, true)) {
-            $mitglieder[] = ['code' => 'no_mw'];
-        }
-        if (!\in_array('dc', $roles, true)) {
-            $mitglieder[] = ['code' => 'no_ok'];
+        if (!\in_array('mw', $roles, true) && !\in_array('dc', $roles, true)) {
+            $mitglieder[] = ['code' => 'no_mw_or_dc'];
         }
 
         return [

@@ -204,7 +204,7 @@ class GrossanlassStaffingController extends AbstractController
                 $filter['to'] = (string) $request->query->get('to');
             }
 
-            return $this->coverage->overview($d, $filter) + ['can_manage' => $this->access->canManageStaffing($u, $d)];
+            return $this->coverage->overview($d, $filter) + ['can_manage' => $this->access->canManageStaffing($u, $d), 'can_set_desk_shift' => $this->access->canManageDeskShift($u, $d)];
         });
     }
 

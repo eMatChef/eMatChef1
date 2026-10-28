@@ -56,10 +56,10 @@ final class GrossanlassAccessRoles
         };
     }
 
-    /** Personalbedarf und Deckung lesen (ohne Helfernamen): GA-HV/GA-SUBHV und die GA-Leitung. */
+    /** Personalbedarf und Deckung lesen (ohne Helfernamen): GA-HV/GA-SUBHV, die GA-Leitung und die Logistik (Schichten). */
     public static function canSeeStaffingOverview(string $role): bool
     {
-        return self::isOneOf($role, ['hv', 'subhv', 'mw', 'cmw', 'dc']);
+        return self::isOneOf($role, ['hv', 'subhv', 'mw', 'cmw', 'dc', 'lw', 'clw']);
     }
 
     public static function canWorkMailbox(string $role): bool
@@ -92,9 +92,13 @@ final class GrossanlassAccessRoles
         return self::isOneOf($role, ['mw', 'cmw', 'dc']);
     }
 
-    public static function canReleaseTrip(string $role): bool
+    /**
+     * Fahrt freigeben: Logistik (`lw`/`clw`). Führen Material und Logistik ein Ressort, geben auch `mw`/`cmw` frei
+     * (Stammdaten: `material_logistics_separate`).
+     */
+    public static function canReleaseTrip(string $role, bool $logisticsSeparate = false): bool
     {
-        return self::isOneOf($role, ['mw', 'cmw']);
+        return self::isOneOf($role, $logisticsSeparate ? ['lw', 'clw'] : ['lw', 'clw', 'mw', 'cmw']);
     }
 
     public static function canManageProcurement(string $role): bool
@@ -124,9 +128,16 @@ final class GrossanlassAccessRoles
         return self::isOneOf($role, ['mw', 'cmw']);
     }
 
+    /** Fahrausweis prüfen; zusätzlich, wer gerade Schicht im Materialbüro hat (siehe `GrossanlassAccessService`). */
     public static function canVerifyDriveCard(string $role): bool
     {
-        return self::isOneOf($role, ['mw', 'cmw']);
+        return self::isOneOf($role, ['mw', 'cmw', 'lw', 'clw', 'dc', 'hv', 'subhv']);
+    }
+
+    /** Eine Schicht im Materialbüro festlegen (Personalbedarf als Schicht markieren). */
+    public static function canManageDeskShift(string $role): bool
+    {
+        return self::isOneOf($role, ['mw', 'cmw', 'lw', 'clw']);
     }
 
     /** Bereichsleitung: Systemrolle `bl`, nicht der Leader-Stern. */
