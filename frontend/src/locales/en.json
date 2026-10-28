@@ -9121,6 +9121,122 @@
     "backToLogin": "Back to sign in"
   },
   "help": {
+    "quick": {
+      "modal": {
+        "eyebrow": "Help for this page",
+        "pointsTitle": "The essentials",
+        "internal": "Internal help and tours",
+        "docs": "Full guide on docs.ematchef.ch",
+        "close": "Close"
+      },
+      "topics": {
+        "dashboard": {
+          "title": "Dashboard",
+          "summary": "Your starting point: open tasks, upcoming activities and notices of your department at a glance.",
+          "p1": "Open tasks and notices appear at the top; a click opens the page they belong to.",
+          "p2": "The sidebar leads to activities, materials, accounting and all other areas.",
+          "p3": "Which tiles you see depends on your role in the department."
+        },
+        "activities": {
+          "title": "Activities",
+          "summary": "Plan activities, assign material, manage packing lists and workflows.",
+          "p1": "Use «New activity» to set date, place and participants.",
+          "p2": "In the detail view you assign material; availability and conflicts are shown.",
+          "p3": "From the activity you create the packing list and see costs and tasks."
+        },
+        "activityPack": {
+          "title": "Packing list and packing",
+          "summary": "Packing progress of an activity: what is ready, what is missing and where it is.",
+          "p1": "Scan the QR code of the crate or item to mark it as packed.",
+          "p2": "Open items stay visible until they are packed or replaced.",
+          "p3": "Several people can pack at the same time; the status updates live."
+        },
+        "materials": {
+          "title": "Materials",
+          "summary": "The inventory of your department: single items, combos, consumables, food and shelves.",
+          "p1": "The tabs separate all materials, combos, virtual combos, consumables, food and shelves.",
+          "p2": "The material detail shows stock, location, QR code, reservations and condition.",
+          "p3": "Create new material from templates; print labels directly from the list."
+        },
+        "accounting": {
+          "title": "Accounting",
+          "summary": "Costs and budget: cost centres, bookings, group and material costs, depreciation.",
+          "p1": "Cost centres assign expenses to areas; bookings record them.",
+          "p2": "Group and material costs show where the money goes.",
+          "p3": "The budget compares plan and actual; depreciation spreads purchases over their useful life."
+        },
+        "contacts": {
+          "title": "Contacts",
+          "summary": "Contacts to companies and people your department needs.",
+          "p1": "Search by name or company and open the contact for details and history.",
+          "p2": "Contacts can be linked to suppliers, activities and tasks.",
+          "p3": "Changes are visible to everyone with access in the department."
+        },
+        "tasks": {
+          "title": "Tasks",
+          "summary": "All tasks of the department: general, inventory and printing.",
+          "p1": "The «General» tab shows tasks assigned to you or your group.",
+          "p2": "Inventory tasks guide you through counting the stock.",
+          "p3": "Print tasks collect labels that still need to be printed."
+        },
+        "notifications": {
+          "title": "Notification centre",
+          "summary": "All notifications in one place.",
+          "p1": "Unread messages are highlighted; a click opens the page concerned.",
+          "p2": "You can mark handled messages as read.",
+          "p3": "You choose which notifications you receive in your profile."
+        },
+        "search": {
+          "title": "Search",
+          "summary": "One search across material, activities, contacts and more.",
+          "p1": "Enter at least two characters; results are grouped by area.",
+          "p2": "A click on a result opens its detail page.",
+          "p3": "You only see what you may see in the current department."
+        },
+        "workshop": {
+          "title": "Workshop",
+          "summary": "Defects and repairs: report, assign, complete.",
+          "p1": "Report defective material with a photo and description.",
+          "p2": "The workshop assigns repairs and keeps track of their status.",
+          "p3": "Repaired material becomes available again afterwards."
+        },
+        "statistics": {
+          "title": "Statistics",
+          "summary": "Key figures on material, activities and costs.",
+          "p1": "Choose the period at the top; all charts adapt.",
+          "p2": "A click on a figure shows the entries behind it.",
+          "p3": "The numbers only apply to the current department."
+        },
+        "devices": {
+          "title": "Store",
+          "summary": "Material in the store: scan an activity or choose it from the list and pack.",
+          "p1": "Scan the QR code of an activity or choose it from the list.",
+          "p2": "The pack view shows live what has already been packed.",
+          "p3": "The page is designed for smartphone and tablet in the store."
+        },
+        "mail": {
+          "title": "Email",
+          "summary": "Sending, settings and log of the department's emails.",
+          "p1": "Under «Sending» you write messages to members or groups.",
+          "p2": "In the settings you define sender and templates.",
+          "p3": "The log shows what was sent to whom and when."
+        },
+        "verwaltung": {
+          "title": "Administration",
+          "summary": "Organisations, departments, permissions, addresses, print catalogue and system jobs.",
+          "p1": "You only maintain organisations and departments with the matching administration rights.",
+          "p2": "Permissions define who may do what in the department.",
+          "p3": "Support requests and system jobs show open requests and running background work."
+        },
+        "profile": {
+          "title": "Profile",
+          "summary": "Your details, security, email addresses, linked logins and departments.",
+          "p1": "Under «Security» you change your password and two-factor login.",
+          "p2": "Email addresses and linked logins (e.g. Google) are managed in their own tabs.",
+          "p3": "Under «Departments» you see where you are a member and switch the active department."
+        }
+      }
+    },
     "menuTitle": "Help",
     "nav": {
       "tours": "Tours",

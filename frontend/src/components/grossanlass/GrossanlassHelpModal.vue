@@ -25,6 +25,10 @@
         {{ t('grossanlass.help.modal.more') }}
         <v-icon icon="mdi-open-in-new" size="16" aria-hidden="true" />
       </a>
+      <a class="ga-help-modal__more" :href="docsHref" target="_blank" rel="noopener noreferrer">
+        {{ t('help.quick.modal.docs') }}
+        <v-icon icon="mdi-open-in-new" size="16" aria-hidden="true" />
+      </a>
       <v-spacer />
       <EButton variant="secondary" @click="close">{{ t('grossanlass.help.modal.close') }}</EButton>
     </template>
@@ -39,6 +43,7 @@ import { EButton, EDialog } from '@/components/form/base'
 import GrossanlassHelpFaq from '@/components/grossanlass/GrossanlassHelpFaq.vue'
 import { useGrossanlassHelp } from '@/composables/useGrossanlassHelp'
 import { gaHelpKey, gaHelpTopic } from '@/config/gaHelp'
+import { helpDocsUrl } from '@/config/helpPages'
 
 defineOptions({ name: 'GrossanlassHelpModal' })
 
@@ -49,6 +54,7 @@ const { topicId, modalOpen, helpPageLocation, close } = useGrossanlassHelp()
 
 const hasFaq = computed(() => (gaHelpTopic(topicId.value)?.faq.length ?? 0) > 0)
 const moreHref = computed(() => router.resolve(helpPageLocation(topicId.value)).href)
+const docsHref = computed(() => helpDocsUrl('grossanlass', topicId.value))
 
 function onUpdate(value: boolean) {
   if (!value) close()

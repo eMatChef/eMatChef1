@@ -27,6 +27,7 @@ vi.mock('@/utils/onboardingGate', () => ({
 }))
 
 import { useGrossanlassHelp } from './useGrossanlassHelp'
+import { useDepartmentQuickHelp } from '@/composables/useDepartmentQuickHelp'
 import { useHelpShortcut } from './useHelpShortcut'
 
 function at(name: string, departmentId = 'ga1') {
@@ -37,6 +38,7 @@ beforeEach(() => {
   push.mockClear()
   detailTabs.tabs = []
   useGrossanlassHelp().close()
+  useDepartmentQuickHelp().close()
 })
 
 describe('useGrossanlassHelp', () => {
@@ -76,10 +78,18 @@ describe('help button', () => {
     open.mockRestore()
   })
 
-  it('keeps the department help on department pages', () => {
+  it('opens the department quick help first on department pages (stage 1), without navigating', () => {
     at('Activities')
     useHelpShortcut().openHelp()
     expect(useGrossanlassHelp().modalOpen.value).toBe(false)
+    expect(useDepartmentQuickHelp().modalOpen.value).toBe(true)
+    expect(push).not.toHaveBeenCalled()
+  })
+
+  it('goes straight to the department help on pages without a quick help', () => {
+    at('HelpDokumentation')
+    useHelpShortcut().openHelp()
+    expect(useDepartmentQuickHelp().modalOpen.value).toBe(false)
     expect(push).toHaveBeenCalledWith('/ga1/dept/help/department')
   })
 

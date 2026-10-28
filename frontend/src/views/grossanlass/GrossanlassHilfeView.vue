@@ -37,12 +37,16 @@
         <GrossanlassHelpFaq :topic-id="topic.id" />
       </section>
     </template>
+    <p class="ga-help-docs">
+      <a :href="docsUrl" target="_blank" rel="noopener noreferrer">{{ t('help.quick.modal.docs') }}</a>
+    </p>
   </PageShell>
 </template>
 
 <script setup lang="ts">
 import { computed, nextTick, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { helpDocsUrl } from '@/config/helpPages'
 import { useRoute } from 'vue-router'
 import PageShell from '@/components/layout/PageShell.vue'
 import GrossanlassHelpFaq from '@/components/grossanlass/GrossanlassHelpFaq.vue'
@@ -58,6 +62,7 @@ import {
 defineOptions({ name: 'GrossanlassHilfeView' })
 
 const { t } = useI18n()
+const docsUrl = helpDocsUrl('grossanlass')
 const route = useRoute()
 const { departmentId, helpPageLocation } = useGrossanlassHelp()
 

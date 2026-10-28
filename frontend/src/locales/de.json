@@ -11762,6 +11762,122 @@
     "backToLogin": "Zur Anmeldung"
   },
   "help": {
+    "quick": {
+      "modal": {
+        "eyebrow": "Hilfe zu dieser Seite",
+        "pointsTitle": "Das Wichtigste",
+        "internal": "Interne Hilfe und Touren",
+        "docs": "Ausführliche Anleitung auf docs.ematchef.ch",
+        "close": "Schliessen"
+      },
+      "topics": {
+        "dashboard": {
+          "title": "Dashboard",
+          "summary": "Dein Einstieg: offene Aufgaben, anstehende Aktivitäten und Hinweise deines Departments auf einen Blick.",
+          "p1": "Offene Aufgaben und Hinweise erscheinen oben; ein Klick öffnet die zugehörige Seite.",
+          "p2": "Die Seitenleiste führt zu Aktivitäten, Material, Buchhaltung und allen weiteren Bereichen.",
+          "p3": "Welche Kacheln du siehst, hängt von deiner Rolle im Department ab."
+        },
+        "activities": {
+          "title": "Aktivitäten",
+          "summary": "Aktivitäten planen, Material zuweisen, Packlisten und Abläufe verwalten.",
+          "p1": "Mit «Neue Aktivität» legst du Datum, Ort und Teilnehmende fest.",
+          "p2": "Im Detail weist du Material zu; Verfügbarkeit und Konflikte werden angezeigt.",
+          "p3": "Aus der Aktivität erstellst du die Packliste und siehst Kosten und Aufgaben."
+        },
+        "activityPack": {
+          "title": "Packliste und Packen",
+          "summary": "Packfortschritt einer Aktivität: was bereit ist, was fehlt und wo es liegt.",
+          "p1": "Scanne den QR-Code der Kiste oder des Materials, um es als gepackt zu markieren.",
+          "p2": "Offene Positionen bleiben sichtbar, bis sie gepackt oder ersetzt sind.",
+          "p3": "Mehrere Personen können gleichzeitig packen; der Stand wird live aktualisiert."
+        },
+        "materials": {
+          "title": "Materialien",
+          "summary": "Das Inventar deines Departments: einzelne Artikel, Kombos, Verbrauchsmaterial, Esswaren und Regale.",
+          "p1": "Die Reiter trennen Alle Materialien, Kombos, virtuelle Kombis, Verbrauchsmaterial, Esswaren und Regale.",
+          "p2": "Im Materialdetail siehst du Bestand, Standort, QR-Code, Reservationen und Zustand.",
+          "p3": "Neues Material legst du über Vorlagen an; Etiketten druckst du direkt aus der Liste."
+        },
+        "accounting": {
+          "title": "Buchhaltung",
+          "summary": "Kosten und Budget: Kostenstellen, Buchungen, Gruppen- und Materialkosten, Abschreibung.",
+          "p1": "Kostenstellen ordnen Ausgaben den Bereichen zu; Buchungen halten sie fest.",
+          "p2": "Gruppen- und Materialkosten zeigen, wo das Geld bleibt.",
+          "p3": "Das Budget vergleicht Planung und Ist; die Abschreibung verteilt Anschaffungen über die Nutzungsdauer."
+        },
+        "contacts": {
+          "title": "Ansprechpartner",
+          "summary": "Kontakte zu Firmen und Personen, die dein Department braucht.",
+          "p1": "Suche nach Name oder Firma und öffne den Kontakt für Details und Verlauf.",
+          "p2": "Kontakte sind mit Lieferanten, Aktivitäten und Aufgaben verknüpfbar.",
+          "p3": "Änderungen sind für alle Berechtigten im Department sichtbar."
+        },
+        "tasks": {
+          "title": "Aufgaben",
+          "summary": "Alle Aufgaben des Departments: allgemeine, Inventur und Druck.",
+          "p1": "Der Reiter «Allgemein» zeigt Aufgaben, die dir oder deiner Gruppe zugewiesen sind.",
+          "p2": "Inventur-Aufgaben führen dich durch das Zählen des Bestands.",
+          "p3": "Druck-Aufgaben sammeln Etiketten, die noch gedruckt werden müssen."
+        },
+        "notifications": {
+          "title": "Nachrichtenzentrale",
+          "summary": "Alle Benachrichtigungen an einem Ort.",
+          "p1": "Ungelesene Nachrichten sind hervorgehoben; ein Klick öffnet die betroffene Seite.",
+          "p2": "Erledigte Meldungen kannst du als gelesen markieren.",
+          "p3": "Welche Benachrichtigungen du erhältst, stellst du im Profil ein."
+        },
+        "search": {
+          "title": "Suche",
+          "summary": "Eine Suche über Material, Aktivitäten, Kontakte und mehr.",
+          "p1": "Gib mindestens zwei Zeichen ein; die Treffer sind nach Bereich gruppiert.",
+          "p2": "Ein Klick auf einen Treffer öffnet die Detailseite.",
+          "p3": "Du siehst nur, was du im aktuellen Department sehen darfst."
+        },
+        "workshop": {
+          "title": "Werkstatt",
+          "summary": "Defekte und Reparaturen: melden, zuweisen, erledigen.",
+          "p1": "Defektes Material meldest du mit Foto und Beschreibung.",
+          "p2": "Die Werkstatt weist Reparaturen zu und hält den Stand fest.",
+          "p3": "Repariertes Material ist danach wieder verfügbar."
+        },
+        "statistics": {
+          "title": "Statistik",
+          "summary": "Kennzahlen zu Material, Aktivitäten und Kosten.",
+          "p1": "Wähle den Zeitraum oben; alle Diagramme passen sich an.",
+          "p2": "Ein Klick auf eine Kennzahl zeigt die zugrunde liegenden Einträge.",
+          "p3": "Die Zahlen gelten nur für das aktuelle Department."
+        },
+        "devices": {
+          "title": "Lager",
+          "summary": "Material im Lager: Aktivität scannen oder aus der Liste wählen und packen.",
+          "p1": "Scanne den QR-Code einer Aktivität oder wähle sie aus der Liste.",
+          "p2": "Die Pack-Ansicht zeigt live, was schon gepackt ist.",
+          "p3": "Die Seite ist für Smartphone und Tablet im Lager gedacht."
+        },
+        "mail": {
+          "title": "E-Mail",
+          "summary": "Versand, Einstellungen und Protokoll der E-Mails des Departments.",
+          "p1": "Unter «Versand» schreibst du Nachrichten an Mitglieder oder Gruppen.",
+          "p2": "In den Einstellungen legst du Absender und Vorlagen fest.",
+          "p3": "Das Protokoll zeigt, was wann an wen gesendet wurde."
+        },
+        "verwaltung": {
+          "title": "Verwaltung",
+          "summary": "Organisationen, Departments, Berechtigungen, Adressen, Druckkatalog und Systemjobs.",
+          "p1": "Organisationen und Departments pflegst du nur mit den passenden Verwaltungsrechten.",
+          "p2": "Berechtigungen legen fest, wer was im Department tun darf.",
+          "p3": "Support-Anfragen und Systemjobs zeigen offene Anliegen und laufende Hintergrundarbeiten."
+        },
+        "profile": {
+          "title": "Profil",
+          "summary": "Deine Angaben, Sicherheit, E-Mail-Adressen, verknüpfte Anmeldungen und Departments.",
+          "p1": "Unter «Sicherheit» änderst du dein Passwort und die Zwei-Faktor-Anmeldung.",
+          "p2": "E-Mail-Adressen und verknüpfte Anmeldungen (z. B. Google) verwaltest du in eigenen Reitern.",
+          "p3": "Unter «Departments» siehst du, wo du Mitglied bist, und wechselst das aktive Department."
+        }
+      }
+    },
     "menuTitle": "Hilfe",
     "nav": {
       "tours": "Touren",

@@ -53,6 +53,10 @@
           @navigate="onDesktopNavClick"
         />
       </div>
+      <a class="help-docs-link" :href="docsUrl" target="_blank" rel="noopener noreferrer">
+        {{ t('help.quick.modal.docs') }}
+        <v-icon icon="mdi-open-in-new" size="16" aria-hidden="true" />
+      </a>
     </aside>
 
     <div class="settings-view__content">
@@ -72,6 +76,7 @@ import { useI18n } from 'vue-i18n'
 import { useDisplay } from 'vuetify'
 import { useAuthStore } from '@/stores/auth'
 import { useDepartmentOnboardingAccess } from '@/composables/useDepartmentOnboardingAccess'
+import { helpDocsUrl } from '@/config/helpPages'
 import SettingsSubnavList, { type SettingsNavItem } from '@/components/settings/SettingsSubnavList.vue'
 import '@/styles/views/settings-shell.css'
 
@@ -81,6 +86,7 @@ const { t } = useI18n()
 const { mdAndUp } = useDisplay()
 const { canUseHelpEinrichtung } = useDepartmentOnboardingAccess()
 
+const docsUrl = helpDocsUrl('department')
 const mobileMenuOpen = ref(false)
 const desktopNavHovered = ref(false)
 const desktopNavPinned = ref(false)

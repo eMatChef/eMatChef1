@@ -52,6 +52,7 @@
   </button>
 
   <GrossanlassHelpModal v-if="!isStudio" />
+  <DepartmentQuickHelpModal v-if="!isStudio" />
 
   <OnboardingTourOverlay v-if="!isStudio && (canUseTours || canUseGaSetupTour)" />
 </template>
@@ -71,6 +72,7 @@ import { useHelpShortcut } from '@/composables/useHelpShortcut'
 import { refreshOnboardingCompletionStatus } from '@/utils/onboardingChecklist'
 import OnboardingTourOverlay from '@/components/onboarding/OnboardingTourOverlay.vue'
 import GrossanlassHelpModal from '@/components/grossanlass/GrossanlassHelpModal.vue'
+import DepartmentQuickHelpModal from '@/components/help/DepartmentQuickHelpModal.vue'
 import { provideGrossanlassEventPeriod } from '@/composables/useGrossanlassEventPeriod'
 import SidebarNavigation from './SidebarNavigation.vue'
 import TopHeader from './TopHeader.vue'
