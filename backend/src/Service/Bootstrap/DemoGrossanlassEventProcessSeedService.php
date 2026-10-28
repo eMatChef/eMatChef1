@@ -1094,7 +1094,12 @@ final class DemoGrossanlassEventProcessSeedService
             if (!$place instanceof DepartmentGrossanlassPlace) {
                 continue;
             }
-            $desired = ['map_id' => $map->getId(), 'map_x' => round((float) $x, 4), 'map_y' => round((float) $y, 4)];
+            // Die Planposition wird nicht gespeichert; Sollwert ist die daraus berechnete Koordinate.
+            $geo = GrossanlassPlaceCodes::latLngFromMapPoint($x, $y, $map->getBoundsNorth(), $map->getBoundsSouth(), $map->getBoundsEast(), $map->getBoundsWest());
+            if ($geo === null) {
+                continue;
+            }
+            $desired = ['map_id' => $map->getId(), 'latitude' => round($geo['lat'], 6), 'longitude' => round($geo['lng'], 6)];
             $this->applyPlacement($context, $report, $key . ':ort-karte:' . $slug, $place, $desired, $version);
         }
         $this->places->syncDepartmentPlacesToMap($department, $map);
@@ -1109,11 +1114,11 @@ final class DemoGrossanlassEventProcessSeedService
             create: static fn (): object => $place,
             find: fn (string $id): ?object => $this->entityManager->find(DepartmentGrossanlassPlace::class, $id),
             idOf: static fn (object $p): string => (string) $p->getId(),
-            read: static fn (object $p): array => ['map_id' => $p->getMapId(), 'map_x' => $p->getMapX() !== null ? round((float) $p->getMapX(), 4) : null, 'map_y' => $p->getMapY() !== null ? round((float) $p->getMapY(), 4) : null],
+            read: static fn (object $p): array => ['map_id' => $p->getMapId(), 'latitude' => $p->getLatitude() !== null ? round((float) $p->getLatitude(), 6) : null, 'longitude' => $p->getLongitude() !== null ? round((float) $p->getLongitude(), 6) : null],
             write: function (object $p, array $d): void {
                 $p->setMap($this->entityManager->find(DepartmentGrossanlassMap::class, $d['map_id']));
-                $p->setMapX($d['map_x']);
-                $p->setMapY($d['map_y']);
+                $p->setLatitude($d['latitude']);
+                $p->setLongitude($d['longitude']);
             },
             desired: $desired,
             adopt: static fn (): object => $place,

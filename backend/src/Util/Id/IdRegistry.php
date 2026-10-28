@@ -83,6 +83,7 @@ use App\Entity\DepartmentGrossanlassPackLine;
 use App\Entity\DepartmentGrossanlassParticipant;
 use App\Entity\DepartmentGrossanlassPlace;
 use App\Entity\DepartmentGrossanlassPlaceGroup;
+use App\Entity\DepartmentGrossanlassPlaceTask;
 use App\Entity\DepartmentGrossanlassSkill;
 use App\Entity\DepartmentGrossanlassStaffingAssignment;
 use App\Entity\DepartmentGrossanlassStaffingLog;
@@ -338,6 +339,7 @@ final class IdRegistry
         DepartmentGrossanlassGroupHelperNeed::class,
         DepartmentGrossanlassMailTemplate::class,
         DepartmentGrossanlassPlaceGroup::class,
+        DepartmentGrossanlassPlaceTask::class,
         DepartmentGrossanlassTaskHelperNeed::class,
         DepartmentGrossanlassUserCard::class,
         GroupMembership::class,

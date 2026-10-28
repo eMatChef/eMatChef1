@@ -57,21 +57,23 @@ class DepartmentGrossanlassPlace
     #[ORM\JoinColumn(name: 'map_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
     private ?DepartmentGrossanlassMap $map = null;
 
-    #[ORM\Column(name: 'map_x', type: 'float', nullable: true)]
-    private ?float $mapX = null;
-
-    #[ORM\Column(name: 'map_y', type: 'float', nullable: true)]
-    private ?float $mapY = null;
-
     #[ORM\Column(name: 'latitude', type: 'float', nullable: true)]
     private ?float $latitude = null;
 
     #[ORM\Column(name: 'longitude', type: 'float', nullable: true)]
     private ?float $longitude = null;
 
-    /** WGS84-Eckpunkte eines Bereich-Polygons (GA-area). */
+    public const SHAPE_POINT = 'point';
+    public const SHAPE_LINE = 'line';
+    public const SHAPE_POLYGON = 'polygon';
+
+    /** Form des Kartenobjekts (Entscheid PO, 2026-10-26): Punkt, Linie oder Polygon. */
+    #[ORM\Column(type: 'string', length: 8, options: ['default' => self::SHAPE_POINT])]
+    private string $shape = self::SHAPE_POINT;
+
+    /** WGS84-Eckpunkte von Linie oder Polygon (`[{lat, lng}, …]`); beim Punkt leer, dort gelten latitude/longitude. */
     #[ORM\Column(type: 'json', nullable: true)]
-    private ?array $polygon = null;
+    private ?array $geometry = null;
 
     /** Wichtige Punkte (Abladezone, Anfahrt) auf Stammdaten */
     #[ORM\Column(name: 'starred', type: 'boolean', options: ['default' => false])]
@@ -132,12 +134,6 @@ class DepartmentGrossanlassPlace
         return $this;
     }
 
-    public function getMapX(): ?float { return $this->mapX; }
-    public function setMapX(?float $mapX): self { $this->mapX = $mapX; return $this; }
-
-    public function getMapY(): ?float { return $this->mapY; }
-    public function setMapY(?float $mapY): self { $this->mapY = $mapY; return $this; }
-
     public function getLatitude(): ?float { return $this->latitude; }
     public function setLatitude(?float $latitude): self { $this->latitude = $latitude; return $this; }
 
@@ -145,10 +141,32 @@ class DepartmentGrossanlassPlace
     public function setLongitude(?float $longitude): self { $this->longitude = $longitude; return $this; }
 
     /** @return list<array{lat: float, lng: float}>|null */
-    public function getPolygon(): ?array { return $this->polygon; }
+    public function getShape(): string { return $this->shape; }
+
+    /** @return list<array{lat: float, lng: float}>|null */
+    public function getGeometry(): ?array { return $this->geometry; }
+
+    /** @param list<array{lat: float, lng: float}>|null $points bei SHAPE_POINT null */
+    public function setGeometry(string $shape, ?array $points): self
+    {
+        $this->shape = $shape;
+        $this->geometry = $shape === self::SHAPE_POINT ? null : $points;
+
+        return $this;
+    }
+
+    /** Polygon-Eckpunkte; null, wenn das Objekt kein Polygon ist. */
+    public function getPolygon(): ?array { return $this->shape === self::SHAPE_POLYGON ? $this->geometry : null; }
 
     /** @param list<array{lat: float, lng: float}>|null $polygon */
-    public function setPolygon(?array $polygon): self { $this->polygon = $polygon; return $this; }
+    public function setPolygon(?array $polygon): self
+    {
+        if ($polygon !== null) {
+            return $this->setGeometry(self::SHAPE_POLYGON, $polygon);
+        }
+
+        return $this->shape === self::SHAPE_POLYGON ? $this->setGeometry(self::SHAPE_POINT, null) : $this;
+    }
 
     public function isStarred(): bool { return $this->starred; }
     public function setStarred(bool $starred): self { $this->starred = $starred; return $this; }

@@ -3089,6 +3089,9 @@ SQL);
 ALTER TABLE department_grossanlass_config ADD material_logistics_separate BOOLEAN DEFAULT false NOT NULL
 SQL);
         $this->addSql(<<<'SQL'
+ALTER TABLE department_grossanlass_staffing_need ADD desk_shift BOOLEAN DEFAULT false NOT NULL
+SQL);
+        $this->addSql(<<<'SQL'
 ALTER TABLE department_grossanlass_config ADD procurement_approval_limit NUMERIC(12, 2) DEFAULT NULL
 SQL);
         $this->addSql(<<<'SQL'
@@ -3120,6 +3123,40 @@ CREATE INDEX IDX_AE9A56F11CA592E4 ON activity_grossanlass_wish_line (organizer_g
 SQL);
         $this->addSql(<<<'SQL'
 CREATE INDEX IDX_AE9A56F1EE5F645C ON activity_grossanlass_wish_line (organizer_user_id)
+SQL);
+        // Ergänzung Karte (Entscheid PO 2026-10-26): Kartenobjekt mit Form, Verknüpfung zu Aufgaben, Plan-Einpassung; map_x/map_y entfallen
+        $this->addSql(<<<'SQL'
+CREATE TABLE department_grossanlass_place_task (place_id VARCHAR(25) NOT NULL, task_id VARCHAR(25) NOT NULL, created_at TIMESTAMP(0) WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL, PRIMARY KEY(place_id, task_id))
+SQL);
+        $this->addSql(<<<'SQL'
+CREATE INDEX IDX_8842FA63DA6A219 ON department_grossanlass_place_task (place_id)
+SQL);
+        $this->addSql(<<<'SQL'
+CREATE INDEX idx_ga_place_task_task ON department_grossanlass_place_task (task_id)
+SQL);
+        $this->addSql(<<<'SQL'
+ALTER TABLE department_grossanlass_place_task ADD CONSTRAINT FK_8842FA63DA6A219 FOREIGN KEY (place_id) REFERENCES department_grossanlass_place (id) ON DELETE CASCADE NOT DEFERRABLE INITIALLY IMMEDIATE
+SQL);
+        $this->addSql(<<<'SQL'
+ALTER TABLE department_grossanlass_place_task ADD CONSTRAINT FK_8842FA638DB60186 FOREIGN KEY (task_id) REFERENCES department_grossanlass_task (id) ON DELETE CASCADE NOT DEFERRABLE INITIALLY IMMEDIATE
+SQL);
+        $this->addSql(<<<'SQL'
+ALTER TABLE department_grossanlass_map ADD corners JSON DEFAULT NULL
+SQL);
+        $this->addSql(<<<'SQL'
+ALTER TABLE department_grossanlass_map ADD control_points JSON DEFAULT NULL
+SQL);
+        $this->addSql(<<<'SQL'
+ALTER TABLE department_grossanlass_place ADD shape VARCHAR(8) DEFAULT 'point' NOT NULL
+SQL);
+        $this->addSql(<<<'SQL'
+ALTER TABLE department_grossanlass_place DROP map_x
+SQL);
+        $this->addSql(<<<'SQL'
+ALTER TABLE department_grossanlass_place DROP map_y
+SQL);
+        $this->addSql(<<<'SQL'
+ALTER TABLE department_grossanlass_place RENAME COLUMN polygon TO geometry
 SQL);
     }
 

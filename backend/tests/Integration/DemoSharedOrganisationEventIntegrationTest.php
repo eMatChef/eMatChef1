@@ -233,7 +233,7 @@ final class DemoSharedOrganisationEventIntegrationTest extends TestCase
             self::assertSame(['Gelände (© swisstopo)', 943, 721], [$map['name'], (int) $map['image_width'], (int) $map['image_height']]);
             self::assertEqualsWithDelta([47.18446266494, 47.176207763535, 8.0551671981812, 8.0383444725869, 0.72], [(float) $map['bounds_north'], (float) $map['bounds_south'], (float) $map['bounds_east'], (float) $map['bounds_west'], (float) $map['overlay_opacity']], 1e-9);
             // 20 Bauprojekt-Orte plus der Lagerplatz Gelände (Annahmeort des Wareneingangs)
-            self::assertSame(21, (int) $conn->fetchOne('SELECT count(*) FROM department_grossanlass_place WHERE department_id=? AND map_id=? AND map_x IS NOT NULL AND latitude IS NOT NULL', [$event, $map['id']]));
+            self::assertSame(21, (int) $conn->fetchOne('SELECT count(*) FROM department_grossanlass_place WHERE department_id=? AND map_id=? AND latitude IS NOT NULL', [$event, $map['id']]));
             self::assertFileExists(dirname(__DIR__, 2) . '/var/uploads/' . $event . '/photos/grossanlass-map/' . $map['id'] . '/' . $map['image_filename']);
             self::assertSame((new DemoOrganisationCatalog())->scenario('grossanlass-event')['grossanlass']['map']['sha256'], hash_file('sha256', dirname(__DIR__, 2) . '/data/seeds/dev-demo/files/event-gelaende.webp'));
             // Der Event-Inhalt gehört ausschliesslich dem Event-Szenario
@@ -333,16 +333,13 @@ final class DemoSharedOrganisationEventIntegrationTest extends TestCase
                 self::assertSame(['ok', 'ga_place', $event], [$resolved['state'], $resolved['type'], $resolved['department']['id'] ?? null], $row['seed_key']);
             }
             $map = $conn->fetchAssociative('SELECT * FROM department_grossanlass_map WHERE department_id=?', [$event]);
-            $placed = $conn->fetchAllAssociative('SELECT name, map_x, map_y, latitude, longitude FROM department_grossanlass_place WHERE department_id=? AND map_id=?', [$event, $map['id']]);
+            $placed = $conn->fetchAllAssociative('SELECT name, latitude, longitude FROM department_grossanlass_place WHERE department_id=? AND map_id=?', [$event, $map['id']]);
             self::assertCount(21, $placed, '20 Bauprojekte plus der Lagerplatz Gelände (Wareneingang)');
             foreach ($placed as $p) {
                 self::assertGreaterThanOrEqual((float) $map['bounds_south'], (float) $p['latitude'], $p['name']);
                 self::assertLessThanOrEqual((float) $map['bounds_north'], (float) $p['latitude'], $p['name']);
                 self::assertGreaterThanOrEqual((float) $map['bounds_west'], (float) $p['longitude'], $p['name']);
                 self::assertLessThanOrEqual((float) $map['bounds_east'], (float) $p['longitude'], $p['name']);
-                // Position auf dem Bild und geografische Koordinaten passen zusammen
-                self::assertEqualsWithDelta((float) $map['bounds_west'] + (float) $p['map_x'] * ((float) $map['bounds_east'] - (float) $map['bounds_west']), (float) $p['longitude'], 1e-6, $p['name']);
-                self::assertEqualsWithDelta((float) $map['bounds_north'] - (float) $p['map_y'] * ((float) $map['bounds_north'] - (float) $map['bounds_south']), (float) $p['latitude'], 1e-6, $p['name']);
             }
             // Eventplatz, Lager und Kartenmitte liegen im Kartenausschnitt; der Zustellpunkt liegt ausserhalb (eigene Adresse in Wauwil)
             $inside = static fn (array $a): bool => (float) $a['latitude'] >= (float) $map['bounds_south'] && (float) $a['latitude'] <= (float) $map['bounds_north'] && (float) $a['longitude'] >= (float) $map['bounds_west'] && (float) $a['longitude'] <= (float) $map['bounds_east'];

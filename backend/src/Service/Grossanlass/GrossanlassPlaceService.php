@@ -145,7 +145,7 @@ final class GrossanlassPlaceService
             if (!$row instanceof DepartmentGrossanlassPlace) {
                 continue;
             }
-            if ($row->getMapX() === null || $row->getMapY() === null) {
+            if ($this->planPosition($row) === null) {
                 continue;
             }
             $out[] = $this->serialize($row);
@@ -649,10 +649,12 @@ final class GrossanlassPlaceService
             'unterlager_id' => $row->getUnterlagerId(),
             'kind' => $row->getKind(),
             'map_id' => $row->getMapId(),
-            'map_x' => $row->getMapX(),
-            'map_y' => $row->getMapY(),
+            // Planposition wird aus Koordinate und Plan-Ausrichtung berechnet, nicht gespeichert (Entscheid PO, 2026-10-26).
+            'map_x' => $this->planPosition($row)['x'] ?? null,
+            'map_y' => $this->planPosition($row)['y'] ?? null,
             'latitude' => $row->getLatitude(),
             'longitude' => $row->getLongitude(),
+            'shape' => $row->getShape(),
             'polygon' => $row->getPolygon(),
             'starred' => $row->isStarred(),
             'public_code' => $code,
@@ -795,13 +797,43 @@ final class GrossanlassPlaceService
                 $row->setMap($map);
             }
         }
-        if (array_key_exists('map_x', $data)) {
-            $row->setMapX(GrossanlassPlaceCodes::clampAxis($data['map_x']));
+        // Ein Klick auf dem Plan setzt die Koordinate; die Planposition selbst wird nicht gespeichert.
+        if (array_key_exists('map_x', $data) || array_key_exists('map_y', $data)) {
+            $map = $row->getMap();
+            if ($map instanceof DepartmentGrossanlassMap && $map->hasBounds()) {
+                $current = $this->planPosition($row);
+                $x = array_key_exists('map_x', $data) ? GrossanlassPlaceCodes::clampAxis($data['map_x']) : ($current['x'] ?? null);
+                $y = array_key_exists('map_y', $data) ? GrossanlassPlaceCodes::clampAxis($data['map_y']) : ($current['y'] ?? null);
+                $geo = GrossanlassPlaceCodes::latLngFromMapPoint($x, $y, $map->getBoundsNorth(), $map->getBoundsSouth(), $map->getBoundsEast(), $map->getBoundsWest());
+                if ($geo !== null) {
+                    $row->setLatitude($geo['lat']);
+                    $row->setLongitude($geo['lng']);
+                }
+            }
         }
-        if (array_key_exists('map_y', $data)) {
-            $row->setMapY(GrossanlassPlaceCodes::clampAxis($data['map_y']));
+    }
+
+    /**
+     * Position auf dem Geländeplan (0–1, y oben), berechnet aus Koordinate und Plan-Ausrichtung.
+     * shortcut: nur achsparalleles Rechteck (bounds_*); mit Ecken und Passpunkten (Plan-Einpassung) hier erweitern.
+     *
+     * @return array{x: float, y: float}|null
+     */
+    private function planPosition(DepartmentGrossanlassPlace $row): ?array
+    {
+        $map = $row->getMap();
+        if (!$map instanceof DepartmentGrossanlassMap || !$map->hasBounds()) {
+            return null;
         }
-        $this->fillMissingGeoFromMap($row);
+
+        return GrossanlassPlaceCodes::mapPointFromLatLng(
+            $row->getLatitude(),
+            $row->getLongitude(),
+            $map->getBoundsNorth(),
+            $map->getBoundsSouth(),
+            $map->getBoundsEast(),
+            $map->getBoundsWest(),
+        );
     }
 
     /**
@@ -839,7 +871,6 @@ final class GrossanlassPlaceService
      */
     private function applyGeoPosition(Department $department, DepartmentGrossanlassPlace $row, array $data): void
     {
-        $touched = array_key_exists('latitude', $data) || array_key_exists('longitude', $data);
         if (array_key_exists('latitude', $data)) {
             $row->setLatitude(GrossanlassPlaceCodes::optionalLatitude($data['latitude']));
         }
@@ -847,9 +878,6 @@ final class GrossanlassPlaceService
             $row->setLongitude(GrossanlassPlaceCodes::optionalLongitude($data['longitude']));
         }
         $this->syncPlaceToPrimaryMap($department, $row);
-        if (!$touched) {
-            $this->fillMissingGeoFromMap($row);
-        }
     }
 
     public function syncDepartmentPlacesToMap(Department $department, DepartmentGrossanlassMap $map): void
@@ -874,10 +902,8 @@ final class GrossanlassPlaceService
     private function syncPlaceToMap(DepartmentGrossanlassPlace $row, DepartmentGrossanlassMap $map): void
     {
         if (!$map->hasBounds()) {
-            $this->fillMissingGeoFromMap($row);
             return;
         }
-        $onThisMap = $row->getMapId() === $map->getId();
         $point = GrossanlassPlaceCodes::mapPointFromLatLng(
             $row->getLatitude(),
             $row->getLongitude(),
@@ -888,37 +914,7 @@ final class GrossanlassPlaceService
         );
         if ($point !== null) {
             $row->setMap($map);
-            $row->setMapX($point['x']);
-            $row->setMapY($point['y']);
-            return;
         }
-        if ($onThisMap) {
-            $this->fillMissingGeoFromMap($row);
-        }
-    }
-
-    private function fillMissingGeoFromMap(DepartmentGrossanlassPlace $row): void
-    {
-        if ($row->getLatitude() !== null && $row->getLongitude() !== null) {
-            return;
-        }
-        $map = $row->getMap();
-        if (!$map instanceof DepartmentGrossanlassMap || !$map->hasBounds()) {
-            return;
-        }
-        $geo = GrossanlassPlaceCodes::latLngFromMapPoint(
-            $row->getMapX(),
-            $row->getMapY(),
-            $map->getBoundsNorth(),
-            $map->getBoundsSouth(),
-            $map->getBoundsEast(),
-            $map->getBoundsWest(),
-        );
-        if ($geo === null) {
-            return;
-        }
-        $row->setLatitude($geo['lat']);
-        $row->setLongitude($geo['lng']);
     }
 
     private function primaryMap(Department $department): ?DepartmentGrossanlassMap
