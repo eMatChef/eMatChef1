@@ -5,7 +5,7 @@ Stammdaten und Struktur des Anlasses, Teilnehmer-Departments, Planungsrunden mit
 ## Zielbild
 
 - `IMPLEMENTIERT` (Konzept `docs/grossanlass/README.md` §7) Der Anlass wird im Entwurf vorbereitet (Stammdaten, Struktur, Ressorts, Runden, Activities); erst die Freigabe lädt Gast-Departments ein.
-- `IMPLEMENTIERT` (Konzept `docs/grossanlass/README.md` §9, `20260823_New_concept.md` §9) Bedarf entsteht über Formulare in Planungsrunden. Ein Wunsch hat heute zwei Schärfen (Grob → Fein) am selben Datensatz; diese Stufen **entfallen** (`ENTSCHIEDEN`, Entscheid PO, 2026-10-27, siehe [05](./05_Materialbedarf-und-Beschaffung.md)).
+- `IMPLEMENTIERT` (Konzept `docs/grossanlass/README.md` §9, `20260823_New_concept.md` §9) Bedarf entsteht über Formulare in Planungsrunden. Die frühere Unterscheidung Grob/Fein am Wunsch ist entfernt (`ENTSCHIEDEN`, Entscheid PO, 2026-10-27; `IMPLEMENTIERT` 2026-10-28, siehe [05](./05_Materialbedarf-und-Beschaffung.md)).
 - `IMPLEMENTIERT` (Konzept `docs/grossanlass/README.md` §9.0) Drei Formularzwecke: Materialwunsch (landet im Bedarf), Firmenvorschlag (Vorschlag für Anfragen) und freie Idee (Posteingang, explizite Übernahme).
 - `GEPLANT` (Konzept `docs/grossanlass/README.md` §9.0, §0.8, nicht bestätigt) Weitere Rundenarten: J+S-Vorgabe (`js_vorgabe`) mit automatischem Versand, Eigenmaterial der Gäste (`eigenmaterial`), zentrale Zuweisung Lager → Ressorts (`grossanlass_central`), Freigabe vor Aufbau (`freigabe`).
 - `GEPLANT` (Konzept `docs/grossanlass/README.md` §0.8, nicht bestätigt) Gäste sehen Aufbau/Abbau/Vorevent in ihrer Pfadi-Aktivitätsliste.
@@ -40,7 +40,7 @@ Stammdaten und Struktur des Anlasses, Teilnehmer-Departments, Planungsrunden mit
 - `IMPLEMENTIERT` Automatisches Öffnen/Schliessen (`use_auto_schedule`) wird beim Lesen und Anlegen angewendet (`GrossanlassPlanningRoundService::applyAutoSchedule`), nicht durch einen Hintergrundjob.
 - `IMPLEMENTIERT` Formularzweck `form_purpose` mit `material_wish`, `company_tip`, `free` (`ActivityGrossanlassRound::FORM_PURPOSES`), wählbar beim Anlegen (`GrossanlassRoundsTab.vue`). Abweichung: `docs/grossanlass/README.md` §0.4/§0.8 führt die beiden letzten noch als PLANNED.
 - `IMPLEMENTIERT` Formulardefinition je Runde (`GrossanlassRoundFormController`, Feldkatalog `GrossanlassFormFieldCatalog`); bearbeiten nur Materialchef (`canManageGrossanlassForm` = Rolle `mw`).
-- `IMPLEMENTIERT` Grob/Fein als Stufe am Wunsch (`activity_grossanlass_wish_line.last_stage`, Default `grob`); Fein-Runde zeigt Kandidaten aus Grob (`GET …/rounds/{roundId}/refine-candidates`).
+- `IMPLEMENTIERT` (2026-10-28) Organisator am Wunsch (`organizer_group_id`, `organizer_user_id`): Ressort oder Bereich muss im Anlass liegen, eine Person muss Mitglied sein und braucht ein Ressort; bei «selbst organisiert» ist das eigene Ressort der Standard. Offen: Eingabefeld im Wunschformular und Anzeige in der Beschaffung (Formularkatalog, siehe A7 in [12](./12_Umsetzungsstand-und-Plan.md)).
 
 ### Wünsche
 
@@ -54,7 +54,7 @@ Stammdaten und Struktur des Anlasses, Teilnehmer-Departments, Planungsrunden mit
 
 Am 2026-10-25 ausgeführt, grün:
 
-- Backend: `GrossanlassCollectorDecisionTest`, `GrossanlassFormFieldCatalogTest`, `GrossanlassGrobFeinRulesTest`, `GrossanlassSetupIntegrationTest::testGuestInvitationNeedsTheReleasedSetup`.
+- Backend: `GrossanlassCollectorDecisionTest`, `GrossanlassFormFieldCatalogTest`, `GrossanlassSetupIntegrationTest::testGuestInvitationNeedsTheReleasedSetup`.
 - Frontend: `grossanlassRoundForm.spec.ts`, `grossanlassWishPeriod.spec.ts`.
 - Lücke: kein Integrationstest für Rundenlebenszyklus (öffnen/schliessen/Auto-Schedule), Wunsch-API (Rechte, Eingabe ausserhalb offener Runde) und Teilnehmer-Einladung inkl. Annahme.
 

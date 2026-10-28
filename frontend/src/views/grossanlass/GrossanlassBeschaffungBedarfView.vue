@@ -114,13 +114,6 @@
             hide-details
             density="compact"
           />
-          <ESelect
-            v-model="poolStage"
-            :items="poolStageItems"
-            :label="t('grossanlass.beschaffung.bedarf.filterStage')"
-            hide-details
-            density="compact"
-          />
         </div>
 
         <div v-if="sourceTab === 'material' && visibleSuggestions.length > 0" class="suggestions">
@@ -262,7 +255,6 @@
               <div class="pool-row__body">
                 <div class="pool-row__main">
                   <strong>{{ wish.quantity }}× {{ wish.label }}</strong>
-                  <span class="kind-tag kind-tag--stage">{{ stageLabel(wish.last_stage) }}</span>
                   <span
                     class="kind-tag"
                     :class="wish.procurement_responsibility === 'central' ? 'kind-tag--stage' : 'kind-tag--enough'"
@@ -953,7 +945,6 @@ const UNCATEGORIZED_FILTER = '__uncategorized'
 const poolRoundId = ref('all')
 const poolGroupId = ref('all')
 const poolKind = ref('all')
-const poolStage = ref('all')
 const poolSearch = ref('')
 const selectionOnly = ref(false)
 
@@ -1037,7 +1028,6 @@ const filteredPool = computed(() =>
     if (poolRoundId.value !== FILTER_ALL && wish.round_id !== poolRoundId.value) return false
     if (poolGroupId.value !== FILTER_ALL && wish.group_id !== poolGroupId.value) return false
     if (poolKind.value !== FILTER_ALL && wish.wish_kind !== poolKind.value) return false
-    if (poolStage.value !== FILTER_ALL && (wish.last_stage || 'grob') !== poolStage.value) return false
     return true
   }),
 )
@@ -1047,7 +1037,6 @@ const openVehicleNeeds = computed(() => vehicleNeeds.value.filter((row) => !row.
 const filteredVehicleNeeds = computed(() => {
   if (selectionOnly.value) return openVehicleNeeds.value.filter((row) => selectedVehicleIds.value.includes(row.id))
   if (poolKind.value !== FILTER_ALL && poolKind.value !== 'fahrzeug') return []
-  if (poolStage.value !== FILTER_ALL) return []
   if (poolRoundId.value !== FILTER_ALL) return []
   return openVehicleNeeds.value.filter((row) => {
     if (poolGroupId.value !== FILTER_ALL && row.group_id !== poolGroupId.value) return false
@@ -1104,12 +1093,6 @@ const poolKindItems = computed(() => [
   { title: t('grossanlass.wishes.kindMaterial'), value: 'material' },
   { title: t('grossanlass.wishes.kindFahrzeug'), value: 'fahrzeug' },
   { title: t('grossanlass.wishes.kindBeides'), value: 'beides' },
-])
-
-const poolStageItems = computed(() => [
-  { title: t('grossanlass.beschaffung.bedarf.filterStageAll'), value: FILTER_ALL },
-  { title: t('grossanlass.planung.wishForms.stageGrob'), value: 'grob' },
-  { title: t('grossanlass.planung.wishForms.stageFein'), value: 'fein' },
 ])
 
 const selectedPool = computed(() => pool.value.filter((wish) => selectedWishIds.value.includes(wish.id)))
@@ -1280,12 +1263,6 @@ function toggleLineSources(lineId: string) {
   } else {
     expandedLineIds.value = [...expandedLineIds.value, lineId]
   }
-}
-
-function stageLabel(stage: string | null | undefined): string {
-  return stage === 'fein'
-    ? t('grossanlass.planung.wishForms.stageFein')
-    : t('grossanlass.planung.wishForms.stageGrob')
 }
 
 function enoughBadge(wish: GrossanlassProcurementPoolWish): string {

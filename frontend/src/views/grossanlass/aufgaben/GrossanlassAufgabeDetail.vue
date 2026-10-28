@@ -176,6 +176,12 @@
       </div>
     </div>
 
+    <div v-if="!readOnly && task.assignedToMe && !task.assigneeId && (task.status === 'open' || task.status === 'progress')" class="aufgabe-detail__actions">
+      <EButton variant="primary" size="large" data-testid="ga-task-claim" @click="emit('claim')">
+        {{ t('grossanlass.aufgaben.claim') }}
+      </EButton>
+    </div>
+
     <div v-if="!readOnly && (task.permissions?.report ?? true)" class="aufgabe-detail__actions">
       <EButton v-if="task.status === 'open'" variant="primary" size="large" :disabled="!!task.blocked || task.waiting" @click="emit('status', 'progress')">
         {{ t('grossanlass.aufgaben.start') }}
@@ -221,6 +227,7 @@ const emit = defineEmits<{
   block: [reason: string]
   unblock: []
   report: [note: string]
+  claim: []
   accept: []
   giveBack: [reason: string]
   dependencyAdd: [predecessorTaskId: string, mode: GaDependencyMode]

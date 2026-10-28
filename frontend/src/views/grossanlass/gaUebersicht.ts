@@ -192,7 +192,6 @@ export function createGaUebersichtStore(
         groupId: wish.group_id,
         roundId: wish.round_id,
         formPurpose: wish.form_purpose,
-        lastStage: wish.last_stage,
         createdAt: wish.created_at,
         enoughOnHand: Boolean(wish.enough_on_hand),
         enoughOnHandSource: wish.enough_on_hand_source ?? null,

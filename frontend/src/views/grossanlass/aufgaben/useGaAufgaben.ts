@@ -19,6 +19,7 @@ import {
   deleteGrossanlassTaskStep,
   reorderGrossanlassTaskSteps,
   reportGrossanlassTaskDone,
+  claimGrossanlassTask,
   returnGrossanlassTask,
   unblockGrossanlassTask,
   updateGrossanlassTaskStep,
@@ -154,6 +155,7 @@ export function useGaAufgaben(departmentId: () => string, includeArchived: () =>
   })
   const reportDone = (task: GaAufgabe, note?: string) =>
     run(async () => replace(await reportGrossanlassTaskDone(departmentId(), groupOf(task), task.id, note)))
+  const claim = (task: GaAufgabe) => run(async () => replace(await claimGrossanlassTask(departmentId(), groupOf(task), task.id)))
   const accept = (task: GaAufgabe) => run(async () => replace(await acceptGrossanlassTask(departmentId(), groupOf(task), task.id)))
   const giveBack = (task: GaAufgabe, reason: string) =>
     run(async () => replace(await returnGrossanlassTask(departmentId(), groupOf(task), task.id, reason)))
@@ -189,5 +191,5 @@ export function useGaAufgaben(departmentId: () => string, includeArchived: () =>
     replace(await createGrossanlassBauprojektTask(departmentId(), group_id, body))
   }
 
-  return { tasks, projects, groups, loading, error, load, actionError, setStatus, setAssignee, create, addStep, setStepDone, removeStep, moveStep, block, unblock, reportDone, accept, giveBack, addDependency, changeDependencyMode, removeDependency, releaseDependency }
+  return { tasks, projects, groups, loading, error, load, actionError, setStatus, setAssignee, create, addStep, setStepDone, removeStep, moveStep, block, unblock, reportDone, claim, accept, giveBack, addDependency, changeDependencyMode, removeDependency, releaseDependency }
 }

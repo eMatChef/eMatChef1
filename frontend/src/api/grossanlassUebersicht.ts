@@ -100,7 +100,6 @@ export type GaUebersichtWish = {
   wish_kind?: 'material' | 'fahrzeug' | 'beides' | string
   round_id?: string
   form_purpose?: string
-  last_stage?: 'grob' | 'fein' | string
   created_at?: string
   enough_on_hand?: boolean
   enough_on_hand_source?: 'stock' | 'commitment' | string | null

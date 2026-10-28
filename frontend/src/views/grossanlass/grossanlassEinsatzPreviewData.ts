@@ -408,7 +408,6 @@ export type GaPreviewWishTemplate = {
   groupId?: string | null
   roundId?: string
   formPurpose?: string
-  lastStage?: string
   createdAt?: string
   enoughOnHand?: boolean
   enoughOnHandSource?: 'stock' | 'commitment' | string | null

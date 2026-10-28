@@ -25,7 +25,6 @@
           <div class="wish-acc-head">
             <div class="wish-acc-head__title">
               <strong>{{ t('grossanlass.beschaffung.zusagen.qtyLabel', { count: wish.quantity, name: wish.label }) }}</strong>
-              <span v-if="stageLabel(wish)" class="panel-head__count">{{ stageLabel(wish) }}</span>
             </div>
             <p class="wish-acc-head__meta">
               {{ headerMeta(wish) }}
@@ -86,13 +85,6 @@ const dialogTitle = computed(() => {
 watch(open, (visible) => {
   if (visible) openedWishId.value = undefined
 })
-
-function stageLabel(wish: GrossanlassProcurementPoolWish): string {
-  const stage = String(wish.last_stage || '').toLowerCase()
-  if (stage === 'fein') return t('grossanlass.planung.wishForms.stageFein')
-  if (stage === 'grob') return t('grossanlass.planung.wishForms.stageGrob')
-  return ''
-}
 
 function periodText(wish: GrossanlassProcurementPoolWish): string {
   const need = resolveWishNeedPeriod(wish, props.calendarPeriods)

@@ -372,7 +372,6 @@ function poolWishToTemplate(
     hasConflict: false,
     groupId: wish.group_id,
     roundId: wish.round_id,
-    lastStage: wish.last_stage || undefined,
     createdAt: wish.created_at,
     enoughOnHand: Boolean(wish.enough_on_hand),
     enoughOnHandSource: wish.enough_on_hand_source ?? null,

@@ -3057,7 +3057,6 @@ class GrossanlassProcurementService
             'group_id' => $wish->getGroupId(),
             'group_name' => $wish->getGroup()->getName(),
             'wish_kind' => $wish->getWishKind(),
-            'last_stage' => $wish->getLastStage(),
             'label' => $wish->getLabel(),
             'quantity' => $wish->getQuantity(),
             'location' => $wish->getLocation(),

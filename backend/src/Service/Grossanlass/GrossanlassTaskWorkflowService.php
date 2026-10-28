@@ -172,6 +172,18 @@ final class GrossanlassTaskWorkflowService
         return $this->record($task, DepartmentGrossanlassTaskEvent::REPORTED, $user, $this->normalizeNote($note, false));
     }
 
+    public function claim(DepartmentGrossanlassTask $task, User $user): void
+    {
+        $current = $task->getAssigneeUserId();
+        if ($current !== null && $current !== $user->getId()) {
+            throw new \InvalidArgumentException('Die Aufgabe ist bereits vergeben');
+        }
+        if (in_array($task->getStatus(), [DepartmentGrossanlassTask::STATUS_REVIEW, DepartmentGrossanlassTask::STATUS_DONE], true)) {
+            throw new \InvalidArgumentException('Die Aufgabe ist bereits fertig gemeldet oder abgeschlossen');
+        }
+        $task->setAssigneeUserId($user->getId());
+    }
+
     public function accept(DepartmentGrossanlassTask $task, User $user): DepartmentGrossanlassTaskEvent
     {
         $this->assertInReview($task);

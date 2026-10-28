@@ -17,7 +17,6 @@
       <li v-for="wish in wishes" :key="wish.id" class="wish-card" :class="{ 'wish-card--wide': deltaOf(wish) === 'wide' }">
         <div class="wish-card__head">
           <strong>{{ wish.label }}</strong>
-          <span class="wish-badge">{{ stageLabel(wish.lastStage) }}</span>
           <span v-if="deltaOf(wish) !== 'none'" class="wish-badge" :class="'wish-badge--' + deltaOf(wish)">
             {{ t(`grossanlass.planung.feinPartner.delta.${deltaOf(wish)}`) }}
           </span>
@@ -202,12 +201,6 @@ function formatIso(iso: string): string {
   return formatGaIsoLabel(iso, locale.value)
 }
 
-function stageLabel(stage?: string): string {
-  return stage === 'fein'
-    ? t('grossanlass.planung.wishForms.stageFein')
-    : t('grossanlass.planung.wishForms.stageGrob')
-}
-
 function needUnset(wish: GaPreviewWishTemplate): boolean {
   return wishPeriodLooksLikeSubmitTime(wish.fromIso, wish.toIso, wish.createdAt)
 }
@@ -268,7 +261,6 @@ async function saveWish(wish: GaPreviewWishTemplate) {
       await updateGrossanlassWish(props.departmentId, wish.roundId, wish.id, {
         valid_from: iso.from,
         valid_to: iso.to,
-        last_stage: 'fein',
         enough_on_hand: enoughFields.enough_on_hand,
         enough_on_hand_source: enoughFields.enough_on_hand_source as 'stock' | 'commitment' | null | undefined,
         enough_on_hand_detail: enoughFields.enough_on_hand_detail,

@@ -999,7 +999,6 @@ final class GrossanlassUebersichtService
                 'wish_kind' => $line->getWishKind(),
                 'round_id' => $line->getRoundId(),
                 'form_purpose' => $line->getRound()->getFormPurpose(),
-                'last_stage' => $line->getLastStage(),
                 'created_at' => $line->getCreatedAt()->format(\DateTimeInterface::ATOM),
                 ...$line->enoughOnHandPayload(),
             ];

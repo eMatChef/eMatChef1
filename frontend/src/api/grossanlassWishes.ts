@@ -18,8 +18,6 @@ export interface CreateGrossanlassWishPayload {
   pickup_place?: string | null
   return_needed?: boolean
   quantity_unit?: string | null
-  last_stage?: 'grob' | 'fein' | string
-  refine_wish_id?: string
   enough_on_hand?: boolean
   enough_on_hand_source?: 'stock' | 'commitment' | null
   enough_on_hand_detail?: string | null
@@ -47,7 +45,6 @@ export interface GrossanlassWishLine {
   return_needed?: boolean
   quantity_unit?: string | null
   status: 'requested' | 'accepted' | string
-  last_stage?: 'grob' | 'fein' | string
   created_by_user_id: string
   created_by_name?: string
   created_by?: {
@@ -104,16 +101,6 @@ export async function getGrossanlassRoundWishes(
   const response = await apiClient.get<GrossanlassWishLine[] | GrossanlassWishListResult>(
     `/api/departments/${departmentId}/grossanlass/planung/rounds/${roundId}/wishes`,
     { params: Object.keys(params).length ? params : undefined },
-  )
-  return response.data
-}
-
-export async function getGrossanlassRefineCandidates(
-  departmentId: string,
-  roundId: string,
-): Promise<GrossanlassWishLine[]> {
-  const response = await apiClient.get<GrossanlassWishLine[]>(
-    `/api/departments/${departmentId}/grossanlass/planung/rounds/${roundId}/refine-candidates`,
   )
   return response.data
 }

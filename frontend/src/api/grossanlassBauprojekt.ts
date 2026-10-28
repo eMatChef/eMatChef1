@@ -294,6 +294,11 @@ export async function reorderGrossanlassTaskSteps(departmentId: string, groupId:
   return data
 }
 
+export async function claimGrossanlassTask(departmentId: string, groupId: string, taskId: string): Promise<GaBauprojektTask> {
+  const { data } = await apiClient.post<GaBauprojektTask>(`${taskUrl(departmentId, groupId, taskId)}/claim`)
+  return data
+}
+
 export async function reportGrossanlassTaskDone(departmentId: string, groupId: string, taskId: string, note?: string): Promise<GaBauprojektTask> {
   const { data } = await apiClient.post<GaBauprojektTask>(`${taskUrl(departmentId, groupId, taskId)}/report`, { note: note ?? '' })
   return data

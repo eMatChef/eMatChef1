@@ -360,6 +360,21 @@ final class GrossanlassBauprojektService
     }
 
     /**
+     * Annehmen: Wer an der Aufgabe eingeteilt ist (oder bearbeiten darf), wird ihr Verantwortlicher und setzt danach den
+     * Status selbst. Eine bereits an andere vergebene Aufgabe lässt sich nicht wegnehmen.
+     *
+     * @return array<string, mixed>
+     */
+    public function claimTask(Department $department, User $user, Group $group, string $taskId): array
+    {
+        $task = $this->taskForWorkflow($department, $user, $group, $taskId, 'check');
+        $this->taskWorkflow->claim($task, $user);
+        $this->entityManager->flush();
+
+        return $this->serializeTaskFor($task, $department, $user, $group);
+    }
+
+    /**
      * Abnahme (Bearbeitungsrecht): erst damit gilt die Aufgabe als erledigt.
      *
      * @return array<string, mixed>

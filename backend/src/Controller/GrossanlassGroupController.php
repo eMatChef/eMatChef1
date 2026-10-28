@@ -614,6 +614,17 @@ class GrossanlassGroupController extends AbstractController
         );
     }
 
+    #[Route('/{groupId}/tasks/{taskId}/claim', name: 'tasks_claim', methods: ['POST'])]
+    #[IsGranted('ROLE_USER')]
+    public function claimTask(string $departmentId, string $groupId, string $taskId): JsonResponse
+    {
+        return $this->handleBauprojekt(
+            $departmentId,
+            $groupId,
+            fn (Department $d, User $u, Group $g) => $this->bauprojekt->claimTask($d, $u, $g, $taskId),
+        );
+    }
+
     #[Route('/{groupId}/tasks/{taskId}/accept', name: 'tasks_accept', methods: ['POST'])]
     #[IsGranted('ROLE_USER')]
     public function acceptTask(string $departmentId, string $groupId, string $taskId): JsonResponse

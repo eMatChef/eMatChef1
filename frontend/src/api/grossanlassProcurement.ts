@@ -18,7 +18,6 @@ export interface GrossanlassProcurementPoolWish {
   group_id: string
   group_name: string
   wish_kind: GrossanlassWishKind
-  last_stage?: 'grob' | 'fein' | string | null
   label: string
   quantity: number
   location: string

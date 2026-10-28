@@ -24,7 +24,6 @@ use App\Service\Demo\Organisation\ManagedSeedApplier;
 use App\Service\Demo\Organisation\ManagedSpec;
 use App\Service\Demo\Organisation\SyncReport;
 use App\Service\Demo\Scenario\SeedContext;
-use App\Service\Grossanlass\GrossanlassMaterialStage;
 use App\Service\Grossanlass\GrossanlassPlaceService;
 use App\Service\Grossanlass\GrossanlassPlanningRoundService;
 use App\Service\Grossanlass\GrossanlassRoundFormService;
@@ -518,7 +517,6 @@ final class DemoGrossanlassEventJobsSeedService
                 $line->setResponse($response);
                 $line->setStatus(ActivityGrossanlassWishLine::STATUS_REQUESTED);
                 $line->setWishKind(ActivityGrossanlassWishLine::KIND_MATERIAL);
-                $line->setLastStage(GrossanlassMaterialStage::GROB);
                 $line->setSelfOrganized(false);
 
                 return $line;
@@ -1029,7 +1027,6 @@ final class DemoGrossanlassEventJobsSeedService
         );
 
         $existing->setWishKind(ActivityGrossanlassWishLine::KIND_MATERIAL);
-        $existing->setLastStage(GrossanlassMaterialStage::GROB);
         $existing->setLabel($label);
         $existing->setQuantity(max(1, (int) ($material['qty'] ?? 1)));
         $existing->setQuantityUnit((string) ($material['unit'] ?? 'Stk'));

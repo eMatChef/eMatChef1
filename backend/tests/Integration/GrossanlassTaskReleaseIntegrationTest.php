@@ -113,6 +113,38 @@ final class GrossanlassTaskReleaseIntegrationTest extends TestCase
         });
     }
 
+    public function testStaffedHelperClaimsTaskAndThenReportsItWhileOthersCannotClaim(): void
+    {
+        $this->withServices(function (GrossanlassBauprojektService $tasks, $uebersicht, EntityManagerInterface $em, Department $department): void {
+            $conn = $em->getConnection();
+            $conn->executeStatement("UPDATE \"group\" SET build_status = 'build', grossanlass_kind = 'auftrag' WHERE id = 'grpsa0000001'");
+            $conn->executeStatement("UPDATE department_grossanlass_task SET assignee_user_id = NULL WHERE id = 'gtsa00000001'");
+            $conn->executeStatement("INSERT INTO department_grossanlass_helper (id,department_id,first_name,last_name,user_id,created_at,updated_at) VALUES ('hesa00000002',?, 'Hans','Helfer',?,now(),now())", [self::D, self::HELPER]);
+            $conn->executeStatement("INSERT INTO department_grossanlass_staffing_need (id,department_id,task_id,created_at,updated_at,starts_at,ends_at) VALUES ('nesa00000002',?, 'gtsa00000001',now(),now(),'2027-06-01 08:00:00','2027-06-01 12:00:00')", [self::D]);
+            $conn->executeStatement("INSERT INTO department_grossanlass_staffing_assignment (id,department_id,need_id,helper_id,starts_at,ends_at,created_at,updated_at) VALUES ('asa000000002',?, 'nesa00000002','hesa00000002','2027-06-01 08:00:00','2027-06-01 12:00:00',now(),now())", [self::D]);
+            $em->clear();
+            $department = $em->find(Department::class, self::D);
+            $group = $em->find(\App\Entity\Group::class, 'grpsa0000001');
+
+            $claimed = $tasks->claimTask($department, $em->find(User::class, self::HELPER), $group, 'gtsa00000001');
+            self::assertSame(self::HELPER, $claimed['assignee_user_id']);
+
+            // Als Verantwortlicher setzt der Helfer den Status selbst.
+            $done = $tasks->reportTaskDone($department, $em->find(User::class, self::HELPER), $group, 'gtsa00000001', null);
+            self::assertSame('review', $done['status']);
+
+            // Eine vergebene Aufgabe lässt sich nicht von der Planung wegnehmen.
+            $conn->executeStatement("UPDATE department_grossanlass_task SET status = 'open' WHERE id = 'gtsa00000001'");
+            $em->clear();
+            try {
+                $tasks->claimTask($em->find(Department::class, self::D), $em->find(User::class, self::PLANNER), $em->find(\App\Entity\Group::class, 'grpsa0000001'), 'gtsa00000001');
+                self::fail('Bereits vergeben');
+            } catch (\InvalidArgumentException $e) {
+                self::assertStringContainsString('vergeben', $e->getMessage());
+            }
+        });
+    }
+
     public function testHelperCannotReachUnreleasedTaskThroughGroupEndpoints(): void
     {
         $this->withServices(function (GrossanlassBauprojektService $tasks, $uebersicht, EntityManagerInterface $em, Department $department): void {

@@ -140,6 +140,7 @@
         @block="(reason) => block(selected!, reason)"
         @unblock="unblock(selected!)"
         @report="(note) => reportDone(selected!, note)"
+        @claim="claim(selected!)"
         @accept="accept(selected!)"
         @give-back="(reason) => giveBack(selected!, reason)"
         :dependency-candidates="dependencyCandidates"
@@ -211,7 +212,7 @@ import { KIND_ICON, STATUS_COLOR, dayLabel, statusKey, useGaNow, whenLabel } fro
 
 const { t, locale } = useI18n()
 const route = useRoute()
-const { tasks: workTasks, projects, groups: orgGroups, loading, load, actionError, addStep, setStepDone, moveStep, removeStep, block, unblock, reportDone, accept, giveBack, addDependency, changeDependencyMode, removeDependency, releaseDependency, setStatus, setAssignee, create } = useGaAufgaben(
+const { tasks: workTasks, projects, groups: orgGroups, loading, load, actionError, addStep, setStepDone, moveStep, removeStep, block, unblock, reportDone, claim, accept, giveBack, addDependency, changeDependencyMode, removeDependency, releaseDependency, setStatus, setAssignee, create } = useGaAufgaben(
   () => String(route.params.departmentId || ''),
   () => showArchived.value,
 )

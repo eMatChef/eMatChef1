@@ -313,11 +313,6 @@ class GrossanlassAnswerCollectorService
         $clone->setNotes(implode("\n\n", $notesParts) ?: null);
         $clone->setCreatedByUser($source->getCreatedByUser());
         $clone->setStatus(ActivityGrossanlassWishLine::STATUS_REQUESTED);
-        $clone->setLastStage(
-            GrossanlassMaterialStage::isFein($round->getMaterialStage())
-                ? GrossanlassMaterialStage::FEIN
-                : GrossanlassMaterialStage::GROB,
-        );
 
         return $clone;
     }
