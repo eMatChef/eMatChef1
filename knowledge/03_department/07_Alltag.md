@@ -1,0 +1,32 @@
+# 07 Alltag
+
+Aufgaben (Inventar, Druck), Werkstatt, Nachrichten, Benachrichtigungen, Statistik, Suche. Gilt, wie es ist; kein Vergleich mit dem Grossanlass (Entscheid PO, 2026-10-27, [README](./README.md)). Aus Controllern, Seiten und Entities zusammengestellt, nicht im Detail geprüft.
+
+## Zielbild
+
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) Das Department bleibt, wie es ist.
+
+## Fachlicher Ablauf
+
+1. **Aufgaben:** Inventuraufgaben und Druckaufgaben (Etiketten) werden angelegt, bearbeitet und abgeschlossen (Status `open`, `in_progress`, `completed`, `cancelled`).
+2. **Werkstatt:** Ein Ticket wird für ein defektes Teil angelegt, bekommt Phase und Status (`open`, `in_progress`, `waiting_parts`, `completed`, `cancelled`), kann einem Lieferanten zugeschickt werden; verwendete Teile lassen sich bestellen und empfangen.
+3. **Nachrichten:** Das Postfach des Departments zeigt Nachrichten, gesendete Nachrichten und Statusmeldungen der Aktivitäten.
+4. **Statistik und Suche:** Kennzahlen und eine globale Suche.
+
+## Fachliche Regeln
+
+- `IMPLEMENTIERT` Werkstatt-Ticket mit Triage, Phasenwechsel, Verlauf, öffentlichem Code für das Etikett, Statistik (`WorkshopController`, `WorkshopTicket`, `WorkshopTicketHistory`, Reparaturvorlagen `DepartmentRepairTemplateController`).
+- `IMPLEMENTIERT` Rechte: Werkstatt, Inventar, Postfach `dep-mw` und `dep-dc` ([02](./02_Mitglieder-und-Rollen.md)).
+
+## Ist
+
+- `IMPLEMENTIERT` Frontend: `TasksShellView`, `TasksInventoryView`, `TasksPrintView`, `TasksGeneralView`, `WorkshopView`, `NotificationsCenterView`, `StatisticsView`, `GlobalSearchView`, `ContactsView`.
+- `IMPLEMENTIERT` Backend: `InventoryTaskController`, `PrintTaskController`, `DepartmentInboxController`, `MembershipNotificationEmailController`.
+
+## Tests
+
+Nicht in diesem Durchgang ausgeführt.
+
+## Offen
+
+- Keine fachlichen Fragen offen.

@@ -21,7 +21,7 @@ Rollen, Gruppen und Mitgliedschaften im normalen Department. Gemeinsames Rollenm
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) Pro Gruppe gibt es **genau einen Gruppenchef**. Nur der Chef kann das Amt weitergeben, oder jemand mit höherem Rang in der Rolle.
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) **Aussperrschutz auch im Department:** Der letzte `dep-mw` und der letzte `dep-dc` können durch Department-Rollen weder entfernt noch herabgestuft werden; Admin im Scope und Superadmin dürfen eingreifen.
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) `dep-mw` und `dep-dc` dürfen weitere `dep-mw` und `dep-dc` hinzufügen, aber nur als Mitglieder und nicht als Chef. Die Funktion **Rollenchef** gilt **je Rolle** (wie im GA, [04/01](../04_grossanlass/01_Grundstruktur-und-Berechtigungen.md)): nur der erste Inhaber einer Rolle trägt sie. Eine Person kann zugleich eine Rolle (z. B. `dep-mw`) haben und Mitglied oder Chef einer Gruppe sein; das gilt für alle Rollen.
-- `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) Das Kennzeichen **«Helfer»** entfällt im Department (nicht gebraucht).
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) Das Kennzeichen **«Helfer»** wird im Department **nicht angezeigt** (nicht gebraucht). Das Feld bleibt im Datenmodell, weil der Grossanlass es nutzt.
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) Ist der Gruppenchef nicht mehr erreichbar, gibt das Chefamt `dep-mw` oder `dep-dc` weiter, oder jemand weiter oben im Baum (Chef einer übergeordneten Gruppe).
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) J+S-Coach: Das Kennzeichen erlaubt, im Lager zu sehen, welches Material J+S braucht; der Coach bekommt die Mail des Departments, um sie an J+S weiterzuleiten.
 
@@ -42,4 +42,3 @@ Nicht in diesem Durchgang ausgeführt.
 ## Offen
 
 - `UNKLAR` Wie die Mail für J+S zusammengestellt wird und was der J+S-Coach genau sieht (Details in der Phase Aktivitäten).
-- `UNKLAR` Ob das Kennzeichen «Helfer» im Datenmodell entfällt (Ist: `Membership.isHelper`; im GA wird `isHelper` für die Rolle `ga-h`/Helferpool-Abgleich genutzt, [04/04](../04_grossanlass/04_Helferpool-und-Einsatzplanung.md)).
