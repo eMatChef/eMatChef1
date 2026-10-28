@@ -1,0 +1,23 @@
+# 00 Arbeitsstand
+
+Kurze Statusseite für die drei parallelen Chats. **Jeder Chat liest sie zu Beginn und führt seine Zeile am Ende jeder Task nach** (höchstens 40 Zeilen halten). Regeln und Zuständigkeiten: [05_Chat-Rollen](./05_Chat-Rollen.md). Offene Fragen an den PO: [06_Offene-Fragen](./06_Offene-Fragen.md). Stand: 2026-10-28.
+
+## Die drei Chats
+
+| Chat | Aufgabe | Aktuell | Letzter Commit | Wartet auf |
+| --- | --- | --- | --- | --- |
+| **A Neuaufbau** | Plan Phase A bis D ([02](./02_Umsetzungsplan-Neuaufbau.md), Tasks 1 bis 10): IDs, QR, Rollen, Schema, Seeds, DB neu | Rollen und Schema umgesetzt (ungeprüft durch PO); QR, Frontend, Seeds, DB-Neuaufbau laut Plan prüfen | `8cb46a91` | PO-Freigabe je Task |
+| **B GA-Umsetzung** | Plan Phase E (E0 bis E4), Arbeitsvorrat [04_grossanlass/12](../04_grossanlass/12_Umsetzungsstand-und-Plan.md) | E1 Schema umgesetzt (`846fdcb3`), E2 Rechte begonnen und teils committet (`48504619`, `aaf36bb8`); E0 Hilfe-Gerüst offen | `aaf36bb8` | PO-Freigabe je Task |
+| **C Architektur und Doku** | `knowledge/`, Konzepte, Entscheide mit dem PO, Department-Dokumentation, Hilfekonzept; kein Produktcode | GA (01 bis 13) und Department (01 bis 10) beschrieben; Hilfekonzept (drei Stufen) festgelegt; Chat-Organisation | `8003dfb3` | PO-Prüfung der Dokumente |
+
+## Abhängigkeiten
+
+- Chat B baut E1 bis E4 auf dem neuen Schema von Chat A. Das echte Erfassen von GA-Daten (Ziel 2026-11-08) hängt am Abschluss des Neuaufbaus (Task 10).
+- Das Hilfe-Gerüst E0 ist unabhängig vom Neuaufbau und darf früher beginnen.
+- Screenshots der Hilfe entstehen erst am Schluss, wenn alle Seiten und die Seeds stehen.
+
+## Bekannte Stolpersteine
+
+- Alle Chats arbeiten im selben Arbeitsbaum und Zweig `feat/neuaufbau`: **nur eigene Pfade stagen und mit Pfadangabe committen** (`git commit -m … -- <Pfade>`), gestagte Migrationsumbenennungen in `backend/migrations-archive/` nicht anfassen.
+- Das Repository `documentation` (lokal, Zweig `feat/ga-dev-docs`) wird von Chat B und C genutzt; vor Änderungen `git status` prüfen, nie pushen.
+- Ungeprüfte Dokumente: `04_grossanlass/` und `03_department/` sind noch nicht vom PO gelesen; Chat B baut nichts, was dort `UNKLAR` heisst.
