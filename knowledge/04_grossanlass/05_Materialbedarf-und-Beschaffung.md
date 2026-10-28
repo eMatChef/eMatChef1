@@ -84,9 +84,9 @@ Vom Materialwunsch zur gedeckten Bedarfsposition: Bündelung, Anfragen bei Partn
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) Der Offene Bedarf hat Sortier- bzw. Filterknöpfe **Material / Fahrzeug / Firma / frei / anders**. Der `lw` organisiert seine Fahrzeuge **ebenfalls über die Beschaffung**, in derselben Seite `ga/procurement/demand` (Route `GrossanlassBeschaffungBedarf`): Der Filterknopf «Material» bekommt einen Nachbarn «Fahrzeug» (Entscheid PO, 2026-10-27). Keine eigene Fahrzeugliste; ob Material und Fahrzeuge dort gemeinsam oder getrennt erscheinen, bestimmt die Einstellung in den Stammdaten.
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) Budget (Zahler, Rahmen, Stufen, Kostenliste) gehört **nicht** in die Beschaffung, sondern in den Bereich Finanzen/Kosten (Route `GrossanlassKosten`); die Reiter «Budget» und «Finanzen» der Beschaffung werden dorthin verschoben. Die Beschaffung zeigt nur den Betrag je Position.
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) Eine Anfrage ist eine **Zusammenfassung der Artikel und Fahrzeuge**. Firmen sind Kategorien zugeordnet, und weil das Material ebenfalls in Kategorien liegt, entsteht ein **Vorschlag, welche Firmen anzufragen sind**. Ist: Firmenkategorien und Zuordnung zu Bedarfskategorien sind zu prüfen.
-- `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) Eine Offerte ist **grundsätzlich Pflicht**, damit etwas Schriftliches vorliegt. Ausnahme: Bestellung ohne Offerte (z. B. Webshop, wo die Kosten ohnehin ersichtlich sind) ist möglich. **Beträge über der Freigrenze** (Stammdaten) brauchen die Freigabe der dort gewählten Person. Ist: Bestellung geht auch per telefonischer Absprache ohne Offerte (`agreement_kind`); die Freigrenze und die Freigabe fehlen.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) Eine Offerte ist **grundsätzlich Pflicht**, damit etwas Schriftliches vorliegt. Ausnahme: Bestellung ohne Offerte (z. B. Webshop, wo die Kosten ohnehin ersichtlich sind) ist möglich. **Beträge über der Freigrenze** (Stammdaten) brauchen die Freigabe der dort gewählten Person. `IMPLEMENTIERT` (2026-10-28): Ohne Offerte (`basis_kind` `no_quote`) braucht die Bestellung Lieferant und Begründung (`no_quote_reason`). Liegt der Betrag über der Freigrenze, bleibt die Bestellung `approval_status` `pending` (keine Kosten, keine Verbindlichkeit) und wird durch `POST …/lines/{id}/orders/{orderId}/approve` von der Freigabeperson der Stammdaten freigegeben; bestellt die Freigabeperson selbst, ist sie sofort freigegeben. Ohne gewählte Freigabeperson ist ein Betrag über der Freigrenze nicht bestellbar.
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) Firmen haben Kategorien, die zu den Bedarfskategorien passen (Grundlage für den Anfragevorschlag). Ist: Zuordnung nicht geprüft.
-- `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) Begriffe: **Zusage** = Abmachung mit der Firma bzw. der Artikel wurde zugesagt. **Absprache** = genauere Planung, wann der Artikel bei uns ankommt und wieder geht (kleiner Kalender). Ist: Der Code nennt die telefonische Bestellgrundlage `agreement_kind` «Absprache»; das ist eine andere Bedeutung und umzubenennen.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) Begriffe: **Zusage** = Abmachung mit der Firma bzw. der Artikel wurde zugesagt. **Absprache** = genauere Planung, wann der Artikel bei uns ankommt und wieder geht (kleiner Kalender). `IMPLEMENTIERT` (2026-10-28): Die Bestellgrundlage heisst jetzt `basis_kind` («Offerte» oder «Ohne Offerte»); «Absprache» ist im Code nicht mehr belegt.
 
 ## Ist
 
@@ -108,7 +108,7 @@ Vom Materialwunsch zur gedeckten Bedarfsposition: Bündelung, Anfragen bei Partn
 
 - `IMPLEMENTIERT` Offerten je Position (CRUD, PDF-Upload, Kontakt aus PDF extrahieren, wählen) mit Betrag, Liefertermin, Lieferart `pickup`/`delivery`, Rückgabe.
 - `IMPLEMENTIERT` Zusagen (Chargen) anlegen/ändern/löschen, aus Anfrage, Bewegungen; Schreiben nur `mw`/`cmw` (`GrossanlassCommitmentService::assertManage`), Lesen mit Material-/Anlassübersicht.
-- `IMPLEMENTIERT` Bestellungen je Position: anlegen, ändern, stornieren mit Grund; Grundlage Offerte oder telefonische Absprache (`agreement_kind`), bestellte Menge, Kauf-Charge je Bestellung (`GrossanlassCommitmentService::ensureBuyChargeFromOrder`).
+- `IMPLEMENTIERT` Bestellungen je Position: anlegen, ändern, stornieren mit Grund; Grundlage Offerte oder ohne Offerte mit Begründung (`basis_kind`), Freigabe über der Freigrenze (`approval_status`), bestellte Menge, Kauf-Charge je Bestellung (`GrossanlassCommitmentService::ensureBuyChargeFromOrder`).
 
 ### Kosten und Budget
 
@@ -116,7 +116,7 @@ Vom Materialwunsch zur gedeckten Bedarfsposition: Bündelung, Anfragen bei Partn
 
 ### Frontend
 
-- `IMPLEMENTIERT` Reiter Bedarf, Anfragen, Offerten, Zusagen, Bestellungen, Erhalten, Budget, Finanzen (`views/grossanlass/GrossanlassBeschaffung*View.vue`) sowie Einstellungen Anfrage-E-Mail und Kategorien — alle an die echte API angebunden (geprüft: Importe aus `@/api/…`, keine Mock-Daten). Dateien `grossanlassZusagePreviewData.ts`/`…PreviewStore.ts` enthalten trotz Namen Typen und Formatierungshelfer.
+- `IMPLEMENTIERT` Reiter Bedarf, Anfragen, Offerten, Zusagen, Bestellungen, Erhalten (`views/grossanlass/GrossanlassBeschaffung*View.vue`); Budget und Finanzen liegen seit 2026-10-28 auf der Seite Kosten (`GrossanlassKosten`), `procurement/budget` leitet dorthin um sowie Einstellungen Anfrage-E-Mail und Kategorien — alle an die echte API angebunden (geprüft: Importe aus `@/api/…`, keine Mock-Daten). Dateien `grossanlassZusagePreviewData.ts`/`…PreviewStore.ts` enthalten trotz Namen Typen und Formatierungshelfer.
 
 ## Tests
 

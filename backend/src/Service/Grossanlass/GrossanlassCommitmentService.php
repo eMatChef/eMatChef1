@@ -324,9 +324,10 @@ final class GrossanlassCommitmentService
         ActivityGrossanlassProcurementLine $line,
         ActivityGrossanlassProcurementOrder $order,
         ?ActivityGrossanlassProcurementQuote $quote = null,
+        bool $alreadyAuthorized = false,
     ): void {
         // Die Bestellung kann die Menge der Kauf-Charge ändern: gleiche Transaktion und Chargensperre wie die Buchungen.
-        $this->availability->transactional(fn () => $this->syncBuyChargeFromOrder($department, $user, $line, $order, $quote ?? $order->getQuote()));
+        $this->availability->transactional(fn () => $this->syncBuyChargeFromOrder($department, $user, $line, $order, $quote ?? $order->getQuote(), $alreadyAuthorized));
     }
 
     /**
@@ -339,8 +340,11 @@ final class GrossanlassCommitmentService
         ActivityGrossanlassProcurementLine $line,
         ActivityGrossanlassProcurementOrder $order,
         ?ActivityGrossanlassProcurementQuote $quote,
+        bool $alreadyAuthorized = false,
     ): void {
-        $this->assertManage($department, $user);
+        if (!$alreadyAuthorized) {
+            $this->assertManage($department, $user);
+        }
 
         $existing = $this->movements->buyChargeForOrder($order);
 
@@ -353,7 +357,7 @@ final class GrossanlassCommitmentService
             'inbound_status' => 'expected',
             'inbound_mode' => $inboundMode === 'pickup' ? 'pickup' : 'delivery',
             'order_id' => $order->getId(),
-            'agreement_kind' => $order->getAgreementKind(),
+            'basis_kind' => $order->getBasisKind(),
         ];
         if ($quote !== null) {
             $details['quote_id'] = $quote->getId();

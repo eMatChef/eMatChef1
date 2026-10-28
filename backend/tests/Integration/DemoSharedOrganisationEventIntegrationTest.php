@@ -480,7 +480,9 @@ final class DemoSharedOrganisationEventIntegrationTest extends TestCase
             $osb = $lineOf('OSB 18 mm Platten');
             self::assertSame(24, $osb['quantity']);
             self::assertSame(1, $osb['wish_count']);
-            self::assertSame(['quote', 'phone'], array_column($osb['orders'], 'agreement_kind'));
+            $kinds = array_column($osb['orders'], 'basis_kind');
+            sort($kinds);
+            self::assertSame(['no_quote', 'quote'], $kinds);
             self::assertSame([14, 10], array_column($osb['orders'], 'ordered_quantity'));
             self::assertSame([0, 0], array_column($osb['orders'], 'received_quantity'));
             self::assertSame(0, $osb['quantity_open']);

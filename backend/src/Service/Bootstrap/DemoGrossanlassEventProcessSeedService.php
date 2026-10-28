@@ -1478,6 +1478,7 @@ final class DemoGrossanlassEventProcessSeedService
                                 $payload['quote_id'] = $quote->getId();
                             } else {
                                 $payload['supplier'] = $step['supplier'];
+                                $payload['no_quote_reason'] = 'Webshop, Preis sichtbar';
                             }
                             $before = array_map(static fn (array $o) => $o['id'], $this->procurement->createOrder($department, $actor, $line->getId(), $payload)['orders']);
 

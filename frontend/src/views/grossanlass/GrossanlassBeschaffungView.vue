@@ -103,7 +103,6 @@ const allTabItems = [
   { id: 'offers', labelKey: 'grossanlass.beschaffung.tabOfferten', icon: 'mdi-file-document-outline' },
   { id: 'commitments', labelKey: 'grossanlass.beschaffung.tabZusagen', icon: 'mdi-handshake-outline' },
   { id: 'orders', labelKey: 'grossanlass.beschaffung.tabBestellungen', icon: 'mdi-cart-outline' },
-  { id: 'budget', labelKey: 'grossanlass.beschaffung.tabBudget', icon: 'mdi-cash-multiple' },
 ] as const
 
 const tabItems = computed(() => {

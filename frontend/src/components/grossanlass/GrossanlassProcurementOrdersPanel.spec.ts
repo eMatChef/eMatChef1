@@ -30,7 +30,7 @@ vi.mock('@/components/form/base', () => ({
 import GrossanlassProcurementOrdersPanel from './GrossanlassProcurementOrdersPanel.vue'
 
 const order = (over: Record<string, unknown> = {}) => ({
-  id: 'o1', procurement_line_id: 'l1', status: 'confirmed', agreement_kind: 'phone', quote_id: null, supplier: 'Müller',
+  id: 'o1', procurement_line_id: 'l1', status: 'confirmed', basis_kind: 'no_quote', quote_id: null, supplier: 'Müller',
   ordered_at: '2027-04-01T12:00:00+00:00', delivery_at: null, cost_chf: 100, order_ref: null, quantity: 60, ordered_quantity: 60,
   received_quantity: 20, missing_quantity: 40, commitment_id: 'c1', notes: null, created_at: '', updated_at: '', ...over,
 })
@@ -93,6 +93,7 @@ describe('Bestell-Panel einer Bedarfsposition', () => {
     const el = await mount({ line: line() })
 
     await fill(el, 'Lieferant', 'Zimmerei Muri')
+    await fill(el, 'Grund ohne Offerte', 'Webshop')
     await fill(el, 'Bestellte Menge', '40')
     await fill(el, 'Kosten CHF', '140')
     el.querySelector<HTMLFormElement>('form')!.dispatchEvent(new Event('submit'))
@@ -110,6 +111,7 @@ describe('Bestell-Panel einer Bedarfsposition', () => {
     const el = await mount({ line: line() })
 
     await fill(el, 'Lieferant', 'Dritte AG')
+    await fill(el, 'Grund ohne Offerte', 'Webshop')
     await fill(el, 'Bestellte Menge', '10')
     await fill(el, 'Kosten CHF', '50')
     el.querySelector<HTMLFormElement>('form')!.dispatchEvent(new Event('submit'))

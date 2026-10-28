@@ -623,6 +623,14 @@ class GrossanlassProcurementController extends AbstractController
         return $this->orderAction($departmentId, $request, fn ($department, $user, array $data) => $this->procurementService->updateOrder($department, $user, $lineId, $orderId, $data));
     }
 
+    /** Freigabe einer Bestellung über der Freigrenze (nur die Freigabeperson der Stammdaten). */
+    #[Route('/lines/{lineId}/orders/{orderId}/approve', name: 'orders_approve', methods: ['POST'])]
+    #[IsGranted('ROLE_USER')]
+    public function approveOrder(string $departmentId, string $lineId, string $orderId, Request $request): JsonResponse
+    {
+        return $this->orderAction($departmentId, $request, fn ($department, $user, array $data) => $this->procurementService->approveOrder($department, $user, $lineId, $orderId));
+    }
+
     /** Storno mit Grund; nur ohne Wareneingang und Zuteilung. */
     #[Route('/lines/{lineId}/orders/{orderId}/cancel', name: 'orders_cancel', methods: ['POST'])]
     #[IsGranted('ROLE_USER')]

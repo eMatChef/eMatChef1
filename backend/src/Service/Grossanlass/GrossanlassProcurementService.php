@@ -1590,7 +1590,12 @@ class GrossanlassProcurementService
         }
         $supplier = trim((string) ($data['supplier'] ?? ($order?->getSupplier() ?? '')));
         if ($quote === null && $supplier === '') {
-            throw new \InvalidArgumentException('Bitte eine Offerte wählen oder den Lieferanten der Absprache angeben');
+            throw new \InvalidArgumentException('Bitte eine Offerte wählen oder den Lieferanten angeben');
+        }
+        // Eine Offerte ist grundsätzlich Pflicht; ohne Offerte (z. B. Webshop) braucht es eine Begründung.
+        $noQuoteReason = trim((string) ($data['no_quote_reason'] ?? ($order?->getNoQuoteReason() ?? '')));
+        if ($quote === null && $noQuoteReason === '') {
+            throw new \InvalidArgumentException('Ohne Offerte bitte den Grund angeben (z. B. Webshop mit sichtbarem Preis)');
         }
         if ($order !== null && array_key_exists('quote_id', $data) && $order->getQuoteId() !== ($quote?->getId())) {
             $received = ($charge = $this->movements->buyChargeForOrder($order)) !== null ? $this->movements->receivedQuantity($charge) : 0;
@@ -1635,12 +1640,15 @@ class GrossanlassProcurementService
             ));
         }
 
+        // Freigrenze der Stammdaten: darüber gibt die Freigabeperson frei, sonst bleibt die Bestellung offen.
+        $approval = $this->approvalFor($department, $user, $cost, $order);
+
         $inbound = array_key_exists('inbound_mode', $data) ? strtolower(trim((string) $data['inbound_mode'])) : null;
         if ($inbound !== null && $inbound !== '' && !in_array($inbound, ['pickup', 'delivery'], true)) {
             throw new \InvalidArgumentException('Ungültige Lieferart');
         }
 
-        $this->entityManager->wrapInTransaction(function () use ($line, $order, $quote, $supplier, $cost, $orderQty, $data, $inbound, $user, $department): void {
+        $this->entityManager->wrapInTransaction(function () use ($line, $order, $quote, $supplier, $noQuoteReason, $approval, $cost, $orderQty, $data, $inbound, $user, $department): void {
             $isNew = $order === null;
             if ($isNew) {
                 $order = new ActivityGrossanlassProcurementOrder();
@@ -1648,7 +1656,13 @@ class GrossanlassProcurementService
                 $this->entityManager->persist($order);
             }
             $order->setQuote($quote);
-            $order->setAgreementKind($quote !== null ? ActivityGrossanlassProcurementOrder::AGREEMENT_QUOTE : ActivityGrossanlassProcurementOrder::AGREEMENT_PHONE);
+            $order->setBasisKind($quote !== null ? ActivityGrossanlassProcurementOrder::BASIS_QUOTE : ActivityGrossanlassProcurementOrder::BASIS_NO_QUOTE);
+            $order->setNoQuoteReason($quote === null ? mb_substr($noQuoteReason, 0, 255) : null);
+            if ($approval === 'pending') {
+                $order->markPendingApproval();
+            } elseif ($approval === 'approve') {
+                $order->markApproved($user->getId());
+            }
             $order->setSupplier($quote === null && $supplier !== '' ? $supplier : null);
             if (!empty($data['ordered_at'])) {
                 $order->setOrderedAt(new \DateTime((string) $data['ordered_at']));
@@ -1687,11 +1701,67 @@ class GrossanlassProcurementService
             }
             $line->touchUpdatedAt();
             $this->entityManager->flush();
-            $this->costService->syncFromOrder($line, $order);
-            $this->entityManager->flush();
-            $this->commitmentService->ensureBuyChargeFromOrder($department, $user, $line, $order, $quote);
-            $this->movements->syncLineReceived($line);
-            $this->entityManager->flush();
+            if ($order->isPendingApproval()) {
+                return; // Kosten und Verbindlichkeit entstehen erst mit der Freigabe
+            }
+            $this->applyConfirmedOrder($department, $user, $line, $order, $quote);
+        });
+
+        return $this->lineToArray($line);
+    }
+
+    private function applyConfirmedOrder(Department $department, User $user, ActivityGrossanlassProcurementLine $line, ActivityGrossanlassProcurementOrder $order, ?ActivityGrossanlassProcurementQuote $quote, bool $approvedByApprover = false): void
+    {
+        $this->costService->syncFromOrder($line, $order);
+        $this->entityManager->flush();
+        $this->commitmentService->ensureBuyChargeFromOrder($department, $user, $line, $order, $quote, $approvedByApprover);
+        $this->movements->syncLineReceived($line);
+        $this->entityManager->flush();
+    }
+
+    /**
+     * 'none' (unter der Freigrenze, Stand unverändert), 'approve' (Freigabeperson bestellt selbst) oder 'pending'.
+     * Eine schon freigegebene Bestellung bleibt es, solange der Betrag nicht steigt.
+     */
+    private function approvalFor(Department $department, User $user, float $cost, ?ActivityGrossanlassProcurementOrder $order): string
+    {
+        $config = $department->getGrossanlassConfig();
+        $limit = $config?->getProcurementApprovalLimit();
+        if ($limit === null || $cost <= (float) $limit) {
+            return $order !== null && $order->isPendingApproval() ? 'approve' : 'none';
+        }
+        if ($config->getProcurementApproverUserId() === null) {
+            throw new \InvalidArgumentException('Der Betrag liegt über der Freigrenze, aber in den Stammdaten ist keine Freigabeperson gewählt');
+        }
+        if ($config->getProcurementApproverUserId() === $user->getId()) {
+            return 'approve';
+        }
+        if ($order !== null && !$order->isPendingApproval() && $cost <= (float) $order->getCostChf()) {
+            return 'none';
+        }
+
+        return 'pending';
+    }
+
+    /**
+     * Freigabe einer Bestellung über der Freigrenze: nur durch die Freigabeperson der Stammdaten.
+     *
+     * @return array<string, mixed>
+     */
+    public function approveOrder(Department $department, User $user, string $lineId, string $orderId): array
+    {
+        $line = $this->findLineInDepartment($department, $lineId);
+        $order = $this->findOrderInLine($line, $orderId);
+        if ($department->getGrossanlassConfig()?->getProcurementApproverUserId() !== $user->getId()) {
+            throw new \RuntimeException('Nur die Freigabeperson der Stammdaten gibt Bestellungen über der Freigrenze frei');
+        }
+        if ($order->isCancelled() || !$order->isPendingApproval()) {
+            throw new \InvalidArgumentException('Die Bestellung wartet nicht auf Freigabe');
+        }
+        $this->entityManager->wrapInTransaction(function () use ($department, $user, $line, $order): void {
+            $order->markApproved($user->getId());
+            $order->touchUpdatedAt();
+            $this->applyConfirmedOrder($department, $user, $line, $order, $order->getQuote(), true);
         });
 
         return $this->lineToArray($line);
@@ -3655,14 +3725,18 @@ class GrossanlassProcurementService
         $line = $order->getProcurementLine();
         $quote = $order->getQuote();
         $charge = $this->movements->buyChargeForOrder($order);
-        $ordered = $order->isCancelled() ? 0 : ($charge instanceof DepartmentGrossanlassCommitment ? $charge->getQuantity() : ($order->getQuantity() ?? $line->getQuantity()));
+        $ordered = $order->isCancelled() || $order->isPendingApproval() ? 0 : ($charge instanceof DepartmentGrossanlassCommitment ? $charge->getQuantity() : ($order->getQuantity() ?? $line->getQuantity()));
         $received = $charge instanceof DepartmentGrossanlassCommitment ? $this->movements->receivedQuantity($charge) : 0;
 
         return [
             'id' => $order->getId(),
             'procurement_line_id' => $order->getProcurementLineId(),
             'status' => $order->getStatus(),
-            'agreement_kind' => $order->getAgreementKind(),
+            'basis_kind' => $order->getBasisKind(),
+            'no_quote_reason' => $order->getNoQuoteReason(),
+            'approval_status' => $order->isPendingApproval() ? 'pending' : 'approved',
+            'approved_by_user_id' => $order->getApprovedByUserId(),
+            'approved_at' => $order->getApprovedAt()?->format(\DateTimeInterface::ATOM),
             'quote_id' => $order->getQuoteId(),
             'supplier' => $quote?->getSupplier() ?? $order->getSupplier(),
             'ordered_at' => $order->getOrderedAt()->format(\DateTimeInterface::ATOM),

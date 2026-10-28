@@ -90,14 +90,19 @@ export interface GrossanlassProcurementQuoteContactExtract {
 }
 
 export type GrossanlassProcurementOrderStatus = 'confirmed' | 'cancelled'
-/** Grundlage der Bestellung: Offerte oder telefonische/mündliche Absprache ohne Offerte. */
-export type GrossanlassProcurementAgreementKind = 'quote' | 'phone'
+/** Grundlage der Bestellung: Offerte oder (Ausnahme, z. B. Webshop) ohne Offerte mit Begründung. */
+export type GrossanlassProcurementBasisKind = 'quote' | 'no_quote'
 
 export interface GrossanlassProcurementOrder {
   id: string
   procurement_line_id: string
   status?: GrossanlassProcurementOrderStatus
-  agreement_kind?: GrossanlassProcurementAgreementKind
+  basis_kind?: GrossanlassProcurementBasisKind
+  no_quote_reason?: string | null
+  /** Über der Freigrenze der Stammdaten wartet die Bestellung auf die Freigabeperson. */
+  approval_status?: 'approved' | 'pending'
+  approved_by_user_id?: string | null
+  approved_at?: string | null
   quote_id?: string | null
   supplier?: string | null
   ordered_at: string
@@ -916,6 +921,15 @@ export async function updateGrossanlassProcurementOrder(
 }
 
 /** Storno mit Grund; nur ohne Wareneingang und Zuteilung. */
+export async function approveGrossanlassProcurementOrder(
+  departmentId: string,
+  lineId: string,
+  orderId: string,
+): Promise<GrossanlassProcurementLine> {
+  const response = await apiClient.post<GrossanlassProcurementLine>(`${linesBase(departmentId)}/${lineId}/orders/${orderId}/approve`)
+  return response.data
+}
+
 export async function cancelGrossanlassProcurementOrder(
   departmentId: string,
   lineId: string,

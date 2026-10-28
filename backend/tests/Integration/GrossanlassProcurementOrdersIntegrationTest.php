@@ -104,6 +104,54 @@ final class GrossanlassProcurementOrdersIntegrationTest extends TestCase
         return $line['orders'][$index];
     }
 
+    public function testOrderNeedsQuoteOrReasonAndOverLimitWaitsForApprover(): void
+    {
+        $this->withDb(function (Department $d, User $u, GrossanlassProcurementService $p, $commitments, $movements, $em, Connection $conn): void {
+            $lineId = self::directLine($p, $d, $u, 10)['id'];
+
+            try {
+                $p->createOrder($d, $u, $lineId, ['supplier' => 'Webshop AG', 'cost_chf' => 50]);
+                self::fail('Ohne Offerte braucht es einen Grund');
+            } catch (\InvalidArgumentException $e) {
+                self::assertStringContainsString('Grund', $e->getMessage());
+            }
+
+            $conn->executeStatement("INSERT INTO profile (id,email,first_name,last_name,nickname,roles,created_at,updated_at) VALUES ('ppr000000002','ap-pr@example.org','Fre','Igeber','FG','[\"ROLE_USER\"]',now(),now())");
+            $conn->executeStatement("INSERT INTO \"user\" (id,profile_id,state,password,email_verified,created_at,updated_at) VALUES ('upr000000002','ppr000000002','active','pw',true,now(),now())");
+            $conn->executeStatement("UPDATE department_grossanlass_config SET procurement_approval_limit = 100, procurement_approver_user_id = 'upr000000002' WHERE department_id = 'deptpr000001'");
+            $em->clear();
+            $d = $em->find(Department::class, 'deptpr000001');
+            $u = $em->find(User::class, 'upr000000001');
+            $approver = $em->find(User::class, 'upr000000002');
+
+            // Unter der Freigrenze: sofort gültig.
+            $line = $p->createOrder($d, $u, $lineId, ['supplier' => 'A AG', 'no_quote_reason' => 'Webshop', 'no_quote_reason' => 'Webshop', 'quantity' => 2, 'cost_chf' => 80]);
+            self::assertSame('approved', $line['orders'][0]['approval_status']);
+            self::assertSame(2, $line['quantity_ordered']);
+
+            // Darüber: wartet auf die Freigabeperson, deckt noch keinen Bedarf.
+            $line = $p->createOrder($d, $u, $lineId, ['supplier' => 'B AG', 'no_quote_reason' => 'Webshop', 'no_quote_reason' => 'Webshop', 'quantity' => 3, 'cost_chf' => 500]);
+            $pending = self::order($line, 1);
+            self::assertSame('pending', $pending['approval_status']);
+            self::assertSame(0, $pending['ordered_quantity']);
+            self::assertNull($pending['commitment_id']);
+            self::assertSame(2, $line['quantity_ordered']);
+
+            try {
+                $p->approveOrder($d, $u, $lineId, $pending['id']);
+                self::fail('Nur die Freigabeperson gibt frei');
+            } catch (\RuntimeException) {
+            }
+
+            $line = $p->approveOrder($d, $approver, $lineId, $pending['id']);
+            $approved = self::order($line, 1);
+            self::assertSame('approved', $approved['approval_status']);
+            self::assertSame('upr000000002', $approved['approved_by_user_id']);
+            self::assertNotNull($approved['commitment_id']);
+            self::assertSame(5, $line['quantity_ordered']);
+        });
+    }
+
     public function testWishCannotBeBundledTwice(): void
     {
         $this->withDb(function (Department $d, User $u, GrossanlassProcurementService $p, $commitments, $movements, $em, Connection $conn): void {
@@ -137,9 +185,10 @@ final class GrossanlassProcurementOrdersIntegrationTest extends TestCase
             self::assertSame('bestellt', $line['status']);
 
             // Telefonische Absprache mit anderem Lieferanten, ohne Offerte: nimmt den offenen Rest.
-            $line = $p->createOrder($d, $u, $lineId, ['supplier' => 'Müller Mietservice', 'cost_chf' => 300]);
+            $line = $p->createOrder($d, $u, $lineId, ['supplier' => 'Müller Mietservice', 'no_quote_reason' => 'Webshop, Preis sichtbar', 'cost_chf' => 300]);
             self::assertCount(2, $line['orders']);
-            self::assertSame('phone', self::order($line, 1)['agreement_kind']);
+            self::assertSame('no_quote', self::order($line, 1)['basis_kind']);
+            self::assertSame('Webshop, Preis sichtbar', self::order($line, 1)['no_quote_reason']);
             self::assertSame(40, self::order($line, 1)['ordered_quantity']);
             self::assertSame(100, $line['quantity_ordered']);
             self::assertSame(0, $line['quantity_open']);
@@ -148,12 +197,12 @@ final class GrossanlassProcurementOrdersIntegrationTest extends TestCase
 
             // Eine dritte Bestellung würde überdecken: nur mit bewusster Bestätigung.
             try {
-                $p->createOrder($d, $u, $lineId, ['supplier' => 'Dritte AG', 'quantity' => 10, 'cost_chf' => 50]);
+                $p->createOrder($d, $u, $lineId, ['supplier' => 'Dritte AG', 'no_quote_reason' => 'Webshop', 'quantity' => 10, 'cost_chf' => 50]);
                 self::fail('Überdeckung ohne Bestätigung muss abgelehnt werden');
             } catch (GrossanlassOvercoverageConfirmationRequiredException $e) {
                 self::assertSame(100, $e->toPayload()['already_covered']);
             }
-            $line = $p->createOrder($d, $u, $lineId, ['supplier' => 'Dritte AG', 'quantity' => 10, 'cost_chf' => 50, 'confirm_overcoverage' => true]);
+            $line = $p->createOrder($d, $u, $lineId, ['supplier' => 'Dritte AG', 'no_quote_reason' => 'Webshop', 'quantity' => 10, 'cost_chf' => 50, 'confirm_overcoverage' => true]);
             self::assertSame(10, $line['quantity_over']);
         });
     }
@@ -164,7 +213,7 @@ final class GrossanlassProcurementOrdersIntegrationTest extends TestCase
             $line = self::directLine($p, $d, $u, 100);
             $commitments->create($d, $u, ['name' => 'Festbank', 'source' => 'Leihfirma', 'origin' => 'loan', 'quantity' => 40, 'procurement_line_id' => $line['id']]);
 
-            $line = $p->createOrder($d, $u, $line['id'], ['supplier' => 'Müller', 'cost_chf' => 200]);
+            $line = $p->createOrder($d, $u, $line['id'], ['supplier' => 'Müller', 'no_quote_reason' => 'Webshop', 'cost_chf' => 200]);
 
             self::assertSame(60, self::order($line, 0)['ordered_quantity']);
             self::assertSame(40, $line['quantity_loaned']);
@@ -182,8 +231,8 @@ final class GrossanlassProcurementOrdersIntegrationTest extends TestCase
         $this->withDb(function (Department $d, User $u, GrossanlassProcurementService $p, GrossanlassCommitmentService $commitments, GrossanlassChargeMovementService $movements, $em, Connection $conn): void {
             $line = self::directLine($p, $d, $u, 100);
             $lineId = $line['id'];
-            $line = $p->createOrder($d, $u, $lineId, ['supplier' => 'A AG', 'quantity' => 60, 'cost_chf' => 600]);
-            $line = $p->createOrder($d, $u, $lineId, ['supplier' => 'B AG', 'quantity' => 40, 'cost_chf' => 300]);
+            $line = $p->createOrder($d, $u, $lineId, ['supplier' => 'A AG', 'no_quote_reason' => 'Webshop', 'quantity' => 60, 'cost_chf' => 600]);
+            $line = $p->createOrder($d, $u, $lineId, ['supplier' => 'B AG', 'no_quote_reason' => 'Webshop', 'quantity' => 40, 'cost_chf' => 300]);
             $orderA = self::order($line, 0);
             $orderB = self::order($line, 1);
 
@@ -265,7 +314,7 @@ final class GrossanlassProcurementOrdersIntegrationTest extends TestCase
             self::wish($conn, 'wspr00000011', 10);
             $line = $p->createLineFromWishes($d, $u, ['wspr00000011'], []);
             $lineId = $line['id'];
-            $line = $p->createOrder($d, $u, $lineId, ['supplier' => 'A AG', 'cost_chf' => 100]);
+            $line = $p->createOrder($d, $u, $lineId, ['supplier' => 'A AG', 'no_quote_reason' => 'Webshop', 'cost_chf' => 100]);
             self::assertNull($line['source_change']);
 
             // Wunsch wächst nach der Bestellung: Auswirkung wird berechnet, Bestellung bleibt.
