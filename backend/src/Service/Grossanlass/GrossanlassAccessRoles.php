@@ -87,9 +87,22 @@ final class GrossanlassAccessRoles
         return self::isOneOf($role, ['mw']);
     }
 
-    public static function canApproveEinsatz(string $role): bool
+    /**
+     * Einsatz freigeben. Sind Material und Logistik getrennte Ressorts, gibt Fahrzeug-Einsätze nur die Logistik
+     * (`lw`/`clw`) und Material-Einsätze nur der Materialwart (`mw`/`cmw`) frei; bei einem gemeinsamen Ressort alle vier.
+     */
+    public static function canApproveEinsatz(string $role, bool $vehicle = false, bool $separate = false): bool
     {
-        return self::isOneOf($role, ['mw', 'cmw', 'dc']);
+        $logistics = ['lw', 'clw'];
+        $material = ['mw', 'cmw'];
+
+        return self::isOneOf($role, !$separate ? [...$logistics, ...$material] : ($vehicle ? $logistics : $material));
+    }
+
+    /** Einsatz ohne Freigabe einreichen: wer ihn selbst freigeben dürfte, sowie die OK-Leitung. */
+    public static function submitsEinsatzDirectly(string $role, bool $vehicle = false, bool $separate = false): bool
+    {
+        return self::normalize($role) === 'dc' || self::canApproveEinsatz($role, $vehicle, $separate);
     }
 
     /**
@@ -108,7 +121,7 @@ final class GrossanlassAccessRoles
 
     public static function canSeeAnlassOverview(string $role): bool
     {
-        return self::isOneOf($role, ['mw', 'cmw', 'dc']);
+        return self::isOneOf($role, ['mw', 'cmw', 'dc', 'lw', 'clw']);
     }
 
     /** Ressorts/Bauprojekte und Mitglieder anlassweit — nicht Planung/Postfach. */
@@ -120,7 +133,7 @@ final class GrossanlassAccessRoles
     /** Standard-Mailtexte lesen: Postfach oder OK-Überblick. */
     public static function canSeeMailSettings(string $role): bool
     {
-        return self::canWorkMailbox($role) || self::canSeeAnlassOverview($role);
+        return self::canWorkMailbox($role) || self::isOneOf($role, ['mw', 'cmw', 'dc']);
     }
 
     public static function canOperateAusgabe(string $role): bool
@@ -146,9 +159,4 @@ final class GrossanlassAccessRoles
         return self::normalize($role) === 'bl';
     }
 
-    /** MW/CMW/OK legen geplant an. Bereichsleitung reicht ein (pending). */
-    public static function submitsEinsatzDirectlyFree(string $role): bool
-    {
-        return self::isOneOf($role, ['mw', 'cmw', 'dc']);
-    }
 }

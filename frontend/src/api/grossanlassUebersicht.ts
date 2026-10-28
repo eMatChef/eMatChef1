@@ -24,6 +24,10 @@ export type GaUebersichtEinsatz = {
   issued_to_user_id: string | null
   delivery: 'trip' | 'pickup'
   trip_released: boolean
+  /** Fahrzeug- statt Material-Einsatz. */
+  is_vehicle?: boolean
+  /** Backend-Entscheid: Benutzer darf diesen Einsatz freigeben. */
+  can_approve?: boolean
   /** Backend-Freigabe zur Ausführung (ausgegeben, zurückgegeben oder «Fahrt frei»). */
   released?: boolean
   trip_released_at: string | null

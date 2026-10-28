@@ -50,7 +50,7 @@ final class GrossanlassUebersichtService
         $einsaetze = $this->entityManager->getRepository(DepartmentGrossanlassEinsatz::class)
             ->findBy(['departmentId' => $department->getId()], ['startsAt' => 'ASC']);
 
-        $serialized = array_map(fn (DepartmentGrossanlassEinsatz $row) => $this->serializeEinsatz($row), $einsaetze);
+        $serialized = array_map(fn (DepartmentGrossanlassEinsatz $row) => $this->serializeEinsatz($row, $user, $department), $einsaetze);
         $conflicts = $this->detectConflicts($einsaetze, $commitments);
         $conflictById = [];
         foreach ($conflicts as $conflict) {
@@ -106,7 +106,7 @@ final class GrossanlassUebersichtService
         ));
 
         return [
-            'einsaetze' => array_map(fn (DepartmentGrossanlassEinsatz $row) => $this->serializeEinsatz($row), $own),
+            'einsaetze' => array_map(fn (DepartmentGrossanlassEinsatz $row) => $this->serializeEinsatz($row, $user, $department), $own),
             'orders' => [],
             'conflicts' => [],
             'issues' => [],
@@ -215,7 +215,7 @@ final class GrossanlassUebersichtService
         }
         // Ob eine Buchung möglich ist, entscheidet allein der Server (Verfügbarkeitsprüfung unten); `has_conflict` des Clients zählt nicht.
         $pending = !empty($data['pending']);
-        if (!$this->access->submitsEinsatzDirectlyFree($user, $department)) {
+        if (!$this->access->submitsEinsatzDirectlyFree($user, $department, $row)) {
             $pending = true;
         }
         $row->setStatus($pending
@@ -263,7 +263,7 @@ final class GrossanlassUebersichtService
         }
 
         if (!$this->access->canSeeMaterialUebersicht($user, $department)) {
-            return ['einsatz' => $this->serializeEinsatz($row)];
+            return ['einsatz' => $this->serializeEinsatz($row, $user, $department)];
         }
 
         return $this->overview($department, $user);
@@ -293,7 +293,7 @@ final class GrossanlassUebersichtService
         foreach ($this->entityManager->getRepository(DepartmentGrossanlassEinsatz::class)
             ->findBy(['departmentId' => $department->getId()], ['startsAt' => 'ASC']) as $row) {
             if ($row instanceof DepartmentGrossanlassEinsatz && in_array($row->getGroupId(), $ids, true)) {
-                $einsaetze[] = $this->serializeEinsatz($row);
+                $einsaetze[] = $this->serializeEinsatz($row, $user, $department);
             }
         }
         $objects = [];
@@ -522,7 +522,7 @@ final class GrossanlassUebersichtService
             if ($row->getStatus() === DepartmentGrossanlassEinsatz::STATUS_PENDING
                 && $newStatus === DepartmentGrossanlassEinsatz::STATUS_PLANNED
             ) {
-                if (!$this->access->canApproveEinsatz($user, $department)) {
+                if (!$this->access->canApproveEinsatz($user, $department, $row)) {
                     throw new \RuntimeException('Keine Berechtigung zur Einsatz-Freigabe');
                 }
             }
@@ -1094,7 +1094,7 @@ final class GrossanlassUebersichtService
     /**
      * @return array<string, mixed>
      */
-    private function serializeEinsatz(DepartmentGrossanlassEinsatz $row): array
+    private function serializeEinsatz(DepartmentGrossanlassEinsatz $row, ?User $user = null, ?Department $department = null): array
     {
         $commitment = $row->getCommitment();
         $from = $row->getStartsAt();
@@ -1129,6 +1129,8 @@ final class GrossanlassUebersichtService
             'packs' => $this->packs->serializePacks($row),
             'tour' => $row->isTrip() ? $this->tours->tourInfo($row->getDepartmentId(), $row->getId()) : null,
             'bar_role' => 'einsatz',
+            'is_vehicle' => $row->getVehicleNeedId() !== null,
+            'can_approve' => $user !== null && $department !== null && $this->access->canApproveEinsatz($user, $department, $row),
         ];
     }
 

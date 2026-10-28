@@ -70,6 +70,27 @@ class GrossanlassAccessRolesTest extends TestCase
         }
     }
 
+    public function testEinsatzApprovalSplitsByKindWhenMaterialAndLogisticsAreSeparate(): void
+    {
+        foreach (['lw', 'clw'] as $role) {
+            self::assertTrue(GrossanlassAccessRoles::canApproveEinsatz($role, true, true), $role);
+            self::assertFalse(GrossanlassAccessRoles::canApproveEinsatz($role, false, true), $role);
+        }
+        foreach (['mw', 'cmw'] as $role) {
+            self::assertTrue(GrossanlassAccessRoles::canApproveEinsatz($role, false, true), $role);
+            self::assertFalse(GrossanlassAccessRoles::canApproveEinsatz($role, true, true), $role);
+        }
+        foreach (['mw', 'cmw', 'lw', 'clw'] as $role) {
+            self::assertTrue(GrossanlassAccessRoles::canApproveEinsatz($role, true, false), $role);
+            self::assertTrue(GrossanlassAccessRoles::canApproveEinsatz($role, false, false), $role);
+        }
+        foreach (['dc', 'hv', 'bl', 'u'] as $role) {
+            self::assertFalse(GrossanlassAccessRoles::canApproveEinsatz($role, true, false), $role);
+        }
+        self::assertTrue(GrossanlassAccessRoles::canSeeAnlassOverview('lw'));
+        self::assertFalse(GrossanlassAccessRoles::canSeeMailSettings('lw'));
+    }
+
     public function testDriveCardCheckRoles(): void
     {
         foreach (['mw', 'cmw', 'lw', 'clw', 'dc', 'hv', 'subhv'] as $role) {
@@ -89,7 +110,7 @@ class GrossanlassAccessRolesTest extends TestCase
 
     public function testOkLeitungHasStructureNotGmailOrProcurement(): void
     {
-        self::assertTrue(GrossanlassAccessRoles::canApproveEinsatz('dc'));
+        self::assertFalse(GrossanlassAccessRoles::canApproveEinsatz('dc'));
         self::assertTrue(GrossanlassAccessRoles::canSeeAnlassOverview('dc'));
         self::assertTrue(GrossanlassAccessRoles::canManageStruktur('dc'));
         self::assertTrue(GrossanlassAccessRoles::canManageStruktur('mw'));
@@ -99,9 +120,9 @@ class GrossanlassAccessRolesTest extends TestCase
         self::assertFalse(GrossanlassAccessRoles::canConnectGmail('dc'));
         self::assertFalse(GrossanlassAccessRoles::canManageProcurement('dc'));
         self::assertFalse(GrossanlassAccessRoles::canReleaseTrip('dc'));
-        self::assertTrue(GrossanlassAccessRoles::submitsEinsatzDirectlyFree('dc'));
-        self::assertFalse(GrossanlassAccessRoles::submitsEinsatzDirectlyFree('bl'));
-        self::assertFalse(GrossanlassAccessRoles::submitsEinsatzDirectlyFree('u'));
+        self::assertTrue(GrossanlassAccessRoles::submitsEinsatzDirectly('dc'));
+        self::assertFalse(GrossanlassAccessRoles::submitsEinsatzDirectly('bl'));
+        self::assertFalse(GrossanlassAccessRoles::submitsEinsatzDirectly('u'));
         self::assertTrue(GrossanlassAccessRoles::isBereichsleitung('bl'));
         self::assertFalse(GrossanlassAccessRoles::isBereichsleitung('u'));
         self::assertFalse(GrossanlassAccessRoles::isBereichsleitung('dc'));

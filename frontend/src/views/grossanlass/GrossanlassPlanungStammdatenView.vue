@@ -122,6 +122,19 @@
           </div>
         </section>
         <section class="card staffing-card">
+          <h3>{{ t('grossanlass.planung.stammdaten.logisticsTitle') }}</h3>
+          <p class="hint">{{ t('grossanlass.planung.stammdaten.logisticsHint') }}</p>
+          <v-switch
+            v-model="materialLogisticsSeparate"
+            color="primary"
+            density="compact"
+            hide-details
+            :disabled="!canManage || saving"
+            data-testid="ga-material-logistics-separate"
+            :label="t('grossanlass.planung.stammdaten.logisticsSeparate')"
+          />
+        </section>
+        <section class="card staffing-card">
           <h3>{{ t('grossanlass.planung.stammdaten.staffingTitle') }}</h3>
           <p class="hint">{{ t('grossanlass.planung.stammdaten.staffingHint') }}</p>
           <v-switch
@@ -257,6 +270,7 @@ const guestType = ref<GrossanlassGuestActivityType>('camp')
 const hasGuestDepartments = ref(false)
 const staffingMwAllowed = ref(true)
 const staffingOkAllowed = ref(true)
+const materialLogisticsSeparate = ref(false)
 const logisticsGroupId = ref<string | null>(null)
 const { setHasGuestDepartments } = useGrossanlassGuestDepartments(() => departmentId.value)
 const canManage = computed(() => pack.value?.can_manage !== false)
@@ -305,6 +319,7 @@ function apply(next: GrossanlassPlanungOverview) {
   logisticsGroupId.value = next.config.logistics_group_id || null
   staffingMwAllowed.value = next.config.staffing_mw_allowed !== false
   staffingOkAllowed.value = next.config.staffing_ok_allowed !== false
+  materialLogisticsSeparate.value = next.config.material_logistics_separate === true
   setHasGuestDepartments(hasGuestDepartments.value)
   void nextTick(() => {
     isHydrating.value = false
@@ -352,6 +367,7 @@ async function persistStammdaten(immediate = false) {
           has_guest_departments: hasGuestDepartments.value,
           staffing_mw_allowed: staffingMwAllowed.value,
           staffing_ok_allowed: staffingOkAllowed.value,
+          material_logistics_separate: materialLogisticsSeparate.value,
         }),
       )
       if (token !== autoSaveToken) return
@@ -382,7 +398,7 @@ watch([deptNameDraft, periodStart, periodEnd, periodStartTime, periodEndTime, no
   void persistStammdaten()
 })
 
-watch([guestType, hasGuestDepartments, staffingMwAllowed, staffingOkAllowed], () => {
+watch([guestType, hasGuestDepartments, staffingMwAllowed, staffingOkAllowed, materialLogisticsSeparate], () => {
   void persistStammdaten(true)
 })
 

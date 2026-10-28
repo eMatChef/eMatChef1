@@ -367,7 +367,7 @@ import { EButton, EDialog, ESwitch, ETextField } from '@/components/form/base'
 import { useToast } from '@/composables/useToast'
 import { useConfirm } from '@/composables/useConfirm'
 import { useAuthStore } from '@/stores/auth'
-import { gaCanApproveEinsatz, gaCanManagePlanung, gaIsHelperHomeView } from '@/utils/grossanlassAccess'
+import { gaCanManagePlanung, gaIsHelperHomeView } from '@/utils/grossanlassAccess'
 import GrossanlassOrderDialog from '@/components/grossanlass/GrossanlassOrderDialog.vue'
 import GrossanlassGroupMapEditor from '@/components/grossanlass/GrossanlassGroupMapEditor.vue'
 import GrossanlassMeinRessortBranch from '@/components/grossanlass/GrossanlassMeinRessortBranch.vue'
@@ -1218,9 +1218,7 @@ const pendingEinsaetze = computed(() =>
   (submitBoard.value?.einsaetze ?? []).filter((row) => row.status === 'pending_approval'),
 )
 
-const showPendingBoard = computed(
-  () => gaCanApproveEinsatz(authStore.currentDepartmentRole) && pendingEinsaetze.value.length > 0,
-)
+const showPendingBoard = computed(() => pendingEinsaetze.value.some((row) => row.can_approve))
 
 const defaultGroupId = computed(() => submitBoard.value?.groups[0]?.id ?? myGroupsTree.value[0]?.id ?? null)
 

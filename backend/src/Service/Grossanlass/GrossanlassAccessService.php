@@ -4,6 +4,7 @@ namespace App\Service\Grossanlass;
 
 use App\Entity\ActivityGrossanlassProcurementLine;
 use App\Entity\Department;
+use App\Entity\DepartmentGrossanlassEinsatz;
 use App\Entity\DepartmentGrossanlassGroupShare;
 use App\Entity\Group;
 use App\Entity\GroupMembership;
@@ -106,14 +107,29 @@ class GrossanlassAccessService
         return GrossanlassAccessRoles::canSeeStaffingOverview($this->gaRole($user, $department));
     }
 
-    public function canApproveEinsatz(User $user, Department $department): bool
+    /** Ohne Zeile: darf irgendeine Art freigeben (Anzeige); mit Zeile: genau diese Art (Fahrzeug oder Material). */
+    public function canApproveEinsatz(User $user, Department $department, ?DepartmentGrossanlassEinsatz $row = null): bool
     {
-        return GrossanlassAccessRoles::canApproveEinsatz($this->gaRole($user, $department));
+        $role = $this->gaRole($user, $department);
+        $separate = $department->getGrossanlassConfig()?->isMaterialLogisticsSeparate() ?? false;
+        if ($row === null) {
+            return GrossanlassAccessRoles::canApproveEinsatz($role, true, $separate)
+                || GrossanlassAccessRoles::canApproveEinsatz($role, false, $separate);
+        }
+
+        return GrossanlassAccessRoles::canApproveEinsatz($role, $row->getVehicleNeedId() !== null, $separate);
     }
 
-    public function submitsEinsatzDirectlyFree(User $user, Department $department): bool
+    public function submitsEinsatzDirectlyFree(User $user, Department $department, ?DepartmentGrossanlassEinsatz $row = null): bool
     {
-        return GrossanlassAccessRoles::submitsEinsatzDirectlyFree($this->gaRole($user, $department));
+        $role = $this->gaRole($user, $department);
+        $separate = $department->getGrossanlassConfig()?->isMaterialLogisticsSeparate() ?? false;
+        if ($row === null) {
+            return GrossanlassAccessRoles::submitsEinsatzDirectly($role, true, $separate)
+                || GrossanlassAccessRoles::submitsEinsatzDirectly($role, false, $separate);
+        }
+
+        return GrossanlassAccessRoles::submitsEinsatzDirectly($role, $row->getVehicleNeedId() !== null, $separate);
     }
 
     /** Bereichsleitung: membership.role = bl. Stern (group leader) ist nur Chef-Flag. */
@@ -277,7 +293,7 @@ class GrossanlassAccessService
         if (!$department->isGrossanlass()) {
             return false;
         }
-        if (GrossanlassAccessRoles::submitsEinsatzDirectlyFree($this->membershipRole($user, $department) ?? '')) {
+        if ($this->submitsEinsatzDirectlyFree($user, $department)) {
             return true;
         }
         if ($group === null) {

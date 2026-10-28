@@ -92,7 +92,7 @@ Grundsatz: Erst entscheiden, dann bauen; jede Datei wird in **einem** Durchgang 
 | C1 | Wareneingang | Zustand (in Ordnung/beschädigt/defekt), Foto freiwillig, Frage «Kommt der Rest noch?», Engpassliste mit Status, Vermerk an der Firma, Annahme im Zeitfenster des Personalbedarfs | [06](./06_Wareneingang-und-Lager.md) |
 | C2 | Lager | Regal/Fach/Platz/Kiste einheitlich für Department und GA | [06](./06_Wareneingang-und-Lager.md), Materialumbau |
 | C3 | Ausgabe | Backend statt Prototyp: Ausgabe per Scan des Benutzer-QR an Person oder Ressort, Rückgabefrist | [07](./07_Packen-Ausgabe-Ruecknahme.md) |
-| C4 | Einsatz-Freigabe | `mw`/`cmw`/`lw`/`clw` (heute `mw`/`cmw`/`dc`) | [07](./07_Packen-Ausgabe-Ruecknahme.md) |
+| C4 | Einsatz-Freigabe | `mw`/`cmw`/`lw`/`clw`, bei getrennten Ressorts je Art (umgesetzt 2026-10-28, siehe [03](./03_Aufgaben-Auftraege-Bauprojekt.md)); Rest von C4 (Ausgabe) offen | [07](./07_Packen-Ausgabe-Ruecknahme.md) |
 | C5 | Rückbau | Wege der Rücknahme, Teilmengen, Rücktransport als Fahrauftrag, Fälligkeitsliste Leihmaterial, Entsorgung/Verbrauch/Verlust mit Pflichtgrund | [10](./10_Rueckbau-und-Weiterverkauf.md) |
 | C6 | Werkstatt | Ticket des Departments statt GA-Fälle; Zuweisung durch `mw`/`cmw`/`lw`/`clw` | [11](./11_Gaeste-Werkstatt-Uebersicht.md) |
 | C7 | Vorkasse | Zahlungseingang von Hand bestätigen | [10](./10_Rueckbau-und-Weiterverkauf.md) |

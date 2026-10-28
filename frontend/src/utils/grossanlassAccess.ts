@@ -35,7 +35,7 @@ export function gaCanManageProcurement(role: string | null | undefined): boolean
 }
 
 export function gaCanSeeAnlassOverview(role: string | null | undefined): boolean {
-  return ['mw', 'cmw', 'dc'].includes(gaRole(role))
+  return ['mw', 'cmw', 'dc', 'lw', 'clw'].includes(gaRole(role))
 }
 
 /** Planung/Ressorts anlassweit — Materialwart-Rollen und OK-Leitung. */
@@ -161,10 +161,6 @@ export function gaCanSeeStaffing(role: string | null | undefined): boolean {
   return gaCanManageStaffing(role) || ['mw', 'cmw', 'dc', 'lw', 'clw'].includes(gaRole(role))
 }
 
-export function gaCanApproveEinsatz(role: string | null | undefined): boolean {
-  return ['mw', 'cmw', 'dc'].includes(gaRole(role))
-}
-
 /** Fahrt freigeben: Logistik; MW/CMW nur, wenn Material und Logistik ein Ressort sind. */
 export function gaCanReleaseTrip(role: string | null | undefined, logisticsSeparate = false): boolean {
   return (logisticsSeparate ? ['lw', 'clw'] : ['lw', 'clw', 'mw', 'cmw']).includes(gaRole(role))
@@ -180,7 +176,7 @@ export const GA_MAILBOX_ROUTE_ROLES = ['matwart', 'mw', 'cmw', 'komm', 'spon'] a
 export const GA_MAIL_SETTINGS_ROUTE_ROLES = [...GA_MAILBOX_ROUTE_ROLES, 'depchef', 'dc'] as const
 
 export function gaCanSeeMailSettings(role: string | null | undefined): boolean {
-  return gaCanWorkMailbox(role) || gaCanSeeAnlassOverview(role)
+  return gaCanWorkMailbox(role) || ['mw', 'cmw', 'dc'].includes(gaRole(role))
 }
 
 /** Router: Materialübersicht / Einsätze. */

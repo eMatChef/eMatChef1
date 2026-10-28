@@ -72,6 +72,8 @@ function toPreview(
     barRole: 'einsatz',
     delivery: row.delivery ?? 'pickup',
     tripReleased: !!row.trip_released,
+    canApprove: !!row.can_approve,
+    isVehicle: !!row.is_vehicle,
     tour: row.tour ?? null,
     packed: row.packed,
     chauffeurUserId: row.chauffeur_user_id,

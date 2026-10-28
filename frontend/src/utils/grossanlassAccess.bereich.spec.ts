@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  gaCanApproveEinsatz,
   gaCanSeeMaterial,
   gaDeptRoleSkipsGroupFlags,
   gaCanManagePlanung,
@@ -44,12 +43,6 @@ describe('ga Bereichsleitung access', () => {
     expect(gaCanSeeMaterial('bl')).toBe(true)
     expect(gaCanSeeMaterial('u', true)).toBe(false)
     expect(gaCanSeeMaterial('u', false)).toBe(false)
-  })
-
-  it('lets OK approve einsätze; BL submits for approval', () => {
-    expect(gaCanApproveEinsatz('dc')).toBe(true)
-    expect(gaCanApproveEinsatz('bl')).toBe(false)
-    expect(gaCanApproveEinsatz('mw')).toBe(true)
   })
 
   it('opens Stammdaten-Materialien routes for Bereichsleitung', () => {

@@ -11792,6 +11792,9 @@
         "guestLead": "After they accept they get a camp or event under Activities — like a normal scout camp.",
         "hasGuests": "Invite participant departments",
         "hasGuestsHelp": "Other scout departments take part. Invites happen on the Participants tab.",
+        "logisticsTitle": "Material and logistics",
+        "logisticsHint": "Decides who releases deployments: with one shared ressort, material lead, logistics lead and their co-roles release everything. With separate ressorts, only the logistics lead and co-lead release vehicles and only the material lead and co-lead release material; an order with both needs both releases.",
+        "logisticsSeparate": "Material and logistics are separate ressorts",
         "staffingTitle": "Helper pool management",
         "staffingHint": "GA-HV and GA-SUBHV always manage the helper pool. Here you decide whether GA-MW and GA-OK may also manage and assign helpers.",
         "staffingMw": "GA-MW may manage the helper pool",
@@ -13851,6 +13854,10 @@
           "title": "Master data",
           "summary": "Event name, period and event location. Here you also decide whether the event is a camp or an event and whether participating departments take part.",
           "faq": {
+            "logistics": {
+              "q": "What does «Material and logistics are separate ressorts» mean?",
+              "a": "When off, material lead, logistics lead and their co-roles share one ressort and release every deployment. When on, only the logistics lead and co-lead release vehicle deployments and only the material lead and co-lead release material deployments. An order with both material and vehicles then needs both releases."
+            },
             "required": {
               "q": "What is part of the initial setup?",
               "a": "Name, start of the event, place and the type (camp or event). The end must not be before the start."

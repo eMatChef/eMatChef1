@@ -108,6 +108,9 @@ final class GrossanlassPlanungService
         if (array_key_exists('staffing_ok_allowed', $data)) {
             $config->setStaffingOkAllowed((bool) $data['staffing_ok_allowed']);
         }
+        if (array_key_exists('material_logistics_separate', $data)) {
+            $config->setMaterialLogisticsSeparate((bool) $data['material_logistics_separate']);
+        }
         if (array_key_exists('logistics_group_id', $data)) {
             $this->applyLogisticsGroup($department, $config, $data['logistics_group_id']);
         }

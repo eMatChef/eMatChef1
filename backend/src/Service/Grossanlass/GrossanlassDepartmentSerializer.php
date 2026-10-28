@@ -53,6 +53,7 @@ final class GrossanlassDepartmentSerializer
             'logistics_group_id' => $config->getLogisticsGroupId(),
             'staffing_mw_allowed' => $config->isStaffingMwAllowed(),
             'staffing_ok_allowed' => $config->isStaffingOkAllowed(),
+            'material_logistics_separate' => $config->isMaterialLogisticsSeparate(),
         ];
     }
 

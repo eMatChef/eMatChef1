@@ -38,7 +38,7 @@ export const GA_HELP_TOPICS: readonly GaHelpTopic[] = [
     id: 'stammdaten',
     group: 'setup',
     routeNames: ['GrossanlassPlanungStammdaten'],
-    faq: ['required', 'locations'],
+    faq: ['required', 'locations', 'logistics'],
   },
   { id: 'ressorts', group: 'setup', routeNames: ['GrossanlassRessorts'], faq: ['levels', 'required'] },
   {

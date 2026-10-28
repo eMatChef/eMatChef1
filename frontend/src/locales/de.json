@@ -14565,6 +14565,9 @@
         "guestLead": "Nach Zusage erscheint bei ihnen unter Aktivitäten ein Lager oder ein Event — wie ein normales Pfadi-Lager.",
         "hasGuests": "Teilnehmer-Abteilungen einladen",
         "hasGuestsHelp": "Andere Pfadi-Abteilungen nehmen teil. Einladen machst du im Tab Teilnehmer.",
+        "logisticsTitle": "Material und Logistik",
+        "logisticsHint": "Legt fest, wer Einsätze freigibt: Ein gemeinsames Ressort heisst, dass Materialwart, Logistikwart und deren Co-Rollen alle Einsätze freigeben. Bei getrennten Ressorts geben Fahrzeuge nur Logistikwart und Co-Logistikwart frei, Material nur Materialwart und Co-Materialwart; ein Auftrag mit beidem braucht beide Freigaben.",
+        "logisticsSeparate": "Material und Logistik sind getrennte Ressorts",
         "staffingTitle": "Helferpool-Verwaltung",
         "staffingHint": "GA-HV und GA-SUBHV verwalten den Helferpool immer. Hier legst du fest, ob auch GA-MW und GA-OK Helfer verwalten und zuteilen dürfen.",
         "staffingMw": "GA-MW darf Helferpool verwalten",
@@ -16690,6 +16693,10 @@
           "title": "Stammdaten",
           "summary": "Anlassname, Zeitraum und Eventstandort. Hier legst du auch fest, ob der Anlass ein Lager oder ein Event ist und ob Teilnehmer-Abteilungen dabei sind.",
           "faq": {
+            "logistics": {
+              "q": "Was bedeutet «Material und Logistik sind getrennte Ressorts»?",
+              "a": "Ist der Schalter aus, führen Materialwart, Logistikwart und deren Co-Rollen gemeinsam ein Ressort und geben alle Einsätze frei. Ist er an, geben Fahrzeug-Einsätze nur Logistikwart und Co-Logistikwart frei, Material-Einsätze nur Materialwart und Co-Materialwart. Ein Auftrag mit Material und Fahrzeugen braucht dann beide Freigaben."
+            },
             "required": {
               "q": "Was gehört zur Ersteinrichtung?",
               "a": "Name, Beginn des Anlasses, Ort und der Typ (Lager oder Event). Das Ende darf nicht vor dem Beginn liegen."

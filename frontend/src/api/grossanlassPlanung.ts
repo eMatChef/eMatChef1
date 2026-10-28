@@ -22,6 +22,8 @@ export type GrossanlassPlanungConfig = {
   /** Helferpool-Verwaltung für GA-MW / GA-OK erlaubt (GA-HV/GA-SUBHV immer). */
   staffing_mw_allowed?: boolean
   staffing_ok_allowed?: boolean
+  /** Material und Logistik sind getrennte Ressorts: Einsätze gibt je Art nur die eigene Seite frei. */
+  material_logistics_separate?: boolean
 }
 
 export type GrossanlassPlanungActivity = {
@@ -109,6 +111,7 @@ export async function updateGrossanlassPlanung(
     logistics_group_id?: string | null
     staffing_mw_allowed?: boolean
     staffing_ok_allowed?: boolean
+    material_logistics_separate?: boolean
   },
 ): Promise<GrossanlassPlanungOverview> {
   const response = await apiClient.patch<GrossanlassPlanungOverview>(
