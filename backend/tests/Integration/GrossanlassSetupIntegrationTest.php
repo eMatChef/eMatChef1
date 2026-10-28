@@ -119,7 +119,7 @@ final class GrossanlassSetupIntegrationTest extends TestCase
         foreach ([[self::GA, 'Setup GA', 'true'], [self::GUEST, 'Gast Abteilung', 'false']] as [$id, $name, $ga]) {
             $conn->executeStatement("INSERT INTO department (id,organisation_id,name,created_at,updated_at,demo_mode,is_grossanlass) VALUES (?,?,?,now(),now(),false,$ga)", [$id, 'orgsetup0001', $name]);
         }
-        $conn->executeStatement("INSERT INTO department_grossanlass_config (department_id,planned_event_start,location_text,notes,guest_activity_type) VALUES (?, '2027-06-01', '', '', 'camp')", [self::GA]);
+        $conn->executeStatement("INSERT INTO department_grossanlass_config (department_id,planned_event_start,planned_event_end,location_text,notes,guest_activity_type) VALUES (?, '2027-06-01', '2027-06-03', '', '', 'camp')", [self::GA]);
         $users = [['usetmw000001', 'mw'], ['usetcmw00001', 'cmw'], ['usetdc000001', 'dc'], ['usetbl000001', 'bl'], ['usetlw000001', 'lw'], ['usethelp0001', 'u']];
         foreach ($users as $n => [$uid, $role]) {
             $conn->executeStatement("INSERT INTO profile (id,email,first_name,last_name,nickname,roles,created_at,updated_at) VALUES (?,?, 'T','T','T','[\"ROLE_USER\"]',now(),now())", ['psetup00000' . $n, "s$n@example.org"]);
@@ -188,6 +188,59 @@ final class GrossanlassSetupIntegrationTest extends TestCase
             $dept = $c->dept();
             $steps = $c->setup->steps($dept, $dept->getGrossanlassConfig());
             self::assertSame([['code' => 'no_mw_or_dc']], $steps[2]['missing']);
+        });
+    }
+
+    public function testEndIsMandatoryAndASectionWithLeaderIsEnough(): void
+    {
+        $this->withDb(function (object $c): void {
+            $mw = $c->user('usetmw000001');
+            $c->conn->executeStatement("UPDATE department_grossanlass_config SET location_text='Festplatz Nord', planned_event_end=NULL WHERE department_id=?", [self::GA]);
+            $c->conn->executeStatement("INSERT INTO \"group\" (id,department_id,name,created_at,updated_at) VALUES ('grpsetup0001',?,'Infrastruktur',now(),now())", [self::GA]);
+            $c->conn->executeStatement("INSERT INTO \"group\" (id,department_id,parent_id,name,created_at,updated_at) VALUES ('grpsetup0002',?,'grpsetup0001','Zelte',now(),now())", [self::GA]);
+            $c->conn->executeStatement("INSERT INTO group_membership (user_id,group_id,role,created_at) VALUES ('usetbl000001','grpsetup0002','leader',now())");
+
+            $steps = $c->setup->status($c->dept(), $mw)['steps'];
+            self::assertSame([['code' => 'no_end']], $steps[0]['missing']);
+            self::assertSame([], $steps[1]['missing'], 'Bereich mit Leitung genügt, das Ressort darüber braucht keine');
+            try {
+                $c->setup->release($c->dept(), $mw);
+                self::fail('Ohne Ende keine Freigabe');
+            } catch (GrossanlassSetupIncompleteException) {
+            }
+
+            $c->conn->executeStatement("UPDATE department_grossanlass_config SET planned_event_end='2027-06-03' WHERE department_id=?", [self::GA]);
+            self::assertTrue($c->setup->release($c->dept(), $mw)['released']);
+        });
+    }
+
+    public function testProcurementApprovalAndWorkshopPlaceSettings(): void
+    {
+        $this->withDb(function (object $c): void {
+            $mw = $c->user('usetmw000001');
+            $c->conn->executeStatement("INSERT INTO department_grossanlass_place (id,department_id,name,kind,created_at) VALUES ('plasetup0001',?,'Werkstatt','poi',now())", [self::GA]);
+
+            $config = $c->planung->update($c->dept(), $mw, [
+                'procurement_approval_limit' => '250.5',
+                'procurement_approver_user_id' => 'usetdc000001',
+                'workshop_place_id' => 'plasetup0001',
+            ])['config'];
+            self::assertSame('250.50', $config['procurement_approval_limit']);
+            self::assertSame('usetdc000001', $config['procurement_approver_user_id']);
+            self::assertSame('plasetup0001', $config['workshop_place_id']);
+
+            foreach ([['procurement_approver_user_id' => 'usetout00001'], ['procurement_approval_limit' => '-1'], ['workshop_place_id' => 'nope']] as $bad) {
+                try {
+                    $c->planung->update($c->dept(), $mw, $bad);
+                    self::fail('Ungültiger Wert muss abgelehnt werden: ' . json_encode($bad));
+                } catch (\InvalidArgumentException) {
+                }
+            }
+
+            $config = $c->planung->update($c->dept(), $mw, ['procurement_approval_limit' => null, 'procurement_approver_user_id' => '', 'workshop_place_id' => null])['config'];
+            self::assertNull($config['procurement_approval_limit']);
+            self::assertNull($config['procurement_approver_user_id']);
+            self::assertNull($config['workshop_place_id']);
         });
     }
 

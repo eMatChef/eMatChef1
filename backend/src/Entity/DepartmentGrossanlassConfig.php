@@ -383,6 +383,11 @@ class DepartmentGrossanlassConfig
         return $this->procurementApproverUserId;
     }
 
+    public function getProcurementApprover(): ?User
+    {
+        return $this->procurementApprover;
+    }
+
     public function setProcurementApproval(?string $limit, ?User $approver): self
     {
         $this->procurementApprovalLimit = $limit;

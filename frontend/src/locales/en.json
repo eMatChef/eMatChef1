@@ -9339,15 +9339,15 @@
         "steps": {
           "stammdaten": {
             "title": "Master data",
-            "hint": "Name, start of the event, place and type (camp or event)."
+            "hint": "Name, start and end of the event, place and type (camp or event)."
           },
           "ressorts": {
             "title": "Departments and responsibilities",
-            "hint": "At least one area, each with a lead."
+            "hint": "At least one area or section with a lead."
           },
           "mitglieder": {
             "title": "Members and OK assignment",
-            "hint": "At least one material lead (MW) and one OK lead."
+            "hint": "At least one material lead (MW) or one OK lead."
           }
         },
         "missing": {
@@ -9358,6 +9358,7 @@
           "periodStartTime": "Start time",
           "periodEndTime": "End time",
           "periodEndBeforeStart": "The end must be after the start.",
+          "no_end": "The end is missing.",
           "no_ressort": "There is no area yet.",
           "ressort_without_leader": "Area “{name}” has no lead yet.",
           "no_mw_or_dc": "A material lead (MW) or an OK lead is missing."
@@ -10894,9 +10895,13 @@
       "parentLabel": "Parent department (optional)",
       "parentPrompt": "Select parent",
       "noParent": "No parent",
-      "chiefMwLabel": "Chief material manager",
-      "chiefMwHint": "Recommended: chief material manager. Search spans all organisations (name, email, department). Receives email and inbox notification.",
-      "chiefMwWarning": "Without a chief MW you can assign one later in department settings.",
+      "chiefMwLabel": "First person in the event",
+      "firstRoleLabel": "Role of the first person",
+      "firstRoleMw": "Material lead (MW)",
+      "firstRoleDc": "OK lead (DC)",
+      "eventEndRequired": "Event end is required",
+      "chiefMwHint": "Required: a material lead or an OK lead for the event. Search spans all organisations (name, email, department). Receives email and inbox notification.",
+      "chiefMwWarning": "The event cannot be created without a first person.",
       "userSearchPlaceholder": "Name, email or department (min. 2 characters, all orgs)",
       "noUserSearchResults": "No user found",
       "create": "Create",
@@ -11911,6 +11916,11 @@
         "logisticsTitle": "Material and logistics",
         "logisticsHint": "Decides who releases deployments: with one shared ressort, material lead, logistics lead and their co-roles release everything. With separate ressorts, only the logistics lead and co-lead release vehicles and only the material lead and co-lead release material; an order with both needs both releases.",
         "logisticsSeparate": "Material and logistics are separate ressorts",
+        "procurementTitle": "Procurement and workshop",
+        "procurementHint": "Orders up to the approval limit need no further approval; above it the approver decides. The workshop place is where this event's workshop is located.",
+        "approvalLimit": "Approval limit (gross, CHF)",
+        "approver": "Approver (member of the event)",
+        "workshopPlace": "Workshop place (location of the event)",
         "staffingTitle": "Helper pool management",
         "staffingHint": "GA-HV and GA-SUBHV always manage the helper pool. Here you decide whether GA-MW and GA-OK may also manage and assign helpers.",
         "staffingMw": "GA-MW may manage the helper pool",
@@ -13974,9 +13984,13 @@
               "q": "What does «Material and logistics are separate ressorts» mean?",
               "a": "When off, material lead, logistics lead and their co-roles share one ressort and release every deployment. When on, only the logistics lead and co-lead release vehicle deployments and only the material lead and co-lead release material deployments. An order with both material and vehicles then needs both releases."
             },
+            "approval": {
+              "q": "What are the approval limit, approver and workshop place?",
+              "a": "Orders up to the approval limit (gross amount in CHF) need no further approval; above it the approver decides. The approver is chosen from the members of the event. The workshop place is chosen from the locations of the event."
+            },
             "required": {
               "q": "What is part of the initial setup?",
-              "a": "Name, start of the event, place and the type (camp or event). The end must not be before the start."
+              "a": "Name, start and end of the event, place and the type (camp or event). The end is required and must not be before the start. A material lead or an OK lead can release the setup."
             },
             "locations": {
               "q": "Where do I define the storage places for the material?",
@@ -13994,7 +14008,7 @@
             },
             "required": {
               "q": "What does the initial setup need?",
-              "a": "At least one area, and every area needs a lead."
+              "a": "At least one area or section with a lead."
             }
           }
         },

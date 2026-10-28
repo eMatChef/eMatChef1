@@ -11980,15 +11980,15 @@
         "steps": {
           "stammdaten": {
             "title": "Stammdaten",
-            "hint": "Name, Anlassbeginn, Ort und GA-Typ (Lager oder Event)."
+            "hint": "Name, Anlassbeginn und -ende, Ort und GA-Typ (Lager oder Event)."
           },
           "ressorts": {
             "title": "Ressorts und Verantwortlichkeiten",
-            "hint": "Mindestens ein Ressort, jedes mit einer Leitung."
+            "hint": "Mindestens ein Ressort oder Bereich mit Leitung."
           },
           "mitglieder": {
             "title": "Mitglieder und OK-Zuordnung",
-            "hint": "Mindestens ein Materialchef (MW) und eine OK-Leitung."
+            "hint": "Mindestens ein Materialchef (MW) oder eine OK-Leitung."
           }
         },
         "missing": {
@@ -11999,6 +11999,7 @@
           "periodStartTime": "Beginn (Uhrzeit)",
           "periodEndTime": "Ende (Uhrzeit)",
           "periodEndBeforeStart": "Das Ende muss nach dem Beginn liegen.",
+          "no_end": "Das Ende fehlt.",
           "no_ressort": "Es gibt noch kein Ressort.",
           "ressort_without_leader": "Ressort «{name}» hat noch keine Leitung.",
           "no_mw_or_dc": "Es fehlt ein Materialchef (MW) oder eine OK-Leitung."
@@ -13535,9 +13536,13 @@
       "parentLabel": "Übergeordnetes Department (optional)",
       "parentPrompt": "Parent wählen",
       "noParent": "Kein Parent",
-      "chiefMwLabel": "Chief-Materialwart",
-      "chiefMwHint": "Empfohlen: Materialchef für den Grossanlass. Suche über alle Organisationen (Name, E-Mail, Abteilung). Erhält E-Mail und Inbox-Nachricht.",
-      "chiefMwWarning": "Ohne Chief-MW gibt es keinen Materialchef — du kannst ihn später in den Abteilungseinstellungen zuweisen.",
+      "chiefMwLabel": "Erste Person im Anlass",
+      "firstRoleLabel": "Rolle der ersten Person",
+      "firstRoleMw": "Materialchef (MW)",
+      "firstRoleDc": "OK-Leitung (DC)",
+      "eventEndRequired": "Anlassdatum bis ist erforderlich",
+      "chiefMwHint": "Pflicht: ein Materialchef oder eine OK-Leitung für den Grossanlass. Suche über alle Organisationen (Name, E-Mail, Abteilung). Erhält E-Mail und Inbox-Nachricht.",
+      "chiefMwWarning": "Ohne erste Person kann der Anlass nicht angelegt werden.",
       "userSearchPlaceholder": "Name, E-Mail oder Abteilung (min. 2 Zeichen, org-übergreifend)",
       "create": "Erstellen",
       "categoriesTemplateHint": "Beschaffungskategorien (Werkzeuge, Fahrzeuge, …) werden als Vorlage übernommen — später in den Einstellungen anpassbar.",
@@ -14684,6 +14689,11 @@
         "logisticsTitle": "Material und Logistik",
         "logisticsHint": "Legt fest, wer Einsätze freigibt: Ein gemeinsames Ressort heisst, dass Materialwart, Logistikwart und deren Co-Rollen alle Einsätze freigeben. Bei getrennten Ressorts geben Fahrzeuge nur Logistikwart und Co-Logistikwart frei, Material nur Materialwart und Co-Materialwart; ein Auftrag mit beidem braucht beide Freigaben.",
         "logisticsSeparate": "Material und Logistik sind getrennte Ressorts",
+        "procurementTitle": "Beschaffung und Werkstatt",
+        "procurementHint": "Bis zur Freigrenze darf ohne weitere Freigabe bestellt werden; darüber gibt die Freigabeperson frei. Der Werkstatt-Ort ist der Standort der Werkstatt dieses Anlasses.",
+        "approvalLimit": "Freigrenze (brutto, CHF)",
+        "approver": "Freigabeperson (Mitglied des Anlasses)",
+        "workshopPlace": "Werkstatt-Ort (Standort des Anlasses)",
         "staffingTitle": "Helferpool-Verwaltung",
         "staffingHint": "GA-HV und GA-SUBHV verwalten den Helferpool immer. Hier legst du fest, ob auch GA-MW und GA-OK Helfer verwalten und zuteilen dürfen.",
         "staffingMw": "GA-MW darf Helferpool verwalten",
@@ -16813,9 +16823,13 @@
               "q": "Was bedeutet «Material und Logistik sind getrennte Ressorts»?",
               "a": "Ist der Schalter aus, führen Materialwart, Logistikwart und deren Co-Rollen gemeinsam ein Ressort und geben alle Einsätze frei. Ist er an, geben Fahrzeug-Einsätze nur Logistikwart und Co-Logistikwart frei, Material-Einsätze nur Materialwart und Co-Materialwart. Ein Auftrag mit Material und Fahrzeugen braucht dann beide Freigaben."
             },
+            "approval": {
+              "q": "Was sind Freigrenze, Freigabeperson und Werkstatt-Ort?",
+              "a": "Bis zur Freigrenze (Betrag brutto in CHF) darf ohne weitere Freigabe bestellt werden; darüber gibt die Freigabeperson frei. Sie wird aus den Mitgliedern des Anlasses gewählt. Der Werkstatt-Ort wird aus den Standorten des Anlasses gewählt."
+            },
             "required": {
               "q": "Was gehört zur Ersteinrichtung?",
-              "a": "Name, Beginn des Anlasses, Ort und der Typ (Lager oder Event). Das Ende darf nicht vor dem Beginn liegen."
+              "a": "Name, Beginn und Ende des Anlasses, Ort und der Typ (Lager oder Event). Das Ende ist Pflicht und darf nicht vor dem Beginn liegen. Freigeben kann die Einrichtung ein Materialchef oder eine OK-Leitung."
             },
             "locations": {
               "q": "Wo lege ich die Lagerplätze für das Material fest?",
@@ -16833,7 +16847,7 @@
             },
             "required": {
               "q": "Was braucht die Ersteinrichtung?",
-              "a": "Mindestens ein Ressort, und jedes Ressort braucht eine Leitung."
+              "a": "Mindestens ein Ressort oder Bereich mit Leitung."
             }
           }
         },

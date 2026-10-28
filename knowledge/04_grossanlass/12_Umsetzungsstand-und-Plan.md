@@ -53,14 +53,14 @@ Grundsatz: Erst entscheiden, dann bauen; jede Datei wird in **einem** Durchgang 
 | Nr | Thema | Von (Ist) nach (Soll) | Quelle |
 | --- | --- | --- | --- |
 | A0 | Neuaufbau (Rollen `dep-`/`ga-`, IDs, QR, Schema, URL `/dep/`) | Voraussetzung für alle Daten | Arbeitsvorrat Tasks 1, 10 |
-| A1 | Anlegen | Ende wird Pflicht; erster `ga-mw` **oder** `ga-dc` Pflicht (heute nur Beginn, Materialchef optional) | [01](./01_Grundstruktur-und-Berechtigungen.md) |
-| A2 | Freigabe der Einrichtung | Ende Pflicht; `mw` **oder** `dc` genügt (heute beide); Ressort **oder** Bereich mit Leitung (heute nur oberste Ebene) | [01](./01_Grundstruktur-und-Berechtigungen.md) |
+| A1 | Anlegen | Ende wird Pflicht; erster `ga-mw` **oder** `ga-dc` Pflicht (umgesetzt 2026-10-28) | [01](./01_Grundstruktur-und-Berechtigungen.md) |
+| A2 | Freigabe der Einrichtung | Ende Pflicht; `mw` **oder** `dc` genügt; Ressort **oder** Bereich mit Leitung (umgesetzt 2026-10-28) | [01](./01_Grundstruktur-und-Berechtigungen.md) |
 | A3 | Rollenchef je GA-Rolle | neu, gegen Aussperrung geschützt, beim Anlegen automatisch für `dc`/`lw`/`mw` | [01](./01_Grundstruktur-und-Berechtigungen.md) |
 | A4 | Rolle `ga-archiveviewer` | neu im Rollenkatalog | [13](./13_Abschluss-und-Archivierung.md) |
-| A5 | Planung bearbeiten | `dc` darf (heute ausgeschlossen) | [02](./02_Planung-und-Fragerunden.md) |
-| A6 | Aufträge und Aufgaben anlegen | jede Rolle ausser `ga-h`; `ga-b` nur im zugewiesenen Auftrag | [02](./02_Planung-und-Fragerunden.md), [03](./03_Aufgaben-Auftraege-Bauprojekt.md) |
+| A5 | Planung bearbeiten | `dc` darf (umgesetzt 2026-10-28) | [02](./02_Planung-und-Fragerunden.md) |
+| A6 | Aufträge und Aufgaben anlegen | jede Rolle ausser `ga-h`; `ga-b` nur im zugewiesenen Auftrag (umgesetzt 2026-10-28) | [02](./02_Planung-und-Fragerunden.md), [03](./03_Aufgaben-Auftraege-Bauprojekt.md) |
 | A7 | Organisator am Material | Ressort/Bereich zwingend, Person optional; selbst Organisiertes in der Beschaffung anzeigen | [02](./02_Planung-und-Fragerunden.md) |
-| A8 | Stammdaten-Einstellungen | Material/Logistik ein oder zwei Bereiche; Freigrenze und Freigabeperson; Werkstatt-Ort | [02](./02_Planung-und-Fragerunden.md), [05](./05_Materialbedarf-und-Beschaffung.md), [11](./11_Gaeste-Werkstatt-Uebersicht.md) |
+| A8 | Stammdaten-Einstellungen | Material/Logistik ein oder zwei Bereiche; Freigrenze (brutto, CHF) und Freigabeperson (Mitglied des Anlasses); Werkstatt-Ort (Standort des Anlasses); Einstellungen in den Stammdaten umgesetzt 2026-10-28, ihre Wirkung folgt in A11 (Freigabe) und C6 (Werkstatt) | [02](./02_Planung-und-Fragerunden.md), [05](./05_Materialbedarf-und-Beschaffung.md), [11](./11_Gaeste-Werkstatt-Uebersicht.md) |
 | A9 | Grob/Fein entfällt | `last_stage`, `refine-candidates`, Fein-Runde entfernen | [05](./05_Materialbedarf-und-Beschaffung.md) |
 | A10 | Offener Bedarf | umbenennen; Bündelvorschläge gleich/ähnlich; Lücken erst nach Bestellungen; Anfragehinweis; Filter Material/Fahrzeug/Firma/frei/anders (auch Fahrzeuge für `lw`) | [05](./05_Materialbedarf-und-Beschaffung.md) |
 | A11 | Offerte, Zusage, Absprache | Offerte grundsätzlich Pflicht, Ausnahme Webshop; Freigabe über Freigrenze; `agreement_kind` «Absprache» umbenennen | [05](./05_Materialbedarf-und-Beschaffung.md) |

@@ -473,7 +473,7 @@ class DepartmentController extends AbstractController
         $config = $result['config'];
         $chiefMw = $result['chief_mw_user'];
         if ($chiefMw instanceof User) {
-            $this->grossanlassDepartmentCreateService->notifyChiefMw($currentUser, $department, $config, $chiefMw);
+            $this->grossanlassDepartmentCreateService->notifyChiefMw($currentUser, $department, $config, $chiefMw, (string) ($data['first_role'] ?? 'ga-mw'));
         }
 
         return new JsonResponse(

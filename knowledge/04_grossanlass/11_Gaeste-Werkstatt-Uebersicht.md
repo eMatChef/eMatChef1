@@ -34,7 +34,7 @@ Die Tabelle ist bestätigt (Entscheid PO, 2026-10-27). Der Gesamtfortschritt hä
 ## Fachliche Regeln
 
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) Werkstattticket: jeder legt an; abgearbeitet wird es von den Personen, denen es `mw`, `cmw`, `lw` oder `clw` zuweisen.
-- `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) Der Werkstatt-Ort ist in den Stammdaten des Anlasses einrichtbar, sonst der Standort des Artikels.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) Der Werkstatt-Ort ist in den Stammdaten des Anlasses einrichtbar, sonst der Standort des Artikels. `IMPLEMENTIERT` (2026-10-28): Der Werkstatt-Ort (`workshop_place_id`, Standort des Anlasses) ist in den Stammdaten wählbar; seine Verwendung folgt mit C6.
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) Startseite und Übersichtsumfang richten sich nach der Rolle; die Übersicht ist nach Aufträgen (ausgeführt/geplant) gegliedert und knapp gehalten.
 
 ## Ist
@@ -42,7 +42,7 @@ Die Tabelle ist bestätigt (Entscheid PO, 2026-10-27). Der Gesamtfortschritt hä
 - `IMPLEMENTIERT` GA-Werkstattfälle `department_grossanlass_workshop_case` (`GrossanlassWorkshopCaseController`, Route `…/grossanlass/workshop-cases`, Ansicht `GrossanlassWerkstattView.vue`): Herkunft `own`/`loan`/`buy`, Weg `repair`/`owner`, Material und Firma als Freitext, ohne Bezug zu Charge oder Menge. Sie sind durch das Werkstatt-Ticket des Departments zu ersetzen.
 - `IMPLEMENTIERT` Übersicht (`GrossanlassUebersichtController`, `…/uebersicht`): Einsätze, Einreichungs-Board, Fortschritt, «meine Einsätze», Scan-Kontext, Einsatz anlegen und ausgeben; Ansicht `GrossanlassAuftragUebersichtView.vue`.
 - `IMPLEMENTIERT` (UI-Prototyp) Gast-Vorschau (`GrossanlassGastVorschauView.vue`) und «Abteilungsmaterial» (`GrossanlassAbteilungsmatView.vue`); Gast-Freigabe und Verkauf an Gast-Departments im Backend (`GrossanlassGaesteController`, `…/gaeste`), der Verkauf geht im Shop auf ([10](./10_Rueckbau-und-Weiterverkauf.md)).
-- Nicht vorhanden: Werkstatt-Ticket aus dem Wareneingang, Zuweisung durch `mw`/`lw`, Werkstatt-Ort in den Stammdaten, rollenabhängige Startseite.
+- Nicht vorhanden: Werkstatt-Ticket aus dem Wareneingang, Zuweisung durch `mw`/`lw`, rollenabhängige Startseite.
 
 ## Tests
 

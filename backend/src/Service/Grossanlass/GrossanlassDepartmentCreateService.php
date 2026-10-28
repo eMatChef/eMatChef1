@@ -43,8 +43,17 @@ class GrossanlassDepartmentCreateService
      */
     public function create(User $currentUser, array $data): array
     {
-        if (!isset($data['name'], $data['organisation_id'], $data['planned_event_start'])) {
-            throw new \InvalidArgumentException('Name, organisation_id und planned_event_start sind erforderlich');
+        if (!isset($data['name'], $data['organisation_id'], $data['planned_event_start'])
+            || trim((string) ($data['planned_event_end'] ?? '')) === ''
+        ) {
+            throw new \InvalidArgumentException('Name, organisation_id, planned_event_start und planned_event_end sind erforderlich');
+        }
+        $firstRole = (string) ($data['first_role'] ?? 'ga-mw');
+        if (!\in_array($firstRole, ['ga-mw', 'ga-dc'], true)) {
+            throw new \InvalidArgumentException('Erste Person: nur ga-mw oder ga-dc');
+        }
+        if (empty($data['chief_mw_user_id'])) {
+            throw new \InvalidArgumentException('Eine erste Person (Materialchef oder OK-Leitung) ist erforderlich');
         }
 
         if (!$this->adminCapabilityChecker->hasGlobalAdminRole($currentUser)) {
@@ -78,10 +87,7 @@ class GrossanlassDepartmentCreateService
         }
 
         $plannedStart = $this->parseDate((string) $data['planned_event_start'], false);
-        $plannedEndRaw = $data['planned_event_end'] ?? null;
-        $plannedEnd = $plannedEndRaw !== null && $plannedEndRaw !== ''
-            ? $this->parseDate((string) $plannedEndRaw, true)
-            : (clone $plannedStart)->setTime(23, 59, 59);
+        $plannedEnd = $this->parseDate((string) $data['planned_event_end'], true);
 
         if ($plannedEnd < $plannedStart) {
             throw new \InvalidArgumentException('Anlassdatum bis muss am oder nach Anlassdatum von liegen');
@@ -121,6 +127,7 @@ class GrossanlassDepartmentCreateService
             $plannedEnd,
             $chiefMwUser,
             $departmentName,
+            $firstRole,
         ) {
             $department = new Department();
             $department->setName($departmentName);
@@ -172,7 +179,7 @@ class GrossanlassDepartmentCreateService
                 $membership = new Membership();
                 $membership->setUser($chiefMwUser);
                 $membership->setDepartment($department);
-                $membership->setRole('ga-mw');
+                $membership->setRole($firstRole);
                 $membership->setIsPrimary(true);
 
                 $this->auditLogger->log(
@@ -183,7 +190,7 @@ class GrossanlassDepartmentCreateService
                     $chiefMwUser,
                     $department,
                     [
-                        'role' => ['old' => null, 'new' => 'ga-mw'],
+                        'role' => ['old' => null, 'new' => $firstRole],
                         'is_primary' => ['old' => null, 'new' => true],
                     ]
                 );
@@ -203,7 +210,7 @@ class GrossanlassDepartmentCreateService
         });
     }
 
-    public function notifyChiefMw(User $adder, Department $department, DepartmentGrossanlassConfig $config, User $chiefMw): void
+    public function notifyChiefMw(User $adder, Department $department, DepartmentGrossanlassConfig $config, User $chiefMw, string $role = 'ga-mw'): void
     {
         $profile = $chiefMw->getProfile();
         if ($profile && filter_var($profile->getEmail(), FILTER_VALIDATE_EMAIL)) {
@@ -217,7 +224,7 @@ class GrossanlassDepartmentCreateService
                     $profile->getDisplayName(),
                     $adderName,
                     $department->getName(),
-                    'Materialchef',
+                    $role === 'ga-dc' ? 'OK-Leitung' : 'Materialchef',
                     $department->getId(),
                     true,
                     $profile->getLanguage()
@@ -230,7 +237,8 @@ class GrossanlassDepartmentCreateService
             $chiefMw,
             $department,
             $config,
-            $adder->getId()
+            $adder->getId(),
+            $role,
         );
     }
 

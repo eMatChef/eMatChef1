@@ -11,6 +11,7 @@ use App\Entity\Department;
 use App\Entity\DepartmentCalendarPeriod;
 use App\Entity\DepartmentGrossanlassConfig;
 use App\Entity\DepartmentGrossanlassParticipant;
+use App\Entity\DepartmentGrossanlassPlace;
 use App\Entity\DepartmentGrossanlassUnterlager;
 use App\Entity\Group;
 use App\Entity\Membership;
@@ -111,6 +112,12 @@ final class GrossanlassPlanungService
         if (array_key_exists('material_logistics_separate', $data)) {
             $config->setMaterialLogisticsSeparate((bool) $data['material_logistics_separate']);
         }
+        if (array_key_exists('procurement_approval_limit', $data) || array_key_exists('procurement_approver_user_id', $data)) {
+            $this->applyProcurementApproval($department, $config, $data);
+        }
+        if (array_key_exists('workshop_place_id', $data)) {
+            $this->applyWorkshopPlace($department, $config, $data['workshop_place_id']);
+        }
         if (array_key_exists('logistics_group_id', $data)) {
             $this->applyLogisticsGroup($department, $config, $data['logistics_group_id']);
         }
@@ -163,6 +170,58 @@ final class GrossanlassPlanungService
         $this->entityManager->flush();
 
         return $this->overview($department, $user);
+    }
+
+    /**
+     * Freigrenze (brutto, CHF) und Freigabeperson; die Person muss Mitglied des Anlasses sein.
+     *
+     * @param array<string, mixed> $data
+     */
+    private function applyProcurementApproval(Department $department, DepartmentGrossanlassConfig $config, array $data): void
+    {
+        $limit = $config->getProcurementApprovalLimit();
+        if (array_key_exists('procurement_approval_limit', $data)) {
+            $raw = $data['procurement_approval_limit'];
+            if ($raw === null || $raw === '') {
+                $limit = null;
+            } elseif (is_numeric($raw) && (float) $raw >= 0 && (float) $raw < 10000000000) {
+                $limit = number_format((float) $raw, 2, '.', '');
+            } else {
+                throw new \InvalidArgumentException('Freigrenze ungültig');
+            }
+        }
+        $approver = $config->getProcurementApprover();
+        if (array_key_exists('procurement_approver_user_id', $data)) {
+            $raw = $data['procurement_approver_user_id'];
+            if ($raw === null || $raw === '') {
+                $approver = null;
+            } else {
+                $found = \is_string($raw) ? $this->entityManager->find(User::class, trim($raw)) : null;
+                $isMember = $found instanceof User && $this->entityManager->getRepository(Membership::class)->findOneBy([
+                    'userId' => $found->getId(),
+                    'departmentId' => $department->getId(),
+                ]) !== null;
+                if (!$isMember) {
+                    throw new \InvalidArgumentException('Freigabeperson muss Mitglied des Anlasses sein');
+                }
+                $approver = $found;
+            }
+        }
+        $config->setProcurementApproval($limit, $approver);
+    }
+
+    private function applyWorkshopPlace(Department $department, DepartmentGrossanlassConfig $config, mixed $raw): void
+    {
+        if ($raw === null || $raw === '') {
+            $config->setWorkshopPlace(null);
+
+            return;
+        }
+        $place = \is_string($raw) ? $this->entityManager->find(DepartmentGrossanlassPlace::class, trim($raw)) : null;
+        if (!$place instanceof DepartmentGrossanlassPlace || $place->getDepartmentId() !== $department->getId()) {
+            throw new \InvalidArgumentException('Werkstatt-Ort nicht gefunden');
+        }
+        $config->setWorkshopPlace($place);
     }
 
     private function applyLogisticsGroup(Department $department, DepartmentGrossanlassConfig $config, mixed $raw): void

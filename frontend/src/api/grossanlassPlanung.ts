@@ -24,6 +24,10 @@ export type GrossanlassPlanungConfig = {
   staffing_ok_allowed?: boolean
   /** Material und Logistik sind getrennte Ressorts: Einsätze gibt je Art nur die eigene Seite frei. */
   material_logistics_separate?: boolean
+  /** Freigrenze brutto in CHF; leer = keine Freigrenze. */
+  procurement_approval_limit?: string | null
+  procurement_approver_user_id?: string | null
+  workshop_place_id?: string | null
 }
 
 export type GrossanlassPlanungActivity = {
@@ -112,6 +116,9 @@ export async function updateGrossanlassPlanung(
     staffing_mw_allowed?: boolean
     staffing_ok_allowed?: boolean
     material_logistics_separate?: boolean
+    procurement_approval_limit?: string | number | null
+    procurement_approver_user_id?: string | null
+    workshop_place_id?: string | null
   },
 ): Promise<GrossanlassPlanungOverview> {
   const response = await apiClient.patch<GrossanlassPlanungOverview>(

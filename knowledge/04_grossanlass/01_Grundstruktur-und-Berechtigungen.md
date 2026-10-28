@@ -18,8 +18,8 @@ Der Durchgang folgt dem Leben eines Grossanlasses; hier Phase 0, weitere Phasen 
 
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Einen Grossanlass legt ein Admin mit Rolle `org` oder `sub` (im Scope) bzw. der Superadmin an.
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Angaben beim Anlegen: Name; Organisation (ergibt sich aus dem Verwaltungskontext, wird nicht frei gewählt); Einordnung in die Struktur (übergeordnetes Department, Eltern/Kind); Zeitfenster des Anlasses; ein erster `ga-mw` **oder** `ga-dc` (eine der beiden Rollen ist Pflicht).
-- `IMPLEMENTIERT` Ist (`Service/Grossanlass/GrossanlassDepartmentCreateService.php`): Pflicht sind Name, Organisation und Anlassbeginn; Anlassende, übergeordnetes Department und Materialchef (`chief_mw_user_id`) sind optional; als erste Person ist nur ein Materialchef vorgesehen, keine OK-Leitung. Angelegt werden das Department (`is_grossanlass`), die Konfiguration (Entwurf, offene Struktur), die Aktivität «Anlass» (Typ `grossanlass`) und die Mitgliedschaft des Materialchefs, falls angegeben.
-- `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Der Anlass wird durch eine Zeitspanne mit Start- und Enddatum festgelegt; beide sind beim Anlegen Pflicht (Ist: nur der Beginn ist Pflicht).
+- `IMPLEMENTIERT` Ist (`Service/Grossanlass/GrossanlassDepartmentCreateService.php`): Pflicht sind Name, Organisation, Anlassbeginn, Anlassende und eine erste Person (`chief_mw_user_id`) mit `first_role` `ga-mw` (Standard) oder `ga-dc`; das übergeordnete Department ist optional. Angelegt werden das Department (`is_grossanlass`), die Konfiguration (Entwurf, offene Struktur), die Aktivität «Anlass» (Typ `grossanlass`) und die Mitgliedschaft der ersten Person.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Der Anlass wird durch eine Zeitspanne mit Start- und Enddatum festgelegt; beide sind beim Anlegen Pflicht (`IMPLEMENTIERT` (2026-10-28): beide sind Pflicht.
 
 ### Phase 1: Ersteinrichtung und Freigabe
 
@@ -28,9 +28,9 @@ Stand: Ist verifiziert (`GrossanlassSetupService`, `GrossanlassSetupGateSubscrib
 - `IMPLEMENTIERT` Ablauf: Nach dem Anlegen ist der Anlass gesperrt. `ga-mw`, `ga-cmw` und `ga-dc` richten ein (Stammdaten, Ressorts, Mitglieder), nur `ga-mw` und `ga-dc` geben frei. Alle anderen Rollen kommen erst nach der Freigabe hinein; der Server erzwingt das mit 403 `grossanlass_setup_pending`.
 - `IMPLEMENTIERT` Drei Pflichtschritte: Stammdaten (Name, Ort oder Adresse, GA-Typ Lager/Event, Ende nicht vor Beginn), Ressorts (mindestens eines, jedes mit einer Leitung), Mitglieder (mindestens ein `mw` und ein `dc`).
 - `IMPLEMENTIERT` Die Freigabe gilt einmalig und hat keine Rücknahme. Sie ist unabhängig von der Einladung der Gast-Departments (`publish`), die erst danach möglich ist.
-- `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Die Freigabe verlangt Start- und Enddatum sowie **mindestens einen** der beiden: `ga-mw` oder `ga-dc` (nicht beide). Freigeben ist erst möglich, wenn die Ersteinrichtung vollständig ist. `IMPLEMENTIERT` (2026-10-27, ungeprüft durch PO): `steps()` verlangt `mw` **oder** `dc` (Textkürzel `no_mw_or_dc`). Ist: Ende ist nicht Pflicht (A1/A2, offen).
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Die Freigabe verlangt Start- und Enddatum sowie **mindestens einen** der beiden: `ga-mw` oder `ga-dc` (nicht beide). Freigeben ist erst möglich, wenn die Ersteinrichtung vollständig ist. `IMPLEMENTIERT` (2026-10-27, ungeprüft durch PO): `steps()` verlangt `mw` **oder** `dc` (Textkürzel `no_mw_or_dc`). Das Ende ist Pflicht (Schritt Stammdaten, Code `no_end`).
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Keine Rücknahme der Freigabe.
-- `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Keine feste Grundausstattung an Ressorts; der Anlass organisiert sich selbst. Pflicht für die Freigabe bleibt mindestens ein Ressort **oder** Bereich (Unterebene im Ressort) mit Leitung. Ist: `steps()` prüft nur Ressorts der obersten Ebene (`parentId = null`); ob ein Bereich allein genügt, ist im Code anzupassen.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Keine feste Grundausstattung an Ressorts; der Anlass organisiert sich selbst. Pflicht für die Freigabe bleibt mindestens ein Ressort **oder** Bereich (Unterebene im Ressort) mit Leitung. `IMPLEMENTIERT` (2026-10-28): `steps()` zählt Gruppen aller Ebenen; eine Leitung irgendwo genügt.
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Seeds und Demo: siehe Task 13 im Arbeitsvorrat.
 - `UNKLAR` Der Schritt «Mitglieder» führt auf `GrossanlassEinstellungenBenutzer`; dafür gibt es kein eigenes Hilfethema (Rückfall auf die Übersicht). Wird mit Task 12 behoben (PO einverstanden, 2026-10-26).
 
@@ -38,9 +38,9 @@ Stand: Ist verifiziert (`GrossanlassSetupService`, `GrossanlassSetupGateSubscrib
 
 ### Anlegen, Einrichtung, Freigabe
 
-- `IMPLEMENTIERT` Anlegen über `DepartmentController` → `Service/Grossanlass/GrossanlassDepartmentCreateService.php`; Pflicht: Name, Organisation, `planned_event_start`; Rechteprüfung über `AdminCapabilityChecker`.
+- `IMPLEMENTIERT` Anlegen über `DepartmentController` → `Service/Grossanlass/GrossanlassDepartmentCreateService.php`; Pflicht: Name, Organisation, `planned_event_start`, `planned_event_end`, erste Person; Rechteprüfung über `AdminCapabilityChecker`.
 - `IMPLEMENTIERT` Einrichtungsstand an `department_grossanlass_config` (`setup_released_at`, `setup_released_by_user_id`), getrennt von `status` (draft/published = Gast-Einladung). Bestehende Anlässe wurden per `migrations/Version20261011100000.php` als freigegeben markiert.
-- `IMPLEMENTIERT` Pflichtbereiche in `GrossanlassSetupService::steps()`: Stammdaten (Name, Ort, GA-Typ, Ende ≥ Beginn), Ressorts (mind. eines, jedes mit `leader`), Mitglieder (mind. eine Rolle `mw` und eine `dc`). Freigabe `POST …/grossanlass/setup/release` nur `mw`/`dc` (`GrossanlassAccessRoles::canReleaseSetup`), Einrichten `mw`/`cmw`/`dc`.
+- `IMPLEMENTIERT` Pflichtbereiche in `GrossanlassSetupService::steps()`: Stammdaten (Name, Ort, GA-Typ, Ende Pflicht und ≥ Beginn), Ressorts (mind. ein Ressort oder Bereich mit `leader`), Mitglieder (mind. eine Rolle `mw` oder `dc`). Freigabe `POST …/grossanlass/setup/release` nur `mw`/`dc` (`GrossanlassAccessRoles::canReleaseSetup`), Einrichten `mw`/`cmw`/`dc`.
 - `IMPLEMENTIERT` Serverseitige Sperre vor der Freigabe: `EventSubscriber/GrossanlassSetupGateSubscriber.php` antwortet auf GA-Endpunkte mit 403 `grossanlass_setup_pending`; Ausnahmen Setup, Stammdaten, Gruppen, Gruppenmitglieder; Schreibzugriffe auf `/settings…` ebenfalls gesperrt; Admins mit `canAdministerDepartment` sind ausgenommen.
 - `IMPLEMENTIERT` Gast-Einladung `POST …/grossanlass/publish` verlangt freigegebene Einrichtung und gesetzten Anlass-Zeitraum (`GrossanlassPlanungService`, Zeilen um 306–311).
 - `IMPLEMENTIERT` Frontend: `GrossanlassSetupPanel`, gesperrte Navigation (`SidebarNavigation.vue`), Router-Weiche `isGrossanlassSetupAllowedPath`, Tour `ga-setup` (`config/onboardingTours.ts`) — nur Navigationshilfe, die Sperre erzwingt der Server.

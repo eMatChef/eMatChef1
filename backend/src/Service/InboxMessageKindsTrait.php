@@ -336,6 +336,7 @@ trait InboxMessageKindsTrait
         Department $department,
         \App\Entity\DepartmentGrossanlassConfig $config,
         ?string $senderUserId = null,
+        string $role = 'ga-mw',
     ): void {
         $deptId = $department->getId();
         $dashboardUrl = '/' . $deptId . '/ga/dashboard';
@@ -351,7 +352,7 @@ trait InboxMessageKindsTrait
         $row->setPayload([
             'department_id' => $deptId,
             'department_name' => $department->getName(),
-            'role' => 'ga-mw',
+            'role' => $role,
             'is_grossanlass' => true,
             'dashboard_url' => $dashboardUrl,
             'planned_event_start' => $config->getPlannedEventStart()->format(\DateTimeInterface::ATOM),

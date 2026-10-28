@@ -54,6 +54,9 @@ final class GrossanlassDepartmentSerializer
             'staffing_mw_allowed' => $config->isStaffingMwAllowed(),
             'staffing_ok_allowed' => $config->isStaffingOkAllowed(),
             'material_logistics_separate' => $config->isMaterialLogisticsSeparate(),
+            'procurement_approval_limit' => $config->getProcurementApprovalLimit(),
+            'procurement_approver_user_id' => $config->getProcurementApproverUserId(),
+            'workshop_place_id' => $config->getWorkshopPlaceId(),
         ];
     }
 
