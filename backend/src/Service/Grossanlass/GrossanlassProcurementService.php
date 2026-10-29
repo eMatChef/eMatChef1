@@ -331,6 +331,7 @@ class GrossanlassProcurementService
         $line->setStatus(ActivityGrossanlassProcurementLine::STATUS_BEDARF);
         $line->setSource(ActivityGrossanlassProcurementLine::SOURCE_DIRECT);
         $line->setSelfOrganized(true);
+        $this->applyOrganizer($department, $line, $data);
         $this->applyCategory($line, $department, $data);
         $this->applySupplyFromKind($line, (string) ($data['cost_kind'] ?? 'loan'));
 
@@ -339,6 +340,57 @@ class GrossanlassProcurementService
         $this->entityManager->flush();
 
         return $this->lineToArray($line);
+    }
+
+    /**
+     * Organisator der selbst organisierten Position: Ressort oder Bereich im Anlass (Standard: das eigene Ressort),
+     * optional eine Person, die Mitglied des Anlasses ist und ein Ressort braucht.
+     *
+     * @param array<string, mixed> $data
+     */
+    private function applyOrganizer(Department $department, ActivityGrossanlassProcurementLine $line, array $data): void
+    {
+        $groupId = trim((string) ($data['organizer_group_id'] ?? ''));
+        $group = $groupId === '' ? $line->getGroup() : $this->findGroupInDepartment($department, $groupId);
+        $userId = trim((string) ($data['organizer_user_id'] ?? ''));
+        if ($userId !== '' && $this->entityManager->getRepository(\App\Entity\Membership::class)->findOneBy(['userId' => $userId, 'departmentId' => $department->getId()]) === null) {
+            throw new \InvalidArgumentException('Organisator muss Mitglied des Anlasses sein');
+        }
+        $line->setOrganizer($group->getId(), $userId !== '' ? $userId : null);
+    }
+
+    /**
+     * Organisator für die Anzeige: eigener Eintrag, sonst der des ersten verknüpften Wunsches.
+     *
+     * @return array{group_id: string, group_name: string, user_id: string|null, user_name: string|null}|null
+     */
+    private function organizerOf(ActivityGrossanlassProcurementLine $line): ?array
+    {
+        $groupId = $line->getOrganizerGroupId();
+        $userId = $line->getOrganizerUserId();
+        if ($groupId === null) {
+            $row = $this->entityManager->getConnection()->fetchAssociative(
+                'SELECT w.organizer_group_id, w.organizer_user_id FROM activity_grossanlass_procurement_line_wish l
+                 JOIN activity_grossanlass_wish_line w ON w.id = l.wish_line_id
+                 WHERE l.procurement_line_id = ? AND w.organizer_group_id IS NOT NULL ORDER BY w.created_at LIMIT 1',
+                [$line->getId()],
+            );
+            $groupId = $row ? (string) $row['organizer_group_id'] : null;
+            $userId = $row && $row['organizer_user_id'] !== null ? (string) $row['organizer_user_id'] : null;
+        }
+        if ($groupId === null) {
+            return null;
+        }
+        $group = $this->entityManager->getRepository(Group::class)->find($groupId);
+        $user = $userId !== null ? $this->entityManager->getRepository(\App\Entity\User::class)->find($userId) : null;
+        $profile = $user?->getProfile();
+
+        return [
+            'group_id' => $groupId,
+            'group_name' => $group?->getName() ?? '',
+            'user_id' => $userId,
+            'user_name' => $profile !== null ? trim($profile->getFirstName() . ' ' . $profile->getLastName()) : null,
+        ];
     }
 
     /**
@@ -3254,6 +3306,7 @@ class GrossanlassProcurementService
             'cost_kind' => $this->resolveCostKind($line, $costKinds),
             'supply_mode' => $line->getSupplyMode(),
             'self_organized' => $line->isSelfOrganized(),
+            'organizer' => $this->organizerOf($line),
             'pickup_need' => $line->getPickupNeed(),
             'pickup_place' => $line->getPickupPlace(),
             'return_needed' => $line->isReturnNeeded(),

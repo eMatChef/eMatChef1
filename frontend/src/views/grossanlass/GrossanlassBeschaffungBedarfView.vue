@@ -506,6 +506,7 @@
             </div>
             <div class="line-card__meta">
               {{ line.group_name }} · {{ line.location }}
+              <span v-if="line.organizer" class="category-chip" data-testid="line-organizer">{{ t('grossanlass.beschaffung.bedarf.organizedBy', { name: line.organizer.user_name || line.organizer.group_name }) }}</span>
               <span v-if="categoryPath(line)" class="category-chip">{{ categoryPath(line) }}</span>
             </div>
             <div class="supply-mode">

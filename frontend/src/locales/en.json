@@ -13486,6 +13486,7 @@
         "poolTitle": "Open wishes",
         "poolHint": "Not yet on a procurement line. Filters control what you bundle. Partner or buy is set on the line.",
         "supplyModeLabel": "Procurement",
+        "organizedBy": "Organised by {name}",
         "supplyError": "Could not save the procurement type",
         "supply": {
           "open": "Still open",

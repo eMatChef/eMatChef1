@@ -163,6 +163,26 @@ final class GrossanlassProcurementOrdersIntegrationTest extends TestCase
         throw new \LogicException('Keine Bestellung mit Grundlage ' . $kind);
     }
 
+    public function testDirectLineKeepsItsOrganizerAndDefaultsToOwnGroup(): void
+    {
+        $this->withDb(function (Department $d, User $u, GrossanlassProcurementService $p, $commitments, $movements, $em, Connection $conn): void {
+            $own = self::directLine($p, $d, $u, 3);
+            self::assertSame(['grpr00000001', null], [$own['organizer']['group_id'], $own['organizer']['user_id']], 'ohne Angabe organisiert das eigene Ressort');
+
+            $named = $p->createLineDirect($d, $u, ['group_id' => 'grpr00000001', 'label' => 'Zelt', 'quantity' => 1, 'location' => 'Platz', 'organizer_group_id' => 'grpr00000001', 'organizer_user_id' => 'upr000000001']);
+            self::assertSame('upr000000001', $named['organizer']['user_id']);
+            self::assertNotSame('', trim((string) $named['organizer']['user_name']));
+
+            foreach ([['organizer_group_id' => 'nope'], ['organizer_user_id' => 'unbekannt0001']] as $bad) {
+                try {
+                    $p->createLineDirect($d, $u, ['group_id' => 'grpr00000001', 'label' => 'X', 'location' => 'Platz'] + $bad);
+                    self::fail('ungültiger Organisator');
+                } catch (\InvalidArgumentException) {
+                }
+            }
+        });
+    }
+
     public function testWishCannotBeBundledTwice(): void
     {
         $this->withDb(function (Department $d, User $u, GrossanlassProcurementService $p, $commitments, $movements, $em, Connection $conn): void {

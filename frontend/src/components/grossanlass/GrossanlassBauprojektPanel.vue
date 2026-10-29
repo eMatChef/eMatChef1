@@ -2029,16 +2029,13 @@ async function addMaterial() {
       toast.success(t('grossanlass.planung.ressorts.materialAddedEinsatz'))
     } else {
       const label = String(materialLabel.value || '').trim()
-      const organizer = organizerItems.value.find((row) => row.value === organizerGroupId.value)
       const notes = String(materialNotes.value || '').trim()
-      const organizerNote = materialMode.value === 'self' && organizer
-        ? t('grossanlass.planung.ressorts.materialOrganizerNote', { name: organizer.title })
-        : ''
       await addGrossanlassBauprojektMaterial(props.departmentId, props.groupId, {
         label,
         quantity: Math.max(1, Number(materialQty.value) || 1),
-        notes: [organizerNote, notes].filter(Boolean).join(' — ') || null,
+        notes: notes || null,
         mode: materialMode.value === 'self' ? 'direct' : 'wish',
+        organizer_group_id: materialMode.value === 'self' ? organizerGroupId.value || null : null,
         pickup_need: pickupNeed.value || null,
         pickup_place: pickupNeed.value ? pickupPlace.value.trim() || null : null,
       })

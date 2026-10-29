@@ -3207,6 +3207,13 @@ SQL);
         $this->addSql(<<<'SQL'
 ALTER TABLE department_grossanlass_place RENAME COLUMN polygon TO geometry
 SQL);
+        // Organisator an der Beschaffungsposition (A7): Ressort oder Bereich, optional eine Person
+        $this->addSql(<<<'SQL'
+ALTER TABLE activity_grossanlass_procurement_line ADD organizer_group_id VARCHAR(25) DEFAULT NULL
+SQL);
+        $this->addSql(<<<'SQL'
+ALTER TABLE activity_grossanlass_procurement_line ADD organizer_user_id VARCHAR(25) DEFAULT NULL
+SQL);
     }
 
     public function down(Schema $schema): void

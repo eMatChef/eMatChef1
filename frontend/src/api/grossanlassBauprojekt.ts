@@ -504,6 +504,8 @@ export async function addGrossanlassBauprojektMaterial(
     quantity_unit?: string | null
     wish_kind?: 'material' | 'fahrzeug'
     self_organized?: boolean
+    organizer_group_id?: string | null
+    organizer_user_id?: string | null
   },
 ): Promise<GrossanlassWishLine> {
   const { data } = await apiClient.post<GrossanlassWishLine>(

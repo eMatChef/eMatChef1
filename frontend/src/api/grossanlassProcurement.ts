@@ -161,6 +161,7 @@ export interface GrossanlassProcurementLine {
   cost_kind?: GrossanlassCostKind | null
   supply_mode?: 'open' | 'partner' | 'buy'
   self_organized: boolean
+  organizer?: { group_id: string; group_name: string; user_id: string | null; user_name: string | null } | null
   pickup_need?: 'can' | 'must' | null
   pickup_place?: string | null
   return_needed?: boolean

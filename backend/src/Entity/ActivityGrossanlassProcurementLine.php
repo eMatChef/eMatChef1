@@ -93,6 +93,12 @@ class ActivityGrossanlassProcurementLine
     #[ORM\Column(name: 'self_organized', type: 'boolean', options: ['default' => false])]
     private bool $selfOrganized = false;
 
+    #[ORM\Column(name: 'organizer_group_id', type: 'string', length: 25, nullable: true)]
+    private ?string $organizerGroupId = null;
+
+    #[ORM\Column(name: 'organizer_user_id', type: 'string', length: 25, nullable: true)]
+    private ?string $organizerUserId = null;
+
     #[ORM\Column(name: 'pickup_need', type: 'string', length: 8, nullable: true)]
     private ?string $pickupNeed = null;
 
@@ -324,6 +330,24 @@ class ActivityGrossanlassProcurementLine
     public function setSupplyMode(string $supplyMode): self
     {
         $this->supplyMode = $supplyMode;
+
+        return $this;
+    }
+
+    public function getOrganizerGroupId(): ?string
+    {
+        return $this->organizerGroupId;
+    }
+
+    public function getOrganizerUserId(): ?string
+    {
+        return $this->organizerUserId;
+    }
+
+    public function setOrganizer(?string $groupId, ?string $userId = null): self
+    {
+        $this->organizerGroupId = $groupId;
+        $this->organizerUserId = $userId;
 
         return $this;
     }

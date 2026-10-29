@@ -16320,6 +16320,7 @@
         "poolTitle": "Offene Wünsche",
         "poolHint": "Eingereichte Material- und Fahrzeugwünsche, die noch beschafft werden müssen. Eine Position entsteht erst beim Bündeln. Kauf oder Partner legst du an der Position fest.",
         "supplyModeLabel": "Beschaffung",
+        "organizedBy": "Organisiert: {name}",
         "supplyError": "Beschaffungsart konnte nicht gespeichert werden",
         "supply": {
           "open": "Noch offen",
