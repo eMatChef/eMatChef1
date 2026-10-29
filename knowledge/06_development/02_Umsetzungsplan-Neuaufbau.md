@@ -119,6 +119,8 @@ Je Bereich ein Teilschritt mit Test vor und nach der Umstellung: (a) Mitglieder,
 
 `Service/Demo/Organisation/DemoOrganisationCatalog.php` (Rollen je Typ), `DemoOrganisationSeeder.php`, Szenarien (`Service/Demo/Scenario/*`), `Service/Bootstrap/Demo*`, `Service/Demo/DemoStableCodes.php` (reproduzierbare 18-stellige Codes mit Prüfzeichen aus Szenario + Seed-Schlüssel), `Command/CreateRoleUsersCommand.php`, `CreateTestUserCommand.php`, `EnsureE2eUserCommand.php`, `SuperadminBootstrapService.php`. Test: `app:demo:verify` (bzw. Szenario-Tests) grün auf leerer DB.
 
+**Ergänzung Seeds und Zeitreise (Entscheid PO, 2026-10-29), Zuständigkeit Chat A:** Die Seeds werden für **alle vier Szenarien** (Grossanlass Event, Grossanlass Camp, Grossanlass Einrichtung, normales Department) fertiggestellt bzw. so erweitert, dass sie mit dem neuen Schema, den Rollen `dep-`/`ga-`, den IDs und den QR-Codes funktionieren (feste Daten, reproduzierbare Codes). Die **Fachzeit (BusinessClock) lässt sich nur an Seed-Departments verschieben** (`demo_mode`, in Entwicklung zusätzlich Zeitreise; in `prod` wirkt ein Versatz an einem Nicht-Demo-Department nicht, so bereits im Code). Beim Verschieben soll man **nur das sehen, was zu diesem Zeitpunkt wirklich geschieht**: Der Seed ist eine **Zeitleiste von Schritten** (Zeitpunkt, Aktion über die echten Dienste). Auf Zeitpunkt T stehen alle Schritte bis T angewendet; wird die Uhr zurückgestellt, wird zurückgesetzt und bis zum neuen Zeitpunkt neu abgespielt (Empfehlung des Masters; Alternative wäre das Filtern aller Abfragen nach Gültigkeit, was jede Abfrage ändert). Der Entwurf wird dem Master vorgelegt, bevor er umgesetzt wird. Das Verhalten für Produktion («Seed als Demo öffnen, Änderungen beim Verlassen löschen») bleibt ein späteres Konzept (Arbeitsvorrat Task 13).
+
 ## Phase D – Neuaufbau und Abnahme
 
 ### Task 10: Datenbanken neu aufbauen und prüfen
@@ -187,11 +189,15 @@ Shop (B3) und die Daten ab Herbst 2027 (C) kommen später als Migration.
 
 Task 5 des [Architektur-Arbeitsvorrats](./03_Architektur-Arbeitsvorrat.md): Feindefinition der GA-Rechte, **vor** jedem Rechte-Code (A1–A6, A14, A16, A19).
 
-> **Stand 2026-10-27 (ungeprüft durch PO, nicht committet):** umgesetzt: `dc` in der Planung, Fahrt freigeben (`lw`/`clw`, `mw`/`cmw` nur bei einem Ressort), Fahrausweis prüfen inkl. Schicht Materialbüro (`desk_shift` am Personalbedarf, Spalte in der Basismigration), Einrichtung mit `mw` **oder** `dc`, Aufträge/Aufgaben anlegen nach Rolle. Offen: Material- und Fahrzeugfreigabe durch `mw`/`lw` (03 Z19, Abgrenzung zu C4 ungeklärt), Rolle `lw`/`clw` im Helferpool (Seite und Übersicht), `ga-archiveviewer`-Leserechte (B4), Einrichtungssperre für allgemeine Department-Endpunkte.
+> **Stand 2026-10-27 (ungeprüft durch PO, nicht committet):** umgesetzt: `dc` in der Planung, Fahrt freigeben (`lw`/`clw`, `mw`/`cmw` nur bei einem Ressort), Fahrausweis prüfen inkl. Schicht Materialbüro (`desk_shift` am Personalbedarf, Spalte in der Basismigration), Einrichtung mit `mw` **oder** `dc`, Aufträge/Aufgaben anlegen nach Rolle. Ergänzt 2026-10-28: Einsatz-Freigabe je Art mit Stammdaten-Schalter `material_logistics_separate` (03 Z19 = C4), `lw`/`clw` im Helferpool und im Material-Überblick. Offen: `ga-archiveviewer`-Leserechte (B4), Einrichtungssperre für allgemeine Department-Endpunkte.
 
 ### Task E3: Durchgänge pro Modul
 
 Reihenfolge: a) Einrichtung und Stammdaten (A1, A2, A5, A6, A8); b) Planung, Wünsche, Aufträge (A7, A9, A14); c) Beschaffung (A10–A13, A20); d) Helferpool und Disposition (A15, A16). Hilfe (A17) und Seeds (A18) laufen in jedem Durchgang mit; Prüfaufträge (A19) im Anschluss an E2.
+
+> **Stand 2026-10-28 (ungeprüft durch PO):** Durchgang a umgesetzt (A1 Ende und erste Person Pflicht, A2 Freigabe mit Ende und Bereich mit Leitung, A5/A6 über E2, A8 Freigrenze, Freigabeperson und Werkstatt-Ort in den Stammdaten; Wirkung der Freigrenze folgt in A11, des Werkstatt-Orts in C6). Hilfe: Stammdaten-FAQ und Docs-Seite.
+>
+> **Stand 2026-10-28 (ungeprüft durch PO):** Durchgang b: A9 umgesetzt (Grob/Fein samt `last_stage`, `material_stage`, Fein-Runde und Spalten entfernt), A14 Annehmen durch den Helfer umgesetzt, A7 nur im Backend (Organisator am Wunsch). Offen in A7: Eingabefeld im Wunschformular, Anzeige in der Beschaffung.
 
 ### Task E4: Gruppe B und C
 
