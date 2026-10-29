@@ -45,3 +45,8 @@ Nicht in diesem Durchgang ausgeführt. Für die Teilarchivierung der Bauaufträg
 ## Offen
 
 - `UNKLAR` Umfang des PDF-Exports im Einzelnen (Gliederung, Detailtiefe).
+
+## Entscheide des Masters zur Umsetzung (2026-10-29)
+
+- `ENTSCHIEDEN` (Entscheid Master, 2026-10-29) Reihenfolge nach dem gebauten Export: Prüfpunkte Verkäufe und Zahlungen, sobald Rückbau und Weiterverkauf ([10](./10_Rueckbau-und-Weiterverkauf.md)) und der Zahlungsstatus gebaut sind; Ausbuchen von Leihmaterial im Rückbau; Beenden von Shop, Infoscreens und QR-Codes; Lesezugriff für Folgeanlässe. Der PDF-Abschlussbericht wartet auf die Antwort des PO (Frage 1).
+- `ENTSCHIEDEN` (Entscheid Master, 2026-10-29) Export: CSV je Modul genügt für den Stand (Semikolon, UTF-8 mit BOM); PDF nur als Abschlussbericht; weitere Module (Kosten, Transporte, Standorte, Gäste) nach Bedarf.

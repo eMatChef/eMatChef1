@@ -60,3 +60,7 @@ Nicht in diesem Durchgang ausgeführt. Frontend-Mocks haben Specs (`gaVerkaufMoc
 ## Offen
 
 - `UNKLAR` Prüfung der Personendaten durch den PO (siehe oben); Ausgang ist nachzutragen.
+
+## Entscheid des Masters zur Umsetzung (2026-10-29)
+
+- `ENTSCHIEDEN` (Entscheid Master, 2026-10-29) Shop: Zuerst die Oberflächen (Verwaltung unter Material → Weiterverkauf, öffentlicher Shop, Vorschau) mit dem Prototyp `QrMaterialDemoView` als Vorlage, danach Übergabe und Erlös (`sold_handover`, Anlass-Topf). Zahlungsart und Vorkasse folgen im Herbst 2027, Datenschutz der Käuferdaten liegt beim PO (Frage 6). Der Public-Code-Typ `offer` kommt von Chat A.
