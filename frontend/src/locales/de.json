@@ -17034,6 +17034,86 @@
             }
           }
         },
+        "planungsuebersicht": {
+          "title": "Planungsübersicht",
+          "summary": "Belegung, Konflikte und Runden des Anlasses auf einen Blick.",
+          "faq": {
+            "conflicts": {
+              "q": "Was ist ein Konflikt?",
+              "a": "Ein Konflikt entsteht, wenn dieselbe Sache oder Person zur selben Zeit mehrfach gebraucht wird. Du löst ihn, indem du eine Zeit oder Zuteilung änderst."
+            }
+          }
+        },
+        "aufgaben": {
+          "title": "Aufgaben",
+          "summary": "Alle Aufgaben des Anlasses; «Meine Aufgaben» zeigt, was dir zugeteilt ist.",
+          "faq": {
+            "claim": {
+              "q": "Wie nehme ich eine Aufgabe an?",
+              "a": "Öffne die Aufgabe und tippe auf «Aufgabe annehmen». Danach bist du Verantwortlicher und meldest den Fortschritt selbst."
+            }
+          }
+        },
+        "einsaetze": {
+          "title": "Meine Einsätze",
+          "summary": "Deine Einteilungen und Aufträge, wenn sie freigegeben sind.",
+          "faq": {
+            "mine": {
+              "q": "Warum fehlt ein Einsatz?",
+              "a": "Arbeit erscheint erst, wenn der Auftrag freigegeben ist und du eingeteilt bist."
+            }
+          }
+        },
+        "dispatch": {
+          "title": "Disposition",
+          "summary": "Fahrten planen, Touren bilden und Fahrten freigeben.",
+          "faq": {
+            "release": {
+              "q": "Wann kann ich eine Fahrt freigeben?",
+              "a": "Material muss gepackt sein (Teilpack genügt). Eine reine Fahrzeugfahrt braucht ein gesichertes Fahrzeug, also eine Zusage oder Bestellung."
+            }
+          }
+        },
+        "vehicles": {
+          "title": "Fahrzeuge",
+          "summary": "Fahrzeugwünsche und der Fuhrpark des Anlasses.",
+          "faq": {
+            "secured": {
+              "q": "Was heisst «Fahrzeug gesichert»?",
+              "a": "Zum Fahrzeugwunsch gehört eine Zusage oder eine freigegebene Bestellung in der Beschaffung."
+            }
+          }
+        },
+        "materialflow": {
+          "title": "Material im Anlass",
+          "summary": "Ausgabe, Packen, Rückbau und Weiterverkauf des Materials.",
+          "faq": {
+            "flow": {
+              "q": "In welcher Reihenfolge läuft das Material?",
+              "a": "Wareneingang, Packen, Ausgabe, Rücknahme im Rückbau, danach Weiterverkauf."
+            }
+          }
+        },
+        "werkstatt": {
+          "title": "Werkstatt",
+          "summary": "Defekte und Reparaturen des Anlasses.",
+          "faq": {
+            "place": {
+              "q": "Wo ist die Werkstatt?",
+              "a": "Der Werkstatt-Ort wird in den Stammdaten des Anlasses gewählt."
+            }
+          }
+        },
+        "displays": {
+          "title": "Anzeigen",
+          "summary": "Infoscreens und ihre Layouts für den Anlass.",
+          "faq": {
+            "layout": {
+              "q": "Wo ändere ich das Layout?",
+              "a": "Im Layout-Editor der Anzeige; Änderungen gelten sofort für die verbundenen Bildschirme."
+            }
+          }
+        },
         "gastVorschau": {
           "title": "Gast-Sicht",
           "summary": "So sieht eine eingeladene Abteilung den Anlass, als Vorschau ohne Login-Wechsel. Du wählst die Abteilung, die du spielst, und siehst Einladung, Zusage oder Absage.",

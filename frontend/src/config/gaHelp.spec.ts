@@ -52,8 +52,8 @@ describe('GA help registry', () => {
   })
 
   it('falls back to the overview for GA pages without own chapter', () => {
-    expect(gaHelpTopicIdForRoute('GrossanlassPlanungTransporte')).toBe(GA_HELP_FALLBACK_TOPIC)
-    expect(gaHelpTopicIdForRoute('GrossanlassLogistik')).toBe(GA_HELP_FALLBACK_TOPIC)
+    expect(gaHelpTopicIdForRoute('GrossanlassNochNichtBeschrieben')).toBe(GA_HELP_FALLBACK_TOPIC)
+    expect(gaHelpTopicIdForRoute('GrossanlassPlanungTransporte')).toBe('dispatch')
   })
 
   it('leaves department pages and the GA help page itself alone', () => {

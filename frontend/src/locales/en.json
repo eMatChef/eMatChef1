@@ -14195,6 +14195,86 @@
             }
           }
         },
+        "planungsuebersicht": {
+          "title": "Planning overview",
+          "summary": "Occupancy, conflicts and rounds of the event at a glance.",
+          "faq": {
+            "conflicts": {
+              "q": "What is a conflict?",
+              "a": "A conflict arises when the same item or person is needed twice at the same time. Resolve it by changing a time or an assignment."
+            }
+          }
+        },
+        "aufgaben": {
+          "title": "Tasks",
+          "summary": "All tasks of the event; “My tasks” shows what is assigned to you.",
+          "faq": {
+            "claim": {
+              "q": "How do I accept a task?",
+              "a": "Open the task and tap “Accept task”. You then become responsible and report progress yourself."
+            }
+          }
+        },
+        "einsaetze": {
+          "title": "My assignments",
+          "summary": "Your assignments and jobs once they are released.",
+          "faq": {
+            "mine": {
+              "q": "Why is an assignment missing?",
+              "a": "Work only appears once the order is released and you are assigned."
+            }
+          }
+        },
+        "dispatch": {
+          "title": "Dispatch",
+          "summary": "Plan trips, build tours and release trips.",
+          "faq": {
+            "release": {
+              "q": "When can I release a trip?",
+              "a": "Material must be packed (a partial pack is enough). A vehicle-only trip needs a secured vehicle, i.e. a commitment or an order."
+            }
+          }
+        },
+        "vehicles": {
+          "title": "Vehicles",
+          "summary": "Vehicle requests and the fleet of the event.",
+          "faq": {
+            "secured": {
+              "q": "What does “vehicle secured” mean?",
+              "a": "The vehicle request has a commitment or an approved order in procurement."
+            }
+          }
+        },
+        "materialflow": {
+          "title": "Material in the event",
+          "summary": "Issue, packing, teardown and resale of material.",
+          "faq": {
+            "flow": {
+              "q": "In what order does material move?",
+              "a": "Goods receipt, packing, issue, return in teardown, then resale."
+            }
+          }
+        },
+        "werkstatt": {
+          "title": "Workshop",
+          "summary": "Defects and repairs of the event.",
+          "faq": {
+            "place": {
+              "q": "Where is the workshop?",
+              "a": "The workshop place is chosen in the master data of the event."
+            }
+          }
+        },
+        "displays": {
+          "title": "Displays",
+          "summary": "Info screens and their layouts for the event.",
+          "faq": {
+            "layout": {
+              "q": "Where do I change the layout?",
+              "a": "In the display's layout editor; changes apply immediately to connected screens."
+            }
+          }
+        },
         "gastVorschau": {
           "title": "Guest view",
           "summary": "This is how an invited department sees the event, as a preview without switching login. You choose the department you play and see the invitation, acceptance or decline.",

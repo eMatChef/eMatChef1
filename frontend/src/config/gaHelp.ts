@@ -97,6 +97,14 @@ export const GA_HELP_TOPICS: readonly GaHelpTopic[] = [
   { id: 'kosten', group: 'procurement', routeNames: ['GrossanlassKosten'], faq: ['cashNetto', 'payer'] },
   { id: 'helferpool', group: 'planning', routeNames: ['GrossanlassHelferpool'], faq: ['deskShift'] },
   { id: 'wareneingang', group: 'material', routeNames: ['GrossanlassMaterialWareneingang'], faq: ['partial'] },
+  { id: 'planungsuebersicht', group: 'planning', routeNames: ['GrossanlassPlanung', 'GrossanlassPlanungBelegung', 'GrossanlassPlanungKonflikte', 'GrossanlassRoundDetail'], faq: ['conflicts'] },
+  { id: 'aufgaben', group: 'planning', routeNames: ['TasksGaMaster', 'TasksGaMine'], faq: ['claim'] },
+  { id: 'einsaetze', group: 'planning', routeNames: ['GrossanlassMeineEinsaetze', 'GrossanlassHelferauftragPrint'], faq: ['mine'] },
+  { id: 'dispatch', group: 'material', routeNames: ['GrossanlassLogistikDisposition', 'GrossanlassLogistik', 'GrossanlassPlanungTransporte'], faq: ['release'] },
+  { id: 'vehicles', group: 'material', routeNames: ['GrossanlassFahrzeugeWuensche', 'GrossanlassFahrzeugWuensche', 'GrossanlassFahrzeugeFuhrpark', 'GrossanlassFahrzeugArtikel'], faq: ['secured'] },
+  { id: 'materialflow', group: 'material', routeNames: ['GrossanlassMaterialAusgabe', 'GrossanlassMaterialPack', 'GrossanlassMaterialWeiterverkauf', 'GrossanlassMaterialRueckbau', 'GrossanlassMaterial', 'GrossanlassMaterials', 'GrossanlassMaterialsLeihweise', 'GrossanlassMaterialsGaeste', 'GrossanlassMaterialsJs', 'GrossanlassMaterialsArtikel', 'GrossanlassAbteilungsmat'], faq: ['flow'] },
+  { id: 'werkstatt', group: 'material', routeNames: ['GrossanlassWerkstatt'], faq: ['place'] },
+  { id: 'displays', group: 'setup', routeNames: ['GrossanlassDisplays', 'GrossanlassDisplayLayoutEditor', 'GrossanlassDisplaysDemo', 'GrossanlassDisplayDemo'], faq: ['layout'] },
   { id: 'gastVorschau', group: 'guest', routeNames: ['GrossanlassGastVorschau'], faq: ['preview', 'real'] },
 ]
 
