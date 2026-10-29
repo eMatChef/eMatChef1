@@ -126,9 +126,9 @@ Je Bereich ein Teilschritt mit Test vor und nach der Umstellung: (a) Mitglieder,
 ### Task 10: Datenbanken neu aufbauen und prüfen
 
 - [x] Freigabe PO (2026-10-27): nur `mvdb_neu` wird gelöscht und neu aufgebaut; die alte `mvdb` bleibt als Backup unverändert, Test-DBs werden nicht gelöscht.
-- [ ] Datenbanken löschen und mit Basismigration neu anlegen; Seeds/Szenarien ausführen.
+- [x] (2026-10-29, Freigabe des PO im Chat A: «Ja, du darfst mvdb_neu neu aufbauen (nur mvdb_neu, die alte mvdb bleibt unberührt)») `mvdb_neu` gelöscht und mit der Basismigration neu angelegt (1059 Abfragen), `doctrine:schema:validate` bis auf die zwei bekannten `lower(name)`-Indizes sauber, `app:demo:sync --all` und `app:demo:verify --all` grün, `app:integrity:check` «Integrität OK». Vorher Sicherung `/tmp/claude-1000/backup/mvdb_neu-pre-rebuild-20261029-1956.dump` mit geprüfter Wiederherstellung. Gefunden und behoben: ALTER-Anweisungen für die Shop-Spalten standen in der Basismigration vor dem CREATE der Konfigurationstabelle (Chat B), nach hinten verschoben. Anmeldung mit 12 Demo-Konten ohne MFA geprüft (inkl. der neuen Rollen-Konten); `superadmin`, `orgchef`, `suborgchef` verlangen wie vorgesehen MFA.
 - [x] (umgesetzt: `IntegrityChecker`, `IntegrityCheckCommand`, Integrationstest; `mvdb_neu` meldet «Integrität OK») Prüfbefehl `app:integrity:check` (neu, nur lesend): Rollen passen zum Department-Typ; höchstens eine Adminrolle je Profil; alle IDs passen zum Register; alle QR-Codes gültig (Prüfzeichen); keine GA-Codes ausserhalb der zentralen Tabelle.
-- [ ] Voller Backend-Testlauf, Frontend-Typecheck und Vitest, E2E-Smoke (`frontend/e2e/`).
+- [x] (2026-10-29, ohne E2E) Voller Backend-Testlauf 1579 Tests grün, Frontend-Typecheck sauber, Vitest 781 Tests grün. E2E: die Specs `ga-event-demo` und `ga-build-demo` wurden übersprungen (4 skipped, Voraussetzung nicht gesetzt), ein E2E-Lauf steht aus (Frage in `06`).
 - [ ] `knowledge/` nachführen: Ist-Abschnitte in 02_core/01–03, 04_grossanlass/01, 01_architecture/03 und 08.
 
 ## Arbeitsumgebung für die Umsetzung

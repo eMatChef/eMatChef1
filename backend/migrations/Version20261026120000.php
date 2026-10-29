@@ -986,15 +986,6 @@ SQL);
 CREATE INDEX idx_ga_offer_res_offer ON department_grossanlass_offer_reservation (offer_id, status)
 SQL);
         $this->addSql(<<<'SQL'
-ALTER TABLE department_grossanlass_config ADD shop_name VARCHAR(120) DEFAULT NULL
-SQL);
-        $this->addSql(<<<'SQL'
-ALTER TABLE department_grossanlass_config ADD shop_opens_at TIMESTAMP(0) WITHOUT TIME ZONE DEFAULT NULL
-SQL);
-        $this->addSql(<<<'SQL'
-ALTER TABLE department_grossanlass_config ADD shop_closes_at TIMESTAMP(0) WITHOUT TIME ZONE DEFAULT NULL
-SQL);
-        $this->addSql(<<<'SQL'
 CREATE TABLE department_grossanlass_api_key (id VARCHAR(25) NOT NULL, department_id VARCHAR(25) NOT NULL, name VARCHAR(120) NOT NULL, key_hash VARCHAR(64) NOT NULL, created_by_user_id VARCHAR(25) DEFAULT NULL, last_used_at TIMESTAMP(0) WITHOUT TIME ZONE DEFAULT NULL, revoked_at TIMESTAMP(0) WITHOUT TIME ZONE DEFAULT NULL, created_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, PRIMARY KEY(id))
 SQL);
         $this->addSql(<<<'SQL'
@@ -3129,6 +3120,16 @@ CREATE UNIQUE INDEX uniq_membership_role_chief ON membership (department_id, rol
 SQL);
         $this->addSql(<<<'SQL'
 ALTER TABLE department_grossanlass_config ADD procurement_approver_user_id VARCHAR(25) DEFAULT NULL
+SQL);
+        // Shop-Angaben am Anlass (Chat B): nach dem CREATE der Konfiguration
+        $this->addSql(<<<'SQL'
+ALTER TABLE department_grossanlass_config ADD shop_name VARCHAR(120) DEFAULT NULL
+SQL);
+        $this->addSql(<<<'SQL'
+ALTER TABLE department_grossanlass_config ADD shop_opens_at TIMESTAMP(0) WITHOUT TIME ZONE DEFAULT NULL
+SQL);
+        $this->addSql(<<<'SQL'
+ALTER TABLE department_grossanlass_config ADD shop_closes_at TIMESTAMP(0) WITHOUT TIME ZONE DEFAULT NULL
 SQL);
         $this->addSql(<<<'SQL'
 ALTER TABLE department_grossanlass_config ADD workshop_place_id VARCHAR(25) DEFAULT NULL
