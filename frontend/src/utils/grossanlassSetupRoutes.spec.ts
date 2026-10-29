@@ -9,8 +9,8 @@ describe('Grossanlass setup navigation', () => {
       expect(isGrossanlassSetupAllowedPath(`/${D}`, D, canSetup)).toBe(true)
       expect(isGrossanlassSetupAllowedPath(`/${D}/`, D, canSetup)).toBe(true)
       expect(isGrossanlassSetupAllowedPath(`/${D}/ga/dashboard`, D, canSetup)).toBe(true)
-      expect(isGrossanlassSetupAllowedPath(`/${D}/dept/help/department`, D, canSetup)).toBe(true)
-      expect(isGrossanlassSetupAllowedPath(`/${D}/dept/dashboard`, D, canSetup)).toBe(true)
+      expect(isGrossanlassSetupAllowedPath(`/${D}/dep/help/department`, D, canSetup)).toBe(true)
+      expect(isGrossanlassSetupAllowedPath(`/${D}/dep/dashboard`, D, canSetup)).toBe(true)
       expect(isGrossanlassSetupAllowedPath(`/${D}/ga/help/ga`, D, canSetup)).toBe(true)
     }
   })
@@ -22,7 +22,7 @@ describe('Grossanlass setup navigation', () => {
   })
 
   it('keeps the operational pages closed before release', () => {
-    for (const path of ['/ga/planning', '/ga/material', '/ga/my-unit', '/ga/procurement', '/ga/activity-settings/locations', '/ga/activity-settings/approval', '/ga/settings', '/ga/settings/my-department', '/ga/settings/user-karten', '/dept/settings', '/dept/settings/users', '/dept/tasks', '/ga/tasks', '/dept/notifications', '/ga/notifications']) {
+    for (const path of ['/ga/planning', '/ga/material', '/ga/my-unit', '/ga/procurement', '/ga/activity-settings/locations', '/ga/activity-settings/approval', '/ga/settings', '/ga/settings/my-department', '/ga/settings/user-karten', '/dep/settings', '/dep/settings/users', '/dep/tasks', '/ga/tasks', '/dep/notifications', '/ga/notifications']) {
       expect(isGrossanlassSetupAllowedPath(`/${D}${path}`, D, true), path).toBe(false)
     }
   })
@@ -35,7 +35,7 @@ describe('Grossanlass setup navigation', () => {
   })
 
   it('gives other roles no setup pages', () => {
-    for (const path of ['/ga/activity-settings/general', '/dept/settings/users', '/ga/my-unit', '/ga/material']) {
+    for (const path of ['/ga/activity-settings/general', '/dep/settings/users', '/ga/my-unit', '/ga/material']) {
       expect(isGrossanlassSetupAllowedPath(`/${D}${path}`, D, false), path).toBe(false)
     }
   })

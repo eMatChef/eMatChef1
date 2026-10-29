@@ -9295,7 +9295,7 @@
         },
         "invite": {
           "q": "How do I invite team members?",
-          "a": "Settings → Users (MW/dept lead). Join code under My department."
+          "a": "Settings → Users (MW/dep lead). Join code under My department."
         },
         "roles": {
           "q": "What can users / L1–L3 vs. material managers do?",

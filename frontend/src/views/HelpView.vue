@@ -122,7 +122,7 @@ const activeSectionLabel = computed(() => {
 
 function getHelpLink(path: string): string {
   if (!departmentId.value) return '#'
-  return `/${departmentId.value}/dept/help${path}`
+  return `/${departmentId.value}/dep/help${path}`
 }
 
 function navLinkForItem(itemId: string): string {
@@ -130,7 +130,7 @@ function navLinkForItem(itemId: string): string {
 }
 
 function isHelpItemActive(itemId: string): boolean {
-  const base = departmentId.value ? `/${departmentId.value}/dept/help`.replace(/\/$/, '') : ''
+  const base = departmentId.value ? `/${departmentId.value}/dep/help`.replace(/\/$/, '') : ''
   const p = (route.path || '').replace(/\/$/, '') || '/'
   if (itemId === 'dokumentation') {
     return p === base || p.startsWith(`${base}/department`) || p === `${base}/dokumentation` || p === `${base}/overview`

@@ -143,7 +143,7 @@
       <!-- Aktivitäten -->
       <router-link
         v-if="!isPendingAssignmentRoute && !isAdminDashboardRoute && showActivitiesMenu && hasDepartmentContext && !isGrossanlassDept"
-        :to="getLink('/dept/activities')"
+        :to="getLink('/dep/activities')"
         class="nav-item"
         :class="{ active: isDeptSectionNavActive('activities') }"
         data-onboarding="nav-activities"
@@ -413,7 +413,7 @@
       <!-- Materialien -->
       <router-link
         v-if="!isPendingAssignmentRoute && !isAdminDashboardRoute && showMaterialsMenu && hasDepartmentContext && !isGrossanlassDept"
-        :to="getLink('/dept/materials')"
+        :to="getLink('/dep/materials')"
         class="nav-item"
         :class="{ active: $route.path.includes('/materials') }"
         data-onboarding="nav-materials"
@@ -425,7 +425,7 @@
       <!-- Buchhaltung (nur Materialchef / Departmentchef) -->
       <router-link
         v-if="!isPendingAssignmentRoute && !isAdminDashboardRoute && showAccountingMenu && hasDepartmentContext && !isGrossanlassDept"
-        :to="getLink('/dept/accounting')"
+        :to="getLink('/dep/accounting')"
         class="nav-item"
         :class="{ active: isAccountingNavActive }"
       >
@@ -436,7 +436,7 @@
       <!-- Kontakte -->
       <router-link
         v-if="!isPendingAssignmentRoute && showStandardDeptSidebarLinks"
-        :to="getLink('/dept/contacts')"
+        :to="getLink('/dep/contacts')"
         class="nav-item"
         :class="{ active: $route.path.includes('/contacts') }"
         data-onboarding="nav-contacts"
@@ -487,7 +487,7 @@
       <!-- Werkstatt -->
       <router-link
         v-if="!isPendingAssignmentRoute && !isAdminDashboardRoute && showWorkshopMenu && hasDepartmentContext && !isGrossanlassDept"
-        :to="getLink('/dept/workshop')"
+        :to="getLink('/dep/workshop')"
         class="nav-item"
         :class="{ active: isDeptSectionNavActive('workshop') }"
       >
@@ -498,7 +498,7 @@
       <!-- Statistik -->
       <router-link
         v-if="!isPendingAssignmentRoute && showStandardDeptSidebarLinks && showStatisticsMenu"
-        :to="getLink('/dept/statistics')"
+        :to="getLink('/dep/statistics')"
         class="nav-item"
         :class="{ active: $route.path.includes('/statistics') }"
       >
@@ -509,7 +509,7 @@
       <!-- Lieferanten-Shop (MW/DC, nur wenn Katalog-Artikel vorhanden) -->
       <router-link
         v-if="!isPendingAssignmentRoute && !isAdminDashboardRoute && showSupplierShopNav && hasDepartmentContext && !isGrossanlassDept"
-        :to="getLink('/dept/supplier-shop')"
+        :to="getLink('/dep/supplier-shop')"
         class="nav-item"
         :class="{ active: $route.path.includes('/supplier-shop') }"
       >
@@ -554,7 +554,7 @@
       >
       <router-link
         v-if="!isPendingAssignmentRoute && (!gaSetupPending || gaSetupRole) && (showGrossanlassHelperNav ? showGrossanlassHelperSidebarLinks : showDeptContextSidebarLinks)"
-        :to="getLink(isGrossanlassDept ? '/ga/settings' : '/dept/settings')"
+        :to="getLink(isGrossanlassDept ? '/ga/settings' : '/dep/settings')"
         class="nav-item"
         :class="{ active: $route.path.includes('/settings') }"
         data-onboarding="nav-settings"
@@ -567,7 +567,7 @@
 
       <router-link
         v-if="!isPendingAssignmentRoute && showDevSandboxLink"
-        :to="getLink('/dept/dev/ui-playground')"
+        :to="getLink('/dep/dev/ui-playground')"
         class="nav-item"
         :class="{ active: isDevPlaygroundNavActive }"
       >
@@ -911,7 +911,7 @@ const isMainDashboardNavActive = computed(() => {
       isBereichsleitung: isBereichsleitung.value,
     })
   }
-  if (id && (p === `/${id}` || p === `/${id}/dept/dashboard` || p === `/${id}/ga/dashboard`)) return true
+  if (id && (p === `/${id}` || p === `/${id}/dep/dashboard` || p === `/${id}/ga/dashboard`)) return true
   if (p === '/dashboard') return true
   return false
 })
@@ -1211,14 +1211,14 @@ watch(
 
 const helpNavLink = computed(() => {
   const depId = departmentId.value
-  if (!depId) return getLink('/dept/help/department')
+  if (!depId) return getLink('/dep/help/department')
   if (canUseDepartmentOnboarding(authStore, depId) && helpOnboardingBadgeCount.value > 0) {
-    return getLink('/dept/help/tours')
+    return getLink('/dep/help/tours')
   }
   if (canUseHelpEinrichtung(authStore, depId)) {
-    return getLink('/dept/help/tours')
+    return getLink('/dep/help/tours')
   }
-  return getLink('/dept/help/department')
+  return getLink('/dep/help/department')
 })
 
 const isHelpNavActive = computed(() => route.path.includes('/help') && route.name !== 'GrossanlassHilfe')
@@ -1243,16 +1243,16 @@ function isDeptSectionNavActive(section: string): boolean {
   return path.includes(`/${section}`)
 }
 
-/** GA-Aufgaben liegen unter /ga/tasks, die allgemeine Aufgabenverwaltung bleibt unter /dept/tasks. */
+/** GA-Aufgaben liegen unter /ga/tasks, die allgemeine Aufgabenverwaltung bleibt unter /dep/tasks. */
 const tasksLink = computed(() => {
   const id = (route.params.departmentId as string) || authStore.activeDepartmentId || ''
-  return getLink(id && authStore.isDepartmentGrossanlass(id) ? '/ga/tasks' : '/dept/tasks')
+  return getLink(id && authStore.isDepartmentGrossanlass(id) ? '/ga/tasks' : '/dep/tasks')
 })
 
-/** Nachrichtenzentrale: Grossanlass unter /ga/notifications, sonst /dept/notifications. */
+/** Nachrichtenzentrale: Grossanlass unter /ga/notifications, sonst /dep/notifications. */
 const notificationsLink = computed(() => {
   const id = (route.params.departmentId as string) || authStore.activeDepartmentId || ''
-  return getLink(id && authStore.isDepartmentGrossanlass(id) ? '/ga/notifications' : '/dept/notifications')
+  return getLink(id && authStore.isDepartmentGrossanlass(id) ? '/ga/notifications' : '/dep/notifications')
 })
 
 const tasksNavTitle = computed(() => {
@@ -1279,13 +1279,13 @@ function getLink(path: string): string {
   }
   if (id) {
     if (path === '/dashboard') {
-      return authStore.isDepartmentGrossanlass(id) ? `/${id}/ga/dashboard` : `/${id}/dept/dashboard`
+      return authStore.isDepartmentGrossanlass(id) ? `/${id}/ga/dashboard` : `/${id}/dep/dashboard`
     }
     if (
       hasGlobalAdminAccess.value &&
       (path === '/jobs' || path === '/support-requests')
     ) {
-      return `/${id}/dept/verwaltung${path}`
+      return `/${id}/dep/verwaltung${path}`
     }
     return `/${id}${path}`
   }

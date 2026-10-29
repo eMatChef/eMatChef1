@@ -602,7 +602,7 @@ class VerificationEmailService
     {
         $targetPath = $isGrossanlass
             ? '/' . $departmentId . '/ga/dashboard'
-            : '/' . $departmentId . '/dept/dashboard';
+            : '/' . $departmentId . '/dep/dashboard';
 
         return $this->buildAppLoginRedirectUrl($targetPath);
     }

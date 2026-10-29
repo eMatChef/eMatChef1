@@ -150,7 +150,7 @@ class DisplayDeviceExpiryReminderService
             if ($email !== '') {
                 try {
                     $link = rtrim($this->frontendUrl, '/') . '/' . $department->getId()
-                        . ($department->isGrossanlass() ? '/ga/displays' : '/dept/settings/my-department/display-screens');
+                        . ($department->isGrossanlass() ? '/ga/displays' : '/dep/settings/my-department/display-screens');
                     $this->mailer->send((new Email())
                         ->from($this->mailSettings->getFromAddressObject())
                         ->to($email)

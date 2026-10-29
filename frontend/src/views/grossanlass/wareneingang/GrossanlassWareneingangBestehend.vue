@@ -459,7 +459,7 @@ async function onInboundAction(row: GrossanlassCommitment) {
     const loosePickup = inboundMode(latest) === 'pickup' && booked && !booked.groupId
     void router.push(
       loosePickup
-        ? `/${departmentId.value}/dept/tasks/allgemein`
+        ? `/${departmentId.value}/dep/tasks/allgemein`
         : `/${departmentId.value}/ga/planning/occupancy`,
     )
     return

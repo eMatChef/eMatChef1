@@ -9,6 +9,7 @@ use App\Entity\User;
 use App\EventSubscriber\GrossanlassSetupGateSubscriber;
 use App\Service\Admin\AdminCapabilityChecker;
 use App\Service\Grossanlass\GrossanlassAccessService;
+use App\Service\Grossanlass\GrossanlassGmailAccountService;
 use App\Service\Grossanlass\GrossanlassPlanungService;
 use App\Service\Grossanlass\GrossanlassSetupIncompleteException;
 use App\Service\Grossanlass\GrossanlassSetupService;
@@ -57,7 +58,7 @@ final class GrossanlassSetupIntegrationTest extends TestCase
             $conn->beginTransaction();
             try {
                 $this->seed($conn);
-                $ctx = new class($em, $conn, $kernel, $c->get(GrossanlassSetupService::class), $c->get(GrossanlassAccessService::class), $c->get(AdminCapabilityChecker::class), $c->get(GrossanlassPlanungService::class)) {
+                $ctx = new class($em, $conn, $kernel, $c->get(GrossanlassSetupService::class), $c->get(GrossanlassAccessService::class), $c->get(AdminCapabilityChecker::class), $c->get(GrossanlassPlanungService::class), $c->get(GrossanlassGmailAccountService::class)) {
                     public function __construct(
                         public EntityManagerInterface $em,
                         public Connection $conn,
@@ -66,6 +67,7 @@ final class GrossanlassSetupIntegrationTest extends TestCase
                         public GrossanlassAccessService $access,
                         public AdminCapabilityChecker $admin,
                         public GrossanlassPlanungService $planung,
+                        public GrossanlassGmailAccountService $gmail,
                     ) {
                     }
 
@@ -105,7 +107,7 @@ final class GrossanlassSetupIntegrationTest extends TestCase
             } finally {
                 $conn->rollBack();
             }
-        }, $url, [GrossanlassSetupService::class, GrossanlassAccessService::class, AdminCapabilityChecker::class, GrossanlassPlanungService::class]);
+        }, $url, [GrossanlassSetupService::class, GrossanlassAccessService::class, AdminCapabilityChecker::class, GrossanlassPlanungService::class, GrossanlassGmailAccountService::class]);
     }
 
     public static function gaId(): string
@@ -241,6 +243,28 @@ final class GrossanlassSetupIntegrationTest extends TestCase
             self::assertNull($config['procurement_approval_limit']);
             self::assertNull($config['procurement_approver_user_id']);
             self::assertNull($config['workshop_place_id']);
+        });
+    }
+
+    public function testEveryMemberHasTheirOwnMailbox(): void
+    {
+        $this->withDb(function (object $c): void {
+            $c->conn->executeStatement("INSERT INTO department_grossanlass_gmail_account (department_id,user_id,email,provider,refresh_token_enc,label_map,connected_at) VALUES (?, 'usetmw000001', 'mw@example.org', 'gmail', 'x', '{}', now())", [self::GA]);
+
+            $mw = $c->gmail->status($c->dept(), $c->user('usetmw000001'));
+            self::assertTrue($mw['connected']);
+            self::assertSame('mw@example.org', $mw['email']);
+
+            // Eine andere Person sieht ihr eigenes (nicht verbundenes) Postfach, nicht das des Materialchefs.
+            foreach (['usetbl000001', 'usetlw000001', 'usethelp0001'] as $other) {
+                $status = $c->gmail->status($c->dept(), $c->user($other));
+                self::assertFalse($status['connected'], $other);
+                self::assertNull($status['email'], $other);
+            }
+
+            $c->conn->executeStatement("INSERT INTO department_grossanlass_gmail_account (department_id,user_id,email,provider,refresh_token_enc,label_map,connected_at) VALUES (?, 'usetbl000001', 'bl@example.org', 'gmail', 'y', '{}', now())", [self::GA]);
+            self::assertSame('bl@example.org', $c->gmail->status($c->dept(), $c->user('usetbl000001'))['email']);
+            self::assertSame('mw@example.org', $c->gmail->status($c->dept(), $c->user('usetmw000001'))['email']);
         });
     }
 

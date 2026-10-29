@@ -59,7 +59,7 @@ SQL);
 CREATE UNIQUE INDEX uq_ga_einsatz_vehicle_need ON department_grossanlass_einsatz (vehicle_need_id) WHERE (vehicle_need_id IS NOT NULL)
 SQL);
         $this->addSql(<<<'SQL'
-CREATE TABLE department_grossanlass_inquiry (id VARCHAR(25) NOT NULL, department_id VARCHAR(25) NOT NULL, tip_wish_id VARCHAR(25) DEFAULT NULL, name VARCHAR(255) NOT NULL, email VARCHAR(180) DEFAULT '' NOT NULL, place VARCHAR(255) DEFAULT '' NOT NULL, latitude DOUBLE PRECISION DEFAULT NULL, longitude DOUBLE PRECISION DEFAULT NULL, website VARCHAR(500) DEFAULT '' NOT NULL, offering TEXT DEFAULT '' NOT NULL, notes TEXT DEFAULT '' NOT NULL, contact_name VARCHAR(255) DEFAULT '' NOT NULL, contact_first_name VARCHAR(128) DEFAULT '' NOT NULL, contact_last_name VARCHAR(128) DEFAULT '' NOT NULL, contact_salutation VARCHAR(16) DEFAULT '' NOT NULL, phone VARCHAR(64) DEFAULT '' NOT NULL, category_ids JSON NOT NULL, line_ids JSON DEFAULT NULL, asked_via VARCHAR(16) DEFAULT NULL, asked_at TIMESTAMP(0) WITHOUT TIME ZONE DEFAULT NULL, asked_lines JSON DEFAULT NULL, status VARCHAR(20) DEFAULT 'entwurf' NOT NULL, tip_from VARCHAR(255) DEFAULT NULL, thread JSON NOT NULL, gmail_draft_id VARCHAR(128) DEFAULT NULL, gmail_thread_id VARCHAR(128) DEFAULT NULL, gmail_message_id VARCHAR(128) DEFAULT NULL, created_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, updated_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, PRIMARY KEY(id))
+CREATE TABLE department_grossanlass_inquiry (id VARCHAR(25) NOT NULL, department_id VARCHAR(25) NOT NULL, tip_wish_id VARCHAR(25) DEFAULT NULL, name VARCHAR(255) NOT NULL, email VARCHAR(180) DEFAULT '' NOT NULL, place VARCHAR(255) DEFAULT '' NOT NULL, latitude DOUBLE PRECISION DEFAULT NULL, longitude DOUBLE PRECISION DEFAULT NULL, website VARCHAR(500) DEFAULT '' NOT NULL, offering TEXT DEFAULT '' NOT NULL, notes TEXT DEFAULT '' NOT NULL, contact_name VARCHAR(255) DEFAULT '' NOT NULL, contact_first_name VARCHAR(128) DEFAULT '' NOT NULL, contact_last_name VARCHAR(128) DEFAULT '' NOT NULL, contact_salutation VARCHAR(16) DEFAULT '' NOT NULL, phone VARCHAR(64) DEFAULT '' NOT NULL, category_ids JSON NOT NULL, line_ids JSON DEFAULT NULL, asked_via VARCHAR(16) DEFAULT NULL, asked_at TIMESTAMP(0) WITHOUT TIME ZONE DEFAULT NULL, asked_lines JSON DEFAULT NULL, status VARCHAR(20) DEFAULT 'entwurf' NOT NULL, tip_from VARCHAR(255) DEFAULT NULL, thread JSON NOT NULL, gmail_draft_id VARCHAR(128) DEFAULT NULL, gmail_thread_id VARCHAR(128) DEFAULT NULL, mailbox_user_id VARCHAR(25) DEFAULT NULL, gmail_message_id VARCHAR(128) DEFAULT NULL, created_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, updated_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, PRIMARY KEY(id))
 SQL);
         $this->addSql(<<<'SQL'
 CREATE UNIQUE INDEX UNIQ_EBB34DB2ABFF747E ON department_grossanlass_inquiry (tip_wish_id)
@@ -1097,7 +1097,7 @@ SQL);
 CREATE UNIQUE INDEX UNIQ_8157AA0FE7927C74 ON profile (email)
 SQL);
         $this->addSql(<<<'SQL'
-CREATE TABLE department_grossanlass_gmail_account (department_id VARCHAR(25) NOT NULL, email VARCHAR(180) NOT NULL, provider VARCHAR(16) DEFAULT 'gmail' NOT NULL, refresh_token_enc TEXT NOT NULL, access_token_enc TEXT DEFAULT NULL, access_expires_at TIMESTAMP(0) WITHOUT TIME ZONE DEFAULT NULL, label_map JSON NOT NULL, connected_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, connected_by_user_id VARCHAR(25) DEFAULT NULL, PRIMARY KEY(department_id))
+CREATE TABLE department_grossanlass_gmail_account (department_id VARCHAR(25) NOT NULL, user_id VARCHAR(25) NOT NULL, email VARCHAR(180) NOT NULL, provider VARCHAR(16) DEFAULT 'gmail' NOT NULL, refresh_token_enc TEXT NOT NULL, access_token_enc TEXT DEFAULT NULL, access_expires_at TIMESTAMP(0) WITHOUT TIME ZONE DEFAULT NULL, label_map JSON NOT NULL, connected_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, PRIMARY KEY(department_id, user_id))
 SQL);
         $this->addSql(<<<'SQL'
 CREATE TABLE department_grossanlass_tour (id VARCHAR(25) NOT NULL, department_id VARCHAR(25) NOT NULL, name VARCHAR(120) NOT NULL, status VARCHAR(16) DEFAULT 'draft' NOT NULL, vehicle_id VARCHAR(25) DEFAULT NULL, chauffeur_user_id VARCHAR(25) DEFAULT NULL, trailer VARCHAR(80) DEFAULT NULL, created_by_user_id VARCHAR(25) DEFAULT NULL, confirmed_by_user_id VARCHAR(25) DEFAULT NULL, confirmed_at TIMESTAMP(0) WITHOUT TIME ZONE DEFAULT NULL, closed_at TIMESTAMP(0) WITHOUT TIME ZONE DEFAULT NULL, closed_by_user_id VARCHAR(25) DEFAULT NULL, created_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, updated_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, PRIMARY KEY(id))
@@ -2388,6 +2388,9 @@ ALTER TABLE midata_membership_candidate ADD CONSTRAINT FK_44965A8DA76ED395 FOREI
 SQL);
         $this->addSql(<<<'SQL'
 ALTER TABLE department_grossanlass_gmail_account ADD CONSTRAINT FK_43810417AE80F5DF FOREIGN KEY (department_id) REFERENCES department (id) ON DELETE CASCADE NOT DEFERRABLE INITIALLY IMMEDIATE
+SQL);
+        $this->addSql(<<<'SQL'
+ALTER TABLE department_grossanlass_gmail_account ADD CONSTRAINT FK_43810417A76ED395 FOREIGN KEY (user_id) REFERENCES "user" (id) ON DELETE CASCADE NOT DEFERRABLE INITIALLY IMMEDIATE
 SQL);
         $this->addSql(<<<'SQL'
 ALTER TABLE department_grossanlass_tour ADD CONSTRAINT FK_76115CFFAE80F5DF FOREIGN KEY (department_id) REFERENCES department (id) ON DELETE CASCADE NOT DEFERRABLE INITIALLY IMMEDIATE

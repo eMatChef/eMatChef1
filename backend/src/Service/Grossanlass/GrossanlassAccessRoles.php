@@ -82,9 +82,10 @@ final class GrossanlassAccessRoles
         return self::isOneOf($role, ['mw']);
     }
 
+    /** Jede Person im Anlass darf ihr eigenes Postfach freiwillig verbinden. */
     public static function canConnectGmail(string $role): bool
     {
-        return self::isOneOf($role, ['mw']);
+        return self::normalize($role) !== '';
     }
 
     /**

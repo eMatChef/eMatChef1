@@ -192,7 +192,7 @@ const infoText = computed(() => {
   return String(r?.data?.label ?? r?.data?.name ?? '')
 })
 
-const dashboardHref = computed(() => (result.value?.department ? `/${result.value.department.id}/dept/dashboard` : '/'))
+const dashboardHref = computed(() => (result.value?.department ? `/${result.value.department.id}/dep/dashboard` : '/'))
 const loginHref = computed(() => getAppLoginTarget())
 
 function openCode(code: string): void {

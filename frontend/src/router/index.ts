@@ -188,14 +188,14 @@ function devicesModeHostGuard(
   }
   const deptId = String(to.params.departmentId || '')
   if (deptId && !devicesWarehouseRoleOk(deptId)) {
-    return next({ path: `/${deptId}/dept/settings`, replace: true })
+    return next({ path: `/${deptId}/dep/settings`, replace: true })
   }
   return next()
 }
 
 /**
  * Kinder der Einstellungs-Oberfläche (`SettingsView`). Dieselben Komponenten werden unter
- * `/:departmentId/dept/settings/…` (prefix '') und `/:departmentId/ga/settings/…` (prefix 'Ga') eingehängt.
+ * `/:departmentId/dep/settings/…` (prefix '') und `/:departmentId/ga/settings/…` (prefix 'Ga') eingehängt.
  */
 function buildSettingsChildren(prefix: string): RouteRecordRaw[] {
   return [
@@ -1079,7 +1079,7 @@ const routes: RouteRecordRaw[] = [
     ],
   },
   {
-    path: '/:departmentId/dept/pack/:activityId',
+    path: '/:departmentId/dep/pack/:activityId',
     name: 'DevicesPackSession',
     component: () => import('@/views/devices/DevicesPackSessionView.vue'),
     meta: {
@@ -1104,7 +1104,7 @@ const routes: RouteRecordRaw[] = [
           const deptId = String(to.params.departmentId || '')
           if (!deptId) return true
           if (!authStore.isDepartmentGrossanlass(deptId)) {
-            return { path: `/${deptId}/dept/dashboard`, query: to.query, hash: to.hash, replace: true }
+            return { path: `/${deptId}/dep/dashboard`, query: to.query, hash: to.hash, replace: true }
           }
           const home = await gaResolveHomePath(
             deptId,
@@ -1807,7 +1807,7 @@ const routes: RouteRecordRaw[] = [
         ],
       },
       {
-        path: 'dept',
+        path: 'dep',
         children: [
           {
             path: 'dashboard',
@@ -2756,11 +2756,11 @@ router.beforeEach(async (to, from, nextRaw) => {
     if (isSuperAdmin() && !authStore.departments.some((d) => d.department_id === departmentId)) {
       const prefix = `/${departmentId}`
       const suffix = to.path.length > prefix.length ? to.path.slice(prefix.length) : ''
-      if (suffix === '' || suffix === '/' || suffix === '/dept/dashboard') {
+      if (suffix === '' || suffix === '/' || suffix === '/dep/dashboard') {
         return next('/dashboard')
       }
-      if (suffix === '/dept/verwaltung' || suffix.startsWith('/dept/verwaltung/')) {
-        const tail = suffix.replace(/^\/dept\/verwaltung/, '') || ''
+      if (suffix === '/dep/verwaltung' || suffix.startsWith('/dep/verwaltung/')) {
+        const tail = suffix.replace(/^\/dep\/verwaltung/, '') || ''
         const target = `/admin-dashboard/verwaltung${tail}`
         if (target !== to.path) {
           return next(target)
@@ -2861,8 +2861,8 @@ router.beforeEach(async (to, from, nextRaw) => {
     to.path.includes('/settings') &&
     authStore.isDepartmentGrossanlass(deptIdForSettings)
   ) {
-    // Dieselbe Oberfläche unter /dept/settings und /ga/settings.
-    const settingsBase = to.path.startsWith(`/${deptIdForSettings}/ga/settings`) ? 'ga' : 'dept'
+    // Dieselbe Oberfläche unter /dep/settings und /ga/settings.
+    const settingsBase = to.path.startsWith(`/${deptIdForSettings}/ga/settings`) ? 'ga' : 'dep'
     const settingsTail = to.path
       .replace(new RegExp(`^/${deptIdForSettings}/(?:dept|ga)/settings/?`), '')
       .replace(/\/$/, '')
@@ -2963,7 +2963,7 @@ router.beforeEach(async (to, from, nextRaw) => {
         if (authStore.isDepartmentGrossanlass(String(deptId))) {
           return next(gaHomePath(String(deptId), authStore.currentDepartmentRole))
         }
-        return next(`/${deptId}/dept/settings`)
+        return next(`/${deptId}/dep/settings`)
       }
       return next('/login')
     }

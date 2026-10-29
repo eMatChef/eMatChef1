@@ -478,7 +478,7 @@
             {{ t('activities.packList.unpackWarehouseBody') }}
             <router-link
               v-if="departmentId"
-              :to="`/${departmentId}/dept/materials`"
+              :to="`/${departmentId}/dep/materials`"
               class="pack-return-stock-hint-link"
             >{{ t('activities.packList.materialsLink') }}</router-link>
           </p>

@@ -90,14 +90,14 @@ describe('help button', () => {
     at('HelpDokumentation')
     useHelpShortcut().openHelp()
     expect(useDepartmentQuickHelp().modalOpen.value).toBe(false)
-    expect(push).toHaveBeenCalledWith('/ga1/dept/help/department')
+    expect(push).toHaveBeenCalledWith('/ga1/dep/help/department')
   })
 
   it('keeps the department help in a guest department, also on GA-named pages', () => {
     at('GrossanlassGastVorschau', 'pfadi1')
     useHelpShortcut().openHelp()
     expect(useGrossanlassHelp().modalOpen.value).toBe(false)
-    expect(push).toHaveBeenCalledWith('/pfadi1/dept/help/department')
+    expect(push).toHaveBeenCalledWith('/pfadi1/dep/help/department')
   })
 
   it('hides the floating button on the GA help page', () => {

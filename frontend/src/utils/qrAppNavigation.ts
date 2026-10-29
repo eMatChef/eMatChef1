@@ -13,7 +13,7 @@ export function navigateToAppMaterialDetail(
   materialId: string,
   batchId?: string | null
 ): void {
-  const path = `/${departmentId}/dept/materials/${materialId}`
+  const path = `/${departmentId}/dep/materials/${materialId}`
   const linkOrigin = resolvePublicLinkOrigin()
 
   if (linkOrigin && isQrPublicHost()) {
@@ -40,7 +40,7 @@ export function navigateToAppActivityDetail(
   departmentId: string,
   activityId: string,
 ): void {
-  const path = `/${departmentId}/dept/activities/${activityId}`
+  const path = `/${departmentId}/dep/activities/${activityId}`
   const linkOrigin = resolvePublicLinkOrigin()
 
   if (linkOrigin && isQrPublicHost()) {
@@ -59,7 +59,7 @@ export function navigateToAppWorkshopTicket(
   departmentId: string,
   ticketId: string,
 ): void {
-  const path = `/${departmentId}/dept/workshop`
+  const path = `/${departmentId}/dep/workshop`
   const query = `?ticket=${encodeURIComponent(ticketId)}`
   const linkOrigin = resolvePublicLinkOrigin()
 

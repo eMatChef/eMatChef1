@@ -16,17 +16,17 @@ const OUT = resolve(process.env.HELP_SCREENSHOT_DIR || join(process.cwd(), '../.
 
 /** Thema der Schnellhilfe → Pfad der Seite (nach dem Department-Präfix). */
 const DEPARTMENT_PAGES: Record<string, string> = {
-  dashboard: 'dept/dashboard',
-  activities: 'dept/activities',
-  materials: 'dept/materials',
-  accounting: 'dept/accounting',
-  contacts: 'dept/contacts',
-  tasks: 'dept/tasks',
-  notifications: 'dept/notifications',
-  search: 'dept/search',
-  workshop: 'dept/workshop',
-  statistics: 'dept/statistics',
-  mail: 'dept/mail',
+  dashboard: 'dep/dashboard',
+  activities: 'dep/activities',
+  materials: 'dep/materials',
+  accounting: 'dep/accounting',
+  contacts: 'dep/contacts',
+  tasks: 'dep/tasks',
+  notifications: 'dep/notifications',
+  search: 'dep/search',
+  workshop: 'dep/workshop',
+  statistics: 'dep/statistics',
+  mail: 'dep/mail',
 }
 
 /** GA-Themen → Pfad nach `/<id>/ga/`; wird mit dem Ausbau der GA-Hilfe (A17) ergänzt. */

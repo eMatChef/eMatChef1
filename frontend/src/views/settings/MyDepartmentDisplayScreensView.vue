@@ -421,7 +421,7 @@ const toast = useToast()
 const confirm = useConfirm()
 const { t } = useI18n()
 
-/** Das Department kommt ausschliesslich aus der Route (/{departmentId}/dept/… bzw. /{departmentId}/ga/…). */
+/** Das Department kommt ausschliesslich aus der Route (/{departmentId}/dep/… bzw. /{departmentId}/ga/…). */
 const selectedDepartmentId = computed<string | null>(() => String(route.params.departmentId || '') || null)
 const screens = ref<DisplayScreenSettings[]>([])
 const loading = ref(false)

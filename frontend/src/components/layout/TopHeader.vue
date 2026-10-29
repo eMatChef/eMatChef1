@@ -901,7 +901,7 @@ function navigateToTab(tab: DetailTab) {
   if (tab.type === 'workshop') {
     const ticketId = ticketIdFromWorkshopTabPath(tab.path)
     router.push({
-      path: `/${tab.departmentId}/dept/workshop`,
+      path: `/${tab.departmentId}/dep/workshop`,
       query: ticketId ? { ticket: ticketId } : {},
     })
     return
@@ -1144,7 +1144,7 @@ function goToAccountingAssign() {
   const n = pendingFollowUpCount.value
   if (n > 0) decrementUnreadCount(n)
   void router.push({
-    path: `/${deptId}/dept/tasks`,
+    path: `/${deptId}/dep/tasks`,
     query: { open: 'accounting_followup:all' },
   })
 }

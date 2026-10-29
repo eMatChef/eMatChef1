@@ -122,6 +122,10 @@ class DepartmentGrossanlassInquiry
     #[ORM\Column(name: 'gmail_message_id', type: 'string', length: 128, nullable: true)]
     private ?string $gmailMessageId = null;
 
+    /** Wessen Postfach den Entwurf und den Verlauf dieser Anfrage hält. */
+    #[ORM\Column(name: 'mailbox_user_id', type: 'string', length: 25, nullable: true)]
+    private ?string $mailboxUserId = null;
+
     #[ORM\Column(name: 'created_at', type: 'datetime')]
     private \DateTime $createdAt;
 
@@ -541,6 +545,18 @@ class DepartmentGrossanlassInquiry
     public function setGmailThreadId(?string $gmailThreadId): self
     {
         $this->gmailThreadId = $gmailThreadId;
+
+        return $this;
+    }
+
+    public function getMailboxUserId(): ?string
+    {
+        return $this->mailboxUserId;
+    }
+
+    public function setMailboxUserId(?string $userId): self
+    {
+        $this->mailboxUserId = $userId;
 
         return $this;
     }

@@ -384,7 +384,7 @@ function goToApp() {
         params.set('batch', d.batch.id)
       }
       const qs = params.toString()
-      openAppPath(`/${d.department.id}/dept/materials/${d.material.id}${qs ? `?${qs}` : ''}`)
+      openAppPath(`/${d.department.id}/dep/materials/${d.material.id}${qs ? `?${qs}` : ''}`)
       return
     }
     navigateToAppMaterialDetail(

@@ -34,7 +34,7 @@ const ALL_TABS: Array<Omit<GaEinstellungenTab, 'locked'>> = [
   { id: 'approval', labelKey: 'grossanlass.planung.tabFreigabe', icon: 'mdi-check-decagram-outline' },
 ]
 
-/** Reiter, die nur MW/Co-MW/OK-Leitung sehen. Allgemeine Einstellungen (Zeit, Druck, Mein Department …) bleiben unter /dept/settings. */
+/** Reiter, die nur MW/Co-MW/OK-Leitung sehen. Allgemeine Einstellungen (Zeit, Druck, Mein Department …) bleiben unter /dep/settings. */
 const MANAGEMENT_TABS: ReadonlySet<GaEinstellungenTabId> = new Set(['users'])
 
 export interface GaEinstellungenTabContext {

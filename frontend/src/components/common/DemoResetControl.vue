@@ -161,7 +161,7 @@ async function execute() {
     await executeDemoReset(id, status.value.scenario, preview.value.plan_hash)
     open.value = false
     // Der Einrichtungsstand (offen/freigegeben) steckt in der Sitzung: komplett neu laden und das Setup-Dashboard öffnen.
-    window.location.assign(`/${id}/dept/dashboard`)
+    window.location.assign(`/${id}/dep/dashboard`)
   } catch (err) {
     error.value = messageOf(err)
     preview.value = null

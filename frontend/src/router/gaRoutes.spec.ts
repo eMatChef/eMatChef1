@@ -18,7 +18,7 @@ describe('grossanlass routes under /:departmentId/ga', () => {
 
   it.each([
     'ga/my-unit', 'ga/my-assignments', 'ga/planning/requests', 'ga/planning/jobs',
-    'ga/notifications', 'ga/planning/transports', 'ga/planning/occupancy', 'ga/planning/conflicts', 'ga/helper-pool', 'ga/tasks', 'ga/tasks/all', 'dept/tasks',
+    'ga/notifications', 'ga/planning/transports', 'ga/planning/occupancy', 'ga/planning/conflicts', 'ga/helper-pool', 'ga/tasks', 'ga/tasks/all', 'dep/tasks',
     'ga/procurement/demand', 'ga/procurement/inquiries', 'ga/procurement/offers', 'ga/procurement/commitments',
     'ga/procurement/orders', 'ga/procurement/budget', 'ga/material/stock', 'ga/material/goods-receipt',
     'ga/material/issue', 'ga/material/pack', 'ga/material/teardown', 'ga/material/resale',
@@ -31,9 +31,9 @@ describe('grossanlass routes under /:departmentId/ga', () => {
     expect(resolved.name ?? resolved.matched[resolved.matched.length - 1].name).toBeDefined()
   })
 
-  it('serves the shared notifications center canonically under /ga and /dept', () => {
+  it('serves the shared notifications center canonically under /ga and /dep', () => {
     const ga = router.resolve('/dep-1/ga/notifications')
-    const dept = router.resolve('/dep-1/dept/notifications')
+    const dept = router.resolve('/dep-1/dep/notifications')
     expect(ga.name).toBe('GrossanlassNotificationsCenter')
     expect(ga.matched.some((r) => r.meta.requiresGrossanlassDepartment)).toBe(true)
     expect(dept.name).toBe('NotificationsCenter')
@@ -74,12 +74,12 @@ describe('grossanlass routes under /:departmentId/ga', () => {
     expect(router.resolve(path).name).toBe(name)
   })
 
-  it('shares one settings surface between /dept/settings and /ga/settings', () => {
-    expect(router.resolve('/dep-1/dept/settings/my-department').name).toBe('SettingsMyDepartment')
+  it('shares one settings surface between /dep/settings and /ga/settings', () => {
+    expect(router.resolve('/dep-1/dep/settings/my-department').name).toBe('SettingsMyDepartment')
     expect(router.resolve('/dep-1/ga/settings/my-department').name).toBe('GaSettingsMyDepartment')
     expect(router.resolve('/dep-1/ga/settings/user-karten').name).toBe('GaSettingsGrossanlassUserKarten')
     expect(router.resolve('/dep-1/ga/settings/print').matched.some((r) => r.meta.requiresGrossanlassDepartment)).toBe(true)
-    expect(router.resolve('/dep-1/dept/settings/print').matched.some((r) => r.meta.requiresGrossanlassDepartment)).toBe(false)
+    expect(router.resolve('/dep-1/dep/settings/print').matched.some((r) => r.meta.requiresGrossanlassDepartment)).toBe(false)
   })
 
   it('does not capture global URLs', () => {
@@ -89,9 +89,9 @@ describe('grossanlass routes under /:departmentId/ga', () => {
   })
 
   it.each([
-    ['/dep-1/dept/activities', 'Activities'],
-    ['/dep-1/dept/materials', 'Materials'],
-    ['/dep-1/dept/dashboard', 'Dashboard'],
+    ['/dep-1/dep/activities', 'Activities'],
+    ['/dep-1/dep/materials', 'Materials'],
+    ['/dep-1/dep/dashboard', 'Dashboard'],
   ])('department page %s resolves to %s', (path, name) => {
     expect(router.resolve(path).name).toBe(name)
   })

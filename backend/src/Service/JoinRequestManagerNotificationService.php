@@ -196,6 +196,6 @@ final class JoinRequestManagerNotificationService implements JoinRequestNotifier
 
     private function buildDepartmentUsersSettingsUrl(string $departmentId): string
     {
-        return rtrim($this->frontendUrl, '/') . '/' . $departmentId . '/dept/settings/users';
+        return rtrim($this->frontendUrl, '/') . '/' . $departmentId . '/dep/settings/users';
     }
 }

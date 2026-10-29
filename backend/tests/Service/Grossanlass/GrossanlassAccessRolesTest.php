@@ -44,7 +44,7 @@ class GrossanlassAccessRolesTest extends TestCase
         self::assertTrue(GrossanlassAccessRoles::canTakeInquiry('cmw'));
         self::assertFalse(GrossanlassAccessRoles::canCreateMailDrafts('cmw'));
         self::assertFalse(GrossanlassAccessRoles::canSendMail('cmw'));
-        self::assertFalse(GrossanlassAccessRoles::canConnectGmail('cmw'));
+        self::assertTrue(GrossanlassAccessRoles::canConnectGmail('cmw'), 'jede Person verbindet ihr eigenes Postfach');
     }
 
     public function testTripReleaseIsLogisticsAndMaterialOnlyWhenOneRessort(): void
@@ -117,7 +117,7 @@ class GrossanlassAccessRolesTest extends TestCase
         self::assertFalse(GrossanlassAccessRoles::canManageStruktur('bl'));
         self::assertFalse(GrossanlassAccessRoles::canManageStruktur('komm'));
         self::assertFalse(GrossanlassAccessRoles::canWorkMailbox('dc'));
-        self::assertFalse(GrossanlassAccessRoles::canConnectGmail('dc'));
+        self::assertTrue(GrossanlassAccessRoles::canConnectGmail('dc'), 'jede Person darf ihr eigenes Postfach verbinden');
         self::assertFalse(GrossanlassAccessRoles::canManageProcurement('dc'));
         self::assertFalse(GrossanlassAccessRoles::canReleaseTrip('dc'));
         self::assertTrue(GrossanlassAccessRoles::submitsEinsatzDirectly('dc'));

@@ -93,8 +93,8 @@ const departmentId = computed(() => {
   return (route.params.departmentId as string) || authStore.activeDepartmentId || ''
 })
 
-/** Gleiche Oberfläche unter /:id/dept/settings (Department) und /:id/ga/settings (Grossanlass). */
-const settingsBase = computed(() => (route.path.startsWith(`/${departmentId.value}/ga/settings`) ? 'ga' : 'dept'))
+/** Gleiche Oberfläche unter /:id/dep/settings (Department) und /:id/ga/settings (Grossanlass). */
+const settingsBase = computed(() => (route.path.startsWith(`/${departmentId.value}/ga/settings`) ? 'ga' : 'dep'))
 
 function getSettingsLink(path: string): string {
   if (!departmentId.value) return '#'

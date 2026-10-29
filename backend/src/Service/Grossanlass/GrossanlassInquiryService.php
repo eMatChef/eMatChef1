@@ -1191,7 +1191,8 @@ class GrossanlassInquiryService
     private function gmailOpenUrl(DepartmentGrossanlassInquiry $inquiry): ?string
     {
         $account = $this->entityManager->getRepository(DepartmentGrossanlassGmailAccount::class)
-            ->find($inquiry->getDepartmentId());
+            ->findOneBy(['departmentId' => $inquiry->getDepartmentId(), 'userId' => $inquiry->getMailboxUserId()])
+            ?? $this->entityManager->getRepository(DepartmentGrossanlassGmailAccount::class)->findOneBy(['departmentId' => $inquiry->getDepartmentId()]);
         $providerId = $account instanceof DepartmentGrossanlassGmailAccount ? $account->getProvider() : 'gmail';
 
         return $this->mailboxes->get($providerId)->openUrl(

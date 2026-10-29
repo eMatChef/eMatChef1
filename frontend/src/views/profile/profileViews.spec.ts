@@ -98,14 +98,14 @@ beforeEach(() => {
 
 describe('profile identities: OAuth link return', () => {
   it('fetches the server-side result once, reports it and removes the hint parameters', async () => {
-    route.value.query = { profile_security: '1', oauth: 'linked', provider: 'google', reason: 'x', from: '/dept' }
+    route.value.query = { profile_security: '1', oauth: 'linked', provider: 'google', reason: 'x', from: '/dep' }
     mocks.takeExternalIdentityLinkResult.mockResolvedValue({ status: 'linked', provider: 'google', reason: null })
     const received = vi.fn()
     window.addEventListener('emc-profile-security-link-result', received)
 
     await mountView()
 
-    expect(mocks.replace).toHaveBeenCalledWith({ path: '/profile/identities', query: { from: '/dept' }, hash: '' })
+    expect(mocks.replace).toHaveBeenCalledWith({ path: '/profile/identities', query: { from: '/dep' }, hash: '' })
     expect(mocks.takeExternalIdentityLinkResult).toHaveBeenCalledTimes(1)
     expect(mocks.takeExternalIdentityLinkResult).toHaveBeenCalledWith('p1')
     expect((received.mock.calls[0]![0] as CustomEvent).detail).toEqual({ status: 'linked', reason: null, provider: 'google' })
@@ -114,7 +114,7 @@ describe('profile identities: OAuth link return', () => {
   })
 
   it('restores the parked return path when the provider redirect dropped it', async () => {
-    sessionStorage.setItem('emc-profile-from', '/dept/ga/planning')
+    sessionStorage.setItem('emc-profile-from', '/dep/ga/planning')
     route.value.query = { profile_security: '1' }
     mocks.takeExternalIdentityLinkResult.mockResolvedValue(null)
 
@@ -122,7 +122,7 @@ describe('profile identities: OAuth link return', () => {
 
     expect(mocks.replace).toHaveBeenCalledWith({
       path: '/profile/identities',
-      query: { from: '/dept/ga/planning' },
+      query: { from: '/dep/ga/planning' },
       hash: '',
     })
     expect(sessionStorage.getItem('emc-profile-from')).toBeNull()

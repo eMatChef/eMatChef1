@@ -36,9 +36,9 @@ export function useHelpShortcut() {
     const preferTours =
       canUseDepartmentOnboarding(authStore, depId) && openChecklistCount(depId) > 0
     if (preferTours || canUseHelpTours(authStore, depId)) {
-      return `/${depId}/dept/help/tours`
+      return `/${depId}/dep/help/tours`
     }
-    return `/${depId}/dept/help/department`
+    return `/${depId}/dep/help/department`
   })
 
   function openChecklistCount(depId: string): number {

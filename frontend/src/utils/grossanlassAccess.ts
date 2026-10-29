@@ -27,7 +27,7 @@ export function gaCanSendMail(role: string | null | undefined): boolean {
 }
 
 export function gaCanConnectGmail(role: string | null | undefined): boolean {
-  return gaRole(role) === 'mw'
+  return gaRole(role) !== ''
 }
 
 export function gaCanManageProcurement(role: string | null | undefined): boolean {

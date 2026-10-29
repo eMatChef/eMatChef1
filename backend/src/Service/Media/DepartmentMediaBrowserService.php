@@ -180,7 +180,7 @@ class DepartmentMediaBrowserService
                     $departmentId,
                     $id,
                     $label,
-                    '/dept/materials/' . $id,
+                    '/dep/materials/' . $id,
                     $photo,
                 );
                 if ($mapped !== null) {
@@ -214,12 +214,12 @@ class DepartmentMediaBrowserService
                 [
                     'kind' => 'workshop',
                     'label' => $ticket->getTitle(),
-                    'path' => '/dept/workshop?ticket=' . rawurlencode($id),
+                    'path' => '/dep/workshop?ticket=' . rawurlencode($id),
                 ],
                 [
                     'kind' => 'material',
                     'label' => $material->getName(),
-                    'path' => '/dept/materials/' . $material->getId(),
+                    'path' => '/dep/materials/' . $material->getId(),
                 ],
             ];
             foreach ($this->photoNormalizer->normalizeOutgoing($ticket->getPhotos()) as $photo) {
@@ -228,7 +228,7 @@ class DepartmentMediaBrowserService
                     $departmentId,
                     $id,
                     $ticket->getTitle(),
-                    '/dept/workshop?ticket=' . rawurlencode($id),
+                    '/dep/workshop?ticket=' . rawurlencode($id),
                     $photo,
                     null,
                     $links,
@@ -265,14 +265,14 @@ class DepartmentMediaBrowserService
             $links = [[
                 'kind' => 'activity',
                 'label' => $label,
-                'path' => '/dept/activities/' . $activityId,
+                'path' => '/dep/activities/' . $activityId,
             ]];
             $material = $report->getMaterialItem();
             if ($material !== null) {
                 $links[] = [
                     'kind' => 'material',
                     'label' => $material->getName(),
-                    'path' => '/dept/materials/' . $material->getId(),
+                    'path' => '/dep/materials/' . $material->getId(),
                 ];
             }
             foreach ($this->photoNormalizer->normalizeOutgoing($report->getPhotos()) as $photo) {
@@ -281,7 +281,7 @@ class DepartmentMediaBrowserService
                     $departmentId,
                     $id,
                     $label,
-                    '/dept/activities/' . $activityId,
+                    '/dep/activities/' . $activityId,
                     $photo,
                     null,
                     $links,
@@ -318,7 +318,7 @@ class DepartmentMediaBrowserService
                     $departmentId,
                     $id,
                     $label,
-                    '/dept/accounting/bookings',
+                    '/dep/accounting/bookings',
                     $photo,
                 );
                 if ($mapped !== null) {
@@ -353,7 +353,7 @@ class DepartmentMediaBrowserService
                     $departmentId,
                     $id,
                     $label,
-                    '/dept/accounting/bookings',
+                    '/dep/accounting/bookings',
                     $photo,
                 );
                 if ($mapped !== null) {
@@ -393,7 +393,7 @@ class DepartmentMediaBrowserService
                 $departmentId,
                 $orderId,
                 $activity->getName() . ' (J+S)',
-                '/dept/activities/' . $activity->getId(),
+                '/dep/activities/' . $activity->getId(),
                 [
                     'id' => $mediaId,
                     'filename' => $filename,

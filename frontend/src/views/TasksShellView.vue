@@ -45,7 +45,7 @@ const isGrossanlass = computed(() => authStore.isDepartmentGrossanlass(departmen
 const showGaMasterTab = computed(() => isGrossanlass.value)
 const canManagePrintTasks = computed(() => !isUserRole.value)
 
-/** Im GA-Aufgabenbereich nur «Aufgaben» und «Meine Aufgaben»; die Department-Tabs bleiben unter `/dept/tasks`. */
+/** Im GA-Aufgabenbereich nur «Aufgaben» und «Meine Aufgaben»; die Department-Tabs bleiben unter `/dep/tasks`. */
 const tabs = computed(() =>
   tasksShellTabs({
     isGrossanlass: isGrossanlass.value,

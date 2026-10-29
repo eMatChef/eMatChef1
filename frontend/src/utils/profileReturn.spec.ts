@@ -11,7 +11,7 @@ import {
 describe('sanitizeProfileFrom', () => {
   it('accepts internal paths and keeps query and hash', () => {
     expect(sanitizeProfileFrom('/b57aa6184ef5/ga/planning')).toBe('/b57aa6184ef5/ga/planning')
-    expect(sanitizeProfileFrom('/dept/materials?tab=stock#row-3')).toBe('/dept/materials?tab=stock#row-3')
+    expect(sanitizeProfileFrom('/dep/materials?tab=stock#row-3')).toBe('/dep/materials?tab=stock#row-3')
   })
 
   it.each([
@@ -42,27 +42,27 @@ describe('sanitizeProfileFrom', () => {
   })
 
   it('takes the first value of a repeated parameter', () => {
-    expect(sanitizeProfileFrom(['/dept/a', 'https://evil.example'])).toBe('/dept/a')
-    expect(sanitizeProfileFrom(['https://evil.example', '/dept/a'])).toBeNull()
+    expect(sanitizeProfileFrom(['/dep/a', 'https://evil.example'])).toBe('/dep/a')
+    expect(sanitizeProfileFrom(['https://evil.example', '/dep/a'])).toBeNull()
   })
 
   it('never returns to a profile or login route (no loops)', () => {
     expect(sanitizeProfileFrom('/profile')).toBeNull()
     expect(sanitizeProfileFrom('/profile/security?x=1')).toBeNull()
-    expect(sanitizeProfileFrom('/dept/../profile/emails')).toBeNull()
+    expect(sanitizeProfileFrom('/dep/../profile/emails')).toBeNull()
     expect(sanitizeProfileFrom('/login')).toBeNull()
     expect(sanitizeProfileFrom('/profiles-overview')).toBe('/profiles-overview')
   })
 
   it('removes server-reserved OAuth and tour parameters', () => {
-    expect(sanitizeProfileFrom('/dept?profile_security=1&oauth=linked&provider=google&reason=x&keep=1')).toBe('/dept?keep=1')
-    expect(sanitizeProfileFrom('/dept?onboardingTour=profile-overview&onboardingTourStep=12')).toBe('/dept')
+    expect(sanitizeProfileFrom('/dep?profile_security=1&oauth=linked&provider=google&reason=x&keep=1')).toBe('/dep?keep=1')
+    expect(sanitizeProfileFrom('/dep?onboardingTour=profile-overview&onboardingTourStep=12')).toBe('/dep')
   })
 })
 
 describe('profile return helpers', () => {
   it('reads from the route query', () => {
-    expect(profileFromQuery({ from: '/dept/x' })).toBe('/dept/x')
+    expect(profileFromQuery({ from: '/dep/x' })).toBe('/dep/x')
     expect(profileFromQuery({ from: 'https://evil.example' })).toBeNull()
     expect(profileFromQuery({})).toBeNull()
   })
@@ -74,11 +74,11 @@ describe('profile return helpers', () => {
   })
 
   it('uses the current page as from outside the profile and keeps it inside', () => {
-    expect(profileEntryQuery({ path: '/dept/ga/planning', fullPath: '/dept/ga/planning?x=1', query: {} })).toEqual({
-      from: '/dept/ga/planning?x=1',
+    expect(profileEntryQuery({ path: '/dep/ga/planning', fullPath: '/dep/ga/planning?x=1', query: {} })).toEqual({
+      from: '/dep/ga/planning?x=1',
     })
-    expect(profileEntryQuery({ path: '/profile/security', fullPath: '/profile/security?from=%2Fdept', query: { from: '/dept' } })).toEqual({
-      from: '/dept',
+    expect(profileEntryQuery({ path: '/profile/security', fullPath: '/profile/security?from=%2Fdept', query: { from: '/dep' } })).toEqual({
+      from: '/dep',
     })
     expect(profileEntryQuery({ path: '/profile', fullPath: '/profile?from=https%3A%2F%2Fevil', query: { from: 'https://evil' } })).toEqual({})
     expect(profileEntryQuery({ path: '/login', fullPath: '/login', query: {} })).toEqual({})
@@ -86,10 +86,10 @@ describe('profile return helpers', () => {
 })
 
 describe('profile entry without from (tour start, direct link from the app)', () => {
-  const dept = { matched: [{}], path: '/dept/ga/planning', fullPath: '/dept/ga/planning?onboardingTour=profile-overview&onboardingTourStep=12' }
+  const dept = { matched: [{}], path: '/dep/ga/planning', fullPath: '/dep/ga/planning?onboardingTour=profile-overview&onboardingTourStep=12' }
 
   it('uses the previous page, without tour parameters', () => {
-    expect(profileFromForEntry({ query: { onboardingTour: 'profile-overview', onboardingTourStep: '13' } }, dept)).toBe('/dept/ga/planning')
+    expect(profileFromForEntry({ query: { onboardingTour: 'profile-overview', onboardingTourStep: '13' } }, dept)).toBe('/dep/ga/planning')
   })
 
   it('keeps an existing from and does not add one on a fresh load or between profile pages', () => {
@@ -109,7 +109,7 @@ describe('layoutViewKey', () => {
   })
 
   it('keeps one key per path for every other page', () => {
-    expect(layoutViewKey({ path: '/dept/a', meta: {} }, 1)).toBe('/dept/a:1')
-    expect(layoutViewKey({ path: '/dept/b', meta: {} }, 1)).not.toBe(layoutViewKey({ path: '/dept/a', meta: {} }, 1))
+    expect(layoutViewKey({ path: '/dep/a', meta: {} }, 1)).toBe('/dep/a:1')
+    expect(layoutViewKey({ path: '/dep/b', meta: {} }, 1)).not.toBe(layoutViewKey({ path: '/dep/a', meta: {} }, 1))
   })
 })

@@ -1,7 +1,7 @@
 /**
  * Sichtbare Tabs der Aufgaben-Shell (`TasksShellView`).
  * Im GA-Aufgabenbereich (`/ga/tasks`) gibt es nur «Meine Einsätze» und «Alle Aufgaben»; «Allgemein», «Inventur» und «Drucken»
- * sind Department-Funktionen unter `/dept/tasks` und erscheinen dort unverändert.
+ * sind Department-Funktionen unter `/dep/tasks` und erscheinen dort unverändert.
  */
 export type TasksShellTabInput = {
   isGrossanlass: boolean

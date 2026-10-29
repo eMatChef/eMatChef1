@@ -59,7 +59,7 @@ const departmentId = computed(() => {
 
 function deptPath(suffix: string) {
   const id = departmentId.value
-  return id ? `/${id}/dept${suffix}` : '#'
+  return id ? `/${id}/dep${suffix}` : '#'
 }
 
 const pageSubtitle = computed(() =>

@@ -272,7 +272,7 @@ test('Gerät koppeln, passive Anzeige, Entwurf vs. Veröffentlichung', async ({ 
 test('Bestehende Department-Screens behalten die Checkbox-Konfiguration', async ({ page }) => {
   test.skip(!normalDept, 'E2E_NORMAL_DEPT nicht gesetzt')
   await login(page)
-  await page.goto(`/${normalDept}/dept/settings/my-department/display-screens`)
+  await page.goto(`/${normalDept}/dep/settings/my-department/display-screens`)
   await expect(page.getByRole('button', { name: 'Infoscreen erstellen' }).first()).toBeVisible()
   await page.getByRole('button', { name: 'Infoscreen erstellen' }).first().click()
   // Normales Department: nur Name, keine Layoutvorlagen
