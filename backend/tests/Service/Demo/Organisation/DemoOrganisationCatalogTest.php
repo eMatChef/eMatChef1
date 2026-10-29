@@ -117,6 +117,19 @@ final class DemoOrganisationCatalogTest extends TestCase
     /** @return iterable<string, array{callable(array<string, mixed>): array<string, mixed>, string}> */
     public static function brokenCatalogs(): iterable
     {
+        yield 'timeline step with bad time' => [static function (array $d): array {
+            $d['scenarios']['materialverwaltung']['timeline'] = [['id' => 'a', 'at' => '01.03.2027', 'action' => 'x']];
+
+            return $d;
+        }, 'Zeitleiste'];
+        yield 'timeline id twice' => [static function (array $d): array {
+            $d['scenarios']['materialverwaltung']['timeline'] = [
+                ['id' => 'a', 'at' => '2027-03-01T09:00:00', 'action' => 'x'],
+                ['id' => 'a', 'at' => '2027-03-02T09:00:00', 'action' => 'x'],
+            ];
+
+            return $d;
+        }, 'doppelt'];
         yield 'account twice in one scenario' => [static function (array $d): array {
             $d['scenarios']['grossanlass-camp']['members'][] = ['account' => 'camp-mw', 'role' => 'ga-mw', 'groups' => []];
 

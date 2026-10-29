@@ -6,6 +6,7 @@ namespace App\Service\Demo\Organisation;
 
 use App\Service\Demo\Scenario\DemoScenarioException;
 use App\Service\Demo\Scenario\DemoScenarioKey;
+use App\Service\Demo\Scenario\DemoTimelineStep;
 use App\Service\MembershipRoleCatalog;
 use App\Util\DemoAccounts;
 
@@ -104,6 +105,7 @@ class DemoOrganisationCatalog
             }
             $this->validateParentRef($key, $scenario, $scenarios, $fail);
             $this->validateGrossanlassTimes($key, $scenario['grossanlass'] ?? [], $fail);
+            $this->validateTimeline($key, $scenario['timeline'] ?? [], $fail);
             $departmentKeys = $this->validateDepartments($key, $scenario, $fail);
             $groupKeys = [];
             foreach ($scenario['groups'] ?? [] as $group) {
@@ -211,6 +213,25 @@ class DemoOrganisationCatalog
      *
      * @param array<string, mixed> $ga
      */
+    /** @param list<array<string, mixed>> $timeline Schritte der Zeitleiste ({@see DemoTimelineStep}); Aktionen prüft der Spieler */
+    private function validateTimeline(string $key, array $timeline, callable $fail): void
+    {
+        $ids = [];
+        foreach ($timeline as $row) {
+            try {
+                $step = DemoTimelineStep::fromArray($key, $row);
+            } catch (DemoScenarioException $e) {
+                $fail($e->getMessage());
+
+                continue;
+            }
+            if (isset($ids[$step->id])) {
+                $fail(sprintf('%s: Zeitleiste, Schritt-ID «%s» doppelt.', $key, $step->id));
+            }
+            $ids[$step->id] = true;
+        }
+    }
+
     private function validateGrossanlassTimes(string $key, array $ga, callable $fail): void
     {
         $time = static function (mixed $value): ?\DateTimeImmutable {
