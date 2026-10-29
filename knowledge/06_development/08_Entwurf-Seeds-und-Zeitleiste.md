@@ -135,3 +135,25 @@ Folgen und Risiken:
 
 - `ENTSCHIEDEN` (Entscheid Master, 2026-10-29) Die **Aufteilung der Organisationsphase** in zwölf Schritt-Gruppen ist freigegeben. Umsetzung in der genannten Reihenfolge, **nach dem Seed-Fix von Chat B**: (1) Aktion `event.seed` und Zerlegung von `Jobs::syncScenario`, (2) zeitbewusstes `verify` und Ledger-Prüfung, (3) Anfragen und Bestellungen als Schritte, (4) Aufbauabschnitte, (5) Helferpool und Wunschantworten nach Abstimmung mit B.
 - `ENTSCHIEDEN` (Entscheid Master, 2026-10-29) **Logins:** Konten für die vier fehlenden Rollen (`ga-archiveviewer`, `ga-b`, `ga-hv`, `ga-subhv`) werden im Katalog und in `demo-accounts.json` ergänzt (Variante a), damit sich die Rechtematrix im Demo prüfen lässt; die Einrichtung bekommt einen Admin-Kontext (Organisationschef), damit die Organisationsebene durchspielbar ist. Die Docs-Seite «Testumgebung» folgt nach dem Merge auf `develop` (Arbeitsvorrat Task 11).
+
+## Vorbereitung Neuaufbau `mvdb_neu` (Chat A, 2026-10-29): nichts gelöscht, wartet auf das Ja des PO im Chat A
+
+Stand der Bedingungen:
+
+| Bedingung | Stand |
+| --- | --- |
+| Sicherung `mvdb_neu` mit geprüfter Wiederherstellung | erledigt: `pg_dump -Fc` (665 KB, ausserhalb des Repos unter `/tmp/claude-1000/backup/`), Wiederherstellung auf temporärer Datenbank `val_restorecheck`, Zeilenzahlen gleich (department 8, membership 44, user 24, profile 24, public_code 54, demo_seed_record 451, Migrationen 1); temporäre Datenbank wieder entfernt |
+| `app:integrity:check` | «Integrität OK» (2026-10-29) |
+| Voller Backend-Lauf auf `neuaufbau_test` | läuft (Ergebnis folgt); bekannt rot durch Chat B: `IdRegistryTest` (neue Entities `gac`, api key, helper access nicht im Register), `DemoSetupResetIntegrationTest` (neue Tabellen nicht eingeordnet), `DemoBuildPhaseIntegrationTest` |
+| Frontend Typecheck und Vitest | zuletzt grün (777 Tests, 2026-10-29) |
+| E2E-Smoke (`frontend/e2e/`) | noch nicht ausgeführt |
+
+Schrittplan (jeder Schritt erst nach dem Ja des PO im Chat A; die alte `mvdb` wird nie berührt):
+
+1. Vor dem Löschen eine frische Sicherung von `mvdb_neu` (`pg_dump -Fc`) und Zeilenzahlen notieren.
+2. Backend-Container anhalten (kein Zugriff auf `mvdb_neu` während des Neuaufbaus), `DROP DATABASE mvdb_neu`, `CREATE DATABASE mvdb_neu`.
+3. `doctrine:migrations:migrate` (Basismigration `Version20261026120000`); `doctrine:schema:validate` muss bis auf die zwei bekannten `lower(name)`-Indizes sauber sein.
+4. `app:demo:sync --all`, danach `app:demo:verify --all` und `app:integrity:check`.
+5. Superadmin und Demo-Konten (`app:create-role-users` bzw. Demo-Sync), Anmeldung mit `superadmin`, `ga-mw`, `matwart` im Browser prüfen.
+6. E2E-Smoke und Sichtprüfung der vier Szenarien; Ergebnis in den Plan Task 10 eintragen.
+7. Rückweg: Wiederherstellung aus der Sicherung (`pg_restore` in eine leere `mvdb_neu`), falls ein Schritt scheitert.
