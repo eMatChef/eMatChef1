@@ -3263,6 +3263,12 @@
       "modeDemo": "DEMO",
       "modeDev": "DEV",
       "error": "Zeit konnte nicht geändert werden",
+      "rewind": {
+        "title": "Zurückspringen setzt die Demo zurück",
+        "text": "Die Zeit liegt vor bereits abgespielten Schritten. Die Demo wird auf den Seed zurückgesetzt und bis zum gewählten Zeitpunkt neu abgespielt; eigene Änderungen gehen verloren.",
+        "confirm": "Zurücksetzen und springen",
+        "cancel": "Abbrechen"
+      },
       "presets": {
         "title": "Schnellwahl",
         "months_before_5": "5 Monate vorher",

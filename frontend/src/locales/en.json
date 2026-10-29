@@ -3163,6 +3163,12 @@
       "modeDemo": "DEMO",
       "modeDev": "DEV",
       "error": "Could not change the time",
+      "rewind": {
+        "title": "Jumping back resets the demo",
+        "text": "The time is before steps that have already been played. The demo is reset to the seed and replayed up to the chosen time; your own changes are lost.",
+        "confirm": "Reset and jump",
+        "cancel": "Cancel"
+      },
       "presets": {
         "title": "Quick select",
         "months_before_5": "5 months before",

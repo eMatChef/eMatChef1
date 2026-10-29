@@ -394,7 +394,13 @@
       "reset": "Réinitialiser",
       "modeDemo": "DÉMO",
       "modeDev": "DEV",
-      "error": "Impossible de modifier l’heure"
+      "error": "Impossible de modifier l’heure",
+      "rewind": {
+        "title": "Revenir en arrière réinitialise la démo",
+        "text": "Le moment choisi précède des étapes déjà jouées. La démo est réinitialisée au seed puis rejouée jusqu'au moment choisi ; vos propres modifications sont perdues.",
+        "confirm": "Réinitialiser et sauter",
+        "cancel": "Annuler"
+      }
     },
     "onboardingResume": "Poursuivre l'intégration",
     "userFallback": "Utilisateur",
