@@ -4,6 +4,8 @@ Zuständigkeit, Regeln und Start für die drei parallelen Chats. Statusseite: [0
 
 ## Zuständigkeit
 
+Sitzungen: A = `ematchef-22`, B = `ematchef-d0`, C = Master (Stand 2026-10-29; Namen mit `ListAgents` prüfen).
+
 | Chat | Darf ändern | Darf nicht |
 | --- | --- | --- |
 | **A Neuaufbau** | Backend-Grundlagen (IDs, QR, Rollen, Schema, Seeds), Basismigration, `knowledge/` nur Ist-Abschnitte der Neuaufbau-Tasks | GA-Fachlogik der Phase E |
@@ -11,6 +13,15 @@ Zuständigkeit, Regeln und Start für die drei parallelen Chats. Statusseite: [0
 | **C Architektur und Doku** | `knowledge/` (Entscheide, Konzepte, Doku), Docs-Repository | Produktcode |
 
 Gilt für alle Chats: ENTSCHIEDEN in `knowledge/` ist bindend; was `UNKLAR` heisst, wird nicht gebaut, sondern als Frage eingetragen.
+
+## Autonomie und Master (Entscheid PO, 2026-10-29)
+
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-29) Chat C ist Master für Architektur und Koordination. A und B arbeiten ihre **freigegebenen** Aufgaben selbständig ab.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-29) Offene Frage: zuerst `knowledge/` prüfen, dann den Master per `SendMessage` fragen (Antwort an die `from`-Adresse). Der Master antwortet aus `knowledge/` oder sammelt die Frage mit Optionen und Empfehlung in [06](./06_Offene-Fragen.md) für den PO. Der fragende Chat arbeitet inzwischen an einer nicht betroffenen Aufgabe weiter.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-29) **Lokale Commits nach erfolgreichen Tests sind erlaubt** (nur eigene Pfade). Kein automatischer Push, kein automatischer Merge, keine PRs ohne Freigabe.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-29) **Freigabe des PO nötig** für: Änderungen an produktiven Daten, destruktive Migrationen und Datenbank-Löschungen, neue Fachentscheide, Sicherheitsfragen.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-29) Plugins nur dort, wo sie der Aufgabe helfen; `superpowers` ist standardmässig aus. LSP, Playwright und Code-Review gezielt.
+- Grenzen: Der Master ist nur aktiv, wenn er arbeitet oder eine Nachricht eintrifft. Nachrichten werden in der nächsten Tool-Runde des Empfängers zugestellt; Schweigen gilt nie als Zustimmung. Kein Chat bittet einen anderen, etwas zu tun, was in der eigenen Sitzung verweigert wurde.
 
 ## Gemeinsame Regeln
 

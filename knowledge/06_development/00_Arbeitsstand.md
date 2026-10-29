@@ -1,13 +1,13 @@
 # 00 Arbeitsstand
 
-Kurze Statusseite für die drei parallelen Chats. **Jeder Chat liest sie zu Beginn und führt seine Zeile am Ende jeder Task nach** (höchstens 40 Zeilen halten). Regeln und Zuständigkeiten: [05_Chat-Rollen](./05_Chat-Rollen.md). Offene Fragen an den PO: [06_Offene-Fragen](./06_Offene-Fragen.md). Stand: 2026-10-28.
+Kurze Statusseite für die drei parallelen Chats. **Jeder Chat liest sie zu Beginn und führt seine Zeile am Ende jeder Task nach** (höchstens 40 Zeilen halten). Regeln und Zuständigkeiten: [05_Chat-Rollen](./05_Chat-Rollen.md). Offene Fragen an den PO: [06_Offene-Fragen](./06_Offene-Fragen.md). Stand: 2026-10-29. Sitzungsnamen (`ListAgents`): A = `ematchef-22`, B = `ematchef-d0`, C = Master (diese Sitzung). Kommunikation zwischen den Sitzungen mit `SendMessage` getestet (beide Chats haben geantwortet).
 
 ## Die drei Chats
 
 | Chat | Aufgabe | Aktuell | Letzter Commit | Wartet auf |
 | --- | --- | --- | --- | --- |
-| **A Neuaufbau** | Plan Phase A bis D ([02](./02_Umsetzungsplan-Neuaufbau.md), Tasks 1 bis 10): IDs, QR, Rollen, Schema, Seeds, DB neu | Rollen und Schema umgesetzt (ungeprüft durch PO); QR, Frontend, Seeds, DB-Neuaufbau laut Plan prüfen | `8cb46a91` | PO-Freigabe je Task |
-| **B GA-Umsetzung** | Plan Phase E (E0 bis E4), Arbeitsvorrat [04_grossanlass/12](../04_grossanlass/12_Umsetzungsstand-und-Plan.md) | E1 Schema umgesetzt (`846fdcb3`), E2 Rechte begonnen und teils committet (`48504619`, `aaf36bb8`); E0 Hilfe-Gerüst offen | `aaf36bb8` | PO-Freigabe je Task |
+| **A Neuaufbau** | Plan Phase A bis D ([02](./02_Umsetzungsplan-Neuaufbau.md), Tasks 1 bis 10): IDs, QR, Rollen, Schema, Seeds, DB neu | Karte-Datenmodell committet; wartet auf PO-Freigabe für Arbeitsvorrat Task 10 (`/dept/` → `/dep/`) vor E1-Abschluss | `149112ac` | PO-Freigabe Task 10 |
+| **B GA-Umsetzung** | Plan Phase E (E0 bis E4), Arbeitsvorrat [04_grossanlass/12](../04_grossanlass/12_Umsetzungsstand-und-Plan.md) | E3 c Beschaffung: A12 (Postfach pro Person) umgesetzt, Testlauf läuft; danach A10 und übrige A12-Teile | `aaf36bb8` | – |
 | **C Architektur und Doku** | `knowledge/`, Konzepte, Entscheide mit dem PO, Department-Dokumentation, Hilfekonzept; kein Produktcode | GA (01 bis 13) und Department (01 bis 10) beschrieben; Hilfekonzept (drei Stufen) festgelegt; Chat-Organisation | `8003dfb3` | PO-Prüfung der Dokumente |
 
 ## Abhängigkeiten
