@@ -35,6 +35,18 @@ final class GrossanlassOfferService
         }
     }
 
+    /**
+     * Vorschau für die Verwaltung: so sieht der öffentliche Shop aus, auch vor dem Fenster und mit Entwürfen (öffentliche Sichtbarkeit).
+     *
+     * @return array<string, mixed>
+     */
+    public function preview(Department $department, User $user): array
+    {
+        $this->assertManage($department, $user);
+
+        return $this->publicOffers((string) $department->getId(), true);
+    }
+
     /** @return list<array<string, mixed>> */
     public function list(Department $department, User $user): array
     {
@@ -238,21 +250,21 @@ final class GrossanlassOfferService
      *
      * @return array{open: bool, shop_name: ?string, closes_at: ?string, offers: list<array<string, mixed>>}
      */
-    public function publicOffers(string $departmentId): array
+    public function publicOffers(string $departmentId, bool $preview = false): array
     {
         $department = $this->entityManager->find(Department::class, $departmentId);
         $config = $department instanceof Department && $department->isGrossanlass() && !$department->isArchived() ? $department->getGrossanlassConfig() : null;
         $now = new \DateTime();
-        if ($config === null || !$config->isShopOpen($now)) {
+        if ($config === null || (!$preview && !$config->isShopOpen($now))) {
             return ['open' => false, 'shop_name' => null, 'closes_at' => null, 'offers' => []];
         }
         $offers = [];
         foreach ($this->entityManager->getRepository(DepartmentGrossanlassOffer::class)->findBy([
             'departmentId' => $departmentId,
-            'status' => DepartmentGrossanlassOffer::STATUS_PUBLISHED,
+            'status' => $preview ? [DepartmentGrossanlassOffer::STATUS_DRAFT, DepartmentGrossanlassOffer::STATUS_PUBLISHED] : DepartmentGrossanlassOffer::STATUS_PUBLISHED,
             'visibility' => DepartmentGrossanlassOffer::VISIBILITY_PUBLIC,
         ], ['title' => 'ASC']) as $offer) {
-            if ($offer->getAvailableUntil() !== null && $offer->getAvailableUntil() < $now) {
+            if (!$preview && $offer->getAvailableUntil() !== null && $offer->getAvailableUntil() < $now) {
                 continue;
             }
             $offers[] = [
@@ -266,7 +278,7 @@ final class GrossanlassOfferService
             ];
         }
 
-        return ['open' => true, 'shop_name' => $config->getShopName(), 'closes_at' => $config->getShopClosesAt()?->format(\DateTimeInterface::ATOM), 'offers' => $offers];
+        return ['open' => true, 'preview' => $preview, 'live' => $config->isShopOpen($now), 'shop_name' => $config->getShopName(), 'closes_at' => $config->getShopClosesAt()?->format(\DateTimeInterface::ATOM), 'offers' => $offers];
     }
 
     /**

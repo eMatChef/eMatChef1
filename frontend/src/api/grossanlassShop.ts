@@ -37,6 +37,8 @@ export type PublicShop = {
   open: boolean
   shop_name: string | null
   closes_at: string | null
+  preview?: boolean
+  live?: boolean
   offers: Array<{ id: string; title: string; description: string; price_chf: number; condition: GaOfferCondition; pickup_place: string; available: number }>
 }
 
@@ -71,6 +73,11 @@ export async function decideGaReservation(departmentId: string, reservationId: s
 /** Übergabe bestätigen: Menge gilt als verkauft, Bewegung und Erlös werden gebucht (mit Charge am Angebot). */
 export async function handOverGaReservation(departmentId: string, reservationId: string): Promise<{ revenue_chf: number; booked: boolean }> {
   return (await apiClient.post<{ revenue_chf: number; booked: boolean }>(`${base(departmentId)}/reservations/${reservationId}/hand-over`)).data
+}
+
+/** Vorschau für die Verwaltung: wie der öffentliche Shop aussähe, auch vor dem Fenster und mit Entwürfen. */
+export async function getGaShopPreview(departmentId: string): Promise<PublicShop> {
+  return (await apiClient.get<PublicShop>(`${base(departmentId)}/preview`)).data
 }
 
 export async function getPublicShop(departmentId: string): Promise<PublicShop> {

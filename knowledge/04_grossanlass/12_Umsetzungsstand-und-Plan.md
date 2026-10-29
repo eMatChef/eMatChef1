@@ -80,7 +80,7 @@ Grundsatz: Erst entscheiden, dann bauen; jede Datei wird in **einem** Durchgang 
 | --- | --- | --- | --- |
 | B1 | Infoscreen | GA als Basis der Engine; Seite «Displays» umbauen; weitere Bausteine (Wetter, Helferdesk, Tagesplan); Verwalten `mw`/`lw`/`dc` | [09](./09_Infoscreen-und-Displays.md), Core 05 |
 | B2 | Leitstand | neu: interaktive Sicht für `dc`/`mw`/`lw` | [09](./09_Infoscreen-und-Displays.md) |
-| B3 | Shop `shop.ematchef.ch` (Backend und Oberflächen umgesetzt 2026-10-29; Übergabe und Erlös ebenfalls; Public Code `offer`, Webserver offen) | Angebote, Public Code Typ `offer`, Shop-Name am Anlass, Zeitfenster, Vorschau, Reservierung (7 Tage), Materialübernahme; Gast-Verkauf geht darin auf | [10](./10_Rueckbau-und-Weiterverkauf.md), Arbeitsvorrat Task 15 |
+| B3 | Shop `shop.ematchef.ch` (Backend und Oberflächen umgesetzt 2026-10-29; Übergabe und Erlös sowie Vorschau ebenfalls; Public Code `offer`, Webserver offen) | Angebote, Public Code Typ `offer`, Shop-Name am Anlass, Zeitfenster, Vorschau, Reservierung (7 Tage), Materialübernahme; Gast-Verkauf geht darin auf | [10](./10_Rueckbau-und-Weiterverkauf.md), Arbeitsvorrat Task 15 |
 | B4 | Abschluss und Archivierung (teilweise umgesetzt 2026-10-29, siehe 13) | Prüfliste, Freigabe durch `mw`+`dc`+Rollenchef `lw`, Restbestand an Organisation, Archiv, Zugänge beenden, PDF-Export | [13](./13_Abschluss-und-Archivierung.md) |
 | B5 | Gäste | Einladung, Annahme, Gast-Freigabe, Abteilungsmaterial | [11](./11_Gaeste-Werkstatt-Uebersicht.md) |
 | B6 | Export | aktueller Stand jedes Moduls (CSV für Material, Aufgaben, Beschaffung, Helfer umgesetzt 2026-10-29; weitere Module und PDF offen) | Arbeitsvorrat Task 14 |

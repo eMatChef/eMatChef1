@@ -12,6 +12,17 @@
       <div class="row">
         <EButton variant="secondary" size="small" :loading="busy" data-testid="ga-shop-save-window" @click="saveWindow">{{ t('common.save') }}</EButton>
         <a :href="shopUrl" target="_blank" rel="noopener" class="link" data-testid="ga-shop-public-link">{{ t('grossanlass.shop.admin.publicLink') }}</a>
+        <EButton variant="secondary" size="small" data-testid="ga-shop-preview-toggle" @click="togglePreview">{{ preview ? t('grossanlass.shop.admin.previewHide') : t('grossanlass.shop.admin.preview') }}</EButton>
+      </div>
+      <div v-if="preview" class="preview" data-testid="ga-shop-preview">
+        <p class="muted">{{ t('grossanlass.shop.admin.previewNote') }} {{ preview.live ? t('grossanlass.shop.admin.previewLive') : t('grossanlass.shop.admin.previewNotLive') }}</p>
+        <strong>{{ preview.shop_name || t('grossanlass.shop.public.title') }}</strong>
+        <p v-if="!preview.offers.length" class="muted">{{ t('grossanlass.shop.public.empty') }}</p>
+        <ul class="offers">
+          <li v-for="o in preview.offers" :key="o.id">
+            <div><strong>{{ o.title }}</strong> <small>{{ chf(o.price_chf) }} · {{ t(`grossanlass.shop.condition.${o.condition}`) }} · {{ t('grossanlass.shop.public.available', { count: o.available }) }}</small></div>
+          </li>
+        </ul>
       </div>
     </div>
 
@@ -82,10 +93,12 @@ import {
   handOverGaReservation,
   decideGaReservation,
   listGaOffers,
+  getGaShopPreview,
   listGaReservations,
   publishGaOffer,
   saveGaOffer,
   type GaOffer,
+  type PublicShop,
   type GaReservation,
 } from '@/api/grossanlassShop'
 import { getShopUrl } from '@/utils/shopHost'
@@ -111,6 +124,18 @@ const form = reactive({ title: '', description: '', price_chf: '', quantity: '1'
 const commitments = ref<GrossanlassCommitment[]>([])
 const commitmentItems = computed(() => commitments.value.map((c) => ({ title: c.name, value: c.id })))
 
+const preview = ref<PublicShop | null>(null)
+async function togglePreview() {
+  if (preview.value) {
+    preview.value = null
+    return
+  }
+  try {
+    preview.value = await getGaShopPreview(departmentId.value)
+  } catch {
+    toast.error(t('grossanlass.shop.admin.error'))
+  }
+}
 const shopUrl = computed(() => getShopUrl(departmentId.value))
 const chf = (value: number) => new Intl.NumberFormat(locale.value, { style: 'currency', currency: 'CHF' }).format(value)
 const toLocal = (iso: string | null | undefined) => (iso ? iso.slice(0, 16) : '')
@@ -219,6 +244,7 @@ onMounted(load)
 .chip { margin: 0 8px; padding: 1px 8px; border-radius: 999px; background: #f1f5f9; font-size: 0.75rem; }
 .form { display: grid; gap: 10px; }
 .muted { color: #64748b; font-size: 0.88rem; }
+.preview { margin-top: 10px; padding: 10px 12px; border: 1px dashed #94a3b8; border-radius: 10px; }
 .link { color: #0284c7; font-size: 0.88rem; }
 small { color: #64748b; }
 </style>

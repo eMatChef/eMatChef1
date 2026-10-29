@@ -498,6 +498,19 @@ final class GrossanlassSetupIntegrationTest extends TestCase
             $c->conn->executeStatement("UPDATE department_grossanlass_config SET shop_closes_at = now() - interval '1 hour' WHERE department_id = ?", [self::GA]);
             $c->em->clear();
             self::assertFalse($c->offers->publicOffers(self::GA)['open']);
+
+            // Vorschau: auch ausserhalb des Fensters und mit Entwürfen, nur für die Verwaltung.
+            $draft = $c->offers->save($c->dept(), $mw(), null, ['title' => 'Entwurfsbank', 'price_chf' => 5, 'quantity' => 2]);
+            $preview = $c->offers->preview($c->dept(), $mw());
+            self::assertTrue($preview['open']);
+            self::assertFalse($preview['live']);
+            self::assertContains($draft['id'], array_column($preview['offers'], 'id'));
+            self::assertNotContains($draft['id'], array_column($c->offers->publicOffers(self::GA)['offers'], 'id'));
+            try {
+                $c->offers->preview($c->dept(), $c->user('usetbl000001'));
+                self::fail('Vorschau nur für mw/cmw');
+            } catch (\RuntimeException) {
+            }
             self::assertSame([], $c->offers->publicOffers(self::GA)['offers']);
         });
     }

@@ -31,6 +31,13 @@ final class GrossanlassShopController extends AbstractController
         return $this->handle($departmentId, fn (Department $d, User $u) => $this->offers->list($d, $u));
     }
 
+    #[Route('/preview', name: 'preview', methods: ['GET'])]
+    #[IsGranted('ROLE_USER')]
+    public function preview(string $departmentId): JsonResponse
+    {
+        return $this->handle($departmentId, fn (Department $d, User $u) => $this->offers->preview($d, $u));
+    }
+
     #[Route('/offers', name: 'create', methods: ['POST'])]
     #[IsGranted('ROLE_USER')]
     public function create(string $departmentId, Request $request): JsonResponse
