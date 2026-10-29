@@ -34,7 +34,8 @@ Was nach dem Anlass mit Material, Daten, Zugängen und Kosten geschieht. Davor: 
 - `IMPLEMENTIERT` Aktivitäten haben den Status `completed` (`Activity.php`).
 - `IMPLEMENTIERT` Teilarchivierungen: Bauaufträge (`group.archived_at`, Pflichtgrund, Wiederherstellen, `GrossanlassOrderArchiveService`) und Helfer (archivieren statt löschen).
 - `GEPLANT (Konzept docs/grossanlass/README.md §13, nicht bestätigt)` Archivieren des Departments (`department.archived_at`). `IMPLEMENTIERT` (2026-10-27) Felder `department.archived_at`, `archived_by_user_id` und `archive_reason` (Entity `Department::archive()`); der Ablauf (Prüfliste, Freigabe, Schreibschutz) fehlt noch.
-- Nicht vorhanden: Abschlussprüfung, Übergabe des Restbestands, Beenden der Zugänge, Export, Lesezugriff für Eingeladene.
+- `IMPLEMENTIERT` (2026-10-29) Abschluss (`GrossanlassClosureService`, `…/grossanlass/closure`, Seite «Abschluss» unter `ga/closure`): Prüfliste (Material des Anlasses vorhanden, Leihmaterial vor Ort, offene Bestellungen, offene Einsätze), Freigabe durch `ga-mw`, `ga-dc` und den Rollenchef von `ga-lw` (`department_grossanlass_closure_approval`), Restbestand an die Organisation (neue Bewegung `handed_to_organisation`), Archivieren (nur mit allen drei Freigaben, offene Punkte nur mit Begründung in `department.archive_reason`), Zugänge beenden (Helferlinks, Fremdtool-Schlüssel, Postfächer). Schreibschutz im Request (`GrossanlassArchiveGateSubscriber`): nach dem Abschluss nur Lesen, und zwar für `mw`, `cmw`, `dc`, `lw`, `clw`, `hv`, `subhv` und `ga-archiveviewer`. Test: `GrossanlassSetupIntegrationTest::testClosureNeeds…`.
+- Nicht vorhanden: Prüfung von Verkäufen und Zahlungen (in der Seite als «noch nicht geprüft» ausgewiesen), Ausbuchen von Leihmaterial (Bewegungen «zurück an Eigentümer» sind noch nicht buchbar), Beenden von Shop, Infoscreens und QR-Codes, PDF-Export (Frage 1), Lesezugriff über eine Einladung für Folgeanlässe.
 
 ## Tests
 

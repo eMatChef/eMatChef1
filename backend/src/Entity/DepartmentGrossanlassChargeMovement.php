@@ -27,6 +27,8 @@ class DepartmentGrossanlassChargeMovement
     public const KIND_DISPOSED = 'disposed';
     public const KIND_CONSUMED = 'consumed';
     public const KIND_LOST = 'lost';
+    /** Restbestand des Anlasses geht beim Abschluss an die Organisation (Entscheid PO, 2026-10-27). */
+    public const KIND_HANDED_TO_ORGANISATION = 'handed_to_organisation';
 
     /** @var list<string> */
     public const KINDS = [
@@ -39,6 +41,7 @@ class DepartmentGrossanlassChargeMovement
         self::KIND_DISPOSED,
         self::KIND_CONSUMED,
         self::KIND_LOST,
+        self::KIND_HANDED_TO_ORGANISATION,
     ];
 
     /** Arten mit fertigem Ablauf. Die übrigen sind vorbereitet, aber noch nicht buchbar. */

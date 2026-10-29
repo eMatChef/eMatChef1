@@ -144,6 +144,23 @@ final class GrossanlassGmailAccountService
         return $this->status($department, $user);
     }
 
+    /** Trennt alle Postfächer des Anlasses (Abschluss): Zugriff beim Anbieter widerrufen, soweit möglich, dann löschen. */
+    public function disconnectAll(Department $department): int
+    {
+        $count = 0;
+        foreach ($this->entityManager->getRepository(DepartmentGrossanlassGmailAccount::class)->findBy(['departmentId' => $department->getId()]) as $account) {
+            try {
+                $this->mailbox($account)->revokeRefreshToken($this->secrets->decrypt($account->getRefreshTokenEnc()));
+            } catch (\Throwable) {
+            }
+            $this->entityManager->remove($account);
+            ++$count;
+        }
+        $this->entityManager->flush();
+
+        return $count;
+    }
+
     /**
      * @return array{labels: list<array{name: string, exists: bool, gmail_id: string|null}>}
      */

@@ -39,6 +39,7 @@ import {
   gaIsGrossanlassHelper,
   gaIsMailboxOnly,
   GA_HELPER_ROUTE_ROLES,
+  GA_CLOSURE_ROUTE_ROLES,
   GA_MAILBOX_ROUTE_ROLES,
   GA_MAIL_SETTINGS_ROUTE_ROLES,
   GA_HELFERPOOL_ROUTE_ROLES,
@@ -1434,6 +1435,16 @@ const routes: RouteRecordRaw[] = [
             component: () => import('@/views/SettingsView.vue'),
             meta: { requiresGrossanlassDepartment: true },
             children: buildSettingsChildren('Ga'),
+          },
+          {
+            path: 'closure',
+            name: 'GrossanlassAbschluss',
+            component: () => import('@/views/grossanlass/GrossanlassAbschlussView.vue'),
+            meta: {
+              requiresGrossanlassDepartment: true,
+              requiredRoles: [...GA_CLOSURE_ROUTE_ROLES],
+              ...routeHead('grossanlassAbschluss'),
+            },
           },
           {
             path: 'costs',

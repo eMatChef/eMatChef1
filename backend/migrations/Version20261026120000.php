@@ -968,6 +968,12 @@ SQL);
 CREATE INDEX idx_combo_optgroup_material ON material_combo_option_group (material_item_id)
 SQL);
         $this->addSql(<<<'SQL'
+CREATE TABLE department_grossanlass_closure_approval (id VARCHAR(25) NOT NULL, department_id VARCHAR(25) NOT NULL, role VARCHAR(8) NOT NULL, user_id VARCHAR(25) NOT NULL, approved_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, PRIMARY KEY(id))
+SQL);
+        $this->addSql(<<<'SQL'
+CREATE UNIQUE INDEX uniq_ga_closure_approval_role ON department_grossanlass_closure_approval (department_id, role)
+SQL);
+        $this->addSql(<<<'SQL'
 CREATE TABLE department_grossanlass_api_key (id VARCHAR(25) NOT NULL, department_id VARCHAR(25) NOT NULL, name VARCHAR(120) NOT NULL, key_hash VARCHAR(64) NOT NULL, created_by_user_id VARCHAR(25) DEFAULT NULL, last_used_at TIMESTAMP(0) WITHOUT TIME ZONE DEFAULT NULL, revoked_at TIMESTAMP(0) WITHOUT TIME ZONE DEFAULT NULL, created_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, PRIMARY KEY(id))
 SQL);
         $this->addSql(<<<'SQL'

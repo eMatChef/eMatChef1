@@ -73,6 +73,7 @@ use App\Entity\DepartmentGrossanlassGroupShare;
 use App\Entity\DepartmentGrossanlassGuestShare;
 use App\Entity\DepartmentGrossanlassHelper;
 use App\Entity\DepartmentGrossanlassApiKey;
+use App\Entity\DepartmentGrossanlassClosureApproval;
 use App\Entity\DepartmentGrossanlassHelperAccess;
 use App\Entity\DepartmentGrossanlassHelperAvailability;
 use App\Entity\DepartmentGrossanlassInquiry;
@@ -213,6 +214,7 @@ final class IdRegistry
         ActivityGrossanlassRoundFormField::class => ['gff', self::NONE],
         DepartmentGrossanlassGroupShare::class => ['ggs', self::NONE],
         DepartmentGrossanlassApiKey::class => ['gak', self::NONE],
+        DepartmentGrossanlassClosureApproval::class => ['gcl', self::NONE],
         DepartmentGrossanlassHelperAccess::class => ['gac', self::NONE],
         DepartmentGrossanlassHelperAvailability::class => ['gha', self::NONE],
         DepartmentGrossanlassHelper::class => ['ghe', self::NONE],

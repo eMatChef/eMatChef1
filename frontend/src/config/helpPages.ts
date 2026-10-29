@@ -114,6 +114,7 @@ export const HELP_PAGES: Record<string, HelpPage> = {
   GrossanlassPlanungFreigabe: { area: 'grossanlass', topic: 'freigabe' },
   GrossanlassEinstellungenBenutzer: { area: 'grossanlass', topic: 'overview' },
   GrossanlassKosten: { area: 'grossanlass', topic: 'kosten' },
+  GrossanlassAbschluss: { area: 'grossanlass', topic: 'abschluss' },
   GrossanlassBeschaffungBedarf: { area: 'grossanlass', topic: 'bedarf' },
   GrossanlassBeschaffungAnfragen: { area: 'grossanlass', topic: 'anfragen' },
   GrossanlassBeschaffungOfferten: { area: 'grossanlass', topic: 'offerten' },

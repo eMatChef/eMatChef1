@@ -109,6 +109,7 @@
         "grossanlassMaterialRueckbau": "Teardown · Material · eMatChef",
         "grossanlassMaterialWeiterverkauf": "Resale · Material · eMatChef",
         "qrMaterialDemo": "Material · eMatChef",
+        "grossanlassAbschluss": "Closing · eMatChef",
         "helperAccess": "Helper access · eMatChef",
         "grossanlassGastVorschau": "Guest view · Major event · eMatChef",
         "grossanlassHilfe": "Major event help · eMatChef",
@@ -1962,6 +1963,8 @@
       }
     },
   "sidebar": {
+    "closure": "Closing",
+    "closureHint": "Check, approve and archive the event",
     "pendingNew": "New",
     "dashboard": "Dashboard",
     "siteAdmin": "Organisation & departments",
@@ -9313,6 +9316,7 @@
     }
   },
   "grossanlass": {
+    "closure": {"title": "Closing", "subtitle": "Check, approve and archive. A closed event is never reopened.", "checklist": "Checklist", "notChecked": "Not checked yet: sales and payments. Please check by hand.", "handOver": "Hand remaining stock over to the organisation", "approvals": "Approvals", "approve": "Approve closing", "withdraw": "Withdraw approval", "archive": "Archive", "archiveHint": "All three roles must approve. Afterwards the event is read-only; management and archive readers may read it. Helper links, tool keys and mailboxes are ended.", "reason": "Reason for the open points", "archiveAction": "Close and archive the event", "archivedInfo": "The event is closed and read-only.", "archivedReason": "Reason: {reason}", "error": "That did not work.", "items": {"material_on_hand": "Event material on hand: {count} lots, {units} pieces (goes to the organisation)", "loan_on_hand": "Loaned material still on site: {count} lots, {units} pieces (return it)", "open_orders": "Open orders or orders without full receipt: {count}", "open_einsaetze": "Open assignments (planned, pending, issued): {count}"}, "roles": {"mw": "Material lead (ga-mw)", "dc": "OK lead (ga-dc)", "lw": "Logistics role chief (ga-lw)"}},
     "helperAccess": {"title": "Your access", "lead": "Hello {name}, here are your assignments for “{event}”.", "assignments": "My assignments", "noAssignments": "No assignments yet.", "task": "Assignment", "validUntil": "This link is valid until {when}.", "invalid": "The link is invalid or has expired."},
     "helperNeed": {
       "taskTotal": "Total helpers (incl. functions)",
@@ -14291,6 +14295,7 @@
             }
           }
         },
+        "abschluss": {"title": "Closing", "summary": "Checklist, approval by material lead, OK lead and logistics role chief, remaining stock to the organisation, and the archive.", "faq": {"reopen": {"q": "Can I reopen a closed event?", "a": "No. After archiving the event is read-only; management and people with the archive reader role may read it. Open points can only be skipped with a reason."}}},
         "gastVorschau": {
           "title": "Guest view",
           "summary": "This is how an invited department sees the event, as a preview without switching login. You choose the department you play and see the invitation, acceptance or decline.",

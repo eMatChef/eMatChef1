@@ -259,6 +259,16 @@
         <v-icon icon="mdi-cash-multiple" class="nav-icon nav-icon--mdi" size="20" />
         <span class="nav-label" :class="{ visible: showNavLabels }">{{ t('sidebar.kosten') }}</span>
       </router-link>
+      <router-link
+        v-if="showGrossanlassClosureMenu"
+        :to="getLink('/ga/closure')"
+        class="nav-item"
+        :class="{ active: isDeptSectionNavActive('closure') }"
+        :title="t('sidebar.closureHint')"
+      >
+        <v-icon icon="mdi-archive-lock-outline" class="nav-icon nav-icon--mdi" size="20" />
+        <span class="nav-label" :class="{ visible: showNavLabels }">{{ t('sidebar.closure') }}</span>
+      </router-link>
       <div class="nav-group-label" :class="{ 'nav-group-label--rail': !showNavLabels }">
         <span v-if="showNavLabels">{{ t('sidebar.group.kommunikation') }}</span>
       </div>
@@ -366,6 +376,16 @@
       >
         <v-icon icon="mdi-cash-multiple" class="nav-icon nav-icon--mdi" size="20" />
         <span class="nav-label" :class="{ visible: showNavLabels }">{{ t('sidebar.kosten') }}</span>
+      </router-link>
+      <router-link
+        v-if="!isPendingAssignmentRoute && isGrossanlassDept && showDeptContextSidebarLinks && showGrossanlassClosureMenu"
+        :to="getLink('/ga/closure')"
+        class="nav-item"
+        :class="{ active: isDeptSectionNavActive('closure') }"
+        :title="t('sidebar.closureHint')"
+      >
+        <v-icon icon="mdi-archive-lock-outline" class="nav-icon nav-icon--mdi" size="20" />
+        <span class="nav-label" :class="{ visible: showNavLabels }">{{ t('sidebar.closure') }}</span>
       </router-link>
 
       <router-link
@@ -624,6 +644,7 @@ import {
   gaCanSeeAnlassOverview,
   gaCanSeeMaterial,
   gaCanSeeStaffing,
+  gaCanSeeClosure,
   gaCanSeeCompanyContacts,
   gaCanWorkMailbox,
   gaIsBereichsleitung,
@@ -1128,6 +1149,8 @@ const showGrossanlassMailboxOnlyMenu = computed(() => {
   if (showGrossanlassBeschaffungMenu.value) return false
   return gaCanSeeCompanyContacts(authStore.currentDepartmentRole)
 })
+
+const showGrossanlassClosureMenu = computed(() => !isSuperAdmin.value && isGrossanlassDept.value && gaCanSeeClosure(authStore.currentDepartmentRole))
 
 const showGrossanlassKostenMenu = computed(() => {
   if (isSuperAdmin.value || !isGrossanlassDept.value) return false

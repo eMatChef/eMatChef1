@@ -6,9 +6,11 @@ namespace App\Tests\Integration;
 
 use App\Entity\Department;
 use App\Entity\User;
+use App\EventSubscriber\GrossanlassArchiveGateSubscriber;
 use App\EventSubscriber\GrossanlassSetupGateSubscriber;
 use App\Service\Admin\AdminCapabilityChecker;
 use App\Service\Grossanlass\GrossanlassAccessService;
+use App\Service\Grossanlass\GrossanlassClosureService;
 use App\Service\Grossanlass\GrossanlassGmailAccountService;
 use App\Service\Grossanlass\GrossanlassInquiryService;
 use App\Service\Grossanlass\GrossanlassPlanungService;
@@ -59,7 +61,7 @@ final class GrossanlassSetupIntegrationTest extends TestCase
             $conn->beginTransaction();
             try {
                 $this->seed($conn);
-                $ctx = new class($em, $conn, $kernel, $c->get(GrossanlassSetupService::class), $c->get(GrossanlassAccessService::class), $c->get(AdminCapabilityChecker::class), $c->get(GrossanlassPlanungService::class), $c->get(GrossanlassGmailAccountService::class), $c->get(GrossanlassInquiryService::class)) {
+                $ctx = new class($em, $conn, $kernel, $c->get(GrossanlassSetupService::class), $c->get(GrossanlassAccessService::class), $c->get(AdminCapabilityChecker::class), $c->get(GrossanlassPlanungService::class), $c->get(GrossanlassGmailAccountService::class), $c->get(GrossanlassInquiryService::class), $c->get(GrossanlassClosureService::class)) {
                     public function __construct(
                         public EntityManagerInterface $em,
                         public Connection $conn,
@@ -70,6 +72,7 @@ final class GrossanlassSetupIntegrationTest extends TestCase
                         public GrossanlassPlanungService $planung,
                         public GrossanlassGmailAccountService $gmail,
                         public GrossanlassInquiryService $inquiries,
+                        public GrossanlassClosureService $closure,
                     ) {
                     }
 
@@ -109,7 +112,7 @@ final class GrossanlassSetupIntegrationTest extends TestCase
             } finally {
                 $conn->rollBack();
             }
-        }, $url, [GrossanlassSetupService::class, GrossanlassAccessService::class, AdminCapabilityChecker::class, GrossanlassPlanungService::class, GrossanlassGmailAccountService::class, GrossanlassInquiryService::class]);
+        }, $url, [GrossanlassSetupService::class, GrossanlassAccessService::class, AdminCapabilityChecker::class, GrossanlassPlanungService::class, GrossanlassGmailAccountService::class, GrossanlassInquiryService::class, GrossanlassClosureService::class]);
     }
 
     public static function gaId(): string
@@ -311,6 +314,79 @@ final class GrossanlassSetupIntegrationTest extends TestCase
             $rows = $c->inquiries->suggestForLine($c->dept(), $c->user('usetmw000001'), 'plnsetup0001');
             self::assertSame(['inqsetup0001', 'inqsetup0002'], array_column(array_column($rows, 'inquiry'), 'id'), 'Zelte passen nicht; schon Angefragte stehen am Ende');
             self::assertSame([false, true], array_column($rows, 'asked'));
+        });
+    }
+
+    public function testClosureNeedsAllThreeApprovalsReasonForOpenPointsAndLocksTheEvent(): void
+    {
+        $this->withDb(function (object $c): void {
+            $conn = $c->conn;
+            $com = "INSERT INTO department_grossanlass_commitment (id,department_id,name,family,source,services,owner_kind,quantity,created_at,updated_at) VALUES (?,?,?,'material','own','[]',?,?,now(),now())";
+            $conn->executeStatement($com, ['cmcl00000001', self::GA, 'Bauzaun eigen', 'grossanlass', 5]);
+            $conn->executeStatement($com, ['cmcl00000002', self::GA, 'Leih-Zelt', 'external', 2]);
+            foreach (['cmcl00000001' => 5, 'cmcl00000002' => 2] as $id => $qty) {
+                $conn->executeStatement("INSERT INTO department_grossanlass_charge_movement (id,department_id,commitment_id,kind,quantity,occurred_at,created_at) VALUES (?,?,?,'received',?,now(),now())", ['mvcl0000000' . substr($id, -1), self::GA, $id, $qty]);
+            }
+
+            $items = array_column($c->closure->status($c->dept(), $c->user('usetmw000001'))['checklist'], null, 'id');
+            self::assertTrue($items['material_on_hand']['open']);
+            self::assertSame(5, $items['material_on_hand']['units']);
+            self::assertTrue($items['loan_on_hand']['open']);
+
+            // cmw/lw (ohne Rollenchef-Funktion) geben nicht frei, mw/dc schon.
+            foreach (['usetcmw00001', 'usetlw000001'] as $no) {
+                try {
+                    $c->closure->approve($c->dept(), $c->user($no));
+                    self::fail($no . ' darf nicht freigeben');
+                } catch (\RuntimeException) {
+                }
+            }
+            $c->closure->approve($c->dept(), $c->user('usetmw000001'));
+            $c->closure->approve($c->dept(), $c->user('usetdc000001'));
+            try {
+                $c->closure->archive($c->dept(), $c->user('usetmw000001'), 'weil');
+                self::fail('Freigabe des Rollenchefs lw fehlt');
+            } catch (\InvalidArgumentException $e) {
+                self::assertStringContainsString('lw', $e->getMessage());
+            }
+            $conn->executeStatement("UPDATE membership SET is_role_chief = true WHERE user_id = 'usetlw000001' AND department_id = ?", [self::GA]);
+            $c->closure->approve($c->dept(), $c->user('usetlw000001'));
+
+            // Restbestand des Anlasses geht an die Organisation; das Leihmaterial bleibt offen und braucht eine Begründung.
+            self::assertSame(['handed_over' => 1, 'units' => 5], $c->closure->handOverRemainingStock($c->dept(), $c->user('usetmw000001')));
+            $after = array_column($c->closure->status($c->dept(), $c->user('usetmw000001'))['checklist'], null, 'id');
+            self::assertFalse($after['material_on_hand']['open']);
+            self::assertTrue($after['loan_on_hand']['open']);
+            try {
+                $c->closure->archive($c->dept(), $c->user('usetmw000001'), '  ');
+                self::fail('offene Punkte brauchen eine Begründung');
+            } catch (\InvalidArgumentException $e) {
+                self::assertStringContainsString('Begründung', $e->getMessage());
+            }
+
+            $done = $c->closure->archive($c->dept(), $c->user('usetmw000001'), 'Leihzelt wird nächste Woche abgeholt');
+            self::assertTrue($done['archived']);
+            self::assertSame('Leihzelt wird nächste Woche abgeholt', $done['archive_reason']);
+
+            // Schreibschutz: lesen darf die Leitung, schreiben niemand, andere Rollen gar nichts. Kein Wiederöffnen.
+            $path = '/api/departments/' . self::GA . '/grossanlass/groups';
+            $archiveGate = function (string $uid, string $method) use ($c, $path): ?int {
+                $tokens = new \Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage();
+                $user = $c->user($uid);
+                $tokens->setToken(new UsernamePasswordToken($user, 'main', $user->getRoles()));
+                $event = new RequestEvent($c->kernel, Request::create($path, $method), HttpKernelInterface::MAIN_REQUEST);
+                (new GrossanlassArchiveGateSubscriber($c->em, $tokens, $c->access, $c->admin))->onRequest($event);
+
+                return $event->getResponse()?->getStatusCode();
+            };
+            self::assertNull($archiveGate('usetmw000001', 'GET'));
+            self::assertSame(403, $archiveGate('usetmw000001', 'POST'));
+            self::assertSame(403, $archiveGate('usethelp0001', 'GET'));
+            try {
+                $c->closure->approve($c->dept(), $c->user('usetmw000001'));
+                self::fail('abgeschlossen');
+            } catch (\InvalidArgumentException) {
+            }
         });
     }
 

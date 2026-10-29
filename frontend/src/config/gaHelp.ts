@@ -105,6 +105,7 @@ export const GA_HELP_TOPICS: readonly GaHelpTopic[] = [
   { id: 'materialflow', group: 'material', routeNames: ['GrossanlassMaterialAusgabe', 'GrossanlassMaterialPack', 'GrossanlassMaterialWeiterverkauf', 'GrossanlassMaterialRueckbau', 'GrossanlassMaterial', 'GrossanlassMaterials', 'GrossanlassMaterialsLeihweise', 'GrossanlassMaterialsGaeste', 'GrossanlassMaterialsJs', 'GrossanlassMaterialsArtikel', 'GrossanlassAbteilungsmat'], faq: ['flow'] },
   { id: 'werkstatt', group: 'material', routeNames: ['GrossanlassWerkstatt'], faq: ['place'] },
   { id: 'displays', group: 'setup', routeNames: ['GrossanlassDisplays', 'GrossanlassDisplayLayoutEditor', 'GrossanlassDisplaysDemo', 'GrossanlassDisplayDemo'], faq: ['layout'] },
+  { id: 'abschluss', group: 'procurement', routeNames: ['GrossanlassAbschluss'], faq: ['reopen'] },
   { id: 'gastVorschau', group: 'guest', routeNames: ['GrossanlassGastVorschau'], faq: ['preview', 'real'] },
 ]
 

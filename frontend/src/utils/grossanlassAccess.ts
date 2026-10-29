@@ -174,6 +174,13 @@ export function gaCanReleaseTrip(role: string | null | undefined, logisticsSepar
 /** Router `requiredRoles` für Beschaffung ohne Postfach. */
 export const GA_PROCUREMENT_ROUTE_ROLES = ['matwart', 'mw', 'cmw'] as const
 
+/** Abschluss und Archivierung: sehen darf die Leitung (Freigeben nur mw, dc und der Rollenchef von lw). */
+export const GA_CLOSURE_ROUTE_ROLES = ['matwart', 'mw', 'cmw', 'dc', 'lw', 'clw', 'hv', 'subhv'] as const
+
+export function gaCanSeeClosure(role: string | null | undefined): boolean {
+  return (GA_CLOSURE_ROUTE_ROLES as readonly string[]).includes(gaRole(role))
+}
+
 /** Router: Anfragen / Vorlagen / Gmail-Inbox (`dc` nur lesend: Überblick über die Firmenkontakte). */
 export const GA_MAILBOX_ROUTE_ROLES = ['matwart', 'mw', 'cmw', 'komm', 'spon', 'dc'] as const
 
