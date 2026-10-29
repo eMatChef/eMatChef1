@@ -3288,7 +3288,7 @@ class GrossanlassProcurementService
             'orders' => array_map(
                 fn (ActivityGrossanlassProcurementOrder $o) => $this->orderToArray($o),
                 $this->entityManager->getRepository(ActivityGrossanlassProcurementOrder::class)
-                    ->findBy(['procurementLineId' => $line->getId()], ['createdAt' => 'ASC']),
+                    ->findBy(['procurementLineId' => $line->getId()], ['orderedAt' => 'ASC', 'createdAt' => 'ASC', 'id' => 'ASC']),
             ),
             'created_at' => $line->getCreatedAt()->format(\DateTimeInterface::ATOM),
             'updated_at' => $line->getUpdatedAt()->format(\DateTimeInterface::ATOM),

@@ -235,7 +235,7 @@ final class DemoSharedOrganisationEventIntegrationTest extends TestCase
             self::assertEqualsWithDelta([47.18446266494, 47.176207763535, 8.0551671981812, 8.0383444725869, 0.72], [(float) $map['bounds_north'], (float) $map['bounds_south'], (float) $map['bounds_east'], (float) $map['bounds_west'], (float) $map['overlay_opacity']], 1e-9);
             // 20 Bauprojekt-Orte plus der Lagerplatz Gelände (Annahmeort des Wareneingangs)
             self::assertSame(21, (int) $conn->fetchOne('SELECT count(*) FROM department_grossanlass_place WHERE department_id=? AND map_id=? AND latitude IS NOT NULL', [$event, $map['id']]));
-            self::assertFileExists(dirname(__DIR__, 2) . '/var/uploads/' . $event . '/photos/grossanlass-map/' . $map['id'] . '/' . $map['image_filename']);
+            self::assertFileExists(self::uploadsBase() . '/' . $event . '/photos/grossanlass-map/' . $map['id'] . '/' . $map['image_filename']);
             self::assertSame((new DemoOrganisationCatalog())->scenario('grossanlass-event')['grossanlass']['map']['sha256'], hash_file('sha256', dirname(__DIR__, 2) . '/data/seeds/dev-demo/files/event-gelaende.webp'));
             // Der Event-Inhalt gehört ausschliesslich dem Event-Szenario
             self::assertSame(0, (int) $conn->fetchOne("SELECT count(*) FROM demo_seed_record WHERE scenario_key<>'grossanlass-event' AND (seed_key LIKE '%:wunsch:%' OR seed_key LIKE '%:bauprojekt:%')"));
@@ -495,7 +495,10 @@ final class DemoSharedOrganisationEventIntegrationTest extends TestCase
             self::assertSame(5, $bitumen['quantity_ordered']);
             self::assertSame(0, $bitumen['quantity_open']);
             self::assertSame(0, $bitumen['quantity_over']);
-            self::assertSame(['cancelled', 'confirmed'], array_column($bitumen['orders'], 'status'));
+            // Bestellungen derselben Sekunde haben keine feste Reihenfolge: nur der Bestand zählt (eine storniert, eine gültig).
+            $statuses = array_column($bitumen['orders'], 'status');
+            sort($statuses);
+            self::assertSame(['cancelled', 'confirmed'], $statuses);
             self::assertSame('bestellt', $bitumen['status']);
             self::assertSame(0, (int) $conn->fetchOne('SELECT count(*) FROM department_grossanlass_charge_movement WHERE department_id=?', [$event]), 'Der Seed bucht keine Warenbewegung');
 
@@ -720,7 +723,7 @@ final class DemoSharedOrganisationEventIntegrationTest extends TestCase
             $event = $registry->get(DemoScenarioKey::GROSSANLASS_EVENT);
             self::assertSame([], $runner->verify($event));
             $department = $this->eventId($conn);
-            $uploads = dirname(__DIR__, 2) . '/var/uploads/' . $department;
+            $uploads = self::uploadsBase() . '/' . $department;
             $mapFile = (string) $conn->fetchOne('SELECT image_filename FROM department_grossanlass_map WHERE department_id=?', [$department]);
             $mapId = (string) $conn->fetchOne('SELECT id FROM department_grossanlass_map WHERE department_id=?', [$department]);
             $files = glob($uploads . '/*/*/*/*') ?: [];
@@ -746,5 +749,13 @@ final class DemoSharedOrganisationEventIntegrationTest extends TestCase
             self::assertSame($codesBefore, $conn->fetchFirstColumn("SELECT public_code FROM public_code WHERE entity_type='ga_pack' AND status='active' AND department_id=? ORDER BY public_code", [$department]));
             self::assertSame(1, (int) $conn->fetchOne('SELECT count(*) FROM department_grossanlass_map WHERE department_id=?', [$department]));
         });
+    }
+
+    /** Dateispeicher dieses Laufs: `APP_UPLOADS_DIR` (eigener Speicher je Chat), sonst `var/uploads`. */
+    private static function uploadsBase(): string
+    {
+        $override = getenv('APP_UPLOADS_DIR');
+
+        return \is_string($override) && $override !== '' ? rtrim($override, '/') : dirname(__DIR__, 2) . '/var/uploads';
     }
 }

@@ -152,6 +152,17 @@ final class GrossanlassProcurementOrdersIntegrationTest extends TestCase
         });
     }
 
+    /** Bestellung nach Grundlage statt nach Position: Bestellungen derselben Sekunde haben keine feste Reihenfolge. */
+    private static function orderOfKind(array $line, string $kind): array
+    {
+        foreach ($line['orders'] as $order) {
+            if (($order['basis_kind'] ?? null) === $kind) {
+                return $order;
+            }
+        }
+        throw new \LogicException('Keine Bestellung mit Grundlage ' . $kind);
+    }
+
     public function testWishCannotBeBundledTwice(): void
     {
         $this->withDb(function (Department $d, User $u, GrossanlassProcurementService $p, $commitments, $movements, $em, Connection $conn): void {
@@ -187,13 +198,13 @@ final class GrossanlassProcurementOrdersIntegrationTest extends TestCase
             // Telefonische Absprache mit anderem Lieferanten, ohne Offerte: nimmt den offenen Rest.
             $line = $p->createOrder($d, $u, $lineId, ['supplier' => 'Müller Mietservice', 'no_quote_reason' => 'Webshop, Preis sichtbar', 'cost_chf' => 300]);
             self::assertCount(2, $line['orders']);
-            self::assertSame('no_quote', self::order($line, 1)['basis_kind']);
-            self::assertSame('Webshop, Preis sichtbar', self::order($line, 1)['no_quote_reason']);
-            self::assertSame(40, self::order($line, 1)['ordered_quantity']);
+            self::assertSame('no_quote', self::orderOfKind($line, 'no_quote')['basis_kind']);
+            self::assertSame('Webshop, Preis sichtbar', self::orderOfKind($line, 'no_quote')['no_quote_reason']);
+            self::assertSame(40, self::orderOfKind($line, 'no_quote')['ordered_quantity']);
             self::assertSame(100, $line['quantity_ordered']);
             self::assertSame(0, $line['quantity_open']);
             self::assertSame(0, $line['quantity_over']);
-            self::assertNotSame(self::order($line, 0)['commitment_id'], self::order($line, 1)['commitment_id']);
+            self::assertNotSame(self::orderOfKind($line, 'quote')['commitment_id'], self::orderOfKind($line, 'no_quote')['commitment_id']);
 
             // Eine dritte Bestellung würde überdecken: nur mit bewusster Bestätigung.
             try {
