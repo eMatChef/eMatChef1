@@ -20,7 +20,7 @@ Gilt für alle Chats: ENTSCHIEDEN in `knowledge/` ist bindend; was `UNKLAR` heis
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-29) Offene Frage: zuerst `knowledge/` prüfen, dann den Master per `SendMessage` fragen (Antwort an die `from`-Adresse). Der Master antwortet aus `knowledge/` oder sammelt die Frage mit Optionen und Empfehlung in [06](./06_Offene-Fragen.md) für den PO. Der fragende Chat arbeitet inzwischen an einer nicht betroffenen Aufgabe weiter.
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-29) **Lokale Commits nach erfolgreichen Tests sind erlaubt** (nur eigene Pfade). Kein automatischer Push, kein automatischer Merge, keine PRs ohne Freigabe.
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-29) **Freigabe des PO nötig** für: Änderungen an produktiven Daten, destruktive Migrationen und Datenbank-Löschungen, neue Fachentscheide, Sicherheitsfragen.
-- `ENTSCHIEDEN` (Entscheid PO, 2026-10-29) Plugins nur dort, wo sie der Aufgabe helfen; `superpowers` ist standardmässig aus. LSP, Playwright und Code-Review gezielt.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-29) Plugins nur dort, wo sie der Aufgabe helfen; `superpowers` ist standardmässig aus (Projekteinstellung `.claude/settings.local.json`, wirkt für neu gestartete Sitzungen; laufende Chats behalten es bis zum Neustart). LSP, Playwright und Code-Review gezielt.
 - Grenzen: Der Master ist nur aktiv, wenn er arbeitet oder eine Nachricht eintrifft. Nachrichten werden in der nächsten Tool-Runde des Empfängers zugestellt; Schweigen gilt nie als Zustimmung. Kein Chat bittet einen anderen, etwas zu tun, was in der eigenen Sitzung verweigert wurde.
 
 ## Gemeinsame Regeln

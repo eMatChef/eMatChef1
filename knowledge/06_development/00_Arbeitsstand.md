@@ -6,7 +6,7 @@ Kurze Statusseite für die drei parallelen Chats. **Jeder Chat liest sie zu Begi
 
 | Chat | Aufgabe | Aktuell | Letzter Commit | Wartet auf |
 | --- | --- | --- | --- | --- |
-| **A Neuaufbau** | Plan Phase A bis D ([02](./02_Umsetzungsplan-Neuaufbau.md), Tasks 1 bis 10): IDs, QR, Rollen, Schema, Seeds, DB neu | Karte-Datenmodell committet; wartet auf PO-Freigabe für Arbeitsvorrat Task 10 (`/dept/` → `/dep/`) vor E1-Abschluss | `149112ac` | PO-Freigabe Task 10 |
+| **A Neuaufbau** | Plan Phase A bis D ([02](./02_Umsetzungsplan-Neuaufbau.md), Tasks 1 bis 10): IDs, QR, Rollen, Schema, Seeds, DB neu | Karte-Datenmodell committet; Arbeitsvorrat Task 10 (`/dept/` → `/dep/`) vom PO freigegeben (2026-10-29), in Arbeit | `149112ac` | – |
 | **B GA-Umsetzung** | Plan Phase E (E0 bis E4), Arbeitsvorrat [04_grossanlass/12](../04_grossanlass/12_Umsetzungsstand-und-Plan.md) | E3 c Beschaffung: A12 (Postfach pro Person) umgesetzt, Testlauf läuft; danach A10 und übrige A12-Teile | `aaf36bb8` | – |
 | **C Architektur und Doku** | `knowledge/`, Konzepte, Entscheide mit dem PO, Department-Dokumentation, Hilfekonzept; kein Produktcode | GA (01 bis 13) und Department (01 bis 10) beschrieben; Hilfekonzept (drei Stufen) festgelegt; Chat-Organisation | `8003dfb3` | PO-Prüfung der Dokumente |
 
