@@ -9,6 +9,7 @@
   ],
   "scenarios": {
     "materialverwaltung": {
+      "clockOrigin": "2027-03-01T09:00:00",
       "department": {
         "name": "Demo Materialverwaltung",
         "parent": "kantonalverband"

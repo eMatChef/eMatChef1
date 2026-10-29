@@ -72,7 +72,7 @@ final class ClockOriginAndWiringTest extends ScenarioTestCase
         $legacy = new GrossanlassClockOriginResolver();
         $scenarioResolver = new ScenarioClockOriginResolver($this->registry(
             $this->eventScenario($legacy),
-            new MaterialverwaltungScenario($this->createMock(DemoOrganisationSeeder::class)),
+            new MaterialverwaltungScenario($this->createMock(DemoOrganisationSeeder::class), (new \ReflectionClass(\App\Service\Demo\Scenario\DemoScenarioIdentity::class))->newInstanceWithoutConstructor(), new \App\Service\Demo\Organisation\DemoOrganisationCatalog(), (new \ReflectionClass(\App\Service\Clock\BusinessClock::class))->newInstanceWithoutConstructor()),
         ));
         $kernel = $this->createMock(\Symfony\Component\HttpKernel\KernelInterface::class);
         $kernel->method('getEnvironment')->willReturn('prod');
@@ -85,10 +85,9 @@ final class ClockOriginAndWiringTest extends ScenarioTestCase
 
         self::assertSame('2026-11-06 09:00:00', $clock->originFor($unkeyed)->format('Y-m-d H:i:s'));
         self::assertSame('2027-04-04 16:00:00', $clock->originFor($keyed)->format('Y-m-d H:i:s'));
-        // Szenario ohne Ausgangspunkt und echtes Department: reale Zeit, kein Resolver greift
-        foreach ([$material, $realDept] as $d) {
-            self::assertEqualsWithDelta(time(), $clock->originFor($d)->getTimestamp(), 5);
-        }
+        // Materialverwaltung hat einen festen Ausgangspunkt (Katalog); ein echtes Department hat reale Zeit, kein Resolver greift
+        self::assertSame('2027-03-01 09:00:00', $clock->originFor($material)->format('Y-m-d H:i:s'));
+        self::assertEqualsWithDelta(time(), $clock->originFor($realDept)->getTimestamp(), 5);
         // Reihenfolge der Resolver ist egal
         $reversed = new BusinessClock($this->createMock(\Doctrine\ORM\EntityManagerInterface::class), $kernel, [$scenarioResolver, $legacy]);
         self::assertEquals($clock->originFor($keyed), $reversed->originFor($keyed));
