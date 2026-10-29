@@ -5,12 +5,16 @@ declare(strict_types=1);
 namespace App\Service\Demo\Scenario;
 
 use App\Entity\Department;
+use App\Service\Clock\BusinessClock;
+use App\Service\Demo\Organisation\DemoOrganisationCatalog;
 use App\Service\Demo\Organisation\DemoOrganisationSeeder;
 use App\Service\Grossanlass\GrossanlassClockOriginResolver;
 
 final class GrossanlassCampScenario extends AbstractCatalogScenario
 {
-    public function __construct(DemoOrganisationSeeder $organisationSeeder, private GrossanlassClockOriginResolver $grossanlassOrigin)
+    use InitialisesCatalogClock;
+
+    public function __construct(DemoOrganisationSeeder $organisationSeeder, private GrossanlassClockOriginResolver $grossanlassOrigin, private DemoScenarioIdentity $identity, private DemoOrganisationCatalog $catalog, private BusinessClock $clock)
     {
         parent::__construct($organisationSeeder);
     }
@@ -30,9 +34,9 @@ final class GrossanlassCampScenario extends AbstractCatalogScenario
         return true;
     }
 
-    /** Vorläufig derselbe Ausgangspunkt wie Event; eigener Ausgangspunkt folgt mit dem Camp-Seed (E2). */
+    /** Fester Ausgangspunkt aus dem Katalog; ohne Eintrag wie bisher 5 Tage vor Anlassbeginn. */
     public function clockOrigin(Department $department): ?\DateTimeInterface
     {
-        return $department->getGrossanlassConfig() === null ? null : $this->grossanlassOrigin->originFor($department);
+        return $this->catalogOrigin() ?? ($department->getGrossanlassConfig() === null ? null : $this->grossanlassOrigin->originFor($department));
     }
 }

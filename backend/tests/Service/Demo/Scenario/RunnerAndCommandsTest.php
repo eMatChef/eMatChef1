@@ -47,7 +47,7 @@ final class RunnerAndCommandsTest extends ScenarioTestCase
         $resetter = (new \ReflectionClass(\App\Service\Demo\Reset\DemoSetupResetter::class))->newInstanceWithoutConstructor();
         foreach ([
             new \App\Service\Demo\Scenario\MaterialverwaltungScenario($seeder, (new \ReflectionClass(\App\Service\Demo\Scenario\DemoScenarioIdentity::class))->newInstanceWithoutConstructor(), new \App\Service\Demo\Organisation\DemoOrganisationCatalog(), (new \ReflectionClass(\App\Service\Clock\BusinessClock::class))->newInstanceWithoutConstructor()),
-            new \App\Service\Demo\Scenario\GrossanlassCampScenario($seeder, $origin),
+            new \App\Service\Demo\Scenario\GrossanlassCampScenario($seeder, $origin, (new \ReflectionClass(\App\Service\Demo\Scenario\DemoScenarioIdentity::class))->newInstanceWithoutConstructor(), new \App\Service\Demo\Organisation\DemoOrganisationCatalog(), (new \ReflectionClass(\App\Service\Clock\BusinessClock::class))->newInstanceWithoutConstructor()),
         ] as $scenario) {
             self::assertFalse($scenario->supportsReset(), $scenario->key());
             try {

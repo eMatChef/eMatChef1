@@ -335,7 +335,12 @@ final class DemoOrganisationCatalogTest extends TestCase
         self::assertNotEquals([$event['venue']['latitude'], $event['venue']['longitude']], [$event['delivery']['latitude'], $event['delivery']['longitude']]);
         self::assertNotSame('', $event['locationText']);
         self::assertNotSame('', $event['notes']);
-        self::assertSame(['guestActivityType' => 'camp', 'setupReleased' => true], $catalog->scenario('grossanlass-camp')['grossanlass']);
+        $camp = $catalog->scenario('grossanlass-camp')['grossanlass'];
+        self::assertSame(['camp', true], [$camp['guestActivityType'], $camp['setupReleased']]);
+        // Camp: feste Zeiten 2027, Anlasszeitraum von Aufbaubeginn bis Abbauende, Uhr beginnt zwei Monate vorher
+        self::assertSame(['2027-07-12T08:00:00', '2027-08-02T17:00:00', '2027-05-12T09:00:00'], [$camp['eventStart'], $camp['eventEnd'], $camp['clockOrigin']]);
+        self::assertSame($camp['eventStart'], $camp['phases'][0]['start']);
+        self::assertSame($camp['eventEnd'], $camp['phases'][2]['end']);
         // Der noch nicht freigegebene Grossanlass für die Ersteinrichtung: ohne Ressorts, mit allen Rollen zum Testen der Sperre
         $setup = $catalog->scenario('grossanlass-setup');
         self::assertFalse($setup['grossanlass']['setupReleased']);
