@@ -1,0 +1,80 @@
+import apiClient from './apiClient'
+
+export type GaOfferStatus = 'draft' | 'published' | 'closed'
+export type GaOfferCondition = 'new' | 'good' | 'used'
+export type GaOfferVisibility = 'organisation' | 'ematchef' | 'public'
+
+export type GaOffer = {
+  id: string
+  title: string
+  description: string
+  price_chf: number
+  quantity: number
+  reserved: number
+  condition: GaOfferCondition
+  pickup_place: string
+  visibility: GaOfferVisibility
+  status: GaOfferStatus
+  available_until: string | null
+}
+
+export type GaOfferWrite = Partial<Pick<GaOffer, 'title' | 'description' | 'price_chf' | 'quantity' | 'condition' | 'pickup_place' | 'visibility'>> & { available_until?: string | null }
+
+export type GaReservation = {
+  id: string
+  quantity: number
+  buyer_name: string
+  buyer_email: string
+  buyer_phone: string
+  buyer_address: string
+  status: 'reserved' | 'confirmed' | 'rejected' | 'expired'
+  expires_at: string
+  created_at: string
+}
+
+export type PublicShop = {
+  open: boolean
+  shop_name: string | null
+  closes_at: string | null
+  offers: Array<{ id: string; title: string; description: string; price_chf: number; condition: GaOfferCondition; pickup_place: string; available: number }>
+}
+
+const base = (departmentId: string) => `/api/departments/${departmentId}/grossanlass/shop`
+
+export async function listGaOffers(departmentId: string): Promise<GaOffer[]> {
+  return (await apiClient.get<GaOffer[]>(`${base(departmentId)}/offers`)).data
+}
+
+export async function saveGaOffer(departmentId: string, offerId: string | null, data: GaOfferWrite): Promise<GaOffer> {
+  return offerId
+    ? (await apiClient.patch<GaOffer>(`${base(departmentId)}/offers/${offerId}`, data)).data
+    : (await apiClient.post<GaOffer>(`${base(departmentId)}/offers`, data)).data
+}
+
+export async function publishGaOffer(departmentId: string, offerId: string): Promise<GaOffer> {
+  return (await apiClient.post<GaOffer>(`${base(departmentId)}/offers/${offerId}/publish`)).data
+}
+
+export async function closeGaOffer(departmentId: string, offerId: string): Promise<GaOffer> {
+  return (await apiClient.post<GaOffer>(`${base(departmentId)}/offers/${offerId}/close`)).data
+}
+
+export async function listGaReservations(departmentId: string, offerId: string): Promise<GaReservation[]> {
+  return (await apiClient.get<GaReservation[]>(`${base(departmentId)}/offers/${offerId}/reservations`)).data
+}
+
+export async function decideGaReservation(departmentId: string, reservationId: string, confirm: boolean): Promise<void> {
+  await apiClient.post(`${base(departmentId)}/reservations/${reservationId}/${confirm ? 'confirm' : 'reject'}`)
+}
+
+export async function getPublicShop(departmentId: string): Promise<PublicShop> {
+  return (await apiClient.get<PublicShop>(`/api/public/ga-shop/${departmentId}`)).data
+}
+
+export async function reserveInPublicShop(
+  departmentId: string,
+  offerId: string,
+  data: { name: string; email: string; phone: string; address: string; quantity: number },
+): Promise<{ id: string; expires_at: string }> {
+  return (await apiClient.post<{ id: string; expires_at: string }>(`/api/public/ga-shop/${departmentId}/offers/${offerId}/reserve`, data)).data
+}

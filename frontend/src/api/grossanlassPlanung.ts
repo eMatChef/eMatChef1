@@ -28,6 +28,9 @@ export type GrossanlassPlanungConfig = {
   procurement_approval_limit?: string | null
   procurement_approver_user_id?: string | null
   workshop_place_id?: string | null
+  shop_name?: string | null
+  shop_opens_at?: string | null
+  shop_closes_at?: string | null
 }
 
 export type GrossanlassPlanungActivity = {
@@ -119,6 +122,9 @@ export async function updateGrossanlassPlanung(
     procurement_approval_limit?: string | number | null
     procurement_approver_user_id?: string | null
     workshop_place_id?: string | null
+    shop_name?: string | null
+    shop_opens_at?: string | null
+    shop_closes_at?: string | null
   },
 ): Promise<GrossanlassPlanungOverview> {
   const response = await apiClient.patch<GrossanlassPlanungOverview>(

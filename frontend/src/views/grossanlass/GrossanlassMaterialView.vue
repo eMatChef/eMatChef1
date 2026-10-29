@@ -65,6 +65,7 @@ const tabItems = computed(() => {
     { id: 'pack', label: t('grossanlass.material.tabPack'), icon: 'mdi-package-variant-closed' },
     { id: 'teardown', label: t('grossanlass.material.tabRueckbau'), icon: 'mdi-package-variant-remove' },
     { id: 'resale', label: t('grossanlass.material.tabWeiterverkauf'), icon: 'mdi-tag-multiple-outline' },
+    { id: 'shop', label: t('grossanlass.material.tabShop'), icon: 'mdi-storefront-outline' },
   ]
   if (gaCanOperateAusgabe(authStore.currentDepartmentRole)) return tabs
   return tabs.filter((tab) => tab.id !== 'issue')

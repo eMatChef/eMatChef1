@@ -15,6 +15,7 @@ import {
 } from '@/utils/appHomeRedirect'
 import { shouldProbeUserSession } from '@/api/unauthorizedRedirect'
 import { isDisplayHost } from '@/utils/displayHost'
+import { isShopHost } from '@/utils/shopHost'
 import {
   applyDevicesHostRedirects,
   canAccessDevicesWarehouse,
@@ -421,6 +422,16 @@ const routes: RouteRecordRaw[] = [
     meta: {
       requiresAuth: false,
       ...routeHead('grossanlassDisplayDemo'),
+    },
+  },
+  {
+    // Öffentlicher Weiterverkaufs-Shop eines Anlasses (shop.ematchef.ch/shop/{Anlass}).
+    path: '/shop/:departmentId',
+    name: 'ShopPublic',
+    component: () => import('@/views/public/ShopView.vue'),
+    meta: {
+      requiresAuth: false,
+      ...routeHead('shopPublic'),
     },
   },
   {
@@ -1732,6 +1743,17 @@ const routes: RouteRecordRaw[] = [
                 },
               },
               {
+                path: 'shop',
+                name: 'GrossanlassMaterialShop',
+                component: () => import('@/views/grossanlass/weiterverkauf/GrossanlassShopView.vue'),
+                meta: {
+                  requiresGrossanlassDepartment: true,
+                  requiredRoles: [...GA_MATERIAL_ROUTE_ROLES],
+                  materialTab: 'shop',
+                  ...routeHead('grossanlassMaterialShop'),
+                },
+              },
+              {
                 path: 'teardown',
                 name: 'GrossanlassMaterialRueckbau',
                 component: () => import('@/views/grossanlass/GrossanlassMaterialRueckbauView.vue'),
@@ -2466,6 +2488,14 @@ async function handleAppOriginRouting(
 router.beforeEach(async (to, from, nextRaw) => {
   // Rückweg aus dem Identitäts-Verknüpfen übersteht Redirects dieser Navigation (siehe oauthReturnParams).
   const next = carryOAuthReturnParams(to, nextRaw)
+  // shop.-Host: ausschliesslich der öffentliche Shop (`/shop/{Anlass}`); alles andere führt zur Hauptseite.
+  if (isShopHost()) {
+    if (!to.path.startsWith('/shop/')) {
+      window.location.replace((import.meta.env.VITE_MAIN_SITE_ORIGIN || 'https://ematchef.ch').trim().replace(/\/$/, ''))
+      return next(false)
+    }
+    return next()
+  }
   // display.-Host: ausschliesslich Infoscreen-Oberfläche; alles andere führt zur Kopplungs-Startseite.
   if (isDisplayHost()) {
     const path = to.path.replace(/\/$/, '') || '/'
