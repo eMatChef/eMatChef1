@@ -51,8 +51,10 @@ class MediaStorageService
         string $projectDir,
         private MediaCompressionService $compressionService,
     ) {
-        $this->uploadsBaseDir = $projectDir . '/var/uploads';
-        $this->legacyWorkshopSupplierDir = $projectDir . '/var/uploads/workshop/supplier';
+        // Nur für Tests: `APP_UPLOADS_DIR` trennt den Dateispeicher je Chat/Lauf (Standard: var/uploads).
+        $override = getenv('APP_UPLOADS_DIR');
+        $this->uploadsBaseDir = \is_string($override) && $override !== '' ? rtrim($override, '/') : $projectDir . '/var/uploads';
+        $this->legacyWorkshopSupplierDir = $this->uploadsBaseDir . '/workshop/supplier';
     }
 
     /**

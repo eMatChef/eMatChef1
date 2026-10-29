@@ -15,6 +15,7 @@ class MediaStorageServiceTest extends TestCase
 
     protected function setUp(): void
     {
+        putenv('APP_UPLOADS_DIR'); // ein gesetzter Override (eigener Dateispeicher je Chat) würde den Projektpfad dieses Tests überlagern
         $this->projectDir = sys_get_temp_dir() . '/ematchef_media_test_' . bin2hex(random_bytes(4));
         mkdir($this->projectDir . '/var/uploads', 0775, true);
     }

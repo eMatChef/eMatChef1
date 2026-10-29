@@ -37,6 +37,7 @@ Gilt für alle Chats: ENTSCHIEDEN in `knowledge/` ist bindend; was `UNKLAR` heis
 - **Task-Ablauf:** eine Task nach der anderen; am Ende Bericht (umgesetzt, geprüft, offen), [00](./00_Arbeitsstand.md) nachführen, auf die Freigabe warten.
 - **Git:** nie pushen; nur auf ausdrückliche Freigabe committen; nur eigene Pfade stagen und mit Pfadangabe committen; keine KI-Hinweise in Commit- und PR-Texten.
 - **Hilfe:** Für jede geänderte Seite im selben Schritt Schnellhilfe und Docs-Seite ([02_core/09](../02_core/09_Hilfesystem-eMatHelp.md)); Screenshots erst am Schluss.
+- **Dateispeicher der Tests:** Läufe mit Dateien (Seed-Karten, Offerten-PDFs, Uploads) teilen sich sonst `var/uploads` und stören sich. Jeder Chat setzt für seine Läufe ein eigenes Verzeichnis: `docker compose exec -e APP_UPLOADS_DIR=/tmp/uploads-<chat> -e EMATCHEF_TEST_DB_URL=… backend php vendor/bin/phpunit …` (`MediaStorageService` liest `APP_UPLOADS_DIR`, Standard `var/uploads`; alle Speicherdienste laufen darüber). Zusammen mit der eigenen Test-DB (`val_<chat>`) verhindert das den Szenario-Lock und fehlende Dateien.
 - **Kontext sparen:** pro Task ein frischer Chat oder `/compact` bei etwa 60 % Füllung; grosse Suchen als Unterauftrag; Plugins nur laden, wo nötig (Entwurf und Planung `superpowers`, Umsetzung Playwright und LSP).
 
 ## Start eines neuen Chats
