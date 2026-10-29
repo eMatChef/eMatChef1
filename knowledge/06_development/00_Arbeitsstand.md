@@ -7,7 +7,7 @@ Kurze Statusseite für die drei parallelen Chats. **Jeder Chat liest sie zu Begi
 | Chat | Aufgabe | Aktuell | Letzter Commit | Wartet auf |
 | --- | --- | --- | --- | --- |
 | **A Neuaufbau** | Plan Phase A bis D ([02](./02_Umsetzungsplan-Neuaufbau.md), Tasks 1 bis 10): IDs, QR, Rollen, Schema, Seeds, DB neu | Karte-Datenmodell committet; URL `/dept/` → `/dep/` umgesetzt (Frontend-Tests, Typecheck, AuthIntent grün); nächste: sauberer Gesamtlauf | `149112ac`, URL-Umstellung im Commit `1ec88d78` von Chat B enthalten | – |
-| **B GA-Umsetzung** | Plan Phase E (E0 bis E4), Arbeitsvorrat [04_grossanlass/12](../04_grossanlass/12_Umsetzungsstand-und-Plan.md) | E3 a bis c, A17, A16, A15 (Selbsterfassung, Einmalzugang), Entscheide 13, 17, 20 umgesetzt; PHPStan grün; offen: Fremdtool-Schlüssel je Anlass, A12-Reste (Ist beschreiben), A19, Playwright ohne Screenshots, dann E4 | `160b0dc9` | – |
+| **B GA-Umsetzung** | Plan Phase E (E0 bis E4), Arbeitsvorrat [04_grossanlass/12](../04_grossanlass/12_Umsetzungsstand-und-Plan.md) | E3 a bis c, A17, A16, A15 (Selbsterfassung, Einmalzugang, Fremdtool-Schlüssel), A12 (Postfach, Firmenvorschlag), Entscheide 13, 17, 20 umgesetzt; PHPStan grün; offen: Bedienung des Firmenvorschlags, A19 Rollenmatrix, Playwright angemeldet (Frage 14), Einmalzugang-Reste, dann E4 | `185b93bb` | – |
 | **C Architektur und Doku** | `knowledge/`, Konzepte, Entscheide mit dem PO, Department-Dokumentation, Hilfekonzept; kein Produktcode | GA (01 bis 13) und Department (01 bis 10) beschrieben; Hilfekonzept (drei Stufen) festgelegt; Chat-Organisation | `8003dfb3` | PO-Prüfung der Dokumente |
 
 ## Abhängigkeiten
