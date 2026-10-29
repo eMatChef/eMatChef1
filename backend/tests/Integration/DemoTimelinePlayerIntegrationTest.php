@@ -111,7 +111,7 @@ final class DemoTimelinePlayerIntegrationTest extends TestCase
         $this->withPlayer(function (DemoTimelinePlayer $player, Department $d, $scenario, array &$seen): void {
             $player->syncTo($scenario, $d, new \DateTimeImmutable('2027-03-03T12:00:00'));
 
-            $plan = $player->plan($scenario, new \DateTimeImmutable('2027-03-01T12:00:00'));
+            $plan = $player->plan($scenario, $d, new \DateTimeImmutable('2027-03-01T12:00:00'));
             self::assertTrue($plan->needsReset());
             self::assertSame(['second', 'third'], array_map(static fn ($s) => $s->id, $plan->beyondTarget));
             try {

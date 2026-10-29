@@ -35,12 +35,12 @@ final class DemoTimelinePlayer
     }
 
     /** @return list<DemoTimelineStep> in Zeitfolge (bei gleichem Zeitpunkt in Katalogreihenfolge) */
-    public function steps(string $scenarioKey): array
+    public function steps(string $scenarioKey, ?\DateTimeInterface $origin = null): array
     {
         $steps = [];
         $ids = [];
         foreach ($this->catalog->scenario($scenarioKey)['timeline'] ?? [] as $row) {
-            $step = DemoTimelineStep::fromArray($scenarioKey, $row);
+            $step = DemoTimelineStep::fromArray($scenarioKey, $row, $origin);
             if (isset($ids[$step->id])) {
                 throw new DemoScenarioException(sprintf('Zeitleiste «%s»: Schritt-ID «%s» doppelt.', $scenarioKey, $step->id));
             }
@@ -55,10 +55,10 @@ final class DemoTimelinePlayer
         return $steps;
     }
 
-    public function plan(DemoScenarioInterface $scenario, \DateTimeInterface $target): DemoTimelinePlan
+    public function plan(DemoScenarioInterface $scenario, Department $department, \DateTimeInterface $target): DemoTimelinePlan
     {
         $pending = $beyond = [];
-        foreach ($this->steps($scenario->key()) as $step) {
+        foreach ($this->steps($scenario->key(), $scenario->clockOrigin($department)) as $step) {
             $applied = $this->ledger->find($scenario->key(), $step->seedKey($scenario->key())) !== null;
             if ($step->at <= $target && !$applied) {
                 $pending[] = $step;
@@ -76,7 +76,7 @@ final class DemoTimelinePlayer
      */
     public function syncTo(DemoScenarioInterface $scenario, Department $department, \DateTimeInterface $target): int
     {
-        $plan = $this->plan($scenario, $target);
+        $plan = $this->plan($scenario, $department, $target);
         if ($plan->needsReset()) {
             throw new DemoScenarioException(sprintf('Zeitleiste «%s»: Rückwärtssprung braucht zuerst den Reset des Szenarios.', $scenario->key()));
         }

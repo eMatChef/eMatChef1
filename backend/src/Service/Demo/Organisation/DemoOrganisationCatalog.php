@@ -219,7 +219,7 @@ class DemoOrganisationCatalog
         $ids = [];
         foreach ($timeline as $row) {
             try {
-                $step = DemoTimelineStep::fromArray($key, $row);
+                $step = DemoTimelineStep::fromArray($key, $row, new \DateTimeImmutable('@0'));
             } catch (DemoScenarioException $e) {
                 $fail($e->getMessage());
 

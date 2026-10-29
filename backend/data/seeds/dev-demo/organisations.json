@@ -905,6 +905,11 @@
       "department": {
         "name": "Demo Grossanlass Einrichtung"
       },
+      "timeline": [
+        {"id": "ort", "after_origin": "PT1H", "action": "ga.update", "params": {"account": "ga-mw", "data": {"location_text": "Festplatz Demo"}}},
+        {"id": "ressort-infrastruktur", "after_origin": "PT2H", "action": "ga.group.create", "params": {"account": "ga-mw", "name": "Ressort Infrastruktur", "leader": "ga-bereich"}},
+        {"id": "freigabe", "after_origin": "P1D", "action": "ga.setup.release", "params": {"account": "ga-mw"}}
+      ],
       "grossanlass": {
         "guestActivityType": "camp",
         "setupReleased": false
