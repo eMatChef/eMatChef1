@@ -40,6 +40,7 @@ final class ClockOriginAndWiringTest extends ScenarioTestCase
             (new \ReflectionClass(\App\Service\Bootstrap\DemoGrossanlassEventProcessSeedService::class))->newInstanceWithoutConstructor(),
             (new \ReflectionClass(\App\Service\Bootstrap\DemoGrossanlassEventLogisticsSeedService::class))->newInstanceWithoutConstructor(),
             (new \ReflectionClass(\App\Service\Demo\Reset\DemoEventResetter::class))->newInstanceWithoutConstructor(),
+            (new \ReflectionClass(\App\Service\Demo\Scenario\DemoTimelinePlayer::class))->newInstanceWithoutConstructor(),
         );
     }
 

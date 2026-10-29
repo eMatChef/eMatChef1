@@ -173,6 +173,13 @@
       ]
     },
     "grossanlass-event": {
+      "timeline": [
+        {"id": "jobs-struktur", "at": "2027-01-11T09:00:00", "action": "event.seed", "params": {"part": "jobs.structure"}},
+        {"id": "jobs-wuensche", "at": "2027-01-18T09:00:00", "action": "event.seed", "params": {"part": "jobs.wishes"}},
+        {"id": "jobs-aufgaben", "at": "2027-02-01T09:00:00", "action": "event.seed", "params": {"part": "jobs.tasks"}},
+        {"id": "jobs-fahrzeugbedarf", "at": "2027-02-15T09:00:00", "action": "event.seed", "params": {"part": "jobs.vehicle_needs"}},
+        {"id": "jobs-beschaffung", "at": "2027-02-22T10:00:00", "action": "event.seed", "params": {"part": "jobs.procurement"}}
+      ],
       "department": {
         "name": "Demo Grossanlass Event"
       },

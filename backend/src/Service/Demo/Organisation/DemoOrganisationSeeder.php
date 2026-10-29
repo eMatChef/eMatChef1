@@ -231,7 +231,8 @@ class DemoOrganisationSeeder
         $this->entityManager->flush();
 
         foreach ($context->records() as $record) {
-            if (!\in_array($record->getSeedKey(), $expected, true)) {
+            // Zeitleisten-Schritte (`<szenario>:step:<id>`) führt der DemoTimelinePlayer, nicht der Katalog-Sync.
+            if (!\in_array($record->getSeedKey(), $expected, true) && !str_starts_with($record->getSeedKey(), $key . ':step:')) {
                 $report->orphans[] = $record->getSeedKey();
             }
         }

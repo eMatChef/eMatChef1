@@ -28,6 +28,7 @@ final class GrossanlassEventScenario extends AbstractCatalogScenario
         private DemoGrossanlassEventProcessSeedService $process,
         private DemoGrossanlassEventLogisticsSeedService $logistics,
         private DemoEventResetter $resetter,
+        private DemoTimelinePlayer $player,
     ) {
         parent::__construct($organisationSeeder);
     }
@@ -53,6 +54,9 @@ final class GrossanlassEventScenario extends AbstractCatalogScenario
 
     public function reset(SeedContext $context): SeedResult
     {
+        // Schritte zuerst vergessen: der Reset stellt die Seed-Werte über einen Sync wieder her, der die Teile neu anwendet.
+        $this->player->forgetSteps($this);
+
         return $this->resetter->apply($context, $this);
     }
 
@@ -78,7 +82,11 @@ final class GrossanlassEventScenario extends AbstractCatalogScenario
 
         $report = new SyncReport();
         $context = $context->withDepartment($department);
-        $this->content->syncScenario($context, $report, $this->catalog->version());
+        // Event-Inhalt bis zum Ausgangspunkt der Uhr als Zeitleisten-Schritte (Uhr und Zeit bleiben unverändert).
+        $origin = $this->catalogOrigin();
+        if ($origin !== null) {
+            $this->player->syncTo($this, $department, $origin, false, true, $context, $report);
+        }
         $this->logistics->syncScenario($context, $report, $this->logisticsDef(), $this->catalog->version());
         $this->process->syncScenario($context, $report, $this->mapDef(), $this->catalog->version());
         $this->process->syncChargeProcurementBindings($context, $report, $this->catalog->version());

@@ -7,6 +7,7 @@ namespace App\Service\Demo\Scenario;
 use App\Entity\Department;
 use App\Service\Clock\BusinessClock;
 use App\Service\Demo\Organisation\DemoOrganisationCatalog;
+use App\Service\Demo\Organisation\SyncReport;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 
@@ -55,12 +56,12 @@ final class DemoTimelinePlayer
         return $steps;
     }
 
-    public function plan(DemoScenarioInterface $scenario, Department $department, \DateTimeInterface $target): DemoTimelinePlan
+    public function plan(DemoScenarioInterface $scenario, Department $department, \DateTimeInterface $target, bool $reapplyIdempotent = false): DemoTimelinePlan
     {
         $pending = $beyond = [];
         foreach ($this->steps($scenario->key(), $scenario->clockOrigin($department)) as $step) {
             $applied = $this->ledger->find($scenario->key(), $step->seedKey($scenario->key())) !== null;
-            if ($step->at <= $target && !$applied) {
+            if ($step->at <= $target && (!$applied || ($reapplyIdempotent && $this->actions[$step->action]->isIdempotent()))) {
                 $pending[] = $step;
             } elseif ($step->at > $target && $applied) {
                 $beyond[] = $step;
@@ -71,23 +72,32 @@ final class DemoTimelinePlayer
     }
 
     /**
-     * Wendet die fehlenden Schritte bis T an und stellt die Uhr auf T. Verweigert den Rückwärtssprung
+     * Wendet die fehlenden Schritte bis T an und stellt die Uhr auf T (`$moveClock` false: Uhr bleibt wie sie war, für Seed-Läufe). Verweigert den Rückwärtssprung
      * (zuerst Szenario zurücksetzen); schreibt nur in einem Demo-Department, das der Uhr Zeitreise erlaubt.
      */
-    public function syncTo(DemoScenarioInterface $scenario, Department $department, \DateTimeInterface $target): int
+    public function syncTo(DemoScenarioInterface $scenario, Department $department, \DateTimeInterface $target, bool $moveClock = true, bool $reapplyIdempotent = false, ?SeedContext $context = null, ?SyncReport $report = null): int
     {
-        $plan = $this->plan($scenario, $department, $target);
+        $plan = $this->plan($scenario, $department, $target, $reapplyIdempotent);
         if ($plan->needsReset()) {
             throw new DemoScenarioException(sprintf('Zeitleiste «%s»: Rückwärtssprung braucht zuerst den Reset des Szenarios.', $scenario->key()));
         }
-        $context = SeedContext::create($scenario, $department, $this->ledger);
+        $context ??= SeedContext::create($scenario, $department, $this->ledger);
+        $report ??= new SyncReport();
+        $previousOffset = $department->getDemoClockOffsetSeconds();
         foreach ($plan->pending as $step) {
             $this->clock->travelTo($department, $step->at);
-            $this->actions[$step->action]->apply($department, $step->params, $step->at);
-            $context->record($step->seedKey($scenario->key()), $department, (string) $department->getId());
+            $this->actions[$step->action]->apply($context, $report, $step->params, $step->at);
+            if ($context->findRecord($step->seedKey($scenario->key())) === null) {
+                $context->record($step->seedKey($scenario->key()), $department, (string) $department->getId());
+            }
             $this->entityManager->flush();
         }
-        $this->clock->travelTo($department, $target);
+        if ($moveClock) {
+            $this->clock->travelTo($department, $target);
+        } else {
+            // Sync (Seed-Lauf) stellt eine vom Benutzer verstellte Uhr nie um.
+            $department->setDemoClockOffsetSeconds($previousOffset);
+        }
 
         return \count($plan->pending);
     }

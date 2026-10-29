@@ -71,13 +71,19 @@ final class DemoTimelinePlayerIntegrationTest extends TestCase
                     {
                     }
 
+                    public function isIdempotent(): bool
+                    {
+                        return false;
+                    }
+
                     public function key(): string
                     {
                         return 'test.note';
                     }
 
-                    public function apply(Department $department, array $params, \DateTimeImmutable $at): void
+                    public function apply(\App\Service\Demo\Scenario\SeedContext $context, \App\Service\Demo\Organisation\SyncReport $report, array $params, \DateTimeImmutable $at): void
                     {
+                        $department = $context->requireDepartment();
                         $this->seen[] = $params['n'] . '@' . $this->clock->now($department)->format('Y-m-d H:i');
                     }
                 };

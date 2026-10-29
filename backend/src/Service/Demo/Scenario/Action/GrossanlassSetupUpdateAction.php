@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace App\Service\Demo\Scenario\Action;
 
-use App\Entity\Department;
+use App\Service\Demo\Organisation\SyncReport;
+use App\Service\Demo\Scenario\SeedContext;
 use App\Service\Demo\Scenario\DemoTimelineAction;
 use App\Service\Grossanlass\GrossanlassPlanungService;
 
@@ -20,8 +21,14 @@ final class GrossanlassSetupUpdateAction implements DemoTimelineAction
         return 'ga.update';
     }
 
-    public function apply(Department $department, array $params, \DateTimeImmutable $at): void
+    public function isIdempotent(): bool
     {
+        return false;
+    }
+
+    public function apply(SeedContext $context, SyncReport $report, array $params, \DateTimeImmutable $at): void
+    {
+        $department = $context->requireDepartment();
         $this->planung->update($department, $this->actors->user((string) $params['account']), (array) $params['data']);
     }
 }

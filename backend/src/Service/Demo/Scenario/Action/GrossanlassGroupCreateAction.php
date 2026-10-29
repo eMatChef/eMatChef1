@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace App\Service\Demo\Scenario\Action;
 
-use App\Entity\Department;
+use App\Service\Demo\Organisation\SyncReport;
 use App\Entity\Group;
 use App\Service\Demo\Scenario\DemoScenarioException;
+use App\Service\Demo\Scenario\SeedContext;
 use App\Service\Demo\Scenario\DemoTimelineAction;
 use App\Service\Grossanlass\GrossanlassGroupService;
 use Doctrine\ORM\EntityManagerInterface;
@@ -26,8 +27,14 @@ final class GrossanlassGroupCreateAction implements DemoTimelineAction
         return 'ga.group.create';
     }
 
-    public function apply(Department $department, array $params, \DateTimeImmutable $at): void
+    public function isIdempotent(): bool
     {
+        return false;
+    }
+
+    public function apply(SeedContext $context, SyncReport $report, array $params, \DateTimeImmutable $at): void
+    {
+        $department = $context->requireDepartment();
         $actor = $this->actors->user((string) $params['account']);
         $data = ['name' => (string) $params['name']];
         if (isset($params['kind'])) {

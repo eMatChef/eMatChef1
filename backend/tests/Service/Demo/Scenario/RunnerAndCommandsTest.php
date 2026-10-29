@@ -70,6 +70,7 @@ final class RunnerAndCommandsTest extends ScenarioTestCase
             (new \ReflectionClass(\App\Service\Bootstrap\DemoGrossanlassEventProcessSeedService::class))->newInstanceWithoutConstructor(),
             (new \ReflectionClass(\App\Service\Bootstrap\DemoGrossanlassEventLogisticsSeedService::class))->newInstanceWithoutConstructor(),
             (new \ReflectionClass(\App\Service\Demo\Reset\DemoEventResetter::class))->newInstanceWithoutConstructor(),
+            (new \ReflectionClass(\App\Service\Demo\Scenario\DemoTimelinePlayer::class))->newInstanceWithoutConstructor(),
         ))->supportsReset());
         self::assertNotContains(\App\Service\Demo\Scenario\DemoScenarioKey::GROSSANLASS_EVENT, \App\Service\Demo\Reset\DemoResetService::SUPPORTED);
     }
