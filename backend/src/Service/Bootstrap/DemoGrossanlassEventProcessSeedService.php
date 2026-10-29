@@ -1011,6 +1011,21 @@ final class DemoGrossanlassEventProcessSeedService
             if (!$einsatz instanceof DepartmentGrossanlassEinsatz || $einsatz->getChauffeurUserId() === null || $einsatz->getDestinationPlaceId() === null) {
                 return null;
             }
+            // Fahrt frei setzt ein gesichertes Fahrzeug voraus: Die Fahrt läuft in einer Tour mit einem Fahrzeug, das eine Zusage hat.
+            $vehicle = $this->entityManager->getRepository(DepartmentGrossanlassCommitment::class)->findOneBy(
+                ['departmentId' => $department->getId(), 'family' => DepartmentGrossanlassCommitment::FAMILY_VEHICLE],
+                ['createdAt' => 'ASC'],
+            );
+            if (!$vehicle instanceof DepartmentGrossanlassCommitment || $vehicle->getQuantity() < 1) {
+                return null;
+            }
+            $payload = $this->dispatch->createTour($department, $actor, [
+                'name' => 'Bauzaun zum Perimeter',
+                'need_ids' => [$einsatzId],
+                'vehicle_id' => $vehicle->getId(),
+                'chauffeur_user_id' => $einsatz->getChauffeurUserId(),
+            ]);
+            $this->dispatch->confirmTour($department, $actor, (string) $payload['id']);
             $this->einsaetze->updateEinsatz($department, $actor, $einsatzId, ['packed' => true]);
             $this->dispatch->releaseNeed($department, $actor, $einsatzId);
 
