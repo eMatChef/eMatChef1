@@ -89,6 +89,12 @@ final class GrossanlassSetupIntegrationTest extends TestCase
                         return $d;
                     }
 
+                    /** Dienst aus dem Test-Container (muss in der Liste der öffentlichen Dienste unten stehen). */
+                    public function svc(string $id): object
+                    {
+                        return $this->kernel->getContainer()->get($id);
+                    }
+
                     public function user(string $id): User
                     {
                         $u = $this->em->find(User::class, $id);
@@ -116,7 +122,7 @@ final class GrossanlassSetupIntegrationTest extends TestCase
             } finally {
                 $conn->rollBack();
             }
-        }, $url, [GrossanlassSetupService::class, GrossanlassAccessService::class, AdminCapabilityChecker::class, GrossanlassPlanungService::class, GrossanlassGmailAccountService::class, GrossanlassInquiryService::class, GrossanlassClosureService::class, GrossanlassExportService::class, GrossanlassOfferService::class]);
+        }, $url, [GrossanlassSetupService::class, GrossanlassAccessService::class, AdminCapabilityChecker::class, GrossanlassPlanungService::class, GrossanlassGmailAccountService::class, GrossanlassInquiryService::class, GrossanlassClosureService::class, GrossanlassExportService::class, GrossanlassOfferService::class, \App\Service\Grossanlass\GrossanlassDispatchService::class, \App\Service\Grossanlass\GrossanlassProcurementService::class, \App\Service\Grossanlass\GrossanlassCommitmentService::class, \App\Service\Grossanlass\GrossanlassHelperPoolService::class]);
     }
 
     public static function gaId(): string
@@ -448,6 +454,18 @@ final class GrossanlassSetupIntegrationTest extends TestCase
                 'shop.handover' => [$shop, fn ($u) => $c->offers->handOver($c->dept(), $u, 'resnotfound')],
                 'setup.release' => [['mw', 'dc'], fn ($u) => $c->setup->release($c->dept(), $u)],
                 'planung.update' => [['mw', 'cmw', 'dc'], fn ($u) => $c->planung->update($c->dept(), $u, ['notes' => 'Matrix'])],
+                // Disposition (08): sehen mw/cmw/dc/lw/clw; disponieren und Fahrten freigeben lw/clw, bei gemeinsamem Ressort auch mw/cmw
+                'dispatch.overview' => [$see3 = ['mw', 'cmw', 'dc', 'lw', 'clw'], fn ($u) => $c->svc(\App\Service\Grossanlass\GrossanlassDispatchService::class)->overview($c->dept(), $u)],
+                'dispatch.createTour' => [['mw', 'cmw', 'lw', 'clw'], fn ($u) => $c->svc(\App\Service\Grossanlass\GrossanlassDispatchService::class)->createTour($c->dept(), $u, ['name' => 'Matrix', 'need_ids' => []])],
+                'dispatch.releaseNeed' => [['mw', 'cmw', 'lw', 'clw'], fn ($u) => $c->svc(\App\Service\Grossanlass\GrossanlassDispatchService::class)->releaseNeed($c->dept(), $u, 'neednotfound')],
+                // Beschaffung (05) und Zusagen: nur mw/cmw; Zusagen lesen auch die Übersichtsrollen und die Bereichsleitung
+                'procurement.overview' => [['mw', 'cmw'], fn ($u) => $c->svc(\App\Service\Grossanlass\GrossanlassProcurementService::class)->getOverview($c->dept(), $u)],
+                'procurement.demand' => [['mw', 'cmw'], fn ($u) => $c->svc(\App\Service\Grossanlass\GrossanlassProcurementService::class)->getBedarfOverview($c->dept(), $u)],
+                'commitments.list' => [[...$see3, 'bl'], fn ($u) => $c->svc(\App\Service\Grossanlass\GrossanlassCommitmentService::class)->list($c->dept(), $u)],
+                'commitments.create' => [['mw', 'cmw'], fn ($u) => $c->svc(\App\Service\Grossanlass\GrossanlassCommitmentService::class)->create($c->dept(), $u, ['name' => 'Matrix', 'family' => 'material', 'source' => 'own'])],
+                // Helferpool (04): hv/subhv immer, mw und dc je nach Einstellung (Standard an), cmw nicht
+                'helperpool.list' => [['mw', 'dc', 'hv', 'subhv'], fn ($u) => $c->svc(\App\Service\Grossanlass\GrossanlassHelperPoolService::class)->list($c->dept(), $u)],
+                'helperpool.create' => [['mw', 'dc', 'hv', 'subhv'], fn ($u) => $c->svc(\App\Service\Grossanlass\GrossanlassHelperPoolService::class)->create($c->dept(), $u, ['first_name' => 'Matrix', 'last_name' => 'Helfer', 'email' => 'matrix@example.org'])],
                 'closure.status' => [$see, fn ($u) => $c->closure->status($c->dept(), $u)],
                 'closure.approve' => [$close, fn ($u) => $c->closure->approve($c->dept(), $u)],
                 'closure.withdraw' => [$close, fn ($u) => $c->closure->withdraw($c->dept(), $u)],

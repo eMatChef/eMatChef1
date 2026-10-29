@@ -18,7 +18,7 @@ Fahrzeuge, Fahrzeugwünsche, Fahraufträge (Einsätze mit Fahrt), Touren, Chauff
 | Beteiligte | Rolle im Ablauf | Beleg |
 | --- | --- | --- |
 | Ressorts / Auftragsverantwortliche | erfassen Fahrzeugwünsche am Auftrag, beantragen Änderungen an geplanten Fahrten | `…/groups/{id}/vehicles`, `POST …/logistics/needs/{id}/change-requests` |
-| Materialchef, Co-Materialchef (`mw`, `cmw`) | disponieren: Touren anlegen, bestätigen, freigeben, abschliessen; Fahrzeugwunsch in Fahrauftrag überführen; Fahrkarten prüfen | `canReleaseTrip`, `canVerifyDriveCard`, `GrossanlassDispatchService::assertCanManage` |
+| Logistikwart, Co-Logistikwart (`lw`, `clw`); bei gemeinsamem Ressort von Material und Logistik auch `mw`, `cmw` | disponieren: Touren anlegen, bestätigen, freigeben, abschliessen; Fahrzeugwunsch in Fahrauftrag überführen (Entscheid PO 2026-10-27, Abschnitt «Entscheide»); Fahrkarten prüfen `mw`, `cmw`, `lw`, `clw`, `dc`, `hv`, `subhv` | `canReleaseTrip`, `canVerifyDriveCard`, `GrossanlassDispatchService::assertCanManage` |
 | OK-Leitung (`dc`) | gibt Einsätze frei, sieht die Disposition, gibt keine Fahrten frei | `canApproveEinsatz`, `canSeeAnlassOverview` |
 | Chauffeur (Benutzer mit freigegebener Fahrkarte) | startet und beendet zugewiesene Fahrten per Scan, sieht nur eigene freigegebene Fahrten | `scan-start`, `scan-arrive`, `GET …/uebersicht` (eigene Fahrten) |
 | Helfer ohne Übersichtsrecht | sehen Fahrten erst nach Freigabe | `seesOnlyReleasedWork` |
