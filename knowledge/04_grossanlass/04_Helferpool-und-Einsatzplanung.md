@@ -63,7 +63,7 @@ Helfer, Verfügbarkeiten, Personalbedarf aus Aufgaben, Zuteilung, Deckung und ex
 
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Der Helferpool soll bis 2026-11-08 funktionieren, «nicht bis ins Detail, aber recht gut».
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Verfügbarkeit erfassen der `hv` und der Helfer **selbst**; zusätzlich eine **API** zur Anbindung anderer Tools. Ist: nur Berechtigte des Pools erfassen; Selbsterfassung und API fehlen.
-- `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Helfer ohne Login: Einmalzugang per E-Mail; die frühere Idee (persönlicher Helferlink, Bestätigungscode, Gerät 45 Tage merken) bleibt gültig und wird damit ergänzt, nicht ersetzt. Einzelheiten (Einmal- oder Mehrfachbesuch, Sichtbarkeit) bei der Umsetzung festzulegen.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Helfer ohne Login: Einmalzugang per E-Mail; die frühere Idee (persönlicher Helferlink, Bestätigungscode, Gerät 45 Tage merken) bleibt gültig und wird damit ergänzt, nicht ersetzt. Einzelheiten (`ENTSCHIEDEN` (Entscheid PO, 2026-10-29)): Der Link kommt per Mail, ist **24 Stunden** gültig und in dieser Zeit mehrfach nutzbar, zeigt nur die **eigenen Einsätze und Aufgaben** und kann später in ein Konto übergehen.
 
 ## Ist
 
