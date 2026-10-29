@@ -14,6 +14,7 @@ use App\Service\Grossanlass\GrossanlassClosureService;
 use App\Service\Grossanlass\GrossanlassExportService;
 use App\Service\Grossanlass\GrossanlassGmailAccountService;
 use App\Service\Grossanlass\GrossanlassInquiryService;
+use App\Service\Grossanlass\GrossanlassOfferService;
 use App\Service\Grossanlass\GrossanlassPlanungService;
 use App\Service\Grossanlass\GrossanlassSetupIncompleteException;
 use App\Service\Grossanlass\GrossanlassSetupService;
@@ -62,7 +63,7 @@ final class GrossanlassSetupIntegrationTest extends TestCase
             $conn->beginTransaction();
             try {
                 $this->seed($conn);
-                $ctx = new class($em, $conn, $kernel, $c->get(GrossanlassSetupService::class), $c->get(GrossanlassAccessService::class), $c->get(AdminCapabilityChecker::class), $c->get(GrossanlassPlanungService::class), $c->get(GrossanlassGmailAccountService::class), $c->get(GrossanlassInquiryService::class), $c->get(GrossanlassClosureService::class), $c->get(GrossanlassExportService::class)) {
+                $ctx = new class($em, $conn, $kernel, $c->get(GrossanlassSetupService::class), $c->get(GrossanlassAccessService::class), $c->get(AdminCapabilityChecker::class), $c->get(GrossanlassPlanungService::class), $c->get(GrossanlassGmailAccountService::class), $c->get(GrossanlassInquiryService::class), $c->get(GrossanlassClosureService::class), $c->get(GrossanlassExportService::class), $c->get(GrossanlassOfferService::class)) {
                     public function __construct(
                         public EntityManagerInterface $em,
                         public Connection $conn,
@@ -75,6 +76,7 @@ final class GrossanlassSetupIntegrationTest extends TestCase
                         public GrossanlassInquiryService $inquiries,
                         public GrossanlassClosureService $closure,
                         public GrossanlassExportService $export,
+                        public GrossanlassOfferService $offers,
                     ) {
                     }
 
@@ -114,7 +116,7 @@ final class GrossanlassSetupIntegrationTest extends TestCase
             } finally {
                 $conn->rollBack();
             }
-        }, $url, [GrossanlassSetupService::class, GrossanlassAccessService::class, AdminCapabilityChecker::class, GrossanlassPlanungService::class, GrossanlassGmailAccountService::class, GrossanlassInquiryService::class, GrossanlassClosureService::class, GrossanlassExportService::class]);
+        }, $url, [GrossanlassSetupService::class, GrossanlassAccessService::class, AdminCapabilityChecker::class, GrossanlassPlanungService::class, GrossanlassGmailAccountService::class, GrossanlassInquiryService::class, GrossanlassClosureService::class, GrossanlassExportService::class, GrossanlassOfferService::class]);
     }
 
     public static function gaId(): string
@@ -414,6 +416,74 @@ final class GrossanlassSetupIntegrationTest extends TestCase
             self::assertNotEmpty($c->export->csv($c->dept(), $c->user('usetlw000001'), 'tasks')['content'], 'lw sieht die Anlassübersicht');
             $this->expectException(\InvalidArgumentException::class);
             $c->export->csv($c->dept(), $c->user('usetmw000001'), 'unbekannt');
+        });
+    }
+
+    public function testShopOffersFollowTheWindowAndReservationsLockTheQuantity(): void
+    {
+        $this->withDb(function (object $c): void {
+            $mw = fn () => $c->user('usetmw000001');
+            $future = (new \DateTime('+10 days'))->format('Y-m-d\TH:i:s');
+            $past = (new \DateTime('-1 day'))->format('Y-m-d\TH:i:s');
+
+            try {
+                $c->offers->save($c->dept(), $c->user('usetbl000001'), null, ['title' => 'Bank', 'price_chf' => 10, 'quantity' => 1]);
+                self::fail('nur mw/cmw verwalten den Shop');
+            } catch (\RuntimeException) {
+            }
+
+            $offer = $c->offers->save($c->dept(), $mw(), null, ['title' => 'Festbank', 'price_chf' => 12.5, 'quantity' => 5, 'condition' => 'good', 'pickup_place' => 'Lager']);
+            try {
+                $c->offers->setStatus($c->dept(), $mw(), $offer['id'], 'published');
+                self::fail('ohne Shop-Fenster keine Veröffentlichung');
+            } catch (\InvalidArgumentException $e) {
+                self::assertStringContainsString('Shop-Fenster', $e->getMessage());
+            }
+
+            $c->planung->update($c->dept(), $mw(), ['shop_name' => 'Anlass-Shop', 'shop_opens_at' => $past, 'shop_closes_at' => $future]);
+            try {
+                $c->offers->save($c->dept(), $mw(), $offer['id'], ['available_until' => (new \DateTime('+30 days'))->format('Y-m-d\TH:i:s')]);
+                self::fail('Angebot endet nicht nach dem Shop-Fenster');
+            } catch (\InvalidArgumentException) {
+            }
+            self::assertSame('published', $c->offers->setStatus($c->dept(), $mw(), $offer['id'], 'published')['status']);
+
+            $public = $c->offers->publicOffers(self::GA);
+            self::assertTrue($public['open']);
+            self::assertSame(5, $public['offers'][0]['available']);
+            self::assertArrayNotHasKey('quantity', $public['offers'][0]);
+
+            $buyer = ['name' => 'Eva Käuferin', 'email' => 'eva@example.org', 'phone' => '079 000 00 00', 'address' => 'Dorfstrasse 1, 3000 Bern'];
+            $first = $c->offers->reserve(self::GA, $offer['id'], $buyer + ['quantity' => 3]);
+            self::assertSame(2, $c->offers->publicOffers(self::GA)['offers'][0]['available']);
+            try {
+                $c->offers->reserve(self::GA, $offer['id'], $buyer + ['quantity' => 3]);
+                self::fail('mehr als verfügbar');
+            } catch (\InvalidArgumentException) {
+            }
+            try {
+                $c->offers->reserve(self::GA, $offer['id'], ['name' => 'X', 'quantity' => 1]);
+                self::fail('Pflichtangaben');
+            } catch (\InvalidArgumentException) {
+            }
+
+            // Ablehnen gibt die Menge frei, Bestätigen hält sie; verfallene Reservierungen zählen nicht mehr.
+            $c->offers->decide($c->dept(), $mw(), $first['id'], false);
+            self::assertSame(5, $c->offers->publicOffers(self::GA)['offers'][0]['available']);
+            $second = $c->offers->reserve(self::GA, $offer['id'], $buyer + ['quantity' => 4]);
+            $c->offers->decide($c->dept(), $mw(), $second['id'], true);
+            self::assertSame(1, $c->offers->publicOffers(self::GA)['offers'][0]['available']);
+            $third = $c->offers->reserve(self::GA, $offer['id'], $buyer + ['quantity' => 1]);
+            $c->conn->executeStatement("UPDATE department_grossanlass_offer_reservation SET expires_at = now() - interval '1 minute' WHERE id = ?", [$third['id']]);
+            $c->em->clear();
+            self::assertSame(1, $c->offers->publicOffers(self::GA)['offers'][0]['available']);
+            self::assertSame('expired', array_column($c->offers->reservations($c->dept(), $mw(), $offer['id']), 'status', 'id')[$third['id']]);
+
+            // Ausserhalb des Fensters bleibt der Shop leer.
+            $c->conn->executeStatement("UPDATE department_grossanlass_config SET shop_closes_at = now() - interval '1 hour' WHERE department_id = ?", [self::GA]);
+            $c->em->clear();
+            self::assertFalse($c->offers->publicOffers(self::GA)['open']);
+            self::assertSame([], $c->offers->publicOffers(self::GA)['offers']);
         });
     }
 

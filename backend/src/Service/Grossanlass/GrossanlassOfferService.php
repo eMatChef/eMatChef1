@@ -1,0 +1,310 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Service\Grossanlass;
+
+use App\Entity\Department;
+use App\Entity\DepartmentGrossanlassOffer;
+use App\Entity\DepartmentGrossanlassOfferReservation;
+use App\Entity\User;
+use Doctrine\ORM\EntityManagerInterface;
+
+/**
+ * Weiterverkaufs-Shop eines Anlasses: Angebote und Reservierungen. Verwaltung durch `ga-mw` (und `ga-cmw`); öffentlich sind
+ * nur veröffentlichte Angebote mit Sichtbarkeit «öffentlich», solange das Shop-Fenster offen ist. Reservierungen sperren die
+ * Menge und verfallen nach 7 Tagen ohne Reaktion. Verkauft (`sold_handover`) ist erst, was übergeben wurde; die Übergabe
+ * und die Preise der Zahlungsart gehören zu den folgenden Schritten.
+ */
+final class GrossanlassOfferService
+{
+    public function __construct(
+        private readonly EntityManagerInterface $entityManager,
+        private readonly GrossanlassAccessService $access,
+    ) {
+    }
+
+    private function assertManage(Department $department, User $user): void
+    {
+        $this->access->assertGrossanlassDepartment($department);
+        if (!GrossanlassAccessRoles::isOneOf($this->access->membershipRole($user, $department) ?? '', ['mw', 'cmw'])) {
+            throw new \RuntimeException('Den Shop verwalten ga-mw und ga-cmw');
+        }
+    }
+
+    /** @return list<array<string, mixed>> */
+    public function list(Department $department, User $user): array
+    {
+        $this->assertManage($department, $user);
+        $out = [];
+        foreach ($this->entityManager->getRepository(DepartmentGrossanlassOffer::class)->findBy(['departmentId' => $department->getId()], ['createdAt' => 'DESC']) as $offer) {
+            $out[] = $this->serialize($offer);
+        }
+
+        return $out;
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     *
+     * @return array<string, mixed>
+     */
+    public function save(Department $department, User $user, ?string $offerId, array $data): array
+    {
+        $this->assertManage($department, $user);
+        $offer = $offerId === null ? new DepartmentGrossanlassOffer($department->getId()) : $this->find($department, $offerId);
+        if ($offerId === null) {
+            $offer->setCreatedByUserId($user->getId());
+            $this->entityManager->persist($offer);
+        } elseif ($offer->getStatus() === DepartmentGrossanlassOffer::STATUS_CLOSED) {
+            throw new \InvalidArgumentException('Ein beendetes Angebot lässt sich nicht ändern');
+        }
+        if (array_key_exists('title', $data) || $offerId === null) {
+            $title = trim((string) ($data['title'] ?? ''));
+            if ($title === '' || mb_strlen($title) > 255) {
+                throw new \InvalidArgumentException('Der Titel ist erforderlich (höchstens 255 Zeichen)');
+            }
+            $offer->setTitle($title);
+        }
+        if (array_key_exists('description', $data)) {
+            $offer->setDescription(mb_substr(trim((string) $data['description']), 0, 4000));
+        }
+        if (array_key_exists('price_chf', $data) || $offerId === null) {
+            $price = $data['price_chf'] ?? null;
+            if (!is_numeric($price) || (float) $price < 0 || (float) $price >= 10000000) {
+                throw new \InvalidArgumentException('Der Preis ist ungültig');
+            }
+            $offer->setPriceChf(number_format((float) $price, 2, '.', ''));
+        }
+        if (array_key_exists('quantity', $data) || $offerId === null) {
+            $quantity = (int) ($data['quantity'] ?? 0);
+            if ($quantity < 1) {
+                throw new \InvalidArgumentException('Die Menge muss mindestens 1 sein');
+            }
+            if ($offerId !== null && $quantity < $this->reservedQuantity($offer)) {
+                throw new \InvalidArgumentException('Die Menge liegt unter den bereits reservierten Stücken');
+            }
+            $offer->setQuantity($quantity);
+        }
+        if (array_key_exists('condition', $data)) {
+            $condition = (string) $data['condition'];
+            if (!in_array($condition, [DepartmentGrossanlassOffer::CONDITION_NEW, DepartmentGrossanlassOffer::CONDITION_GOOD, DepartmentGrossanlassOffer::CONDITION_USED], true)) {
+                throw new \InvalidArgumentException('Der Zustand ist ungültig');
+            }
+            $offer->setCondition($condition);
+        }
+        if (array_key_exists('visibility', $data)) {
+            $visibility = (string) $data['visibility'];
+            if (!in_array($visibility, [DepartmentGrossanlassOffer::VISIBILITY_ORGANISATION, DepartmentGrossanlassOffer::VISIBILITY_EMATCHEF, DepartmentGrossanlassOffer::VISIBILITY_PUBLIC], true)) {
+                throw new \InvalidArgumentException('Die Sichtbarkeit ist ungültig');
+            }
+            $offer->setVisibility($visibility);
+        }
+        if (array_key_exists('pickup_place', $data)) {
+            $offer->setPickupPlace(mb_substr(trim((string) $data['pickup_place']), 0, 255));
+        }
+        if (array_key_exists('available_until', $data)) {
+            $raw = $data['available_until'];
+            $offer->setAvailableUntil($raw === null || $raw === '' ? null : new \DateTime((string) $raw));
+        }
+        $this->assertWithinShopWindow($department, $offer);
+        $offer->touch();
+        $this->entityManager->flush();
+
+        return $this->serialize($offer);
+    }
+
+    /** @return array<string, mixed> */
+    public function setStatus(Department $department, User $user, string $offerId, string $status): array
+    {
+        $this->assertManage($department, $user);
+        $offer = $this->find($department, $offerId);
+        if (!in_array($status, [DepartmentGrossanlassOffer::STATUS_PUBLISHED, DepartmentGrossanlassOffer::STATUS_CLOSED], true)) {
+            throw new \InvalidArgumentException('Ungültiger Status');
+        }
+        if ($offer->getStatus() === DepartmentGrossanlassOffer::STATUS_CLOSED) {
+            throw new \InvalidArgumentException('Ein beendetes Angebot bleibt beendet');
+        }
+        if ($status === DepartmentGrossanlassOffer::STATUS_PUBLISHED) {
+            $config = $department->getGrossanlassConfig();
+            if ($config === null || $config->getShopOpensAt() === null || $config->getShopClosesAt() === null) {
+                throw new \InvalidArgumentException('Zuerst das Shop-Fenster (von/bis) in den Stammdaten festlegen');
+            }
+            $this->assertWithinShopWindow($department, $offer);
+        }
+        $offer->setStatus($status);
+        $offer->touch();
+        $this->entityManager->flush();
+
+        return $this->serialize($offer);
+    }
+
+    /** @return list<array<string, mixed>> */
+    public function reservations(Department $department, User $user, string $offerId): array
+    {
+        $this->assertManage($department, $user);
+        $this->find($department, $offerId);
+        $now = new \DateTime();
+        $out = [];
+        foreach ($this->entityManager->getRepository(DepartmentGrossanlassOfferReservation::class)->findBy(['offerId' => $offerId], ['createdAt' => 'DESC']) as $row) {
+            $out[] = [
+                'id' => $row->getId(),
+                'quantity' => $row->getQuantity(),
+                'buyer_name' => $row->getBuyerName(),
+                'buyer_email' => $row->getBuyerEmail(),
+                'buyer_phone' => $row->getBuyerPhone(),
+                'buyer_address' => $row->getBuyerAddress(),
+                'status' => $row->getStatus() === DepartmentGrossanlassOfferReservation::STATUS_RESERVED && !$row->isActive($now) ? 'expired' : $row->getStatus(),
+                'expires_at' => $row->getExpiresAt()->format(\DateTimeInterface::ATOM),
+                'created_at' => $row->getCreatedAt()->format(\DateTimeInterface::ATOM),
+            ];
+        }
+
+        return $out;
+    }
+
+    /** Bestätigen oder ablehnen; abgelehnte und verfallene Reservierungen geben die Menge wieder frei. */
+    public function decide(Department $department, User $user, string $reservationId, bool $confirm): array
+    {
+        $this->assertManage($department, $user);
+        $row = $this->entityManager->find(DepartmentGrossanlassOfferReservation::class, $reservationId);
+        if (!$row instanceof DepartmentGrossanlassOfferReservation || $row->getDepartmentId() !== $department->getId()) {
+            throw new \InvalidArgumentException('Reservierung nicht gefunden');
+        }
+        if ($row->getStatus() !== DepartmentGrossanlassOfferReservation::STATUS_RESERVED || !$row->isActive(new \DateTime())) {
+            throw new \InvalidArgumentException('Die Reservierung ist nicht mehr offen');
+        }
+        $row->decide($confirm ? DepartmentGrossanlassOfferReservation::STATUS_CONFIRMED : DepartmentGrossanlassOfferReservation::STATUS_REJECTED, $user->getId());
+        $this->entityManager->flush();
+
+        return ['id' => $row->getId(), 'status' => $row->getStatus()];
+    }
+
+    /**
+     * Öffentliche Angebote eines Anlasses: nur bei offenem Shop-Fenster, veröffentlicht und öffentlich sichtbar.
+     *
+     * @return array{open: bool, shop_name: ?string, closes_at: ?string, offers: list<array<string, mixed>>}
+     */
+    public function publicOffers(string $departmentId): array
+    {
+        $department = $this->entityManager->find(Department::class, $departmentId);
+        $config = $department instanceof Department && $department->isGrossanlass() && !$department->isArchived() ? $department->getGrossanlassConfig() : null;
+        $now = new \DateTime();
+        if ($config === null || !$config->isShopOpen($now)) {
+            return ['open' => false, 'shop_name' => null, 'closes_at' => null, 'offers' => []];
+        }
+        $offers = [];
+        foreach ($this->entityManager->getRepository(DepartmentGrossanlassOffer::class)->findBy([
+            'departmentId' => $departmentId,
+            'status' => DepartmentGrossanlassOffer::STATUS_PUBLISHED,
+            'visibility' => DepartmentGrossanlassOffer::VISIBILITY_PUBLIC,
+        ], ['title' => 'ASC']) as $offer) {
+            if ($offer->getAvailableUntil() !== null && $offer->getAvailableUntil() < $now) {
+                continue;
+            }
+            $offers[] = [
+                'id' => $offer->getId(),
+                'title' => $offer->getTitle(),
+                'description' => $offer->getDescription(),
+                'price_chf' => (float) $offer->getPriceChf(),
+                'condition' => $offer->getCondition(),
+                'pickup_place' => $offer->getPickupPlace(),
+                'available' => max(0, $offer->getQuantity() - $this->reservedQuantity($offer)),
+            ];
+        }
+
+        return ['open' => true, 'shop_name' => $config->getShopName(), 'closes_at' => $config->getShopClosesAt()?->format(\DateTimeInterface::ATOM), 'offers' => $offers];
+    }
+
+    /**
+     * Käufer reserviert über den Shop. Externe geben Name, E-Mail, Telefon und Adresse an.
+     *
+     * @param array<string, mixed> $data
+     *
+     * @return array<string, mixed>
+     */
+    public function reserve(string $departmentId, string $offerId, array $data): array
+    {
+        $public = $this->publicOffers($departmentId);
+        $match = array_values(array_filter($public['offers'], static fn (array $o): bool => $o['id'] === $offerId));
+        if (!$public['open'] || $match === []) {
+            throw new \InvalidArgumentException('Das Angebot ist nicht (mehr) verfügbar');
+        }
+        $name = trim((string) ($data['name'] ?? ''));
+        $email = trim((string) ($data['email'] ?? ''));
+        $phone = trim((string) ($data['phone'] ?? ''));
+        $address = trim((string) ($data['address'] ?? ''));
+        $quantity = (int) ($data['quantity'] ?? 0);
+        if ($name === '' || $phone === '' || $address === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            throw new \InvalidArgumentException('Bitte Name, Adresse, Telefon und eine gültige E-Mail angeben');
+        }
+        if ($quantity < 1 || $quantity > $match[0]['available']) {
+            throw new \InvalidArgumentException('Die gewünschte Menge ist nicht verfügbar');
+        }
+
+        return $this->entityManager->wrapInTransaction(function () use ($departmentId, $offerId, $quantity, $name, $email, $phone, $address): array {
+            // Sperre auf das Angebot, damit zwei gleichzeitige Reservierungen die Menge nicht überbuchen.
+            $this->entityManager->getConnection()->executeStatement('SELECT id FROM department_grossanlass_offer WHERE id = ? FOR UPDATE', [$offerId]);
+            $offer = $this->entityManager->find(DepartmentGrossanlassOffer::class, $offerId);
+            if (!$offer instanceof DepartmentGrossanlassOffer || $quantity > $offer->getQuantity() - $this->reservedQuantity($offer)) {
+                throw new \InvalidArgumentException('Die gewünschte Menge ist nicht mehr verfügbar');
+            }
+            $row = new DepartmentGrossanlassOfferReservation($offerId, $departmentId, $quantity, mb_substr($name, 0, 255), mb_substr($email, 0, 180));
+            $row->setContact(mb_substr($phone, 0, 64), mb_substr($address, 0, 500));
+            $this->entityManager->persist($row);
+            $this->entityManager->flush();
+
+            return ['id' => $row->getId(), 'expires_at' => $row->getExpiresAt()->format(\DateTimeInterface::ATOM)];
+        });
+    }
+
+    private function reservedQuantity(DepartmentGrossanlassOffer $offer): int
+    {
+        $now = new \DateTime();
+        $sum = 0;
+        foreach ($this->entityManager->getRepository(DepartmentGrossanlassOfferReservation::class)->findBy(['offerId' => $offer->getId()]) as $row) {
+            if ($row->isActive($now)) {
+                $sum += $row->getQuantity();
+            }
+        }
+
+        return $sum;
+    }
+
+    /** Ein Angebot endet nicht später als das Shop-Fenster. */
+    private function assertWithinShopWindow(Department $department, DepartmentGrossanlassOffer $offer): void
+    {
+        $closes = $department->getGrossanlassConfig()?->getShopClosesAt();
+        if ($closes !== null && $offer->getAvailableUntil() !== null && $offer->getAvailableUntil() > $closes) {
+            throw new \InvalidArgumentException('Ein Angebot endet nicht später als das Shop-Fenster');
+        }
+    }
+
+    private function find(Department $department, string $offerId): DepartmentGrossanlassOffer
+    {
+        $offer = $this->entityManager->find(DepartmentGrossanlassOffer::class, $offerId);
+        if (!$offer instanceof DepartmentGrossanlassOffer || $offer->getDepartmentId() !== $department->getId()) {
+            throw new \InvalidArgumentException('Angebot nicht gefunden');
+        }
+
+        return $offer;
+    }
+
+    /** @return array<string, mixed> */
+    private function serialize(DepartmentGrossanlassOffer $offer): array
+    {
+        return [
+            'id' => $offer->getId(),
+            'title' => $offer->getTitle(),
+            'description' => $offer->getDescription(),
+            'price_chf' => (float) $offer->getPriceChf(),
+            'quantity' => $offer->getQuantity(),
+            'reserved' => $this->reservedQuantity($offer),
+            'condition' => $offer->getCondition(),
+            'pickup_place' => $offer->getPickupPlace(),
+            'visibility' => $offer->getVisibility(),
+            'status' => $offer->getStatus(),
+            'available_until' => $offer->getAvailableUntil()?->format(\DateTimeInterface::ATOM),
+        ];
+    }
+}

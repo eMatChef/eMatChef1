@@ -50,7 +50,8 @@ Was nach dem Einsatz mit dem Material geschieht: zurücknehmen, einlagern, zurü
 - `IMPLEMENTIERT` Verkauf an ein Gast-Department (`guest_share kind=sale`, `GrossanlassGaesteService`): sofort abgeschlossen, ohne Übergabe. Geht in der Plattform auf (`GEPLANT`).
 - `IMPLEMENTIERT` Retour-Ansicht mit Leih-Chargen und Fälligkeit (`GrossanlassMaterialRetourView.vue`); `returned_to_firm` ganze Charge.
 - `IMPLEMENTIERT` (UI-Prototyp, ohne API) Rückbau (`views/grossanlass/rueckbau/`, `gaRueckbauMock.ts`), Weiterverkauf (`views/grossanlass/weiterverkauf/`, `gaVerkaufMock.ts`), Demo-Shop `/qr-demo/material` (`QrMaterialDemoView.vue`).
-- Nicht vorhanden: Angebote, Anfragen, Reservierung, Shop-Seiten, Zeitfenster und Vorschau, Materialübernahme, Teilmengen bei der Rücknahme, Rücktransport vom Bauprojekt, Entsorgung, Verbrauch, Verlust.
+- `IMPLEMENTIERT` (2026-10-29, nur Backend) Shop-Grundlage: Angebote (`DepartmentGrossanlassOffer`) und Reservierungen (`DepartmentGrossanlassOfferReservation`), Shop-Name und Zeitfenster am Anlass (`shop_name`, `shop_opens_at`, `shop_closes_at` in den Stammdaten), Verwaltung durch `ga-mw`/`ga-cmw` (`GrossanlassOfferService`, `…/grossanlass/shop/offers`, Veröffentlichen/Beenden, Reservierungen bestätigen/ablehnen), öffentliche API `GET /api/public/ga-shop/{departmentId}` und `POST …/offers/{id}/reserve` (20 Anfragen/min je IP; nur veröffentlichte, öffentlich sichtbare Angebote im offenen Fenster; Menge unter Sperre, Reservierung verfällt nach 7 Tagen; ein Angebot endet nicht nach dem Fenster). Test: `GrossanlassSetupIntegrationTest::testShopOffers…`.
+- Nicht vorhanden: Bedienoberflächen (Verwaltung, öffentlicher Shop, Vorschau), Public-Code-Typ `offer` (Chat A), Zahlungsart, Übergabe mit `sold_handover` und Erlösbuchung, Materialübernahme beim Käufer, Anfragen, Teilmengen bei der Rücknahme, Rücktransport vom Bauprojekt, Entsorgung, Verbrauch, Verlust.
 
 ## Tests
 

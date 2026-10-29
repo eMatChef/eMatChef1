@@ -115,6 +115,9 @@ final class GrossanlassPlanungService
         if (array_key_exists('procurement_approval_limit', $data) || array_key_exists('procurement_approver_user_id', $data)) {
             $this->applyProcurementApproval($department, $config, $data);
         }
+        if (array_key_exists('shop_name', $data) || array_key_exists('shop_opens_at', $data) || array_key_exists('shop_closes_at', $data)) {
+            $this->applyShop($config, $data);
+        }
         if (array_key_exists('workshop_place_id', $data)) {
             $this->applyWorkshopPlace($department, $config, $data['workshop_place_id']);
         }
@@ -208,6 +211,29 @@ final class GrossanlassPlanungService
             }
         }
         $config->setProcurementApproval($limit, $approver);
+    }
+
+    /**
+     * Shop-Name und Zeitfenster. Das Ende darf nicht vor dem Beginn liegen; bestehende Angebote enden nicht später.
+     *
+     * @param array<string, mixed> $data
+     */
+    private function applyShop(DepartmentGrossanlassConfig $config, array $data): void
+    {
+        $name = array_key_exists('shop_name', $data) ? trim((string) $data['shop_name']) : (string) $config->getShopName();
+        $parse = static function (mixed $raw, ?\DateTime $current): ?\DateTime {
+            if ($raw === null || $raw === '') {
+                return null;
+            }
+
+            return new \DateTime((string) $raw);
+        };
+        $opens = array_key_exists('shop_opens_at', $data) ? $parse($data['shop_opens_at'], null) : $config->getShopOpensAt();
+        $closes = array_key_exists('shop_closes_at', $data) ? $parse($data['shop_closes_at'], null) : $config->getShopClosesAt();
+        if ($opens !== null && $closes !== null && $closes < $opens) {
+            throw new \InvalidArgumentException('Das Shop-Fenster endet vor dem Beginn');
+        }
+        $config->setShop($name === '' ? null : mb_substr($name, 0, 120), $opens, $closes);
     }
 
     private function applyWorkshopPlace(Department $department, DepartmentGrossanlassConfig $config, mixed $raw): void
