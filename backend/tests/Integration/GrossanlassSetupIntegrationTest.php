@@ -122,7 +122,7 @@ final class GrossanlassSetupIntegrationTest extends TestCase
             } finally {
                 $conn->rollBack();
             }
-        }, $url, [GrossanlassSetupService::class, GrossanlassAccessService::class, AdminCapabilityChecker::class, GrossanlassPlanungService::class, GrossanlassGmailAccountService::class, GrossanlassInquiryService::class, GrossanlassClosureService::class, GrossanlassExportService::class, GrossanlassOfferService::class, \App\Service\Grossanlass\GrossanlassDispatchService::class, \App\Service\Grossanlass\GrossanlassProcurementService::class, \App\Service\Grossanlass\GrossanlassCommitmentService::class, \App\Service\Grossanlass\GrossanlassHelperPoolService::class]);
+        }, $url, [GrossanlassSetupService::class, GrossanlassAccessService::class, AdminCapabilityChecker::class, GrossanlassPlanungService::class, GrossanlassGmailAccountService::class, GrossanlassInquiryService::class, GrossanlassClosureService::class, GrossanlassExportService::class, GrossanlassOfferService::class, \App\Service\Grossanlass\GrossanlassDispatchService::class, \App\Service\Grossanlass\GrossanlassProcurementService::class, \App\Service\Grossanlass\GrossanlassCommitmentService::class, \App\Service\Grossanlass\GrossanlassHelperPoolService::class, \App\Service\Grossanlass\GrossanlassChargeMovementService::class, \App\Service\Grossanlass\GrossanlassPlaceService::class, \App\Service\Grossanlass\GrossanlassWorkshopCaseService::class]);
     }
 
     public static function gaId(): string
@@ -466,6 +466,11 @@ final class GrossanlassSetupIntegrationTest extends TestCase
                 // Helferpool (04): hv/subhv immer, mw und dc je nach Einstellung (Standard an), cmw nicht
                 'helperpool.list' => [['mw', 'dc', 'hv', 'subhv'], fn ($u) => $c->svc(\App\Service\Grossanlass\GrossanlassHelperPoolService::class)->list($c->dept(), $u)],
                 'helperpool.create' => [['mw', 'dc', 'hv', 'subhv'], fn ($u) => $c->svc(\App\Service\Grossanlass\GrossanlassHelperPoolService::class)->create($c->dept(), $u, ['first_name' => 'Matrix', 'last_name' => 'Helfer', 'email' => 'matrix@example.org'])],
+                // Lager (06): Bewegungen lesen wie Zusagen, Wareneingang buchen mw/cmw, Orte verwalten Übersichtsrollen und wer Einsätze einreichen darf (bl; als Matrix nicht dokumentiert), Werkstatt die Planungsrollen
+                'charge.list' => [[...$see3, 'bl'], fn ($u) => $c->svc(\App\Service\Grossanlass\GrossanlassChargeMovementService::class)->list($c->dept(), $u, 'cmnotfound00')],
+                'charge.record' => [['mw', 'cmw'], fn ($u) => $c->svc(\App\Service\Grossanlass\GrossanlassChargeMovementService::class)->record($c->dept(), $u, 'cmnotfound00', ['kind' => 'received', 'quantity' => 1])],
+                'places.create' => [[...$see3, 'bl'], fn ($u) => $c->svc(\App\Service\Grossanlass\GrossanlassPlaceService::class)->create($c->dept(), $u, ['name' => 'Matrix-Ort'])],
+                'workshop.create' => [['mw', 'cmw', 'dc'], fn ($u) => $c->svc(\App\Service\Grossanlass\GrossanlassWorkshopCaseService::class)->create($c->dept(), $u, ['title' => 'Matrix'])],
                 'closure.status' => [$see, fn ($u) => $c->closure->status($c->dept(), $u)],
                 'closure.approve' => [$close, fn ($u) => $c->closure->approve($c->dept(), $u)],
                 'closure.withdraw' => [$close, fn ($u) => $c->closure->withdraw($c->dept(), $u)],

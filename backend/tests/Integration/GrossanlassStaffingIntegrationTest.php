@@ -259,6 +259,58 @@ final class GrossanlassStaffingIntegrationTest extends TestCase
         });
     }
 
+    /**
+     * Rollenmatrix mit Gruppenrechten (A19): alle 14 GA-Rollen in drei Lagen zu einem Bauprojekt (ohne Bezug, Mitglied, Leitung).
+     * Soll: Strukturrollen (`mw`, `cmw`, `dc`) überall; Bereichsleitung im zugewiesenen Zweig; Leitung der Gruppe für Struktur,
+     * Änderungen und Mitglieder; Mitglieder legen Aufträge und Aufgaben an (nicht `h`, `b` nur im zugewiesenen Auftrag).
+     */
+    public function testRoleMatrixWithGroupRights(): void
+    {
+        $this->withDb(function (Ctx $x): void {
+            $x->conn->executeStatement("INSERT INTO \"group\" (id,department_id,parent_id,grossanlass_kind,name,sort_order,created_at,updated_at) VALUES ('grpsa0000003',?,'grpsa0000001','teilbereich','Bauprojekt',0,now(),now())", [self::D]);
+            $roles = ['mw', 'cmw', 'dc', 'lw', 'clw', 'hv', 'subhv', 'bl', 'komm', 'spon', 'u', 'b', 'h', 'archiveviewer'];
+            $wrong = [];
+            foreach ($roles as $role) {
+                foreach (['none', 'member', 'leader'] as $lage) {
+                    $x->conn->executeStatement('UPDATE membership SET role=? WHERE user_id=?', ['ga-' . $role, 'ushsa000000u']);
+                    $x->conn->executeStatement("DELETE FROM group_membership WHERE user_id = 'ushsa000000u'");
+                    if ($lage !== 'none') {
+                        $x->conn->executeStatement("INSERT INTO group_membership (user_id,group_id,role,is_primary,can_procure,created_at) VALUES ('ushsa000000u','grpsa0000003',?,false,false,now())", [$lage]);
+                    }
+                    $x->em->clear();
+                    $user = $x->em->find(User::class, 'ushsa000000u');
+                    $dept = $x->em->find(Department::class, self::D);
+                    $child = $x->em->find(Group::class, 'grpsa0000003');
+                    $root = $x->em->find(Group::class, 'grpsa0000001');
+                    $struktur = in_array($role, ['mw', 'cmw', 'dc'], true);
+                    $related = $lage !== 'none';
+                    $leader = $lage === 'leader';
+                    $lead = $struktur || ($role === 'bl' && $related) || $leader;
+                    $auftrag = $lead || ($related && !in_array($role, ['h', 'b'], true));
+                    $checks = [
+                        'canCreateRootRessort' => [$x->access->canCreateRootRessort($user, $dept), $struktur],
+                        'canCreateChildGroup' => [$x->access->canCreateChildGroup($user, $dept, $child), $lead],
+                        'canCreateAuftrag' => [$x->access->canCreateAuftrag($user, $dept, $child), $auftrag],
+                        'canCreateTask' => [$x->access->canCreateTask($user, $dept, $child), $role !== 'h' && ($role !== 'b' || $related)],
+                        'canSelectBauprojektForWish' => [$x->access->canSelectBauprojektForWish($user, $dept, $child), $struktur || $related],
+                        'canEditGroup' => [$x->access->canEditGroup($user, $dept, $child), $lead],
+                        'canDeleteGroup (Kind)' => [$x->access->canDeleteGroup($user, $dept, $child), $lead],
+                        'canDeleteGroup (Wurzel)' => [$x->access->canDeleteGroup($user, $dept, $root), $struktur],
+                        'canManageGroupMembers' => [$x->access->canManageGroupMembers($user, $dept, $child), $lead],
+                        'canShareGroup' => [$x->access->canShareGroup($user, $dept, $child), $lead],
+                        'canProcureInGroup' => [$x->access->canProcureInGroup($user, $dept, $child), in_array($role, ['mw', 'cmw'], true) || $leader],
+                    ];
+                    foreach ($checks as $name => [$got, $want]) {
+                        if ($got !== $want) {
+                            $wrong[] = sprintf('%s als ga-%s (%s): %s', $name, $role, $lage, $got ? 'erlaubt' : 'verweigert');
+                        }
+                    }
+                }
+            }
+            self::assertSame([], $wrong, implode("\n", $wrong));
+        });
+    }
+
     public function testOnlyHvAndSubhvManagePoolAssignmentsAndOverrides(): void
     {
         $this->withDb(function (Ctx $x): void {
