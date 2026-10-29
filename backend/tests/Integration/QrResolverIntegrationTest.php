@@ -249,6 +249,63 @@ final class QrResolverIntegrationTest extends TestCase
         self::assertStringNotContainsString('ousqr', json_encode($cardView, JSON_THROW_ON_ERROR), 'keine Personendaten in der externen Ansicht');
     }
 
+    private function offer(string $id, array $over = []): void
+    {
+        $this->conn->executeStatement(
+            "INSERT INTO department_grossanlass_offer (id, department_id, title, description, price_chf, quantity, item_condition, pickup_place, visibility, status, available_until, created_at, updated_at) VALUES (?, ?, ?, '', ?, 1, 'good', '', ?, ?, ?, now(), now())",
+            [$id, self::GA, $over['title'] ?? 'Holzlatten', $over['price'] ?? '12.50', $over['visibility'] ?? 'public', $over['status'] ?? 'published', $over['until'] ?? null],
+        );
+    }
+
+    public function testOfferExternalShowsEventTitleAndPriceButNoPersonalData(): void
+    {
+        $this->offer('gofqr0000000000001');
+        $code = $this->code('offer', 'gofqr0000000000001', self::GA);
+
+        $visitor = $this->resolver->resolve($code, null)->toArray();
+
+        self::assertSame('external', $visitor['view']);
+        self::assertSame(['event_name' => 'Pfingstlager 2027', 'state' => 'open', 'offer_title' => 'Holzlatten', 'price_chf' => '12.50'], $visitor['data']);
+        self::assertStringNotContainsString('ousqr', json_encode($visitor, JSON_THROW_ON_ERROR));
+    }
+
+    public function testOfferOutsideTheShopWindowOnlyShowsTheClosedState(): void
+    {
+        $this->offer('gofqr0000000000002');
+        $this->offer('gofqr0000000000003', ['status' => 'closed']);
+        $this->conn->executeStatement("UPDATE department_grossanlass_config SET shop_closes_at = '2020-01-01' WHERE department_id = ?", [self::GA]);
+        $expired = $this->code('offer', 'gofqr0000000000002', self::GA);
+        $this->conn->executeStatement("UPDATE department_grossanlass_config SET shop_closes_at = NULL WHERE department_id = ?", [self::GA]);
+        $closedByStatus = $this->code('offer', 'gofqr0000000000003', self::GA);
+
+        $this->conn->executeStatement("UPDATE department_grossanlass_config SET shop_closes_at = '2020-01-01' WHERE department_id = ?", [self::GA]);
+        self::assertSame(['event_name' => 'Pfingstlager 2027', 'state' => 'closed'], $this->resolver->resolve($expired, null)->toArray()['data']);
+        $this->conn->executeStatement("UPDATE department_grossanlass_config SET shop_closes_at = NULL WHERE department_id = ?", [self::GA]);
+        self::assertSame(['event_name' => 'Pfingstlager 2027', 'state' => 'closed'], $this->resolver->resolve($closedByStatus, null)->toArray()['data']);
+    }
+
+    public function testDraftOrNonPublicOfferBehavesLikeNotExisting(): void
+    {
+        $this->offer('gofqr0000000000004', ['status' => 'draft']);
+        $this->offer('gofqr0000000000005', ['visibility' => 'organisation']);
+        foreach (['gofqr0000000000004', 'gofqr0000000000005'] as $id) {
+            $result = $this->resolver->resolve($this->code('offer', $id, self::GA), null);
+            self::assertSame('inactive', $result->state, $id);
+            self::assertArrayNotHasKey('data', $result->toArray());
+        }
+    }
+
+    public function testOfferInternalViewNamesTheOfferAndTheDepartmentForMembers(): void
+    {
+        $this->offer('gofqr0000000000006', ['status' => 'draft']);
+        $code = $this->code('offer', 'gofqr0000000000006', self::GA);
+
+        $member = $this->resolver->resolve($code, $this->user(self::MEMBER))->toArray();
+
+        self::assertSame('internal', $member['view']);
+        self::assertSame(['offer_id' => 'gofqr0000000000006', 'department_id' => self::GA], $member['data']);
+    }
+
     public function testEverySuccessfulScanIsCounted(): void
     {
         $this->material();

@@ -400,6 +400,7 @@ class PublicCodeService
         $tables = [
             PublicCode::TYPE_GA_PLACE => 'department_grossanlass_place',
             PublicCode::TYPE_GA_PACK => 'department_grossanlass_pack',
+            PublicCode::TYPE_OFFER => 'department_grossanlass_offer',
             self::ENTITY_STORAGE_ADDRESS => 'address',
             self::ENTITY_STORAGE_RACK => 'storage_rack',
             self::ENTITY_STORAGE_SLOT => 'storage_slot',

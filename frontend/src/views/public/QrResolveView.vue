@@ -174,6 +174,8 @@ const infoTitle = computed(() => {
       return t('public.qr.gaPackTitle')
     case 'ga_user_card':
       return t('public.qr.gaCardTitle')
+    case 'offer':
+      return t('public.qr.offerTitle')
     case 'storage_address':
     case 'storage_rack':
     case 'storage_slot':
@@ -189,6 +191,10 @@ const infoText = computed(() => {
   }
   if (r?.type === 'ga_pack') return eventName.value
   if (r?.type === 'ga_user_card') return t('public.qr.gaCardText', { event: eventName.value })
+  if (r?.type === 'offer') {
+    if (r.data?.state === 'closed') return t('public.qr.offerClosedText', { event: eventName.value })
+    return t('public.qr.offerText', { title: String(r.data?.offer_title ?? ''), price: String(r.data?.price_chf ?? ''), event: eventName.value })
+  }
   return String(r?.data?.label ?? r?.data?.name ?? '')
 })
 

@@ -18,6 +18,8 @@ class PublicCode
     public const TYPE_GA_PLACE = 'ga_place';
     public const TYPE_GA_PACK = 'ga_pack';
     public const TYPE_GA_USER_CARD = 'ga_user_card';
+    /** Weiterverkaufs-Angebot am Anlass (Shop-Adresse, QR-Aktion «gehört X»). */
+    public const TYPE_OFFER = 'offer';
 
     #[ORM\Id]
     #[ORM\Column(type: 'string', length: 25)]

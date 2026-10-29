@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service\Public;
 
 use App\Entity\Department;
+use App\Entity\DepartmentGrossanlassOffer;
 use App\Entity\DepartmentGrossanlassPack;
 use App\Entity\DepartmentGrossanlassPlace;
 use App\Entity\DepartmentGrossanlassUserCard;
@@ -148,6 +149,7 @@ final class QrResolver
             PublicCode::TYPE_GA_PLACE => $this->gaPlace($id) === null ? null : ['place_id' => $id, 'name' => $this->gaPlace($id)->getName()],
             PublicCode::TYPE_GA_PACK => $this->gaPack($id) === null ? null : ['pack_id' => $id, 'einsatz_id' => $this->gaPack($id)->getEinsatzId()],
             PublicCode::TYPE_GA_USER_CARD => $this->gaCard($entry) === null ? null : ['user_id' => $id],
+            PublicCode::TYPE_OFFER => $this->offer($id) === null ? null : ['offer_id' => $id, 'department_id' => $entry->getDepartmentId()],
             default => null,
         };
 
@@ -201,6 +203,8 @@ final class QrResolver
                 return $this->gaPack($entry->getEntityId()) === null
                     ? null
                     : ['view' => QrResolution::VIEW_LOGIN_REQUIRED, 'data' => ['event_name' => $department->getName()]];
+            case PublicCode::TYPE_OFFER:
+                return $this->offerExternal($entry, $department);
             case PublicCode::TYPE_GA_USER_CARD:
                 return $this->gaCard($entry) === null
                     ? null
@@ -228,6 +232,39 @@ final class QrResolver
         $row = $this->entityManager->find(DepartmentGrossanlassPack::class, $id);
 
         return $row instanceof DepartmentGrossanlassPack ? $row : null;
+    }
+
+    /**
+     * Angebot für Besucher (QR-Aktion): Anlassname, Titel, Zustand und Preis, ohne Personen- und Kontaktdaten. Nicht öffentliche oder
+     * nicht veröffentlichte Angebote verhalten sich wie «gibt es nicht»; ausserhalb des Angebotsfensters nur der Zustand `closed`.
+     *
+     * @return array{view: string, data: array<string, mixed>}|null
+     */
+    private function offerExternal(PublicCode $entry, Department $department): ?array
+    {
+        $offer = $this->offer($entry->getEntityId());
+        if ($offer === null || $offer->getVisibility() !== DepartmentGrossanlassOffer::VISIBILITY_PUBLIC || $offer->getStatus() === DepartmentGrossanlassOffer::STATUS_DRAFT) {
+            return null;
+        }
+        $now = new \DateTime();
+        $config = $department->getGrossanlassConfig();
+        $closed = $offer->getStatus() === DepartmentGrossanlassOffer::STATUS_CLOSED
+            || ($offer->getAvailableUntil() !== null && $offer->getAvailableUntil() < $now)
+            || ($config?->getShopOpensAt() !== null && $config->getShopOpensAt() > $now)
+            || ($config?->getShopClosesAt() !== null && $config->getShopClosesAt() < $now);
+        $data = ['event_name' => $department->getName(), 'state' => $closed ? 'closed' : 'open'];
+        if (!$closed) {
+            $data += ['offer_title' => $offer->getTitle(), 'price_chf' => $offer->getPriceChf()];
+        }
+
+        return ['view' => QrResolution::VIEW_EXTERNAL, 'data' => $data];
+    }
+
+    private function offer(string $id): ?DepartmentGrossanlassOffer
+    {
+        $row = $this->entityManager->find(DepartmentGrossanlassOffer::class, $id);
+
+        return $row instanceof DepartmentGrossanlassOffer ? $row : null;
     }
 
     private function gaCard(PublicCode $entry): ?DepartmentGrossanlassUserCard

@@ -14,6 +14,7 @@ export type QrType =
   | 'ga_place'
   | 'ga_pack'
   | 'ga_user_card'
+  | 'offer'
 
 export interface QrSuggestion {
   code: string
