@@ -734,6 +734,16 @@ Log: `backend/var/log/media_retention.log` (im Container, persistent über Volum
 
 Pfad und Compose-Aufruf wie beim Medien-Retention-Cron an die jeweilige Umgebung anpassen.
 
+## Cron: Demo-Zeitleiste abspielen (nur Develop und lokale Demo)
+
+`app:demo:advance` spielt erreichte Schritte der Demo-Zeitleisten ab, wenn die Demo-Uhr von selbst weiterläuft (Seed-Departments mit Zeitleiste; ein Seitenaufruf schreibt nie). Es gibt keinen internen Scheduler; jede Minute ausführen, nur in Umgebungen mit Demo-Daten (`DemoEnvironmentGuard` lehnt Staging und Production ab):
+
+```cron
+* * * * * cd /opt/ematchef/develop && docker compose exec -T backend php bin/console app:demo:advance --all >> /var/log/ematchef-demo-advance.log 2>&1
+```
+
+Pfad und Compose-Aufruf an die Umgebung anpassen. Kein Eintrag in Staging und Production.
+
 ## Cron: Sicherheitsprotokoll (IP/User-Agent nach 90 Tagen entfernen)
 
 `audit_event` ist die zentrale Audit-Tabelle (Material, Departments, Grossanlass, Sicherheit). Ereignisse werden **nie** nach Zeit gelöscht. Der Command leert nur `ip_address` und `user_agent` der Sicherheitsereignisse (Allowlist in `SecurityActivityService`), die älter als 90 Tage sind (`SecurityActivityService::CONTEXT_RETENTION_DAYS`).
