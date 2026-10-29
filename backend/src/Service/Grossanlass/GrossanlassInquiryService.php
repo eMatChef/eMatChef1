@@ -85,6 +85,46 @@ class GrossanlassInquiryService
     }
 
     /**
+     * Vorschlag, welche Firmen für eine Bedarfsposition anzufragen sind: Firmen, deren Kategorien zur Kategorie der Position
+     * passen (die Kategorie selbst oder eine übergeordnete). Schon für diese Position Angefragte stehen am Ende.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function suggestForLine(Department $department, User $user, string $lineId): array
+    {
+        $this->access->assertGrossanlassDepartment($department);
+        if (!$this->access->canSeeCompanyContacts($user, $department)) {
+            throw new \RuntimeException('Keine Berechtigung für Anfragen');
+        }
+        $line = $this->entityManager->getRepository(\App\Entity\ActivityGrossanlassProcurementLine::class)->find($lineId);
+        if (!$line instanceof \App\Entity\ActivityGrossanlassProcurementLine || $line->getDepartmentId() !== $department->getId()) {
+            throw new \InvalidArgumentException('Position nicht gefunden');
+        }
+        // Kategorie der Position und alle ihre Eltern.
+        $accepted = [];
+        $category = $line->getCategory();
+        while ($category !== null && !isset($accepted[$category->getId()])) {
+            $accepted[$category->getId()] = true;
+            $category = $category->getParent();
+        }
+        if ($accepted === []) {
+            return [];
+        }
+
+        $out = [];
+        foreach ($this->entityManager->getRepository(DepartmentGrossanlassInquiry::class)->findBy(['departmentId' => $department->getId()]) as $inquiry) {
+            if (!$inquiry instanceof DepartmentGrossanlassInquiry || array_intersect_key($accepted, array_flip($inquiry->getCategoryIds())) === []) {
+                continue;
+            }
+            $asked = in_array($lineId, $inquiry->getLineIds(), true);
+            $out[] = ['asked' => $asked, 'inquiry' => $this->serialize($inquiry)];
+        }
+        usort($out, static fn (array $a, array $b): int => [$a['asked'], $a['inquiry']['name']] <=> [$b['asked'], $b['inquiry']['name']]);
+
+        return $out;
+    }
+
+    /**
      * @param array<string, mixed> $data
      * @return array<string, mixed>
      */

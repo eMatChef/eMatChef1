@@ -36,6 +36,16 @@ class GrossanlassInquiryController extends AbstractController
         return $this->handle($departmentId, fn (Department $department, User $user) => $this->inquiries->list($department, $user));
     }
 
+    /** Firmen-Vorschlag für eine Bedarfsposition (Kategorien von Firma und Position passen zusammen). */
+    #[Route('/suggest', name: 'suggest', methods: ['GET'])]
+    #[IsGranted('ROLE_USER')]
+    public function suggest(string $departmentId, Request $request): JsonResponse
+    {
+        $lineId = (string) $request->query->get('line_id', '');
+
+        return $this->handle($departmentId, fn (Department $department, User $user) => $this->inquiries->suggestForLine($department, $user, $lineId));
+    }
+
     #[Route('', name: 'create', methods: ['POST'])]
     #[IsGranted('ROLE_USER')]
     public function create(string $departmentId, Request $request): JsonResponse

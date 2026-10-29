@@ -294,6 +294,26 @@ final class GrossanlassSetupIntegrationTest extends TestCase
         });
     }
 
+    public function testCompanySuggestionFollowsTheLineCategoryAndItsParents(): void
+    {
+        $this->withDb(function (object $c): void {
+            $cat = "INSERT INTO activity_grossanlass_procurement_category (id,department_id,name,parent_id,created_at,updated_at) VALUES (?,?,?,?,now(),now())";
+            $c->conn->executeStatement($cat, ['catsetup0001', self::GA, 'Werkzeug', null]);
+            $c->conn->executeStatement($cat, ['catsetup0002', self::GA, 'Elektrowerkzeug', 'catsetup0001']);
+            $c->conn->executeStatement($cat, ['catsetup0003', self::GA, 'Zelte', null]);
+            $c->conn->executeStatement("INSERT INTO \"group\" (id,department_id,name,created_at,updated_at) VALUES ('grpsetup0001',?,'Bau',now(),now())", [self::GA]);
+            $c->conn->executeStatement("INSERT INTO activity_grossanlass_procurement_line (id,department_id,group_id,wish_kind,label,quantity,location,category_id,created_by_user_id,created_at,updated_at) VALUES ('plnsetup0001',?,'grpsetup0001','material','Bohrmaschine',1,'', 'catsetup0002','usetmw000001',now(),now())", [self::GA]);
+            $ins = "INSERT INTO department_grossanlass_inquiry (id,department_id,name,email,status,category_ids,line_ids,thread,created_at,updated_at) VALUES (?,?,?,?,?,?::json,?::json,'[]',now(),now())";
+            $c->conn->executeStatement($ins, ['inqsetup0001', self::GA, 'Werkzeug AG', 'a@example.org', 'entwurf', '["catsetup0001"]', '[]']);
+            $c->conn->executeStatement($ins, ['inqsetup0002', self::GA, 'Elektro GmbH', 'b@example.org', 'entwurf', '["catsetup0002"]', '["plnsetup0001"]']);
+            $c->conn->executeStatement($ins, ['inqsetup0003', self::GA, 'Zelt AG', 'c@example.org', 'entwurf', '["catsetup0003"]', '[]']);
+
+            $rows = $c->inquiries->suggestForLine($c->dept(), $c->user('usetmw000001'), 'plnsetup0001');
+            self::assertSame(['inqsetup0001', 'inqsetup0002'], array_column(array_column($rows, 'inquiry'), 'id'), 'Zelte passen nicht; schon Angefragte stehen am Ende');
+            self::assertSame([false, true], array_column($rows, 'asked'));
+        });
+    }
+
     public function testSetupAndReleaseRightsAreSeparated(): void
     {
         $this->withDb(function (object $c): void {
