@@ -233,23 +233,66 @@ final class DemoGrossanlassEventJobsSeedService
         return $violations;
     }
 
+    /** Gesamter Event-Inhalt auf einmal (heutiger Sync); die Teile laufen einzeln als Zeitleisten-Schritte, siehe PARTS. */
     public function syncScenario(SeedContext $context, SyncReport $report, string $version): void
+    {
+        $this->syncStructure($context, $report, $version);
+        $this->syncWishes($context, $report, $version);
+        $this->syncTasks($context, $report, $version);
+        $this->syncVehicleNeeds($context, $report, $version);
+        $this->syncProcurement($context, $report, $version);
+    }
+
+    /** Teile des Event-Inhalts in Abhängigkeitsfolge (`jobs.<teil>`); jeder Teil ist ledger-geführt und idempotent. */
+    public const PARTS = ['structure', 'wishes', 'tasks', 'vehicle_needs', 'procurement'];
+
+    public function syncPart(string $part, SeedContext $context, SyncReport $report, string $version): void
+    {
+        match ($part) {
+            'structure' => $this->syncStructure($context, $report, $version),
+            'wishes' => $this->syncWishes($context, $report, $version),
+            'tasks' => $this->syncTasks($context, $report, $version),
+            'vehicle_needs' => $this->syncVehicleNeeds($context, $report, $version),
+            'procurement' => $this->syncProcurement($context, $report, $version),
+            default => throw new \InvalidArgumentException(sprintf('Unbekannter Event-Teil «%s».', $part)),
+        };
+    }
+
+    private function assertWired(): void
     {
         if ($this->applier === null || $this->planningRounds === null || $this->places === null) {
             throw new \LogicException('Der Szenario-Sync braucht ManagedSeedApplier, Planungsrunden und Ortsdienst.');
         }
-        $department = $context->requireDepartment();
-        $key = $context->scenarioKey();
-        $parentRecord = $context->findRecord($key . ':group:' . self::SCENARIO_PARENT_GROUP);
+    }
+
+    /** Ressort «Aufbau» als Wurzel der Bauaufträge; null (mit Warnung) wenn die Organisationsstruktur noch fehlt. */
+    private function aufbauGroup(SeedContext $context, SyncReport $report): ?Group
+    {
+        $parentRecord = $context->findRecord($context->scenarioKey() . ':group:' . self::SCENARIO_PARENT_GROUP);
         $aufbau = $parentRecord !== null ? $this->entityManager->find(Group::class, $parentRecord->getEntityId()) : null;
         if (!$aufbau instanceof Group) {
             $report->warnings[] = 'Event-Inhalt übersprungen: Ressort «Aufbau» fehlt (Organisationsstruktur zuerst synchronisieren).';
 
-            return;
+            return null;
         }
-        $actor = $this->resolveActor();
-        $round = $this->planningRounds->ensureOpenMaterialWishRound($department, $actor);
-        $form = $this->formService->findOrCreateFormForRound($round);
+
+        return $aufbau;
+    }
+
+    /**
+     * Bereiche, Gewerke und Bauaufträge samt Orten; gibt die Bauaufträge nach Namen zurück.
+     *
+     * @return array<string, Group>
+     */
+    private function syncStructure(SeedContext $context, SyncReport $report, string $version): array
+    {
+        $this->assertWired();
+        $department = $context->requireDepartment();
+        $key = $context->scenarioKey();
+        $aufbau = $this->aufbauGroup($context, $report);
+        if ($aufbau === null) {
+            return [];
+        }
         $jobs = [];
         foreach ($this->catalog() as $cluster) {
             $bereich = $this->managedGroup($context, $report, $key . ':bauprojekt:bereich:' . self::slug((string) $cluster['bereich']), $department, $aufbau, [
@@ -292,6 +335,53 @@ final class DemoGrossanlassEventJobsSeedService
                 }
                 $jobs[(string) $jobDef['name']] = $job;
                 $this->managedPlace($context, $report, $key . ':ort:' . $jobSlug, $department, $job, $version);
+            }
+        }
+        $this->entityManager->flush();
+
+        return $jobs;
+    }
+
+    /**
+     * Bauaufträge aus dem Ledger (vom Teil «structure» angelegt), nach Namen.
+     *
+     * @return array<string, Group>
+     */
+    private function jobGroups(SeedContext $context): array
+    {
+        $jobs = [];
+        foreach ($this->catalog() as $cluster) {
+            foreach ($cluster['jobs'] as $jobDef) {
+                $record = $context->findRecord($context->scenarioKey() . ':bauprojekt:' . self::slug((string) $jobDef['name']));
+                $group = $record !== null ? $this->entityManager->find(Group::class, $record->getEntityId()) : null;
+                if ($group instanceof Group) {
+                    $jobs[(string) $jobDef['name']] = $group;
+                }
+            }
+        }
+
+        return $jobs;
+    }
+
+    private function syncWishes(SeedContext $context, SyncReport $report, string $version): void
+    {
+        $this->assertWired();
+        $department = $context->requireDepartment();
+        $key = $context->scenarioKey();
+        $jobs = $this->jobGroups($context);
+        if ($jobs === []) {
+            return;
+        }
+        $actor = $this->resolveActor();
+        $round = $this->planningRounds->ensureOpenMaterialWishRound($department, $actor);
+        $form = $this->formService->findOrCreateFormForRound($round);
+        foreach ($this->catalog() as $cluster) {
+            foreach ($cluster['jobs'] as $jobDef) {
+                $job = $jobs[(string) $jobDef['name']] ?? null;
+                if (!$job instanceof Group) {
+                    continue;
+                }
+                $jobSlug = self::slug((string) $jobDef['name']);
                 [$from, $to] = $this->windowFor((string) $jobDef['name']);
                 $validFrom = new \DateTime($from . ' 08:00:00');
                 $validTo = new \DateTime($to . ' 18:00:00');
@@ -300,19 +390,44 @@ final class DemoGrossanlassEventJobsSeedService
                 }
             }
         }
+        $this->entityManager->flush();
+    }
 
+    private function syncTasks(SeedContext $context, SyncReport $report, string $version): void
+    {
+        $this->assertWired();
+        $department = $context->requireDepartment();
+        $jobs = $this->jobGroups($context);
         foreach ($this->taskCatalog() as $def) {
             $group = $jobs[$def['job']] ?? null;
             if ($group instanceof Group) {
-                $this->managedTask($context, $report, $key . ':aufgabe:' . $def['key'], $department, $group, $def, $version);
+                $this->managedTask($context, $report, $context->scenarioKey() . ':aufgabe:' . $def['key'], $department, $group, $def, $version);
             }
         }
+        $this->entityManager->flush();
+    }
+
+    private function syncVehicleNeeds(SeedContext $context, SyncReport $report, string $version): void
+    {
+        $this->assertWired();
+        $department = $context->requireDepartment();
+        $jobs = $this->jobGroups($context);
         foreach ($this->vehicleNeedCatalog() as $def) {
             $group = $jobs[$def['job']] ?? null;
             if ($group instanceof Group) {
-                $this->managedVehicleNeed($context, $report, $key . ':fahrzeugbedarf:' . $def['key'], $department, $group, $def, $version);
+                $this->managedVehicleNeed($context, $report, $context->scenarioKey() . ':fahrzeugbedarf:' . $def['key'], $department, $group, $def, $version);
             }
         }
+        $this->entityManager->flush();
+    }
+
+    private function syncProcurement(SeedContext $context, SyncReport $report, string $version): void
+    {
+        $this->assertWired();
+        $department = $context->requireDepartment();
+        $key = $context->scenarioKey();
+        $jobs = $this->jobGroups($context);
+        $actor = $this->resolveActor();
         foreach ($this->procurementCatalog() as $def) {
             $group = $jobs[$def['job']] ?? null;
             if ($group instanceof Group) {
