@@ -118,9 +118,7 @@ final class GrossanlassPackService
         if ($einsatz->getStatus() === DepartmentGrossanlassEinsatz::STATUS_PENDING) {
             throw new \InvalidArgumentException('Einsatz ist noch nicht frei');
         }
-        if (!$this->hasAnyPacked($pack)) {
-            throw new \InvalidArgumentException('Fahrt-Frei erst nach Pack (Teilpack reicht)');
-        }
+        $this->assertTripPreconditions($einsatz, $this->hasAnyPacked($pack));
         $pack->setTripReleasedAt($pack->getTripReleasedAt() ?? $this->clock->now($department));
         $pack->setStatus(DepartmentGrossanlassPack::STATUS_TRIP_RELEASED);
         if (!$einsatz->isTripReleased()) {
@@ -129,6 +127,40 @@ final class GrossanlassPackService
         $this->entityManager->flush();
 
         return $this->serializePack($pack);
+    }
+
+    /**
+     * Voraussetzungen für «Fahrt frei»: bei Material gepackt (Teilpack reicht), bei einer Fahrzeugfahrt «Fahrzeug gesichert».
+     */
+    public function assertTripPreconditions(DepartmentGrossanlassEinsatz $einsatz, bool $packed): void
+    {
+        if ($einsatz->getVehicleNeedId() === null) {
+            if (!$packed) {
+                throw new \InvalidArgumentException('Fahrt-Frei erst nach Pack (Teilpack reicht)');
+            }
+
+            return;
+        }
+        if (!$this->vehicleSecured($einsatz)) {
+            throw new \InvalidArgumentException('Fahrt-Frei erst, wenn das Fahrzeug gesichert ist (Zusage oder Bestellung)');
+        }
+    }
+
+    /** Fahrzeug gesichert: Der Fahrzeugbedarf ist mit einer Beschaffungsposition verknüpft, die eine Zusage oder Bestellung hat. */
+    public function vehicleSecured(DepartmentGrossanlassEinsatz $einsatz): bool
+    {
+        $need = $einsatz->getVehicleNeedId() !== null
+            ? $this->entityManager->getRepository(\App\Entity\DepartmentGrossanlassVehicleNeed::class)->find($einsatz->getVehicleNeedId())
+            : null;
+        $lineId = $need?->getProcurementLineId();
+        if ($lineId === null) {
+            return false;
+        }
+
+        return (int) $this->entityManager->getConnection()->fetchOne(
+            'SELECT COUNT(*) FROM department_grossanlass_commitment WHERE procurement_line_id = ? AND quantity > 0',
+            [$lineId],
+        ) > 0;
     }
 
     /**

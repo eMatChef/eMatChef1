@@ -550,9 +550,7 @@ final class GrossanlassUebersichtService
                 throw new \InvalidArgumentException('Fahrt-Frei nur bei Checkbox Fahrt');
             }
             if (!empty($data['trip_released'])) {
-                if (!$row->isPacked()) {
-                    throw new \InvalidArgumentException('Fahrt-Frei erst nach Pack (Teilpack reicht)');
-                }
+                $this->packs->assertTripPreconditions($row, $row->isPacked());
                 if ($row->getStatus() === DepartmentGrossanlassEinsatz::STATUS_PENDING) {
                     throw new \InvalidArgumentException('Einsatz ist noch nicht frei');
                 }

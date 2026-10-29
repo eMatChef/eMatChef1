@@ -456,6 +456,32 @@ final class GrossanlassDispatchExecutionIntegrationTest extends TestCase
         });
     }
 
+    public function testVehicleTripNeedsASecuredVehicleNotAPack(): void
+    {
+        $this->withServices(function (GrossanlassDispatchService $service, GrossanlassPackService $packs, EntityManagerInterface $em, Department $d, Connection $conn): void {
+            self::vehicleNeed($conn);
+            $mw = self::user($em, self::MW);
+            $need = $service->convertVehicleNeed($d, $mw, 'vn:vnsa00000001');
+            $packId = (string) $conn->fetchOne('SELECT id FROM department_grossanlass_pack WHERE einsatz_id = ?', [$need['id']]);
+            $conn->executeStatement("UPDATE department_grossanlass_einsatz SET status = 'planned' WHERE id = ?", [$need['id']]);
+
+            // Ohne Zusage oder Bestellung ist das Fahrzeug nicht gesichert.
+            $conn->executeStatement("UPDATE department_grossanlass_commitment SET quantity = 0 WHERE procurement_line_id = 'plnsa0000001'");
+            try {
+                $packs->releaseTrip($d, $mw, $packId);
+                self::fail('Fahrzeug nicht gesichert');
+            } catch (\InvalidArgumentException $e) {
+                self::assertStringContainsString('gesichert', $e->getMessage());
+            }
+
+            // Gesichert: eine reine Fahrzeugfahrt braucht keinen Pack.
+            $conn->executeStatement("UPDATE department_grossanlass_commitment SET quantity = 1 WHERE procurement_line_id = 'plnsa0000001'");
+            $em->clear();
+            $released = $packs->releaseTrip($em->find(Department::class, self::D), self::user($em, self::MW), $packId);
+            self::assertNotNull($released['trip_released_at'] ?? $conn->fetchOne('SELECT trip_released_at FROM department_grossanlass_einsatz WHERE id = ?', [$need['id']]));
+        });
+    }
+
     public function testVehicleNeedWithoutConcreteVehicleInventsNoDelivery(): void
     {
         foreach ([[0, false], [0, true], [2, true]] as [$vehicles, $withLine]) {
