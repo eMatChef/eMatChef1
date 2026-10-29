@@ -1,0 +1,109 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Service\Demo\Scenario;
+
+use App\Entity\Department;
+use App\Service\Clock\BusinessClock;
+use App\Service\Demo\Organisation\DemoOrganisationCatalog;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
+
+/**
+ * Spielt die Zeitleiste eines Szenarios ab: auf Zeitpunkt T sind alle Schritte mit `at <= T` angewendet. Vorwärts werden nur
+ * die fehlenden Schritte nachgeholt. Rückwärts (angewendete Schritte nach T) setzt der Aufrufer das Szenario zurück
+ * ({@see DemoScenarioRunner::reset()}); danach spielt {@see syncTo()} bis T neu ab. Das Ledger hält je Schritt einen Eintrag
+ * `<szenario>:step:<id>` auf dem Department.
+ */
+final class DemoTimelinePlayer
+{
+    /** @var array<string, DemoTimelineAction> */
+    private array $actions = [];
+
+    /** @param iterable<DemoTimelineAction> $actions */
+    public function __construct(
+        private DemoOrganisationCatalog $catalog,
+        private DemoSeedLedger $ledger,
+        private BusinessClock $clock,
+        private EntityManagerInterface $entityManager,
+        #[AutowireIterator(DemoTimelineAction::TAG)] iterable $actions,
+    ) {
+        foreach ($actions as $action) {
+            $this->actions[$action->key()] = $action;
+        }
+    }
+
+    /** @return list<DemoTimelineStep> in Zeitfolge (bei gleichem Zeitpunkt in Katalogreihenfolge) */
+    public function steps(string $scenarioKey): array
+    {
+        $steps = [];
+        $ids = [];
+        foreach ($this->catalog->scenario($scenarioKey)['timeline'] ?? [] as $row) {
+            $step = DemoTimelineStep::fromArray($scenarioKey, $row);
+            if (isset($ids[$step->id])) {
+                throw new DemoScenarioException(sprintf('Zeitleiste «%s»: Schritt-ID «%s» doppelt.', $scenarioKey, $step->id));
+            }
+            if (!isset($this->actions[$step->action])) {
+                throw new DemoScenarioException(sprintf('Zeitleiste «%s»: Aktion «%s» unbekannt.', $scenarioKey, $step->action));
+            }
+            $ids[$step->id] = true;
+            $steps[] = $step;
+        }
+        usort($steps, static fn (DemoTimelineStep $a, DemoTimelineStep $b): int => $a->at <=> $b->at);
+
+        return $steps;
+    }
+
+    public function plan(DemoScenarioInterface $scenario, \DateTimeInterface $target): DemoTimelinePlan
+    {
+        $pending = $beyond = [];
+        foreach ($this->steps($scenario->key()) as $step) {
+            $applied = $this->ledger->find($scenario->key(), $step->seedKey($scenario->key())) !== null;
+            if ($step->at <= $target && !$applied) {
+                $pending[] = $step;
+            } elseif ($step->at > $target && $applied) {
+                $beyond[] = $step;
+            }
+        }
+
+        return new DemoTimelinePlan($pending, $beyond);
+    }
+
+    /**
+     * Wendet die fehlenden Schritte bis T an und stellt die Uhr auf T. Verweigert den Rückwärtssprung
+     * (zuerst Szenario zurücksetzen); schreibt nur in einem Demo-Department, das der Uhr Zeitreise erlaubt.
+     */
+    public function syncTo(DemoScenarioInterface $scenario, Department $department, \DateTimeInterface $target): int
+    {
+        $plan = $this->plan($scenario, $target);
+        if ($plan->needsReset()) {
+            throw new DemoScenarioException(sprintf('Zeitleiste «%s»: Rückwärtssprung braucht zuerst den Reset des Szenarios.', $scenario->key()));
+        }
+        $context = SeedContext::create($scenario, $department, $this->ledger);
+        foreach ($plan->pending as $step) {
+            $this->clock->travelTo($department, $step->at);
+            $this->actions[$step->action]->apply($department, $step->params, $step->at);
+            $context->record($step->seedKey($scenario->key()), $department, (string) $department->getId());
+            $this->entityManager->flush();
+        }
+        $this->clock->travelTo($department, $target);
+
+        return \count($plan->pending);
+    }
+
+    /** Vergisst die angewendeten Schritte (nach dem Reset des Szenarios, vor dem Neuabspielen). @return int Anzahl */
+    public function forgetSteps(DemoScenarioInterface $scenario): int
+    {
+        $n = 0;
+        foreach ($this->ledger->forScenario($scenario->key()) as $record) {
+            if (str_starts_with($record->getSeedKey(), $scenario->key() . ':step:')) {
+                $this->entityManager->remove($record);
+                ++$n;
+            }
+        }
+        $this->entityManager->flush();
+
+        return $n;
+    }
+}
