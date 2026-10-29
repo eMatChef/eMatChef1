@@ -147,6 +147,17 @@ export async function getGrossanlassInquiries(departmentId: string): Promise<Gro
   return response.data
 }
 
+export type GrossanlassInquirySuggestion = { asked: boolean; inquiry: GrossanlassInquiry }
+
+/** Firmen, deren Kategorie zur Kategorie der Bedarfsposition passt (schon Angefragte am Ende). */
+export async function suggestGrossanlassInquiries(departmentId: string, lineId: string): Promise<GrossanlassInquirySuggestion[]> {
+  const response = await apiClient.get<GrossanlassInquirySuggestion[]>(
+    `/api/departments/${departmentId}/grossanlass/beschaffung/anfragen/suggest`,
+    { params: { line_id: lineId } },
+  )
+  return response.data
+}
+
 export async function getGrossanlassInquiryConversation(
   departmentId: string,
   inquiryId: string,

@@ -29,6 +29,7 @@
         :class="{ 'is-focus': focusLineId === line.id }"
       >
         <GrossanlassProcurementLineSummary :line="line" />
+        <GrossanlassCompanySuggestions v-if="canManageProcurement && !line.quotes.length" :department-id="departmentId()" :line-id="line.id" />
 
         <div class="quotes-block">
           <h4>{{ t('grossanlass.beschaffung.offerten.quotesTitle') }}</h4>
@@ -133,6 +134,7 @@
 </template>
 
 <script setup lang="ts">
+import GrossanlassCompanySuggestions from '@/components/grossanlass/GrossanlassCompanySuggestions.vue'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'

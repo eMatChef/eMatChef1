@@ -16636,6 +16636,8 @@
         "emptyTitle": "Keine Positionen für Offerten",
         "emptyDescription": "Zuerst Wünsche im Tab Bedarf bündeln.",
         "emptyDescriptionDelegate": "Erfasst zuerst Direkt-Bedarf unter Mein Ressort.",
+        "companySuggestions": "Passende Firmen (nach Kategorie)",
+        "companyAsked": "bereits angefragt",
         "quotesTitle": "Offerten",
         "noQuotes": "Noch keine Offerten — unten erfassen.",
         "fromPhone": "Vom Telefon",

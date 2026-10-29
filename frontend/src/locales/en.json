@@ -13802,6 +13802,8 @@
         "emptyTitle": "No lines for quotes",
         "emptyDescription": "Bundle wishes in the Demand tab first.",
         "emptyDescriptionDelegate": "Create direct demand under My department first.",
+        "companySuggestions": "Matching companies (by category)",
+        "companyAsked": "already asked",
         "quotesTitle": "Quotes",
         "noQuotes": "No quotes yet — add below.",
         "fromPhone": "From the call",
