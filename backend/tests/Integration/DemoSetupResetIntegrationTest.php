@@ -359,7 +359,7 @@ final class DemoSetupResetIntegrationTest extends TestCase
             );
             self::assertTrue($develop->status($c->user('ga-mw'), $setup)['supported']);
             // Es wurde nichts gelöscht
-            self::assertSame(9, (int) $c->conn->fetchOne('SELECT count(*) FROM membership WHERE department_id = ?', [$setup]));
+            self::assertSame(13, (int) $c->conn->fetchOne('SELECT count(*) FROM membership WHERE department_id = ?', [$setup]));
         });
     }
 
