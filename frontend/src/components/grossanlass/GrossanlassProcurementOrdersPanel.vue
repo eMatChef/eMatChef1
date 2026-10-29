@@ -8,7 +8,7 @@
       <div v-if="(line.quantity_loaned ?? 0) > 0"><dt>{{ t('grossanlass.beschaffung.bestellungen.orders.loaned') }}</dt><dd>{{ line.quantity_loaned }}</dd></div>
       <div v-if="(line.quantity_donated ?? 0) > 0"><dt>{{ t('grossanlass.beschaffung.bestellungen.orders.donated') }}</dt><dd>{{ line.quantity_donated }}</dd></div>
       <div><dt>{{ t('grossanlass.beschaffung.bestellungen.orders.received') }}</dt><dd>{{ line.quantity_received ?? 0 }}</dd></div>
-      <div :class="{ 'is-warn': (line.quantity_open ?? 0) > 0 }">
+      <div :class="{ 'is-warn': (line.quantity_open ?? 0) > 0 && (line.quantity_ordered ?? 0) > 0 }">
         <dt>{{ t('grossanlass.beschaffung.bestellungen.orders.open') }}</dt><dd>{{ line.quantity_open ?? 0 }}</dd>
       </div>
       <div v-if="(line.quantity_over ?? 0) > 0" class="is-warn" data-testid="orders-over">

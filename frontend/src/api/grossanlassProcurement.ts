@@ -219,6 +219,8 @@ export interface GrossanlassProcurementCategory {
 }
 
 export interface GrossanlassProcurementBundleSuggestion {
+  /** «gleich»: dieselbe Bezeichnung; «ähnlich»: durch die Ähnlichkeitssuche zusammengeführt. */
+  match?: 'equal' | 'similar'
   key: string
   suggested_label: string
   wish_ids: string[]

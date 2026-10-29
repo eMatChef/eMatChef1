@@ -119,30 +119,35 @@
         <div v-if="sourceTab === 'material' && visibleSuggestions.length > 0" class="suggestions">
           <h4 class="suggestions-title">{{ t('grossanlass.beschaffung.bedarf.suggestionsTitle') }}</h4>
           <p class="suggestions-hint">{{ t('grossanlass.beschaffung.bedarf.suggestionsHint') }}</p>
-          <div
-            v-for="suggestion in visibleSuggestions"
-            :key="suggestion.key"
-            class="suggestion-card"
-          >
-            <div class="suggestion-card__head">
-              <strong>{{ suggestion.suggested_label }}</strong>
-              <span>{{
-                t('grossanlass.beschaffung.bedarf.suggestionMeta', {
-                  count: suggestion.wish_count,
-                  sum: suggestion.quantity_sum,
-                })
-              }}</span>
+          <template v-for="tier in suggestionTiers" :key="tier.match">
+            <h5 v-if="tier.items.length" class="suggestions-tier" :data-testid="`suggestions-${tier.match}`">
+              {{ t(`grossanlass.beschaffung.bedarf.suggestionTier.${tier.match}`) }}
+            </h5>
+            <div
+              v-for="suggestion in tier.items"
+              :key="suggestion.key"
+              class="suggestion-card"
+            >
+              <div class="suggestion-card__head">
+                <strong>{{ suggestion.suggested_label }}</strong>
+                <span>{{
+                  t('grossanlass.beschaffung.bedarf.suggestionMeta', {
+                    count: suggestion.wish_count,
+                    sum: suggestion.quantity_sum,
+                  })
+                }}</span>
+              </div>
+              <ul class="suggestion-card__list">
+                <li v-for="wish in suggestion.wishes" :key="wish.id">
+                  {{ wish.quantity }}× {{ wish.label }}
+                  <span class="suggestion-card__meta">· {{ wish.group_name }}</span>
+                </li>
+              </ul>
+              <EButton variant="secondary" size="small" @click="openBundleFromSuggestion(suggestion)">
+                {{ t('grossanlass.beschaffung.bedarf.suggestionReview') }}
+              </EButton>
             </div>
-            <ul class="suggestion-card__list">
-              <li v-for="wish in suggestion.wishes" :key="wish.id">
-                {{ wish.quantity }}× {{ wish.label }}
-                <span class="suggestion-card__meta">· {{ wish.group_name }}</span>
-              </li>
-            </ul>
-            <EButton variant="secondary" size="small" @click="openBundleFromSuggestion(suggestion)">
-              {{ t('grossanlass.beschaffung.bedarf.suggestionReview') }}
-            </EButton>
-          </div>
+          </template>
         </div>
 
         <EEmptyState
@@ -1060,6 +1065,13 @@ const visibleSuggestions = computed(() =>
       }
     })
     .filter((suggestion) => suggestion.wishes.length >= 2),
+)
+
+const suggestionTiers = computed(() =>
+  (['equal', 'similar'] as const).map((match) => ({
+    match,
+    items: visibleSuggestions.value.filter((suggestion) => (suggestion.match ?? 'similar') === match),
+  })),
 )
 
 const poolRoundItems = computed(() => {

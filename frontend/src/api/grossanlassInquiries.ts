@@ -114,6 +114,9 @@ export type GrossanlassInquiry = {
   gmail_thread_id?: string | null
   gmail_message_id?: string | null
   gmail_open_url?: string | null
+  /** Dieselbe Firma (gleiche E-Mail) wurde schon angeschrieben. */
+  already_in_contact?: boolean
+  contact_inquiry_ids?: string[]
   created_at: string
   updated_at: string
 }

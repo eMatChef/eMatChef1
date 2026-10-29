@@ -10,6 +10,7 @@ use App\EventSubscriber\GrossanlassSetupGateSubscriber;
 use App\Service\Admin\AdminCapabilityChecker;
 use App\Service\Grossanlass\GrossanlassAccessService;
 use App\Service\Grossanlass\GrossanlassGmailAccountService;
+use App\Service\Grossanlass\GrossanlassInquiryService;
 use App\Service\Grossanlass\GrossanlassPlanungService;
 use App\Service\Grossanlass\GrossanlassSetupIncompleteException;
 use App\Service\Grossanlass\GrossanlassSetupService;
@@ -58,7 +59,7 @@ final class GrossanlassSetupIntegrationTest extends TestCase
             $conn->beginTransaction();
             try {
                 $this->seed($conn);
-                $ctx = new class($em, $conn, $kernel, $c->get(GrossanlassSetupService::class), $c->get(GrossanlassAccessService::class), $c->get(AdminCapabilityChecker::class), $c->get(GrossanlassPlanungService::class), $c->get(GrossanlassGmailAccountService::class)) {
+                $ctx = new class($em, $conn, $kernel, $c->get(GrossanlassSetupService::class), $c->get(GrossanlassAccessService::class), $c->get(AdminCapabilityChecker::class), $c->get(GrossanlassPlanungService::class), $c->get(GrossanlassGmailAccountService::class), $c->get(GrossanlassInquiryService::class)) {
                     public function __construct(
                         public EntityManagerInterface $em,
                         public Connection $conn,
@@ -68,6 +69,7 @@ final class GrossanlassSetupIntegrationTest extends TestCase
                         public AdminCapabilityChecker $admin,
                         public GrossanlassPlanungService $planung,
                         public GrossanlassGmailAccountService $gmail,
+                        public GrossanlassInquiryService $inquiries,
                     ) {
                     }
 
@@ -107,7 +109,7 @@ final class GrossanlassSetupIntegrationTest extends TestCase
             } finally {
                 $conn->rollBack();
             }
-        }, $url, [GrossanlassSetupService::class, GrossanlassAccessService::class, AdminCapabilityChecker::class, GrossanlassPlanungService::class, GrossanlassGmailAccountService::class]);
+        }, $url, [GrossanlassSetupService::class, GrossanlassAccessService::class, AdminCapabilityChecker::class, GrossanlassPlanungService::class, GrossanlassGmailAccountService::class, GrossanlassInquiryService::class]);
     }
 
     public static function gaId(): string
@@ -265,6 +267,22 @@ final class GrossanlassSetupIntegrationTest extends TestCase
             $c->conn->executeStatement("INSERT INTO department_grossanlass_gmail_account (department_id,user_id,email,provider,refresh_token_enc,label_map,connected_at) VALUES (?, 'usetbl000001', 'bl@example.org', 'gmail', 'y', '{}', now())", [self::GA]);
             self::assertSame('bl@example.org', $c->gmail->status($c->dept(), $c->user('usetbl000001'))['email']);
             self::assertSame('mw@example.org', $c->gmail->status($c->dept(), $c->user('usetmw000001'))['email']);
+        });
+    }
+
+    public function testInquiryListWarnsWhenTheCompanyWasAlreadyContacted(): void
+    {
+        $this->withDb(function (object $c): void {
+            $ins = "INSERT INTO department_grossanlass_inquiry (id,department_id,name,email,status,category_ids,thread,created_at,updated_at) VALUES (?,?,?,?,?, '[]', '[]', now(), now())";
+            $c->conn->executeStatement($ins, ['inqsetup0001', self::GA, 'Zelt AG', 'info@zelt.example', 'gesendet']);
+            $c->conn->executeStatement($ins, ['inqsetup0002', self::GA, 'Zelt AG neu', 'INFO@zelt.example', 'vorschlag']);
+            $c->conn->executeStatement($ins, ['inqsetup0003', self::GA, 'Andere AG', 'other@example.org', 'vorschlag']);
+
+            $rows = array_column($c->inquiries->list($c->dept(), $c->user('usetmw000001')), null, 'id');
+            self::assertTrue($rows['inqsetup0002']['already_in_contact']);
+            self::assertSame(['inqsetup0001'], $rows['inqsetup0002']['contact_inquiry_ids']);
+            self::assertFalse($rows['inqsetup0001']['already_in_contact']);
+            self::assertFalse($rows['inqsetup0003']['already_in_contact']);
         });
     }
 

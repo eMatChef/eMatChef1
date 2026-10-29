@@ -53,10 +53,28 @@ class GrossanlassInquiryService
             ->getQuery()
             ->getResult();
 
+        // Hinweis, wenn dieselbe Firma (gleiche E-Mail) schon angeschrieben wurde: Doppelanfragen vermeiden.
+        $contacted = [];
+        foreach ($rows as $row) {
+            if ($row instanceof DepartmentGrossanlassInquiry && $row->getEmail() !== ''
+                && in_array($row->getStatus(), [
+                    DepartmentGrossanlassInquiry::STATUS_GESENDET,
+                    DepartmentGrossanlassInquiry::STATUS_ANTWORT,
+                    DepartmentGrossanlassInquiry::STATUS_ZUSAGE,
+                ], true)) {
+                $contacted[mb_strtolower(trim($row->getEmail()))][] = $row->getId();
+            }
+        }
+
         $out = [];
         foreach ($rows as $row) {
             if ($row instanceof DepartmentGrossanlassInquiry) {
-                $out[] = $this->serialize($row);
+                $data = $this->serialize($row);
+                $others = array_values(array_diff($contacted[mb_strtolower(trim($row->getEmail()))] ?? [], [$row->getId()]));
+                $data['already_in_contact'] = $row->getEmail() !== '' && $others !== []
+                    && in_array($row->getStatus(), [DepartmentGrossanlassInquiry::STATUS_VORSCHLAG, DepartmentGrossanlassInquiry::STATUS_ENTWURF], true);
+                $data['contact_inquiry_ids'] = $data['already_in_contact'] ? $others : [];
+                $out[] = $data;
             }
         }
 
