@@ -29,6 +29,21 @@ class DemoScenarioRunner
         });
     }
 
+    /**
+     * Führt Arbeit an einem Szenario unter demselben Lock und in einer Transaktion aus wie sync und reset
+     * (zum Beispiel das Abspielen erreichter Zeitleisten-Schritte).
+     *
+     * @template T
+     *
+     * @param callable(): T $work
+     *
+     * @return T
+     */
+    public function withLock(DemoScenarioInterface $scenario, callable $work): mixed
+    {
+        return $this->locked($scenario, $work);
+    }
+
     /** @return list<string> */
     public function verify(DemoScenarioInterface $scenario): array
     {

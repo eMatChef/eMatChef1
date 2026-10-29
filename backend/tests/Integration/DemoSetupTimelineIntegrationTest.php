@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration;
 
+use App\Command\DemoAdvanceCommand;
 use App\Entity\Department;
 use App\Entity\Group;
 use App\Service\Clock\BusinessClock;
@@ -15,6 +16,7 @@ use App\Service\Demo\Scenario\DemoTimelinePlayer;
 use App\Tests\Wiring\FreshKernel;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\Dotenv\Dotenv;
 
 /**
@@ -68,10 +70,24 @@ final class DemoSetupTimelineIntegrationTest extends TestCase
                 self::assertSame(2, $player->syncTo($scenario, $department, $origin->modify('+2 days')));
                 self::assertSame(1, $em->getRepository(Group::class)->count(['departmentId' => $department->getId()]));
                 self::assertTrue($department->getGrossanlassConfig()->isSetupReleased());
+
+                // Der Scheduler-Befehl spielt erreichte Schritte nach, wenn die Uhr von selbst weiterläuft.
+                $player->forgetSteps($scenario);
+                $c->get(DemoScenarioRunner::class)->reset($scenario);
+                $em->clear();
+                $department = $em->getRepository(Department::class)->findOneBy(['demoScenarioKey' => DemoScenarioKey::GROSSANLASS_SETUP]);
+                $c->get(BusinessClock::class)->travelTo($department, $origin->modify('+2 days'));
+                $em->flush();
+                $tester = new CommandTester($c->get(DemoAdvanceCommand::class));
+                $tester->execute(['--scenario' => DemoScenarioKey::GROSSANLASS_SETUP]);
+                self::assertSame(0, $tester->getStatusCode(), $tester->getDisplay());
+                self::assertStringContainsString('3 Schritt(e) abgespielt', $tester->getDisplay());
+                $em->clear();
+                self::assertTrue($em->getRepository(Department::class)->findOneBy(['demoScenarioKey' => DemoScenarioKey::GROSSANLASS_SETUP])->getGrossanlassConfig()->isSetupReleased());
             } finally {
                 $conn->rollBack();
                 $em->clear();
             }
-        }, $url, [DemoScenarioRunner::class, DemoScenarioRegistry::class, DemoSeedLedger::class, BusinessClock::class, DemoTimelinePlayer::class]);
+        }, $url, [DemoScenarioRunner::class, DemoScenarioRegistry::class, DemoSeedLedger::class, BusinessClock::class, DemoTimelinePlayer::class, DemoAdvanceCommand::class]);
     }
 }
