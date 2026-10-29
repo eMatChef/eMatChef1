@@ -23,7 +23,7 @@
 
 ## 0. UI — Hilfe → Einrichtung
 
-Der Hub lebt unter **`/:departmentId/dept/help/tours`** (alt: `…/help/einrichtung` bleibt als Alias; Shell: `HelpView`). Dokumentation unter **`/:departmentId/dept/help/department`** (alt: `…/dept/help/dokumentation`, `…/dept/help/overview` leiten weiter).
+Der Hub lebt unter **`/:departmentId/dep/help/tours`** (alt: `…/help/einrichtung` bleibt als Alias; Shell: `HelpView`). Dokumentation unter **`/:departmentId/dep/help/department`** (alt: `…/dep/help/dokumentation`, `…/dep/help/overview` leiten weiter).
 
 ### Accordion / Inhalt
 
@@ -65,9 +65,9 @@ app.inventory-one.com/#/receivers?onboardingTourStep=who-has-what-step
 Bei eMatChef (Vue Router, History-Mode):
 
 ```text
-/{departmentId}/dept/materials?onboardingTour=material-create&onboardingTourStep=1
-/{departmentId}/dept/activities?onboardingTour=activity-create&onboardingTourStep=category-tabs
-/{departmentId}/dept/settings/categories?onboardingTour=categories&onboardingTourStep=2
+/{departmentId}/dep/materials?onboardingTour=material-create&onboardingTourStep=1
+/{departmentId}/dep/activities?onboardingTour=activity-create&onboardingTourStep=category-tabs
+/{departmentId}/dep/settings/categories?onboardingTour=categories&onboardingTourStep=2
 ```
 
 ### 2.2 Query-Parameter (Touren)
@@ -98,9 +98,9 @@ Bei eMatChef (Vue Router, History-Mode):
 |-------|--------|--------|
 | `/:departmentId/onboarding/welcome` | Vollbild, **keine Sidebar** | Willkommen, «Einrichtung starten» |
 | `/:departmentId/onboarding/setup` | Vollbild | Setup-Wizard Phase 1 |
-| `/:departmentId/dept/help` | Normale App-Shell | **Hilfe** mit Tabs (Subnav) |
-| `/:departmentId/dept/help/tours` | Tab «Einrichtung» | Touren (alle berechtigten Rollen) + Checkliste (MW/DC) |
-| `/:departmentId/dept/help/department` | Tab «Dokumentation» | Happy Path + Mini-FAQ |
+| `/:departmentId/dep/help` | Normale App-Shell | **Hilfe** mit Tabs (Subnav) |
+| `/:departmentId/dep/help/tours` | Tab «Einrichtung» | Touren (alle berechtigten Rollen) + Checkliste (MW/DC) |
+| `/:departmentId/dep/help/department` | Tab «Dokumentation» | Happy Path + Mini-FAQ |
 
 Nach Abschluss oder «Später» → Redirect auf `/:departmentId/dashboard`.
 
@@ -134,7 +134,7 @@ Badge an «Hilfe»: offene Einrichtungs-Schritte (solange Checkliste nicht volls
 ```text
 Hub → Karte «Material erfassen» → Start
   → router.push({
-       path: `/${deptId}/dept/materials`,
+       path: `/${deptId}/dep/materials`,
        query: { onboardingTour: 'material-create', onboardingTourStep: '1' }
      })
   → MaterialsView mountet → useOnboardingTour() liest Query → Spotlight-Overlay
@@ -269,11 +269,11 @@ export const onboardingTours = {
 ### 6.4 Tour-Schritt-URLs (Beispiele)
 
 ```text
-/{deptId}/dept/materials?onboardingTour=material-create&onboardingTourStep=1
-/{deptId}/dept/materials?onboardingTour=material-create&onboardingTourStep=2
-/{deptId}/dept/materials?onboardingTour=material-create&onboardingTourStep=3
+/{deptId}/dep/materials?onboardingTour=material-create&onboardingTourStep=1
+/{deptId}/dep/materials?onboardingTour=material-create&onboardingTourStep=2
+/{deptId}/dep/materials?onboardingTour=material-create&onboardingTourStep=3
 
-/{deptId}/dept/settings/users?onboardingTour=invite-users&onboardingTourStep=recipient-types
+/{deptId}/dep/settings/users?onboardingTour=invite-users&onboardingTourStep=recipient-types
 ```
 
 Slug-Schritte (`recipient-types`) sind sinnvoll, wenn Schritte umbenannt/neu eingefügt werden — Zahlen reichen für stabile lineare Touren.
@@ -362,7 +362,7 @@ Block in **Einstellungen → Mein Department**:
 ```text
 ┌─ Einrichtung & Hilfe ─────────────────────────┐
 │ Status: 7/10 erledigt                           │
-│ [Hilfe → Einrichtung öffnen]  → /{deptId}/dept/help/einrichtung │
+│ [Hilfe → Einrichtung öffnen]  → /{deptId}/dep/help/einrichtung │
 └─────────────────────────────────────────────────┘
 ```
 

@@ -76,8 +76,8 @@ Browser (SPA, Origin app.*) ──HTTPS/JSON, Cookies──► /api/* (Symfony) 
 
 ## URL-Schema der App
 
-- `IMPLEMENTIERT` Pfade unter `app.ematchef.ch/{departmentId}/…`: Grossanlass unter `/ga/…`, normales Department unter `/dept/…` (`frontend/src/router/index.ts`).
-- `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Alles für das normale Department liegt unter `/dep/…` (Umstellung von `/dept/`, Router und rund 40 Links; Task im [Arbeitsvorrat](../06_development/03_Architektur-Arbeitsvorrat.md)).
+- `IMPLEMENTIERT` Pfade unter `app.ematchef.ch/{departmentId}/…`: Grossanlass unter `/ga/…`, normales Department unter `/dep/…` (`frontend/src/router/index.ts`).
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Alles für das normale Department liegt unter `/dep/…` (umgesetzt, Router, Links, Tests; Task im [Arbeitsvorrat](../06_development/03_Architektur-Arbeitsvorrat.md)).
 
 ## Qualitätssicherung (`.github/workflows/ci.yml`)
 

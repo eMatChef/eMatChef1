@@ -8,7 +8,7 @@
 
 | Bereich | Zweck | Einstieg Frontend | Einstieg Backend |
 | --- | --- | --- | --- |
-| **Department** (normal) | Material, Kategorien, Aktivitäten (Ausleihe/Packen/Retour), Werkstatt, Buchhaltung, Einstellungen, Nachrichten | `/{departmentId}/dept/*` | `backend/src/Controller/`, `backend/src/Service/` |
+| **Department** (normal) | Material, Kategorien, Aktivitäten (Ausleihe/Packen/Retour), Werkstatt, Buchhaltung, Einstellungen, Nachrichten | `/{departmentId}/dep/*` | `backend/src/Controller/`, `backend/src/Service/` |
 | **Grossanlass (GA)** | Grosanlass-Planung als Department mit `isGrossanlass`: Ressorts, Wünsche, Beschaffung, Logistik, Personal, Infoscreens | `/{departmentId}/ga/*`, `frontend/src/views/grossanlass/` | `Grossanlass*Controller`, `backend/src/Service/Grossanlass/` |
 | **Globale Verwaltung** | Organisationen, Benutzer, Support-Anfragen, Integrationen, Mail, Seiteninhalt | `/admin-dashboard`, `/site-inhalt` | `AdminCapability*`, `Organisation*`, `IntegrationAdminController` |
 | **Lieferantenportal** | Lieferfirmen mit Katalog, Lieferungen, Reparaturvorlagen | `/supplier/:companyId`, `frontend/src/views/supplier/` | `Supplier*Controller` |

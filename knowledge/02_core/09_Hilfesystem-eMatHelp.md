@@ -47,7 +47,7 @@ Das integrierte Hilfesystem **eMatHelp** (in der App) und die öffentliche Anwen
 ### Abdeckung der Seitenhilfe (Messung 2026-10-26)
 
 - `IMPLEMENTIERT` Grossanlass: Von 54 benannten GA-Routen sind 18 einem eigenen Hilfethema zugeordnet; 36 fallen auf das allgemeine Ersatzthema `overview` zurück (u. a. Helferpool, Disposition, Material Ausgabe/Packen/Rückbau/Weiterverkauf, Displays, Budget, Benutzer-Einstellungen, Werkstatt, Planung Konflikte/Belegung/Transporte).
-- `IMPLEMENTIERT` Normales Department: Der Hilfe-Button (`composables/useHelpShortcut.ts`) führt immer auf `/{id}/dept/help/tours` oder `/{id}/dept/help/department`, unabhängig von der aktuellen Seite; eine seitenspezifische Hilfe gibt es dort nicht.
+- `IMPLEMENTIERT` Normales Department: Der Hilfe-Button (`composables/useHelpShortcut.ts`) führt immer auf `/{id}/dep/help/tours` oder `/{id}/dep/help/department`, unabhängig von der aktuellen Seite; eine seitenspezifische Hilfe gibt es dort nicht.
 
 ### Öffentliche Anwenderhilfe
 

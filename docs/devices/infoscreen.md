@@ -7,7 +7,7 @@ Ein Infoscreen zeigt ohne Benutzerlogin Anlässe, Werkstatt und Statistik eines 
 - Datenmodell: `DepartmentDisplayScreen` (`dsp…` intern, `dsi…` öffentlich, 8-stelliger Zugangscode, nur als Hash gespeichert, `code_version`).
 - Ein Grossanlass ist technisch ein Department (`Department.isGrossanlass`). Screens hängen über `department_id` am Department bzw. GA; es gibt keine GA-eigenen IDs, Entities oder Sitzungen.
 - Verwaltung: eine Komponente, `MyDepartmentDisplayScreensView.vue`, erreichbar unter
-  - `/{departmentId}/dept/settings/my-department/display-screens`
+  - `/{departmentId}/dep/settings/my-department/display-screens`
   - `/{departmentId}/ga/displays` (die GA-Anzeigebeispiele mit Mock-Daten liegen weiter unter `/{departmentId}/ga/displays/demo`)
 - Das Department kommt ausschliesslich aus der Route; es gibt auf der Seite keine Department-Auswahl.
 - Begriffe in der Oberfläche: **Infoscreen** = konfigurierte Anzeige (Layout und Inhalt), **Gerät** = physischer Fernseher/Browser/LED-Wall-Controller, **Bildschirm hinzufügen** = ein Gerät mit einem Infoscreen verbinden. Ein Infoscreen kann ohne Gerät erstellt, gestaltet und veröffentlicht werden („Infoscreen erstellen“, `DisplayScreenCreateDialog.vue`); Geräte kommen später dazu.
