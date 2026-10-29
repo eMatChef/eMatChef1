@@ -18,6 +18,7 @@ Kurze Statusseite für die drei parallelen Chats. **Jeder Chat liest sie zu Begi
 
 ## Bekannte Stolpersteine
 
+- 2026-10-29: Chat B hat mit `git add -a` die Task-10-Änderungen von A in den Commit `1ec88d78` («every member connects their own mailbox», 83 Dateien) mitgenommen. Kein Umschreiben der Historie ohne PO. Regel verschärft: nie `git add -a` oder `git commit -a`, immer Pfade angeben.
 - Alle Chats arbeiten im selben Arbeitsbaum und Zweig `feat/neuaufbau`: **nur eigene Pfade stagen und mit Pfadangabe committen** (`git commit -m … -- <Pfade>`), gestagte Migrationsumbenennungen in `backend/migrations-archive/` nicht anfassen.
 - Das Repository `documentation` (lokal, Zweig `feat/ga-dev-docs`) wird von Chat B und C genutzt; vor Änderungen `git status` prüfen, nie pushen.
 - Ungeprüfte Dokumente: `04_grossanlass/` und `03_department/` sind noch nicht vom PO gelesen; Chat B baut nichts, was dort `UNKLAR` heisst.
