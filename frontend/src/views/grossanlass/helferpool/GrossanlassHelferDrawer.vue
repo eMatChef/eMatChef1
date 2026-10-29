@@ -20,6 +20,12 @@
 
       <div class="drawer__actions">
         <EButton size="small" variant="secondary" @click="emit('edit', helper)"><v-icon icon="mdi-pencil-outline" start size="16" />{{ t('common.edit') }}</EButton>
+        <EButton v-if="helper.status === 'active' && helper.email" size="small" variant="secondary" :loading="busy" data-testid="ga-helper-access-send" @click="sendAccess">
+          <v-icon icon="mdi-email-fast-outline" start size="16" />{{ t('grossanlass.helferpool.access.send') }}
+        </EButton>
+        <EButton v-if="helper.status === 'active'" size="small" variant="text" :loading="busy" data-testid="ga-helper-access-revoke" @click="revokeAccess">
+          {{ t('grossanlass.helferpool.access.revoke') }}
+        </EButton>
         <EButton v-if="helper.status === 'active'" size="small" variant="secondary" :loading="busy" @click="setArchived(true)">
           <v-icon icon="mdi-archive-outline" start size="16" />{{ t('grossanlass.helferpool.archive') }}
         </EButton>
@@ -98,6 +104,7 @@
 </template>
 
 <script setup lang="ts">
+import { useToast } from '@/composables/useToast'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useDisplay } from 'vuetify'
@@ -107,6 +114,8 @@ import {
   deleteGaHelperAvailability,
   getGaHelper,
   restoreGaHelper,
+  issueGaHelperAccess,
+  revokeGaHelperAccess,
   updateGaHelperAvailability,
   type GaHelper,
   type GaHelperAvailability,
@@ -181,6 +190,15 @@ async function run(action: () => Promise<unknown>) {
   }
 }
 
+const toast = useToast()
+const sendAccess = () => run(async () => {
+  await issueGaHelperAccess(props.departmentId, props.helperId!)
+  toast.success(t('grossanlass.helferpool.access.sent'))
+})
+const revokeAccess = () => run(async () => {
+  await revokeGaHelperAccess(props.departmentId, props.helperId!)
+  toast.success(t('grossanlass.helferpool.access.revoked'))
+})
 const setArchived = (archive: boolean) => run(() => (archive ? archiveGaHelper : restoreGaHelper)(props.departmentId, props.helperId!))
 const addWindow = () => run(async () => {
   await addGaHelperAvailability(props.departmentId, props.helperId!, newStart.value, newEnd.value)

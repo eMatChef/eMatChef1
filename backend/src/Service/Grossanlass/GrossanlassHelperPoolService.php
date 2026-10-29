@@ -143,6 +143,18 @@ final class GrossanlassHelperPoolService
     public function addAvailability(Department $department, User $user, string $helperId, mixed $from, mixed $to): array
     {
         $this->assertCanManageOrSelf($department, $user, $helperId);
+
+        return $this->addAvailabilityUnchecked($department, $helperId, $from, $to);
+    }
+
+    /**
+     * Wie `addAvailability`, aber ohne Benutzerprüfung: nur für den Einmalzugang, dessen Token den Helfer bereits ausweist.
+     *
+     * @return array<string, mixed>
+     */
+    public function addAvailabilityUnchecked(Department $department, string $helperId, mixed $from, mixed $to): array
+    {
+        $this->find($department, $helperId);
         $start = GrossanlassStaffingTime::parse($from, 'starts_at');
         $end = GrossanlassStaffingTime::parse($to, 'ends_at');
         GrossanlassStaffingTime::assertWindow($start, $end);
@@ -189,6 +201,15 @@ final class GrossanlassHelperPoolService
     public function removeAvailability(Department $department, User $user, string $availabilityId): void
     {
         $this->assertCanManageOrSelf($department, $user, $this->findAvailability($department, $availabilityId)->getHelperId());
+        $this->removeAvailabilityUnchecked($department, $availabilityId, null);
+    }
+
+    /** Löschen ohne Benutzerprüfung (Einmalzugang); `$onlyHelperId` beschränkt auf Fenster dieses Helfers. */
+    public function removeAvailabilityUnchecked(Department $department, string $availabilityId, ?string $onlyHelperId): void
+    {
+        if ($onlyHelperId !== null && $this->findAvailability($department, $availabilityId)->getHelperId() !== $onlyHelperId) {
+            throw new \InvalidArgumentException('Verfügbarkeit nicht gefunden');
+        }
         $this->locks->transactional(function () use ($department, $availabilityId): void {
             $row = $this->findAvailability($department, $availabilityId);
             $this->locks->lockHelper($department->getId(), $row->getHelperId());
@@ -570,6 +591,12 @@ final class GrossanlassHelperPoolService
         }
 
         return $row;
+    }
+
+    /** @return list<array<string, mixed>> */
+    public function availabilityOfHelper(string $helperId): array
+    {
+        return $this->availabilityOf($helperId);
     }
 
     /** @return list<array<string, mixed>> */

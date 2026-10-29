@@ -9,6 +9,7 @@ use App\Entity\Group;
 use App\Entity\User;
 use App\Service\Grossanlass\GrossanlassAccessService;
 use App\Service\Grossanlass\GrossanlassBauprojektService;
+use App\Service\Grossanlass\GrossanlassHelperAccessService;
 use App\Service\Grossanlass\GrossanlassHelperPoolService;
 use App\Service\Grossanlass\GrossanlassStaffingAssignmentService;
 use App\Service\Grossanlass\GrossanlassStaffingConflict;
@@ -34,6 +35,7 @@ class GrossanlassStaffingController extends AbstractController
         private readonly GrossanlassAccessService $access,
         private readonly GroupAccessService $groupAccess,
         private readonly GrossanlassHelperPoolService $helpers,
+        private readonly GrossanlassHelperAccessService $helperAccess,
         private readonly GrossanlassStaffingAssignmentService $assignments,
         private readonly GrossanlassStaffingCoverageService $coverage,
         private readonly GrossanlassBauprojektService $bauprojekt,
@@ -119,6 +121,22 @@ class GrossanlassStaffingController extends AbstractController
     public function myHelper(string $departmentId): JsonResponse
     {
         return $this->handle($departmentId, fn (Department $d, User $u) => ['helper' => $this->helpers->mine($d, $u)]);
+    }
+
+    /** Einmalzugang per Mail an den Helfer senden (Link 24 Stunden gültig). */
+    #[Route('/helpers/{helperId}/access', name: 'helper_access_issue', methods: ['POST'])]
+    #[IsGranted('ROLE_USER')]
+    public function issueHelperAccess(string $departmentId, string $helperId): JsonResponse
+    {
+        return $this->handle($departmentId, fn (Department $d, User $u) => $this->helperAccess->issue($d, $u, $helperId), 201);
+    }
+
+    /** Alle noch gültigen Einmalzugangs-Links des Helfers widerrufen. */
+    #[Route('/helpers/{helperId}/access', name: 'helper_access_revoke', methods: ['DELETE'])]
+    #[IsGranted('ROLE_USER')]
+    public function revokeHelperAccess(string $departmentId, string $helperId): JsonResponse
+    {
+        return $this->handle($departmentId, fn (Department $d, User $u) => ['revoked' => $this->helperAccess->revokeAll($d, $u, $helperId)]);
     }
 
     #[Route('/helpers/{helperId}/availability', name: 'availability_list', methods: ['GET'])]

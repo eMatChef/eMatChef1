@@ -109,6 +109,7 @@
         "grossanlassMaterialRueckbau": "Teardown · Material · eMatChef",
         "grossanlassMaterialWeiterverkauf": "Resale · Material · eMatChef",
         "qrMaterialDemo": "Material · eMatChef",
+        "helperAccess": "Helper access · eMatChef",
         "grossanlassGastVorschau": "Guest view · Major event · eMatChef",
         "grossanlassHilfe": "Major event help · eMatChef",
         "grossanlassBeschaffung": "Procurement · Major event · eMatChef",
@@ -9305,6 +9306,7 @@
     }
   },
   "grossanlass": {
+    "helperAccess": {"title": "Your access", "lead": "Hello {name}, here are your assignments for “{event}”.", "assignments": "My assignments", "noAssignments": "No assignments yet.", "task": "Assignment", "validUntil": "This link is valid until {when}.", "invalid": "The link is invalid or has expired."},
     "helperNeed": {
       "taskTotal": "Total helpers (incl. functions)",
       "peak": "Peak need: {n} helpers at the same time.",
@@ -9705,6 +9707,7 @@
       "legacy": "Planned issues from planning (existing)"
     },
     "helferpool": {
+      "access": { "send": "Send access", "revoke": "Revoke access", "sent": "The link was sent by email (valid for 24 hours).", "revoked": "All links were revoked." },
       "title": "Helper pool",
       "subtitle": "Who is available when, who is assigned where and where is staff still missing?",
       "intro": "Capture helpers, maintain availability and assign them to staffing needs. Professions and skills are wishes, not requirements. There is no automatic optimisation.",
@@ -14089,6 +14092,7 @@
           "title": "Helper pool",
           "summary": "Staffing needs, helper assignment and coverage per order.",
           "faq": {
+            "access": { "q": "How does a helper without an account see their assignments?", "a": "Tap “Send access” in the helper panel. The helper receives a personal link by email that is valid for 24 hours and can be used repeatedly in that time. It only shows their own assignments and tasks and lets them enter their availability. “Revoke access” blocks all open links." },
             "deskShift": {
               "q": "What is a material office shift?",
               "a": "Material lead, co-lead, logistics lead and co-logistics lead can mark a staffing need as «material office shift» (helper desk, goods receipt or issue). A helper with an account who is assigned to this shift may verify driver's licences during its time window."

@@ -423,6 +423,16 @@ const routes: RouteRecordRaw[] = [
     },
   },
   {
+    // Einmalzugang für Helfer ohne Login (Link per Mail, 24 Stunden).
+    path: '/helfer/:token',
+    name: 'HelperAccessPublic',
+    component: () => import('@/views/public/HelperAccessView.vue'),
+    meta: {
+      requiresAuth: false,
+      ...routeHead('helperAccess'),
+    },
+  },
+  {
     path: '/qr-demo/material',
     name: 'QrMaterialDemo',
     component: () => import('@/views/public/QrMaterialDemoView.vue'),

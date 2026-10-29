@@ -15,6 +15,12 @@ framework:
     http_client: ~
     # QR-Auflösung ohne Anmeldung: je IP-Adresse (Entscheid PO, 2026-10-25: Vorschlag 60 Abfragen pro Minute).
     rate_limiter:
+        # Öffentlicher Helfer-Einmalzugang: je IP-Adresse, gegen Raten des Tokens.
+        helper_access:
+            policy: sliding_window
+            limit: 30
+            interval: '1 minute'
+            lock_factory: null
         qr_resolve:
             policy: sliding_window
             limit: 60

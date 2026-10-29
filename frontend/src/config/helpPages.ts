@@ -27,6 +27,7 @@ export const HELP_PAGES: Record<string, HelpPage> = {
   SupplierShop: { area: 'supplier' },
   DevDisplayTemplate: { area: 'dev' },
   GrossanlassDisplayDemo: { area: 'grossanlass', topic: 'displays' },
+  HelperAccessPublic: { area: 'public' },
   QrMaterialDemo: { area: 'public' },
   QrMaterialDemoDetail: { area: 'public' },
   QrResolve: { area: 'public' },

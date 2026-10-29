@@ -72,6 +72,7 @@ use App\Entity\DepartmentGrossanlassGroupHelperNeed;
 use App\Entity\DepartmentGrossanlassGroupShare;
 use App\Entity\DepartmentGrossanlassGuestShare;
 use App\Entity\DepartmentGrossanlassHelper;
+use App\Entity\DepartmentGrossanlassHelperAccess;
 use App\Entity\DepartmentGrossanlassHelperAvailability;
 use App\Entity\DepartmentGrossanlassInquiry;
 use App\Entity\DepartmentGrossanlassMailTemplate;
@@ -210,6 +211,7 @@ final class IdRegistry
         DepartmentGrossanlassEinsatz::class => ['gei', self::EVENT],
         ActivityGrossanlassRoundFormField::class => ['gff', self::NONE],
         DepartmentGrossanlassGroupShare::class => ['ggs', self::NONE],
+        DepartmentGrossanlassHelperAccess::class => ['gac', self::NONE],
         DepartmentGrossanlassHelperAvailability::class => ['gha', self::NONE],
         DepartmentGrossanlassHelper::class => ['ghe', self::NONE],
         DepartmentGrossanlassInquiry::class => ['gin', self::EVENT],

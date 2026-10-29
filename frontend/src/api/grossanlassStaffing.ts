@@ -256,6 +256,15 @@ export async function restoreGaHelper(departmentId: string, helperId: string): P
   return (await apiClient.post<GaHelper>(`${base(departmentId)}/helpers/${helperId}/restore`)).data
 }
 
+/** Einmalzugang per Mail an den Helfer senden (Link 24 Stunden gültig). */
+export async function issueGaHelperAccess(departmentId: string, helperId: string): Promise<{ sent: boolean; expires_at: string }> {
+  return (await apiClient.post<{ sent: boolean; expires_at: string }>(`${base(departmentId)}/helpers/${helperId}/access`)).data
+}
+
+export async function revokeGaHelperAccess(departmentId: string, helperId: string): Promise<{ revoked: number }> {
+  return (await apiClient.delete<{ revoked: number }>(`${base(departmentId)}/helpers/${helperId}/access`)).data
+}
+
 /** Eigener Helfereintrag der angemeldeten Person (verknüpftes Konto), sonst null. */
 export async function getMyGaHelper(departmentId: string): Promise<GaHelper | null> {
   return (await apiClient.get<{ helper: GaHelper | null }>(`${base(departmentId)}/my-helper`)).data.helper

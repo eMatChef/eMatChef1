@@ -95,7 +95,7 @@ export const GA_HELP_TOPICS: readonly GaHelpTopic[] = [
     faq: ['empty'],
   },
   { id: 'kosten', group: 'procurement', routeNames: ['GrossanlassKosten'], faq: ['cashNetto', 'payer'] },
-  { id: 'helferpool', group: 'planning', routeNames: ['GrossanlassHelferpool'], faq: ['deskShift'] },
+  { id: 'helferpool', group: 'planning', routeNames: ['GrossanlassHelferpool'], faq: ['deskShift', 'access'] },
   { id: 'wareneingang', group: 'material', routeNames: ['GrossanlassMaterialWareneingang'], faq: ['partial'] },
   { id: 'planungsuebersicht', group: 'planning', routeNames: ['GrossanlassPlanung', 'GrossanlassPlanungBelegung', 'GrossanlassPlanungKonflikte', 'GrossanlassRoundDetail'], faq: ['conflicts'] },
   { id: 'aufgaben', group: 'planning', routeNames: ['TasksGaMaster', 'TasksGaMine'], faq: ['claim'] },
