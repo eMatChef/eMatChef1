@@ -419,6 +419,56 @@ final class GrossanlassSetupIntegrationTest extends TestCase
         });
     }
 
+    /**
+     * Rollenmatrix (A19) für Shop und Abschluss: jede der 14 GA-Rollen ruft jede Aktion mit gültigen Argumenten auf. Verweigert
+     * (RuntimeException) darf nur sein, wer nicht in der Soll-Menge steht; ein fachlicher Fehler (InvalidArgumentException) zählt
+     * als «Rechteprüfung bestanden».
+     */
+    public function testRoleMatrixForShopAndClosure(): void
+    {
+        $this->withDb(function (object $c): void {
+            $all = ['mw', 'cmw', 'dc', 'lw', 'clw', 'hv', 'subhv', 'bl', 'komm', 'spon', 'u', 'b', 'h', 'archiveviewer'];
+            $shop = ['mw', 'cmw'];
+            $see = ['mw', 'cmw', 'dc', 'lw', 'clw', 'hv', 'subhv'];
+            $close = ['mw', 'dc'];
+            $actions = [
+                'shop.list' => [$shop, fn ($u) => $c->offers->list($c->dept(), $u)],
+                'shop.preview' => [$shop, fn ($u) => $c->offers->preview($c->dept(), $u)],
+                'shop.create' => [$shop, fn ($u) => $c->offers->save($c->dept(), $u, null, ['title' => 'Matrix', 'price_chf' => 1, 'quantity' => 1])],
+                'shop.publish' => [$shop, fn ($u) => $c->offers->setStatus($c->dept(), $u, 'offernotfound', 'published')],
+                'shop.reservations' => [$shop, fn ($u) => $c->offers->reservations($c->dept(), $u, 'offernotfound')],
+                'shop.decide' => [$shop, fn ($u) => $c->offers->decide($c->dept(), $u, 'resnotfound', true)],
+                'shop.handover' => [$shop, fn ($u) => $c->offers->handOver($c->dept(), $u, 'resnotfound')],
+                'closure.status' => [$see, fn ($u) => $c->closure->status($c->dept(), $u)],
+                'closure.approve' => [$close, fn ($u) => $c->closure->approve($c->dept(), $u)],
+                'closure.withdraw' => [$close, fn ($u) => $c->closure->withdraw($c->dept(), $u)],
+                'closure.handover' => [$close, fn ($u) => $c->closure->handOverRemainingStock($c->dept(), $u)],
+                'closure.archive' => [$close, fn ($u) => $c->closure->archive($c->dept(), $u, 'Matrix')],
+            ];
+            $wrong = [];
+            foreach ($all as $role) {
+                $c->conn->executeStatement("UPDATE membership SET role = ? WHERE user_id = 'usethelp0001'", ['ga-' . $role]);
+                $c->em->clear();
+                foreach ($actions as $name => [$allowed, $call]) {
+                    $user = $c->user('usethelp0001');
+                    try {
+                        $call($user);
+                        $granted = true;
+                    } catch (\RuntimeException) {
+                        $granted = false;
+                    } catch (\Throwable) {
+                        $granted = true;
+                    }
+                    if ($granted !== in_array($role, $allowed, true)) {
+                        $wrong[] = sprintf('%s als ga-%s: %s', $name, $role, $granted ? 'erlaubt' : 'verweigert');
+                    }
+                    $c->em->clear();
+                }
+            }
+            self::assertSame([], $wrong, implode("\n", $wrong));
+        });
+    }
+
     public function testShopOffersFollowTheWindowAndReservationsLockTheQuantity(): void
     {
         $this->withDb(function (object $c): void {
