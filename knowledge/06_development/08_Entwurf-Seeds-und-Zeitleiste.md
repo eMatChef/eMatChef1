@@ -87,3 +87,16 @@ Der Entwurf entspricht dem Wunsch des PO (Zeit nur an Seed-Departments, nur sehe
 - `ENTSCHIEDEN` (Entscheid Master, 2026-10-29) **Nächste Aufgaben in dieser Reihenfolge, mit Messung:** Anbindung an `DepartmentClockController` (Sprung, Schnellwahl, Rückwärts mit Warnung), Dauer eines Sprungs messen (bei langer Dauer Hintergrundauftrag), Reset-Knopf mit `forgetSteps` für weitere Szenarien, E2E-Smoke der Zeitsprünge.
 
 - `ENTSCHIEDEN` (Entscheid Master, 2026-10-29) Die Hilfe zur Uhr (Zeitsprung, Schnellwahl, Rückwärts mit Warnung, Reset) steht in der Docs-Seite «Testumgebung» (Arbeitsvorrat Task 11); die Uhr ist ein Bauteil der Kopfzeile und keine eigene Seite, daher keine eigene Schnellhilfe-Seite.
+
+## Feste Daten der Szenarien (Chat A, Stand 2026-10-29, ungeprüft durch PO)
+
+Alle Zeiten sind lokale Wandzeit und stehen im Katalog (`backend/data/seeds/dev-demo/organisations.json`), nie aus dem heutigen Datum berechnet.
+
+| Szenario | Uhr beginnt | Anlasszeitraum | Zeitleiste (Schritte) |
+| --- | --- | --- | --- |
+| Normales Department | 2027-03-01 09:00 (`clockOrigin`) | – | noch keine, wartet auf Entscheid PO (Frage 31 = c) |
+| Grossanlass Event | 2027-04-04 16:00 | 2027-05-19 13:00 bis 2027-06-23 12:00 (Aufbau bis 06-04, Durchführung bis 06-06, Abbau bis 06-23) | noch keine Schritte; Organisationsphase als Nächstes |
+| Grossanlass Camp | 2027-05-12 09:00 | 2027-07-12 08:00 bis 2027-08-02 17:00 (Aufbau bis 07-17 10:00, Lagerbetrieb bis 07-31 12:00, Abbau bis 08-02) | 2027-05-20 Ressort «Sanität» mit Leitung `camp-bereich`; 2027-06-15 Anreise-Hinweis in den Notizen |
+| Grossanlass Einrichtung | Anlassbeginn minus 5 Tage, 09:00 (relativ, kein festes Datum) | relativ zum Seed-Tag | +1 h Ort, +2 h Ressort mit Leitung, +1 Tag Freigabe (`after_origin`) |
+
+Schnellwahl Camp: 5 Monate vorher 2027-02-12, 2 Monate vorher 2027-05-12, Aufbau 2027-07-14, Lagerbetrieb 2027-07-24, Abbau 2027-07-31 14:00, 2 Monate danach 2027-10-02. Das Camp hat noch keinen Reset (`supportsReset` false): ein Rückwärtssprung wird nach der Rückfrage mit einer Fehlermeldung verweigert.
