@@ -149,6 +149,7 @@ final class DemoBuildPhaseIntegrationTest extends TestCase
             $scenario = $c->get(DemoScenarioRegistry::class)->all()[DemoScenarioKey::GROSSANLASS_EVENT];
             $runner->sync($scenario);
             $em->clear();
+            DemoJumpHelper::to($c, DemoJumpHelper::END);
             $event = (string) $conn->fetchOne("SELECT id FROM department WHERE demo_scenario_key='grossanlass-event'");
             $department = $em->find(Department::class, $event);
             $mw = $this->user($em, 'ga-mw');
@@ -207,6 +208,7 @@ final class DemoBuildPhaseIntegrationTest extends TestCase
             $runner = $c->get(DemoScenarioRunner::class);
             $runner->sync($c->get(DemoScenarioRegistry::class)->all()[DemoScenarioKey::GROSSANLASS_EVENT]);
             $em->clear();
+            DemoJumpHelper::to($c, str_replace(' ', 'T', self::BUILD));
             $event = (string) $conn->fetchOne("SELECT id FROM department WHERE demo_scenario_key='grossanlass-event'");
             $department = $em->find(Department::class, $event);
             $c->get(BusinessClock::class)->travelTo($department, new \DateTimeImmutable(self::BUILD, new \DateTimeZone('UTC')));
@@ -267,6 +269,7 @@ final class DemoBuildPhaseIntegrationTest extends TestCase
             $runner = $c->get(DemoScenarioRunner::class);
             $runner->sync($c->get(DemoScenarioRegistry::class)->all()[DemoScenarioKey::GROSSANLASS_EVENT]);
             $em->clear();
+            DemoJumpHelper::to($c, str_replace(' ', 'T', self::BUILD));
             $event = (string) $conn->fetchOne("SELECT id FROM department WHERE demo_scenario_key='grossanlass-event'");
             $department = $em->find(Department::class, $event);
             $c->get(BusinessClock::class)->travelTo($department, new \DateTimeImmutable(self::BUILD, new \DateTimeZone('UTC')));

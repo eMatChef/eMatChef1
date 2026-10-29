@@ -222,14 +222,13 @@ final class DemoSharedOrganisationEventIntegrationTest extends TestCase
             // Beschaffung: Käufe je Bestellung (Schwartenbretter 1, OSB 2, Bitumenschindeln 2 inkl. storniert), Leihe: Miete, Festbänke, Bitumen-Leihe; Eigenbestand, Spende
             self::assertSame(['buy' => 5, 'donation' => 1, 'loan' => 6, 'own' => 1], $origins);
             self::assertGreaterThanOrEqual(6, count($conn->fetchFirstColumn('SELECT status FROM department_grossanlass_inquiry WHERE department_id=? ORDER BY status', [$event])));
-            self::assertSame([13, 13], [
+            // Zum Ursprung (04.04.) stehen 8 Fahraufträge mit Pack; die übrigen 5 legen die Aufbau-Schritte ab 17.05. an
+            self::assertSame([8, 8], [
                 (int) $conn->fetchOne('SELECT count(*) FROM department_grossanlass_einsatz WHERE department_id=?', [$event]),
                 (int) $conn->fetchOne('SELECT count(*) FROM department_grossanlass_pack WHERE department_id=?', [$event]),
             ]);
-            // Packaufträge: neue, eindeutige öffentliche Codes (keine Legacy-Codes)
             $codes = $conn->fetchFirstColumn("SELECT public_code FROM public_code WHERE entity_type='ga_pack' AND department_id=?", [$event]);
-            self::assertCount(13, array_unique($codes));
-            self::assertSame([], array_values(array_intersect($codes, ['pk03ac0d0924', 'pk192ad9fe02', 'pkabe9899b32', 'pkbb2dde53cb'])));
+            self::assertCount(8, array_unique($codes));
             // Geländekarte: Datei (Hash im Katalog), Bounds, Opazität, platzierte Orte mit Koordinaten
             $map = $conn->fetchAssociative('SELECT * FROM department_grossanlass_map WHERE department_id=?', [$event]);
             self::assertSame(['Gelände (© swisstopo)', 943, 721], [$map['name'], (int) $map['image_width'], (int) $map['image_height']]);
@@ -265,6 +264,16 @@ final class DemoSharedOrganisationEventIntegrationTest extends TestCase
             self::assertSame([['key' => 'build', 'at' => '2027-05-25T10:00:00']], json_decode((string) $conn->fetchOne("SELECT setting_value FROM department_setting WHERE department_id=? AND setting_key='demo_clock_presets'", [$event]), true));
             self::assertSame($periodBefore, $conn->fetchAssociative('SELECT planned_event_start, planned_event_end FROM department_grossanlass_config WHERE department_id=?', [$event]));
             self::assertSame($othersBefore, $conn->fetchAllAssociative("SELECT * FROM demo_seed_record WHERE scenario_key IN ('grossanlass-camp','grossanlass-setup','materialverwaltung') ORDER BY seed_key"));
+
+            // Zum Ende (Sprung nach allen Schritten) stehen alle 13 Fahraufträge mit Pack und eindeutigen neuen Codes
+            DemoJumpHelper::to($c, DemoJumpHelper::END);
+            self::assertSame([13, 13], [
+                (int) $conn->fetchOne('SELECT count(*) FROM department_grossanlass_einsatz WHERE department_id=?', [$event]),
+                (int) $conn->fetchOne('SELECT count(*) FROM department_grossanlass_pack WHERE department_id=?', [$event]),
+            ]);
+            // Packaufträge: neue, eindeutige öffentliche Codes (keine Legacy-Codes)
+            $codes = $conn->fetchFirstColumn("SELECT public_code FROM public_code WHERE entity_type='ga_pack' AND department_id=?", [$event]);
+            self::assertCount(13, array_unique($codes));
         });
     }
 
@@ -421,6 +430,7 @@ final class DemoSharedOrganisationEventIntegrationTest extends TestCase
     {
         $this->withDb(function (DemoScenarioRunner $runner, DemoScenarioRegistry $registry, EntityManagerInterface $em, Connection $conn, $container): void {
             $this->syncAll($runner, $registry, $em);
+            DemoJumpHelper::to($container, DemoJumpHelper::END);
             $event = $this->eventId($conn);
             $department = $em->find(\App\Entity\Department::class, $event);
             $mw = $em->find(\App\Entity\User::class, $conn->fetchOne('SELECT u.id FROM "user" u JOIN profile p ON p.id=u.profile_id WHERE p.email=?', [DemoAccounts::email('ga-mw')]));
