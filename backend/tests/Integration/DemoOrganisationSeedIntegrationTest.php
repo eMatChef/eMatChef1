@@ -156,6 +156,8 @@ final class DemoOrganisationSeedIntegrationTest extends TestCase
                 $em->clear();
                 self::assertSame([], $runner->verify($registry->get($key)), $key);
             }
+            // Der Sprung hat die Schritte bis zum Ende abgespielt (Aufbau): ab hier gilt der neue Stand
+            $after = $this->counts($conn);
 
             // Wiederholter Sync: keine neuen Zeilen, keine Notizen, nichts verändert
             $snapshot = $conn->fetchAllAssociative('SELECT * FROM department ORDER BY id');

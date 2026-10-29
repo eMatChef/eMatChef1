@@ -24,10 +24,9 @@ use Doctrine\ORM\EntityManagerInterface;
  *  2. Gelöschte Seed-Datensätze werden mit demselben Seed-Schlüssel und demselben QR-Code wieder angelegt.
  *  3. Die BusinessClock geht auf den Ausgangspunkt des Szenarios zurück.
  *
- * Was NICHT passiert: Es wird nichts gelöscht. Prozessdaten, die nach dem Seeden entstanden sind (Wareneingänge, Packen, Fahrten,
- * zusätzliche Anfragen oder Bestellungen), tragen keinen Eigentumsnachweis im Seed-Ledger; ob sie sicher entfernt werden dürfen, ist
- * nicht eindeutig feststellbar. Der Plan zählt sie je Tabelle als «bleiben unverändert». Ein Reset mit Löschung braucht einen
- * erweiterten Eigentumsnachweis (siehe docs/demo/scenarios/GROSSANLASS-EVENT-ENTSCHEIDUNGEN.md §3).
+ * Der Inhalt des Event-Departments wird dabei geleert ({@see DemoEventContentPurger}: alles, was die Zeitleisten-Schritte anlegen, samt
+ * von Hand ergänzter Zeilen in diesen Tabellen) und bis zum Ausgangspunkt neu aufgebaut. Tabellen ausserhalb der Einordnung mit Zeilen
+ * blockieren den Reset, ohne etwas zu löschen. Der Plan weist die gelöschten Zeilen je Tabelle aus.
  *
  * Benutzer, Rollen, Mitgliedschaften, MFA, externe Identitäten, andere Departments und das bisherige Event werden nie angefasst
  * (der Runner prüft zusätzlich, dass Department-Zeile und gemeinsame Demo-Benutzer unverändert bleiben).
@@ -50,6 +49,7 @@ class DemoEventResetter
     public function __construct(
         private EntityManagerInterface $entityManager,
         private BusinessClock $clock,
+        private DemoEventContentPurger $purger,
     ) {
     }
 
@@ -64,9 +64,14 @@ class DemoEventResetter
         $connection = $this->entityManager->getConnection();
 
         $before = $this->processCounts($connection, $id);
+        // Inhalt leeren (nur Seed-Inhalt dieses Demo-Departments, siehe Purger), Uhr auf den Ausgangspunkt, dann Sync bis dorthin.
+        $purged = $this->purger->purge($department);
+        $department = $this->entityManager->find(Department::class, $id) ?? throw new DemoScenarioException('Department nach dem Leeren nicht auffindbar; zurückgerollt.');
+        $this->clock->reset($department);
+        $this->entityManager->flush();
+        $context = $context->withDepartment($department);
         $sync = $scenario->sync($context->withForcedManaged());
         $department = $this->entityManager->find(Department::class, $id) ?? throw new DemoScenarioException('Department nach dem Reset nicht auffindbar; zurückgerollt.');
-        $this->clock->reset($department);
         $this->entityManager->flush();
 
         $violations = $scenario->verify($context->withDepartment($department));
@@ -78,7 +83,7 @@ class DemoEventResetter
         $plan = [
             'scenario' => $scenario->key(),
             'department' => ['id' => $id, 'name' => $department->getName()],
-            'delete' => [],
+            'delete' => array_filter($purged),
             'restore' => [
                 'managed' => array_values(array_map(
                     static fn (string $note): string => substr($note, \strlen(DemoSetupResetter::RESTORED_PREFIX)),
@@ -104,5 +109,28 @@ class DemoEventResetter
         }
 
         return $counts;
+    }
+
+    /**
+     * Rückwärtssprung: Inhalt leeren, Uhr auf den Zielzeitpunkt, dann den Sync bis dorthin (die Zeitleiste spielt nur Schritte bis zur Uhr ab).
+     */
+    public function rewindTo(SeedContext $context, DemoScenarioInterface $scenario, \DateTimeInterface $target): void
+    {
+        $department = $context->requireDepartment();
+        if ($scenario->key() !== DemoScenarioKey::GROSSANLASS_EVENT || $department->getDemoScenarioKey() !== DemoScenarioKey::GROSSANLASS_EVENT) {
+            throw new DemoScenarioException('Rückwärtssprung mit Leeren ist nur für das Demo-Department «Grossanlass Event» zulässig.');
+        }
+        $id = (string) $department->getId();
+        $this->purger->purge($department);
+        $department = $this->entityManager->find(Department::class, $id) ?? throw new DemoScenarioException('Department nach dem Leeren nicht auffindbar; zurückgerollt.');
+        $this->clock->travelTo($department, $target);
+        $this->entityManager->flush();
+        $context = $context->withDepartment($department);
+        $scenario->sync($context->withForcedManaged());
+        $this->entityManager->flush();
+        $violations = $scenario->verify($context);
+        if ($violations !== []) {
+            throw new DemoScenarioException('Verify nach dem Rückwärtssprung meldet Verstösse (zurückgerollt): ' . implode('; ', $violations));
+        }
     }
 }

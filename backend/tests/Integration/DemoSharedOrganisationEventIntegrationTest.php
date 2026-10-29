@@ -546,10 +546,11 @@ final class DemoSharedOrganisationEventIntegrationTest extends TestCase
         });
     }
 
-    public function testEventResetRestoresSeedValuesAndClockWithoutDeletingOrTouchingOthers(): void
+    public function testEventResetRestoresSeedValuesAndClockAndEmptiesTheEventContentWithoutTouchingOthers(): void
     {
         $this->withDb(function (DemoScenarioRunner $runner, DemoScenarioRegistry $registry, EntityManagerInterface $em, Connection $conn, $container): void {
             $this->syncAll($runner, $registry, $em);
+            DemoJumpHelper::to($container, '2027-04-04T16:00:00');
             $event = $this->eventId($conn);
             $department = $em->find(\App\Entity\Department::class, $event);
             $mw = $em->find(\App\Entity\User::class, $conn->fetchOne('SELECT u.id FROM "user" u JOIN profile p ON p.id=u.profile_id WHERE p.email=?', [DemoAccounts::email('ga-mw')]));
@@ -581,7 +582,8 @@ final class DemoSharedOrganisationEventIntegrationTest extends TestCase
             $em->clear();
             $result = $runner->reset($registry->get(DemoScenarioKey::GROSSANLASS_EVENT));
             self::assertSame(SeedResult::OK, $result->status);
-            self::assertSame([], $result->data['delete']);
+            // Der Inhalt wird geleert und bis zum Ausgangspunkt neu aufgebaut: die Wareneingangsbuchung ist weg, der Plan weist die Löschung aus
+            self::assertGreaterThan(0, $result->data['delete']['department_grossanlass_charge_movement'] ?? 0);
             self::assertSame([], $result->data['blocked']);
 
             // Verwaltete Werte und gelöschte Seed-Datensätze sind zurück, QR-Codes unverändert
@@ -590,19 +592,21 @@ final class DemoSharedOrganisationEventIntegrationTest extends TestCase
             self::assertSame($seeded['storage'], $storageCodes());
             self::assertSame($seeded['packs'], $packCodes());
             self::assertSame(2, (int) $conn->fetchOne('SELECT count(*) FROM storage_rack WHERE department_id=?', [$event]));
-            // Nichts wurde gelöscht oder zurückgebucht: Prozessdaten bleiben unverändert
-            self::assertSame($extras['movements'], (int) $conn->fetchOne('SELECT count(*) FROM department_grossanlass_charge_movement WHERE department_id=?', [$event]));
+            // Die von Hand gebuchte Bewegung ist entfernt, die Zusagen sind wie im Seed
+            self::assertSame(0, (int) $conn->fetchOne('SELECT count(*) FROM department_grossanlass_charge_movement WHERE department_id=?', [$event]));
             self::assertSame($extras['commitments'], (int) $conn->fetchOne('SELECT count(*) FROM department_grossanlass_commitment WHERE department_id=?', [$event]));
             // Uhr zurück auf 04.04.2027 16:00; Benutzer, Rollen und andere Szenarien unverändert
             $offset = (int) $conn->fetchOne('SELECT demo_clock_offset_seconds FROM department WHERE id=?', [$event]);
             self::assertEqualsWithDelta((new \DateTimeImmutable('2027-04-04 16:00:00', new \DateTimeZone('UTC')))->getTimestamp(), time() + $offset, 180);
             self::assertSame($seeded['members'], $members());
             self::assertSame($seeded['others'], $others());
-            // Zweiter Reset ohne Änderungen: idempotent
+            // Zweiter Reset ohne Änderungen: gleicher Stand
             $em->clear();
             $again = $runner->reset($registry->get(DemoScenarioKey::GROSSANLASS_EVENT));
             self::assertSame([], $again->data['restore']['managed']);
-            self::assertSame(0, $again->data['restore']['recreated']);
+            self::assertSame($seeded['podest'], $podest());
+            self::assertSame($seeded['packs'], $packCodes());
+            self::assertSame($extras['commitments'], (int) $conn->fetchOne('SELECT count(*) FROM department_grossanlass_commitment WHERE department_id=?', [$event]));
         });
     }
 

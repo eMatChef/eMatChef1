@@ -16,7 +16,7 @@ use App\Service\Demo\Organisation\SyncReport;
 use App\Service\Demo\Reset\DemoEventResetter;
 use App\Service\Grossanlass\GrossanlassClockOriginResolver;
 
-final class GrossanlassEventScenario extends AbstractCatalogScenario
+final class GrossanlassEventScenario extends AbstractCatalogScenario implements DemoRewindableScenario
 {
     public function __construct(
         DemoOrganisationSeeder $organisationSeeder,
@@ -60,6 +60,19 @@ final class GrossanlassEventScenario extends AbstractCatalogScenario
         return $this->resetter->apply($context, $this);
     }
 
+    /** Zielzeit eines laufenden Rückwärtssprungs; nur während {@see rewindTo()} gesetzt (der Runner führt Szenarien einzeln und unter Lock aus). */
+    private ?\DateTimeImmutable $rewindUntil = null;
+
+    public function rewindTo(SeedContext $context, \DateTimeInterface $target): void
+    {
+        $this->rewindUntil = \DateTimeImmutable::createFromInterface($target);
+        try {
+            $this->resetter->rewindTo($context, $this, $target);
+        } finally {
+            $this->rewindUntil = null;
+        }
+    }
+
     public function expectsGrossanlass(): bool
     {
         return true;
@@ -85,8 +98,8 @@ final class GrossanlassEventScenario extends AbstractCatalogScenario
         // Event-Inhalt bis zum Ausgangspunkt der Uhr als Zeitleisten-Schritte (Uhr und Zeit bleiben unverändert).
         $origin = $this->catalogOrigin();
         if ($origin !== null) {
-            // Bis zum Ausgangspunkt, bei einer schon weitergestellten Uhr bis zu deren Zeit (ein erneuter Sync behält gespielte Schritte).
-            $until = max($origin, \DateTimeImmutable::createFromInterface($this->clock->now($department)));
+            // Bis zum Ausgangspunkt bzw. zur weitergestellten Abteilungsuhr (ein erneuter Sync behält die gespielten Schritte); beim Rückwärtssprung bis zum Ziel.
+            $until = $this->rewindUntil ?? max($origin, \DateTimeImmutable::createFromInterface($this->clock->now($department)));
             $this->player->syncTo($this, $department, $until, false, true, $context, $report);
         }
         $this->initialiseClock($context, $department, $report);

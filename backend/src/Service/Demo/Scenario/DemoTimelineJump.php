@@ -17,6 +17,7 @@ class DemoTimelineJump
         private DemoScenarioIdentity $identity,
         private DemoScenarioRunner $runner,
         private DemoTimelinePlayer $player,
+        private DemoSeedLedger $ledger,
     ) {
     }
 
@@ -45,6 +46,12 @@ class DemoTimelineJump
             }
             if (!$scenario->supportsReset()) {
                 throw new DemoScenarioException(sprintf('Rückwärts springen ist für «%s» noch nicht möglich (kein Reset).', $scenario->label()));
+            }
+            if ($scenario instanceof DemoRewindableScenario) {
+                // Leeren bis zum Ziel und neu aufbauen (löscht Seed-Inhalt, nur wo die Umgebung es erlaubt).
+                $this->runner->withLock($scenario, fn () => $scenario->rewindTo(SeedContext::create($scenario, $department, $this->ledger), $target));
+
+                return ['status' => 'done', 'applied' => 0, 'lost' => $lost];
             }
             $this->runner->reset($scenario);
             $department = $this->identity->findDepartment($key) ?? throw new DemoScenarioException('Department nach dem Reset nicht gefunden.');
