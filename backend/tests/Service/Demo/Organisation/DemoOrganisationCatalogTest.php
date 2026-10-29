@@ -95,7 +95,7 @@ final class DemoOrganisationCatalogTest extends TestCase
             }
         }
         ksort($rootsByScenario['orgchef']);
-        self::assertSame(['grossanlass-camp' => ['main'], 'materialverwaltung' => ['kantonalverband']], $rootsByScenario['orgchef']);
+        self::assertSame(['grossanlass-camp' => ['main'], 'grossanlass-setup' => ['main'], 'materialverwaltung' => ['kantonalverband']], $rootsByScenario['orgchef']);
         self::assertSame(['main', 'gast-abteilung'], $rootsByScenario['suborgchef']['grossanlass-event']);
         // Superadmin braucht keinen Scope; kein anderes Konto erhält Verwaltungsbereiche
         $accountsWithScope = [];

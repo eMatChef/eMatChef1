@@ -134,7 +134,8 @@ final class DemoSharedOrganisationEventIntegrationTest extends TestCase
             };
             $id = static fn (string $name): string => (string) $conn->fetchOne('SELECT id FROM department WHERE name=?', [$name]);
             $camp = (string) $conn->fetchOne("SELECT id FROM department WHERE demo_scenario_key='grossanlass-camp'");
-            $expectedOrg = [$kv, $camp];
+            $setup = (string) $conn->fetchOne("SELECT id FROM department WHERE demo_scenario_key='grossanlass-setup'");
+            $expectedOrg = [$kv, $camp, $setup];
             sort($expectedOrg);
             $expectedSub = [$id('Demo Abteilung Süd'), $this->eventId($conn), $id('Demo Gast-Abteilung')];
             sort($expectedSub);
@@ -661,6 +662,8 @@ final class DemoSharedOrganisationEventIntegrationTest extends TestCase
             $conn->executeStatement('UPDATE demo_seed_record SET managed_hash=? WHERE seed_key=?', [ManagedSeedApplier::hash(['department_root_ids' => [$ids['Demo Abteilung Süd']], 'organisation_ids' => []]), 'materialverwaltung:adminscope:suborgchef']);
             $conn->executeStatement('UPDATE demo_seed_record SET managed_hash=? WHERE seed_key=?', [ManagedSeedApplier::hash(['department_root_ids' => [], 'organisation_ids' => ['legcamp00001']]), 'grossanlass-camp:adminscope:orgchef']);
             $conn->executeStatement('UPDATE demo_seed_record SET managed_hash=? WHERE seed_key=?', [ManagedSeedApplier::hash(['department_root_ids' => [], 'organisation_ids' => ['legevent0001']]), 'grossanlass-event:adminscope:suborgchef']);
+            // Den Admin-Kontext der Einrichtung gab es im früheren Zustand nicht
+            $conn->executeStatement("DELETE FROM demo_seed_record WHERE seed_key='grossanlass-setup:adminscope:orgchef'");
             $departmentsBefore = $conn->fetchFirstColumn('SELECT id FROM department ORDER BY id');
             $membershipsBefore = $conn->fetchFirstColumn('SELECT user_id || department_id FROM membership ORDER BY 1');
 
@@ -694,7 +697,7 @@ final class DemoSharedOrganisationEventIntegrationTest extends TestCase
             };
             $camp = $ids['Demo Grossanlass Camp'];
             $eventId = $this->eventId($conn);
-            $expectedOrgchef = [$ids['Demo Kantonalverband'], $camp];
+            $expectedOrgchef = [$ids['Demo Kantonalverband'], $camp, $ids['Demo Grossanlass Einrichtung']];
             sort($expectedOrgchef);
             $expectedSuborgchef = [$ids['Demo Abteilung Süd'], $eventId, $ids['Demo Gast-Abteilung']];
             sort($expectedSuborgchef);

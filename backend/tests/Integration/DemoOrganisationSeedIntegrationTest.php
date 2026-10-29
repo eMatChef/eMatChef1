@@ -232,7 +232,8 @@ final class DemoOrganisationSeedIntegrationTest extends TestCase
             };
             $campId = (string) $conn->fetchOne("SELECT id FROM department WHERE demo_scenario_key='grossanlass-camp'");
             $eventIds = [(string) $conn->fetchOne("SELECT id FROM department WHERE demo_scenario_key='grossanlass-event'"), $id('Demo Gast-Abteilung')];
-            $expectedOrgchef = [$id('Demo Kantonalverband'), $campId];
+            $setupId = (string) $conn->fetchOne("SELECT id FROM department WHERE demo_scenario_key='grossanlass-setup'");
+            $expectedOrgchef = [$id('Demo Kantonalverband'), $campId, $setupId];
             sort($expectedOrgchef);
             $expectedSuborgchef = array_merge([$id('Demo Abteilung Süd')], $eventIds);
             sort($expectedSuborgchef);

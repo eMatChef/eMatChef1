@@ -882,6 +882,30 @@
               "primary": true
             }
           ]
+        },
+        {
+          "account": "ga-hv",
+          "role": "ga-hv",
+          "primary": false,
+          "groups": []
+        },
+        {
+          "account": "ga-subhv",
+          "role": "ga-subhv",
+          "primary": false,
+          "groups": []
+        },
+        {
+          "account": "ga-b",
+          "role": "ga-b",
+          "primary": false,
+          "groups": []
+        },
+        {
+          "account": "ga-archiv",
+          "role": "ga-archiveviewer",
+          "primary": false,
+          "groups": []
         }
       ],
       "retiredMembers": [
@@ -992,7 +1016,34 @@
           "role": "ga-clw",
           "primary": false,
           "groups": []
+        },
+        {
+          "account": "ga-hv",
+          "role": "ga-hv",
+          "primary": false,
+          "groups": []
+        },
+        {
+          "account": "ga-subhv",
+          "role": "ga-subhv",
+          "primary": false,
+          "groups": []
+        },
+        {
+          "account": "ga-b",
+          "role": "ga-b",
+          "primary": false,
+          "groups": []
+        },
+        {
+          "account": "ga-archiv",
+          "role": "ga-archiveviewer",
+          "primary": false,
+          "groups": []
         }
+      ],
+      "adminScopes": [
+        {"account": "orgchef", "roots": ["main"]}
       ],
       "retiredMembers": [
         {
