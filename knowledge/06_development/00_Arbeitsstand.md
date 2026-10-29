@@ -7,7 +7,7 @@ Kurze Statusseite für die drei parallelen Chats. **Jeder Chat liest sie zu Begi
 | Chat | Aufgabe | Aktuell | Letzter Commit | Wartet auf |
 | --- | --- | --- | --- | --- |
 | **A Neuaufbau** | Plan Phase A bis D ([02](./02_Umsetzungsplan-Neuaufbau.md), Tasks 1 bis 10): IDs, QR, Rollen, Schema, Seeds, DB neu | Karte-Datenmodell committet; URL `/dept/` → `/dep/` umgesetzt (Frontend-Tests, Typecheck, AuthIntent grün); nächste: sauberer Gesamtlauf | `149112ac`, URL-Umstellung im Commit `1ec88d78` von Chat B enthalten | – |
-| **B GA-Umsetzung** | Plan Phase E (E0 bis E4), Arbeitsvorrat [04_grossanlass/12](../04_grossanlass/12_Umsetzungsstand-und-Plan.md) | E3 c Beschaffung: A10 (ohne Filter «anders»), A11, A13, A12 Postfach pro Person umgesetzt; offen A12 Firmenkategorien, Kontaktprotokoll Mail/Anruf, Anfrage als Zusammenfassung, dann E3 d | `da5c6710` | – |
+| **B GA-Umsetzung** | Plan Phase E (E0 bis E4), Arbeitsvorrat [04_grossanlass/12](../04_grossanlass/12_Umsetzungsstand-und-Plan.md) | E3 a bis c und A17 umgesetzt; A15 Selbsterfassung, A16 (Fahrzeugfahrten), PHPStan grün; offen: A15 Einmalzugang (Frage 19), A12-Reste, A18 (bei A), A19 teilweise (Fragen 15 bis 22), dann E4 | `948b1e56` | – |
 | **C Architektur und Doku** | `knowledge/`, Konzepte, Entscheide mit dem PO, Department-Dokumentation, Hilfekonzept; kein Produktcode | GA (01 bis 13) und Department (01 bis 10) beschrieben; Hilfekonzept (drei Stufen) festgelegt; Chat-Organisation | `8003dfb3` | PO-Prüfung der Dokumente |
 
 ## Abhängigkeiten
