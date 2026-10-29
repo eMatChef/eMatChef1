@@ -100,3 +100,33 @@ Alle Zeiten sind lokale Wandzeit und stehen im Katalog (`backend/data/seeds/dev-
 | Grossanlass Einrichtung | Anlassbeginn minus 5 Tage, 09:00 (relativ, kein festes Datum) | relativ zum Seed-Tag | +1 h Ort, +2 h Ressort mit Leitung, +1 Tag Freigabe (`after_origin`) |
 
 Schnellwahl Camp: 5 Monate vorher 2027-02-12, 2 Monate vorher 2027-05-12, Aufbau 2027-07-14, Lagerbetrieb 2027-07-24, Abbau 2027-07-31 14:00, 2 Monate danach 2027-10-02. Das Camp hat noch keinen Reset (`supportsReset` false): ein Rückwärtssprung wird nach der Rückfrage mit einer Fehlermeldung verweigert.
+
+## Event: Aufteilung der Organisationsphase in Schritte (Entwurf, nur gelesen, Chat A, 2026-10-29)
+
+`ENTWURF` Gemessen an `DemoGrossanlassEvent{Jobs,Process,Logistics}SeedService` (Stand HEAD, B hat `…ProcessSeedService.php` uncommittet in Arbeit, nichts geändert). Heute stellt der Sync den Zustand **nach** der Organisationsphase her und die Aufbauabschnitte (Disposition, Abholung, Aufbau) gleich mit. Die Daten im Seed tragen schon echte Zeitpunkte (Anfragen `asked_at` 2027-03-02 bis 03-24, Bestellungen 03-15 bis 04-01), das Gerüst dafür steht also.
+
+**Vorschlag:** Der Sync legt nur noch Struktur und Uhr an (Katalog-Organisation, Ausgangspunkt 2027-04-04 16:00). Alles andere läuft als Schritt `event.seed` mit Parameter `part`, der die bestehende Seed-Methode genau dieses Abschnitts aufruft (ledger-geführt, idempotent). Die Aktion ist neu, die Methoden bleiben; nur `DemoGrossanlassEventJobsSeedService::syncScenario` wird in fünf Teilmethoden zerlegt.
+
+| Zeitpunkt | `part` | Inhalt (Methode) | Abhängig von |
+| --- | --- | --- | --- |
+| 2027-01-11 09:00 | `jobs.structure` | Planungsrunde öffnen, Bereiche, Gewerke, Orte (`Jobs::syncScenario`, Gruppen- und Ortsteil) | Katalog-Struktur |
+| 2027-01-18 09:00 | `jobs.wishes` | Materialwünsche (`managedWish`) | `jobs.structure` |
+| 2027-02-01 09:00 | `jobs.tasks` | Aufgaben (`taskCatalog`) | `jobs.structure` |
+| 2027-02-15 09:00 | `jobs.vehicle_needs` | Fahrzeugbedarfe | `jobs.structure` |
+| 2027-02-22 09:00 | `logistics` | Fahrkarten, Orte, Karte (`Logistics::syncScenario`, `Process::syncScenario` Kartenteil) | `jobs.structure` |
+| 2027-02-22 10:00 | `jobs.procurement` | Beschaffungszeilen und Kosten | `jobs.structure` |
+| 2027-03-02 bis 03-24 | `process.inquiry.<n>` | je Anfrage ein Schritt zum `asked_at` (Anfrage, Antwort, Offerte als PDF; sieben Anfragen) | `jobs.procurement` |
+| 2027-03-15 bis 04-01 | `process.order.<n>` | je Bestellung ein Schritt zum `ordered_at` (Anzahl noch zu zählen) | zugehörige Anfrage |
+| 2027-04-01 13:00 | `process.charge_bindings` | Chargen-Bindung (`syncChargeProcurementBindings`) | Bestellungen |
+| 2027-05-17 08:00 | `process.disposition` | Tour und Freigabe (`syncDisposition`) | `logistics`, Bestellungen |
+| 2027-05-18 08:00 | `process.planned_pickup` | Tour «Materialabholung Aufbau» (`syncPlannedPickup`) | `process.disposition` |
+| 2027-05-31 14:00 | `process.build_phase` | Checklisten, Verteilfahrt, Fahrauftrag (`syncBuildPhase`, `syncReadyTransport`) | `process.disposition` |
+
+Folgen und Risiken:
+
+- `Sync` ohne Schritte hat bei Zeitpunkt 04-04 noch nichts von alldem: Der Spieler wendet beim Seed-Lauf zuerst alle Schritte bis zum Ausgangspunkt an, damit der Zustand bei 04-04 dem heutigen entspricht (Aufbauabschnitte kommen erst später und fehlen dort bewusst: heute zeigen sie schon einen Stand «nach Aufbau», der am 04-04 nicht stimmt).
+- `verify()` und die Ledger-Prüfung des Katalogs (`expectedSeedKeys`) sind heute zeitlos: fehlende Schlüssel gelten als Verstoss. Sie müssen auf angewendete Schritte schauen (neue Anforderung, trifft `DemoOrganisationSeeder`).
+- `DemoEventResetter` muss die Ledger-Einträge der Schritte entfernen (`DemoTimelinePlayer::forgetSteps`) und die von Schritten angelegten Zeilen löschen; heute löscht er nur Seed-Werte, Fremdes bleibt. Test: Zustand zum Zeitpunkt T ist nach Rückwärtssprung und Neuabspielen derselbe.
+- Betroffene Tests: `DemoSharedOrganisationEventIntegrationTest`, `DemoOrganisationSeedIntegrationTest`, die Zeitsprung-Tests (springen durch alle Schnellwahl-Zeitpunkte und vergleichen den Datenstand: bleibt gültig, weil ein Sprung jetzt Schritte anwendet; die Aussage «Zeitsprünge buchen nichts» ändert sich in «Zeitsprünge spielen nur die Seed-Schritte»).
+- **Lücken:** Ein **Helferpool** ist im Event-Seed nicht angelegt (kein Helfer-Datensatz in den drei Diensten), ebenso keine **Wünsche der Ressorts als Antworten** nach Runden. Der PO will daran den Organisationsablauf testen; die Schritte dafür gibt es noch nicht und brauchen die E3/E4-Dienste von B.
+- Reihenfolge der Umsetzung (nach Freigabe von B): (1) Aktion und Zerlegung von `Jobs::syncScenario`, (2) zeitbewusstes `verify`, (3) Anfragen/Bestellungen als Schritte, (4) Aufbauabschnitte, (5) Helferpool und Wunschantworten.
