@@ -200,7 +200,11 @@
         {"id": "kette-lastwagen-zusage", "at": "2027-03-25T10:00:00", "action": "event.seed", "params": {"part": "process.chain.lastwagen.bestellung"}, "covers": ["ablauf:lastwagen:zusage"]},
         {"id": "anfrage-entwurf", "at": "2027-03-26T09:00:00", "action": "event.seed", "params": {"part": "process.draft"}, "covers": ["ablauf:entwurf:"]},
         {"id": "kette-holz-bestellung", "at": "2027-04-01T12:00:00", "action": "event.seed", "params": {"part": "process.chain.holz.bestellung"}, "covers": ["ablauf:holz:bestellung", "ablauf:holz:zusage"]},
-        {"id": "einsaetze", "at": "2027-04-02T09:00:00", "action": "event.seed", "params": {"part": "process.einsaetze"}, "covers": ["einsatz:", "pack:"]}
+        {"id": "einsaetze", "at": "2027-04-02T09:00:00", "action": "event.seed", "params": {"part": "process.einsaetze"}, "covers": ["einsatz:", "pack:"]},
+        {"id": "chargen", "at": "2027-04-02T10:00:00", "action": "event.seed", "params": {"part": "process.charges"}, "covers": ["charge-binding:"]},
+        {"id": "disposition", "at": "2027-05-17T08:00:00", "action": "event.seed", "params": {"part": "process.disposition"}, "covers": ["tour:anlieferung-lader"]},
+        {"id": "abholung-aufbau", "at": "2027-05-18T08:00:00", "action": "event.seed", "params": {"part": "process.planned_pickup"}, "covers": ["tour:materialabholung-aufbau"]},
+        {"id": "aufbau", "at": "2027-05-31T14:00:00", "action": "event.seed", "params": {"part": "process.build"}, "covers": ["aufgabe:betrieb-", "aufgabe:huette-", "aufgabe:rest-", "aufgabe:rueck-", "aufgabe:ticket-schild", "aufgabe:tresen-rahmen", "einsatz:bauzaun-perimeter", "einsatz:lader-rueckgabe", "einsatz:nachschub-getraenke", "einsatz:rampe-material-liefern", "einsatz:tresen-retour", "freigabe:", "pack:bauzaun-perimeter", "tour:lader-rueckgabe", "tour:nachschub-getraenke", "tour:verteilung-kantholz", "werkstatt:"]}
       ],
       "department": {
         "name": "Demo Grossanlass Event"

@@ -194,7 +194,7 @@ final class DemoGrossanlassEventProcessSeedService
 
     /**
      * Ein Teil des Prozess-Seeds als Zeitleisten-Schritt. Teile: `base` (Mailvorlagen, Karte), `chain.<kette>.<stufe>`, `flows`,
-     * `draft`, `einsaetze`. Jeder Teil ist ledger-geführt und idempotent.
+     * `draft`, `einsaetze`, `charges`, `disposition`, `planned_pickup`, `build`. Jeder Teil ist ledger-geführt und idempotent.
      *
      * @param array<string, mixed> $mapDef
      */
@@ -223,6 +223,19 @@ final class DemoGrossanlassEventProcessSeedService
                     $this->syncChain($context, $report, $department, $actor, $chain, $version, $created, $stage);
                 }
             }
+        } elseif ($part === 'charges') {
+            $this->syncChargeProcurementBindings($context, $report, $version);
+            $this->repairCommitmentInboundModesFromChains($context);
+            $this->repairEinsatzDestinationsFromSeed($context);
+        } elseif ($part === 'disposition') {
+            $this->repairTripDeliveryForDispositionEinsaetze($context);
+            $this->syncDisposition($context, $report, $version); // braucht Fahrkarten und Orte aus dem Logistik-Seed
+            $this->repairAnlieferungLaderDisposition($context);
+        } elseif ($part === 'planned_pickup') {
+            $this->syncPlannedPickup($context, $report, $version);
+        } elseif ($part === 'build') {
+            $this->syncReadyTransport($context, $report, $version);
+            $this->syncBuildPhase($context, $report, $version);
         } elseif ($part === 'flows') {
             $this->syncProcurementFlows($context, $report, $department, $actor, $version);
         } elseif ($part === 'draft') {

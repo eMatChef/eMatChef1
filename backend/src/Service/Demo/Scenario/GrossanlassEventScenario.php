@@ -85,18 +85,10 @@ final class GrossanlassEventScenario extends AbstractCatalogScenario
         // Event-Inhalt bis zum Ausgangspunkt der Uhr als Zeitleisten-Schritte (Uhr und Zeit bleiben unverändert).
         $origin = $this->catalogOrigin();
         if ($origin !== null) {
-            $this->player->syncTo($this, $department, $origin, false, true, $context, $report);
+            // Bis zum Ausgangspunkt, bei einer schon weitergestellten Uhr bis zu deren Zeit (ein erneuter Sync behält gespielte Schritte).
+            $until = max($origin, \DateTimeImmutable::createFromInterface($this->clock->now($department)));
+            $this->player->syncTo($this, $department, $until, false, true, $context, $report);
         }
-        $this->process->syncChargeProcurementBindings($context, $report, $this->catalog->version());
-        $this->process->repairCommitmentInboundModesFromChains($context);
-        $this->process->repairEinsatzDestinationsFromSeed($context);
-        $this->process->repairTripDeliveryForDispositionEinsaetze($context);
-        // Disposition (Tour, Freigabe) braucht Fahrkarten und Orte aus dem Logistik-Seed
-        $this->process->syncDisposition($context, $report, $this->catalog->version());
-        $this->process->repairAnlieferungLaderDisposition($context);
-        $this->process->syncPlannedPickup($context, $report, $this->catalog->version());
-        $this->process->syncReadyTransport($context, $report, $this->catalog->version());
-        $this->process->syncBuildPhase($context, $report, $this->catalog->version());
         $this->initialiseClock($context, $department, $report);
 
         return SeedResult::ok(
