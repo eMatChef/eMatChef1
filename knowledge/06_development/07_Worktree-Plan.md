@@ -42,6 +42,7 @@ Plan für die Umstellung von einem gemeinsamen Arbeitsbaum auf Git-Worktrees, **
 
 ## Offen
 
-- `UNKLAR` Name des gemeinsamen Integrationszweigs und ob der Integrationsstand per Push auf GitHub liegt.
-- `UNKLAR` Welche lokale Adresse die Integrationsumgebung bekommt (Port-Schema), und ob der Aufbau der Container pro Worktree oder nur für Integration nötig ist.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-29) Der gemeinsame Integrationszweig heisst `integration/dev` und geht (nach Freigabe des PO) nach GitHub.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-29) Die Integrationsumgebung läuft unter **derselben lokalen Adresse wie heute**; dort sieht der PO die zusammengeführte Version. Die Worktrees der Chats laufen auf anderen Ports (etwa 8080 aufwärts).
+- `UNKLAR` Ob der Aufbau der Container pro Worktree oder nur für Integration nötig ist (je Chat bei Bedarf).
 - `UNKLAR` Wie das Repository `documentation` in dieses Schema passt (eigenes Repository, aktuell lokaler Zweig `feat/ga-dev-docs` ohne Push).

@@ -10,4 +10,3 @@ Zentrale Liste. Die Chats tragen hier Fragen ein; der PO beantwortet sie einmal.
 | 4 | C | Braucht das Department Archiv, Jahresabschluss oder Export des Bestands? | nein (Department bleibt, wie es ist) | [03/10](../03_department/10_Abschluss.md) |
 | 5 | C | Planungsrunden und Formulare für die Organisationsphase | «müssen wir schauen» | [04/02](../04_grossanlass/02_Planung-und-Fragerunden.md) |
 | 6 | C | Personendaten im Shop: Prüfung durch den PO | PO übernimmt | [04/10](../04_grossanlass/10_Rueckbau-und-Weiterverkauf.md) |
-| 7 | C | Name des Integrationszweigs und lokale Adresse der Integrationsumgebung | `integration/dev`; ein festes Port-Schema | [07](./07_Worktree-Plan.md) |
