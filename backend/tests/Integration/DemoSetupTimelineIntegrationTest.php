@@ -12,6 +12,7 @@ use App\Service\Demo\Scenario\DemoScenarioKey;
 use App\Service\Demo\Scenario\DemoScenarioRegistry;
 use App\Service\Demo\Scenario\DemoScenarioRunner;
 use App\Service\Demo\Scenario\DemoSeedLedger;
+use App\Service\Demo\Scenario\DemoTimelineJump;
 use App\Service\Demo\Scenario\DemoTimelinePlayer;
 use App\Tests\Wiring\FreshKernel;
 use Doctrine\ORM\EntityManagerInterface;
@@ -84,10 +85,31 @@ final class DemoSetupTimelineIntegrationTest extends TestCase
                 self::assertStringContainsString('3 Schritt(e) abgespielt', $tester->getDisplay());
                 $em->clear();
                 self::assertTrue($em->getRepository(Department::class)->findOneBy(['demoScenarioKey' => DemoScenarioKey::GROSSANLASS_SETUP])->getGrossanlassConfig()->isSetupReleased());
+
+                // Zeitsprung über den Dienst des Uhr-Controllers: vorwärts, rückwärts nur nach Bestätigung, Dauer gemessen.
+                $jump = $c->get(DemoTimelineJump::class);
+                $department = $em->getRepository(Department::class)->findOneBy(['demoScenarioKey' => DemoScenarioKey::GROSSANLASS_SETUP]);
+                $started = microtime(true);
+                $forward = $jump->jump($department, $origin->modify('+2 days'), false);
+                self::assertSame('done', $forward['status']);
+                self::assertLessThan(10.0, microtime(true) - $started, 'Sprung über drei Schritte dauert zu lange für einen synchronen Aufruf');
+
+                $back = $jump->jump($department, $origin->modify('+90 minutes'), false);
+                self::assertSame('confirm', $back['status']);
+                self::assertSame(['ressort-infrastruktur', 'freigabe'], $back['lost']);
+                self::assertTrue($em->find(Department::class, $department->getId())->getGrossanlassConfig()->isSetupReleased());
+
+                $confirmed = $jump->jump($department, $origin->modify('+90 minutes'), true);
+                self::assertSame('done', $confirmed['status']);
+                self::assertSame(1, $confirmed['applied']);
+                $em->clear();
+                $after = $em->getRepository(Department::class)->findOneBy(['demoScenarioKey' => DemoScenarioKey::GROSSANLASS_SETUP]);
+                self::assertFalse($after->getGrossanlassConfig()->isSetupReleased());
+                self::assertSame('Festplatz Demo', $after->getGrossanlassConfig()->getLocationText());
             } finally {
                 $conn->rollBack();
                 $em->clear();
             }
-        }, $url, [DemoScenarioRunner::class, DemoScenarioRegistry::class, DemoSeedLedger::class, BusinessClock::class, DemoTimelinePlayer::class, DemoAdvanceCommand::class]);
+        }, $url, [DemoScenarioRunner::class, DemoScenarioRegistry::class, DemoSeedLedger::class, BusinessClock::class, DemoTimelinePlayer::class, DemoAdvanceCommand::class, DemoTimelineJump::class]);
     }
 }
