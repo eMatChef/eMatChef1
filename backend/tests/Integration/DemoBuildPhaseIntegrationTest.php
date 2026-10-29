@@ -296,11 +296,8 @@ final class DemoBuildPhaseIntegrationTest extends TestCase
             self::assertSame('draft', $tour['status']);
             $confirmed = $dispatch->confirmTour($department, $mw, (string) $tour['id']);
             self::assertSame('confirmed', $confirmed['status']);
-            try {
-                $dispatch->releaseNeed($department, $mw, $rampe['id']);
-                self::fail('Freigabe vor dem Packen muss scheitern');
-            } catch (\InvalidArgumentException) {
-            }
+            // Eine reine Fahrzeugfahrt braucht keinen Pack, nur ein gesichertes Fahrzeug (Entscheid PO, 2026-10-27).
+            self::assertTrue($dispatch->releaseNeed($department, $mw, $rampe['id'])['released']);
 
             // Freigabe zurücknehmen und erneut erteilen (bestehende Aktionen): Protokoll mit Fachzeit
             $dispatch->revokeNeedRelease($department, $mw, $verteilung['id']);

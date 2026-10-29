@@ -89,6 +89,16 @@ class DepartmentGrossanlassConfig
     #[ORM\JoinColumn(name: 'procurement_approver_user_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
     private ?User $procurementApprover = null;
 
+    /** Weiterverkaufs-Shop: Name am Anlass und Zeitfenster, in dem er offen ist (Angebote enden nicht später). */
+    #[ORM\Column(name: 'shop_name', type: 'string', length: 120, nullable: true)]
+    private ?string $shopName = null;
+
+    #[ORM\Column(name: 'shop_opens_at', type: 'datetime', nullable: true)]
+    private ?\DateTime $shopOpensAt = null;
+
+    #[ORM\Column(name: 'shop_closes_at', type: 'datetime', nullable: true)]
+    private ?\DateTime $shopClosesAt = null;
+
     /** Werkstatt-Ort des Anlasses; leer = Standort des Artikels. */
     #[ORM\Column(name: 'workshop_place_id', type: 'string', length: 25, nullable: true)]
     private ?string $workshopPlaceId = null;
@@ -395,6 +405,24 @@ class DepartmentGrossanlassConfig
         $this->procurementApproverUserId = $approver?->getId();
 
         return $this;
+    }
+
+    public function getShopName(): ?string { return $this->shopName; }
+    public function getShopOpensAt(): ?\DateTime { return $this->shopOpensAt; }
+    public function getShopClosesAt(): ?\DateTime { return $this->shopClosesAt; }
+
+    public function setShop(?string $name, ?\DateTime $opensAt, ?\DateTime $closesAt): self
+    {
+        $this->shopName = $name;
+        $this->shopOpensAt = $opensAt;
+        $this->shopClosesAt = $closesAt;
+
+        return $this;
+    }
+
+    public function isShopOpen(\DateTime $now): bool
+    {
+        return $this->shopOpensAt !== null && $this->shopClosesAt !== null && $this->shopOpensAt <= $now && $now <= $this->shopClosesAt;
     }
 
     public function getWorkshopPlaceId(): ?string

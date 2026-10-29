@@ -974,6 +974,27 @@ SQL);
 CREATE UNIQUE INDEX uniq_ga_closure_approval_role ON department_grossanlass_closure_approval (department_id, role)
 SQL);
         $this->addSql(<<<'SQL'
+CREATE TABLE department_grossanlass_offer (id VARCHAR(25) NOT NULL, department_id VARCHAR(25) NOT NULL, commitment_id VARCHAR(25) DEFAULT NULL, title VARCHAR(255) NOT NULL, description TEXT DEFAULT '' NOT NULL, price_chf NUMERIC(12, 2) NOT NULL, quantity INT NOT NULL, item_condition VARCHAR(12) DEFAULT 'good' NOT NULL, pickup_place VARCHAR(255) DEFAULT '' NOT NULL, visibility VARCHAR(16) DEFAULT 'public' NOT NULL, status VARCHAR(12) DEFAULT 'draft' NOT NULL, available_until TIMESTAMP(0) WITHOUT TIME ZONE DEFAULT NULL, created_by_user_id VARCHAR(25) DEFAULT NULL, created_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, updated_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, PRIMARY KEY(id))
+SQL);
+        $this->addSql(<<<'SQL'
+CREATE INDEX idx_ga_offer_dept ON department_grossanlass_offer (department_id, status)
+SQL);
+        $this->addSql(<<<'SQL'
+CREATE TABLE department_grossanlass_offer_reservation (id VARCHAR(25) NOT NULL, offer_id VARCHAR(25) NOT NULL, department_id VARCHAR(25) NOT NULL, quantity INT NOT NULL, buyer_name VARCHAR(255) NOT NULL, buyer_email VARCHAR(180) NOT NULL, buyer_phone VARCHAR(64) DEFAULT '' NOT NULL, buyer_address VARCHAR(500) DEFAULT '' NOT NULL, status VARCHAR(12) DEFAULT 'reserved' NOT NULL, expires_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, decided_by_user_id VARCHAR(25) DEFAULT NULL, created_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, PRIMARY KEY(id))
+SQL);
+        $this->addSql(<<<'SQL'
+CREATE INDEX idx_ga_offer_res_offer ON department_grossanlass_offer_reservation (offer_id, status)
+SQL);
+        $this->addSql(<<<'SQL'
+ALTER TABLE department_grossanlass_config ADD shop_name VARCHAR(120) DEFAULT NULL
+SQL);
+        $this->addSql(<<<'SQL'
+ALTER TABLE department_grossanlass_config ADD shop_opens_at TIMESTAMP(0) WITHOUT TIME ZONE DEFAULT NULL
+SQL);
+        $this->addSql(<<<'SQL'
+ALTER TABLE department_grossanlass_config ADD shop_closes_at TIMESTAMP(0) WITHOUT TIME ZONE DEFAULT NULL
+SQL);
+        $this->addSql(<<<'SQL'
 CREATE TABLE department_grossanlass_api_key (id VARCHAR(25) NOT NULL, department_id VARCHAR(25) NOT NULL, name VARCHAR(120) NOT NULL, key_hash VARCHAR(64) NOT NULL, created_by_user_id VARCHAR(25) DEFAULT NULL, last_used_at TIMESTAMP(0) WITHOUT TIME ZONE DEFAULT NULL, revoked_at TIMESTAMP(0) WITHOUT TIME ZONE DEFAULT NULL, created_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, PRIMARY KEY(id))
 SQL);
         $this->addSql(<<<'SQL'

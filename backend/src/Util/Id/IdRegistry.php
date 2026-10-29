@@ -84,6 +84,8 @@ use App\Entity\DepartmentGrossanlassOrderEvent;
 use App\Entity\DepartmentGrossanlassPack;
 use App\Entity\DepartmentGrossanlassPackLine;
 use App\Entity\DepartmentGrossanlassParticipant;
+use App\Entity\DepartmentGrossanlassOffer;
+use App\Entity\DepartmentGrossanlassOfferReservation;
 use App\Entity\DepartmentGrossanlassPlace;
 use App\Entity\DepartmentGrossanlassPlaceGroup;
 use App\Entity\DepartmentGrossanlassPlaceTask;
@@ -213,9 +215,9 @@ final class IdRegistry
         DepartmentGrossanlassEinsatz::class => ['gei', self::EVENT],
         ActivityGrossanlassRoundFormField::class => ['gff', self::NONE],
         DepartmentGrossanlassGroupShare::class => ['ggs', self::NONE],
-        DepartmentGrossanlassApiKey::class => ['gak', self::NONE],
-        DepartmentGrossanlassClosureApproval::class => ['gcl', self::NONE],
-        DepartmentGrossanlassHelperAccess::class => ['gac', self::NONE],
+        DepartmentGrossanlassApiKey::class => ['gky', self::NONE],
+        DepartmentGrossanlassClosureApproval::class => ['gcp', self::NONE],
+        DepartmentGrossanlassHelperAccess::class => ['gax', self::NONE],
         DepartmentGrossanlassHelperAvailability::class => ['gha', self::NONE],
         DepartmentGrossanlassHelper::class => ['ghe', self::NONE],
         DepartmentGrossanlassInquiry::class => ['gin', self::EVENT],
@@ -228,6 +230,8 @@ final class IdRegistry
         ActivityGrossanlassProcurementCategory::class => ['gpc', self::NONE],
         DepartmentGrossanlassPackLine::class => ['gpi', self::EVENT],
         DepartmentGrossanlassPack::class => ['gpk', self::EVENT],
+        DepartmentGrossanlassOffer::class => ['gof', self::NONE],
+        DepartmentGrossanlassOfferReservation::class => ['gor', self::NONE],
         DepartmentGrossanlassPlace::class => ['gpl', self::NONE],
         ActivityGrossanlassProcurementLine::class => ['gpn', self::EVENT],
         ActivityGrossanlassProcurementOrder::class => ['gpo', self::EVENT],
