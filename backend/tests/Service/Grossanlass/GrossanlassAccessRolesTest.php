@@ -174,4 +174,51 @@ class GrossanlassAccessRolesTest extends TestCase
         self::assertTrue(GrossanlassAccessRoles::canSetup('ga-cmw'));
         self::assertFalse(GrossanlassAccessRoles::canSetup('ga-lw'));
     }
+
+    /**
+     * Rollenmatrix (A19): alle 14 GA-Rollen gegen jede Rollenprüfung. Die Soll-Mengen stehen in den Moduldokumenten
+     * (knowledge/04_grossanlass/01, 04, 05, 07, 08); eine neue Rolle oder ein geändertes Recht muss hier bewusst eingetragen werden.
+     */
+    public function testRoleMatrixOfAllGaRoles(): void
+    {
+        $roles = ['mw', 'cmw', 'dc', 'lw', 'clw', 'hv', 'subhv', 'bl', 'komm', 'spon', 'u', 'b', 'h', 'archiveviewer'];
+        $mailbox = ['mw', 'cmw', 'komm', 'spon'];
+        $expected = [
+            'canSetup' => [fn (string $r) => GrossanlassAccessRoles::canSetup($r), ['mw', 'cmw', 'dc']],
+            'canReleaseSetup' => [fn (string $r) => GrossanlassAccessRoles::canReleaseSetup($r), ['mw', 'dc']],
+            'canManageStaffing' => [fn (string $r) => GrossanlassAccessRoles::canManageStaffing($r), ['mw', 'dc', 'hv', 'subhv']],
+            'canSeeStaffingOverview' => [fn (string $r) => GrossanlassAccessRoles::canSeeStaffingOverview($r), ['mw', 'cmw', 'dc', 'lw', 'clw', 'hv', 'subhv']],
+            'canWorkMailbox' => [fn (string $r) => GrossanlassAccessRoles::canWorkMailbox($r), $mailbox],
+            'canSeeCompanyContacts' => [fn (string $r) => GrossanlassAccessRoles::canSeeCompanyContacts($r), [...$mailbox, 'dc']],
+            'canTakeInquiry' => [fn (string $r) => GrossanlassAccessRoles::canTakeInquiry($r), ['mw', 'cmw']],
+            'canCreateMailDrafts' => [fn (string $r) => GrossanlassAccessRoles::canCreateMailDrafts($r), ['mw']],
+            'canSendMail' => [fn (string $r) => GrossanlassAccessRoles::canSendMail($r), ['mw']],
+            'canConnectGmail' => [fn (string $r) => GrossanlassAccessRoles::canConnectGmail($r), $roles],
+            'canApproveEinsatz (gemeinsames Ressort)' => [fn (string $r) => GrossanlassAccessRoles::canApproveEinsatz($r), ['mw', 'cmw', 'lw', 'clw']],
+            'canApproveEinsatz (getrennt, Material)' => [fn (string $r) => GrossanlassAccessRoles::canApproveEinsatz($r, false, true), ['mw', 'cmw']],
+            'canApproveEinsatz (getrennt, Fahrzeug)' => [fn (string $r) => GrossanlassAccessRoles::canApproveEinsatz($r, true, true), ['lw', 'clw']],
+            'submitsEinsatzDirectly' => [fn (string $r) => GrossanlassAccessRoles::submitsEinsatzDirectly($r), ['mw', 'cmw', 'lw', 'clw', 'dc']],
+            'canReleaseTrip (gemeinsames Ressort)' => [fn (string $r) => GrossanlassAccessRoles::canReleaseTrip($r), ['mw', 'cmw', 'lw', 'clw']],
+            'canReleaseTrip (getrennt)' => [fn (string $r) => GrossanlassAccessRoles::canReleaseTrip($r, true), ['lw', 'clw']],
+            'canManageProcurement' => [fn (string $r) => GrossanlassAccessRoles::canManageProcurement($r), ['mw', 'cmw']],
+            'canSeeAnlassOverview' => [fn (string $r) => GrossanlassAccessRoles::canSeeAnlassOverview($r), ['mw', 'cmw', 'dc', 'lw', 'clw']],
+            'canManageStruktur' => [fn (string $r) => GrossanlassAccessRoles::canManageStruktur($r), ['mw', 'cmw', 'dc']],
+            'canSeeMailSettings' => [fn (string $r) => GrossanlassAccessRoles::canSeeMailSettings($r), [...$mailbox, 'dc']],
+            'canOperateAusgabe' => [fn (string $r) => GrossanlassAccessRoles::canOperateAusgabe($r), ['mw', 'cmw']],
+            'canVerifyDriveCard' => [fn (string $r) => GrossanlassAccessRoles::canVerifyDriveCard($r), ['mw', 'cmw', 'lw', 'clw', 'dc', 'hv', 'subhv']],
+            'canManageDeskShift' => [fn (string $r) => GrossanlassAccessRoles::canManageDeskShift($r), ['mw', 'cmw', 'lw', 'clw']],
+            'isBereichsleitung' => [fn (string $r) => GrossanlassAccessRoles::isBereichsleitung($r), ['bl']],
+        ];
+        $wrong = [];
+        foreach ($expected as $name => [$check, $allowed]) {
+            foreach ($roles as $role) {
+                foreach ([$role, 'ga-' . $role] as $spelling) {
+                    if ($check($spelling) !== in_array($role, $allowed, true)) {
+                        $wrong[] = sprintf('%s für %s', $name, $spelling);
+                    }
+                }
+            }
+        }
+        self::assertSame([], $wrong, implode("\n", $wrong));
+    }
 }

@@ -439,6 +439,8 @@ final class GrossanlassSetupIntegrationTest extends TestCase
                 'shop.reservations' => [$shop, fn ($u) => $c->offers->reservations($c->dept(), $u, 'offernotfound')],
                 'shop.decide' => [$shop, fn ($u) => $c->offers->decide($c->dept(), $u, 'resnotfound', true)],
                 'shop.handover' => [$shop, fn ($u) => $c->offers->handOver($c->dept(), $u, 'resnotfound')],
+                'setup.release' => [['mw', 'dc'], fn ($u) => $c->setup->release($c->dept(), $u)],
+                'planung.update' => [['mw', 'cmw', 'dc'], fn ($u) => $c->planung->update($c->dept(), $u, ['notes' => 'Matrix'])],
                 'closure.status' => [$see, fn ($u) => $c->closure->status($c->dept(), $u)],
                 'closure.approve' => [$close, fn ($u) => $c->closure->approve($c->dept(), $u)],
                 'closure.withdraw' => [$close, fn ($u) => $c->closure->withdraw($c->dept(), $u)],
