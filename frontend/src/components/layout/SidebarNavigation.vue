@@ -624,6 +624,7 @@ import {
   gaCanSeeAnlassOverview,
   gaCanSeeMaterial,
   gaCanSeeStaffing,
+  gaCanSeeCompanyContacts,
   gaCanWorkMailbox,
   gaIsBereichsleitung,
   gaIsGrossanlassHelper,
@@ -1097,7 +1098,7 @@ async function refreshProcurementDelegateVisibility() {
     procurementDelegateVisible.value = false
     return
   }
-  if (gaCanManageProcurement(authStore.currentDepartmentRole) || gaCanWorkMailbox(authStore.currentDepartmentRole)) {
+  if (gaCanManageProcurement(authStore.currentDepartmentRole) || gaCanSeeCompanyContacts(authStore.currentDepartmentRole)) {
     procurementDelegateVisible.value = true
     return
   }
@@ -1125,7 +1126,7 @@ const showGrossanlassBeschaffungMenu = computed(() => {
 const showGrossanlassMailboxOnlyMenu = computed(() => {
   if (isSuperAdmin.value || !isGrossanlassDept.value) return false
   if (showGrossanlassBeschaffungMenu.value) return false
-  return gaCanWorkMailbox(authStore.currentDepartmentRole)
+  return gaCanSeeCompanyContacts(authStore.currentDepartmentRole)
 })
 
 const showGrossanlassKostenMenu = computed(() => {

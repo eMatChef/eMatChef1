@@ -78,7 +78,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/stores/auth'
-import { gaCanManageProcurement, gaCanWorkMailbox } from '@/utils/grossanlassAccess'
+import { gaCanManageProcurement, gaCanSeeCompanyContacts } from '@/utils/grossanlassAccess'
 import PageShell from '@/components/layout/PageShell.vue'
 import '@/styles/views/materials-view-tabs.css'
 import { getGrossanlassGroups } from '@/api/grossanlassGroups'
@@ -113,7 +113,7 @@ const tabItems = computed(() => {
       icon: tab.icon,
     }))
   }
-  if (gaCanWorkMailbox(authStore.currentDepartmentRole)) {
+  if (gaCanSeeCompanyContacts(authStore.currentDepartmentRole)) {
     return [{
       id: 'inquiries',
       label: t('grossanlass.beschaffung.tabAnfragen'),
@@ -175,7 +175,7 @@ watch(
       void router.replace(`/${departmentId.value}/ga/procurement/offers`)
     }
     if (
-      gaCanWorkMailbox(authStore.currentDepartmentRole) &&
+      gaCanSeeCompanyContacts(authStore.currentDepartmentRole) &&
       !gaCanManageProcurement(authStore.currentDepartmentRole) &&
       activeTab.value !== 'inquiries'
     ) {

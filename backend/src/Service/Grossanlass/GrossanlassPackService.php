@@ -138,12 +138,28 @@ final class GrossanlassPackService
             if (!$packed) {
                 throw new \InvalidArgumentException('Fahrt-Frei erst nach Pack (Teilpack reicht)');
             }
+            // Materialfahrt: beide Bedingungen, auch das Fahrzeug der Tour muss gesichert (Zusage oder Bestellung) sein.
+            if (!$this->tourVehicleSecured($einsatz)) {
+                throw new \InvalidArgumentException('Fahrt-Frei erst, wenn das Fahrzeug der Tour gesichert ist (Zusage oder Bestellung)');
+            }
 
             return;
         }
         if (!$this->vehicleSecured($einsatz)) {
             throw new \InvalidArgumentException('Fahrt-Frei erst, wenn das Fahrzeug gesichert ist (Zusage oder Bestellung)');
         }
+    }
+
+    /** Das Fahrzeug der Tour, in der diese Fahrt liegt, ist eine Zusage oder Bestellung mit Menge. */
+    public function tourVehicleSecured(DepartmentGrossanlassEinsatz $einsatz): bool
+    {
+        return (int) $this->entityManager->getConnection()->fetchOne(
+            'SELECT COUNT(*) FROM department_grossanlass_tour_item ti
+             JOIN department_grossanlass_tour t ON t.id = ti.tour_id
+             JOIN department_grossanlass_commitment c ON c.id = t.vehicle_id
+             WHERE ti.einsatz_id = ? AND c.quantity > 0',
+            [$einsatz->getId()],
+        ) > 0;
     }
 
     /** Fahrzeug gesichert: Der Fahrzeugbedarf ist mit einer Beschaffungsposition verknüpft, die eine Zusage oder Bestellung hat. */

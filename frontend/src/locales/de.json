@@ -3222,6 +3222,7 @@
     }
   },
   "profile": {
+    "mailboxes": {"title": "Mein Postfach", "hint": "Freiwillig: Verbinde dein eigenes Mail-Konto für einen Grossanlass. Nur Firmenkontakte erscheinen in der gemeinsamen Liste; andere Mails bleiben bei dir.", "notConnected": "Nicht verbunden", "connect": "Verbinden", "disconnect": "Trennen"},
     "page": {
       "title": "Profil",
       "subtitle": "Persönliche Angaben, Sicherheit, E-Mail-Adressen, verknüpfte Anmeldungen und Departments.",

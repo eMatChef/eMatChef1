@@ -10,6 +10,11 @@ export function gaIsMaterialwart(role: string | null | undefined): boolean {
   return gaRole(role) === 'mw'
 }
 
+/** Überblick über alle Firmenkontakte (Anfragen, Verlauf): Postfach-Rollen und die OK-Leitung, `dc` nur lesend. */
+export function gaCanSeeCompanyContacts(role: string | null | undefined): boolean {
+  return gaCanWorkMailbox(role) || gaRole(role) === 'dc'
+}
+
 export function gaCanWorkMailbox(role: string | null | undefined): boolean {
   return ['mw', 'cmw', 'komm', 'spon'].includes(gaRole(role))
 }
@@ -169,8 +174,8 @@ export function gaCanReleaseTrip(role: string | null | undefined, logisticsSepar
 /** Router `requiredRoles` für Beschaffung ohne Postfach. */
 export const GA_PROCUREMENT_ROUTE_ROLES = ['matwart', 'mw', 'cmw'] as const
 
-/** Router: Anfragen / Vorlagen / Gmail-Inbox. */
-export const GA_MAILBOX_ROUTE_ROLES = ['matwart', 'mw', 'cmw', 'komm', 'spon'] as const
+/** Router: Anfragen / Vorlagen / Gmail-Inbox (`dc` nur lesend: Überblick über die Firmenkontakte). */
+export const GA_MAILBOX_ROUTE_ROLES = ['matwart', 'mw', 'cmw', 'komm', 'spon', 'dc'] as const
 
 /** Router: Standard-Mailtexte in Einstellungen (Postfach + OK-Überblick). */
 export const GA_MAIL_SETTINGS_ROUTE_ROLES = [...GA_MAILBOX_ROUTE_ROLES, 'depchef', 'dc'] as const

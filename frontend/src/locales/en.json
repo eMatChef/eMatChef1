@@ -3122,6 +3122,7 @@
     }
   },
   "profile": {
+    "mailboxes": {"title": "My mailbox", "hint": "Optional: connect your own mail account for a major event. Only company contacts appear in the shared list; other mail stays with you.", "notConnected": "Not connected", "connect": "Connect", "disconnect": "Disconnect"},
     "page": {
       "title": "Profile",
       "subtitle": "Personal details, security, email addresses, connected sign-ins and departments.",

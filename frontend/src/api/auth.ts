@@ -120,6 +120,8 @@ export interface LoginResponse {
       main_activity_id?: string | null
       /** Ersteinrichtung freigegeben; fehlt bei älteren Antworten (dann gilt sie als freigegeben). */
       setup_released?: boolean
+      /** Freigabeperson für Bestellungen über der Freigrenze (Stammdaten). */
+      procurement_approver_user_id?: string | null
     }
   }>
   admin_contexts?: AdminContextsResponse
@@ -221,6 +223,7 @@ export interface UserDepartmentResponse {
       main_activity_id?: string | null
       /** Ersteinrichtung freigegeben; fehlt bei älteren Antworten (dann gilt sie als freigegeben). */
       setup_released?: boolean
+      procurement_approver_user_id?: string | null
     }
   }
 }

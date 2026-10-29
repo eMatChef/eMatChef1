@@ -482,6 +482,27 @@ final class GrossanlassDispatchExecutionIntegrationTest extends TestCase
         });
     }
 
+    public function testMaterialTripNeedsASecuredTourVehicleAsWell(): void
+    {
+        $this->withServices(function (GrossanlassDispatchService $service, GrossanlassPackService $packs, EntityManagerInterface $em, Department $d, Connection $conn): void {
+            self::trip($conn, 'etsa00000001', '2027-06-04 08:00', '2027-06-04 09:00');
+            $mw = self::user($em, self::MW);
+            $this->confirmedTour($service, $mw, $d, ['etsa00000001']);
+
+            $conn->executeStatement("UPDATE department_grossanlass_commitment SET quantity = 0 WHERE id = 'cmsa00000001'");
+            try {
+                $service->releaseNeed($d, $mw, 'etsa00000001');
+                self::fail('Fahrzeug der Tour nicht gesichert');
+            } catch (\InvalidArgumentException $e) {
+                self::assertStringContainsString('gesichert', $e->getMessage());
+            }
+
+            $conn->executeStatement("UPDATE department_grossanlass_commitment SET quantity = 1 WHERE id = 'cmsa00000001'");
+            $em->clear();
+            self::assertTrue($service->releaseNeed($em->find(Department::class, self::D), self::user($em, self::MW), 'etsa00000001')['released']);
+        });
+    }
+
     public function testVehicleNeedWithoutConcreteVehicleInventsNoDelivery(): void
     {
         foreach ([[0, false], [0, true], [2, true]] as [$vehicles, $withLine]) {

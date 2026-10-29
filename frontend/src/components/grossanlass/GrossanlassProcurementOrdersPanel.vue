@@ -32,7 +32,7 @@
           {{ t('grossanlass.beschaffung.bestellungen.orders.receivedOf', { received: order.received_quantity ?? 0, ordered: order.ordered_quantity ?? 0 }) }}
         </div>
         <div class="orders-list__actions">
-          <EButton v-if="order.approval_status === 'pending'" variant="text" size="small" :data-testid="`order-approve-${order.id}`" @click="approve(order)">{{ t('grossanlass.beschaffung.bestellungen.orders.approve') }}</EButton>
+          <EButton v-if="order.approval_status === 'pending' && isApprover" variant="text" size="small" :data-testid="`order-approve-${order.id}`" @click="approve(order)">{{ t('grossanlass.beschaffung.bestellungen.orders.approve') }}</EButton>
           <EButton variant="text" size="small" @click="startEdit(order)">{{ t('common.edit') }}</EButton>
           <EButton variant="text" size="small" @click="startCancel(order)">{{ t('grossanlass.beschaffung.bestellungen.orders.cancel') }}</EButton>
         </div>
@@ -152,6 +152,7 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useToast } from '@/composables/useToast'
+import { useAuthStore } from '@/stores/auth'
 import { formatWallClock, useBusinessClockStore } from '@/stores/businessClock'
 import { EButton, ECheckbox, EDialog, ESelect, ETextField } from '@/components/form/base'
 import {
@@ -171,6 +172,12 @@ const emit = defineEmits<{ changed: [line: GrossanlassProcurementLine] }>()
 
 const PHONE = '__phone__'
 const { t } = useI18n()
+const authStore = useAuthStore()
+/** Nur die Freigabeperson der Stammdaten sieht den Knopf «Freigeben» (das Backend prüft es ohnehin). */
+const isApprover = computed(() => {
+  const config = authStore.departments.find((d) => d.department_id === props.departmentId)?.department?.grossanlass_config
+  return !!authStore.userId && config?.procurement_approver_user_id === authStore.userId
+})
 const toast = useToast()
 const clock = useBusinessClockStore()
 /** Bestelldatum folgt der Fachzeit (Demo-Uhr), nicht der Systemzeit. */
