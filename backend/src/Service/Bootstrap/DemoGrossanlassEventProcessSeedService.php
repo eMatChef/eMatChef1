@@ -189,32 +189,53 @@ final class DemoGrossanlassEventProcessSeedService
         return $violations;
     }
 
-    public function syncScenario(SeedContext $context, SyncReport $report, array $mapDef, string $version): void
+    /** Reihenfolge der Stufen einer Beschaffungskette; ein Teil `process.chain.<kette>.<stufe>` führt sie bis zu dieser Stufe aus. */
+    public const CHAIN_STAGES = ['anfrage', 'offerte', 'bestellung'];
+
+    /**
+     * Ein Teil des Prozess-Seeds als Zeitleisten-Schritt. Teile: `base` (Mailvorlagen, Karte), `chain.<kette>.<stufe>`, `flows`,
+     * `draft`, `einsaetze`. Jeder Teil ist ledger-geführt und idempotent.
+     *
+     * @param array<string, mixed> $mapDef
+     */
+    public function syncPart(string $part, SeedContext $context, SyncReport $report, array $mapDef, string $version): void
     {
         $department = $context->requireDepartment();
         $actor = $this->userFor('ga-mw');
-        $driver = $this->userFor('ga-lw');
         if (!$actor instanceof User) {
             $report->warnings[] = 'Event-Prozessdaten übersprungen: Demo-Konto ga-mw fehlt.';
 
             return;
         }
-        $created = [];
-        foreach ($this->chains() as $chain) {
-            $this->syncChain($context, $report, $department, $actor, $chain, $version, $created);
-        }
-        $this->syncProcurementFlows($context, $report, $department, $actor, $version);
-        $this->syncDraftInquiry($context, $report, $department, $version);
-        $this->mail->listTemplates($department); // legt die Standard-Mailvorlagen (Anfrage, Präzisieren) an, falls noch nicht vorhanden
-
-        foreach ($this->einsatzDefs() as $def) {
-            if (!empty($def['late'])) {
-                continue; // braucht Chargen aus dem Logistik-Seed, läuft in syncReadyTransport
+        if ($part === 'base') {
+            $this->mail->listTemplates($department); // legt die Standard-Mailvorlagen (Anfrage, Präzisieren) an, falls noch nicht vorhanden
+            if ($mapDef !== []) {
+                $this->syncMap($context, $report, $department, $actor, $mapDef, $version);
             }
-            $this->syncEinsatz($context, $report, $department, $actor, $driver, $def, $version);
-        }
-        if ($mapDef !== []) {
-            $this->syncMap($context, $report, $department, $actor, $mapDef, $version);
+        } elseif (str_starts_with($part, 'chain.')) {
+            [, $key, $stage] = array_pad(explode('.', $part), 3, '');
+            if (!\in_array($stage, self::CHAIN_STAGES, true)) {
+                throw new \InvalidArgumentException(sprintf('Unbekannte Stufe «%s».', $stage));
+            }
+            foreach ($this->chains() as $chain) {
+                if ($chain['key'] === $key) {
+                    $created = [];
+                    $this->syncChain($context, $report, $department, $actor, $chain, $version, $created, $stage);
+                }
+            }
+        } elseif ($part === 'flows') {
+            $this->syncProcurementFlows($context, $report, $department, $actor, $version);
+        } elseif ($part === 'draft') {
+            $this->syncDraftInquiry($context, $report, $department, $version);
+        } elseif ($part === 'einsaetze') {
+            $driver = $this->userFor('ga-lw');
+            foreach ($this->einsatzDefs() as $def) {
+                if (empty($def['late'])) { // «late» braucht Chargen aus dem Logistik-Seed und läuft in syncReadyTransport
+                    $this->syncEinsatz($context, $report, $department, $actor, $driver, $def, $version);
+                }
+            }
+        } else {
+            throw new \InvalidArgumentException(sprintf('Unbekannter Prozess-Teil «%s».', $part));
         }
         $this->entityManager->flush();
     }
@@ -223,7 +244,7 @@ final class DemoGrossanlassEventProcessSeedService
      * @param array<string, mixed> $chain
      * @param array<string, object> $created
      */
-    private function syncChain(SeedContext $context, SyncReport $report, Department $department, User $actor, array $chain, string $version, array &$created): void
+    private function syncChain(SeedContext $context, SyncReport $report, Department $department, User $actor, array $chain, string $version, array &$created, string $upTo = 'bestellung'): void
     {
         $key = $context->scenarioKey() . ':ablauf:' . $chain['key'] . ':';
         $group = $this->jobGroup($context, (string) $chain['job']);
@@ -257,7 +278,7 @@ final class DemoGrossanlassEventProcessSeedService
         }
 
         $inquiry = $this->once($context, $report, $key . 'anfrage', $version, fn (): DepartmentGrossanlassInquiry => $this->createInquiry($department, $chain['inquiry'], [$line->getId()]));
-        if (!$inquiry instanceof DepartmentGrossanlassInquiry) {
+        if (!$inquiry instanceof DepartmentGrossanlassInquiry || $upTo === 'anfrage') {
             return;
         }
 
@@ -285,6 +306,10 @@ final class DemoGrossanlassEventProcessSeedService
 
                 return $quote;
             });
+        }
+
+        if ($upTo === 'offerte') {
+            return;
         }
 
         if ($quote instanceof ActivityGrossanlassProcurementQuote && $this->chainHasStep($chain, 'bestellung')) {

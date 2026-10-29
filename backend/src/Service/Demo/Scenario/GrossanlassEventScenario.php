@@ -87,8 +87,6 @@ final class GrossanlassEventScenario extends AbstractCatalogScenario
         if ($origin !== null) {
             $this->player->syncTo($this, $department, $origin, false, true, $context, $report);
         }
-        $this->logistics->syncScenario($context, $report, $this->logisticsDef(), $this->catalog->version());
-        $this->process->syncScenario($context, $report, $this->mapDef(), $this->catalog->version());
         $this->process->syncChargeProcurementBindings($context, $report, $this->catalog->version());
         $this->process->repairCommitmentInboundModesFromChains($context);
         $this->process->repairEinsatzDestinationsFromSeed($context);
