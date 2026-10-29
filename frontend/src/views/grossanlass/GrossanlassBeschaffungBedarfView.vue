@@ -1032,7 +1032,9 @@ const filteredPool = computed(() =>
     if (!matchesPoolSearch(wish.label, wish.notes, wish.group_name, wish.round_name, wishCategoryPath(wish))) return false
     if (poolRoundId.value !== FILTER_ALL && wish.round_id !== poolRoundId.value) return false
     if (poolGroupId.value !== FILTER_ALL && wish.group_id !== poolGroupId.value) return false
-    if (poolKind.value !== FILTER_ALL && wish.wish_kind !== poolKind.value) return false
+    if (poolKind.value === 'other') {
+      if (wish.wish_kind === 'material' || wish.wish_kind === 'fahrzeug') return false
+    } else if (poolKind.value !== FILTER_ALL && wish.wish_kind !== poolKind.value) return false
     return true
   }),
 )
@@ -1104,7 +1106,7 @@ const poolKindItems = computed(() => [
   { title: t('grossanlass.beschaffung.bedarf.filterKindAll'), value: FILTER_ALL },
   { title: t('grossanlass.wishes.kindMaterial'), value: 'material' },
   { title: t('grossanlass.wishes.kindFahrzeug'), value: 'fahrzeug' },
-  { title: t('grossanlass.wishes.kindBeides'), value: 'beides' },
+  { title: t('grossanlass.beschaffung.bedarf.filterKindOther'), value: 'other' },
 ])
 
 const selectedPool = computed(() => pool.value.filter((wish) => selectedWishIds.value.includes(wish.id)))

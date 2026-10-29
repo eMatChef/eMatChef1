@@ -15578,6 +15578,7 @@
       "submitOk": "Einsatz eingereicht — wartet auf Freigabe."
     },
     "meineEinsaetze": {
+      "availability": { "title": "Meine Verfügbarkeit", "hint": "Trage ein, wann du für den Anlass Zeit hast. Die Helferpool-Verwaltung teilt dich nur in diesen Zeiten ein.", "empty": "Noch keine Zeiten erfasst.", "from": "Von", "to": "Bis", "add": "Zeit hinzufügen", "error": "Die Zeit konnte nicht gespeichert werden." },
       "title": "Meine Einsätze",
       "subtitle": "Einsätze, Fahraufträge und Bauaufträge in deinem Ressort — sowie Fahrten, die dir zugewiesen sind.",
       "emptyTitle": "Keine Einsätze",
@@ -16339,6 +16340,7 @@
         "filterGroupAll": "Alle Ressorts",
         "filterKind": "Art",
         "filterKindAll": "Material & Fahrzeuge",
+        "filterKindOther": "Anders",
         "linesTitle": "Beschaffungspositionen",
         "linesHint": "Nur was du gebündelt oder selbst erfasst hast. Eingereichte Wünsche stehen links, bis du sie übernimmst.",
         "splitWish": "Aus Position lösen",

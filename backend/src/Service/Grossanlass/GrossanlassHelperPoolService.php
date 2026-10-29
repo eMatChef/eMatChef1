@@ -130,8 +130,7 @@ final class GrossanlassHelperPoolService
     /** @return list<array<string, mixed>> */
     public function listAvailability(Department $department, User $user, string $helperId): array
     {
-        $this->assertCanManage($department, $user);
-        $this->find($department, $helperId);
+        $this->assertCanManageOrSelf($department, $user, $helperId);
 
         return $this->availabilityOf($helperId);
     }
@@ -143,7 +142,7 @@ final class GrossanlassHelperPoolService
      */
     public function addAvailability(Department $department, User $user, string $helperId, mixed $from, mixed $to): array
     {
-        $this->assertCanManage($department, $user);
+        $this->assertCanManageOrSelf($department, $user, $helperId);
         $start = GrossanlassStaffingTime::parse($from, 'starts_at');
         $end = GrossanlassStaffingTime::parse($to, 'ends_at');
         GrossanlassStaffingTime::assertWindow($start, $end);
@@ -170,7 +169,7 @@ final class GrossanlassHelperPoolService
      */
     public function updateAvailability(Department $department, User $user, string $availabilityId, mixed $from, mixed $to): array
     {
-        $this->assertCanManage($department, $user);
+        $this->assertCanManageOrSelf($department, $user, $this->findAvailability($department, $availabilityId)->getHelperId());
         $start = GrossanlassStaffingTime::parse($from, 'starts_at');
         $end = GrossanlassStaffingTime::parse($to, 'ends_at');
         GrossanlassStaffingTime::assertWindow($start, $end);
@@ -189,7 +188,7 @@ final class GrossanlassHelperPoolService
 
     public function removeAvailability(Department $department, User $user, string $availabilityId): void
     {
-        $this->assertCanManage($department, $user);
+        $this->assertCanManageOrSelf($department, $user, $this->findAvailability($department, $availabilityId)->getHelperId());
         $this->locks->transactional(function () use ($department, $availabilityId): void {
             $row = $this->findAvailability($department, $availabilityId);
             $this->locks->lockHelper($department->getId(), $row->getHelperId());
@@ -622,6 +621,43 @@ final class GrossanlassHelperPoolService
             'status' => $h->getStatus(),
             'archived_at' => $h->getArchivedAt()?->format(\DateTimeInterface::ATOM),
         ];
+    }
+
+    /**
+     * Der Helferpool-Verwaltung vorbehalten, ausser für die eigene Verfügbarkeit: Wer als Helfer mit seinem Konto verknüpft
+     * ist, erfasst und ändert seine Fenster selbst (Selbsterfassung).
+     */
+    private function assertCanManageOrSelf(Department $department, User $user, string $helperId): void
+    {
+        $this->access->assertGrossanlassDepartment($department);
+        if ($this->access->canManageStaffing($user, $department)) {
+            $this->find($department, $helperId);
+
+            return;
+        }
+        $helper = $this->find($department, $helperId);
+        if ($helper->getUserId() !== $user->getId() || $helper->getStatus() === DepartmentGrossanlassHelper::STATUS_ARCHIVED) {
+            throw new \RuntimeException('Keine Berechtigung für den Helferpool');
+        }
+    }
+
+    /**
+     * Der eigene Helfereintrag der angemeldeten Person (verknüpftes Konto), sonst null.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function mine(Department $department, User $user): ?array
+    {
+        $this->access->assertGrossanlassDepartment($department);
+        $helper = $this->entityManager->getRepository(DepartmentGrossanlassHelper::class)->findOneBy([
+            'departmentId' => $department->getId(),
+            'userId' => $user->getId(),
+        ]);
+        if (!$helper instanceof DepartmentGrossanlassHelper || $helper->getStatus() === DepartmentGrossanlassHelper::STATUS_ARCHIVED) {
+            return null;
+        }
+
+        return $this->serialize($helper) + ['availability' => $this->availabilityOf($helper->getId())];
     }
 
     private function assertCanManage(Department $department, User $user): void

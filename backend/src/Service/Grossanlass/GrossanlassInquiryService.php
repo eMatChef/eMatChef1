@@ -31,7 +31,10 @@ class GrossanlassInquiryService
      */
     public function list(Department $department, User $user): array
     {
-        $this->assertMailbox($department, $user);
+        $this->access->assertGrossanlassDepartment($department);
+        if (!$this->access->canSeeCompanyContacts($user, $department)) {
+            throw new \RuntimeException('Keine Berechtigung für Anfragen');
+        }
         if ($this->access->canTakeInquiry($user, $department)) {
             try {
                 $this->collector->importPendingTips($department, $user);

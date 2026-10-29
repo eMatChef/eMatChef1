@@ -66,6 +66,11 @@ class GrossanlassAccessService
         return $this->groupAccess->canFullyManageDepartmentGroups($user, $department->getId());
     }
 
+    public function canSeeCompanyContacts(User $user, Department $department): bool
+    {
+        return GrossanlassAccessRoles::canSeeCompanyContacts($this->gaRole($user, $department));
+    }
+
     public function canWorkMailbox(User $user, Department $department): bool
     {
         return GrossanlassAccessRoles::canWorkMailbox($this->gaRole($user, $department));

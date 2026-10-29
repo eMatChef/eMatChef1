@@ -256,6 +256,11 @@ export async function restoreGaHelper(departmentId: string, helperId: string): P
   return (await apiClient.post<GaHelper>(`${base(departmentId)}/helpers/${helperId}/restore`)).data
 }
 
+/** Eigener Helfereintrag der angemeldeten Person (verknüpftes Konto), sonst null. */
+export async function getMyGaHelper(departmentId: string): Promise<GaHelper | null> {
+  return (await apiClient.get<{ helper: GaHelper | null }>(`${base(departmentId)}/my-helper`)).data.helper
+}
+
 export async function addGaHelperAvailability(departmentId: string, helperId: string, startsAt: string, endsAt: string): Promise<GaHelperAvailability> {
   return (await apiClient.post<GaHelperAvailability>(`${base(departmentId)}/helpers/${helperId}/availability`, { starts_at: startsAt, ends_at: endsAt })).data
 }

@@ -67,6 +67,12 @@ final class GrossanlassAccessRoles
         return self::isOneOf($role, ['mw', 'cmw', 'komm', 'spon']);
     }
 
+    /** Überblick über alle Firmenkontakte (lesen): Postfach-Rollen und die OK-Leitung. */
+    public static function canSeeCompanyContacts(string $role): bool
+    {
+        return self::canWorkMailbox($role) || self::isOneOf($role, ['dc']);
+    }
+
     public static function canTakeInquiry(string $role): bool
     {
         return self::isOneOf($role, ['mw', 'cmw']);

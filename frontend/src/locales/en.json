@@ -12792,6 +12792,7 @@
       "submitOk": "Deployment submitted — waiting for approval."
     },
     "meineEinsaetze": {
+      "availability": { "title": "My availability", "hint": "Enter when you are free for the event. The helper pool is only assigned within these times.", "empty": "No times entered yet.", "from": "From", "to": "To", "add": "Add time", "error": "The time could not be saved." },
       "title": "My assignments",
       "subtitle": "Deployments, trip orders and build jobs in your branch — plus trips assigned to you as driver.",
       "emptyTitle": "No assignments",
@@ -13505,6 +13506,7 @@
         "filterGroupAll": "All departments",
         "filterKind": "Type",
         "filterKindAll": "Material & vehicles",
+        "filterKindOther": "Other",
         "linesTitle": "Procurement lines",
         "linesHint": "Bundled demand lines — basis for quotes and orders.",
         "splitWish": "Remove from line",

@@ -113,6 +113,14 @@ class GrossanlassStaffingController extends AbstractController
 
     // ── Verfügbarkeit ─────────────────────────────────────────────────────────
 
+    /** Eigener Helfereintrag mit Verfügbarkeit (Selbsterfassung für verknüpfte Helfer). */
+    #[Route('/my-helper', name: 'my_helper', methods: ['GET'])]
+    #[IsGranted('ROLE_USER')]
+    public function myHelper(string $departmentId): JsonResponse
+    {
+        return $this->handle($departmentId, fn (Department $d, User $u) => ['helper' => $this->helpers->mine($d, $u)]);
+    }
+
     #[Route('/helpers/{helperId}/availability', name: 'availability_list', methods: ['GET'])]
     #[IsGranted('ROLE_USER')]
     public function listAvailability(string $departmentId, string $helperId): JsonResponse

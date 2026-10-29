@@ -142,6 +142,34 @@ final class GrossanlassStaffingApiTest extends TestCase
         });
     }
 
+    public function testLinkedHelperRecordsOnlyTheirOwnAvailability(): void
+    {
+        $this->withApi(function (Api $a): void {
+            $a->as('ushsa00000hv');
+            [, $other] = self::out($a->call('createHelper', [self::D, $a->json(['first_name' => 'Fremd', 'last_name' => 'Helfer'])]));
+            [$status, $mine] = self::out($a->call('createHelper', [self::D, $a->json(['user_id' => 'ushsa000000u'])]));
+            self::assertSame(201, $status);
+            [, $foreign] = self::out($a->call('addAvailability', [self::D, $other['id'], $a->json(['starts_at' => self::at('08:00'), 'ends_at' => self::at('09:00')])]));
+
+            $a->as('ushsa000000u');
+            self::assertSame($mine['id'], self::out($a->call('myHelper', [self::D]))[1]['helper']['id']);
+            [$status, $av] = self::out($a->call('addAvailability', [self::D, $mine['id'], $a->json(['starts_at' => self::at('10:00'), 'ends_at' => self::at('12:00')])]));
+            self::assertSame(201, $status, 'eigene Verfügbarkeit erfassen');
+            self::assertSame(200, $a->call('updateAvailability', [self::D, $av['id'], $a->json(['starts_at' => self::at('10:00'), 'ends_at' => self::at('13:00')])])->getStatusCode());
+            self::assertSame(200, $a->call('listAvailability', [self::D, $mine['id']])->getStatusCode());
+
+            // Fremde Helfer bleiben tabu.
+            self::assertSame(403, $a->call('addAvailability', [self::D, $other['id'], $a->json(['starts_at' => self::at('14:00'), 'ends_at' => self::at('15:00')])])->getStatusCode());
+            self::assertSame(403, $a->call('updateAvailability', [self::D, $foreign['id'], $a->json(['starts_at' => self::at('08:00'), 'ends_at' => self::at('10:00')])])->getStatusCode());
+            self::assertSame(403, $a->call('removeAvailability', [self::D, $foreign['id']])->getStatusCode());
+            self::assertSame(403, $a->call('listAvailability', [self::D, $other['id']])->getStatusCode());
+
+            self::assertSame(200, $a->call('removeAvailability', [self::D, $av['id']])->getStatusCode());
+            $a->as('ushsa00000dc');
+            self::assertNull(self::out($a->call('myHelper', [self::D]))[1]['helper']);
+        });
+    }
+
     public function testHelperProfileFieldsSkillsAndQualificationsRoundTrip(): void
     {
         $this->withApi(function (Api $a): void {

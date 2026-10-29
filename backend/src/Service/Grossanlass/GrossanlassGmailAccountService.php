@@ -557,7 +557,10 @@ final class GrossanlassGmailAccountService
      */
     public function conversation(Department $department, User $user, string $inquiryId): array
     {
-        $this->assertMailbox($department, $user);
+        $this->access->assertGrossanlassDepartment($department);
+        if (!$this->access->canSeeCompanyContacts($user, $department)) {
+            throw new \RuntimeException('Keine Berechtigung für das Postfach');
+        }
         $inquiry = $this->entityManager->getRepository(DepartmentGrossanlassInquiry::class)->find($inquiryId);
         if (!$inquiry instanceof DepartmentGrossanlassInquiry || $inquiry->getDepartmentId() !== $department->getId()) {
             throw new \InvalidArgumentException('Anfrage nicht gefunden');

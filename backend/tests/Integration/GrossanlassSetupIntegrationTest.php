@@ -283,6 +283,14 @@ final class GrossanlassSetupIntegrationTest extends TestCase
             self::assertSame(['inqsetup0001'], $rows['inqsetup0002']['contact_inquiry_ids']);
             self::assertFalse($rows['inqsetup0001']['already_in_contact']);
             self::assertFalse($rows['inqsetup0003']['already_in_contact']);
+
+            // komm/spon/dc sehen dieselbe gemeinsame Liste (Überblick über Firmenkontakte); andere Rollen nicht.
+            self::assertCount(3, $c->inquiries->list($c->dept(), $c->user('usetdc000001')));
+            try {
+                $c->inquiries->list($c->dept(), $c->user('usetlw000001'));
+                self::fail('lw sieht keine Firmenkontakte');
+            } catch (\RuntimeException) {
+            }
         });
     }
 
