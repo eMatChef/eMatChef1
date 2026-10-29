@@ -49,3 +49,11 @@ Der Entwurf entspricht dem Wunsch des PO (Zeit nur an Seed-Departments, nur sehe
 3. **Reihenfolge:** Spieler, Ledger und Tests zuerst auf `neuaufbau_test` oder einer temporären Datenbank; Seeds für Einrichtung und normales Department vor Camp und Event. Die Seeds laufen produktiv erst nach dem DB-Neuaufbau.
 4. **Risiko beachten:** Ein Sprung spielt Schritte synchron ab; bei vielen Schritten Dauer messen und bei Bedarf als Hintergrundauftrag mit Fortschrittsanzeige ausführen.
 5. **Hilfe:** Die Seiten, die den Zeitsprung bedienen, bekommen Schnellhilfe und Docs-Seite im selben Schritt.
+
+## Entscheide des PO zur Zeitleiste (2026-10-29)
+
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-29) **Die Uhr läuft ab dem eingestellten Zeitpunkt weiter** (Versatz, nicht eingefroren). Die Schnellwahl-Knöpfe («6 Monate vor dem Anlass», «2 Monate vor dem Anlass», «im Aufbau», «während des Anlasses», «Rückbau» usw.) müssen sinnvoll sein: Vor dem Anlass sieht man nur die **Planung**, danach Aufgaben, Offerten und Beschaffung; **während des Anlasses** die Aufträge, Helfer und deren Aufgaben. Man soll so **alles durchspielen** können.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-29) **Demodaten werden beim Verlassen gelöscht bzw. auf den Seed zurückgesetzt.** (Gilt für Seed-Departments; was «Verlassen» genau heisst — Abmelden, Department wechseln, Inaktivität — legt Chat A im Entwurf fest.)
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-29) **Datenbank:** Der Neuaufbau von `mvdb_neu` darf wie vorgesehen ausgeführt werden; `mvdb` bleibt unangetastet.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-29) Die Seeds müssen die **Organisationsebene** abdecken (Organisation und Suborganisation mit ihren Admin-Kontexten), und die bereits auf docs.ematchef.ch (Testumgebung) veröffentlichten **Logins müssen funktionieren** (`demo-source.json`, `demo-accounts.json`; Seite «Testumgebung» wird nach dem Neuaufbau angepasst, Arbeitsvorrat Task 11).
+- `UNKLAR` Auslöser, wenn die Zeit von selbst weiterläuft: Schritte, deren Zeitpunkt erreicht wird, müssen abgespielt werden, ohne dass ein Seitenaufruf schreibt (Seed-Konzept: «Browser-Reload: nur Daten laden, nie schreiben»). Vorschlag: ein Hintergrundlauf (Takt) nur für Seed-Departments. Entwurf durch Chat A.
