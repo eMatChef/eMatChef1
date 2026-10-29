@@ -541,7 +541,11 @@ final class GrossanlassSetupIntegrationTest extends TestCase
                 self::fail('Angebot endet nicht nach dem Shop-Fenster');
             } catch (\InvalidArgumentException) {
             }
-            self::assertSame('published', $c->offers->setStatus($c->dept(), $mw(), $offer['id'], 'published')['status']);
+            self::assertNull($offer['public_code'], 'Entwürfe haben noch keinen Code');
+            $published = $c->offers->setStatus($c->dept(), $mw(), $offer['id'], 'published');
+            self::assertSame('published', $published['status']);
+            self::assertNotEmpty($published['public_code']);
+            self::assertSame($published['public_code'], $c->offers->setStatus($c->dept(), $mw(), $offer['id'], 'published')['public_code'], 'der Code bleibt stabil');
 
             $public = $c->offers->publicOffers(self::GA);
             self::assertTrue($public['open']);

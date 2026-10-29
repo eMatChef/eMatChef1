@@ -8,6 +8,7 @@ use App\Entity\Department;
 use App\Entity\DepartmentGrossanlassChargeMovement;
 use App\Entity\DepartmentGrossanlassCommitment;
 use App\Entity\DepartmentGrossanlassOffer;
+use App\Entity\PublicCode;
 use App\Entity\DepartmentGrossanlassOfferReservation;
 use App\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
@@ -24,6 +25,7 @@ final class GrossanlassOfferService
         private readonly EntityManagerInterface $entityManager,
         private readonly GrossanlassAccessService $access,
         private readonly GrossanlassCostService $costs,
+        private readonly \App\Service\Public\PublicCodeService $publicCodes,
     ) {
     }
 
@@ -161,6 +163,9 @@ final class GrossanlassOfferService
         }
         $offer->setStatus($status);
         $offer->touch();
+        if ($status === DepartmentGrossanlassOffer::STATUS_PUBLISHED) {
+            $this->publicCodes->ensureCode(PublicCode::TYPE_OFFER, $offer->getId(), $offer->getDepartmentId(), true, $user->getId());
+        }
         $this->entityManager->flush();
 
         return $this->serialize($offer);
@@ -371,6 +376,7 @@ final class GrossanlassOfferService
             'visibility' => $offer->getVisibility(),
             'status' => $offer->getStatus(),
             'available_until' => $offer->getAvailableUntil()?->format(\DateTimeInterface::ATOM),
+            'public_code' => $this->publicCodes->codeFor(PublicCode::TYPE_OFFER, $offer->getId()),
         ];
     }
 }

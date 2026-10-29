@@ -17,6 +17,7 @@ export type GaOffer = {
   visibility: GaOfferVisibility
   status: GaOfferStatus
   available_until: string | null
+  public_code: string | null
 }
 
 export type GaOfferWrite = Partial<Pick<GaOffer, 'title' | 'description' | 'price_chf' | 'quantity' | 'condition' | 'pickup_place' | 'visibility'>> & { commitment_id?: string | null; available_until?: string | null }

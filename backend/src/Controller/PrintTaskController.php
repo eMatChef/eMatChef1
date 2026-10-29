@@ -332,7 +332,7 @@ class PrintTaskController extends AbstractController
     private function assertValidPublicUrl(string $entityType, string $publicUrl): true|JsonResponse
     {
         $path = (string) (parse_url($publicUrl, PHP_URL_PATH) ?? '');
-        $allowed = ['batch', 'material', 'activity', 'workshop', 'storage_address', 'storage_rack', 'storage_slot', 'ga_place', 'ga_pack', 'ga_user_card', 'user_card'];
+        $allowed = ['batch', 'material', 'activity', 'workshop', 'storage_address', 'storage_rack', 'storage_slot', 'ga_place', 'ga_pack', 'ga_user_card', 'user_card', 'offer'];
         $code = preg_match('#^/([0-9A-HJKMNP-TV-X]{18})/?$#', strtoupper($path), $m) === 1 ? $m[1] : null;
         $ok = in_array(strtolower($entityType), $allowed, true) && $code !== null && \App\Service\Public\PublicCodeFormat::isValid($code);
         if (!$ok) {

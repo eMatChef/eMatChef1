@@ -37,7 +37,7 @@
           <div>
             <strong>{{ offer.title }}</strong>
             <span class="chip">{{ t(`grossanlass.shop.status.${offer.status}`) }}</span>
-            <small>{{ chf(offer.price_chf) }} · {{ offer.quantity - offer.reserved }}/{{ offer.quantity }} {{ t('grossanlass.shop.admin.free') }}</small>
+            <small>{{ chf(offer.price_chf) }} · {{ offer.quantity - offer.reserved }}/{{ offer.quantity }} {{ t('grossanlass.shop.admin.free') }}<template v-if="offer.public_code"> · {{ t('grossanlass.shop.admin.code') }} {{ offer.public_code }}</template></small>
           </div>
           <div class="row">
             <EButton variant="text" size="small" :disabled="offer.status === 'closed'" @click="edit(offer)">{{ t('common.edit') }}</EButton>
