@@ -95,3 +95,5 @@ Am 2026-10-25 ausgeführt, grün:
 - `UNKLAR` Organisationsphase: «Fahrt frei» setzt einen gepackten Pack voraus. Bis zur Ware 2027 lassen sich Touren planen und bestätigen, aber keine Fahrten freigeben; ob das für die Organisationsphase genügt, ist nicht bestätigt.
 - `GEPLANT` Inbound-Fahrten, Leihfahrzeuge anderer Departments, LW/CLW-Rechte (siehe [Zielbild](#zielbild)).
 - `UNKLAR` Veralteter Kopfkommentar in `useGaDispo.ts` (nur Dokumentation im Code, kein Verhaltensfehler).
+
+- `ENTSCHIEDEN` (Entscheid Master, 2026-10-29) «Fahrzeug gesichert» bei Fahrten mit Material: Massgebend ist das **Fahrzeug der Tour**; es braucht eine Zusage oder Bestellung. Eine Materialfahrt ohne Tour kann ein Fahrzeug nicht sichern.

@@ -79,3 +79,9 @@ Der Entwurf entspricht dem Wunsch des PO (Zeit nur an Seed-Departments, nur sehe
 
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-29) Der **Hard-Reset** der Demo bleibt ein **Konsolenbefehl** (Vorschau, Plan-Hash, Bestätigung); kein Knopf für Superadmins.
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-29) **Ja zum Neuaufbau von `mvdb_neu`** (nur `mvdb_neu`, `mvdb` bleibt), unter den vereinbarten Bedingungen: Tests grün, Integritäts-Check grün, geprüfte Sicherung.
+
+## Entscheide des Masters zu den Fragen von Chat A (2026-10-29)
+
+- `ENTSCHIEDEN` (Entscheid Master, 2026-10-29) **Auslöser fürs Abspielen** erreichter Schritte: Befehl `app:demo:advance` im Scheduler, nur für Seed-Departments mit Uhr; schreibt nie bei einem Seitenaufruf.
+- `ENTSCHIEDEN` (Entscheid Master, 2026-10-29) **Reihenfolge der Zeitleisten:** Einrichtung, normales Department, Camp, Event. Für Department und Camp feste Daten im Katalog (`clockOrigin`) wie beim Event (2027); A wählt plausible Daten und führt sie hier auf, der PO sieht sie bei der Abnahme.
+- `ENTSCHIEDEN` (Entscheid Master, 2026-10-29) **Nächste Aufgaben in dieser Reihenfolge, mit Messung:** Anbindung an `DepartmentClockController` (Sprung, Schnellwahl, Rückwärts mit Warnung), Dauer eines Sprungs messen (bei langer Dauer Hintergrundauftrag), Reset-Knopf mit `forgetSteps` für weitere Szenarien, E2E-Smoke der Zeitsprünge.

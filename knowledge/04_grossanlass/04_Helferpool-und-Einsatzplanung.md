@@ -102,3 +102,5 @@ Am 2026-10-25 ausgeführt, grün:
 - `UNKLAR` Bestätigung der umgesetzten Konzeptregeln (Bedarf nur an Aufgaben, Archivieren statt Löschen, berechnete Deckung) als Entscheid PO.
 - `UNKLAR` Automatischer Abruf externer Quellen ist bewusst nicht gebaut (§9); ob für den Betrieb ein manueller Abruf genügt, ist nicht bestätigt.
 - `GEPLANT` Schichtplanung und Volunteer-Dispatch (ohne Termin).
+
+- `ENTSCHIEDEN` (Entscheid Master, 2026-10-29) A15: Einmalzugang für Helfer (Token nur als Hash, Ratenbegrenzung, Widerruf, eigene Mailvorlage und öffentliche Seite) als eigene Aufgabe mit Sicherheitsprüfung, **zuerst**; danach Zugriffsschlüssel je Anlass für Fremdtools mit Recht nur auf die Verfügbarkeit.

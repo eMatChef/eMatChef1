@@ -135,3 +135,7 @@ Am 2026-10-25 ausgeführt, grün:
 - `UNKLAR` Produktivbetrieb Gmail: Der OAuth-Client der App und seine Scopes sind für die Produktion einzurichten und von Google freizugeben (für Mail-Zugriff verlangt Google in der Regel eine Prüfung der App; bis dahin gilt eine Begrenzung auf Testbenutzer). Nicht im Repository prüfbar. Wer die Freigabe beantragt und das Konto der App verwaltet, ist offen.
 - `UNKLAR` Wird Outlook 365 für den Anlass gebraucht oder genügt Gmail?
 - `GEPLANT` Konzeptpunkte aus [Zielbild](#zielbild) (Priorität, GA-Ort am Wunsch, Teilmengen Eigenbestand, angebotene Menge, Rückgabepflicht an der Charge, Inbound-Abholfahrt, Nachfass-Erinnerung, Kontaktsperre, Dublettenerkennung, Abschlussmail, Übergabeprotokoll, Prospect-Löschung, FR/IT-Vorlagen) — je Punkt Bestätigung durch den PO offen.
+
+- `ENTSCHIEDEN` (Entscheid Master, 2026-10-29) A12-Reste: B beschreibt den Ist-Stand der Anfragen (Kanalnotiz `asked_via`, Kategorien) im Abschnitt «Ist» und ergänzt gezielt auf dieser Basis, ohne neue Parallelstrukturen.
+- `ENTSCHIEDEN` (Entscheid Master, 2026-10-29) Der **Verbinden-Knopf** für das eigene Postfach steht an einem persönlichen Einstieg (Profil) für alle Rollen; der **Freigabe-Knopf** bei Bestellungen über der Freigrenze erscheint nur für die Freigabeperson.
+- `ENTSCHIEDEN` (Entscheid Master, 2026-10-29) Die Seite «Anfragen» ist für `dc` **nur lesend** erreichbar (Route und Menü).
