@@ -427,6 +427,19 @@ final class GrossanlassSetupIntegrationTest extends TestCase
                 }
             }
             self::assertNotEmpty($c->export->csv($c->dept(), $c->user('usetlw000001'), 'tasks')['content'], 'lw sieht die Anlassübersicht');
+            // Jedes Modul liefert eine gültige Datei (SQL und Spalten stimmen); Firmenkontakte nur mit dem Kontaktrecht.
+            foreach (GrossanlassExportService::modules() as $module) {
+                $head = $c->export->csv($c->dept(), $c->user('usetmw000001'), $module)['content'];
+                self::assertStringStartsWith("\xEF\xBB\xBF\"", $head, $module);
+            }
+            foreach ([['usetdc000001', true], ['usetlw000001', false]] as [$uid, $ok]) {
+                try {
+                    $c->export->csv($c->dept(), $c->user($uid), 'inquiries');
+                    self::assertTrue($ok, $uid . ' darf Firmenkontakte nicht exportieren');
+                } catch (\RuntimeException) {
+                    self::assertFalse($ok, $uid);
+                }
+            }
             $this->expectException(\InvalidArgumentException::class);
             $c->export->csv($c->dept(), $c->user('usetmw000001'), 'unbekannt');
         });

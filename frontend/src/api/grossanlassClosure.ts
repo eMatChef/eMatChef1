@@ -29,7 +29,7 @@ export async function getGaClosure(departmentId: string): Promise<GaClosureStatu
   return (await apiClient.get<GaClosureStatus>(base(departmentId))).data
 }
 
-export const GA_EXPORT_MODULES = ['material', 'tasks', 'procurement', 'helpers'] as const
+export const GA_EXPORT_MODULES = ['material', 'tasks', 'procurement', 'wishes', 'costs', 'movements', 'places', 'tours', 'inquiries', 'helpers'] as const
 export type GaExportModule = (typeof GA_EXPORT_MODULES)[number]
 
 /** Aktueller Stand eines Moduls als CSV-Download. */
