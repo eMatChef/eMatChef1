@@ -131,6 +131,7 @@ Am 2026-10-25 ausgeführt, grün:
 
 - Artikelstamm: entschieden, siehe [Zielbild](#zielbild) und [02_core/07](../02_core/07_Material-Bestand-und-Chargen.md); offen bleibt die Umstellung von Beschaffung und Wareneingang auf das gemeinsame Modell.
 - `UNKLAR` Begriff «Zusage» vs. «Absprache» (`UI-MOCKUP-ABGLEICH.md` §7: «Begriffsfrage offen»).
-- `UNKLAR` Produktivbetrieb Gmail: Welches Google-Konto ist das Anlass-Postfach, wer erneuert abgelaufene Tokens, sind OAuth-Client und Scopes für die Produktion eingerichtet (nicht im Repository prüfbar)?
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-29) Es gibt **kein gemeinsames Anlass-Postfach**: Das Google-Konto gehört **jedem Benutzer selbst** (freiwillig). `komm` und `spon` sehen die Mails der verschiedenen Benutzer, soweit sie Firmenkontakte betreffen, **in einer gemeinsamen Liste**.
+- `UNKLAR` Produktivbetrieb Gmail: Der OAuth-Client der App und seine Scopes sind für die Produktion einzurichten und von Google freizugeben (für Mail-Zugriff verlangt Google in der Regel eine Prüfung der App; bis dahin gilt eine Begrenzung auf Testbenutzer). Nicht im Repository prüfbar. Wer die Freigabe beantragt und das Konto der App verwaltet, ist offen.
 - `UNKLAR` Wird Outlook 365 für den Anlass gebraucht oder genügt Gmail?
 - `GEPLANT` Konzeptpunkte aus [Zielbild](#zielbild) (Priorität, GA-Ort am Wunsch, Teilmengen Eigenbestand, angebotene Menge, Rückgabepflicht an der Charge, Inbound-Abholfahrt, Nachfass-Erinnerung, Kontaktsperre, Dublettenerkennung, Abschlussmail, Übergabeprotokoll, Prospect-Löschung, FR/IT-Vorlagen) — je Punkt Bestätigung durch den PO offen.
