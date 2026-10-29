@@ -256,6 +256,21 @@ export async function restoreGaHelper(departmentId: string, helperId: string): P
   return (await apiClient.post<GaHelper>(`${base(departmentId)}/helpers/${helperId}/restore`)).data
 }
 
+export type GaApiKey = { id: string; name: string; active: boolean; created_at: string; last_used_at: string | null }
+
+/** Zugriffsschlüssel für Fremdtools (nur Verfügbarkeit). */
+export async function listGaApiKeys(departmentId: string): Promise<GaApiKey[]> {
+  return (await apiClient.get<GaApiKey[]>(`${base(departmentId)}/api-keys`)).data
+}
+
+export async function createGaApiKey(departmentId: string, name: string): Promise<{ id: string; name: string; key: string }> {
+  return (await apiClient.post<{ id: string; name: string; key: string }>(`${base(departmentId)}/api-keys`, { name })).data
+}
+
+export async function revokeGaApiKey(departmentId: string, keyId: string): Promise<void> {
+  await apiClient.delete(`${base(departmentId)}/api-keys/${keyId}`)
+}
+
 /** Einmalzugang per Mail an den Helfer senden (Link 24 Stunden gültig). */
 export async function issueGaHelperAccess(departmentId: string, helperId: string): Promise<{ sent: boolean; expires_at: string }> {
   return (await apiClient.post<{ sent: boolean; expires_at: string }>(`${base(departmentId)}/helpers/${helperId}/access`)).data

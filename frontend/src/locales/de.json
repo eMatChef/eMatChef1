@@ -12349,6 +12349,7 @@
       "legacy": "Geplante Ausgaben aus der Planung (bestehend)"
     },
     "helferpool": {
+      "apiKeys": {"title": "Zugriffsschlüssel für andere Tools", "hint": "Ein Schlüssel erlaubt einem Fremdtool nur, die Verfügbarkeit der Helfer dieses Anlasses zu lesen und zu erfassen (Kopfzeile X-Api-Key, Pfad /api/public/ga-api).", "active": "aktiv", "revoked": "widerrufen", "revoke": "Widerrufen", "name": "Name des Tools", "create": "Schlüssel erstellen", "once": "Der Schlüssel wird nur jetzt angezeigt. Bitte sicher aufbewahren:"},
       "access": { "send": "Zugang senden", "revoke": "Zugang widerrufen", "sent": "Der Link wurde per Mail gesendet (24 Stunden gültig).", "revoked": "Alle Links wurden widerrufen." },
       "title": "Helferpool",
       "subtitle": "Wer ist wann verfügbar, wer ist wo eingeteilt und wo fehlt noch Personal?",

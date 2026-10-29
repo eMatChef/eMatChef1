@@ -201,10 +201,13 @@
         <EButton variant="primary" :disabled="busy || !form.name.trim()" data-testid="ga-api-form-save" @click="saveSource">{{ t('common.save') }}</EButton>
       </template>
     </EDialog>
+
+    <GrossanlassApiKeysPanel :department-id="departmentId" />
   </div>
 </template>
 
 <script setup lang="ts">
+import GrossanlassApiKeysPanel from '@/views/grossanlass/helferpool/GrossanlassApiKeysPanel.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {

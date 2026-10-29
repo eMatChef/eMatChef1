@@ -9708,6 +9708,7 @@
       "legacy": "Planned issues from planning (existing)"
     },
     "helferpool": {
+      "apiKeys": {"title": "Access keys for other tools", "hint": "A key only lets another tool read and enter the availability of this event's helpers (header X-Api-Key, path /api/public/ga-api).", "active": "active", "revoked": "revoked", "revoke": "Revoke", "name": "Tool name", "create": "Create key", "once": "The key is shown only now. Keep it safe:"},
       "access": { "send": "Send access", "revoke": "Revoke access", "sent": "The link was sent by email (valid for 24 hours).", "revoked": "All links were revoked." },
       "title": "Helper pool",
       "subtitle": "Who is available when, who is assigned where and where is staff still missing?",

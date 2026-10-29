@@ -6,6 +6,7 @@ namespace App\Tests\Integration;
 
 use App\Entity\Department;
 use App\Entity\User;
+use App\Service\Grossanlass\GrossanlassApiKeyService;
 use App\Service\Grossanlass\GrossanlassHelperAccessService;
 use App\Tests\Wiring\FreshKernel;
 use Doctrine\ORM\EntityManagerInterface;
@@ -115,5 +116,49 @@ final class GrossanlassHelperAccessIntegrationTest extends TestCase
                 self::assertStringContainsString('E-Mail', $e->getMessage());
             }
         });
+    }
+
+    public function testApiKeyIsHashedScopedToTheEventAndOnlyTouchesAvailability(): void
+    {
+        $url = GrossanlassStaffingIntegrationTest::url();
+        FreshKernel::run(function ($kernel): void {
+            $c = $kernel->getContainer();
+            /** @var EntityManagerInterface $em */
+            $em = $c->get('doctrine')->getManager();
+            $conn = $em->getConnection();
+            $conn->setNestTransactionsWithSavepoints(true);
+            $conn->beginTransaction();
+            try {
+                GrossanlassStaffingIntegrationTest::seed($conn);
+                $conn->executeStatement("INSERT INTO department_grossanlass_helper (id,department_id,first_name,last_name,created_at,updated_at) VALUES ('hehaa0000001',?,'Lena','Frei',now(),now())", [self::D]);
+                $em->clear();
+                $svc = $c->get(GrossanlassApiKeyService::class);
+                $d = $em->find(Department::class, self::D);
+
+                try {
+                    $svc->create($d, $em->find(User::class, 'ushsa000000u'), 'Tool');
+                    self::fail('Mitglied darf keine Schlüssel erstellen');
+                } catch (\RuntimeException) {
+                }
+
+                $made = $svc->create($d, $em->find(User::class, 'ushsa00000hv'), 'Dienstplan-Tool');
+                self::assertSame(hash('sha256', $made['key']), $conn->fetchOne('SELECT key_hash FROM department_grossanlass_api_key WHERE id = ?', [$made['id']]));
+                self::assertStringStartsWith('gak_', $made['key']);
+                self::assertArrayNotHasKey('key', $svc->list($d, $em->find(User::class, 'ushsa00000hv'))[0], 'Klartext nie wieder lesbar');
+
+                $key = $svc->resolve($made['key']);
+                self::assertSame('Lena Frei', $svc->helpersWithAvailability($key)[0]['name']);
+                $window = $svc->addAvailability($key, 'hehaa0000001', '2027-06-01T08:00:00', '2027-06-01T12:00:00');
+                self::assertCount(1, $svc->helpersWithAvailability($key)[0]['availability']);
+                $svc->removeAvailability($key, $window['id']);
+                self::assertCount(0, $svc->helpersWithAvailability($key)[0]['availability']);
+
+                $svc->revoke($d, $em->find(User::class, 'ushsa00000hv'), $made['id']);
+                $this->expectException(\RuntimeException::class);
+                $svc->resolve($made['key']);
+            } finally {
+                $conn->rollBack();
+            }
+        }, $url, [GrossanlassApiKeyService::class]);
     }
 }

@@ -9,6 +9,7 @@ use App\Entity\Group;
 use App\Entity\User;
 use App\Service\Grossanlass\GrossanlassAccessService;
 use App\Service\Grossanlass\GrossanlassBauprojektService;
+use App\Service\Grossanlass\GrossanlassApiKeyService;
 use App\Service\Grossanlass\GrossanlassHelperAccessService;
 use App\Service\Grossanlass\GrossanlassHelperPoolService;
 use App\Service\Grossanlass\GrossanlassStaffingAssignmentService;
@@ -36,6 +37,7 @@ class GrossanlassStaffingController extends AbstractController
         private readonly GroupAccessService $groupAccess,
         private readonly GrossanlassHelperPoolService $helpers,
         private readonly GrossanlassHelperAccessService $helperAccess,
+        private readonly GrossanlassApiKeyService $apiKeys,
         private readonly GrossanlassStaffingAssignmentService $assignments,
         private readonly GrossanlassStaffingCoverageService $coverage,
         private readonly GrossanlassBauprojektService $bauprojekt,
@@ -121,6 +123,35 @@ class GrossanlassStaffingController extends AbstractController
     public function myHelper(string $departmentId): JsonResponse
     {
         return $this->handle($departmentId, fn (Department $d, User $u) => ['helper' => $this->helpers->mine($d, $u)]);
+    }
+
+    // ── Zugriffsschlüssel für Fremdtools (nur Verfügbarkeit) ─────────────────
+
+    #[Route('/api-keys', name: 'api_keys_list', methods: ['GET'])]
+    #[IsGranted('ROLE_USER')]
+    public function listApiKeys(string $departmentId): JsonResponse
+    {
+        return $this->handle($departmentId, fn (Department $d, User $u) => $this->apiKeys->list($d, $u));
+    }
+
+    #[Route('/api-keys', name: 'api_keys_create', methods: ['POST'])]
+    #[IsGranted('ROLE_USER')]
+    public function createApiKey(string $departmentId, Request $request): JsonResponse
+    {
+        $data = $this->body($request);
+
+        return $this->handle($departmentId, fn (Department $d, User $u) => $this->apiKeys->create($d, $u, (string) ($data['name'] ?? '')), 201);
+    }
+
+    #[Route('/api-keys/{keyId}', name: 'api_keys_revoke', methods: ['DELETE'])]
+    #[IsGranted('ROLE_USER')]
+    public function revokeApiKey(string $departmentId, string $keyId): JsonResponse
+    {
+        return $this->handle($departmentId, function (Department $d, User $u) use ($keyId): array {
+            $this->apiKeys->revoke($d, $u, $keyId);
+
+            return ['revoked' => true];
+        });
     }
 
     /** Einmalzugang per Mail an den Helfer senden (Link 24 Stunden gültig). */
