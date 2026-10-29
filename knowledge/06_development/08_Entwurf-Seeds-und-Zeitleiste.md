@@ -157,3 +157,5 @@ Schrittplan (jeder Schritt erst nach dem Ja des PO im Chat A; die alte `mvdb` wi
 5. Superadmin und Demo-Konten (`app:create-role-users` bzw. Demo-Sync), Anmeldung mit `superadmin`, `ga-mw`, `matwart` im Browser prüfen.
 6. E2E-Smoke und Sichtprüfung der vier Szenarien; Ergebnis in den Plan Task 10 eintragen.
 7. Rückweg: Wiederherstellung aus der Sicherung (`pg_restore` in eine leere `mvdb_neu`), falls ein Schritt scheitert.
+
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-29) **Normales Department: keine Zeitleiste.** Stattdessen zeigt der Department-Seed **für jeden Typ und jeden Status einer Aktivität** ein Beispiel (Typen `activity`, `external`, `camp`, `event`; Status von `draft` bis `cancelled`, wo der Typ den Status kennt), damit man alle Zustände sieht. Chat A baut das als festen Datenstand in den Department-Seed (Zuständigkeit A, nach dem Event).
