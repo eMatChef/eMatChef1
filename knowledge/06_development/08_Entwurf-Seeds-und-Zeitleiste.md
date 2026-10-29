@@ -39,3 +39,13 @@ Alternative (nicht empfohlen): alle Abfragen nach Gültigkeit filtern. Das ände
 1. **Wie weit vor den Ausgangspunkt?** Der Event-Seed liefert heute den Zustand vom 04.04.2027. Optionen: (a) Basis = Zustand am Ausgangspunkt, davor sieht man nur die Struktur; (b) die drei Seed-Dienste werden in echte Schritte vor dem Ausgangspunkt zerlegt (grosser Umbau, 3400 Zeilen). Empfehlung: (a) zuerst, (b) nur für die Abschnitte, die der PO später vorführen will.
 2. **Rückwärtssprung löscht eigene Änderungen im Demo-Department.** Empfehlung: Warnung mit Bestätigung; kein Zwischenspeichern.
 3. **Reihenfolge:** Die Seeds laufen auf der neuen Datenbank; der Neuaufbau (Plan Task 10) bleibt beim PO. Bis dahin kann der Entwurf an `neuaufbau_test` und einer temporären Datenbank erprobt werden.
+
+## Entscheid des Masters (2026-10-29)
+
+Der Entwurf entspricht dem Wunsch des PO (Zeit nur an Seed-Departments, nur sehen, was zu diesem Zeitpunkt geschieht) und `knowledge/`. Freigegeben mit diesen Festlegungen:
+
+1. **Weit vor dem Ausgangspunkt:** Option (a) für Aufbau, Event und Rückbau; **zusätzlich die Organisationsphase als echte Schritte** (Planung, Wünsche, Beschaffung, Helferpool, Disposition), weil sie als Erste produktiv wird (Ziel 2026-11-08) und der PO daran alle Abläufe mit der Uhr testen will. Das ist der Teil von (b), der nicht optional ist; die übrigen Abschnitte bleiben (a).
+2. **Rückwärtssprung:** Warnung mit Bestätigung, kein Zwischenspeichern.
+3. **Reihenfolge:** Spieler, Ledger und Tests zuerst auf `neuaufbau_test` oder einer temporären Datenbank; Seeds für Einrichtung und normales Department vor Camp und Event. Die Seeds laufen produktiv erst nach dem DB-Neuaufbau.
+4. **Risiko beachten:** Ein Sprung spielt Schritte synchron ab; bei vielen Schritten Dauer messen und bei Bedarf als Hintergrundauftrag mit Fortschrittsanzeige ausführen.
+5. **Hilfe:** Die Seiten, die den Zeitsprung bedienen, bekommen Schnellhilfe und Docs-Seite im selben Schritt.
