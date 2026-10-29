@@ -7,10 +7,12 @@ namespace App\Controller;
 use App\Entity\Department;
 use App\Entity\User;
 use App\Service\Grossanlass\GrossanlassClosureService;
+use App\Service\Grossanlass\GrossanlassExportService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
@@ -20,6 +22,7 @@ final class GrossanlassClosureController extends AbstractController
 {
     public function __construct(
         private readonly GrossanlassClosureService $closure,
+        private readonly GrossanlassExportService $export,
         private readonly EntityManagerInterface $entityManager,
     ) {
     }
@@ -60,6 +63,34 @@ final class GrossanlassClosureController extends AbstractController
         $reason = is_array($data) ? (string) ($data['reason'] ?? '') : '';
 
         return $this->handle($departmentId, fn (Department $d, User $u) => $this->closure->archive($d, $u, $reason));
+    }
+
+    /** Export des aktuellen Stands eines Moduls als CSV (Material, Aufgaben, Beschaffung, Helfer). */
+    #[Route('/export/{module}', name: 'export', requirements: ['module' => '[a-z]+'], methods: ['GET'])]
+    #[IsGranted('ROLE_USER')]
+    public function export(string $departmentId, string $module): Response
+    {
+        $department = $this->entityManager->getRepository(Department::class)->find($departmentId);
+        $user = $this->getUser();
+        if (!$department instanceof Department || !$department->isGrossanlass()) {
+            return new JsonResponse(['error' => 'Kein Grossanlass-Department'], 404);
+        }
+        if (!$user instanceof User) {
+            return new JsonResponse(['error' => 'Nicht authentifiziert'], 401);
+        }
+        try {
+            $file = $this->export->csv($department, $user, $module);
+        } catch (\InvalidArgumentException $e) {
+            return new JsonResponse(['error' => $e->getMessage()], 400);
+        } catch (\RuntimeException $e) {
+            return new JsonResponse(['error' => $e->getMessage()], 403);
+        }
+
+        return new Response($file['content'], 200, [
+            'Content-Type' => 'text/csv; charset=utf-8',
+            'Content-Disposition' => 'attachment; filename="' . $file['filename'] . '"',
+            'Cache-Control' => 'no-store',
+        ]);
     }
 
     private function handle(string $departmentId, callable $fn): JsonResponse

@@ -11,6 +11,7 @@ use App\EventSubscriber\GrossanlassSetupGateSubscriber;
 use App\Service\Admin\AdminCapabilityChecker;
 use App\Service\Grossanlass\GrossanlassAccessService;
 use App\Service\Grossanlass\GrossanlassClosureService;
+use App\Service\Grossanlass\GrossanlassExportService;
 use App\Service\Grossanlass\GrossanlassGmailAccountService;
 use App\Service\Grossanlass\GrossanlassInquiryService;
 use App\Service\Grossanlass\GrossanlassPlanungService;
@@ -61,7 +62,7 @@ final class GrossanlassSetupIntegrationTest extends TestCase
             $conn->beginTransaction();
             try {
                 $this->seed($conn);
-                $ctx = new class($em, $conn, $kernel, $c->get(GrossanlassSetupService::class), $c->get(GrossanlassAccessService::class), $c->get(AdminCapabilityChecker::class), $c->get(GrossanlassPlanungService::class), $c->get(GrossanlassGmailAccountService::class), $c->get(GrossanlassInquiryService::class), $c->get(GrossanlassClosureService::class)) {
+                $ctx = new class($em, $conn, $kernel, $c->get(GrossanlassSetupService::class), $c->get(GrossanlassAccessService::class), $c->get(AdminCapabilityChecker::class), $c->get(GrossanlassPlanungService::class), $c->get(GrossanlassGmailAccountService::class), $c->get(GrossanlassInquiryService::class), $c->get(GrossanlassClosureService::class), $c->get(GrossanlassExportService::class)) {
                     public function __construct(
                         public EntityManagerInterface $em,
                         public Connection $conn,
@@ -73,6 +74,7 @@ final class GrossanlassSetupIntegrationTest extends TestCase
                         public GrossanlassGmailAccountService $gmail,
                         public GrossanlassInquiryService $inquiries,
                         public GrossanlassClosureService $closure,
+                        public GrossanlassExportService $export,
                     ) {
                     }
 
@@ -112,7 +114,7 @@ final class GrossanlassSetupIntegrationTest extends TestCase
             } finally {
                 $conn->rollBack();
             }
-        }, $url, [GrossanlassSetupService::class, GrossanlassAccessService::class, AdminCapabilityChecker::class, GrossanlassPlanungService::class, GrossanlassGmailAccountService::class, GrossanlassInquiryService::class, GrossanlassClosureService::class]);
+        }, $url, [GrossanlassSetupService::class, GrossanlassAccessService::class, AdminCapabilityChecker::class, GrossanlassPlanungService::class, GrossanlassGmailAccountService::class, GrossanlassInquiryService::class, GrossanlassClosureService::class, GrossanlassExportService::class]);
     }
 
     public static function gaId(): string
@@ -387,6 +389,31 @@ final class GrossanlassSetupIntegrationTest extends TestCase
                 self::fail('abgeschlossen');
             } catch (\InvalidArgumentException) {
             }
+        });
+    }
+
+    public function testCsvExportPerModuleWithRightsAndFormulaGuard(): void
+    {
+        $this->withDb(function (object $c): void {
+            $c->conn->executeStatement("INSERT INTO department_grossanlass_commitment (id,department_id,name,family,source,services,owner_kind,quantity,created_at,updated_at) VALUES ('cmex00000001',?, '=HYPERLINK(\"x\")','material','own','[]','grossanlass',3,now(),now())", [self::GA]);
+            $c->conn->executeStatement("INSERT INTO department_grossanlass_helper (id,department_id,first_name,last_name,email,created_at,updated_at) VALUES ('heex00000001',?,'Lena','Frei','lena@example.org',now(),now())", [self::GA]);
+
+            $file = $c->export->csv($c->dept(), $c->user('usetmw000001'), 'material');
+            self::assertStringStartsWith("\xEF\xBB\xBF\"Name\";", $file['content']);
+            self::assertStringContainsString("\"'=HYPERLINK(\"\"x\"\")\"", $file['content'], 'Formelzellen werden entschärft');
+            self::assertMatchesRegularExpression('/^material-\d{4}-\d{2}-\d{2}\.csv$/', $file['filename']);
+
+            self::assertStringContainsString('lena@example.org', $c->export->csv($c->dept(), $c->user('usetmw000001'), 'helpers')['content']);
+            foreach ([['usetlw000001', 'helpers'], ['usethelp0001', 'material']] as [$uid, $module]) {
+                try {
+                    $c->export->csv($c->dept(), $c->user($uid), $module);
+                    self::fail($uid . ' darf ' . $module . ' nicht exportieren');
+                } catch (\RuntimeException) {
+                }
+            }
+            self::assertNotEmpty($c->export->csv($c->dept(), $c->user('usetlw000001'), 'tasks')['content'], 'lw sieht die Anlassübersicht');
+            $this->expectException(\InvalidArgumentException::class);
+            $c->export->csv($c->dept(), $c->user('usetmw000001'), 'unbekannt');
         });
     }
 

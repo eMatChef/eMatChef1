@@ -29,6 +29,20 @@ export async function getGaClosure(departmentId: string): Promise<GaClosureStatu
   return (await apiClient.get<GaClosureStatus>(base(departmentId))).data
 }
 
+export const GA_EXPORT_MODULES = ['material', 'tasks', 'procurement', 'helpers'] as const
+export type GaExportModule = (typeof GA_EXPORT_MODULES)[number]
+
+/** Aktueller Stand eines Moduls als CSV-Download. */
+export async function downloadGaExport(departmentId: string, module: GaExportModule): Promise<void> {
+  const response = await apiClient.get<Blob>(`${base(departmentId)}/export/${module}`, { responseType: 'blob' })
+  const url = URL.createObjectURL(response.data)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `${module}-${new Date().toISOString().slice(0, 10)}.csv`
+  link.click()
+  URL.revokeObjectURL(url)
+}
+
 export async function approveGaClosure(departmentId: string): Promise<GaClosureStatus> {
   return (await apiClient.post<GaClosureStatus>(`${base(departmentId)}/approve`)).data
 }

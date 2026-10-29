@@ -83,7 +83,7 @@ Grundsatz: Erst entscheiden, dann bauen; jede Datei wird in **einem** Durchgang 
 | B3 | Shop `shop.ematchef.ch` | Angebote, Public Code Typ `offer`, Shop-Name am Anlass, Zeitfenster, Vorschau, Reservierung (7 Tage), Materialübernahme; Gast-Verkauf geht darin auf | [10](./10_Rueckbau-und-Weiterverkauf.md), Arbeitsvorrat Task 15 |
 | B4 | Abschluss und Archivierung (teilweise umgesetzt 2026-10-29, siehe 13) | Prüfliste, Freigabe durch `mw`+`dc`+Rollenchef `lw`, Restbestand an Organisation, Archiv, Zugänge beenden, PDF-Export | [13](./13_Abschluss-und-Archivierung.md) |
 | B5 | Gäste | Einladung, Annahme, Gast-Freigabe, Abteilungsmaterial | [11](./11_Gaeste-Werkstatt-Uebersicht.md) |
-| B6 | Export | aktueller Stand jedes Moduls | Arbeitsvorrat Task 14 |
+| B6 | Export | aktueller Stand jedes Moduls (CSV für Material, Aufgaben, Beschaffung, Helfer umgesetzt 2026-10-29; weitere Module und PDF offen) | Arbeitsvorrat Task 14 |
 
 ## C: ab Herbst 2027
 

@@ -39,6 +39,16 @@
         </div>
       </section>
 
+      <section class="block">
+        <h3>{{ t('grossanlass.closure.export') }}</h3>
+        <p class="muted">{{ t('grossanlass.closure.exportHint') }}</p>
+        <div class="actions">
+          <EButton v-for="module in GA_EXPORT_MODULES" :key="module" variant="secondary" size="small" :data-testid="`ga-export-${module}`" @click="exportModule(module)">
+            {{ t(`grossanlass.closure.exportModules.${module}`) }}
+          </EButton>
+        </div>
+      </section>
+
       <section v-if="!status.archived && status.can_close" class="block">
         <h3>{{ t('grossanlass.closure.archive') }}</h3>
         <p class="muted">{{ t('grossanlass.closure.archiveHint') }}</p>
@@ -59,7 +69,7 @@ import PageShell from '@/components/layout/PageShell.vue'
 import ELoadingState from '@/components/layout/ELoadingState.vue'
 import { EButton, ETextarea } from '@/components/form/base'
 import { useToast } from '@/composables/useToast'
-import { approveGaClosure, archiveGaEvent, getGaClosure, handOverGaStock, withdrawGaClosureApproval, type GaClosureStatus } from '@/api/grossanlassClosure'
+import { GA_EXPORT_MODULES, approveGaClosure, archiveGaEvent, downloadGaExport, getGaClosure, handOverGaStock, withdrawGaClosureApproval, type GaClosureStatus } from '@/api/grossanlassClosure'
 
 defineOptions({ name: 'GrossanlassAbschlussView' })
 
@@ -89,6 +99,14 @@ async function run(action: () => Promise<GaClosureStatus | unknown>) {
   }
 }
 
+async function exportModule(module: (typeof GA_EXPORT_MODULES)[number]) {
+  try {
+    await downloadGaExport(departmentId.value, module)
+  } catch (e: unknown) {
+    toast.error((e as { response?: { data?: { error?: string } } })?.response?.data?.error || t('grossanlass.closure.error'))
+  }
+}
+
 const approve = () => run(() => approveGaClosure(departmentId.value))
 const withdraw = () => run(() => withdrawGaClosureApproval(departmentId.value))
 const handOver = () => run(() => handOverGaStock(departmentId.value))
@@ -111,5 +129,5 @@ onMounted(async () => {
 .checks li { display: flex; align-items: center; gap: 8px; }
 .checks li.is-open { color: #b45309; }
 .muted { color: #64748b; font-size: 0.88rem; }
-.actions { display: flex; gap: 8px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
 </style>
