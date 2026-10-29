@@ -368,9 +368,16 @@ final class GrossanlassSetupIntegrationTest extends TestCase
                 self::assertStringContainsString('Begründung', $e->getMessage());
             }
 
+            // Verkäufe: eine bestätigte, nicht übergebene Shop-Reservierung ist ein offener Punkt; beim Archivieren wird das Angebot beendet.
+            $conn->executeStatement("INSERT INTO department_grossanlass_offer (id,department_id,title,price_chf,quantity,status,created_at,updated_at) VALUES ('ofcl00000001',?,'Festbank',10,2,'published',now(),now())", [self::GA]);
+            $conn->executeStatement("INSERT INTO department_grossanlass_offer_reservation (id,offer_id,department_id,quantity,buyer_name,buyer_email,status,expires_at,created_at) VALUES ('rscl00000001','ofcl00000001',?,1,'Eva','eva@example.org','confirmed',now() + interval '1 day',now())", [self::GA]);
+            $sales = array_column($c->closure->status($c->dept(), $c->user('usetmw000001'))['checklist'], null, 'id')['open_sales'];
+            self::assertSame([true, 1], [$sales['open'], $sales['count']]);
+
             $done = $c->closure->archive($c->dept(), $c->user('usetmw000001'), 'Leihzelt wird nächste Woche abgeholt');
             self::assertTrue($done['archived']);
             self::assertSame('Leihzelt wird nächste Woche abgeholt', $done['archive_reason']);
+            self::assertSame('closed', $conn->fetchOne("SELECT status FROM department_grossanlass_offer WHERE id = 'ofcl00000001'"));
 
             // Schreibschutz: lesen darf die Leitung, schreiben niemand, andere Rollen gar nichts. Kein Wiederöffnen.
             $path = '/api/departments/' . self::GA . '/grossanlass/groups';

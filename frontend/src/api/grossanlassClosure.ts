@@ -1,7 +1,7 @@
 import apiClient from './apiClient'
 
 export type GaClosureChecklistItem = {
-  id: 'material_on_hand' | 'loan_on_hand' | 'open_orders' | 'open_einsaetze'
+  id: 'material_on_hand' | 'loan_on_hand' | 'open_orders' | 'open_sales' | 'open_einsaetze'
   count: number
   units: number | null
   open: boolean

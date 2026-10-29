@@ -10,6 +10,7 @@ use App\Entity\DepartmentGrossanlassChargeMovement;
 use App\Entity\DepartmentGrossanlassClosureApproval;
 use App\Entity\DepartmentGrossanlassCommitment;
 use App\Entity\DepartmentGrossanlassHelperAccess;
+use App\Entity\DepartmentGrossanlassOffer;
 use App\Entity\Membership;
 use App\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
@@ -129,16 +130,25 @@ final class GrossanlassClosureService
             [$department->getId()],
         );
 
+        // Verkäufe: Reservierungen im Shop, die noch nicht übergeben sind (reserviert oder bestätigt, nicht verfallen).
+        $openSales = (int) $conn->fetchOne(
+            "SELECT COUNT(*) FROM department_grossanlass_offer_reservation r
+             JOIN department_grossanlass_offer o ON o.id = r.offer_id
+             WHERE o.department_id = ? AND (r.status = 'confirmed' OR (r.status = 'reserved' AND r.expires_at > now()))",
+            [$department->getId()],
+        );
+
         $items = [
             ['id' => 'material_on_hand', 'count' => $own['charges'], 'units' => $own['units'], 'open' => $own['charges'] > 0, 'resolvable' => true],
             ['id' => 'loan_on_hand', 'count' => $loan['charges'], 'units' => $loan['units'], 'open' => $loan['charges'] > 0, 'resolvable' => false],
             ['id' => 'open_orders', 'count' => $openOrders, 'units' => null, 'open' => $openOrders > 0, 'resolvable' => false],
+            ['id' => 'open_sales', 'count' => $openSales, 'units' => null, 'open' => $openSales > 0, 'resolvable' => false],
             ['id' => 'open_einsaetze', 'count' => $openEinsaetze, 'units' => null, 'open' => $openEinsaetze > 0, 'resolvable' => false],
         ];
 
         return [
             'items' => $items,
-            'not_checked' => ['sales', 'payments'],
+            'not_checked' => ['payments'],
             'open_count' => count(array_filter($items, static fn (array $i): bool => $i['open'])),
         ];
     }
@@ -244,7 +254,7 @@ final class GrossanlassClosureService
         return $this->status($department, $user);
     }
 
-    /** Beendet die Zugänge: Helferlinks, Fremdtool-Schlüssel und Postfächer. */
+    /** Beendet die Zugänge: Helferlinks, Fremdtool-Schlüssel, Shop-Angebote und Postfächer. */
     private function endAccess(Department $department): void
     {
         foreach ($this->entityManager->getRepository(DepartmentGrossanlassHelperAccess::class)->findBy(['departmentId' => $department->getId(), 'revokedAt' => null]) as $row) {
@@ -252,6 +262,9 @@ final class GrossanlassClosureService
         }
         foreach ($this->entityManager->getRepository(DepartmentGrossanlassApiKey::class)->findBy(['departmentId' => $department->getId(), 'revokedAt' => null]) as $row) {
             $row->revoke();
+        }
+        foreach ($this->entityManager->getRepository(DepartmentGrossanlassOffer::class)->findBy(['departmentId' => $department->getId(), 'status' => [DepartmentGrossanlassOffer::STATUS_DRAFT, DepartmentGrossanlassOffer::STATUS_PUBLISHED]]) as $offer) {
+            $offer->setStatus(DepartmentGrossanlassOffer::STATUS_CLOSED);
         }
         $this->entityManager->flush();
         $this->mailboxes->disconnectAll($department);
