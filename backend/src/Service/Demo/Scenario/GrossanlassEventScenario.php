@@ -109,7 +109,10 @@ final class GrossanlassEventScenario extends AbstractCatalogScenario
 
     protected function verifyContent(SeedContext $context): array
     {
-        return array_merge(parent::verifyContent($context), $this->content->verifyScenario($context), $this->process->verifyScenario($context, $this->mapDef()), $this->logistics->verifyScenario($context, $this->logisticsDef()));
+        $violations = array_merge(parent::verifyContent($context), $this->content->verifyScenario($context), $this->process->verifyScenario($context, $this->mapDef()), $this->logistics->verifyScenario($context, $this->logisticsDef()));
+        $department = $context->department();
+
+        return $department === null ? $violations : $this->player->withoutPending($this, $department, $violations);
     }
 
     /**

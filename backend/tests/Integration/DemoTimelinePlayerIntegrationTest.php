@@ -57,8 +57,8 @@ final class DemoTimelinePlayerIntegrationTest extends TestCase
 
                 $catalog = json_decode((string) file_get_contents(DemoOrganisationCatalog::FILE), true, 512, JSON_THROW_ON_ERROR);
                 $catalog['scenarios'][self::KEY]['timeline'] = [
-                    ['id' => 'second', 'at' => '2027-03-02T10:00:00', 'action' => 'test.note', 'params' => ['n' => 2]],
-                    ['id' => 'first', 'at' => '2027-03-01T09:00:00', 'action' => 'test.note', 'params' => ['n' => 1]],
+                    ['id' => 'second', 'at' => '2027-03-02T10:00:00', 'action' => 'test.note', 'params' => ['n' => 2], 'covers' => ['note:2']],
+                    ['id' => 'first', 'at' => '2027-03-01T09:00:00', 'action' => 'test.note', 'params' => ['n' => 1], 'covers' => ['note:1']],
                     ['id' => 'third', 'at' => '2027-03-03T11:00:00', 'action' => 'test.note', 'params' => ['n' => 3]],
                 ];
                 file_put_contents($file, json_encode($catalog, JSON_THROW_ON_ERROR));
@@ -131,6 +131,20 @@ final class DemoTimelinePlayerIntegrationTest extends TestCase
             $seen = [];
             self::assertSame(1, $player->syncTo($scenario, $d, new \DateTimeImmutable('2027-03-01T12:00:00')));
             self::assertSame(['1@2027-03-01 09:00'], $seen);
+        });
+    }
+
+    public function testVerifyIgnoresViolationsOfStepsThatAreNotYetPlayed(): void
+    {
+        $this->withPlayer(function (DemoTimelinePlayer $player, Department $d, $scenario): void {
+            $violations = ['Seed-Eintrag «materialverwaltung:note:1» fehlt', 'Seed-Eintrag «materialverwaltung:note:2» fehlt', 'Seed-Eintrag «materialverwaltung:group:x» fehlt'];
+
+            // Nichts abgespielt: beide Notizen stehen noch aus, die Gruppe gehört nicht zur Zeitleiste und bleibt ein Verstoss.
+            self::assertSame([$violations[2]], $player->withoutPending($scenario, $d, $violations));
+
+            // Erster Schritt gespielt: sein fehlender Schlüssel ist jetzt ein echter Verstoss, der zweite steht noch aus.
+            $player->syncTo($scenario, $d, new \DateTimeImmutable('2027-03-01T12:00:00'));
+            self::assertSame([$violations[0], $violations[2]], $player->withoutPending($scenario, $d, $violations));
         });
     }
 }

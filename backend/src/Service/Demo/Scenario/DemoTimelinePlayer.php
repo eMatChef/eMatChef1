@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service\Demo\Scenario;
 
 use App\Entity\Department;
+use App\Entity\DemoSeedRecord;
 use App\Service\Clock\BusinessClock;
 use App\Service\Demo\Organisation\DemoOrganisationCatalog;
 use App\Service\Demo\Organisation\SyncReport;
@@ -85,8 +86,10 @@ final class DemoTimelinePlayer
         $report ??= new SyncReport();
         $previousOffset = $department->getDemoClockOffsetSeconds();
         foreach ($plan->pending as $step) {
+            $keysBefore = $step->covers === [] ? [] : $this->seedKeys($context);
             $this->clock->travelTo($department, $step->at);
             $this->actions[$step->action]->apply($context, $report, $step->params, $step->at);
+            $this->assertCovered($scenario->key(), $step, array_diff($this->seedKeys($context), $keysBefore));
             if ($context->findRecord($step->seedKey($scenario->key())) === null) {
                 $context->record($step->seedKey($scenario->key()), $department, (string) $department->getId());
             }
@@ -115,5 +118,57 @@ final class DemoTimelinePlayer
         $this->entityManager->flush();
 
         return $n;
+    }
+
+    /** @return list<string> */
+    private function seedKeys(SeedContext $context): array
+    {
+        return array_values(array_map(static fn (DemoSeedRecord $r): string => $r->getSeedKey(), $context->records()));
+    }
+
+    /** Hält `covers` ehrlich: ein Schritt darf nur Schlüssel anlegen, die er angibt (sonst wäre das zeitbewusste verify falsch). */
+    private function assertCovered(string $scenarioKey, DemoTimelineStep $step, array $created): void
+    {
+        if ($step->covers === []) {
+            return;
+        }
+        foreach ($created as $key) {
+            foreach ($step->covers as $prefix) {
+                if (str_starts_with($key, $scenarioKey . ':' . $prefix)) {
+                    continue 2;
+                }
+            }
+            throw new DemoScenarioException(sprintf('Zeitleiste «%s»: Schritt «%s» legte «%s» an, das nicht in covers steht.', $scenarioKey, $step->id, $key));
+        }
+    }
+
+    /**
+     * Zeitbewusstes verify: Verstösse zu Seed-Schlüsseln von Schritten, die noch nicht angewendet sind (Uhr vor dem Schritt), sind
+     * keine Verstösse. Erkannt am Schlüssel in «…» im Text.
+     *
+     * @param list<string> $violations
+     *
+     * @return list<string>
+     */
+    public function withoutPending(DemoScenarioInterface $scenario, Department $department, array $violations): array
+    {
+        $pending = [];
+        foreach ($this->steps($scenario->key(), $scenario->clockOrigin($department)) as $step) {
+            if ($this->ledger->find($scenario->key(), $step->seedKey($scenario->key())) === null) {
+                foreach ($step->covers as $prefix) {
+                    $pending[] = '«' . $scenario->key() . ':' . $prefix;
+                }
+            }
+        }
+
+        return array_values(array_filter($violations, static function (string $v) use ($pending): bool {
+            foreach ($pending as $needle) {
+                if (str_contains($v, $needle)) {
+                    return false;
+                }
+            }
+
+            return true;
+        }));
     }
 }

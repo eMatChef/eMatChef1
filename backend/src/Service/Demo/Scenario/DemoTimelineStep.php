@@ -15,6 +15,8 @@ final class DemoTimelineStep
         public readonly \DateTimeImmutable $at,
         public readonly string $action,
         public readonly array $params = [],
+        /** @var list<string> Seed-Schlüssel-Präfixe (ohne Szenario), die dieser Schritt anlegt; Grundlage des zeitbewussten verify */
+        public readonly array $covers = [],
     ) {
     }
 
@@ -42,7 +44,7 @@ final class DemoTimelineStep
             throw new DemoScenarioException(sprintf('Zeitleiste «%s»: Schritt «%s» ungültig (id, at JJJJ-MM-TTThh:mm:ss oder after_origin P…, action).', $scenarioKey, $id));
         }
 
-        return new self($id, $at, (string) $row['action'], \is_array($row['params'] ?? null) ? $row['params'] : []);
+        return new self($id, $at, (string) $row['action'], \is_array($row['params'] ?? null) ? $row['params'] : [], array_values(array_map('strval', (array) ($row['covers'] ?? []))));
     }
 
     /** Ledger-Schlüssel des Schritts. */
