@@ -39,6 +39,7 @@
             <li v-for="r in reservations" :key="r.id">
               <span>{{ r.quantity }}× {{ r.buyer_name }} · {{ r.buyer_email }} · {{ r.buyer_phone }} · {{ r.buyer_address }}</span>
               <span class="chip">{{ t(`grossanlass.shop.reservation.${r.status}`) }}</span>
+              <EButton v-if="r.status === 'confirmed'" variant="text" size="small" :data-testid="`ga-handover-${r.id}`" @click="handOver(r.id)">{{ t('grossanlass.shop.admin.handOver') }}</EButton>
               <template v-if="r.status === 'reserved'">
                 <EButton variant="text" size="small" @click="decide(r.id, true)">{{ t('grossanlass.shop.admin.confirm') }}</EButton>
                 <EButton variant="text" size="small" @click="decide(r.id, false)">{{ t('grossanlass.shop.admin.reject') }}</EButton>
@@ -57,6 +58,7 @@
         <ETextField v-model="form.quantity" type="number" min="1" :label="t('grossanlass.shop.admin.quantity')" hide-details density="compact" data-testid="ga-offer-quantity" />
         <ESelect v-model="form.condition" :items="conditionItems" :label="t('grossanlass.shop.admin.condition')" hide-details density="compact" />
         <ETextField v-model="form.pickup_place" :label="t('grossanlass.shop.admin.pickup')" hide-details density="compact" />
+        <ESelect v-model="form.commitment_id" :items="commitmentItems" clearable :label="t('grossanlass.shop.admin.commitment')" :hint="t('grossanlass.shop.admin.commitmentHint')" persistent-hint density="compact" />
         <ESelect v-model="form.visibility" :items="visibilityItems" :label="t('grossanlass.shop.admin.visibility')" hide-details density="compact" />
         <ETextField v-model="form.available_until" type="datetime-local" :label="t('grossanlass.shop.admin.until')" hide-details density="compact" />
       </form>
@@ -77,6 +79,7 @@ import { useToast } from '@/composables/useToast'
 import { getGrossanlassPlanung, updateGrossanlassPlanung } from '@/api/grossanlassPlanung'
 import {
   closeGaOffer,
+  handOverGaReservation,
   decideGaReservation,
   listGaOffers,
   listGaReservations,
@@ -86,6 +89,7 @@ import {
   type GaReservation,
 } from '@/api/grossanlassShop'
 import { getShopUrl } from '@/utils/shopHost'
+import { getGrossanlassCommitments, type GrossanlassCommitment } from '@/api/grossanlassCommitments'
 
 defineOptions({ name: 'GrossanlassShopView' })
 
@@ -103,7 +107,9 @@ const editing = ref<GaOffer | null>(null)
 const shopName = ref('')
 const opensAt = ref('')
 const closesAt = ref('')
-const form = reactive({ title: '', description: '', price_chf: '', quantity: '1', condition: 'good', pickup_place: '', visibility: 'public', available_until: '' })
+const form = reactive({ title: '', description: '', price_chf: '', quantity: '1', condition: 'good', pickup_place: '', visibility: 'public', available_until: '', commitment_id: '' as string | null })
+const commitments = ref<GrossanlassCommitment[]>([])
+const commitmentItems = computed(() => commitments.value.map((c) => ({ title: c.name, value: c.id })))
 
 const shopUrl = computed(() => getShopUrl(departmentId.value))
 const chf = (value: number) => new Intl.NumberFormat(locale.value, { style: 'currency', currency: 'CHF' }).format(value)
@@ -123,6 +129,7 @@ async function load() {
     opensAt.value = toLocal(config.shop_opens_at)
     closesAt.value = toLocal(config.shop_closes_at)
     offers.value = await listGaOffers(departmentId.value)
+    commitments.value = await getGrossanlassCommitments(departmentId.value).catch(() => [])
   } catch (e) {
     fail(e)
   }
@@ -151,7 +158,7 @@ function edit(offer: GaOffer | null) {
   Object.assign(form, {
     title: offer?.title ?? '', description: offer?.description ?? '', price_chf: offer ? String(offer.price_chf) : '',
     quantity: offer ? String(offer.quantity) : '1', condition: offer?.condition ?? 'good', pickup_place: offer?.pickup_place ?? '',
-    visibility: offer?.visibility ?? 'public', available_until: toLocal(offer?.available_until),
+    visibility: offer?.visibility ?? 'public', available_until: toLocal(offer?.available_until), commitment_id: offer?.commitment_id ?? null,
   })
   dialogOpen.value = true
 }
@@ -162,6 +169,7 @@ async function saveOffer() {
       title: form.title, description: form.description, price_chf: Number(form.price_chf), quantity: Number(form.quantity),
       condition: form.condition as GaOffer['condition'], pickup_place: form.pickup_place, visibility: form.visibility as GaOffer['visibility'],
       available_until: form.available_until ? `${form.available_until}:00` : null,
+      commitment_id: form.commitment_id || null,
     })
     dialogOpen.value = false
   })
@@ -178,6 +186,14 @@ async function toggle(id: string) {
   } catch (e) {
     fail(e)
   }
+}
+
+async function handOver(reservationId: string) {
+  await act(async () => {
+    const result = await handOverGaReservation(departmentId.value, reservationId)
+    toast.success(t(result.booked ? 'grossanlass.shop.admin.handedOverBooked' : 'grossanlass.shop.admin.handedOver', { amount: result.revenue_chf }))
+    reservations.value = await listGaReservations(departmentId.value, openId.value)
+  })
 }
 
 async function decide(reservationId: string, confirm: boolean) {

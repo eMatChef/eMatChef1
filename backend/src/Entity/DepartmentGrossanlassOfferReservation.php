@@ -18,6 +18,8 @@ class DepartmentGrossanlassOfferReservation
     public const STATUS_RESERVED = 'reserved';
     public const STATUS_CONFIRMED = 'confirmed';
     public const STATUS_REJECTED = 'rejected';
+    /** Übergeben: erst damit gilt die Menge als verkauft (Entscheid PO, 2026-10-27). */
+    public const STATUS_HANDED_OVER = 'handed_over';
     public const VALID_DAYS = 7;
 
     #[ORM\Id]
@@ -92,6 +94,6 @@ class DepartmentGrossanlassOfferReservation
     /** Aktiv: sperrt die Menge (reserviert und nicht verfallen, oder bestätigt). */
     public function isActive(\DateTime $now): bool
     {
-        return $this->status === self::STATUS_CONFIRMED || ($this->status === self::STATUS_RESERVED && $this->expiresAt > $now);
+        return $this->status === self::STATUS_CONFIRMED || $this->status === self::STATUS_HANDED_OVER || ($this->status === self::STATUS_RESERVED && $this->expiresAt > $now);
     }
 }

@@ -479,6 +479,21 @@ final class GrossanlassSetupIntegrationTest extends TestCase
             self::assertSame(1, $c->offers->publicOffers(self::GA)['offers'][0]['available']);
             self::assertSame('expired', array_column($c->offers->reservations($c->dept(), $mw(), $offer['id']), 'status', 'id')[$third['id']]);
 
+            // Übergabe: erst jetzt gilt die Menge als verkauft; mit Charge entsteht die Bewegung und der Erlös wird gebucht.
+            $conn = $c->conn;
+            $conn->executeStatement("INSERT INTO department_grossanlass_commitment (id,department_id,name,family,source,services,owner_kind,quantity,created_at,updated_at) VALUES ('cmsh00000001',?,'Festbank','material','own','[]','grossanlass',5,now(),now())", [self::GA]);
+            $c->offers->save($c->dept(), $mw(), $offer['id'], ['commitment_id' => 'cmsh00000001']);
+            try {
+                $c->offers->handOver($c->dept(), $mw(), $first['id']);
+                self::fail('abgelehnte Reservierung lässt sich nicht übergeben');
+            } catch (\InvalidArgumentException) {
+            }
+            $done = $c->offers->handOver($c->dept(), $mw(), $second['id']);
+            self::assertSame(['handed_over', 50.0, true], [$done['status'], $done['revenue_chf'], $done['booked']]);
+            self::assertSame(4, (int) $conn->fetchOne("SELECT quantity FROM department_grossanlass_charge_movement WHERE commitment_id = 'cmsh00000001' AND kind = 'sold_handover'"));
+            self::assertEqualsWithDelta(50.0, (float) $conn->fetchOne("SELECT proceeds_actual_chf FROM department_grossanlass_cost WHERE commitment_id = 'cmsh00000001'"), 0.001);
+            self::assertSame(1, $c->offers->publicOffers(self::GA)['offers'][0]['available'], 'Übergebenes bleibt gesperrt');
+
             // Ausserhalb des Fensters bleibt der Shop leer.
             $c->conn->executeStatement("UPDATE department_grossanlass_config SET shop_closes_at = now() - interval '1 hour' WHERE department_id = ?", [self::GA]);
             $c->em->clear();

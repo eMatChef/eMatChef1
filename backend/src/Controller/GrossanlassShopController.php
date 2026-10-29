@@ -77,6 +77,13 @@ final class GrossanlassShopController extends AbstractController
         return $this->handle($departmentId, fn (Department $d, User $u) => $this->offers->decide($d, $u, $reservationId, true));
     }
 
+    #[Route('/reservations/{reservationId}/hand-over', name: 'reservation_hand_over', methods: ['POST'])]
+    #[IsGranted('ROLE_USER')]
+    public function handOver(string $departmentId, string $reservationId): JsonResponse
+    {
+        return $this->handle($departmentId, fn (Department $d, User $u) => $this->offers->handOver($d, $u, $reservationId));
+    }
+
     #[Route('/reservations/{reservationId}/reject', name: 'reservation_reject', methods: ['POST'])]
     #[IsGranted('ROLE_USER')]
     public function reject(string $departmentId, string $reservationId): JsonResponse

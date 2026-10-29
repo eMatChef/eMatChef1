@@ -13,12 +13,13 @@ export type GaOffer = {
   reserved: number
   condition: GaOfferCondition
   pickup_place: string
+  commitment_id: string | null
   visibility: GaOfferVisibility
   status: GaOfferStatus
   available_until: string | null
 }
 
-export type GaOfferWrite = Partial<Pick<GaOffer, 'title' | 'description' | 'price_chf' | 'quantity' | 'condition' | 'pickup_place' | 'visibility'>> & { available_until?: string | null }
+export type GaOfferWrite = Partial<Pick<GaOffer, 'title' | 'description' | 'price_chf' | 'quantity' | 'condition' | 'pickup_place' | 'visibility'>> & { commitment_id?: string | null; available_until?: string | null }
 
 export type GaReservation = {
   id: string
@@ -27,7 +28,7 @@ export type GaReservation = {
   buyer_email: string
   buyer_phone: string
   buyer_address: string
-  status: 'reserved' | 'confirmed' | 'rejected' | 'expired'
+  status: 'reserved' | 'confirmed' | 'rejected' | 'expired' | 'handed_over'
   expires_at: string
   created_at: string
 }
@@ -65,6 +66,11 @@ export async function listGaReservations(departmentId: string, offerId: string):
 
 export async function decideGaReservation(departmentId: string, reservationId: string, confirm: boolean): Promise<void> {
   await apiClient.post(`${base(departmentId)}/reservations/${reservationId}/${confirm ? 'confirm' : 'reject'}`)
+}
+
+/** Übergabe bestätigen: Menge gilt als verkauft, Bewegung und Erlös werden gebucht (mit Charge am Angebot). */
+export async function handOverGaReservation(departmentId: string, reservationId: string): Promise<{ revenue_chf: number; booked: boolean }> {
+  return (await apiClient.post<{ revenue_chf: number; booked: boolean }>(`${base(departmentId)}/reservations/${reservationId}/hand-over`)).data
 }
 
 export async function getPublicShop(departmentId: string): Promise<PublicShop> {

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Service\Grossanlass;
 
 use App\Entity\Department;
+use App\Entity\DepartmentGrossanlassChargeMovement;
+use App\Entity\DepartmentGrossanlassCommitment;
 use App\Entity\DepartmentGrossanlassOffer;
 use App\Entity\DepartmentGrossanlassOfferReservation;
 use App\Entity\User;
@@ -21,6 +23,7 @@ final class GrossanlassOfferService
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
         private readonly GrossanlassAccessService $access,
+        private readonly GrossanlassCostService $costs,
     ) {
     }
 
@@ -100,6 +103,18 @@ final class GrossanlassOfferService
             }
             $offer->setVisibility($visibility);
         }
+        if (array_key_exists('commitment_id', $data)) {
+            $commitmentId = trim((string) ($data['commitment_id'] ?? ''));
+            if ($commitmentId === '') {
+                $offer->setCommitmentId(null);
+            } else {
+                $commitment = $this->entityManager->find(DepartmentGrossanlassCommitment::class, $commitmentId);
+                if (!$commitment instanceof DepartmentGrossanlassCommitment || $commitment->getDepartmentId() !== $department->getId()) {
+                    throw new \InvalidArgumentException('Charge nicht gefunden');
+                }
+                $offer->setCommitmentId($commitment->getId());
+            }
+        }
         if (array_key_exists('pickup_place', $data)) {
             $offer->setPickupPlace(mb_substr(trim((string) $data['pickup_place']), 0, 255));
         }
@@ -178,6 +193,44 @@ final class GrossanlassOfferService
         $this->entityManager->flush();
 
         return ['id' => $row->getId(), 'status' => $row->getStatus()];
+    }
+
+    /**
+     * Übergabe bestätigen: erst jetzt gilt die Menge als verkauft. Ist eine Charge am Angebot, bucht das eine Bewegung
+     * «verkauft/übergeben» und den Erlös in die Kosten des Anlasses (Anlass-Topf); ohne Charge bleibt es beim Status.
+     *
+     * @return array<string, mixed>
+     */
+    public function handOver(Department $department, User $user, string $reservationId): array
+    {
+        $this->assertManage($department, $user);
+        $row = $this->entityManager->find(DepartmentGrossanlassOfferReservation::class, $reservationId);
+        if (!$row instanceof DepartmentGrossanlassOfferReservation || $row->getDepartmentId() !== $department->getId()) {
+            throw new \InvalidArgumentException('Reservierung nicht gefunden');
+        }
+        if ($row->getStatus() !== DepartmentGrossanlassOfferReservation::STATUS_CONFIRMED) {
+            throw new \InvalidArgumentException('Nur bestätigte Reservierungen lassen sich übergeben');
+        }
+        $offer = $this->find($department, $row->getOfferId());
+        $revenue = round((float) $offer->getPriceChf() * $row->getQuantity(), 2);
+
+        $this->entityManager->wrapInTransaction(function () use ($row, $offer, $user, $revenue): void {
+            $row->decide(DepartmentGrossanlassOfferReservation::STATUS_HANDED_OVER, $user->getId());
+            $commitment = $offer->getCommitmentId() !== null ? $this->entityManager->find(DepartmentGrossanlassCommitment::class, $offer->getCommitmentId()) : null;
+            if ($commitment instanceof DepartmentGrossanlassCommitment) {
+                $movement = new DepartmentGrossanlassChargeMovement();
+                $movement->setCommitment($commitment);
+                $movement->setKind(DepartmentGrossanlassChargeMovement::KIND_SOLD_HANDOVER);
+                $movement->setQuantity($row->getQuantity());
+                $movement->setCreatedByUser($user);
+                $movement->setNote('Weiterverkauf: ' . $offer->getTitle());
+                $this->entityManager->persist($movement);
+                $this->costs->recordGuestSaleProceeds($commitment, $revenue);
+            }
+            $this->entityManager->flush();
+        });
+
+        return ['id' => $row->getId(), 'status' => $row->getStatus(), 'revenue_chf' => $revenue, 'booked' => $offer->getCommitmentId() !== null];
     }
 
     /**
@@ -302,6 +355,7 @@ final class GrossanlassOfferService
             'reserved' => $this->reservedQuantity($offer),
             'condition' => $offer->getCondition(),
             'pickup_place' => $offer->getPickupPlace(),
+            'commitment_id' => $offer->getCommitmentId(),
             'visibility' => $offer->getVisibility(),
             'status' => $offer->getStatus(),
             'available_until' => $offer->getAvailableUntil()?->format(\DateTimeInterface::ATOM),
