@@ -49,7 +49,7 @@ final class DemoSharedOrganisationEventIntegrationTest extends TestCase
             } finally {
                 $conn->rollBack();
             }
-        }, $url, [DemoScenarioRunner::class, DemoScenarioRegistry::class, DemoOrganisationCatalog::class, \App\Service\Demo\Legacy\LegacyDemoRename::class, \App\Service\Bootstrap\DemoGrossanlassSeedService::class, \App\Service\Grossanlass\GrossanlassBudgetAreaService::class, \App\Service\Grossanlass\GrossanlassChargeMovementService::class, \App\Service\Grossanlass\GrossanlassPackService::class, \App\Service\Clock\BusinessClock::class, \App\Service\Grossanlass\GrossanlassPlaceService::class, \App\Service\Grossanlass\GrossanlassProcurementService::class, \App\Service\Grossanlass\GrossanlassDispatchService::class, \App\Service\Public\QrResolver::class]);
+        }, $url, [\App\Service\Demo\Scenario\DemoTimelineJump::class, DemoScenarioRunner::class, DemoScenarioRegistry::class, DemoOrganisationCatalog::class, \App\Service\Demo\Legacy\LegacyDemoRename::class, \App\Service\Bootstrap\DemoGrossanlassSeedService::class, \App\Service\Grossanlass\GrossanlassBudgetAreaService::class, \App\Service\Grossanlass\GrossanlassChargeMovementService::class, \App\Service\Grossanlass\GrossanlassPackService::class, \App\Service\Clock\BusinessClock::class, \App\Service\Grossanlass\GrossanlassPlaceService::class, \App\Service\Grossanlass\GrossanlassProcurementService::class, \App\Service\Grossanlass\GrossanlassDispatchService::class, \App\Service\Public\QrResolver::class]);
     }
 
     /** Annahmeort des Wareneingangs: der Lagerplatz des Seeds (vorhandener GA-Standort, keine zweite Standortverwaltung). */
@@ -88,7 +88,7 @@ final class DemoSharedOrganisationEventIntegrationTest extends TestCase
 
     public function testOneSharedOrganisationFullEventContentIdempotencyAndIsolation(): void
     {
-        $this->withDb(function (DemoScenarioRunner $runner, DemoScenarioRegistry $registry, EntityManagerInterface $em, Connection $conn): void {
+        $this->withDb(function (DemoScenarioRunner $runner, DemoScenarioRegistry $registry, EntityManagerInterface $em, Connection $conn, $c): void {
             $conn->executeStatement("INSERT INTO organisation (id,name,created_at,updated_at) VALUES ('realorg00001','Echte Abteilung',now(),now())");
             $conn->executeStatement("INSERT INTO department (id,organisation_id,name,created_at,updated_at,demo_mode,is_grossanlass) VALUES ('realdept0001','realorg00001','Echtes Department',now(),now(),false,false)");
             $real = $conn->fetchAllAssociative("SELECT * FROM department WHERE id='realdept0001'");
@@ -98,6 +98,7 @@ final class DemoSharedOrganisationEventIntegrationTest extends TestCase
                 self::assertSame(SeedResult::OK, $result->status, $key);
                 self::assertSame([], $result->notes, $key);
             }
+            DemoJumpHelper::to($c, '2027-04-04T16:00:00');
             foreach ($registry->all() as $key => $scenario) {
                 self::assertSame([], $runner->verify($scenario), $key);
             }
@@ -597,7 +598,7 @@ final class DemoSharedOrganisationEventIntegrationTest extends TestCase
 
     public function testManualChangesInTheEventAreProtectedAndDeletedRowsAreRecreated(): void
     {
-        $this->withDb(function (DemoScenarioRunner $runner, DemoScenarioRegistry $registry, EntityManagerInterface $em, Connection $conn): void {
+        $this->withDb(function (DemoScenarioRunner $runner, DemoScenarioRegistry $registry, EntityManagerInterface $em, Connection $conn, $c): void {
             $this->syncAll($runner, $registry, $em);
             $event = $this->eventId($conn);
             $group = static fn (string $name): array => $conn->fetchAssociative('SELECT * FROM "group" WHERE department_id=? AND name=?', [$event, $name]) ?: [];
@@ -622,6 +623,7 @@ final class DemoSharedOrganisationEventIntegrationTest extends TestCase
             self::assertSame($before['demo_seed_record'], $this->counts($conn)['demo_seed_record']);
             self::assertSame(1, (int) $conn->fetchOne("SELECT count(*) FROM department_grossanlass_vehicle_need WHERE task_label='Tresen-Elemente liefern' AND department_id=?", [$event]));
             self::assertSame($before['"group"'], $this->counts($conn)['"group"']);
+            DemoJumpHelper::to($c);
             self::assertSame([], $runner->verify($registry->get(DemoScenarioKey::GROSSANLASS_EVENT)));
         });
     }
@@ -718,9 +720,10 @@ final class DemoSharedOrganisationEventIntegrationTest extends TestCase
 
     public function testVerifyDetectsMissingFilesAndRepeatedSyncKeepsThemStable(): void
     {
-        $this->withDb(function (DemoScenarioRunner $runner, DemoScenarioRegistry $registry, EntityManagerInterface $em, Connection $conn): void {
+        $this->withDb(function (DemoScenarioRunner $runner, DemoScenarioRegistry $registry, EntityManagerInterface $em, Connection $conn, $c): void {
             $this->syncAll($runner, $registry, $em);
             $event = $registry->get(DemoScenarioKey::GROSSANLASS_EVENT);
+            DemoJumpHelper::to($c);
             self::assertSame([], $runner->verify($event));
             $department = $this->eventId($conn);
             $uploads = self::uploadsBase() . '/' . $department;

@@ -59,7 +59,7 @@ final class DemoOrganisationSeedIntegrationTest extends TestCase
             } finally {
                 $conn->rollBack();
             }
-        }, $url, [DemoScenarioRunner::class, DemoScenarioRegistry::class, DemoOrganisationCatalog::class, \App\Service\Demo\Legacy\LegacyDemoRename::class, \App\Service\Bootstrap\DemoGrossanlassSeedService::class]);
+        }, $url, [\App\Service\Clock\BusinessClock::class, \App\Service\Demo\Scenario\DemoTimelineJump::class, DemoScenarioRunner::class, DemoScenarioRegistry::class, DemoOrganisationCatalog::class, \App\Service\Demo\Legacy\LegacyDemoRename::class, \App\Service\Bootstrap\DemoGrossanlassSeedService::class]);
     }
 
     /** @return array<string, int> */
@@ -100,7 +100,7 @@ final class DemoOrganisationSeedIntegrationTest extends TestCase
 
     public function testFirstInstallationRepeatedSyncAndRealDataIsUntouched(): void
     {
-        $this->withDb(function (DemoScenarioRunner $runner, DemoScenarioRegistry $registry, EntityManagerInterface $em, Connection $conn, DemoOrganisationCatalog $catalog): void {
+        $this->withDb(function (DemoScenarioRunner $runner, DemoScenarioRegistry $registry, EntityManagerInterface $em, Connection $conn, DemoOrganisationCatalog $catalog, $c): void {
             $real = $this->realWorld($em);
             $before = $this->counts($conn);
 
@@ -151,6 +151,7 @@ final class DemoOrganisationSeedIntegrationTest extends TestCase
             self::assertSame($real[1], $conn->fetchAllAssociative("SELECT * FROM organisation WHERE id='realorg00001'"));
             self::assertSame($real[2], $conn->fetchAllAssociative("SELECT * FROM profile WHERE id='realprof0001'"));
             // verify ist sauber
+            DemoJumpHelper::to($c);
             foreach (DemoScenarioKey::all() as $key) {
                 $em->clear();
                 self::assertSame([], $runner->verify($registry->get($key)), $key);
@@ -184,7 +185,7 @@ final class DemoOrganisationSeedIntegrationTest extends TestCase
 
     public function testRolesPerDepartmentHierarchyScopesAndGuestDepartment(): void
     {
-        $this->withDb(function (DemoScenarioRunner $runner, DemoScenarioRegistry $registry, EntityManagerInterface $em, Connection $conn): void {
+        $this->withDb(function (DemoScenarioRunner $runner, DemoScenarioRegistry $registry, EntityManagerInterface $em, Connection $conn, DemoOrganisationCatalog $catalog, $c): void {
             $this->syncAll($runner, $registry, $em);
 
             // Globale Rollen stehen im Profil, nie als MW-Mitgliedschaft; normale Rollen je Department ausdrücklich
@@ -248,6 +249,7 @@ final class DemoOrganisationSeedIntegrationTest extends TestCase
             self::assertSame('accepted', $conn->fetchOne("SELECT status FROM department_grossanlass_participant WHERE host_department_id=(SELECT id FROM department WHERE demo_scenario_key='grossanlass-event') AND guest_department_id=?", [$id('Demo Gast-Abteilung')]));
 
             // verify sauber, wiederholter Sync ohne Änderungen
+            DemoJumpHelper::to($c);
             foreach (DemoScenarioKey::all() as $key) {
                 $em->clear();
                 self::assertSame([], $runner->verify($registry->get($key)), $key);

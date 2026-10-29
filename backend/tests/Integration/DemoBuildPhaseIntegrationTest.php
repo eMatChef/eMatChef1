@@ -57,7 +57,7 @@ final class DemoBuildPhaseIntegrationTest extends TestCase
             } finally {
                 $conn->rollBack();
             }
-        }, $url, [DemoScenarioRunner::class, DemoScenarioRegistry::class, BusinessClock::class, GrossanlassBauprojektService::class, GrossanlassDispatchService::class, DisplayClockPayload::class, \App\Service\Display\DisplayLiveDataService::class, \App\Service\Grossanlass\GrossanlassPackService::class]);
+        }, $url, [\App\Service\Demo\Scenario\DemoTimelineJump::class, DemoScenarioRunner::class, DemoScenarioRegistry::class, BusinessClock::class, GrossanlassBauprojektService::class, GrossanlassDispatchService::class, DisplayClockPayload::class, \App\Service\Display\DisplayLiveDataService::class, \App\Service\Grossanlass\GrossanlassPackService::class]);
     }
 
     private function user(EntityManagerInterface $em, string $account): User
@@ -93,6 +93,7 @@ final class DemoBuildPhaseIntegrationTest extends TestCase
             $scenario = $c->get(DemoScenarioRegistry::class)->all()[DemoScenarioKey::GROSSANLASS_EVENT];
             $result = $runner->sync($scenario);
             self::assertSame(SeedResult::OK, $result->status);
+            DemoJumpHelper::to($c);
             self::assertSame([], $runner->verify($scenario));
             $em->clear();
             $event = (string) $conn->fetchOne("SELECT id FROM department WHERE demo_scenario_key='grossanlass-event'");
