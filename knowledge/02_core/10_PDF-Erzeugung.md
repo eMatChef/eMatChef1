@@ -37,3 +37,5 @@ Gemeinsamer Dienst für PDF-Ausgaben von Department und Grossanlass.
 
 - `UNKLAR` Schrift und Seitenzahl in den Berichten (Rahmen `PdfPage` im Viewer prüfen), Wasserzeichen für Zwischenstände, Archivierung erzeugter Berichte im Dateispeicher.
 - `GEPLANT` Der pdftk-Dienst der J+S-Bestellung bleibt eigenständig (Formular statt HTML).
+
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-30) Zwischenstände tragen standardmässig ein diagonales Wasserzeichen «Zwischenstand» auf jeder Seite; beim Export gibt es eine **Auswahl** (Wasserzeichen ja/nein). Der Abschlussbericht hat keins. Auslegung von «mit Auswahl» durch den Master; der PO bestätigt oder korrigiert.
