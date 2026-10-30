@@ -23,7 +23,7 @@ Stammdaten und Struktur des Anlasses, Teilnehmer-Departments, Planungsrunden mit
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Jeder Auftrag gehört zu genau einem Ressort oder Bereich. Mit weiteren Ressorts oder Bereichen wird er über **«Teilen»** geteilt (Knopf; kommt später, nicht Teil der Organisationsphase bis 2026-11-08, Entscheid PO 2026-10-26). Zusätzlich lassen sich einzelne Aufgaben, Materialzeilen und Fahrzeuge einem anderen Bereich **zur Verantwortung** zuordnen. Ist: Teilen von Knoten existiert (`GrossanlassGroupController` `…/shares`, Regeln in `GrossanlassGroupShareRules`, Ziel nur Ressort oder Bereich); ob sich Aufträge teilen lassen und die Zuordnung einzelner Aufgaben, Material und Fahrzeuge zu einem Bereich vorhanden sind, ist zu prüfen.
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Externe (`ga-b`) legen keine Aufträge an. Sie bekommen einen Auftrag zugewiesen und erfassen darin Aufgaben, Material und Fahrzeuge.
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Ob Material und Logistik ein gemeinsamer oder zwei getrennte Bereiche sind, wird in den **Stammdaten** des Anlasses festgelegt. Daran hängt, ob die Beschaffung Fahrzeuge und Material gemeinsam oder getrennt führt (ersetzt die frühere Einstellung in der Beschaffung).
-- `UNKLAR` Planungsrunden und Formulare für die Organisationsphase: «müssen wir schauen» (PO, 2026-10-26).
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-30) Für die Organisationsphase bleiben die vorhandenen Planungsrunden und das Wunschformular unverändert; Änderungen erst nach den ersten echten Erfahrungen. Es gibt **keine Feinrunde** mehr (auch nicht als Hinweis in der Oberfläche).
 
 ## Ist
 
