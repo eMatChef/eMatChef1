@@ -746,10 +746,17 @@ final class GrossanlassSetupIntegrationTest extends TestCase
             self::assertEqualsWithDelta(50.0, (float) $conn->fetchOne("SELECT proceeds_actual_chf FROM department_grossanlass_cost WHERE commitment_id = 'cmsh00000001'"), 0.001);
             self::assertSame(1, $c->offers->publicOffers(self::GA)['offers'][0]['available'], 'Übergebenes bleibt gesperrt');
 
+            // Startseite des Shop-Hosts: der Shop im offenen Fenster steht in der Auswahl, ohne interne Angaben
+            $shops = $c->offers->openShops()['shops'];
+            self::assertSame([self::GA], array_column($shops, 'id'));
+            self::assertSame('Anlass-Shop', $shops[0]['name']);
+            self::assertSame(['id', 'name', 'opens_at', 'closes_at'], array_keys($shops[0]));
+
             // Ausserhalb des Fensters bleibt der Shop leer.
             $c->conn->executeStatement("UPDATE department_grossanlass_config SET shop_closes_at = now() - interval '1 hour' WHERE department_id = ?", [self::GA]);
             $c->em->clear();
             self::assertFalse($c->offers->publicOffers(self::GA)['open']);
+            self::assertSame([], $c->offers->openShops()['shops'], 'kein offenes Fenster, keine Auswahl');
 
             // Vorschau: auch ausserhalb des Fensters und mit Entwürfen, nur für die Verwaltung.
             $draft = $c->offers->save($c->dept(), $mw(), null, ['title' => 'Entwurfsbank', 'price_chf' => 5, 'quantity' => 2]);

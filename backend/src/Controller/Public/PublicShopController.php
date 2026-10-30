@@ -27,6 +27,13 @@ final class PublicShopController
     ) {
     }
 
+    /** Startseite des Shop-Hosts: die gerade offenen Shops. */
+    #[Route('', name: 'open_shops', methods: ['GET'])]
+    public function openShops(Request $request): JsonResponse
+    {
+        return $this->run($request, fn (): array => $this->offers->openShops());
+    }
+
     #[Route('/offer/{code}', name: 'offer_by_code', requirements: ['code' => '[0-9A-Za-z]{18}'], methods: ['GET'])]
     public function offerByCode(Request $request, string $code): JsonResponse
     {

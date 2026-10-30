@@ -447,6 +447,16 @@ const routes: RouteRecordRaw[] = [
     },
   },
   {
+    // Startseite des Shop-Hosts: die gerade offenen Shops zur Auswahl.
+    path: '/shop',
+    name: 'ShopHome',
+    component: () => import('@/views/public/ShopHomeView.vue'),
+    meta: {
+      requiresAuth: false,
+      ...routeHead('shopPublic'),
+    },
+  },
+  {
     // Angebot im Weiterverkaufs-Shop: shop.ematchef.ch/shop/{shop-name}/{angebotsname}-{public-code}; massgebend ist allein der Code.
     path: '/shop/:shopName/:offerSlug',
     name: 'ShopOfferPublic',
@@ -2510,9 +2520,12 @@ async function handleAppOriginRouting(
 router.beforeEach(async (to, from, nextRaw) => {
   // Rückweg aus dem Identitäts-Verknüpfen übersteht Redirects dieser Navigation (siehe oauthReturnParams).
   const next = carryOAuthReturnParams(to, nextRaw)
-  // shop.-Host: ausschliesslich der öffentliche Shop (`/shop/{Anlass}`); alles andere führt zur Hauptseite.
+  // shop.-Host: ausschliesslich der öffentliche Shop (Startseite mit den offenen Shops, `/shop/{Anlass}`); alles andere führt zur Hauptseite.
   if (isShopHost()) {
-    if (!to.path.startsWith('/shop/')) {
+    if (to.path === '/') {
+      return next({ name: 'ShopHome', replace: true })
+    }
+    if (to.path !== '/shop' && !to.path.startsWith('/shop/')) {
       window.location.replace((import.meta.env.VITE_MAIN_SITE_ORIGIN || 'https://ematchef.ch').trim().replace(/\/$/, ''))
       return next(false)
     }

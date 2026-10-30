@@ -288,6 +288,29 @@ final class GrossanlassOfferService
     }
 
     /**
+     * Startseite des Shop-Hosts: die Shops mit gerade offenem Fenster zur Auswahl. Nur Name, Fenster und Adresse; keine Personen, keine
+     * internen Angaben, keine Anlässe ohne Fenster oder archivierte.
+     *
+     * @return array{shops: list<array{id: string, name: string, opens_at: string, closes_at: string}>}
+     */
+    public function openShops(): array
+    {
+        $rows = $this->entityManager->getConnection()->fetchAllAssociative(
+            'SELECT d.id, d.name, c.shop_name, c.shop_opens_at, c.shop_closes_at
+             FROM department_grossanlass_config c JOIN department d ON d.id = c.department_id
+             WHERE d.is_grossanlass = TRUE AND d.archived_at IS NULL AND c.shop_opens_at <= now() AND c.shop_closes_at >= now()
+             ORDER BY c.shop_closes_at, d.name',
+        );
+
+        return ['shops' => array_map(static fn (array $r): array => [
+            'id' => trim((string) $r['id']),
+            'name' => trim((string) ($r['shop_name'] ?? '')) !== '' ? trim((string) $r['shop_name']) : (string) $r['name'],
+            'opens_at' => (new \DateTime((string) $r['shop_opens_at']))->format(\DateTimeInterface::ATOM),
+            'closes_at' => (new \DateTime((string) $r['shop_closes_at']))->format(\DateTimeInterface::ATOM),
+        ], $rows)];
+    }
+
+    /**
      * Angebot über seinen Public Code (shop.ematchef.ch/{shop-name}/{angebotsname}-{code}). Massgebend ist allein der Code;
      * nicht öffentliche, nicht veröffentlichte oder fremde Angebote sehen aus wie «gibt es nicht» (offer = null). `path` ist
      * die richtige Adresse, auf die der Aufrufer bei abweichendem Namen weiterleitet.

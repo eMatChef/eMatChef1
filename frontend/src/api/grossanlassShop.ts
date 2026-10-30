@@ -90,6 +90,13 @@ export async function getPublicShop(departmentId: string): Promise<PublicShop> {
   return (await apiClient.get<PublicShop>(`/api/public/ga-shop/${departmentId}`)).data
 }
 
+export type OpenShop = { id: string; name: string; opens_at: string; closes_at: string }
+
+/** Startseite des Shop-Hosts: die Shops mit gerade offenem Fenster. */
+export async function getOpenShops(): Promise<OpenShop[]> {
+  return (await apiClient.get<{ shops: OpenShop[] }>('/api/public/ga-shop')).data.shops
+}
+
 export async function getPublicShopOffer(code: string): Promise<PublicShopOfferResult> {
   return (await apiClient.get<PublicShopOfferResult>(`/api/public/ga-shop/offer/${code}`)).data
 }
