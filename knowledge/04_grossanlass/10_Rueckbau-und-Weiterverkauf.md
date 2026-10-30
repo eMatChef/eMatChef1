@@ -65,7 +65,7 @@ Nicht in diesem Durchgang ausgeführt. Frontend-Mocks haben Specs (`gaVerkaufMoc
 
 ## Offen
 
-- `UNKLAR` Prüfung der Personendaten durch den PO (siehe oben); Ausgang ist nachzutragen.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-30) Der Shop geht erst auf, wenn der PO die Käuferinformation (Datenschutz) und die Aufbewahrung der Käuferdaten freigegeben hat; das Datum legt der PO fest. Bis dahin bleibt der öffentliche Shop geschlossen (Freigabe vor dem Shop-Start). `GEPLANT`: technischer Schalter, falls nötig.
 
 ## Entscheid des Masters zur Umsetzung (2026-10-29)
 
