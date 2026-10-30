@@ -14,6 +14,7 @@ use App\Service\Demo\Scenario\DemoScenarioRegistry;
 use App\Service\Demo\Scenario\DemoScenarioRunner;
 use App\Service\Demo\Scenario\DemoSeedLedger;
 use App\Service\Demo\Scenario\DemoTimelineJump;
+use App\Service\Media\MediaStorageService;
 use App\Service\DevEnvironmentService;
 use App\Tests\Wiring\FreshKernel;
 use Doctrine\DBAL\Connection;
@@ -91,7 +92,7 @@ final class DemoEventRewindIntegrationTest extends TestCase
                 $conn->rollBack();
                 $em->clear();
             }
-        }, $url, [DemoScenarioRunner::class, DemoScenarioRegistry::class, DemoSeedLedger::class, BusinessClock::class, DemoTimelineJump::class, DemoEventContentPurger::class]);
+        }, $url, [DemoScenarioRunner::class, DemoScenarioRegistry::class, DemoSeedLedger::class, BusinessClock::class, DemoTimelineJump::class, DemoEventContentPurger::class, MediaStorageService::class]);
     }
 
     private function jump(object $c, EntityManagerInterface $em, string $deptId, string $at, bool $confirm): array
@@ -124,6 +125,13 @@ final class DemoEventRewindIntegrationTest extends TestCase
             // Eine Benachrichtigung (Inbox) im Department ist abgeleiteter Inhalt und blockiert den Rückwärtssprung nicht.
             $conn->executeStatement("INSERT INTO inbox_message (id, department_id, category, type, recipient_scope, payload, created_at) VALUES ('imtestrewind00000001', ?, 'info', 'test', 'department', '{}', now())", [$deptId]);
 
+            // Ein erzeugter Bericht (Zeile und Datei) ist abgeleiteter Inhalt: der Rückwärtssprung entfernt beides.
+            $media = $c->get(MediaStorageService::class);
+            $reportDir = $media->resolveContextDir(MediaStorageService::CONTEXT_GROSSANLASS_REPORT, $deptId, 'rewindtest');
+            @mkdir($reportDir, 0775, true);
+            file_put_contents($reportDir . '/bericht.pdf', '%PDF-test');
+            $conn->executeStatement("INSERT INTO department_grossanlass_report_file (id, department_id, series, kind, scope, version, filename, original_filename, bytes, created_at) VALUES ('grvtestrewind0000001', ?, 'rewindtest', 'final', 'all', 1, 'bericht.pdf', 'bericht.pdf', 9, now())", [$deptId]);
+
             // Rückwärts ohne Bestätigung ändert nichts.
             $before = $counts();
             self::assertSame('confirm', $this->jump($c, $em, $deptId, '2027-01-12T09:00:00', false)['status']);
@@ -142,6 +150,8 @@ final class DemoEventRewindIntegrationTest extends TestCase
             self::assertSame(0, $early['accepted']);
             self::assertSame([0, 0], [$early['screens'], $early['revisions']]);
             self::assertSame(0, (int) $conn->fetchOne('SELECT count(*) FROM inbox_message WHERE department_id = ?', [$deptId]));
+            self::assertSame(0, (int) $conn->fetchOne('SELECT count(*) FROM department_grossanlass_report_file WHERE department_id = ?', [$deptId]));
+            self::assertFileDoesNotExist($reportDir . '/bericht.pdf');
             self::assertSame($full['catalog_groups'], $early['catalog_groups']);
             self::assertSame($full['memberships'], $early['memberships']);
 

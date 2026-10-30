@@ -55,6 +55,7 @@ class DemoCampResetter
             'DELETE FROM "group" WHERE department_id = :d AND id NOT IN (SELECT entity_id FROM demo_seed_record WHERE scenario_key = :s AND seed_key LIKE :g)',
             ['d' => $id, 's' => $key, 'g' => $key . ':group:%'],
         );
+        $deleted += $this->inventory->purgeReportFiles($id);
         // Benachrichtigungen (Inbox) sind abgeleiteter Inhalt der Schritte und der Bedienung
         $deleted += (int) $this->connection()->executeStatement('DELETE FROM inbox_message WHERE department_id = :d', ['d' => $id]);
         // Infoscreens der Zeitleiste (Revisionen und Geräte hängen nur über die Bildschirm-ID an).
@@ -88,7 +89,7 @@ class DemoCampResetter
     /** @return list<string> Tabellen mit Zeilen dieses Departments, die weder Grundausstattung noch die Gruppen der Zeitleiste sind */
     private function blockers(string $departmentId): array
     {
-        $kept = array_merge(DemoEventContentPurger::keptTables(), ['group', 'group_membership', 'department_display_screen', 'inbox_message']);
+        $kept = array_merge(DemoEventContentPurger::keptTables(), ['group', 'group_membership', 'department_display_screen', 'inbox_message', DemoEventContentPurger::REPORT_TABLE]);
         $blocked = [];
         foreach ($this->inventory->departmentScopedTables() as $table) {
             if (\in_array($table, $kept, true)) {

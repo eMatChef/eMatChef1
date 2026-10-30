@@ -8,6 +8,7 @@ use App\Entity\Department;
 use App\Service\Demo\DemoEnvironmentGuard;
 use App\Service\Demo\Scenario\DemoScenarioException;
 use App\Service\Demo\Scenario\DemoScenarioKey;
+use App\Service\Media\MediaStorageService;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -77,6 +78,9 @@ class DemoEventContentPurger
         'group' => 'DELETE FROM "group" WHERE department_id = :d AND id NOT IN (SELECT entity_id FROM demo_seed_record WHERE scenario_key = :s AND seed_key LIKE :g)',
     ];
 
+    /** Erzeugte Berichte (PDF-Dateien, versioniert): abgeleiteter Inhalt, Zeilen und Dateien werden mitgelöscht. */
+    public const REPORT_TABLE = 'department_grossanlass_report_file';
+
     /** Seed-Schlüssel-Familien der Struktur (Ledger-Einträge bleiben); alles andere gehört zum Inhalt und verliert den Ledger-Eintrag. */
     private const STRUCTURE_FAMILIES = [
         'department', 'department-organisation', 'adminscope', 'membership', 'group', 'groupmember', 'config', 'stammdaten', 'venue-address',
@@ -89,6 +93,7 @@ class DemoEventContentPurger
     public function __construct(
         private EntityManagerInterface $entityManager,
         private DemoEnvironmentGuard $guard,
+        private ?MediaStorageService $media = null,
     ) {
     }
 
@@ -121,7 +126,7 @@ class DemoEventContentPurger
      */
     public function blockers(string $departmentId): array
     {
-        $known = array_merge(self::KEEP, array_keys(self::CONTENT));
+        $known = array_merge(self::KEEP, array_keys(self::CONTENT), [self::REPORT_TABLE]);
         $blocked = [];
         foreach ($this->departmentScopedTables() as $table) {
             if (\in_array($table, $known, true)) {
@@ -166,6 +171,7 @@ class DemoEventContentPurger
 
         $key = DemoScenarioKey::GROSSANLASS_EVENT;
         $deleted = [];
+        $deleted[self::REPORT_TABLE] = $this->purgeReportFiles($id);
         foreach (self::CONTENT as $table => $sql) {
             $params = ['d' => $id];
             if (str_contains($sql, ':s')) {
@@ -188,6 +194,24 @@ class DemoEventContentPurger
         $this->entityManager->clear();
 
         return $deleted;
+    }
+
+    /**
+     * Löscht die erzeugten Berichte eines Departments (Zeilen und Dateien unter `documents/grossanlass-report`). Die Dateien werden nach dem
+     * Löschen der Zeilen entfernt; wird die umgebende Transaktion danach zurückgerollt, fehlen die Dateien (Berichte lassen sich neu erzeugen).
+     */
+    public function purgeReportFiles(string $departmentId): int
+    {
+        $rows = $this->connection()->fetchAllAssociative(sprintf('SELECT series, filename FROM %s WHERE department_id = ?', self::REPORT_TABLE), [$departmentId]);
+        if ($rows === []) {
+            return 0;
+        }
+        $count = (int) $this->connection()->executeStatement(sprintf('DELETE FROM %s WHERE department_id = :d', self::REPORT_TABLE), ['d' => $departmentId]);
+        foreach ($rows as $row) {
+            $this->media?->deleteStoredFile(MediaStorageService::CONTEXT_GROSSANLASS_REPORT, $departmentId, (string) $row['series'], (string) $row['filename']);
+        }
+
+        return $count;
     }
 
     private function hasColumn(string $table, string $column): bool
