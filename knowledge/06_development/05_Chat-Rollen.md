@@ -43,3 +43,5 @@ Gilt für alle Chats: ENTSCHIEDEN in `knowledge/` ist bindend; was `UNKLAR` heis
 ## Start eines neuen Chats
 
 Zwei Zeilen genügen: «Lies `knowledge/06_development/05_Chat-Rollen.md` und `00_Arbeitsstand.md`. Rolle: A, B oder C.»
+
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-30) Alle Seeds müssen **jeweils auf `mvdb_neu` eingespielt** sein (`app:demo:sync`, `app:demo:advance`, `verify`), nicht nur im Code. Chat A spielt nach jedem Seed-Commit den Sync ein und nennt es in seiner Meldung.
