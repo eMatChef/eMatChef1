@@ -407,6 +407,54 @@ final class GrossanlassSetupIntegrationTest extends TestCase
         });
     }
 
+    /** Entscheid PO 2026-10-30: ein Angebot endet nie später als das Shop-Fenster, keine Ausnahmen. */
+    public function testOfferNeverEndsAfterTheShopWindow(): void
+    {
+        $this->withDb(function (object $c): void {
+            $mw = fn () => $c->user('usetmw000001');
+            $closes = new \DateTime('+10 days');
+            $c->planung->update($c->dept(), $mw(), ['shop_name' => 'Fenster', 'shop_opens_at' => (new \DateTime('-1 day'))->format('Y-m-d\TH:i:s'), 'shop_closes_at' => $closes->format('Y-m-d\TH:i:s')]);
+            $after = (new \DateTime('+20 days'))->format('Y-m-d\TH:i:s');
+            $inside = (new \DateTime('+5 days'))->format('Y-m-d\TH:i:s');
+
+            // Anlegen und Ändern nach dem Fenster werden abgelehnt, innerhalb und ohne Ende geht es
+            try {
+                $c->offers->save($c->dept(), $mw(), null, ['title' => 'Zu spät', 'price_chf' => 1, 'quantity' => 1, 'available_until' => $after]);
+                self::fail('Anlegen mit Ende nach dem Fenster');
+            } catch (\InvalidArgumentException) {
+            }
+            $offer = $c->offers->save($c->dept(), $mw(), null, ['title' => 'Innen', 'price_chf' => 1, 'quantity' => 1, 'available_until' => $inside]);
+            $open = $c->offers->save($c->dept(), $mw(), null, ['title' => 'Ohne Ende', 'price_chf' => 1, 'quantity' => 1]);
+            try {
+                $c->offers->save($c->dept(), $mw(), $offer['id'], ['available_until' => $after]);
+                self::fail('Ändern auf ein Ende nach dem Fenster');
+            } catch (\InvalidArgumentException) {
+            }
+
+            // Fenster verkürzen: spätere Enden rücken auf das neue Fensterende, Angebote ohne Ende bleiben offen
+            $shorter = new \DateTime('+3 days');
+            $c->planung->update($c->dept(), $mw(), ['shop_closes_at' => $shorter->format('Y-m-d\TH:i:s')]);
+            $c->em->clear();
+            $row = $c->conn->fetchAssociative('SELECT available_until FROM department_grossanlass_offer WHERE id = ?', [$offer['id']]);
+            self::assertEqualsWithDelta($shorter->getTimestamp(), (new \DateTime($row['available_until']))->getTimestamp(), 1);
+            self::assertNull($c->conn->fetchOne('SELECT available_until FROM department_grossanlass_offer WHERE id = ?', [$open['id']]));
+
+            // Fenster nach hinten verlängern: bestehende Enden bleiben, wie sie sind
+            $c->planung->update($c->dept(), $mw(), ['shop_closes_at' => (new \DateTime('+30 days'))->format('Y-m-d\TH:i:s')]);
+            $c->em->clear();
+            $row = $c->conn->fetchAssociative('SELECT available_until FROM department_grossanlass_offer WHERE id = ?', [$offer['id']]);
+            self::assertEqualsWithDelta($shorter->getTimestamp(), (new \DateTime($row['available_until']))->getTimestamp(), 1);
+            // und ein Ende nach dem alten, aber vor dem neuen Fensterende ist nun erlaubt
+            $c->offers->save($c->dept(), $mw(), $offer['id'], ['available_until' => $after]);
+
+            // Fenster nach vorne verkürzen über das neue Ende hinaus: wieder angepasst
+            $c->planung->update($c->dept(), $mw(), ['shop_closes_at' => (new \DateTime('+10 days'))->format('Y-m-d\TH:i:s')]);
+            $c->em->clear();
+            $row = $c->conn->fetchAssociative('SELECT available_until FROM department_grossanlass_offer WHERE id = ?', [$offer['id']]);
+            self::assertLessThanOrEqual((new \DateTime('+10 days'))->getTimestamp() + 2, (new \DateTime($row['available_until']))->getTimestamp());
+        });
+    }
+
     public function testPdfReportsOnlyForApproversAndSingleOrderForReaders(): void
     {
         $this->withDb(function (object $c): void {

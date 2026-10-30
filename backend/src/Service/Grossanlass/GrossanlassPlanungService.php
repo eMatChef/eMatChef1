@@ -234,6 +234,13 @@ final class GrossanlassPlanungService
             throw new \InvalidArgumentException('Das Shop-Fenster endet vor dem Beginn');
         }
         $config->setShop($name === '' ? null : mb_substr($name, 0, 120), $opens, $closes);
+        // Ein Angebot endet nie später als das Shop-Fenster (Entscheid PO 2026-10-30): wird das Fenster verkürzt, rücken spätere Enden mit.
+        if ($closes !== null) {
+            $this->entityManager->getConnection()->executeStatement(
+                'UPDATE department_grossanlass_offer SET available_until = ?, updated_at = now() WHERE department_id = ? AND available_until > ?',
+                [$closes->format('Y-m-d H:i:s'), $config->getDepartmentId(), $closes->format('Y-m-d H:i:s')],
+            );
+        }
     }
 
     private function applyWorkshopPlace(Department $department, DepartmentGrossanlassConfig $config, mixed $raw): void
