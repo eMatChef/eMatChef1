@@ -18,6 +18,8 @@ Physische Annahme der Ware, Lagerorte und Bestand im Grossanlass. Vorher: Bescha
 
 ## Fachliche Regeln
 
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-30) Die Rolle `bl` darf Orte anlegen (folgt aus dem Recht, Einsätze einzureichen).
+
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) Annehmen darf, wer im Zeitfenster **zugeteilt** ist: `mw` oder `cmw` legen einen Personalbedarf «Wareneingang» mit Zeitfenster an, die Zuteilung im Helferpool ist die Freigabe ([04](./04_Helferpool-und-Einsatzplanung.md)). `mw` und `lw` sowie deren Co-Rollen (`cmw`, `clw`) dürfen immer. Als Notlösung für Spontanes kann `mw`/`cmw` zusätzlich eine Person für kurze Zeit freigeben (Freigabeknopf, läuft am Tagesende ab). Ist: weder Personalbedarf «Wareneingang» noch Freigabe vorhanden.
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) Ein abholender Fahrer darf die Menge **prüfen und melden**, aber nicht buchen.
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) Annehmen und Buchen setzt ein **Konto** (angemeldet) voraus; Helfer mit Einmalzugang nur ausnahmsweise (nicht bevorzugt, Einzelheiten offen).
