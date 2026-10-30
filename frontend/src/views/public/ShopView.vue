@@ -14,7 +14,7 @@
       <ul class="shop__list">
         <li v-for="offer in shop.offers" :key="offer.id" class="card" :data-testid="`shop-offer-${offer.id}`">
           <div>
-            <h2>{{ offer.title }}</h2>
+            <h2><a v-if="offer.path" :href="offer.path" class="title-link" :data-testid="`shop-offer-link-${offer.id}`">{{ offer.title }}</a><template v-else>{{ offer.title }}</template></h2>
             <p v-if="offer.description">{{ offer.description }}</p>
             <p class="muted">{{ t(`grossanlass.shop.condition.${offer.condition}`) }} · {{ offer.pickup_place }}</p>
           </div>
@@ -27,32 +27,17 @@
       </ul>
     </template>
 
-    <EDialog v-model="dialogOpen" :title="t('grossanlass.shop.public.reserve')" :max-width="460">
-      <template v-if="done">
-        <p data-testid="shop-reserved">{{ t('grossanlass.shop.public.reserved', { days: 7 }) }}</p>
-      </template>
-      <form v-else class="form" @submit.prevent="submit">
-        <ETextField v-model="form.name" :label="t('grossanlass.shop.public.name')" hide-details density="compact" />
-        <ETextField v-model="form.email" type="email" :label="t('grossanlass.shop.public.email')" hide-details density="compact" />
-        <ETextField v-model="form.phone" :label="t('grossanlass.shop.public.phone')" hide-details density="compact" />
-        <ETextField v-model="form.address" :label="t('grossanlass.shop.public.address')" hide-details density="compact" />
-        <ETextField v-model="form.quantity" type="number" min="1" :label="t('grossanlass.shop.public.quantity')" hide-details density="compact" />
-        <p v-if="formError" class="error" role="alert">{{ formError }}</p>
-      </form>
-      <template #actions>
-        <EButton variant="secondary" @click="dialogOpen = false">{{ done ? t('common.close') : t('common.cancel') }}</EButton>
-        <EButton v-if="!done" variant="primary" :loading="busy" data-testid="shop-submit" @click="submit">{{ t('grossanlass.shop.public.send') }}</EButton>
-      </template>
-    </EDialog>
+    <ShopReserveDialog v-model="dialogOpen" :department-id="departmentId" :offer-id="offerId" @reserved="reload" />
   </main>
 </template>
 
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { EButton, EDialog, ETextField } from '@/components/form/base'
-import { getPublicShop, reserveInPublicShop, type PublicShop } from '@/api/grossanlassShop'
+import { EButton } from '@/components/form/base'
+import ShopReserveDialog from './ShopReserveDialog.vue'
+import { getPublicShop, type PublicShop } from '@/api/grossanlassShop'
 
 defineOptions({ name: 'ShopView' })
 
@@ -64,34 +49,18 @@ const shop = ref<PublicShop | null>(null)
 const loading = ref(true)
 const error = ref('')
 const dialogOpen = ref(false)
-const done = ref(false)
-const busy = ref(false)
-const formError = ref('')
 const offerId = ref('')
-const form = reactive({ name: '', email: '', phone: '', address: '', quantity: '1' })
 
 const chf = (value: number) => new Intl.NumberFormat(locale.value, { style: 'currency', currency: 'CHF' }).format(value)
 const formatDate = (iso: string) => new Date(iso).toLocaleString(locale.value, { dateStyle: 'medium', timeStyle: 'short' })
 
 function start(id: string) {
   offerId.value = id
-  done.value = false
-  formError.value = ''
   dialogOpen.value = true
 }
 
-async function submit() {
-  busy.value = true
-  formError.value = ''
-  try {
-    await reserveInPublicShop(departmentId, offerId.value, { ...form, quantity: Number(form.quantity) })
-    done.value = true
-    shop.value = await getPublicShop(departmentId)
-  } catch (e: unknown) {
-    formError.value = (e as { response?: { data?: { error?: string } } })?.response?.data?.error || t('grossanlass.shop.public.error')
-  } finally {
-    busy.value = false
-  }
+async function reload() {
+  shop.value = await getPublicShop(departmentId)
 }
 
 onMounted(async () => {
@@ -111,8 +80,8 @@ onMounted(async () => {
 .card { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px 16px; }
 .card h2 { margin: 0 0 4px; font-size: 1.05rem; }
 .card__side { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
-.form { display: grid; gap: 10px; }
 .muted { color: #64748b; font-size: 0.88rem; }
 .error { color: #b3261e; margin: 0; }
+.title-link { color: inherit; text-decoration: underline; }
 .closed { padding: 12px 16px; border-radius: 10px; background: #f1f5f9; }
 </style>

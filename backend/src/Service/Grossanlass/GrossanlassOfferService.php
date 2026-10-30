@@ -280,10 +280,50 @@ final class GrossanlassOfferService
                 'condition' => $offer->getCondition(),
                 'pickup_place' => $offer->getPickupPlace(),
                 'available' => max(0, $offer->getQuantity() - $this->reservedQuantity($offer)),
+                'path' => $this->publicPath($config->getShopName(), $offer),
             ];
         }
 
         return ['open' => true, 'preview' => $preview, 'live' => $config->isShopOpen($now), 'shop_name' => $config->getShopName(), 'closes_at' => $config->getShopClosesAt()?->format(\DateTimeInterface::ATOM), 'offers' => $offers];
+    }
+
+    /**
+     * Angebot über seinen Public Code (shop.ematchef.ch/{shop-name}/{angebotsname}-{code}). Massgebend ist allein der Code;
+     * nicht öffentliche, nicht veröffentlichte oder fremde Angebote sehen aus wie «gibt es nicht» (offer = null). `path` ist
+     * die richtige Adresse, auf die der Aufrufer bei abweichendem Namen weiterleitet.
+     *
+     * @return array<string, mixed>
+     */
+    public function publicOfferByCode(string $code): array
+    {
+        $none = ['open' => false, 'department_id' => null, 'shop_name' => null, 'closes_at' => null, 'offer' => null, 'path' => null];
+        $entry = \App\Service\Public\PublicCodeFormat::isValid($code) ? $this->publicCodes->findEntryByCode($code) : null;
+        if (!$entry instanceof PublicCode || $entry->getEntityType() !== PublicCode::TYPE_OFFER || $entry->getStatus() !== PublicCode::STATUS_ACTIVE) {
+            return $none;
+        }
+        $shop = $this->publicOffers($entry->getDepartmentId());
+        $match = array_values(array_filter($shop['offers'], static fn (array $o): bool => $o['id'] === $entry->getEntityId()));
+        if (!$shop['open'] || $match === []) {
+            return ['department_id' => $entry->getDepartmentId()] + $shop + ['offer' => null, 'path' => null];
+        }
+
+        return ['open' => true, 'department_id' => $entry->getDepartmentId(), 'shop_name' => $shop['shop_name'], 'closes_at' => $shop['closes_at'], 'offer' => $match[0], 'path' => $match[0]['path']];
+    }
+
+    /** Adresse des Angebots: /shop/{shop-name}/{angebotsname}-{code}; ohne Code (Entwurf) null. */
+    private function publicPath(?string $shopName, DepartmentGrossanlassOffer $offer): ?string
+    {
+        $code = $this->publicCodes->codeFor(PublicCode::TYPE_OFFER, $offer->getId());
+
+        return $code === null ? null : sprintf('/shop/%s/%s-%s', self::slug($shopName ?? '', 'shop'), self::slug($offer->getTitle(), 'angebot'), $code);
+    }
+
+    public static function slug(string $text, string $fallback): string
+    {
+        $text = strtr(mb_strtolower(trim($text)), ['ä' => 'ae', 'ö' => 'oe', 'ü' => 'ue', 'ß' => 'ss', 'é' => 'e', 'è' => 'e', 'à' => 'a', 'ç' => 'c']);
+        $slug = trim((string) preg_replace('/[^a-z0-9]+/', '-', $text), '-');
+
+        return $slug === '' ? $fallback : mb_substr($slug, 0, 60);
     }
 
     /**

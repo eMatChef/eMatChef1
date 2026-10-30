@@ -435,6 +435,16 @@ const routes: RouteRecordRaw[] = [
     },
   },
   {
+    // Angebot im Weiterverkaufs-Shop: shop.ematchef.ch/shop/{shop-name}/{angebotsname}-{public-code}; massgebend ist allein der Code.
+    path: '/shop/:shopName/:offerSlug',
+    name: 'ShopOfferPublic',
+    component: () => import('@/views/public/ShopOfferView.vue'),
+    meta: {
+      requiresAuth: false,
+      ...routeHead('shopPublic'),
+    },
+  },
+  {
     // Einmalzugang für Helfer ohne Login (Link per Mail, 24 Stunden).
     path: '/helfer/:token',
     name: 'HelperAccessPublic',

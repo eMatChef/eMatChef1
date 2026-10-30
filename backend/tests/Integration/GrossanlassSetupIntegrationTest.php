@@ -547,6 +547,12 @@ final class GrossanlassSetupIntegrationTest extends TestCase
             self::assertNotEmpty($published['public_code']);
             self::assertSame($published['public_code'], $c->offers->setStatus($c->dept(), $mw(), $offer['id'], 'published')['public_code'], 'der Code bleibt stabil');
 
+            // Adresse über den Public Code: nur der Code zählt, der Name ist Anzeige und führt auf die richtige Adresse.
+            $byCode = $c->offers->publicOfferByCode($published['public_code']);
+            self::assertTrue($byCode['open']);
+            self::assertSame($offer['id'], $byCode['offer']['id']);
+            self::assertSame('/shop/anlass-shop/festbank-' . $published['public_code'], $byCode['path']);
+            self::assertNull($c->offers->publicOfferByCode('AAAAAAAAAAAAAAAAAA')['offer'], 'unbekannter Code');
             $public = $c->offers->publicOffers(self::GA);
             self::assertTrue($public['open']);
             self::assertSame(5, $public['offers'][0]['available']);

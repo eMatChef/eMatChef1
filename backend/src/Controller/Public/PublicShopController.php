@@ -17,7 +17,7 @@ use Symfony\Component\Routing\Attribute\Route;
  * des Shop-Fensters oder bei nicht öffentlichen Angeboten bleibt die Liste leer («Das Angebotsfenster ist geschlossen»).
  */
 #[AsController]
-#[Route('/api/public/ga-shop/{departmentId}', name: 'api_public_ga_shop_', requirements: ['departmentId' => '[A-Za-z0-9]{10,32}'])]
+#[Route('/api/public/ga-shop', name: 'api_public_ga_shop_')]
 final class PublicShopController
 {
     public function __construct(
@@ -27,13 +27,19 @@ final class PublicShopController
     ) {
     }
 
-    #[Route('', name: 'offers', methods: ['GET'])]
+    #[Route('/offer/{code}', name: 'offer_by_code', requirements: ['code' => '[0-9A-Za-z]{18}'], methods: ['GET'])]
+    public function offerByCode(Request $request, string $code): JsonResponse
+    {
+        return $this->run($request, fn (): array => $this->offers->publicOfferByCode(strtoupper($code)));
+    }
+
+    #[Route('/{departmentId}', name: 'offers', requirements: ['departmentId' => '[A-Za-z0-9]{10,32}'], methods: ['GET'])]
     public function offers(Request $request, string $departmentId): JsonResponse
     {
         return $this->run($request, fn (): array => $this->offers->publicOffers($departmentId));
     }
 
-    #[Route('/offers/{offerId}/reserve', name: 'reserve', requirements: ['offerId' => '[A-Za-z0-9]{10,32}'], methods: ['POST'])]
+    #[Route('/{departmentId}/offers/{offerId}/reserve', name: 'reserve', requirements: ['departmentId' => '[A-Za-z0-9]{10,32}', 'offerId' => '[A-Za-z0-9]{10,32}'], methods: ['POST'])]
     public function reserve(Request $request, string $departmentId, string $offerId): JsonResponse
     {
         $data = json_decode($request->getContent(), true);

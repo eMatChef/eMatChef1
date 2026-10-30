@@ -40,8 +40,13 @@ export type PublicShop = {
   closes_at: string | null
   preview?: boolean
   live?: boolean
-  offers: Array<{ id: string; title: string; description: string; price_chf: number; condition: GaOfferCondition; pickup_place: string; available: number }>
+  offers: PublicShopOffer[]
 }
+
+export type PublicShopOffer = { id: string; title: string; description: string; price_chf: number; condition: GaOfferCondition; pickup_place: string; available: number; path?: string | null }
+
+/** Angebot über seinen Public Code; offer = null, wenn es nichts anzuzeigen gibt (unbekannt, Entwurf, nicht öffentlich). */
+export type PublicShopOfferResult = { open: boolean; department_id: string | null; shop_name: string | null; closes_at: string | null; offer: PublicShopOffer | null; path: string | null }
 
 const base = (departmentId: string) => `/api/departments/${departmentId}/grossanlass/shop`
 
@@ -83,6 +88,10 @@ export async function getGaShopPreview(departmentId: string): Promise<PublicShop
 
 export async function getPublicShop(departmentId: string): Promise<PublicShop> {
   return (await apiClient.get<PublicShop>(`/api/public/ga-shop/${departmentId}`)).data
+}
+
+export async function getPublicShopOffer(code: string): Promise<PublicShopOfferResult> {
+  return (await apiClient.get<PublicShopOfferResult>(`/api/public/ga-shop/offer/${code}`)).data
 }
 
 export async function reserveInPublicShop(
