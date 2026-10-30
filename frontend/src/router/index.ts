@@ -294,6 +294,18 @@ function buildSettingsChildren(prefix: string): RouteRecordRaw[] {
       }
     },
     {
+      // Layout-Editor eines Department-Bildschirms (derselbe Editor wie im Grossanlass, nur Department-Bausteine).
+      path: 'my-department/display-screens/:screenId/layout',
+      name: prefix + 'SettingsDisplayLayoutEditor',
+      component: () => import('@/views/settings/DisplayLayoutEditorView.vue'),
+      meta: {
+        studio: true,
+        ...routeHead('displayLayoutEditor'),
+        denyDepartmentRoles: DENY_BASIC_MEMBER_ROLES,
+        denyRedirectTo: { name: prefix + 'SettingsMyDepartment' },
+      }
+    },
+    {
       path: 'my-department/storage-locations',
       name: prefix + 'SettingsMyDepartmentStorageLocations',
       component: () => import('@/views/settings/MyDepartmentAddressSettingsView.vue'),

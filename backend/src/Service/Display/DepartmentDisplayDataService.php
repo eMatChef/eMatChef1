@@ -44,9 +44,12 @@ final class DepartmentDisplayDataService
         $department = $this->entityManager->getRepository(Department::class)->find($departmentId);
         $departmentName = $department?->getName() ?? '';
 
-        $showActivities = $screen->isShowActivities();
-        $showWorkshop = $screen->isShowWorkshop();
-        $showStatistics = $screen->isShowStatistics();
+        $layout = $this->layoutService->payload($screen, $device, $layoutSource, $variantOverride);
+        // Department-Bausteine im Layout brauchen ihre Daten unabhängig von den Schaltern der klassischen Ansicht.
+        $layoutJson = $layout !== null && ($layout['state'] ?? '') === 'ready' ? json_encode($layout['layout'] ?? []) : '';
+        $showActivities = $screen->isShowActivities() || str_contains((string) $layoutJson, '"dep_activities"');
+        $showWorkshop = $screen->isShowWorkshop() || str_contains((string) $layoutJson, '"dep_workshop"');
+        $showStatistics = $screen->isShowStatistics() || str_contains((string) $layoutJson, '"dep_statistics"');
         $activityTypes = $this->displayScreenService->normalizeActivityTypes($screen->getActivityTypes());
         $activityStatuses = $this->displayScreenService->normalizeActivityStatuses($screen->getActivityStatuses());
         $workshopStatuses = $this->displayScreenService->normalizeWorkshopStatuses($screen->getWorkshopStatuses());
@@ -54,7 +57,7 @@ final class DepartmentDisplayDataService
         return [
             // Grossanlass ist ein Department; Inhalte kommen künftig vom jeweiligen Scope-Provider.
             'scope' => $department?->isGrossanlass() ? 'grossanlass' : 'department',
-            'layout' => $this->layoutService->payload($screen, $device, $layoutSource, $variantOverride),
+            'layout' => $layout,
             'clock' => $this->clockPayload->for($department),
             'department_name' => $departmentName,
             'screen_name' => $screen->getName(),

@@ -79,15 +79,37 @@ final class DisplayLayoutIntegrationTest extends TestCase
         return (new DisplayLayoutTemplateCatalog())->find($id)['layout'];
     }
 
-    public function testNormalDepartmentKeepsCheckboxSystemAndHasNoLayouts(): void
+    /** Entscheid PO 2026-10-30: die Layout-Engine gilt auch im Department; ohne Layout bleibt die klassische Ansicht. */
+    public function testNormalDepartmentHasLayoutsButKeepsTheClassicViewWithoutOne(): void
     {
         $screen = $this->screen(self::DEPT);
-        self::assertNull($this->layouts->payload($screen, null));
-        self::assertFalse($this->layouts->catalog(self::DEPT)['enabled']);
-        self::assertSame([], $this->layouts->catalog(self::DEPT)['templates']);
+        $device = $this->device($screen);
+        self::assertNull($this->layouts->payload($screen, $device), 'ohne Layout: klassische Ansicht');
+        $catalog = $this->layouts->catalog(self::DEPT);
+        self::assertTrue($catalog['enabled']);
+        self::assertSame('department', $catalog['context']);
 
+        // nur Department-Bausteine und allgemeine, keine GA-Bausteine
+        $types = array_column($catalog['widgets'], 'type');
+        self::assertContains('dep_activities', $types);
+        self::assertContains('text', $types);
+        self::assertNotContains('ga_projects', $types);
+        self::assertSame(['blank'], array_column($catalog['templates'], 'id'));
+
+        // Entwurf allein ändert die Anzeige nicht; erst die Veröffentlichung schaltet auf das Layout um
+        $state = $this->layouts->initialize($screen, 'blank', null, 0);
+        self::assertNull($this->layouts->payload($screen, $device), 'Entwurf nicht veröffentlicht: weiter klassisch');
+        $draft = $state['draft'];
+        $draft['pages'][0]['items'][] = ['id' => 'i-act', 'x' => 0, 'y' => 0, 'w' => 6, 'h' => 6, 'content' => ['type' => 'widget', 'widget' => 'dep_activities', 'widget_version' => 1, 'config' => []]];
+        $state = $this->layouts->saveDraft($screen, $draft, $state['draft_version']);
+        $state = $this->layouts->publish($screen, $state['draft_version'], null);
+        self::assertSame('ready', $this->layouts->payload($screen, $device)['state']);
+        self::assertSame(1, $state['published']['number']);
+
+        // GA-Bausteine sind im Department nicht zulässig
+        $draft['pages'][0]['items'][0]['content']['widget'] = 'ga_projects';
         $this->expectException(DisplayLayoutException::class);
-        $this->layouts->state($screen);
+        $this->layouts->saveDraft($screen, $draft, $state['draft_version']);
     }
 
     public function testCatalogOnlyOffersGrossanlassWidgetsAndTemplatesToGrossanlass(): void

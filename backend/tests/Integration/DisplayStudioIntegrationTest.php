@@ -96,13 +96,15 @@ final class DisplayStudioIntegrationTest extends TestCase
         });
     }
 
-    public function testBlocksAreNotAvailableForNormalDepartments(): void
+    public function testNormalDepartmentGetsOnlyItsOwnWidgetsAndNoGaLiveData(): void
     {
         $this->withKernel(function ($c, EntityManagerInterface $em): void {
             $em->getConnection()->executeStatement('UPDATE department SET is_grossanlass = false WHERE id = ?', [self::OTHER]);
             $em->clear();
-            $this->expectException(DisplayLayoutException::class);
-            $c->get(DisplayBlockService::class)->list(self::OTHER);
+            self::assertSame([], $c->get(DisplayBlockService::class)->list(self::OTHER), 'eigene Bausteine sind jetzt auch im Department möglich, anfangs leer');
+            self::assertSame([], $c->get(DisplayLayoutService::class)->catalog(self::OTHER)['blocks'], 'keine offiziellen GA-Bausteine im Department');
+            $screens = $c->get(DepartmentDisplayScreenService::class);
+            self::assertSame(['state' => 'unavailable'], $c->get(DisplayLiveDataService::class)->forScreen($screens->create(self::OTHER, 'Normal', null)['screen']));
         });
     }
 

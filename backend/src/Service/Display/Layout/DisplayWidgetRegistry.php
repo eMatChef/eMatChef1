@@ -26,6 +26,7 @@ final class DisplayWidgetRegistry
 
     private const ALL = [self::CONTEXT_GROSSANLASS, self::CONTEXT_DEPARTMENT];
     private const GA = [self::CONTEXT_GROSSANLASS];
+    private const DEPARTMENT = [self::CONTEXT_DEPARTMENT];
 
     /** @var array<string, array<string, mixed>>|null */
     private ?array $definitions = null;
@@ -321,6 +322,10 @@ final class DisplayWidgetRegistry
                     'zoom' => $int(3, 19, 15),
                 ],
             ],
+            // Department-Bausteine: dieselben Listen wie die klassische Ansicht (Aktivitäten, Werkstatt, Statistik); die Daten liefert der Bildschirm-Payload.
+            'dep_activities' => ['category' => 'department', 'family' => 'department', 'contexts' => self::DEPARTMENT, 'data_source' => self::SOURCE_STATIC, 'min_size' => [3, 3], 'default_size' => [6, 6], 'fields' => ['max_items' => $int(1, 30, 8)]],
+            'dep_workshop' => ['category' => 'department', 'family' => 'department', 'contexts' => self::DEPARTMENT, 'data_source' => self::SOURCE_STATIC, 'min_size' => [3, 3], 'default_size' => [6, 6], 'fields' => ['max_items' => $int(1, 30, 8)]],
+            'dep_statistics' => ['category' => 'department', 'family' => 'department', 'contexts' => self::DEPARTMENT, 'data_source' => self::SOURCE_STATIC, 'min_size' => [3, 2], 'default_size' => [6, 3], 'fields' => []],
             'ga_helperdesk' => $this->ga('helperdesk', $filter, ['max_items' => $int(1, 12, 6)], [3, 3], [4, 5]),
             'ga_day_plan' => $this->ga('dayplan', $filter, ['max_items' => $int(3, 20, 10)], [3, 3], [4, 6]),
             'ga_activity_feed' => $this->ga('feed', $filter, ['area' => $enum(['all', 'material', 'logistics', 'task', 'sale', 'problem'], 'all'), 'max_items' => $int(3, 20, 8)], [3, 3], [4, 6]),

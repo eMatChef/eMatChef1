@@ -22,6 +22,7 @@ import WidgetText from './widgets/WidgetText.vue'
 const props = defineProps<{ content: LayoutWidgetContent }>()
 
 const GrossanlassWidget = defineAsyncComponent(() => import('./widgets/GrossanlassWidget.vue'))
+const DepartmentWidget = defineAsyncComponent(() => import('./widgets/DepartmentWidget.vue'))
 // Echte Karte (Leaflet) getrennt laden: die übrigen GA-Widgets brauchen sie nicht.
 const GrossanlassMapWidget = defineAsyncComponent(() => import('./widgets/GrossanlassMapWidget.vue'))
 
@@ -43,6 +44,7 @@ const renderer = computed<Component | null>(() => {
   if (GENERAL[type]) return GENERAL[type]
   if (type === 'ga_site_map') return GrossanlassMapWidget
   if (type.startsWith('ga_')) return GrossanlassWidget
+  if (type.startsWith('dep_')) return DepartmentWidget
   return null
 })
 </script>

@@ -78,7 +78,7 @@
                 />
                 <p class="muted field-hint">{{ t('settings.displayScreens.subtitleHint') }}</p>
 
-                <section v-if="isGrossanlassDept" class="layout-block">
+                <section v-if="layoutAvailable" class="layout-block">
                   <p class="label label--tight">{{ t('settings.displayScreens.layoutTitle') }}</p>
                   <p class="layout-status">
                     <span class="badge" :class="screen.layout?.published_number ? 'badge--ok' : 'badge--idle'">
@@ -470,6 +470,8 @@ const isGrossanlassRoute = computed(() => route.path.includes('/ga/'))
 const isGrossanlassDept = computed(
   () => isGrossanlassRoute.value || authStore.isDepartmentGrossanlass(selectedDepartmentId.value),
 )
+/** Layout-Editor verfügbar: Grossanlass immer, Department sobald die Layout-Engine dafür freigeschaltet ist (Katalog). */
+const layoutAvailable = computed(() => isGrossanlassDept.value || layoutCatalog.value?.enabled === true)
 const devicesByScreen = computed(() => {
   const map: Record<string, DisplayDeviceRow[]> = {}
   for (const d of devices.value) (map[d.screen_id] ??= []).push(d)
@@ -498,7 +500,10 @@ function openPreview(screen: DisplayScreenSettings, source?: 'draft' | 'publishe
 
 /** Das Studio öffnet standardmässig in einem neuen Tab und nutzt dort den ganzen Browserbereich. */
 function openEditor(screen: DisplayScreenSettings) {
-  const target = { name: 'GrossanlassDisplayLayoutEditor', params: { departmentId: screen.department_id, screenId: screen.id } }
+  const target = {
+    name: isGrossanlassDept.value ? 'GrossanlassDisplayLayoutEditor' : 'SettingsDisplayLayoutEditor',
+    params: { departmentId: screen.department_id, screenId: screen.id },
+  }
   const opened = window.open(router.resolve(target).href, '_blank')
   // Blockiert der Browser das neue Tab, wird das Studio im aktuellen Tab geöffnet.
   if (!opened) void router.push(target)

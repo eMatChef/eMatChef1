@@ -18,8 +18,8 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 final class DisplayLayoutService
 {
-    /** Kontexte, in denen Layouts verwendet werden. Normale Departments behalten vorerst die Checkbox-Konfiguration. */
-    public const ENABLED_CONTEXTS = [DisplayWidgetRegistry::CONTEXT_GROSSANLASS];
+    /** Kontexte, in denen Layouts verwendet werden. Normale Departments behalten ihre klassische Ansicht, bis ein Layout veröffentlicht ist. */
+    public const ENABLED_CONTEXTS = [DisplayWidgetRegistry::CONTEXT_GROSSANLASS, DisplayWidgetRegistry::CONTEXT_DEPARTMENT];
 
     public function __construct(
         private EntityManagerInterface $entityManager,
@@ -261,18 +261,20 @@ final class DisplayLayoutService
             return null;
         }
         $profile = $device?->getDisplayProfile();
+        // Normales Department: ohne Layout (Entwurf bzw. veröffentlichte Revision) bleibt die klassische Ansicht.
+        $classicFallback = $this->contextOf($screen->getDepartmentId()) === DisplayWidgetRegistry::CONTEXT_DEPARTMENT;
 
         if ($source === 'draft') {
             $draft = $screen->getLayoutDraft();
             if ($draft === null) {
-                return ['state' => 'unpublished', 'source' => 'draft'];
+                return $classicFallback ? null : ['state' => 'unpublished', 'source' => 'draft'];
             }
             $layout = $draft;
             $meta = ['source' => 'draft', 'revision' => null];
         } else {
             $revision = $this->publishedRevision($screen);
             if ($revision === null) {
-                return ['state' => 'unpublished', 'source' => 'published'];
+                return $classicFallback ? null : ['state' => 'unpublished', 'source' => 'published'];
             }
             $layout = $revision->getLayout();
             $meta = ['source' => 'published', 'revision' => $revision->getNumber(), 'published_at' => $revision->getPublishedAt()->format('c')];

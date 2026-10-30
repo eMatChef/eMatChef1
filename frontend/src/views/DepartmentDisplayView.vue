@@ -193,7 +193,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
+import { LAYOUT_DEPARTMENT_DATA_KEY } from '@/components/display/layout/layoutContext'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import EmcLogoMark from '@/components/brand/EmcLogoMark.vue'
@@ -270,6 +271,14 @@ const allowedActivityTypes = ref<string[]>([])
 const allowedActivityStatuses = ref<string[]>([])
 const allowedWorkshopStatuses = ref<string[]>([])
 const statistics = ref<DisplayStatistics | null>(null)
+// Daten der Department-Bausteine im Layout: dieselben Listen wie die klassische Ansicht.
+provide(LAYOUT_DEPARTMENT_DATA_KEY, () => (loaded.value
+  ? {
+      activities: activities.value as never,
+      workshop: workshopTickets.value as never,
+      statistics: statistics.value as never,
+    }
+  : null))
 const clockLabel = ref('')
 const clockIso = ref('')
 const isFullscreen = ref(false)

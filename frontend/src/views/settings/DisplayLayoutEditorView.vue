@@ -318,7 +318,7 @@ import {
   type LayoutVariant,
   type WidgetDefinition,
 } from '@/api/displayLayout'
-import { getDisplayPreviewLiveData, getDisplayPreviewMapData, listDisplayScreens, type DisplayScreenSettings } from '@/api/displayScreens'
+import { getDisplayPreviewData, getDisplayPreviewLiveData, getDisplayPreviewMapData, listDisplayScreens, type DisplayScreenSettings } from '@/api/displayScreens'
 import { listDisplayDevices, type DisplayDeviceRow } from '@/api/displayDevice'
 import DisplayLayoutRenderer from '@/components/display/layout/DisplayLayoutRenderer.vue'
 import ItemInspector from '@/components/display/layout/editor/ItemInspector.vue'
@@ -329,6 +329,7 @@ import StudioLibrary from '@/components/display/layout/studio/StudioLibrary.vue'
 import StudioPagesBar from '@/components/display/layout/studio/StudioPagesBar.vue'
 import StudioToolbar, { type ToolbarAction } from '@/components/display/layout/studio/StudioToolbar.vue'
 import { buildLibrary, contentOf, type LibraryEntry } from '@/components/display/layout/studio/libraryModel'
+import { LAYOUT_DEPARTMENT_DATA_KEY, type DepartmentWidgetData } from '@/components/display/layout/layoutContext'
 import { LAYOUT_DATA_MODE_KEY, LAYOUT_FREEZE_KEY, LAYOUT_LIVE_DATA_KEY, LAYOUT_MAP_DATA_KEY, LAYOUT_PAGES_KEY, type LayoutDataMode } from '@/components/display/layout/layoutContext'
 import { cloneLayout } from '@/components/display/layout/layoutModel'
 import { addPage, addVariant, isPageReferenced, pageIssues, pickVariant, profileAspect, profileFontScale, ratioOf, removeVariant, variantFlow, widgetContent, type SimulatedDevice } from '@/components/display/layout/layoutEditing'
@@ -369,7 +370,7 @@ const confirm = useConfirm()
 
 const departmentId = computed(() => String(route.params.departmentId || ''))
 const screenId = computed(() => String(route.params.screenId || ''))
-const backTo = computed(() => `/${departmentId.value}/ga/displays`)
+const backTo = computed(() => (route.path.includes('/ga/') ? `/${departmentId.value}/ga/displays` : `/${departmentId.value}/dep/settings/my-department/display-screens`))
 
 const loading = ref(true)
 const loadError = ref<string | null>(null)
@@ -578,6 +579,28 @@ watch(
 const previewMapData = computed(() => mapData.value)
 
 // Live-Vorschau: echte Daten des Grossanlasses über die Verwalter-API (Benutzerberechtigung), regelmässig aktualisiert.
+// Department-Bausteine: Demo = Beispielzeilen, Live = die echten Listen des Departments (Entwurf, gleiche Daten wie am Gerät).
+const DEMO_DEPARTMENT_DATA: DepartmentWidgetData = {
+  activities: [{ id: 'a1', name: 'Pfingstlager', status: 'planned', venue_label: 'Pfadiheim' }, { id: 'a2', name: 'Samstagsübung', status: 'planned' }],
+  workshop: [{ id: 'w1', title: 'Zeltstange ersetzen', priority_label: 'Hoch', phase_label: 'In Arbeit' }],
+  statistics: { activities_by_status: { planned: 2 }, workshop_by_phase: { in_progress: 1 } },
+}
+const departmentData = ref<DepartmentWidgetData | null>(null)
+provide(LAYOUT_DEPARTMENT_DATA_KEY, () => (previewMode.value === 'demo' ? DEMO_DEPARTMENT_DATA : departmentData.value))
+watch(
+  [previewMode, () => !!doc.value],
+  async ([mode, ready]) => {
+    if (mode !== 'live' || !ready) return
+    try {
+      const data = await getDisplayPreviewData(departmentId.value, screenId.value, { source: 'draft' })
+      departmentData.value = { activities: data.activities as never, workshop: data.workshopTickets as never, statistics: data.statistics as never }
+    } catch {
+      departmentData.value = null
+    }
+  },
+  { immediate: true },
+)
+
 const liveData = ref<GaLiveData | null>(null)
 provide(LAYOUT_LIVE_DATA_KEY, () => liveData.value)
 let liveTimer: ReturnType<typeof setInterval> | undefined

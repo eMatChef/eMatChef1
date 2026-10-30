@@ -115,6 +115,9 @@ const ICONS: Record<string, string> = {
   ga_site_map: 'mdi-map-outline',
   ga_activity_feed: 'mdi-timeline-text-outline',
   ga_warnings: 'mdi-alert-outline',
+  dep_activities: 'mdi-calendar-star',
+  dep_workshop: 'mdi-wrench-outline',
+  dep_statistics: 'mdi-chart-box-outline',
   rotation: 'mdi-view-carousel-outline',
 }
 

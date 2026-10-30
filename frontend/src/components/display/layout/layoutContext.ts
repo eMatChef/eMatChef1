@@ -24,3 +24,11 @@ export const LAYOUT_DATA_MODE_KEY: InjectionKey<() => LayoutDataMode> = Symbol('
 
 /** Live-Daten der GA-Fachwidgets; null = (noch) nicht geladen. Im Demomodus unbenutzt. */
 export const LAYOUT_LIVE_DATA_KEY: InjectionKey<() => GaLiveData | null> = Symbol('displayLayoutLiveData')
+
+/** Daten der Department-Bausteine («dep_*»): dieselben Listen wie die klassische Ansicht; null = (noch) nicht geladen. */
+export interface DepartmentWidgetData {
+  activities: Array<{ id: string; name: string; status: string; usage_start?: string | null; planning_start?: string | null; venue_label?: string | null }>
+  workshop: Array<{ id: string; title: string; priority_label?: string; phase_label?: string }>
+  statistics: { activities_by_status: Record<string, number>; workshop_by_phase: Record<string, number> } | null
+}
+export const LAYOUT_DEPARTMENT_DATA_KEY: InjectionKey<() => DepartmentWidgetData | null> = Symbol('displayLayoutDepartmentData')

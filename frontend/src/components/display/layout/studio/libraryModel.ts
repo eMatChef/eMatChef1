@@ -31,6 +31,7 @@ const FAMILY_CATEGORY: Record<string, LibraryCategory> = {
   helpers: 'helpers',
   feed: 'activity',
   warnings: 'activity',
+  department: 'activity',
 }
 
 export function widgetCategory(def: WidgetDefinition): LibraryCategory {
