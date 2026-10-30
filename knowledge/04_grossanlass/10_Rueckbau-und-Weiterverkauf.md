@@ -40,7 +40,7 @@ Was nach dem Einsatz mit dem Material geschieht: zurücknehmen, einlagern, zurü
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) Der **Erlös** des Weiterverkaufs geht in den **Anlass-Topf** ([05](./05_Materialbedarf-und-Beschaffung.md): Gesamtrahmen und Anlass-Topf = Logistik-Ressort, frühere Festlegung `kosten.md` D3).
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) **Geliehenes Material** darf nur mit **Zustimmung des Eigentümers** verkauft werden.
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) Mitbestimmen heisst: Alle machen Vorschläge, es **entscheidet der `ga-mw`**.
-- `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) Ein Angebot endet **nicht später** als das Shop-Fenster.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) Ein Angebot endet **nicht später** als das Shop-Fenster. Keine Ausnahmen (Entscheid PO, 2026-10-30).
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) Die Prüfung der Personendaten (Information der Käufer, Aufbewahrung) übernimmt der PO.
 
 ## Ist
