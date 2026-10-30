@@ -115,3 +115,7 @@ Der Test- und Prüfstand der einzelnen Bereiche steht in den Moduldokumenten unt
 - `UNKLAR` Umfang des PDF-Exports ([13](./13_Abschluss-und-Archivierung.md)); Format und Umfang des allgemeinen Exports (Task 14).
 - `UNKLAR` Planungsrunden und Formulare für die Organisationsphase: «müssen wir schauen» ([02](./02_Planung-und-Fragerunden.md)).
 - `UNKLAR` Rechte der Rollen im Einzelnen: Rechtematrix (Task 5).
+
+## Übersetzungen
+
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-30) Neue Texte der GA-Seiten (Wizard, Beschaffung, Hilfekapitel, Stammdaten, Shop, Displays) werden vorerst nur auf Deutsch und Englisch gepflegt. Die Übersetzung in fr, it und Varianten erfolgt **im Februar 2027** in einem Durchgang, über **Weblate**. Bis dahin keine Übersetzungsarbeit.
