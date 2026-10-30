@@ -39,3 +39,5 @@ Gemeinsamer Dienst für PDF-Ausgaben von Department und Grossanlass.
 - `GEPLANT` Der pdftk-Dienst der J+S-Bestellung bleibt eigenständig (Formular statt HTML).
 
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-30) Zwischenstände tragen standardmässig ein diagonales Wasserzeichen «Zwischenstand» auf jeder Seite; beim Export gibt es eine **Auswahl** (Wasserzeichen ja/nein). Der Abschlussbericht hat keins. Auslegung von «mit Auswahl» durch den Master; der PO bestätigt oder korrigiert.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-30) Erzeugte PDF-Berichte werden **alle im Dateispeicher abgelegt**, jeweils mit Versionen (Zwischenstand, Abschlussbericht, Einzelauftrag). Die **letzte Version** wird zusätzlich im **eigenen Dokumentenbaum** des Anlasses geführt, so wie die Dokumente sonst organisiert sind (Ist: Medienbrowser des Departments für Fotos und PDFs, `DepartmentMediaBrowserService`). `GEPLANT`
+- `UNKLAR` Aufbewahrung alter Versionen (wie lange, wer löscht) und Aufbau des Dokumentenbaums im Grossanlass (Ordner je Typ/Ressort); Frage 43.
