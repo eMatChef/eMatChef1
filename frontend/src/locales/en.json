@@ -329,6 +329,11 @@
         "badgeDemo": "Demo preview (sample data)",
         "badgeLive": "Live preview (real data)"
       },
+      "grid": {
+        "info": "Grid of the main page: {cols} × {rows} cells. Finer means more cells; all blocks keep their position and size.",
+        "refine": "Finer grid (×2)",
+        "coarsen": "Coarser grid (÷2)"
+      },
       "audience": {
         "label": "Public display (hide person names)",
         "publicOn": "Public: names of people do not appear on the screen.",

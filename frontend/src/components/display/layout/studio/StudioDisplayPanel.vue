@@ -28,6 +28,15 @@
       <p class="flow__hint">{{ publicOnDisplay ? t('display.studio.audience.publicOn') : t('display.studio.audience.publicOff') }}</p>
     </section>
 
+    <!-- Raster der Hauptseite: feiner = mehr Zellen, alle Elemente behalten Lage und Grösse -->
+    <section v-if="mainPage" class="flow__mode" data-testid="page-grid">
+      <p class="flow__hint">{{ t('display.studio.grid.info', { cols: mainPage.columns ?? 12, rows: mainPage.rows }) }}</p>
+      <div class="flow__add">
+        <EButton variant="secondary" size="small" :disabled="!canRefinePage" data-testid="page-grid-refine" @click="mutate((d) => changeGrid(d, 'refine'))">{{ t('display.studio.grid.refine') }}</EButton>
+        <EButton variant="secondary" size="small" :disabled="!canCoarsenPage" data-testid="page-grid-coarsen" @click="mutate((d) => changeGrid(d, 'coarsen'))">{{ t('display.studio.grid.coarsen') }}</EButton>
+      </div>
+    </section>
+
     <ETextField :model-value="variant.name" :label="t('display.layout.editor.variantName')" maxlength="80" hide-details @update:model-value="mutate((_d, v) => (v.name = String($event ?? '')))" />
     <ESelect :model-value="variant.aspect_ratio" :items="aspectItems" :label="t('display.layout.editor.variantAspect')" hide-details @update:model-value="mutate((_d, v) => (v.aspect_ratio = String($event)))" />
     <ECheckbox :model-value="doc.default_variant_id === variant.id" :disabled="doc.default_variant_id === variant.id" :label="t('display.layout.editor.variantDefault')" hide-details @update:model-value="mutate((d, v) => (d.default_variant_id = v.id))" />
@@ -65,7 +74,8 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { LayoutCatalog, LayoutDocument, LayoutVariant, WidgetDefinition } from '@/api/displayLayout'
 import { EButton, ECheckbox, ESelect, ETextField } from '@/components/form/base'
-import { setVariantFlow, variantFlow } from '../layoutEditing'
+import { COLUMNS, setVariantFlow, variantFlow } from '../layoutEditing'
+import { coarsenGroupGrid, MAX_GRID, refineGroupGrid } from '../studioModel'
 import { collectWidgets } from './liveSupport'
 
 /** Eigenschaften der Anzeige: Datenmodus der Veröffentlichung, Variante und Ablauf (Seiten, Rotation). */
@@ -90,6 +100,20 @@ const aspectItems = ASPECTS.map((a) => ({ value: a, title: a }))
 const flow = computed(() => variantFlow(props.variant))
 const pageItems = computed(() => props.doc.pages.map((p) => ({ value: p.id, title: p.name || p.id })))
 const demoOnDisplay = computed(() => props.doc.data_mode === 'demo')
+/** Hauptseite der Variante (falls die Variante direkt auf eine Seite zeigt). */
+const mainPage = computed(() => (props.variant.root.type === 'page' ? props.doc.pages.find((p) => p.id === (props.variant.root as { page_id: string }).page_id) ?? null : null))
+const canRefinePage = computed(() => !!mainPage.value && (mainPage.value.columns ?? COLUMNS) * 2 <= MAX_GRID && mainPage.value.rows * 2 <= MAX_GRID)
+const canCoarsenPage = computed(() => {
+  const p = mainPage.value
+  if (!p) return false
+  return (p.columns ?? COLUMNS) > COLUMNS && (p.columns ?? COLUMNS) % 2 === 0 && p.rows % 2 === 0 && p.items.every((i) => i.x % 2 === 0 && i.y % 2 === 0 && i.w % 2 === 0 && i.h % 2 === 0)
+})
+function changeGrid(d: LayoutDocument, how: 'refine' | 'coarsen'): void {
+  const page = d.pages.find((p) => props.variant.root.type === 'page' && p.id === props.variant.root.page_id)
+  if (!page) return
+  if (how === 'refine') refineGroupGrid(page, 2)
+  else coarsenGroupGrid(page, 2)
+}
 const publicOnDisplay = computed(() => props.doc.audience === 'public')
 const unsupported = computed(() => [...new Set(collectWidgets(props.doc).filter((w) => props.widgetDefs.get(w)?.live === false))])
 

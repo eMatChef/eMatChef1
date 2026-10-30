@@ -657,6 +657,11 @@
         "badgeDemo": "Demo-Vorschau (Beispieldaten)",
         "badgeLive": "Live-Vorschau (echte Daten)"
       },
+      "grid": {
+        "info": "Raster der Hauptseite: {cols} × {rows} Zellen. Feiner heisst mehr Zellen; alle Bausteine behalten Lage und Grösse.",
+        "refine": "Raster feiner (×2)",
+        "coarsen": "Raster gröber (÷2)"
+      },
       "audience": {
         "label": "Öffentliche Anzeige (Personennamen ausblenden)",
         "publicOn": "Öffentlich: Namen von Personen erscheinen nicht auf dem Bildschirm.",

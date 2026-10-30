@@ -8,7 +8,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, provide, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { DisplayMapData, GaLiveData, LayoutDocument } from '@/api/displayLayout'
 import LayoutContent from './LayoutContent.vue'
@@ -39,7 +39,18 @@ provide(LAYOUT_DATA_MODE_KEY, () => effectiveMode.value)
 provide(LAYOUT_FREEZE_KEY, false)
 provide(LAYOUT_LIVE_DATA_KEY, () => props.liveData)
 provide(LAYOUT_PAGES_KEY, () => props.layout.pages)
-provide(LAYOUT_MAP_DATA_KEY, () => props.mapData)
+// Demo zeigt dieselbe Karte wie Live (Beispiel-Geländeplan), nur mit Beispieldaten; der Umschalter ändert nie die Ansicht.
+const demoMap = ref<DisplayMapData | null>(null)
+watch(effectiveMode, async (mode) => {
+  if (mode === 'demo' && !demoMap.value) {
+    try {
+      demoMap.value = (await import('@/test-fixtures/displayMapData.json')).default as unknown as DisplayMapData
+    } catch {
+      demoMap.value = null
+    }
+  }
+}, { immediate: true })
+provide(LAYOUT_MAP_DATA_KEY, () => props.mapData ?? (effectiveMode.value === 'demo' ? demoMap.value : null))
 
 const rootEl = ref<HTMLElement | null>(null)
 const height = ref(720)

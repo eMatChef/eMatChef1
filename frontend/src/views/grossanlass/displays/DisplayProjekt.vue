@@ -2,7 +2,7 @@
   <div class="proj">
     <div class="proj__map">
       <!-- Live: die echte Geländekarte des Grossanlasses statt der Demo-Skizze -->
-      <div v-if="live" class="proj__livemap"><GrossanlassMapWidget widget="ga_site_map" :config="{}" /></div>
+      <div v-if="live || realMap" class="proj__livemap"><GrossanlassMapWidget widget="ga_site_map" :config="{}" /></div>
       <GrossanlassSiteMap
         v-else
         dark
@@ -83,7 +83,7 @@ import GrossanlassMapWidget from '@/components/display/layout/widgets/Grossanlas
 import { orderPlaceName, type GaBlocker, type GaHealth, type GaProjectBoard, type GaTrip } from '@/views/grossanlass/live/gaLiveModel'
 
 /** `passive`: Projekt-Chips sind reine Anzeige (Infoscreen ohne Bedienelemente). */
-const props = defineProps<{ boards: GaProjectBoard[]; trips: GaTrip[]; activeId: string; passive?: boolean; live?: boolean }>()
+const props = defineProps<{ boards: GaProjectBoard[]; trips: GaTrip[]; activeId: string; passive?: boolean; live?: boolean; realMap?: boolean }>()
 defineEmits<{ select: [id: string] }>()
 const { t, locale } = useI18n()
 

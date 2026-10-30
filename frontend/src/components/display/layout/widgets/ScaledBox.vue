@@ -14,6 +14,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
  * Massstab 1, sonst folgt er der Grundgrösse des Renderers (`--u`, 18 px bei 1080p, inklusive Lesbarkeitsfaktor). Die
  * virtuelle Fläche füllt die Zone, es wird nichts verzerrt oder abgeschnitten.
  */
+const props = withDefaults(defineProps<{ autoFit?: boolean }>(), { autoFit: true })
 const outer = ref<HTMLElement | null>(null)
 const w = ref(0)
 const h = ref(0)
@@ -47,7 +48,7 @@ onMounted(() => {
 /** Zu hoher Inhalt wird verkleinert, bis er in die Zone passt (nichts wird abgeschnitten); nie unter 45 %. */
 function fitContent() {
   const inner = innerEl.value
-  if (!inner || inner.clientHeight === 0) return
+  if (!props.autoFit || !inner || inner.clientHeight === 0) return
   const overflow = inner.scrollHeight - inner.clientHeight
   if (overflow > 2 && fit.value > 0.45) {
     fit.value = Math.max(0.45, fit.value * (inner.clientHeight / inner.scrollHeight) * 0.98)

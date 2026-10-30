@@ -1,13 +1,14 @@
 <template>
   <div class="ga-w" :data-testid="isLive ? 'ga-live-widget' : undefined">
-    <ScaledBox class="ga-w__box">
+    <ScaledBox class="ga-w__box" :auto-fit="false">
       <h2 v-if="title" class="ga-w__title">{{ title }}</h2>
+      <!-- Demo und Live ändern nur die Daten, nie die Darstellung: der Hinweis liegt über dem Inhalt statt ihn zu ersetzen. -->
       <p v-if="liveMissing" class="ga-w__empty ga-w__notice" role="status" data-testid="ga-live-state">{{ live === null ? t('display.studio.live.loading') : t('display.studio.live.unavailable') }}</p>
-      <div v-else class="ga-w__body">
+      <div class="ga-w__body">
         <DisplayMaterial v-if="family === 'material'" :board="materialData" :view="materialView" />
         <DisplayLogistik v-else-if="family === 'logistik'" :board="logistikData" :view="logistikView" />
-        <DisplayGesamt v-else-if="family === 'overall'" :data="overallData" :live="isLive" />
-        <DisplayProjekt v-else-if="family === 'projekt'" passive :live="isLive" :boards="boards" :trips="tripList" :active-id="activeProject" />
+        <DisplayGesamt v-else-if="family === 'overall'" :data="overallData" :live="isLive" real-map />
+        <DisplayProjekt v-else-if="family === 'projekt'" passive :live="isLive" real-map :boards="boards" :trips="tripList" :active-id="activeProject" />
         <DisplayFeed v-else-if="family === 'feed'" :events="feed" />
         <ul v-else-if="family === 'tasks'" class="ga-w__list">
           <li v-for="task in openTasks" :key="task.id">
@@ -268,6 +269,7 @@ const warnings = computed<Warning[]>(() => {
 
 <style scoped>
 .ga-w {
+  position: relative;
   width: 100%;
   height: 100%;
   overflow: hidden;
@@ -302,18 +304,31 @@ const warnings = computed<Warning[]>(() => {
 .ga-w__list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 0;
   margin: 0;
-  padding: 14px;
+  padding: 6px 16px;
   list-style: none;
+  border: 1px solid #1f2d4a;
   border-radius: 14px;
-  background: #111c33;
+  background: linear-gradient(180deg, #14213d 0%, #101a30 100%);
   font-size: 20px;
 }
 .ga-w__list li {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  padding: 10px 0;
+  border-bottom: 1px solid #1f2d4a;
+}
+.ga-w__list li:last-child {
+  border-bottom: 0;
+}
+.ga-w__list strong {
+  font-weight: 650;
+  letter-spacing: 0.01em;
+}
+.ga-w__run strong {
+  color: #34d399;
 }
 .ga-w__list small {
   color: #94a3b8;
@@ -321,6 +336,17 @@ const warnings = computed<Warning[]>(() => {
 }
 .ga-w__empty {
   color: #94a3b8;
+}
+.ga-w__notice {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  margin: 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.8);
+  font-size: 12px;
+  z-index: 2;
 }
 .ga-w__warn--warning strong {
   color: #fbbf24;

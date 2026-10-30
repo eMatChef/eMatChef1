@@ -3,7 +3,7 @@
     <section class="all__map">
       <h3>{{ t('grossanlass.displays.gesamt.map') }}</h3>
       <!-- Live: die echte Geländekarte des Grossanlasses statt der Demo-Skizze -->
-      <div v-if="live" class="all__livemap"><GrossanlassMapWidget widget="ga_site_map" :config="{}" /></div>
+      <div v-if="live || realMap" class="all__livemap"><GrossanlassMapWidget widget="ga_site_map" :config="{}" /></div>
       <GrossanlassSiteMap
         v-else
         dark
@@ -72,7 +72,7 @@ import GrossanlassMapWidget from '@/components/display/layout/widgets/Grossanlas
 import { taskProgress } from '@/views/grossanlass/aufgaben/gaAufgabenMock'
 import { orderPlaceName, type overall } from '@/views/grossanlass/live/gaLiveModel'
 
-const props = defineProps<{ data: ReturnType<typeof overall>; live?: boolean }>()
+const props = defineProps<{ data: ReturnType<typeof overall>; live?: boolean; realMap?: boolean }>()
 const { t, locale } = useI18n()
 
 const underway = computed(() => props.data.logistics.trips.filter((trip) => trip.underway))

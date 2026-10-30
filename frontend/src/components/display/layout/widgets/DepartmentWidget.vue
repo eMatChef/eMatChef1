@@ -1,6 +1,6 @@
 <template>
   <div class="dep-w" :data-testid="`dep-widget-${widget}`">
-    <ScaledBox class="dep-w__box">
+    <ScaledBox class="dep-w__box" :auto-fit="false">
       <h2 class="dep-w__title">{{ t(`display.layout.widget.${widget}`) }}</h2>
       <p v-if="data === null" class="dep-w__empty" role="status">{{ t('display.studio.live.loading') }}</p>
       <ul v-else-if="widget === 'dep_activities'" class="dep-w__list">
@@ -45,8 +45,9 @@ const maxItems = computed(() => Number(props.config.max_items) || 8)
 <style scoped>
 .dep-w { width: 100%; height: 100%; }
 .dep-w__title { margin: 0 0 6px; font-size: 1.1em; }
-.dep-w__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.dep-w__list li { display: grid; }
+.dep-w__list { list-style: none; margin: 0; padding: 6px 14px; display: grid; border: 1px solid rgba(148, 163, 184, 0.25); border-radius: 14px; background: rgba(15, 23, 42, 0.04); }
+.dep-w__list li { display: grid; gap: 2px; padding: 8px 0; border-bottom: 1px solid rgba(148, 163, 184, 0.2); }
+.dep-w__list li:last-child { border-bottom: 0; }
 .dep-w__list small { opacity: 0.7; }
 .dep-w__empty { opacity: 0.7; }
 .dep-w__stats { display: flex; flex-wrap: wrap; gap: 12px; }

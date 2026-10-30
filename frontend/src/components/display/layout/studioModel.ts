@@ -340,8 +340,8 @@ export function moveRotationPage(rotation: LayoutRotationContent, index: number,
   return j
 }
 
-/** Raster der Gruppe um den ganzzahligen Faktor verfeinern (alle Elemente behalten ihre Lage). */
-export function refineGroupGrid(group: LayoutGroupContent, factor: number): boolean {
+/** Raster der Gruppe oder Seite um den ganzzahligen Faktor verfeinern (alle Elemente behalten ihre Lage). */
+export function refineGroupGrid(group: GridHost, factor: number): boolean {
   const cols = (group.columns ?? COLUMNS) * factor
   const rows = group.rows * factor
   if (!Number.isInteger(factor) || factor < 2 || cols > MAX_GRID || rows > MAX_GRID) return false
@@ -357,7 +357,7 @@ export function refineGroupGrid(group: LayoutGroupContent, factor: number): bool
 }
 
 /** Raster der Gruppe vergröbern, wenn alle Elemente und das Raster durch den Faktor teilbar sind. */
-export function coarsenGroupGrid(group: LayoutGroupContent, factor: number): boolean {
+export function coarsenGroupGrid(group: GridHost, factor: number): boolean {
   const cols = group.columns ?? COLUMNS
   if (!Number.isInteger(factor) || factor < 2 || cols % factor !== 0 || group.rows % factor !== 0) return false
   if (group.items.some((i) => i.x % factor || i.y % factor || i.w % factor || i.h % factor)) return false
