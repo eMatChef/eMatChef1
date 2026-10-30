@@ -10,6 +10,14 @@ Kurze Statusseite für die drei parallelen Chats. **Jeder Chat liest sie zu Begi
 | **B GA-Umsetzung** | Plan Phase E (E0 bis E4), Arbeitsvorrat [04_grossanlass/12](../04_grossanlass/12_Umsetzungsstand-und-Plan.md) | B4 Abschluss und Archivierung (ohne PDF, Verkäufe/Zahlungen) und B6 CSV-Export umgesetzt; B3 Shop (Backend, Verwaltung, öffentlicher Shop, Übergabe/Erlös, Vorschau) umgesetzt, Public-Code-Typ offer (A, im Code noch nicht vorhanden) und Webserver (Frage 36) offen, danach B1 Infoscreen; E3 a bis c, A17, A16, A15 (Selbsterfassung, Einmalzugang, Fremdtool-Schlüssel), A12 (Postfach, Firmenvorschlag), Entscheide 13, 17, 20 umgesetzt; PHPStan grün; Firmenvorschlag in der Oberfläche, Wächtertest Schreibrouten (A19 teilweise); offen: Rollenmatrix je Modul, Playwright angemeldet (Frage 28), Einmalzugang-Reste (Frage 29), E4; eigene Test-DB val_chat_b | `86cfc083` | – |
 | **C Architektur und Doku** | `knowledge/`, Konzepte, Entscheide mit dem PO, Department-Dokumentation, Hilfekonzept; kein Produktcode | GA (01 bis 13) und Department (01 bis 10) beschrieben; Hilfekonzept (drei Stufen) festgelegt; Chat-Organisation | `8003dfb3` | PO-Prüfung der Dokumente |
 
+## Stand zum Neustart (2026-10-30, Abend)
+
+- Alles committet, kein Push; Arbeitsbäume `eMatChef` (Zweig `feat/neuaufbau`, letzter Commit `9171c2a2`) und `documentation` (`feat/ga-dev-docs`, `cbae8b3`) sauber. `mvdb_neu` ist neu aufgebaut und mit allen vier Seed-Szenarien synchron; Sicherungen in `../sicherungen-mvdb_neu/`.
+- Fertig seit dem Neuaufbau: Seeds mit Zeitleiste und Rückwärtssprung («leer bis T»), Infoscreens im Seed, Department-Editor freigeschaltet, zentraler PDF-Dienst mit Berichten, Wasserzeichen und Ablage, Shop-Subdomain `shop.ematchef.test` mit Startseite, angemeldete E2E-Läufe grün.
+- Die Master-Kontrolle (Cron alle 2 h) ist beendet; neu starten nur auf Anweisung des PO.
+- Offen beim PO: Ordnernamen Uploads/Rapportfotos, J+S-Entwurf lesen (Frage 3), Google-Konto (Frage 7), Mockup-Urteil zu den Event-Bildschirmen, Hilfetexte-Verbesserungen, Sichtprüfung der Szenarien (Frage 39).
+- Nächste Arbeit: Verbesserungen aus den PO-Rückmeldungen; Übersetzungen im Februar 2027 über Weblate; Worktree-Umstellung ([07](./07_Worktree-Plan.md)) nach dem Neuaufbau; Push erst mit PO-Freigabe.
+
 ## Abhängigkeiten
 
 - Chat B baut E1 bis E4 auf dem neuen Schema von Chat A. Das echte Erfassen von GA-Daten (Ziel 2026-11-08) hängt am Abschluss des Neuaufbaus (Task 10).
