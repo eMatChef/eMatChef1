@@ -1,6 +1,6 @@
 # 09 Infoscreen und Displays
 
-Bildschirme im Gelände und im Lager, die den Stand des Anlasses zeigen. Technische Engine: Kerndokument `02_core/05` (Infoscreen-Engine, folgt). Daten: Aufträge ([03](./03_Aufgaben-Auftraege-Bauprojekt.md)), Material ([06](./06_Wareneingang-und-Lager.md), [07](./07_Packen-Ausgabe-Ruecknahme.md)), Fahrten ([08](./08_Transporte-und-Disposition.md)).
+Bildschirme im Gelände und im Lager, die den Stand des Anlasses zeigen. Technische Engine: Kerndokument [`02_core/05`](../02_core/05_Infoscreen-Engine.md) (Infoscreen-Engine). Daten: Aufträge ([03](./03_Aufgaben-Auftraege-Bauprojekt.md)), Material ([06](./06_Wareneingang-und-Lager.md), [07](./07_Packen-Ausgabe-Ruecknahme.md)), Fahrten ([08](./08_Transporte-und-Disposition.md)).
 
 ## Zielbild
 
@@ -38,4 +38,4 @@ Nicht in diesem Durchgang ausgeführt. Bekannt aus dem Arbeitsstand: `tests/Inte
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-30) Die GA-Anzeigebeispiele (`GrossanlassDisplaysView.vue`, Mock-Daten) **bleiben vorerst**, bis die Seeds Infoscreens in der Art dieser Beispiele enthalten; danach werden sie ersetzt.
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-30) Neue Bausteine **Helferdesk** (Schichtplan mit offenen Plätzen) und **Tagesplan** (Aufträge und Fahrten des Tages aus vorhandenen Diensten) sind freigegeben. Wetter bleibt offen (externe Quelle, späterer Entscheid).
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-30) Ein Bildschirm hat einen Schalter **öffentlich oder backstage**; bei öffentlich werden Personennamen ausgeblendet. Zugriffsschutz: `UNKLAR`, später.
-- `GEPLANT` Kerndokument `02_core/05` (Infoscreen-Engine) schreibt Chat A mit Department als Basis.
+- `IMPLEMENTIERT` Kerndokument [`02_core/05`](../02_core/05_Infoscreen-Engine.md) (Stand 2026-10-30, Ist aus dem Code, Department als Basis). Wichtigste Folge: Die Layout-Engine ist heute nur für den Grossanlass freigeschaltet (`ENABLED_CONTEXTS`); das normale Department nutzt die klassische Ansicht.
