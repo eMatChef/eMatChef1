@@ -1145,6 +1145,19 @@ final class DemoGrossanlassEventProcessSeedService
         if (!$map instanceof DepartmentGrossanlassMap) {
             return;
         }
+        // Fehlt die Bilddatei im Dateispeicher (zum Beispiel nach einem Testlauf mit gemeinsamem Speicher), wird sie aus dem Fixture neu hochgeladen.
+        if ($this->verifyStoredFile($department, $map, 'Karte', MediaStorageService::CONTEXT_GROSSANLASS_MAP, $map->getImageFilename()) !== []) {
+            $tmp = tempnam(sys_get_temp_dir(), 'map');
+            if ($tmp !== false && copy($fixture, $tmp)) {
+                try {
+                    $bounds = ['bounds_north' => $mapDef['bounds']['north'], 'bounds_south' => $mapDef['bounds']['south'], 'bounds_east' => $mapDef['bounds']['east'], 'bounds_west' => $mapDef['bounds']['west']];
+                    $this->maps->uploadBackground($department, $actor, (string) $map->getId(), new UploadedFile($tmp, (string) $mapDef['fixture'], 'image/webp', null, true), $bounds);
+                    ++$report->updated;
+                } finally {
+                    @unlink($tmp);
+                }
+            }
+        }
         // Platzierung der Orte auf der Karte (Dreiwege-Vergleich über den Ledger); Koordinaten leitet der Ortsdienst aus den Grenzen ab.
         foreach ($mapDef['placements'] as $jobName => [$x, $y]) {
             $slug = DemoGrossanlassEventJobsSeedService::slug((string) $jobName);
