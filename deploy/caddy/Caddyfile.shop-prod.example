@@ -1,0 +1,19 @@
+# Weiterverkaufs-Shop (Produktion): shop.ematchef.ch zeigt dieselbe App wie app., aber die Oberfläche erlaubt auf diesem Host
+# nur den öffentlichen Shop (/shop/{Anlass} und /shop/{shop-name}/{angebotsname}-{code}); alles andere leitet auf ematchef.ch.
+# Am einfachsten: den Host in den bestehenden Block der Prod-App (Webroot ematchef-app-prod) aufnehmen, siehe unten.
+# Der Build setzt VITE_SHOP_HOST=shop.ematchef.ch (scripts/build-droplet-frontend.sh prod).
+#
+# Cloudflare: A-Record shop → 178.104.22.40 (Prod), Proxy wie bei app.
+# Backend: CORS_ALLOW_ORIGIN um shop\.ematchef\.ch erweitern (deploy/docker-compose.override.prod.example.yml).
+
+shop.ematchef.ch {
+	handle /api* {
+		reverse_proxy 127.0.0.1:8081
+	}
+	handle {
+		root * /var/www/ematchef-app-prod
+		encode gzip
+		try_files {path} /index.html
+		file_server
+	}
+}
