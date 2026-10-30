@@ -4,7 +4,7 @@ Bildschirme im Gelände und im Lager, die den Stand des Anlasses zeigen. Technis
 
 ## Zielbild
 
-- `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) Der Grossanlass ist die **neue gemeinsame Basis** des Infoscreens. Department und Grossanlass erweitern sie je mit eigenen Bausteinen. Es gibt keine zweite Engine.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-30, ersetzt die Fassung vom 2026-10-27) Das **Department ist die Basis** des Infoscreens; der Grossanlass ist dazugekommen und bringt seine Eigenheiten als eigene Bausteine mit. Es gibt eine Engine, keine zweite.
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) Zeitpunkt: Der Infoscreen wird erst ab **Februar 2027** gebraucht, nicht in der Organisationsphase bis 2026-11-08.
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) Weitere Bausteine (Wetter, Helferdesk, Tagesplan u. a.) sind sinnvoll und werden später festgelegt.
 
@@ -34,6 +34,8 @@ Nicht in diesem Durchgang ausgeführt. Bekannt aus dem Arbeitsstand: `tests/Inte
 
 ## Offen
 
-- `UNKLAR` Ob die Prototypseite der GA-Displays umgebaut oder durch die Engine-Verwaltung ersetzt wird.
-- `UNKLAR` Einstellung für öffentliche Bildschirme (Namen ausblenden) und Zugriffsschutz.
-- `UNKLAR` Das Kerndokument `02_core/05` ist zu schreiben; die Umstellung «GA als Basis, Department erweitert» betrifft den Neuaufbau.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-30) Der vorhandene **Editor** (Studio und Layout-Editor) bleibt und wird verbessert: (1) der Knopf «Demo live» darf das Layout nicht verändern; (2) das Raster wird überarbeitet (Details beim Umsetzen, Ergebnis dem PO zeigen).
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-30) Die GA-Anzeigebeispiele (`GrossanlassDisplaysView.vue`, Mock-Daten) **bleiben vorerst**, bis die Seeds Infoscreens in der Art dieser Beispiele enthalten; danach werden sie ersetzt.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-30) Neue Bausteine **Helferdesk** (Schichtplan mit offenen Plätzen) und **Tagesplan** (Aufträge und Fahrten des Tages aus vorhandenen Diensten) sind freigegeben. Wetter bleibt offen (externe Quelle, späterer Entscheid).
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-30) Ein Bildschirm hat einen Schalter **öffentlich oder backstage**; bei öffentlich werden Personennamen ausgeblendet. Zugriffsschutz: `UNKLAR`, später.
+- `GEPLANT` Kerndokument `02_core/05` (Infoscreen-Engine) schreibt Chat A mit Department als Basis.
