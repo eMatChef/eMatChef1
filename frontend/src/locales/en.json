@@ -11586,7 +11586,6 @@
       },
       "feinPartner": {
         "title": "Committed articles in detail planning",
-        "intro": "Preview: once a partner says yes, the article belongs in the detail round — so departments tighten their wish window to the partner window instead of keeping the loan longer than needed.",
         "partnerWindow": "Partner {partner}: on site {from} – {to}",
         "wishWindow": "Current wish “{wish}”: {from} – {to}",
         "wishGatorWide": "Gator all of the week before plus the event (safety)",
@@ -11598,9 +11597,9 @@
           "none": "No detail wish yet"
         },
         "advice": {
-          "wide": "Shorten the period in the detail round — a shorter loan is better for the partner.",
+          "wide": "Shorten the period — a shorter loan is better for the partner.",
           "fit": "The wish sits inside the committed window. Do not book over handover or return.",
-          "none": "Create the article and align the detail-round period with the partner window."
+          "none": "Create the article and align the period with the partner window."
         }
       },
       "ressorts": {

@@ -14267,7 +14267,6 @@
       },
       "feinPartner": {
         "title": "Zugesagte Artikel in der Feinplanung",
-        "intro": "Vorschau: sobald eine Zusage da ist, gehört der Artikel in die Feinrunde — damit Ressorts den Wunsch-Zeitraum auf das Partnerfenster schärfen, statt den Leihtag unnötig lang zu halten.",
         "partnerWindow": "Partner {partner}: da {from} – {to}",
         "wishWindow": "Aktueller Wunsch «{wish}»: {from} – {to}",
         "wishGatorWide": "Gator ganze Vorwoche plus Anlass (Sicherheit)",
@@ -14279,9 +14278,9 @@
           "none": "Noch kein Fein-Wunsch"
         },
         "advice": {
-          "wide": "In der Feinrunde Zeitraum verkürzen — kürzer leihen ist für den Partner besser.",
+          "wide": "Zeitraum verkürzen — kürzer leihen ist für den Partner besser.",
           "fit": "Wunsch liegt im zugesagten Fenster. Übernahme und Rückgabe nicht überbuchen.",
-          "none": "Artikel anlegen und in der Feinrunde den Zeitraum am Partnerfenster ausrichten."
+          "none": "Artikel anlegen und den Zeitraum am Partnerfenster ausrichten."
         }
       },
       "ressorts": {
