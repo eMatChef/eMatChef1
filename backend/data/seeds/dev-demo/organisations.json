@@ -993,7 +993,7 @@
       },
       "timeline": [
         {"id": "ressort-sanitaet", "at": "2027-05-20T10:00:00", "action": "ga.group.create", "params": {"account": "camp-mw", "name": "Sanität", "leader": "camp-bereich"}},
-        {"id": "infoscreen-lager", "at": "2027-06-01T10:00:00", "action": "ga.display.create", "params": {"account": "camp-mw", "name": "Lagerübersicht", "template": "ga_projekt"}, "covers": ["infoscreen:lageruebersicht"]},
+        {"id": "infoscreen-lager", "at": "2027-05-12T10:00:00", "action": "ga.display.create", "params": {"account": "camp-mw", "name": "Lagerübersicht", "template": "ga_projekt"}, "covers": ["infoscreen:lageruebersicht"]},
         {"id": "hinweis-anreise", "at": "2027-06-15T09:00:00", "action": "ga.update", "params": {"account": "camp-mw", "data": {"notes": "Zweiwöchiges Sommerlager mit Aufbau, Lagerbetrieb und Abbau. Anreise Samstag ab 10 Uhr."}}}
       ]
     },

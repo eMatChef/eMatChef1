@@ -321,6 +321,12 @@ final class DemoGrossanlassEventProcessSeedService
             });
         }
 
+        // Fehlt die Offerten-Datei im Dateispeicher (zum Beispiel nach einem Testlauf mit gemeinsamem Speicher), wird sie neu erzeugt; sonst ändert sich nichts.
+        if ($quote instanceof ActivityGrossanlassProcurementQuote && ($chain['quote']['pdf'] ?? false) && $this->quotePdfPath($department, $quote) === null) {
+            $this->attachQuotePdf($department, $actor, $line, $quote, $chain['quote'], (string) $chain['quote_reference']);
+            ++$report->updated;
+        }
+
         if ($upTo === 'offerte') {
             return;
         }
