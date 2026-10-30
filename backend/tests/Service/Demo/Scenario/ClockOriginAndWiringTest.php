@@ -73,7 +73,7 @@ final class ClockOriginAndWiringTest extends ScenarioTestCase
         $legacy = new GrossanlassClockOriginResolver();
         $scenarioResolver = new ScenarioClockOriginResolver($this->registry(
             $this->eventScenario($legacy),
-            new MaterialverwaltungScenario($this->createMock(DemoOrganisationSeeder::class), (new \ReflectionClass(\App\Service\Demo\Scenario\DemoScenarioIdentity::class))->newInstanceWithoutConstructor(), new \App\Service\Demo\Organisation\DemoOrganisationCatalog(), (new \ReflectionClass(\App\Service\Clock\BusinessClock::class))->newInstanceWithoutConstructor()),
+            new MaterialverwaltungScenario($this->createMock(DemoOrganisationSeeder::class), (new \ReflectionClass(\App\Service\Demo\Scenario\DemoScenarioIdentity::class))->newInstanceWithoutConstructor(), new \App\Service\Demo\Organisation\DemoOrganisationCatalog(), (new \ReflectionClass(\App\Service\Clock\BusinessClock::class))->newInstanceWithoutConstructor(), (new \ReflectionClass(\App\Service\Bootstrap\DemoDepartmentActivitySeedService::class))->newInstanceWithoutConstructor()),
         ));
         $kernel = $this->createMock(\Symfony\Component\HttpKernel\KernelInterface::class);
         $kernel->method('getEnvironment')->willReturn('prod');
