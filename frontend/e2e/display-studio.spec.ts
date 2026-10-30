@@ -260,14 +260,25 @@ test('Demo und Live nutzen dieselbe Darstellung; Ressort-/Bereichsfilter wirken 
   await expect(widget.locator('.mat .kpis .kpi')).toHaveCount(5)
   await expect(widget.locator('.ga-w__demo')).toHaveCount(0)
   const rows = () => widget.locator('.mat .rows .row').count()
+  await expect.poll(rows, { timeout: 20_000 }).toBeGreaterThan(1) // Live-Daten laden nach dem Umschalten
   const before = await rows()
-  expect(before).toBeGreaterThan(1)
 
-  // Ressort-Filter mit einem echten Ressort des Grossanlasses
+  // Ressort-Filter mit den echten Ressorts des Grossanlasses: kein Ressort zeigt mehr Zeilen als der Gesamtstand, mindestens eines
+  // weniger (hängt nicht davon ab, welches Ressort die Seed-Daten gerade tragen)
   await widget.click()
-  await studio.getByLabel('Ressort', { exact: false }).first().click({ force: true })
-  await studio.locator('.v-overlay-container').getByRole('option').first().click()
-  await expect.poll(rows).toBeLessThan(before)
-  expect(await rows()).toBeGreaterThan(0)
+  const ressortField = () => studio.getByLabel('Ressort', { exact: false }).first()
+  await ressortField().click({ force: true })
+  const optionCount = await studio.locator('.v-overlay-container').getByRole('option').count()
+  await studio.keyboard.press('Escape')
+  expect(optionCount).toBeGreaterThan(1)
+  const counts: number[] = []
+  for (let i = 0; i < optionCount; i++) {
+    await ressortField().click({ force: true })
+    await studio.locator('.v-overlay-container').getByRole('option').nth(i).click()
+    await studio.waitForTimeout(600)
+    counts.push(await rows())
+  }
+  expect(Math.max(...counts)).toBeLessThanOrEqual(before)
+  expect(Math.min(...counts)).toBeLessThan(before)
   await studio.getByTestId('mode-demo').click()
 })

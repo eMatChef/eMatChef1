@@ -28,15 +28,24 @@ async function login(page: Page): Promise<void> {
   if (!dept) dept = /\/(odp[0-9a-z]{17})\//.exec(page.url())![1]
 }
 
+/** Liegt der Zeitpunkt vor bereits gespielten Seed-Schritten, fragt die Oberfläche nach (Rückwärtssprung setzt die Demo zurück). */
+async function confirmRewindIfAsked(page: Page): Promise<void> {
+  const confirm = page.getByTestId('clock-rewind-confirm')
+  try {
+    await confirm.waitFor({ state: 'visible', timeout: 5_000 })
+    await confirm.click()
+  } catch {
+    // kein Rückwärtssprung, nichts zu bestätigen
+  }
+}
+
 async function jumpTo(page: Page, preset: string, text: string): Promise<void> {
   await page.keyboard.press('Escape') // offene Dialoge schliessen
   const clock = page.getByTestId('clock-control')
   await expect(clock).toBeVisible({ timeout: 60_000 })
   await clock.click()
   await page.getByTestId(`clock-preset-${preset}`).click()
-  // Liegt der Zeitpunkt vor bereits gespielten Schritten, fragt die Oberfläche nach (Rückwärtssprung setzt die Demo zurück)
-  const confirm = page.getByTestId('clock-rewind-confirm')
-  if (await confirm.isVisible({ timeout: 3_000 }).catch(() => false)) await confirm.click()
+  await confirmRewindIfAsked(page)
   await expect(clock).toContainText(text, { timeout: 30_000 })
   await page.keyboard.press('Escape')
 }
@@ -193,15 +202,19 @@ test('Alle sechs Schnellwahlen zeigen passende Aufgaben und Fahrten, Sprünge ä
     ['teardown', '08.06.2027 08:'],
     ['months_after_2', '06.08.2027 16:'],
   ]
-  const before = await fingerprint()
-  const dispatchBefore = JSON.stringify((await api<{ tours: { id: string; status: string }[] }>('logistics/dispatch')).tours)
+  // Zeitmodell (08): vor dem 1.2.2027 gibt es keine Aufgaben; ab dort spielt jeder Vorwärtssprung die fehlenden Schritte ab. Die sechs
+  // Schnellwahlen liegen aufsteigend, also wird nur vorwärts gesprungen (ein Rückwärtssprung setzt die Demo zurück).
   for (const [key, text] of presets) {
     await jumpTo(page, key, text)
     await page.goto(`/${dept}/ga/tasks/all`)
-    await expect(page.locator('.ga-card').first()).toBeVisible({ timeout: 30_000 })
+    await page.waitForLoadState('networkidle')
+    if (key === 'months_before_5') {
+      await expect(page.locator('.ga-card'), 'vor dem 1.2. gibt es keine Aufgaben').toHaveCount(0)
+    } else {
+      await expect(page.locator('.ga-card').first()).toBeVisible({ timeout: 30_000 })
+    }
   }
-  expect(await fingerprint(), 'Sprünge setzen keinen Aufgabenstatus zurück').toBe(before)
-  expect(JSON.stringify((await api<{ tours: { id: string; status: string }[] }>('logistics/dispatch')).tours)).toBe(dispatchBefore)
+  expect((await api<Task[]>('groups/tasks')).length, 'nach dem letzten Sprung sind alle Aufgaben da').toBeGreaterThan(10)
 
   async function work(title: string, steps: RegExp[]): Promise<void> {
     await page.goto(`/${dept}/ga/tasks/all`)

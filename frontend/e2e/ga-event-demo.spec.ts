@@ -1,5 +1,17 @@
 import { test, expect, type Page } from '@playwright/test'
 
+/** Liegt der Zeitpunkt vor bereits gespielten Seed-Schritten, fragt die Oberfläche nach (Rückwärtssprung setzt die Demo zurück). */
+async function confirmRewindIfAsked(page: Page): Promise<void> {
+  const confirm = page.getByTestId('clock-rewind-confirm')
+  try {
+    await confirm.waitFor({ state: 'visible', timeout: 5_000 })
+    await confirm.click()
+  } catch {
+    // kein Rückwärtssprung, nichts zu bestätigen
+  }
+}
+
+
 /**
  * Demo «Grossanlass Event 2027» gegen eine ISOLIERTE, mit `app:demo:sync --all` befüllte Umgebung (nie gegen Develop-Daten,
  * die jemand von Hand verändert hat). Aktiv nur mit E2E_GA_DEMO=1 und dem Demo-Konto ga-mw (Passwort siehe demo-accounts.json).
@@ -34,6 +46,7 @@ test.describe('GA Event Demo', () => {
     if (!(await clock.innerText()).includes('04.04.2027 16:')) {
       await clock.click()
       await page.getByRole('button', { name: 'Zurücksetzen' }).click()
+      await confirmRewindIfAsked(page)
       await page.keyboard.press('Escape')
     }
     await expect(clock).toContainText('04.04.2027 16:', { timeout: 30_000 })
@@ -45,11 +58,12 @@ test.describe('GA Event Demo', () => {
 
     // Navigation unter «Beschaffung»
     await page.goto(`/${id}/ga/procurement/inquiries`)
-    for (const item of ['inquiries', 'commitments', 'orders', 'budget']) {
+    for (const item of ['demand', 'inquiries', 'offers', 'commitments', 'orders']) {
       await expect(page.getByTestId(`nav-beschaffung-${item}`)).toBeVisible({ timeout: 60_000 })
     }
-    await page.getByTestId('nav-beschaffung-budget').click()
-    await expect(page).toHaveURL(/\/ga\/procurement\/budget$/)
+    // Budget und Finanzen gehören zu den Kosten (Seite «Kosten»); der alte Pfad leitet dorthin weiter
+    await page.goto(`/${id}/ga/procurement/budget`)
+    await expect(page).toHaveURL(/\/ga\/costs$/)
     await page.mouse.move(900, 500) // die Seitenleiste klappt bei Hover auf und würde die Reiter verdecken
 
     // Budget Gesamt: Limits 2000 + 900 = 2900, getrennte Reiter Material und Logistik
@@ -61,12 +75,13 @@ test.describe('GA Event Demo', () => {
     await expect(page.getByTestId('budget-over')).toHaveCount(0)
     await page.getByTestId('budget-tab-logistik').click()
     await expect(page.getByTestId('budget-planned')).toContainText(/900\.00/)
-    // Der Teleskoplader (950) übersteigt das Logistik-Limit (900) um 50: Überschreitung sichtbar
-    await expect(page.getByTestId('budget-over')).toContainText(/50\.00/)
+    // Die Logistik-Positionen (Teleskoplader, Fahrzeuge, Transporte) übersteigen das Limit (900): Überschreitung sichtbar, Betrag über null
+    await expect(page.getByTestId('budget-over')).toContainText(/CHF\s+[1-9][\d'.]*\.\d\d\s+über dem Limit/)
 
     // Schnellwahl der Uhr: Aufbau; der Zeitsprung ändert keine Budgetzahlen
     await clock.click()
     await page.getByTestId('clock-preset-build').click()
+    await confirmRewindIfAsked(page)
     await expect(clock).toContainText('31.05.2027 14:', { timeout: 30_000 })
     await page.reload()
     await page.getByTestId('budget-tab-total').click()
@@ -76,6 +91,7 @@ test.describe('GA Event Demo', () => {
     // Zurück zum Ausgangspunkt (Header-Zurücksetzen)
     await clock.click()
     await page.getByRole('button', { name: 'Zurücksetzen' }).click()
+    await confirmRewindIfAsked(page)
     await expect(clock).toContainText('04.04.2027 16:', { timeout: 30_000 })
   })
 })

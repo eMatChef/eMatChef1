@@ -86,7 +86,7 @@
                     </span>
                     <span v-if="!screen.layout?.has_draft" class="badge badge--idle">{{ t('settings.displayScreens.layoutNone') }}</span>
                   </p>
-                  <p class="muted field-hint">{{ t('settings.displayScreens.layoutHint') }}</p>
+                  <p class="muted field-hint">{{ isGrossanlassDept ? t('settings.displayScreens.layoutHint') : t('settings.displayScreens.layoutHintDepartment') }}</p>
                   <div class="layout-actions">
                     <EButton variant="primary" size="small" @click="openEditor(screen)">
                       {{ screen.layout?.has_draft ? t('settings.displayScreens.layoutEdit') : t('settings.displayScreens.layoutSetup') }}

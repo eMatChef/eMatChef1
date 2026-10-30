@@ -269,16 +269,7 @@ test('Gerät koppeln, passive Anzeige, Entwurf vs. Veröffentlichung', async ({ 
   await tvContext.close()
 })
 
-test('Bestehende Department-Screens behalten die Checkbox-Konfiguration', async ({ page }) => {
-  test.skip(!normalDept, 'E2E_NORMAL_DEPT nicht gesetzt')
-  await login(page)
-  await page.goto(`/${normalDept}/dep/settings/my-department/display-screens`)
-  await expect(page.getByRole('button', { name: 'Infoscreen erstellen' }).first()).toBeVisible()
-  await page.getByRole('button', { name: 'Infoscreen erstellen' }).first().click()
-  // Normales Department: nur Name, keine Layoutvorlagen
-  await expect(page.getByText('Starten mit')).toHaveCount(0)
-})
-
+// Department-Fälle (Editor, Vorlagen, klassische Ansicht) stehen in display-department.spec.ts: sie brauchen ein Department-Konto.
 test('Department-Isolation: fremde Departments und Screens sind nicht erreichbar', async ({ page }) => {
   const foreign = process.env.E2E_FOREIGN_DEPT
   test.skip(!foreign, 'E2E_FOREIGN_DEPT (Department ohne Mitgliedschaft des Users) nicht gesetzt')
@@ -286,13 +277,10 @@ test('Department-Isolation: fremde Departments und Screens sind nicht erreichbar
   // Kein Verwaltungsrecht im fremden Department
   expect((await page.request.get(`/api/departments/${foreign}/display-layout/catalog`)).status()).toBe(403)
   expect((await page.request.get(`/api/departments/${foreign}/display-screens/${screenId}/layout`)).status()).toBe(403)
-  // Screen eines anderen (eigenen) Departments über die falsche Department-ID: nicht gefunden
-  expect((await page.request.get(`/api/departments/${normalDept}/display-screens/${screenId}/layout`)).status()).toBe(404)
-  // Normales Department: Layouts sind (noch) nicht verfügbar, die Checkbox-Konfiguration bleibt
-  const catalog = await (await page.request.get(`/api/departments/${normalDept}/display-layout/catalog`)).json()
-  expect(catalog.enabled).toBe(false)
-  expect(catalog.templates).toEqual([])
+  // Unbekannter Screen im eigenen Department: nicht gefunden
+  expect((await page.request.get(`/api/departments/${gaDept}/display-screens/zzzzzzzzzzzz/layout`)).status()).toBe(404)
   // Nur der GA-Katalog bietet GA-Widgets und Vorlagen an
   const ga = await (await page.request.get(`/api/departments/${gaDept}/display-layout/catalog`)).json()
   expect(ga.widgets.some((w: { type: string }) => w.type === 'ga_projects')).toBe(true)
+  expect(ga.widgets.some((w: { type: string }) => w.type === 'dep_activities')).toBe(false)
 })

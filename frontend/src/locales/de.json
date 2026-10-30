@@ -6723,7 +6723,7 @@
       "layoutNotPublished": "Noch nicht veröffentlicht",
       "layoutNone": "Noch kein Layout",
       "layoutHint": "Verbundene Geräte zeigen nur die veröffentlichte Revision. Bis dahin sehen sie einen Wartebildschirm.",
-      "layoutEdit": "Layout bearbeiten",
+      "layoutHintDepartment": "Verbundene Geräte zeigen die klassische Ansicht, bis ein Layout veröffentlicht ist; danach nur noch die veröffentlichte Revision.", "layoutEdit": "Layout bearbeiten",
       "layoutSetup": "Layout einrichten",
       "layoutPreviewDraft": "Entwurf ansehen",
       "title": "Infoscreens",

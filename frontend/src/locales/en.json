@@ -5742,7 +5742,7 @@
       "layoutNotPublished": "Not published yet",
       "layoutNone": "No layout yet",
       "layoutHint": "Connected devices only show the published revision. Until then they show a waiting screen.",
-      "layoutEdit": "Edit layout",
+      "layoutHintDepartment": "Connected devices show the classic view until a layout is published; afterwards only the published revision.", "layoutEdit": "Edit layout",
       "layoutSetup": "Set up layout",
       "layoutPreviewDraft": "View draft",
       "add": "Connect screen to a new infoscreen",
