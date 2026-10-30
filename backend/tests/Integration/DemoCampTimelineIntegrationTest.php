@@ -66,10 +66,34 @@ final class DemoCampTimelineIntegrationTest extends TestCase
                 $department = $em->getRepository(Department::class)->findOneBy(['demoScenarioKey' => DemoScenarioKey::GROSSANLASS_CAMP]);
                 self::assertStringContainsString('Anreise Samstag', $department->getGrossanlassConfig()->getNotes());
 
-                // Camp hat noch keinen Reset: Rückwärts wird nach der Rückfrage verweigert, nichts geht still verloren.
+                // Rückwärts: erst die Rückfrage, nichts ändert sich; nach der Bestätigung ist das Ressort der Zeitleiste weg, der Hinweis zurückgesetzt.
                 self::assertSame('confirm', $jump->jump($department, new \DateTimeImmutable('2027-05-13T08:00:00'), false)['status']);
-                $this->expectException(DemoScenarioException::class);
-                $jump->jump($department, new \DateTimeImmutable('2027-05-13T08:00:00'), true);
+                self::assertContains('Sanität', $names());
+                self::assertSame('done', $jump->jump($department, new \DateTimeImmutable('2027-05-13T08:00:00'), true)['status']);
+                $em->clear();
+                $department = $em->getRepository(Department::class)->findOneBy(['demoScenarioKey' => DemoScenarioKey::GROSSANLASS_CAMP]);
+                self::assertNotContains('Sanität', $names());
+                self::assertStringNotContainsString('Anreise Samstag', $department->getGrossanlassConfig()->getNotes());
+                $catalogGroups = (int) $conn->fetchOne("SELECT count(*) FROM demo_seed_record WHERE seed_key LIKE 'grossanlass-camp:group:%'");
+                self::assertCount($catalogGroups, $em->getRepository(Group::class)->findBy(['departmentId' => $department->getId()]));
+
+                // Vorwärts spielt die Schritte wieder ab (gleicher Stand wie vorher).
+                self::assertSame('done', $jump->jump($department, new \DateTimeImmutable('2027-06-16T08:00:00'), false)['status']);
+                self::assertContains('Sanität', $names());
+
+                // Unbekannte Daten im Department blockieren den Reset, ohne etwas zu löschen.
+                $conn->executeStatement("INSERT INTO join_request (id, department_id, user_id, status, created_at, updated_at) SELECT 'jrtestcamp00000000001', ?, (SELECT id FROM \"user\" LIMIT 1), 'pending', now(), now()", [$department->getId()]);
+                $em->clear();
+                $department = $em->getRepository(Department::class)->findOneBy(['demoScenarioKey' => DemoScenarioKey::GROSSANLASS_CAMP]);
+                try {
+                    $jump->jump($department, new \DateTimeImmutable('2027-05-13T08:00:00'), true);
+                    self::fail('Der Reset hätte blockieren müssen.');
+                } catch (DemoScenarioException $e) {
+                    self::assertStringContainsString('nichts wurde gelöscht', $e->getMessage());
+                    self::assertStringContainsString('join_request', $e->getMessage());
+                }
+                $em->clear();
+                self::assertContains('Sanität', array_map(static fn (Group $g): string => $g->getName(), $em->getRepository(Group::class)->findBy(['departmentId' => $department->getId()])), 'blockierter Reset darf nichts löschen');
             } finally {
                 $conn->rollBack();
                 $em->clear();

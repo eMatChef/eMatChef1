@@ -53,7 +53,10 @@ class DemoTimelineJump
 
                 return ['status' => 'done', 'applied' => 0, 'lost' => $lost];
             }
-            $this->runner->reset($scenario);
+            $reset = $this->runner->reset($scenario);
+            if (($reset->data['blocked'] ?? []) !== []) {
+                throw new DemoScenarioException('Reset nicht möglich: ' . implode(' ', array_map('strval', $reset->data['blocked'])));
+            }
             $department = $this->identity->findDepartment($key) ?? throw new DemoScenarioException('Department nach dem Reset nicht gefunden.');
         }
 

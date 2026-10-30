@@ -47,7 +47,6 @@ final class RunnerAndCommandsTest extends ScenarioTestCase
         $resetter = (new \ReflectionClass(\App\Service\Demo\Reset\DemoSetupResetter::class))->newInstanceWithoutConstructor();
         foreach ([
             new \App\Service\Demo\Scenario\MaterialverwaltungScenario($seeder, (new \ReflectionClass(\App\Service\Demo\Scenario\DemoScenarioIdentity::class))->newInstanceWithoutConstructor(), new \App\Service\Demo\Organisation\DemoOrganisationCatalog(), (new \ReflectionClass(\App\Service\Clock\BusinessClock::class))->newInstanceWithoutConstructor()),
-            new \App\Service\Demo\Scenario\GrossanlassCampScenario($seeder, $origin, (new \ReflectionClass(\App\Service\Demo\Scenario\DemoScenarioIdentity::class))->newInstanceWithoutConstructor(), new \App\Service\Demo\Organisation\DemoOrganisationCatalog(), (new \ReflectionClass(\App\Service\Clock\BusinessClock::class))->newInstanceWithoutConstructor()),
         ] as $scenario) {
             self::assertFalse($scenario->supportsReset(), $scenario->key());
             try {
@@ -57,8 +56,9 @@ final class RunnerAndCommandsTest extends ScenarioTestCase
                 self::assertStringContainsString('noch nicht verfügbar', $e->getMessage());
             }
         }
-        // Freigegeben: «Grossanlass Einrichtung» (Ablauf siehe DemoSetupResetIntegrationTest) und «Grossanlass Event» (nur der
+        // Freigegeben: «Grossanlass Camp» (nur Gruppen ausserhalb des Katalogs, siehe DemoCampResetter), «Grossanlass Einrichtung» (Ablauf siehe DemoSetupResetIntegrationTest) und «Grossanlass Event» (nur der
         // sichere Reset ohne Löschung, per Konsole; die Oberfläche bietet ihn nicht an, siehe DemoResetService::SUPPORTED).
+        self::assertTrue(new \App\Service\Demo\Scenario\GrossanlassCampScenario($seeder, $origin, (new \ReflectionClass(\App\Service\Demo\Scenario\DemoScenarioIdentity::class))->newInstanceWithoutConstructor(), new \App\Service\Demo\Organisation\DemoOrganisationCatalog(), (new \ReflectionClass(\App\Service\Clock\BusinessClock::class))->newInstanceWithoutConstructor(), (new \ReflectionClass(\App\Service\Demo\Reset\DemoCampResetter::class))->newInstanceWithoutConstructor(), (new \ReflectionClass(\App\Service\Demo\Scenario\DemoTimelinePlayer::class))->newInstanceWithoutConstructor())->supportsReset());
         self::assertTrue((new \App\Service\Demo\Scenario\GrossanlassSetupScenario($seeder, $origin, $resetter))->supportsReset());
         self::assertTrue((new \App\Service\Demo\Scenario\GrossanlassEventScenario(
             $seeder,
