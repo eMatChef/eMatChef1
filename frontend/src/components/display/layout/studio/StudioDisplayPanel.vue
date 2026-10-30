@@ -16,6 +16,18 @@
       </p>
     </section>
 
+    <!-- Zielgruppe: öffentlich blendet Personennamen aus -->
+    <section class="flow__mode" :class="{ 'flow__mode--demo': publicOnDisplay }">
+      <ECheckbox
+        :model-value="publicOnDisplay"
+        :label="t('display.studio.audience.label')"
+        hide-details
+        data-testid="published-public-toggle"
+        @update:model-value="setAudience($event === true)"
+      />
+      <p class="flow__hint">{{ publicOnDisplay ? t('display.studio.audience.publicOn') : t('display.studio.audience.publicOff') }}</p>
+    </section>
+
     <ETextField :model-value="variant.name" :label="t('display.layout.editor.variantName')" maxlength="80" hide-details @update:model-value="mutate((_d, v) => (v.name = String($event ?? '')))" />
     <ESelect :model-value="variant.aspect_ratio" :items="aspectItems" :label="t('display.layout.editor.variantAspect')" hide-details @update:model-value="mutate((_d, v) => (v.aspect_ratio = String($event)))" />
     <ECheckbox :model-value="doc.default_variant_id === variant.id" :disabled="doc.default_variant_id === variant.id" :label="t('display.layout.editor.variantDefault')" hide-details @update:model-value="mutate((d, v) => (d.default_variant_id = v.id))" />
@@ -78,6 +90,7 @@ const aspectItems = ASPECTS.map((a) => ({ value: a, title: a }))
 const flow = computed(() => variantFlow(props.variant))
 const pageItems = computed(() => props.doc.pages.map((p) => ({ value: p.id, title: p.name || p.id })))
 const demoOnDisplay = computed(() => props.doc.data_mode === 'demo')
+const publicOnDisplay = computed(() => props.doc.audience === 'public')
 const unsupported = computed(() => [...new Set(collectWidgets(props.doc).filter((w) => props.widgetDefs.get(w)?.live === false))])
 
 function pageName(id: string): string {
@@ -86,6 +99,13 @@ function pageName(id: string): string {
 
 function mutate(fn: (doc: LayoutDocument, variant: LayoutVariant) => void): void {
   emit('mutate', fn)
+}
+
+function setAudience(isPublic: boolean): void {
+  mutate((d) => {
+    if (isPublic) d.audience = 'public'
+    else delete d.audience
+  })
 }
 
 function setDataMode(demo: boolean): void {

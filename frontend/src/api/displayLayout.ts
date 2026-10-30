@@ -8,7 +8,11 @@ export interface LayoutDocument {
   pages: LayoutPage[]
   /** Datenmodus der veröffentlichten Anzeige: fehlt = «live» (echte GA-Daten); «demo» nur ausdrücklich. */
   data_mode?: LayoutDataMode
+  /** Zielgruppe: fehlt = «backstage» (intern, mit Namen); «public» blendet Personennamen aus. */
+  audience?: LayoutAudience
 }
+
+export type LayoutAudience = 'backstage' | 'public'
 
 export type LayoutDataMode = 'live' | 'demo'
 
@@ -372,4 +376,10 @@ export interface GaLiveData {
   projects?: GaLiveProject[]
   feed?: GaLiveFeedEvent[]
   warnings?: GaLiveWarning[]
+  helperdesk?: { shifts: GaLiveShift[]; open_places: number }
+  day_plan?: GaLiveDayItem[]
+  audience?: LayoutAudience
 }
+
+export interface GaLiveShift { id: string; label: string; starts_at: string; ends_at: string; required: number; assigned: number; open: number; running: boolean; names: string[] }
+export interface GaLiveDayItem { kind: 'task' | 'trip'; id: string; title: string; at: string; where: string; status: string; overdue: boolean }

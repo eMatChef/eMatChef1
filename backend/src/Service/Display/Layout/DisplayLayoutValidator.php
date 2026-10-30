@@ -21,6 +21,9 @@ final class DisplayLayoutValidator
     public const MAX_ROWS = 48;
     public const MAX_COLUMNS = 48;
     public const DATA_MODES = ['live', 'demo'];
+    /** Zielgruppe der Anzeige: backstage (intern, mit Namen) oder public (öffentlich, Personennamen ausgeblendet). */
+    public const AUDIENCES = ['backstage', 'public'];
+    public const DEFAULT_AUDIENCE = 'backstage';
     public const DEFAULT_DATA_MODE = 'live';
     public const DEFAULT_ROWS = 12;
     public const MAX_DEPTH = 6;
@@ -75,13 +78,18 @@ final class DisplayLayoutValidator
         if ($encoded === false || \strlen($encoded) > self::MAX_JSON_BYTES) {
             return $this->fail('layout', 'layout_too_large', 'Layout ist zu gross.');
         }
-        $this->checkKeys($layout, ['schema_version', 'default_variant_id', 'variants', 'pages', 'data_mode'], 'layout');
+        $this->checkKeys($layout, ['schema_version', 'default_variant_id', 'variants', 'pages', 'data_mode', 'audience'], 'layout');
         $dataMode = $layout['data_mode'] ?? self::DEFAULT_DATA_MODE;
         if (!\is_string($dataMode) || !\in_array($dataMode, self::DATA_MODES, true)) {
             $this->error('layout.data_mode', 'data_mode_invalid', 'Datenmodus muss «live» oder «demo» sein.');
             $dataMode = self::DEFAULT_DATA_MODE;
         }
         $this->dataMode = $dataMode;
+        $audience = $layout['audience'] ?? self::DEFAULT_AUDIENCE;
+        if (!\is_string($audience) || !\in_array($audience, self::AUDIENCES, true)) {
+            $this->error('layout.audience', 'audience_invalid', 'Zielgruppe muss «backstage» oder «public» sein.');
+            $audience = self::DEFAULT_AUDIENCE;
+        }
         if (($layout['schema_version'] ?? null) !== self::SCHEMA_VERSION) {
             return $this->fail('layout.schema_version', 'schema_version_unsupported', 'Nicht unterstützte Schemaversion.');
         }
@@ -111,6 +119,10 @@ final class DisplayLayoutValidator
         // «live» ist der Standard und wird nicht gespeichert; nur der ausdrückliche Demomodus steht im Dokument.
         if ($dataMode !== self::DEFAULT_DATA_MODE) {
             $normalized['data_mode'] = $dataMode;
+        }
+        // «backstage» ist der Standard und wird nicht gespeichert.
+        if ($audience !== self::DEFAULT_AUDIENCE) {
+            $normalized['audience'] = $audience;
         }
 
         return ['layout' => $normalized, 'errors' => []];

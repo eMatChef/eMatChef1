@@ -291,4 +291,49 @@ final class DisplayStudioIntegrationTest extends TestCase
             unset($user);
         });
     }
+
+    public function testHelperdeskAndDayPlanAndPublicAudienceHidesNames(): void
+    {
+        $this->withKernel(function ($c, EntityManagerInterface $em): void {
+            $conn = $em->getConnection();
+            $day = (new \DateTime())->format('Y-m-d');
+            $conn->executeStatement("INSERT INTO department_grossanlass_helper (id,department_id,first_name,last_name,created_at,updated_at) VALUES ('hesa00000001',?,'Lena','Frei',now(),now())", [self::D]);
+            $conn->executeStatement("INSERT INTO department_grossanlass_staffing_need (id,department_id,task_id,label,required_count,starts_at,ends_at,desk_shift,created_at,updated_at) VALUES ('nesa00000001',?,'gtsa00000001','Helferdesk',2,?,?,true,now(),now())", [self::D, $day . ' 00:00:00', $day . ' 23:45:00']);
+            $conn->executeStatement("INSERT INTO department_grossanlass_staffing_assignment (id,department_id,need_id,helper_id,starts_at,ends_at,created_at,updated_at) VALUES ('assa00000001',?,'nesa00000001','hesa00000001',?,?,now(),now())", [self::D, $day . ' 00:00:00', $day . ' 23:45:00']);
+            $conn->executeStatement("UPDATE department_grossanlass_task SET starts_at = ? WHERE id = 'gtsa00000001'", [$day . ' 10:00:00']);
+            $em->clear();
+
+            $screens = $c->get(DepartmentDisplayScreenService::class);
+            $layouts = $c->get(DisplayLayoutService::class);
+            $live = $c->get(DisplayLiveDataService::class);
+            $screen = $screens->create(self::D, 'Desk', null)['screen'];
+
+            $internal = $live->forScreen($screen);
+            self::assertSame('backstage', $internal['audience']);
+            self::assertEquals(['open' => 1, 'names' => ['Lena Frei'], 'running' => true], array_intersect_key($internal['helperdesk']['shifts'][0], array_flip(['open', 'names', 'running'])));
+            self::assertSame(1, $internal['helperdesk']['open_places']);
+            self::assertContains('Aufbau', array_column($internal['day_plan'], 'title'));
+
+            // Öffentlich: Zielgruppe im Layout, Namen verschwinden, Plätze bleiben
+            $state = $layouts->initialize($screen, 'ga_materiallager', null, 0);
+            $draft = $state['draft'];
+            $draft['audience'] = 'public';
+            $state = $layouts->saveDraft($screen, $draft, $state['draft_version']);
+            self::assertSame('public', $live->forScreen($screen, true)['audience']);
+            self::assertSame('backstage', $live->forScreen($screen)['audience'], 'veröffentlicht ist noch nichts öffentlich');
+            $layouts->publish($screen, $state['draft_version'], null);
+            $public = $live->forScreen($screen);
+            self::assertSame('public', $public['audience']);
+            self::assertSame([], $public['helperdesk']['shifts'][0]['names']);
+            self::assertSame(1, $public['helperdesk']['shifts'][0]['open']);
+
+            $draft['audience'] = 'secret';
+            try {
+                $layouts->saveDraft($screen, $draft, $state['draft_version'] + 1);
+                self::fail('Ungültige Zielgruppe akzeptiert');
+            } catch (DisplayLayoutException $e) {
+                self::assertSame('audience_invalid', $e->errors[0]['code']);
+            }
+        });
+    }
 }

@@ -110,6 +110,8 @@ const ICONS: Record<string, string> = {
   ga_projects: 'mdi-hammer-wrench',
   ga_tasks: 'mdi-checkbox-marked-outline',
   ga_helpers: 'mdi-account-group-outline',
+  ga_helperdesk: 'mdi-desk',
+  ga_day_plan: 'mdi-calendar-today',
   ga_site_map: 'mdi-map-outline',
   ga_activity_feed: 'mdi-timeline-text-outline',
   ga_warnings: 'mdi-alert-outline',

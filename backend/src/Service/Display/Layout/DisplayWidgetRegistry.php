@@ -321,6 +321,8 @@ final class DisplayWidgetRegistry
                     'zoom' => $int(3, 19, 15),
                 ],
             ],
+            'ga_helperdesk' => $this->ga('helperdesk', $filter, ['max_items' => $int(1, 12, 6)], [3, 3], [4, 5]),
+            'ga_day_plan' => $this->ga('dayplan', $filter, ['max_items' => $int(3, 20, 10)], [3, 3], [4, 6]),
             'ga_activity_feed' => $this->ga('feed', $filter, ['area' => $enum(['all', 'material', 'logistics', 'task', 'sale', 'problem'], 'all'), 'max_items' => $int(3, 20, 8)], [3, 3], [4, 6]),
             'ga_warnings' => $this->ga('warnings', $filter, ['max_items' => $int(1, 12, 5)], [3, 2], [4, 3]),
         ];

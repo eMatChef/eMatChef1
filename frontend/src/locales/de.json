@@ -657,6 +657,11 @@
         "badgeDemo": "Demo-Vorschau (Beispieldaten)",
         "badgeLive": "Live-Vorschau (echte Daten)"
       },
+      "audience": {
+        "label": "Öffentliche Anzeige (Personennamen ausblenden)",
+        "publicOn": "Öffentlich: Namen von Personen erscheinen nicht auf dem Bildschirm.",
+        "publicOff": "Backstage: Namen von Personen dürfen erscheinen."
+      },
       "publishedMode": {
         "label": "Demodaten auf der Anzeige verwenden",
         "demoOff": "Verbundene Geräte zeigen die echten Daten des Grossanlasses. Fehlende Daten erscheinen als Leerzustand, nie als Demodaten.",
@@ -765,6 +770,8 @@
         "ga_projects": "Bauprojekte mit Fortschritt, Material und Terminen",
         "ga_tasks": "Offene Aufgaben mit Frist",
         "ga_helpers": "Hinweise für Helfer",
+        "ga_helperdesk": "Schichtplan des Helferdesks mit offenen Plätzen",
+        "ga_day_plan": "Aufträge und Fahrten des Tages nach Uhrzeit",
         "ga_site_map": "Orte, Flächen und Geländeplan auf der Karte",
         "ga_activity_feed": "Letzte Ereignisse des Grossanlasses",
         "ga_warnings": "Aktive Warnungen und Blocker"
@@ -824,6 +831,11 @@
         "noTasks": "Keine offenen Aufgaben.",
         "noWarnings": "Keine Warnungen.",
         "noHelperInfo": "Keine Helferinformationen erfasst.",
+        "noShifts": "Keine Schichten am Helferdesk.",
+        "openPlaces": "{count} offene Plätze",
+        "noDayPlan": "Für heute ist nichts geplant.",
+        "kindTask": "Aufgabe",
+        "kindTrip": "Fahrt",
         "noMapData": "Keine Kartendaten vorhanden."
       },
       "category": {
@@ -849,6 +861,8 @@
         "ga_projects": "Projekte und Baufortschritt",
         "ga_tasks": "Aufgaben",
         "ga_helpers": "Helferinformationen",
+        "ga_helperdesk": "Helferdesk",
+        "ga_day_plan": "Tagesplan",
         "header": "Kopfzeile (Logo, Titel, Uhr)",
         "ga_overview": "Gesamtübersicht",
         "ga_site_map": "Lageplan / Karte",

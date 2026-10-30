@@ -32,6 +32,8 @@ Bildschirme im Gelände und im Lager, die den Stand des Anlasses zeigen. Technis
 
 Nicht in diesem Durchgang ausgeführt. Bekannt aus dem Arbeitsstand: `tests/Integration/DisplayStudioIntegrationTest.php`, `DisplayLayoutIntegrationTest.php`, Playwright-Specs `display-studio`, `display-layout` (laufen nur mit gesetzter Umgebung).
 
+- `IMPLEMENTIERT` (2026-10-30, ungeprüft durch PO) Bausteine `ga_helperdesk` (Schichten des Helferdesks mit offenen Plätzen) und `ga_day_plan` (Aufgaben und Fahrten des Geschäftstags nach Zeit), Live-Abschnitte `helperdesk` und `day_plan` in `DisplayLiveDataService`, im Demomodus Beispielzeilen. Schalter «öffentlich / backstage» im Layout (`audience`, Standard backstage, nur `public` wird gespeichert): bei öffentlich liefern die Live-Daten keine Personennamen (Chauffeure, Helfernamen); in der Editor-Vorschau gilt der Entwurf, am Gerät die veröffentlichte Fassung. Zugriffsschutz bleibt offen. Test: `DisplayStudioIntegrationTest::testHelperdeskAndDayPlanAndPublicAudienceHidesNames`.
+
 ## Offen
 
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-30) Der vorhandene **Editor** (Studio und Layout-Editor) bleibt und wird verbessert: (1) der Knopf «Demo live» darf das Layout nicht verändern; (2) das Raster wird überarbeitet (Details beim Umsetzen, Ergebnis dem PO zeigen).

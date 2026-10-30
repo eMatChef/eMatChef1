@@ -136,6 +136,7 @@ export const HELP_PAGES: Record<string, HelpPage> = {
   GrossanlassMaterialWeiterverkauf: { area: 'grossanlass', topic: 'materialflow' },
   GrossanlassMaterialShop: { area: 'grossanlass', topic: 'shop' },
   ShopPublic: { area: 'public' },
+  ShopOfferPublic: { area: 'public' },
   GrossanlassMaterialRueckbau: { area: 'grossanlass', topic: 'materialflow' },
   GrossanlassDisplays: { area: 'grossanlass', topic: 'displays' },
   GrossanlassDisplayLayoutEditor: { area: 'grossanlass', topic: 'displays' },

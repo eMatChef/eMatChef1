@@ -51,13 +51,14 @@ final class DisplayLiveDataService
         private BusinessClock $clock,
         private DisplayClockPayload $clockPayload,
         private \App\Service\Public\PublicCodeService $publicCodes,
+        private \App\Service\Display\Layout\DisplayLayoutService $layouts,
     ) {
     }
 
     /**
      * @return array<string, mixed>
      */
-    public function forScreen(DepartmentDisplayScreen $screen): array
+    public function forScreen(DepartmentDisplayScreen $screen, bool $draft = false): array
     {
         $department = $this->entityManager->getRepository(Department::class)->find($screen->getDepartmentId());
         if (!$department instanceof Department || !$department->isGrossanlass()) {
@@ -67,7 +68,9 @@ final class DisplayLiveDataService
 
         $groups = $this->groups($department);
         $material = $this->material($department, $groups);
-        $logistics = $this->logistics($department, $now, $groups);
+        // Öffentliche Anzeige: keine Personennamen. Massgebend ist die veröffentlichte Fassung, in der Vorschau der Entwurf.
+        $public = ($this->layouts->payload($screen, null, $draft ? 'draft' : 'published')['layout']['audience'] ?? 'backstage') === 'public';
+        $logistics = $this->logistics($department, $now, $groups, $public);
         $tasks = $this->tasks($department, $groups, $now);
         $projects = $this->projects($groups, $tasks['rows'], $material['groups'], $this->helpers($department));
 
@@ -81,6 +84,9 @@ final class DisplayLiveDataService
             'tasks' => $tasks['rows'],
             'task_counts' => $tasks['counts'],
             'projects' => $projects,
+            'helperdesk' => $this->helperdesk($department, $now, $public),
+            'day_plan' => $this->dayPlan($tasks['rows'], $logistics['needs'], $now),
+            'audience' => $public ? 'public' : 'backstage',
             'feed' => $this->feed($department, $groups, $logistics['need_groups']),
             'warnings' => $this->warnings($tasks['rows'], $material['groups'], $logistics, $groups),
         ];
@@ -217,6 +223,78 @@ final class DisplayLiveDataService
     }
 
     /**
+     * Helferdesk: Schichten im Materialbüro (Personalbedarf mit Schichtkennzeichen) mit offenen Plätzen; die Namen der
+     * zugeteilten Helfer nur in der internen Anzeige.
+     *
+     * @return array{shifts: list<array<string, mixed>>, open_places: int}
+     */
+    private function helperdesk(Department $department, \DateTime $now, bool $public): array
+    {
+        $shifts = [];
+        $open = 0;
+        $nowText = $now->format('Y-m-d\TH:i:s');
+        foreach ($this->staffing->overview($department)['needs'] as $need) {
+            if (!($need['desk_shift'] ?? false) || ($need['ends_at'] ?? null) === null) {
+                continue;
+            }
+            $free = max(0, (int) $need['required_count'] - (int) $need['assigned_count']);
+            $names = [];
+            if (!$public) {
+                foreach ($this->entityManager->getConnection()->fetchAllAssociative(
+                    "SELECT h.first_name, h.last_name FROM department_grossanlass_staffing_assignment a JOIN department_grossanlass_helper h ON h.id = a.helper_id WHERE a.need_id = ? AND a.status <> 'cancelled' ORDER BY h.last_name, h.first_name",
+                    [$need['id']],
+                ) as $h) {
+                    $names[] = trim($h['first_name'] . ' ' . $h['last_name']);
+                }
+            }
+            if ((string) $need['ends_at'] >= $nowText) {
+                $open += $free;
+            }
+            $shifts[] = [
+                'id' => $need['id'],
+                'label' => $need['label'],
+                'starts_at' => $need['starts_at'],
+                'ends_at' => $need['ends_at'],
+                'required' => (int) $need['required_count'],
+                'assigned' => (int) $need['assigned_count'],
+                'open' => $free,
+                'running' => (string) $need['starts_at'] <= $nowText && (string) $need['ends_at'] >= $nowText,
+                'names' => $names,
+            ];
+        }
+        usort($shifts, static fn (array $a, array $b) => strcmp((string) $a['starts_at'], (string) $b['starts_at']));
+
+        return ['shifts' => $shifts, 'open_places' => $open];
+    }
+
+    /**
+     * Tagesplan: Aufgaben und Fahrten, die am Geschäftstag beginnen, nach Zeit; erledigte Aufgaben bleiben stehen.
+     *
+     * @param list<array<string, mixed>> $tasks
+     * @param list<array<string, mixed>> $trips
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function dayPlan(array $tasks, array $trips, \DateTime $now): array
+    {
+        $day = $now->format('Y-m-d');
+        $items = [];
+        foreach ($tasks as $t) {
+            if (str_starts_with((string) ($t['starts_at'] ?? ''), $day)) {
+                $items[] = ['kind' => 'task', 'id' => $t['id'], 'title' => $t['title'], 'at' => $t['starts_at'], 'where' => $t['group_name'], 'status' => $t['status'], 'overdue' => $t['overdue']];
+            }
+        }
+        foreach ($trips as $n) {
+            if (str_starts_with((string) $n['starts_at'], $day)) {
+                $items[] = ['kind' => 'trip', 'id' => $n['id'], 'title' => $n['title'], 'at' => $n['starts_at'], 'where' => trim($n['from'] . ($n['to'] !== '' ? ' → ' . $n['to'] : '')), 'status' => $n['status'], 'overdue' => false];
+            }
+        }
+        usort($items, static fn (array $a, array $b) => strcmp((string) $a['at'], (string) $b['at']));
+
+        return $items;
+    }
+
+    /**
      * Packs (Paletten) der Einsätze mit Code, Stand, Bauprojekt und Ziel; Zeilen nur als Beschriftung.
      *
      * @param array<string, array{id: string, name: string, kind: ?string, ressort: string, bereich: string, origin: list<string>, window_end: ?string, archived: bool}> $groups
@@ -274,7 +352,7 @@ final class DisplayLiveDataService
      *
      * @return array<string, mixed>
      */
-    private function logistics(Department $department, \DateTime $now, array $groups): array
+    private function logistics(Department $department, \DateTime $now, array $groups, bool $public = false): array
     {
         $needs = $this->dispatch->needMap($department);
         $needGroups = $this->needGroups($needs);
@@ -299,7 +377,7 @@ final class DisplayLiveDataService
                 'confirmed' => $row['confirmed'],
                 'vehicle' => $row['vehicle_id'] !== null ? $this->commitmentName($row['vehicle_id']) : '',
                 'trailer' => (string) ($row['trailer'] ?? ''),
-                'driver' => $this->userName($row['chauffeur_user_id']),
+                'driver' => $public ? '' : $this->userName($row['chauffeur_user_id']),
                 'starts_at' => $row['starts_at'],
                 'ends_at' => $row['ends_at'],
                 'stops' => array_map(fn (array $s) => [

@@ -329,6 +329,11 @@
         "badgeDemo": "Demo preview (sample data)",
         "badgeLive": "Live preview (real data)"
       },
+      "audience": {
+        "label": "Public display (hide person names)",
+        "publicOn": "Public: names of people do not appear on the screen.",
+        "publicOff": "Backstage: names of people may appear."
+      },
       "publishedMode": {
         "label": "Use demo data on the display",
         "demoOff": "Connected devices show the real data of the major event. Missing data appears as an empty state, never as demo data.",
@@ -437,6 +442,8 @@
         "ga_projects": "Building projects with progress, material and deadlines",
         "ga_tasks": "Open tasks with deadline",
         "ga_helpers": "Information for helpers",
+        "ga_helperdesk": "Helper desk shift plan with open places",
+        "ga_day_plan": "Tasks and trips of the day by time",
         "ga_site_map": "Places, areas and site plan on the map",
         "ga_activity_feed": "Latest events of the major event",
         "ga_warnings": "Active warnings and blockers"
@@ -496,6 +503,11 @@
         "noTasks": "No open tasks.",
         "noWarnings": "No warnings.",
         "noHelperInfo": "No helper information entered.",
+        "noShifts": "No shifts at the helper desk.",
+        "openPlaces": "{count} open places",
+        "noDayPlan": "Nothing is planned for today.",
+        "kindTask": "Task",
+        "kindTrip": "Trip",
         "noMapData": "No map data available."
       },
       "category": {
@@ -521,6 +533,8 @@
         "ga_projects": "Projects and construction progress",
         "ga_tasks": "Tasks",
         "ga_helpers": "Helper information",
+        "ga_helperdesk": "Helper desk",
+        "ga_day_plan": "Day plan",
         "header": "Header (logo, title, clock)",
         "ga_overview": "Overall overview",
         "ga_site_map": "Site map",

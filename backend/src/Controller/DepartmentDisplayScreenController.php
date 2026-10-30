@@ -151,7 +151,7 @@ class DepartmentDisplayScreenController extends AbstractController
             return $screen;
         }
 
-        return new JsonResponse($this->liveData->forScreen($screen));
+        return new JsonResponse($this->liveData->forScreen($screen, true));
     }
 
     /**

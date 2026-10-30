@@ -20,6 +20,20 @@
           <li v-for="(line, i) in helperLines" :key="i"><strong>{{ line }}</strong></li>
           <li v-if="!helperLines.length" class="ga-w__empty">{{ t('display.layout.ga.noHelperInfo') }}</li>
         </ul>
+        <ul v-else-if="family === 'helperdesk'" class="ga-w__list" data-testid="ga-helperdesk">
+          <li v-for="shift in shifts.slice(0, maxItems)" :key="shift.id" :class="{ 'ga-w__run': shift.running }">
+            <strong>{{ shift.label || t('display.layout.widget.ga_helperdesk') }} · {{ hm(shift.starts_at) }}–{{ hm(shift.ends_at) }}</strong>
+            <small>{{ shift.assigned }}/{{ shift.required }}<template v-if="shift.open"> · {{ t('display.layout.ga.openPlaces', { count: shift.open }) }}</template><template v-if="shift.names.length"> · {{ shift.names.join(', ') }}</template></small>
+          </li>
+          <li v-if="!shifts.length" class="ga-w__empty">{{ t('display.layout.ga.noShifts') }}</li>
+        </ul>
+        <ul v-else-if="family === 'dayplan'" class="ga-w__list" data-testid="ga-day-plan">
+          <li v-for="item in dayItems.slice(0, maxItems)" :key="item.kind + item.id" :class="{ 'ga-w__warn ga-w__warn--high': item.overdue }">
+            <strong>{{ hm(item.at) }} · {{ item.title }}</strong>
+            <small>{{ item.kind === 'trip' ? t('display.layout.ga.kindTrip') : t('display.layout.ga.kindTask') }}<template v-if="item.where"> · {{ item.where }}</template></small>
+          </li>
+          <li v-if="!dayItems.length" class="ga-w__empty">{{ t('display.layout.ga.noDayPlan') }}</li>
+        </ul>
         <ul v-else-if="family === 'warnings'" class="ga-w__list">
           <li v-for="(warning, i) in warnings" :key="i" :class="`ga-w__warn ga-w__warn--${warning.level}`">
             <strong>{{ warning.title }}</strong>
@@ -63,7 +77,7 @@ import {
   liveTasks,
   liveWarnings,
 } from '@/views/grossanlass/live/gaLiveAdapter'
-import type { GaLiveFeedEvent } from '@/api/displayLayout'
+import type { GaLiveDayItem, GaLiveFeedEvent, GaLiveShift } from '@/api/displayLayout'
 
 /**
  * Renderer für alle GA-Fachwidgets. Datenquelle: die bestehenden GA-Demo-/Seed-Daten (`ga_demo`) – keine erfundenen
@@ -97,6 +111,8 @@ const FAMILY: Record<string, string> = {
   ga_projects: 'projekt',
   ga_tasks: 'tasks',
   ga_helpers: 'helpers',
+  ga_helperdesk: 'helperdesk',
+  ga_day_plan: 'dayplan',
   ga_activity_feed: 'feed',
   ga_warnings: 'warnings',
 }
@@ -111,6 +127,19 @@ const filter = computed(() => ({
 }))
 const helperLines = computed(() => (Array.isArray(props.config.lines) ? props.config.lines.map(String) : []))
 const maxItems = computed(() => Number(props.config.max_items) || 8)
+
+// Helferdesk und Tagesplan: Live aus den GA-Diensten; im Demomodus Beispielzeilen ohne Personennamen.
+const hm = (iso: string) => String(iso).slice(11, 16)
+const DEMO_SHIFTS: GaLiveShift[] = [
+  { id: 'd1', label: 'Helferdesk', starts_at: '2027-06-05T08:00:00', ends_at: '2027-06-05T12:00:00', required: 3, assigned: 2, open: 1, running: true, names: [] },
+  { id: 'd2', label: 'Helferdesk', starts_at: '2027-06-05T12:00:00', ends_at: '2027-06-05T16:00:00', required: 3, assigned: 1, open: 2, running: false, names: [] },
+]
+const DEMO_DAY: GaLiveDayItem[] = [
+  { kind: 'task', id: 'a', title: 'Zelte kontrollieren', at: '2027-06-05T08:30:00', where: 'Infrastruktur', status: 'open', overdue: false },
+  { kind: 'trip', id: 'b', title: 'Nachschub Bar-Tresen', at: '2027-06-05T10:00:00', where: 'Lager → Bar-Tresen West', status: 'planned', overdue: false },
+]
+const shifts = computed<GaLiveShift[]>(() => (isLive.value ? live.value?.helperdesk?.shifts ?? [] : DEMO_SHIFTS))
+const dayItems = computed<GaLiveDayItem[]>(() => (isLive.value ? live.value?.day_plan ?? [] : DEMO_DAY))
 
 const MATERIAL_VIEW: Record<string, string> = {
   ga_material_overview: 'overview',
