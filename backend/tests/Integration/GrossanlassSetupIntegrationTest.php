@@ -470,6 +470,14 @@ final class GrossanlassSetupIntegrationTest extends TestCase
             self::assertStringContainsString('zwischenstand-voll', $full->filename);
             self::assertStringContainsString('abschlussbericht', $reports->closure($c->dept(), $c->user('usetmw000001'), 'short', false)->filename);
 
+            // Wasserzeichen «Zwischenstand»: im Zwischenstand Standard ja, abwählbar; der Abschlussbericht hat nie eines
+            $count = static fn (string $binary): ?int => \App\Tests\Service\Pdf\PdfRendererTest::watermarkCount($binary);
+            if ($count($short->binary) !== null) {
+                self::assertGreaterThanOrEqual(1, $count($short->binary));
+                self::assertSame(0, $count($reports->closure($c->dept(), $c->user('usetmw000001'), 'short', true, false)->binary), 'abgewählt');
+                self::assertSame(0, $count($reports->closure($c->dept(), $c->user('usetmw000001'), 'short', false)->binary), 'Abschlussbericht ohne');
+            }
+
             // lw nur als Rollenchef, cmw, bl und Mitglieder nie
             foreach (['usetlw000001', 'usetcmw00001', 'usetbl000001', 'usethelp0001'] as $uid) {
                 try {

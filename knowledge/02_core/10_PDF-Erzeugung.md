@@ -30,6 +30,7 @@ Gemeinsamer Dienst für PDF-Ausgaben von Department und Grossanlass.
 
 ## Verwendung
 
+- `IMPLEMENTIERT` (2026-10-30) Wasserzeichen zentral: `PdfDocument::watermark` (Schriftzug, null = keiner); `PdfRenderer` stempelt ihn diagonal, blass und mittig auf jede Seite. Der Zwischenstand der Berichte trägt «Zwischenstand» (Standard ja, beim Export abwählbar: `?watermark=0`, Auswahl in «Abschluss»), der Abschlussbericht nie (Entscheid PO 2026-10-30). Tests: `PdfRendererTest::testWatermarkIsStampedOnEveryPageAndOnlyWhenRequested` (braucht pdftk), `testPdfReportsOnlyForApproversAndSingleOrderForReaders`.
 - `IMPLEMENTIERT` (2026-10-30) Berichte des Grossanlasses (`closure.short`, `closure.full`, `order`, Klassen in `Service/Grossanlass/Report/`, aufgerufen über `GrossanlassReportService` mit eigener GA-Rechteprüfung, siehe 04/13). Ursprünglich geplant: Abschlussbericht Kurzform und Vollform, Zwischenstand, PDF eines einzelnen Auftrags als `PdfReport` mit eigenem Recht (zum Beispiel aus `DepartmentPermission`), Dateinamen nach `PdfResponseFactory::safeStem()`.
 - `GEPLANT` Gemeinsames Ziel «Drucken»: der Druckkorb und die QR-Etiketten laufen bereits über denselben `PdfRenderer`; ein eigener Berichts-Endpunkt mit `PdfTarget::Print` entsteht mit den Berichten.
 

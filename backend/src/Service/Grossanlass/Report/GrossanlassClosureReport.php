@@ -14,7 +14,8 @@ use App\Service\Pdf\PdfResponseFactory;
 /**
  * Abschlussbericht des Grossanlasses, Kurzform (`closure.short`: Kennzahlen, Kosten je Ressort, Material nach Kategorie, Aufträge
  * nach Status) und Vollform (`closure.full`: zusätzlich alle Aufträge, alles Material und alle Kostenzeilen einzeln). Parameter
- * `interim` (bool): Zwischenstand statt Abschlussbericht (Standard: Zwischenstand, solange der Anlass nicht archiviert ist).
+ * `interim` (bool): Zwischenstand statt Abschlussbericht (Standard: Zwischenstand, solange der Anlass nicht archiviert ist);
+ * `watermark` (bool, Standard ja): diagonaler Schriftzug «Zwischenstand» auf jeder Seite, nur beim Zwischenstand.
  * Das Recht prüft {@see \App\Service\Grossanlass\GrossanlassReportService} (Freigabestellen mw, dc, Rollenchef lw); `permission()` ist
  * nur die Untergrenze für den zentralen Dienst.
  */
@@ -56,7 +57,10 @@ final class GrossanlassClosureReport implements PdfReport
             ), [3, 4, 5]);
         }
 
-        return new PdfDocument(PdfPage::wrap($title, $body, $department->getName()), $title);
+        // Zwischenstand: Wasserzeichen nach Wahl (Standard ja); der Abschlussbericht hat nie eines (Entscheid PO 2026-10-30).
+        $watermark = $interim && (!array_key_exists('watermark', $params) || (bool) $params['watermark']) ? 'Zwischenstand' : null;
+
+        return new PdfDocument(PdfPage::wrap($title, $body, $department->getName()), $title, watermark: $watermark);
     }
 
     public function filename(Department $department, array $params): string

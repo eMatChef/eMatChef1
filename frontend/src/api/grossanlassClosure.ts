@@ -53,8 +53,8 @@ function saveBlob(blob: Blob, filename: string): void {
 }
 
 /** Abschlussbericht bzw. Zwischenstand als PDF (Kurz- oder Vollform); nur für die Freigabestellen. */
-export async function downloadGaReport(departmentId: string, variant: 'short' | 'full', interim: boolean): Promise<void> {
-  const response = await apiClient.get<Blob>(`${base(departmentId)}/report/${variant}`, { params: { interim: interim ? 1 : 0 }, responseType: 'blob' })
+export async function downloadGaReport(departmentId: string, variant: 'short' | 'full', interim: boolean, watermark = true): Promise<void> {
+  const response = await apiClient.get<Blob>(`${base(departmentId)}/report/${variant}`, { params: { interim: interim ? 1 : 0, watermark: watermark ? 1 : 0 }, responseType: 'blob' })
   saveBlob(response.data, `${interim ? 'zwischenstand' : 'abschlussbericht'}-${variant === 'full' ? 'voll' : 'kurz'}.pdf`)
 }
 

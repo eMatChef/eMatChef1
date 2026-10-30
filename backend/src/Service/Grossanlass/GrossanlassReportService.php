@@ -38,7 +38,7 @@ class GrossanlassReportService
     }
 
     /** @param string $variant `short` oder `full` */
-    public function closure(Department $department, User $user, string $variant, ?bool $interim = null): PdfResult
+    public function closure(Department $department, User $user, string $variant, ?bool $interim = null, bool $watermark = true): PdfResult
     {
         $this->access->assertGrossanlassDepartment($department);
         if (!in_array($variant, ['short', 'full'], true)) {
@@ -48,7 +48,7 @@ class GrossanlassReportService
             throw new \RuntimeException('Den Bericht mit Kosten sehen ga-mw, ga-dc und der Rollenchef von ga-lw');
         }
         $report = $variant === 'full' ? $this->full : $this->short;
-        $params = $interim === null ? [] : ['interim' => $interim];
+        $params = ($interim === null ? [] : ['interim' => $interim]) + ['watermark' => $watermark];
 
         return new PdfResult($this->renderer->render($report->build($department, $params)), $report->filename($department, $params));
     }

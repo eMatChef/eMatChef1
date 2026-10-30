@@ -110,7 +110,7 @@ final class GrossanlassClosureController extends AbstractController
         }
         $interim = $request->query->has('interim') ? $request->query->getBoolean('interim') : null;
         try {
-            $file = $this->reports->closure($department, $user, $variant, $interim);
+            $file = $this->reports->closure($department, $user, $variant, $interim, !$request->query->has('watermark') || $request->query->getBoolean('watermark'));
         } catch (\InvalidArgumentException $e) {
             return new JsonResponse(['error' => $e->getMessage()], 400);
         } catch (\RuntimeException $e) {

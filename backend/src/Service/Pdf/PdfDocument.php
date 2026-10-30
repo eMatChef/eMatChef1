@@ -12,6 +12,8 @@ final class PdfDocument
         public readonly string $title = '',
         public readonly string $paper = 'A4',
         public readonly string $orientation = 'portrait',
+        /** Diagonaler Schriftzug auf jeder Seite (zum Beispiel «Zwischenstand»); null = keiner. */
+        public readonly ?string $watermark = null,
     ) {
     }
 }

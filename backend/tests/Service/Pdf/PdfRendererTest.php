@@ -78,4 +78,34 @@ final class PdfRendererTest extends TestCase
 
         return $pdf;
     }
+
+    /** Anzahl der diagonal gedrehten Schriftzüge (Wasserzeichen) im PDF; null, wenn pdftk fehlt. */
+    public static function watermarkCount(string $pdf): ?int
+    {
+        if (trim((string) shell_exec('command -v pdftk')) === '') {
+            return null;
+        }
+        $in = tempnam(sys_get_temp_dir(), 'wm') ?: '';
+        $out = $in . '.u.pdf';
+        file_put_contents($in, $pdf);
+        shell_exec(sprintf('pdftk %s output %s uncompress 2>/dev/null', escapeshellarg($in), escapeshellarg($out)));
+        $content = (string) @file_get_contents($out);
+        @unlink($in);
+        @unlink($out);
+
+        return substr_count($content, '0.707 0.707 -0.707 0.707');
+    }
+
+    public function testWatermarkIsStampedOnEveryPageAndOnlyWhenRequested(): void
+    {
+        $html = '<html><body><p>Seite 1</p><div style="page-break-after:always"></div><p>Seite 2</p></body></html>';
+        $renderer = new PdfRenderer();
+        $with = self::watermarkCount($renderer->render(new PdfDocument($html, '', watermark: 'Zwischenstand')));
+        if ($with === null) {
+            self::markTestSkipped('pdftk nicht vorhanden');
+        }
+        self::assertSame(2, $with, 'auf jeder der zwei Seiten');
+        self::assertSame(0, self::watermarkCount($renderer->render(new PdfDocument($html))));
+        self::assertSame(0, self::watermarkCount($renderer->render(new PdfDocument($html, '', watermark: '  '))));
+    }
 }

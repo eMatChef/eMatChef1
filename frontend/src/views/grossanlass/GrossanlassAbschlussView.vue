@@ -50,6 +50,7 @@
         <template v-if="status.can_close || status.my_approval_role">
           <h4 class="mt-3">{{ t('grossanlass.closure.report') }}</h4>
           <p class="muted">{{ t('grossanlass.closure.reportHint') }}</p>
+          <ECheckbox v-if="!status.archived" v-model="watermark" :label="t('grossanlass.closure.watermark')" hide-details data-testid="ga-report-watermark" />
           <div class="actions">
             <EButton v-for="variant in (['short', 'full'] as const)" :key="variant" variant="secondary" size="small" :data-testid="`ga-report-${variant}`" @click="report(variant, !status.archived)">
               {{ t(status.archived ? `grossanlass.closure.reportFinal.${variant}` : `grossanlass.closure.reportInterim.${variant}`) }}
@@ -76,7 +77,7 @@ import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import PageShell from '@/components/layout/PageShell.vue'
 import ELoadingState from '@/components/layout/ELoadingState.vue'
-import { EButton, ETextarea } from '@/components/form/base'
+import { EButton, ECheckbox, ETextarea } from '@/components/form/base'
 import { useToast } from '@/composables/useToast'
 import { GA_EXPORT_MODULES, approveGaClosure, archiveGaEvent, downloadGaExport, downloadGaReport, getGaClosure, handOverGaStock, withdrawGaClosureApproval, type GaClosureStatus } from '@/api/grossanlassClosure'
 
@@ -108,9 +109,11 @@ async function run(action: () => Promise<GaClosureStatus | unknown>) {
   }
 }
 
+const watermark = ref(true)
+
 async function report(variant: 'short' | 'full', interim: boolean) {
   try {
-    await downloadGaReport(departmentId.value, variant, interim)
+    await downloadGaReport(departmentId.value, variant, interim, watermark.value)
   } catch (e: unknown) {
     toast.error(t('grossanlass.closure.error'))
   }
