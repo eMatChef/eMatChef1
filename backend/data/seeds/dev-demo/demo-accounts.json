@@ -198,21 +198,21 @@
     {
       "key": "ga-hv",
       "email": "ga-hv@demo.ematchef.ch",
-      "label": "GA · Hauptverantwortliche Helfer",
+      "label": "GA · Helferverantwortlicher",
       "role": "hv",
       "group": "grossanlass"
     },
     {
       "key": "ga-subhv",
       "email": "ga-subhv@demo.ematchef.ch",
-      "label": "GA · Unterverantwortliche Helfer",
+      "label": "GA · Co-Verantwortlicher Helferpool",
       "role": "subhv",
       "group": "grossanlass"
     },
     {
       "key": "ga-b",
       "email": "ga-b@demo.ematchef.ch",
-      "label": "GA · Bauhelfer",
+      "label": "GA · GA-Benutzer",
       "role": "b",
       "group": "grossanlass"
     },
