@@ -43,6 +43,27 @@ export async function downloadGaExport(departmentId: string, module: GaExportMod
   URL.revokeObjectURL(url)
 }
 
+function saveBlob(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  link.click()
+  URL.revokeObjectURL(url)
+}
+
+/** Abschlussbericht bzw. Zwischenstand als PDF (Kurz- oder Vollform); nur für die Freigabestellen. */
+export async function downloadGaReport(departmentId: string, variant: 'short' | 'full', interim: boolean): Promise<void> {
+  const response = await apiClient.get<Blob>(`${base(departmentId)}/report/${variant}`, { params: { interim: interim ? 1 : 0 }, responseType: 'blob' })
+  saveBlob(response.data, `${interim ? 'zwischenstand' : 'abschlussbericht'}-${variant === 'full' ? 'voll' : 'kurz'}.pdf`)
+}
+
+/** Ein einzelner Auftrag als PDF. */
+export async function downloadGaOrderPdf(departmentId: string, groupId: string, name: string): Promise<void> {
+  const response = await apiClient.get<Blob>(`/api/departments/${departmentId}/grossanlass/groups/${groupId}/pdf`, { responseType: 'blob' })
+  saveBlob(response.data, `${name.replace(/[^\w.-]+/g, '-') || 'auftrag'}.pdf`)
+}
+
 export async function approveGaClosure(departmentId: string): Promise<GaClosureStatus> {
   return (await apiClient.post<GaClosureStatus>(`${base(departmentId)}/approve`)).data
 }

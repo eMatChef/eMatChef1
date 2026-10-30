@@ -122,7 +122,7 @@ final class GrossanlassSetupIntegrationTest extends TestCase
             } finally {
                 $conn->rollBack();
             }
-        }, $url, [GrossanlassSetupService::class, GrossanlassAccessService::class, AdminCapabilityChecker::class, GrossanlassPlanungService::class, GrossanlassGmailAccountService::class, GrossanlassInquiryService::class, GrossanlassClosureService::class, GrossanlassExportService::class, GrossanlassOfferService::class, \App\Service\Grossanlass\GrossanlassDispatchService::class, \App\Service\Grossanlass\GrossanlassProcurementService::class, \App\Service\Grossanlass\GrossanlassCommitmentService::class, \App\Service\Grossanlass\GrossanlassHelperPoolService::class, \App\Service\Grossanlass\GrossanlassChargeMovementService::class, \App\Service\Grossanlass\GrossanlassPlaceService::class, \App\Service\Grossanlass\GrossanlassWorkshopCaseService::class]);
+        }, $url, [GrossanlassSetupService::class, GrossanlassAccessService::class, AdminCapabilityChecker::class, GrossanlassPlanungService::class, GrossanlassGmailAccountService::class, GrossanlassInquiryService::class, GrossanlassClosureService::class, GrossanlassExportService::class, GrossanlassOfferService::class, \App\Service\Grossanlass\GrossanlassDispatchService::class, \App\Service\Grossanlass\GrossanlassProcurementService::class, \App\Service\Grossanlass\GrossanlassCommitmentService::class, \App\Service\Grossanlass\GrossanlassHelperPoolService::class, \App\Service\Grossanlass\GrossanlassChargeMovementService::class, \App\Service\Grossanlass\GrossanlassPlaceService::class, \App\Service\Grossanlass\GrossanlassWorkshopCaseService::class, \App\Service\Grossanlass\GrossanlassReportService::class]);
     }
 
     public static function gaId(): string
@@ -403,6 +403,49 @@ final class GrossanlassSetupIntegrationTest extends TestCase
                 $c->closure->approve($c->dept(), $c->user('usetmw000001'));
                 self::fail('abgeschlossen');
             } catch (\InvalidArgumentException) {
+            }
+        });
+    }
+
+    public function testPdfReportsOnlyForApproversAndSingleOrderForReaders(): void
+    {
+        $this->withDb(function (object $c): void {
+            $this->complete($c);
+            $reports = $c->svc(\App\Service\Grossanlass\GrossanlassReportService::class);
+            $c->conn->executeStatement("INSERT INTO department_grossanlass_cost (id,department_id,cost_kind,label,soll_chf,cash_out_chf,status,created_at,updated_at) VALUES ('kosr00000001',?,'expense','Holz',100,80,'open',now(),now())", [self::GA]);
+
+            $short = $reports->closure($c->dept(), $c->user('usetmw000001'), 'short');
+            $full = $reports->closure($c->dept(), $c->user('usetdc000001'), 'full');
+            self::assertStringStartsWith('%PDF', $short->binary);
+            self::assertStringStartsWith('%PDF', $full->binary);
+            self::assertStringContainsString('zwischenstand-kurz', $short->filename, 'nicht archiviert: Zwischenstand');
+            self::assertStringContainsString('zwischenstand-voll', $full->filename);
+            self::assertStringContainsString('abschlussbericht', $reports->closure($c->dept(), $c->user('usetmw000001'), 'short', false)->filename);
+
+            // lw nur als Rollenchef, cmw, bl und Mitglieder nie
+            foreach (['usetlw000001', 'usetcmw00001', 'usetbl000001', 'usethelp0001'] as $uid) {
+                try {
+                    $reports->closure($c->dept(), $c->user($uid), 'short');
+                    self::fail($uid . ' darf den Bericht mit Kosten nicht sehen');
+                } catch (\RuntimeException) {
+                }
+            }
+            $c->conn->executeStatement("UPDATE membership SET is_role_chief = true WHERE user_id = 'usetlw000001' AND department_id = ?", [self::GA]);
+            self::assertStringStartsWith('%PDF', $reports->closure($c->dept(), $c->user('usetlw000001'), 'short')->binary);
+
+            try {
+                $reports->closure($c->dept(), $c->user('usetmw000001'), 'huge');
+                self::fail('unbekannte Form');
+            } catch (\InvalidArgumentException) {
+            }
+
+            // Einzelner Auftrag: Leserecht des Auftrags; Fremde ausserhalb des Anlasses sehen nichts
+            $group = $c->em->find(\App\Entity\Group::class, 'grpsetup0001');
+            self::assertStringStartsWith('%PDF', $reports->order($c->dept(), $c->user('usetmw000001'), $group)->binary);
+            try {
+                $reports->order($c->dept(), $c->user('usetout00001'), $c->em->find(\App\Entity\Group::class, 'grpsetup0001'));
+                self::fail('ohne Mitgliedschaft kein Auftrags-PDF');
+            } catch (\RuntimeException) {
             }
         });
     }

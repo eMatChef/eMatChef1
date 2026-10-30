@@ -24,6 +24,8 @@ final class GrossanlassClosureController extends AbstractController
         private readonly GrossanlassClosureService $closure,
         private readonly GrossanlassExportService $export,
         private readonly EntityManagerInterface $entityManager,
+        private readonly \App\Service\Grossanlass\GrossanlassReportService $reports,
+        private readonly \App\Service\Pdf\PdfResponseFactory $pdfResponses,
     ) {
     }
 
@@ -91,6 +93,31 @@ final class GrossanlassClosureController extends AbstractController
             'Content-Disposition' => 'attachment; filename="' . $file['filename'] . '"',
             'Cache-Control' => 'no-store',
         ]);
+    }
+
+    /** Abschlussbericht oder Zwischenstand als PDF, `variant` = short|full, `interim` = 0|1 (Standard: Zwischenstand, bis archiviert). */
+    #[Route('/report/{variant}', name: 'report', requirements: ['variant' => 'short|full'], methods: ['GET'])]
+    #[IsGranted('ROLE_USER')]
+    public function report(string $departmentId, string $variant, Request $request): Response
+    {
+        $department = $this->entityManager->getRepository(Department::class)->find($departmentId);
+        $user = $this->getUser();
+        if (!$department instanceof Department || !$department->isGrossanlass()) {
+            return new JsonResponse(['error' => 'Kein Grossanlass-Department'], 404);
+        }
+        if (!$user instanceof User) {
+            return new JsonResponse(['error' => 'Nicht authentifiziert'], 401);
+        }
+        $interim = $request->query->has('interim') ? $request->query->getBoolean('interim') : null;
+        try {
+            $file = $this->reports->closure($department, $user, $variant, $interim);
+        } catch (\InvalidArgumentException $e) {
+            return new JsonResponse(['error' => $e->getMessage()], 400);
+        } catch (\RuntimeException $e) {
+            return new JsonResponse(['error' => $e->getMessage()], 403);
+        }
+
+        return $this->pdfResponses->create($file->binary, $file->filename);
     }
 
     private function handle(string $departmentId, callable $fn): JsonResponse

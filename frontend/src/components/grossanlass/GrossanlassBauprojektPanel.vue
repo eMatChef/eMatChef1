@@ -3,6 +3,9 @@
     <p v-if="error" class="ga-bauprojekt-panel__error">{{ error }}</p>
     <p v-else-if="loading" class="muted">{{ t('common.loading') }}</p>
     <template v-else-if="briefing">
+      <div class="ga-bauprojekt-panel__pdf">
+        <EButton variant="text" size="small" data-testid="ga-order-pdf" @click="downloadOrderPdf">{{ t('grossanlass.planung.ressorts.pdfOrder') }}</EButton>
+      </div>
       <v-expansion-panels v-model="openSections" multiple class="e-accordions ga-bauprojekt-panel__accordions">
         <v-expansion-panel v-if="showBasics" value="window">
           <v-expansion-panel-title>
@@ -735,6 +738,7 @@ import {
   deleteGrossanlassBauprojektVehicle,
   updateGrossanlassBauprojektVehicle,
   getGrossanlassBauprojekt,
+  downloadGaOrderPdf,
   patchGrossanlassBauprojektWindow,
   type GaBauprojektBriefing,
 } from '@/api/grossanlassBauprojekt'
@@ -756,6 +760,14 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const toast = useToast()
+
+async function downloadOrderPdf() {
+  try {
+    await downloadGaOrderPdf(props.departmentId, props.groupId, briefing.value?.group?.name ?? 'auftrag')
+  } catch {
+    toast.error(t('grossanlass.planung.ressorts.errorSave'))
+  }
+}
 const confirm = useConfirm()
 const deletingMaterialId = ref<string | null>(null)
 const router = useRouter()

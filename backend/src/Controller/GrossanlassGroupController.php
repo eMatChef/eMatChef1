@@ -32,6 +32,8 @@ class GrossanlassGroupController extends AbstractController
         private GrossanlassOrderArchiveService $orderArchive,
         private GrossanlassAccessService $access,
         private GroupAccessService $groupAccess,
+        private \App\Service\Grossanlass\GrossanlassReportService $reports,
+        private \App\Service\Pdf\PdfResponseFactory $pdfResponses,
     ) {}
 
     #[Route('', name: 'list', methods: ['GET'])]
@@ -410,6 +412,32 @@ class GrossanlassGroupController extends AbstractController
             $groupId,
             fn (Department $d, User $u, Group $g) => $this->bauprojekt->briefingForGroup($d, $u, $g),
         );
+    }
+
+    /** PDF eines einzelnen Auftrags (Leserecht wie beim Auftrag selbst). */
+    #[Route('/{groupId}/pdf', name: 'order_pdf', methods: ['GET'])]
+    #[IsGranted('ROLE_USER')]
+    public function orderPdf(string $departmentId, string $groupId): \Symfony\Component\HttpFoundation\Response
+    {
+        $department = $this->resolveGrossanlassDepartment($departmentId);
+        if ($department instanceof JsonResponse) {
+            return $department;
+        }
+        $group = $this->entityManager->getRepository(Group::class)->find($groupId);
+        if ($group === null || $group->getDepartmentId() !== $departmentId) {
+            return new JsonResponse(['error' => 'Gruppe nicht gefunden'], 404);
+        }
+        $user = $this->getUser();
+        if (!$user instanceof User) {
+            return new JsonResponse(['error' => 'Nicht authentifiziert'], 401);
+        }
+        try {
+            $file = $this->reports->order($department, $user, $group);
+        } catch (\RuntimeException $e) {
+            return new JsonResponse(['error' => $e->getMessage()], 403);
+        }
+
+        return $this->pdfResponses->create($file->binary, $file->filename);
     }
 
     #[Route('/{groupId}/bauprojekt', name: 'bauprojekt_patch', methods: ['PATCH'])]

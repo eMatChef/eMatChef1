@@ -489,6 +489,8 @@ export async function updateGrossanlassBauprojektMaterial(
   )
 }
 
+export { downloadGaOrderPdf } from './grossanlassClosure'
+
 export async function addGrossanlassBauprojektMaterial(
   departmentId: string,
   groupId: string,

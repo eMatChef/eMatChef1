@@ -47,6 +47,15 @@
             {{ t(`grossanlass.closure.exportModules.${module}`) }}
           </EButton>
         </div>
+        <template v-if="status.can_close || status.my_approval_role">
+          <h4 class="mt-3">{{ t('grossanlass.closure.report') }}</h4>
+          <p class="muted">{{ t('grossanlass.closure.reportHint') }}</p>
+          <div class="actions">
+            <EButton v-for="variant in (['short', 'full'] as const)" :key="variant" variant="secondary" size="small" :data-testid="`ga-report-${variant}`" @click="report(variant, !status.archived)">
+              {{ t(status.archived ? `grossanlass.closure.reportFinal.${variant}` : `grossanlass.closure.reportInterim.${variant}`) }}
+            </EButton>
+          </div>
+        </template>
       </section>
 
       <section v-if="!status.archived && status.can_close" class="block">
@@ -69,7 +78,7 @@ import PageShell from '@/components/layout/PageShell.vue'
 import ELoadingState from '@/components/layout/ELoadingState.vue'
 import { EButton, ETextarea } from '@/components/form/base'
 import { useToast } from '@/composables/useToast'
-import { GA_EXPORT_MODULES, approveGaClosure, archiveGaEvent, downloadGaExport, getGaClosure, handOverGaStock, withdrawGaClosureApproval, type GaClosureStatus } from '@/api/grossanlassClosure'
+import { GA_EXPORT_MODULES, approveGaClosure, archiveGaEvent, downloadGaExport, downloadGaReport, getGaClosure, handOverGaStock, withdrawGaClosureApproval, type GaClosureStatus } from '@/api/grossanlassClosure'
 
 defineOptions({ name: 'GrossanlassAbschlussView' })
 
@@ -96,6 +105,14 @@ async function run(action: () => Promise<GaClosureStatus | unknown>) {
     toast.error((e as { response?: { data?: { error?: string } } })?.response?.data?.error || t('grossanlass.closure.error'))
   } finally {
     busy.value = false
+  }
+}
+
+async function report(variant: 'short' | 'full', interim: boolean) {
+  try {
+    await downloadGaReport(departmentId.value, variant, interim)
+  } catch (e: unknown) {
+    toast.error(t('grossanlass.closure.error'))
   }
 }
 
