@@ -22,6 +22,7 @@ Verantwortung und Grenzen · Ablauf · Datenmodell, Services, API, Frontend · V
 | 06 | BusinessClock | folgt |
 | 07 | [Material, Bestand und Chargen](./07_Material-Bestand-und-Chargen.md) | in Arbeit |
 | 08 | Nachrichten und Mail | folgt |
+| 10 | [Zentrale PDF-Erzeugung](./10_PDF-Erzeugung.md) | geplant |
 | 09 | [Hilfesystem eMatHelp und Anwenderhilfe](./09_Hilfesystem-eMatHelp.md) | erstellt |
 
 Pfade sind relativ zum Repository-Root.
