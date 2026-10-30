@@ -26,6 +26,7 @@ final class GrossanlassClosureController extends AbstractController
         private readonly EntityManagerInterface $entityManager,
         private readonly \App\Service\Grossanlass\GrossanlassReportService $reports,
         private readonly \App\Service\Pdf\PdfResponseFactory $pdfResponses,
+        private readonly \App\Service\Grossanlass\Report\GrossanlassReportFileService $reportFiles,
     ) {
     }
 
@@ -118,6 +119,51 @@ final class GrossanlassClosureController extends AbstractController
         }
 
         return $this->pdfResponses->create($file->binary, $file->filename);
+    }
+
+    /** Alle abgelegten Berichtsversionen (optional eines Auftrags: `?group_id=`). */
+    #[Route('/reports', name: 'reports', methods: ['GET'])]
+    #[IsGranted('ROLE_USER')]
+    public function reports(string $departmentId, Request $request): JsonResponse
+    {
+        $groupId = trim((string) $request->query->get('group_id', ''));
+
+        return $this->handle($departmentId, fn (Department $d, User $u) => $this->reportFiles->list($d, $u, $groupId !== '' ? $groupId : null));
+    }
+
+    #[Route('/reports/{reportId}/file', name: 'report_file', requirements: ['reportId' => '[A-Za-z0-9]{10,32}'], methods: ['GET'])]
+    #[IsGranted('ROLE_USER')]
+    public function reportFile(string $departmentId, string $reportId): Response
+    {
+        $department = $this->entityManager->getRepository(Department::class)->find($departmentId);
+        $user = $this->getUser();
+        if (!$department instanceof Department || !$department->isGrossanlass() || !$user instanceof User) {
+            return new JsonResponse(['error' => 'Nicht gefunden'], 404);
+        }
+        try {
+            $row = $this->reportFiles->find($department, $user, $reportId);
+        } catch (\InvalidArgumentException $e) {
+            return new JsonResponse(['error' => $e->getMessage()], 404);
+        } catch (\RuntimeException $e) {
+            return new JsonResponse(['error' => $e->getMessage()], 403);
+        }
+        $path = $this->reportFiles->path($row);
+        if (!is_file($path)) {
+            return new JsonResponse(['error' => 'Datei nicht gefunden'], 404);
+        }
+
+        return $this->pdfResponses->create((string) file_get_contents($path), $row->getOriginalFilename());
+    }
+
+    #[Route('/reports/{reportId}', name: 'report_delete', requirements: ['reportId' => '[A-Za-z0-9]{10,32}'], methods: ['DELETE'])]
+    #[IsGranted('ROLE_USER')]
+    public function reportDelete(string $departmentId, string $reportId): JsonResponse
+    {
+        return $this->handle($departmentId, function (Department $d, User $u) use ($reportId): array {
+            $this->reportFiles->delete($d, $u, $reportId);
+
+            return ['success' => true];
+        });
     }
 
     private function handle(string $departmentId, callable $fn): JsonResponse

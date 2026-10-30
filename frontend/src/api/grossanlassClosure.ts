@@ -64,6 +64,22 @@ export async function downloadGaOrderPdf(departmentId: string, groupId: string, 
   saveBlob(response.data, `${name.replace(/[^\w.-]+/g, '-') || 'auftrag'}.pdf`)
 }
 
+export type GaReportFile = { id: string; kind: string; scope: 'abschluss' | 'zwischenstand' | 'auftraege'; group_id: string | null; version: number; filename: string; bytes: number; created_at: string }
+
+/** Abgelegte Berichtsversionen (neueste zuerst). */
+export async function listGaReportFiles(departmentId: string): Promise<GaReportFile[]> {
+  return (await apiClient.get<GaReportFile[]>(`${base(departmentId)}/reports`)).data
+}
+
+export async function downloadGaReportFile(departmentId: string, file: GaReportFile): Promise<void> {
+  const response = await apiClient.get<Blob>(`${base(departmentId)}/reports/${file.id}/file`, { responseType: 'blob' })
+  saveBlob(response.data, file.filename)
+}
+
+export async function deleteGaReportFile(departmentId: string, id: string): Promise<void> {
+  await apiClient.delete(`${base(departmentId)}/reports/${id}`)
+}
+
 export async function approveGaClosure(departmentId: string): Promise<GaClosureStatus> {
   return (await apiClient.post<GaClosureStatus>(`${base(departmentId)}/approve`)).data
 }

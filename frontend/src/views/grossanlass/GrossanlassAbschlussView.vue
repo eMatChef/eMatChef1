@@ -59,6 +59,18 @@
         </template>
       </section>
 
+      <section v-if="reportFiles.length" class="block" data-testid="ga-report-files">
+        <h3>{{ t('grossanlass.closure.storedReports') }}</h3>
+        <p class="muted">{{ t('grossanlass.closure.storedReportsHint') }}</p>
+        <ul class="reports">
+          <li v-for="file in reportFiles" :key="file.id">
+            <span>{{ t(`grossanlass.closure.scope.${file.scope}`) }} · {{ file.filename }} · {{ t('grossanlass.closure.version', { n: file.version }) }} · {{ new Date(file.created_at).toLocaleString() }}</span>
+            <EButton variant="text" size="small" @click="downloadReport(file)">{{ t('grossanlass.closure.download') }}</EButton>
+            <EButton v-if="!status.archived && status.can_close" variant="text" size="small" @click="removeReport(file)">{{ t('common.delete') }}</EButton>
+          </li>
+        </ul>
+      </section>
+
       <section v-if="!status.archived && status.can_close" class="block">
         <h3>{{ t('grossanlass.closure.archive') }}</h3>
         <p class="muted">{{ t('grossanlass.closure.archiveHint') }}</p>
@@ -79,7 +91,7 @@ import PageShell from '@/components/layout/PageShell.vue'
 import ELoadingState from '@/components/layout/ELoadingState.vue'
 import { EButton, ECheckbox, ETextarea } from '@/components/form/base'
 import { useToast } from '@/composables/useToast'
-import { GA_EXPORT_MODULES, approveGaClosure, archiveGaEvent, downloadGaExport, downloadGaReport, getGaClosure, handOverGaStock, withdrawGaClosureApproval, type GaClosureStatus } from '@/api/grossanlassClosure'
+import { GA_EXPORT_MODULES, approveGaClosure, archiveGaEvent, deleteGaReportFile, downloadGaExport, downloadGaReport, downloadGaReportFile, listGaReportFiles, type GaReportFile, getGaClosure, handOverGaStock, withdrawGaClosureApproval, type GaClosureStatus } from '@/api/grossanlassClosure'
 
 defineOptions({ name: 'GrossanlassAbschlussView' })
 
@@ -110,10 +122,35 @@ async function run(action: () => Promise<GaClosureStatus | unknown>) {
 }
 
 const watermark = ref(true)
+const reportFiles = ref<GaReportFile[]>([])
+
+async function loadReportFiles() {
+  try {
+    reportFiles.value = await listGaReportFiles(departmentId.value)
+  } catch {
+    reportFiles.value = []
+  }
+}
+async function downloadReport(file: GaReportFile) {
+  try {
+    await downloadGaReportFile(departmentId.value, file)
+  } catch {
+    toast.error(t('grossanlass.closure.error'))
+  }
+}
+async function removeReport(file: GaReportFile) {
+  try {
+    await deleteGaReportFile(departmentId.value, file.id)
+    await loadReportFiles()
+  } catch (e: unknown) {
+    toast.error((e as { response?: { data?: { error?: string } } })?.response?.data?.error || t('grossanlass.closure.error'))
+  }
+}
 
 async function report(variant: 'short' | 'full', interim: boolean) {
   try {
     await downloadGaReport(departmentId.value, variant, interim, watermark.value)
+    await loadReportFiles()
   } catch (e: unknown) {
     toast.error(t('grossanlass.closure.error'))
   }
@@ -135,6 +172,7 @@ const archive = () => run(() => archiveGaEvent(departmentId.value, reason.value.
 onMounted(async () => {
   try {
     status.value = await getGaClosure(departmentId.value)
+    void loadReportFiles()
   } catch (e: unknown) {
     error.value = (e as { response?: { data?: { error?: string } } })?.response?.data?.error || t('grossanlass.closure.error')
   } finally {
@@ -150,4 +188,6 @@ onMounted(async () => {
 .checks li.is-open { color: #b45309; }
 .muted { color: #64748b; font-size: 0.88rem; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.reports { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.reports li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 </style>

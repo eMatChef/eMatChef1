@@ -197,6 +197,18 @@ class GrossanlassAccessService
         return GrossanlassAccessRoles::canManageProcurement($this->gaRole($user, $department));
     }
 
+    /** Freigabestellen des Abschlusses: `mw`, `dc` und der Rollenchef von `lw` (Berichte mit Kosten, Löschen von Berichtsversionen). */
+    public function canApproveClosure(User $user, Department $department): bool
+    {
+        $membership = $this->entityManager->getRepository(\App\Entity\Membership::class)->findOneBy(['userId' => $user->getId(), 'departmentId' => $department->getId()]);
+        if (!$membership instanceof \App\Entity\Membership) {
+            return false;
+        }
+        $role = GrossanlassAccessRoles::normalize((string) ($membership->getRole() ?? ''));
+
+        return $role === 'mw' || $role === 'dc' || ($role === 'lw' && $membership->isRoleChief());
+    }
+
     public function canSeeAnlassOverview(User $user, Department $department): bool
     {
         return GrossanlassAccessRoles::canSeeAnlassOverview($this->gaRole($user, $department));

@@ -53,6 +53,7 @@ class MediaFileAccessService
             MediaStorageService::CONTEXT_GROSSANLASS_USER_CARD => $this->assertGrossanlassUserCard($user, $departmentId, $contextId),
             MediaStorageService::CONTEXT_GROSSANLASS_MAIL_ATTACHMENT => $this->assertGrossanlassMailAttachment($user, $departmentId),
             MediaStorageService::CONTEXT_GROSSANLASS_MAP => $this->assertGrossanlassMap($user, $departmentId, $contextId),
+            MediaStorageService::CONTEXT_GROSSANLASS_REPORT => $this->assertGrossanlassReport($user, $departmentId, $contextId),
             MediaStorageService::CONTEXT_USER_DRIVE_LICENSE => $this->assertOwnDriveLicense($user, $contextId),
             default => throw new \InvalidArgumentException('Ungültiger Medien-Kontext'),
         };
@@ -138,6 +139,22 @@ class MediaFileAccessService
         }
         if ($quote->getProcurementLine()->getDepartmentId() !== $departmentId) {
             throw new \InvalidArgumentException('Datei nicht gefunden');
+        }
+    }
+
+    /** Berichte: Abschluss und Zwischenstand nur für die Freigabestellen, Einzelaufträge für die Anlassübersicht (Serie `auftrag-…`). */
+    private function assertGrossanlassReport(User $user, string $departmentId, string $series): void
+    {
+        $department = $this->entityManager->find(Department::class, $departmentId);
+        if (!$department instanceof Department) {
+            throw new \InvalidArgumentException('Datei nicht gefunden');
+        }
+        $this->grossanlassAccess->assertGrossanlassDepartment($department);
+        $allowed = str_starts_with($series, 'auftrag-')
+            ? $this->grossanlassAccess->canSeeAnlassOverview($user, $department)
+            : $this->grossanlassAccess->canApproveClosure($user, $department);
+        if (!$allowed) {
+            throw new AccessDeniedHttpException('Kein Zugriff auf diese Datei');
         }
     }
 

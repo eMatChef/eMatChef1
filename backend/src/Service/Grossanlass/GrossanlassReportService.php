@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service\Grossanlass;
 
 use App\Entity\Department;
+use App\Entity\DepartmentGrossanlassReportFile;
 use App\Entity\Group;
 use App\Entity\User;
 use App\Service\Grossanlass\Report\GrossanlassClosureReport;
@@ -31,6 +32,7 @@ class GrossanlassReportService
         private readonly GrossanlassClosureService $closure,
         private readonly GrossanlassAccessService $access,
         private readonly GrossanlassBauprojektService $bauprojekt,
+        private readonly Report\GrossanlassReportFileService $files,
     ) {
         $this->short = new GrossanlassClosureReport($data, false);
         $this->full = new GrossanlassClosureReport($data, true);
@@ -50,13 +52,20 @@ class GrossanlassReportService
         $report = $variant === 'full' ? $this->full : $this->short;
         $params = ($interim === null ? [] : ['interim' => $interim]) + ['watermark' => $watermark];
 
-        return new PdfResult($this->renderer->render($report->build($department, $params)), $report->filename($department, $params));
+        $result = new PdfResult($this->renderer->render($report->build($department, $params)), $report->filename($department, $params));
+        $isInterim = $interim ?? !$department->isArchived();
+        $this->files->save($department, $user, $report->key(), $isInterim ? DepartmentGrossanlassReportFile::SCOPE_INTERIM : DepartmentGrossanlassReportFile::SCOPE_CLOSURE, null, $result);
+
+        return $result;
     }
 
     public function order(Department $department, User $user, Group $group): PdfResult
     {
         $params = ['briefing' => $this->bauprojekt->briefingForGroup($department, $user, $group)];
 
-        return new PdfResult($this->renderer->render($this->order->build($department, $params)), $this->order->filename($department, $params));
+        $result = new PdfResult($this->renderer->render($this->order->build($department, $params)), $this->order->filename($department, $params));
+        $this->files->save($department, $user, 'order', DepartmentGrossanlassReportFile::SCOPE_ORDER, $group->getId(), $result);
+
+        return $result;
     }
 }

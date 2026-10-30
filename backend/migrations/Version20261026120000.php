@@ -3214,6 +3214,16 @@ SQL);
         $this->addSql(<<<'SQL'
 ALTER TABLE activity_grossanlass_procurement_line ADD organizer_user_id VARCHAR(25) DEFAULT NULL
 SQL);
+        // Abgelegte Fassungen der PDF-Berichte des Grossanlasses (Versionen)
+        $this->addSql(<<<'SQL'
+CREATE TABLE department_grossanlass_report_file (id VARCHAR(25) NOT NULL, department_id VARCHAR(25) NOT NULL, series VARCHAR(64) NOT NULL, kind VARCHAR(24) NOT NULL, scope VARCHAR(16) NOT NULL, group_id VARCHAR(25) DEFAULT NULL, version INT NOT NULL, filename VARCHAR(255) NOT NULL, original_filename VARCHAR(255) NOT NULL, bytes INT NOT NULL, created_by_user_id VARCHAR(25) DEFAULT NULL, created_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, PRIMARY KEY(id))
+SQL);
+        $this->addSql(<<<'SQL'
+CREATE UNIQUE INDEX uniq_ga_report_version ON department_grossanlass_report_file (department_id, series, version)
+SQL);
+        $this->addSql(<<<'SQL'
+CREATE INDEX idx_ga_report_dept ON department_grossanlass_report_file (department_id, series)
+SQL);
     }
 
     public function down(Schema $schema): void

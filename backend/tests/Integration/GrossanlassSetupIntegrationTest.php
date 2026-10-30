@@ -122,7 +122,7 @@ final class GrossanlassSetupIntegrationTest extends TestCase
             } finally {
                 $conn->rollBack();
             }
-        }, $url, [GrossanlassSetupService::class, GrossanlassAccessService::class, AdminCapabilityChecker::class, GrossanlassPlanungService::class, GrossanlassGmailAccountService::class, GrossanlassInquiryService::class, GrossanlassClosureService::class, GrossanlassExportService::class, GrossanlassOfferService::class, \App\Service\Grossanlass\GrossanlassDispatchService::class, \App\Service\Grossanlass\GrossanlassProcurementService::class, \App\Service\Grossanlass\GrossanlassCommitmentService::class, \App\Service\Grossanlass\GrossanlassHelperPoolService::class, \App\Service\Grossanlass\GrossanlassChargeMovementService::class, \App\Service\Grossanlass\GrossanlassPlaceService::class, \App\Service\Grossanlass\GrossanlassWorkshopCaseService::class, \App\Service\Grossanlass\GrossanlassReportService::class]);
+        }, $url, [GrossanlassSetupService::class, GrossanlassAccessService::class, AdminCapabilityChecker::class, GrossanlassPlanungService::class, GrossanlassGmailAccountService::class, GrossanlassInquiryService::class, GrossanlassClosureService::class, GrossanlassExportService::class, GrossanlassOfferService::class, \App\Service\Grossanlass\GrossanlassDispatchService::class, \App\Service\Grossanlass\GrossanlassProcurementService::class, \App\Service\Grossanlass\GrossanlassCommitmentService::class, \App\Service\Grossanlass\GrossanlassHelperPoolService::class, \App\Service\Grossanlass\GrossanlassChargeMovementService::class, \App\Service\Grossanlass\GrossanlassPlaceService::class, \App\Service\Grossanlass\GrossanlassWorkshopCaseService::class, \App\Service\Grossanlass\GrossanlassReportService::class, \App\Service\Grossanlass\Report\GrossanlassReportFileService::class, \App\Service\Media\DepartmentMediaBrowserService::class]);
     }
 
     public static function gaId(): string
@@ -402,6 +402,54 @@ final class GrossanlassSetupIntegrationTest extends TestCase
             try {
                 $c->closure->approve($c->dept(), $c->user('usetmw000001'));
                 self::fail('abgeschlossen');
+            } catch (\InvalidArgumentException) {
+            }
+        });
+    }
+
+    public function testGeneratedReportsAreStoredWithVersionsAndTheLatestIsInTheDocumentTree(): void
+    {
+        $this->withDb(function (object $c): void {
+            $this->complete($c);
+            $reports = $c->svc(\App\Service\Grossanlass\GrossanlassReportService::class);
+            $files = $c->svc(\App\Service\Grossanlass\Report\GrossanlassReportFileService::class);
+            $mw = fn () => $c->user('usetmw000001');
+
+            $reports->closure($c->dept(), $mw(), 'short');
+            $reports->closure($c->dept(), $mw(), 'short');
+            $reports->closure($c->dept(), $mw(), 'short', false);
+            $reports->order($c->dept(), $mw(), $c->em->find(\App\Entity\Group::class, 'grpsetup0001'));
+
+            $all = $files->list($c->dept(), $mw());
+            self::assertCount(4, $all);
+            self::assertSame([2, 1], array_column(array_values(array_filter($all, static fn (array $r): bool => $r['scope'] === 'zwischenstand')), 'version'), 'Versionen je Serie hochgezählt');
+            self::assertSame(1, array_values(array_filter($all, static fn (array $r): bool => $r['scope'] === 'abschluss'))[0]['version']);
+            $row = $files->find($c->dept(), $mw(), $all[0]['id']);
+            self::assertStringStartsWith('%PDF', (string) file_get_contents($files->path($row)), 'Datei liegt im Dateispeicher');
+
+            // Dokumentenbaum: nur die letzte Version je Serie, mit Ordner «Berichte › …»
+            $tree = array_filter($c->svc(\App\Service\Media\DepartmentMediaBrowserService::class)->list(self::GA)['items'], static fn (array $i): bool => $i['context'] === 'grossanlass_report');
+            self::assertCount(3, $tree, 'Zwischenstand, Abschluss, Auftrag');
+            self::assertStringContainsString('Berichte › Zwischenstand', implode('|', array_column($tree, 'context_label')));
+            self::assertStringContainsString('Version 2', implode('|', array_column($tree, 'context_label')));
+
+            // Rechte: cmw sieht Abschluss und Zwischenstand nicht, aber den Auftrag; löschen nur mw/dc/Rollenchef, nie nach der Archivierung
+            $cmwList = $files->list($c->dept(), $c->user('usetcmw00001'));
+            self::assertSame(['auftraege'], array_values(array_unique(array_column($cmwList, 'scope'))));
+            try {
+                $files->delete($c->dept(), $c->user('usetcmw00001'), $all[0]['id']);
+                self::fail('cmw darf nicht löschen');
+            } catch (\RuntimeException) {
+            }
+            $path = $files->path($files->find($c->dept(), $mw(), $all[0]['id']));
+            $files->delete($c->dept(), $mw(), $all[0]['id']);
+            self::assertFileDoesNotExist($path);
+            self::assertCount(3, $files->list($c->dept(), $mw()));
+            $c->conn->executeStatement('UPDATE department SET archived_at = now() WHERE id = ?', [self::GA]);
+            $c->em->clear();
+            try {
+                $files->delete($c->dept(), $mw(), $all[1]['id']);
+                self::fail('nach der Archivierung bleiben alle Berichte');
             } catch (\InvalidArgumentException) {
             }
         });

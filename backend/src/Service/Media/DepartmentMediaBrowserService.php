@@ -47,6 +47,7 @@ class DepartmentMediaBrowserService
             ...$this->collectFollowUps($departmentId),
             ...$this->collectJsOrders($departmentId),
             ...$this->collectQuotes($departmentId),
+            ...$this->collectReports($departmentId),
         ];
 
         if ($kind === self::KIND_PHOTOS || $kind === self::KIND_DOCUMENTS) {
@@ -127,6 +128,7 @@ class DepartmentMediaBrowserService
             MediaStorageService::CONTEXT_GROSSANLASS_PROCUREMENT_QUOTE,
             MediaStorageService::CONTEXT_GROSSANLASS_USER_CARD,
             MediaStorageService::CONTEXT_GROSSANLASS_MAIL_ATTACHMENT,
+            MediaStorageService::CONTEXT_GROSSANLASS_REPORT,
         ], true);
 
         $resolvedLinks = $links ?? [[
@@ -441,6 +443,41 @@ class DepartmentMediaBrowserService
                     'original_filename' => $filename,
                     'mime' => 'application/pdf',
                     'uploaded_at' => $quote->getCreatedAt()->format(\DateTimeInterface::ATOM),
+                ],
+            );
+            if ($mapped !== null) {
+                $items[] = $mapped;
+            }
+        }
+
+        return $items;
+    }
+
+    /** Berichte des Grossanlasses: je Serie nur die letzte Version, Ordner «Berichte › Abschluss | Zwischenstand | Aufträge». */
+    private function collectReports(string $departmentId): array
+    {
+        $rows = $this->entityManager->getConnection()->fetchAllAssociative(
+            'SELECT r.* FROM department_grossanlass_report_file r
+             WHERE r.department_id = ? AND r.version = (SELECT MAX(x.version) FROM department_grossanlass_report_file x WHERE x.department_id = r.department_id AND x.series = r.series)
+             ORDER BY r.created_at DESC',
+            [$departmentId],
+        );
+        $folders = ['abschluss' => 'Abschluss', 'zwischenstand' => 'Zwischenstand', 'auftraege' => 'Aufträge'];
+        $items = [];
+        foreach ($rows as $row) {
+            $mapped = $this->mapStoredFile(
+                MediaStorageService::CONTEXT_GROSSANLASS_REPORT,
+                $departmentId,
+                (string) $row['series'],
+                'Berichte › ' . ($folders[$row['scope']] ?? $row['scope']) . ' › ' . $row['original_filename'] . ' (Version ' . $row['version'] . ')',
+                '/ga/closure',
+                [
+                    'filename' => $row['filename'],
+                    'original_filename' => $row['original_filename'],
+                    'mime' => 'application/pdf',
+                    'uploaded_at' => (new \DateTime((string) $row['created_at']))->format(\DateTimeInterface::ATOM),
+                    'uploaded_by_id' => $row['created_by_user_id'],
+                    'bytes' => (int) $row['bytes'],
                 ],
             );
             if ($mapped !== null) {
