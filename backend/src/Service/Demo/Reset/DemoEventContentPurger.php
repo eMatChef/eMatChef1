@@ -63,6 +63,10 @@ class DemoEventContentPurger
         'activity_grossanlass_wish_response' => 'DELETE FROM activity_grossanlass_wish_response WHERE round_id IN (SELECT r.id FROM activity_grossanlass_round r JOIN activity a ON a.id = r.activity_id WHERE a.department_id = :d)',
         'activity_grossanlass_wish_line' => 'DELETE FROM activity_grossanlass_wish_line WHERE round_id IN (SELECT r.id FROM activity_grossanlass_round r JOIN activity a ON a.id = r.activity_id WHERE a.department_id = :d)',
         'activity_grossanlass_round' => 'DELETE FROM activity_grossanlass_round WHERE activity_id IN (SELECT id FROM activity WHERE department_id = :d)',
+        // Infoscreens der Zeitleiste: Revisionen und Geräte hängen nur über die Bildschirm-ID am Bildschirm (kein Fremdschlüssel).
+        'department_display_layout_revision' => 'DELETE FROM department_display_layout_revision WHERE screen_id IN (SELECT id FROM department_display_screen WHERE department_id = :d)',
+        'department_display_device' => 'DELETE FROM department_display_device WHERE screen_id IN (SELECT id FROM department_display_screen WHERE department_id = :d)',
+        'department_display_screen' => 'DELETE FROM department_display_screen WHERE department_id = :d',
         'department_grossanlass_place' => 'DELETE FROM department_grossanlass_place WHERE department_id = :d',
         'department_grossanlass_map' => 'DELETE FROM department_grossanlass_map WHERE department_id = :d',
         'public_code' => "DELETE FROM public_code WHERE department_id = :d AND entity_type IN ('ga_place', 'ga_pack', 'storage_rack', 'storage_slot')",

@@ -210,6 +210,10 @@
         {"id": "zuteilung-podest-beat", "at": "2027-03-22T10:00:00", "action": "ga.staffing.assign", "params": {"account": "ga-mw", "need": "Podest montieren Helfer", "email": "beat.beispiel@example.invalid"}, "covers": ["zuteilung:podest-montieren-helfer:beat-beispiel-example-invalid"]},
         {"id": "wuensche-annehmen-1", "at": "2027-03-12T11:00:00", "action": "ga.wish.accept", "params": {"account": "ga-mw", "groups": ["Bar-Tresen West", "Hauptbühnen-Podest", "Ticket-Häuschen Eingang"]}, "covers": []},
         {"id": "wuensche-annehmen-2", "at": "2027-03-26T11:00:00", "action": "ga.wish.accept", "params": {"account": "ga-mw", "groups": ["Catering-Zelt 20×30", "Bauzaun Perimeter"]}, "covers": []},
+        {"id": "infoscreen-materiallager", "at": "2027-02-23T10:00:00", "action": "ga.display.create", "params": {"account": "ga-mw", "name": "Materiallager", "template": "ga_materiallager"}, "covers": ["infoscreen:materiallager"]},
+        {"id": "infoscreen-baubuero", "at": "2027-03-02T10:00:00", "action": "ga.display.create", "params": {"account": "ga-mw", "name": "Baubüro", "template": "ga_baubuero"}, "covers": ["infoscreen:baubuero"]},
+        {"id": "infoscreen-disposition", "at": "2027-03-30T10:00:00", "action": "ga.display.create", "params": {"account": "ga-mw", "name": "Disposition", "template": "ga_disposition"}, "covers": ["infoscreen:disposition"]},
+        {"id": "infoscreen-projekt", "at": "2027-04-02T11:00:00", "action": "ga.display.create", "params": {"account": "ga-mw", "name": "Projekt", "template": "ga_projekt"}, "covers": ["infoscreen:projekt"]},
         {"id": "kette-holz-bestellung", "at": "2027-04-01T12:00:00", "action": "event.seed", "params": {"part": "process.chain.holz.bestellung"}, "covers": ["ablauf:holz:bestellung", "ablauf:holz:zusage"]},
         {"id": "einsaetze", "at": "2027-04-02T09:00:00", "action": "event.seed", "params": {"part": "process.einsaetze"}, "covers": ["einsatz:", "pack:"]},
         {"id": "chargen", "at": "2027-04-02T10:00:00", "action": "event.seed", "params": {"part": "process.charges"}, "covers": ["charge-binding:"]},
@@ -989,6 +993,7 @@
       },
       "timeline": [
         {"id": "ressort-sanitaet", "at": "2027-05-20T10:00:00", "action": "ga.group.create", "params": {"account": "camp-mw", "name": "Sanität", "leader": "camp-bereich"}},
+        {"id": "infoscreen-lager", "at": "2027-06-01T10:00:00", "action": "ga.display.create", "params": {"account": "camp-mw", "name": "Lagerübersicht", "template": "ga_projekt"}, "covers": ["infoscreen:lageruebersicht"]},
         {"id": "hinweis-anreise", "at": "2027-06-15T09:00:00", "action": "ga.update", "params": {"account": "camp-mw", "data": {"notes": "Zweiwöchiges Sommerlager mit Aufbau, Lagerbetrieb und Abbau. Anreise Samstag ab 10 Uhr."}}}
       ]
     },

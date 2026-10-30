@@ -41,6 +41,8 @@ final class DemoEventRewindIntegrationTest extends TestCase
         'availabilities' => 'SELECT count(*) FROM department_grossanlass_helper_availability WHERE department_id = :d',
         'needs' => 'SELECT count(*) FROM department_grossanlass_staffing_need WHERE department_id = :d',
         'assignments' => 'SELECT count(*) FROM department_grossanlass_staffing_assignment WHERE department_id = :d',
+        'screens' => 'SELECT count(*) FROM department_display_screen WHERE department_id = :d',
+        'revisions' => 'SELECT count(*) FROM department_display_layout_revision r JOIN department_display_screen s ON s.id = r.screen_id WHERE s.department_id = :d',
         'accepted' => "SELECT count(*) FROM activity_grossanlass_wish_line WHERE status = 'accepted'",
         'catalog_groups' => "SELECT count(*) FROM demo_seed_record WHERE seed_key LIKE 'grossanlass-event:group:%'",
         'memberships' => 'SELECT count(*) FROM membership WHERE department_id = :d',
@@ -135,6 +137,7 @@ final class DemoEventRewindIntegrationTest extends TestCase
             self::assertSame(0, $early['packs']);
             self::assertSame([0, 0, 0, 0], [$early['helpers'], $early['availabilities'], $early['needs'], $early['assignments']]);
             self::assertSame(0, $early['accepted']);
+            self::assertSame([0, 0], [$early['screens'], $early['revisions']]);
             self::assertSame($full['catalog_groups'], $early['catalog_groups']);
             self::assertSame($full['memberships'], $early['memberships']);
 
@@ -151,6 +154,11 @@ final class DemoEventRewindIntegrationTest extends TestCase
             $this->jump($c, $em, $deptId, '2027-03-10T00:00:00', false);
             $pool = $counts();
             self::assertSame([3, 3, 0, 0], [$pool['helpers'], $pool['availabilities'], $pool['needs'], $pool['assignments']]);
+
+            // Mitte März stehen zwei veröffentlichte Infoscreens (Materiallager, Baubüro), am Ende vier.
+            $this->jump($c, $em, $deptId, '2027-03-10T00:00:00', false);
+            self::assertSame([2, 2], [$counts()['screens'], $counts()['revisions']]);
+            self::assertSame([4, 4], [$full['screens'], $full['revisions']]);
 
             // Nach dem 12. März hat der Materialwart die ersten Wünsche angenommen, nach dem 26. März weitere.
             $this->jump($c, $em, $deptId, '2027-03-13T00:00:00', false);

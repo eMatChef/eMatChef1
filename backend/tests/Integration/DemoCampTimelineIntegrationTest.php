@@ -62,6 +62,7 @@ final class DemoCampTimelineIntegrationTest extends TestCase
                 self::assertContains('Sanität', $names());
 
                 self::assertSame('done', $jump->jump($department, new \DateTimeImmutable('2027-06-16T08:00:00'), false)['status']);
+                self::assertSame(1, (int) $conn->fetchOne('SELECT count(*) FROM department_display_screen WHERE department_id = ?', [$department->getId()]));
                 $em->clear();
                 $department = $em->getRepository(Department::class)->findOneBy(['demoScenarioKey' => DemoScenarioKey::GROSSANLASS_CAMP]);
                 self::assertStringContainsString('Anreise Samstag', $department->getGrossanlassConfig()->getNotes());
@@ -73,6 +74,7 @@ final class DemoCampTimelineIntegrationTest extends TestCase
                 $em->clear();
                 $department = $em->getRepository(Department::class)->findOneBy(['demoScenarioKey' => DemoScenarioKey::GROSSANLASS_CAMP]);
                 self::assertNotContains('Sanität', $names());
+                self::assertSame(0, (int) $conn->fetchOne('SELECT count(*) FROM department_display_screen WHERE department_id = ?', [$department->getId()]));
                 self::assertStringNotContainsString('Anreise Samstag', $department->getGrossanlassConfig()->getNotes());
                 $catalogGroups = (int) $conn->fetchOne("SELECT count(*) FROM demo_seed_record WHERE seed_key LIKE 'grossanlass-camp:group:%'");
                 self::assertCount($catalogGroups, $em->getRepository(Group::class)->findBy(['departmentId' => $department->getId()]));

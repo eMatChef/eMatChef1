@@ -6,6 +6,7 @@ namespace App\Service\Demo\Scenario;
 
 use App\Entity\Department;
 use App\Service\Bootstrap\DemoDepartmentActivitySeedService;
+use App\Service\Bootstrap\DemoDepartmentDisplaySeedService;
 use App\Service\Clock\BusinessClock;
 use App\Service\Demo\Organisation\DemoOrganisationCatalog;
 use App\Service\Demo\Organisation\DemoOrganisationSeeder;
@@ -15,7 +16,7 @@ final class MaterialverwaltungScenario extends AbstractCatalogScenario
 {
     use InitialisesCatalogClock;
 
-    public function __construct(DemoOrganisationSeeder $organisationSeeder, private DemoScenarioIdentity $identity, private DemoOrganisationCatalog $catalog, private BusinessClock $clock, private DemoDepartmentActivitySeedService $activities)
+    public function __construct(DemoOrganisationSeeder $organisationSeeder, private DemoScenarioIdentity $identity, private DemoOrganisationCatalog $catalog, private BusinessClock $clock, private DemoDepartmentActivitySeedService $activities, private DemoDepartmentDisplaySeedService $displays)
     {
         parent::__construct($organisationSeeder);
     }
@@ -37,17 +38,18 @@ final class MaterialverwaltungScenario extends AbstractCatalogScenario
 
     protected function contentSeedKeys(): array
     {
-        return $this->activities->expectedSeedKeys($this->key());
+        return array_merge($this->activities->expectedSeedKeys($this->key()), $this->displays->expectedSeedKeys($this->key()));
     }
 
     protected function syncContent(SeedContext $context, SyncReport $report): void
     {
         $this->activities->sync($context, $report, $this->catalog->version());
+        $this->displays->sync($context, $report);
     }
 
     protected function verifyContent(SeedContext $context): array
     {
-        return array_merge(parent::verifyContent($context), $this->activities->verifyScenario($context));
+        return array_merge(parent::verifyContent($context), $this->activities->verifyScenario($context), $this->displays->verifyScenario($context));
     }
 
     public function clockOrigin(Department $department): ?\DateTimeInterface

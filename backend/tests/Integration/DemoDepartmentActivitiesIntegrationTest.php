@@ -73,6 +73,12 @@ final class DemoDepartmentActivitiesIntegrationTest extends TestCase
                 $draft = $conn->fetchAssociative("SELECT submitted_at, approved_at, issued_at, returned_at, completed_at FROM activity WHERE department_id = ? AND type = 'activity' AND status = 'draft'", [$dept]);
                 self::assertSame([null, null, null, null, null], array_values($draft));
 
+                // Infoscreens des Departments: zwei mit veröffentlichtem Layout (Vorlagen dep_activities, dep_workshop), «Übersicht» klassisch
+                self::assertEqualsCanonicalizing(['Aktivitäten', 'Übersicht', 'Werkstatt'], $conn->fetchFirstColumn('SELECT name FROM department_display_screen WHERE department_id = ?', [$dept]));
+                self::assertSame(1, (int) $conn->fetchOne("SELECT count(*) FROM department_display_screen WHERE department_id = ? AND show_workshop = true AND show_activities = false", [$dept]));
+
+                self::assertSame(2, (int) $conn->fetchOne('SELECT count(*) FROM department_display_layout_revision r JOIN department_display_screen s ON s.id = r.screen_id WHERE s.department_id = ?', [$dept]));
+
                 // Wiederholter Sync: nichts Neues, keine Meldungen; verify sauber
                 $before = (int) $conn->fetchOne('SELECT count(*) FROM demo_seed_record');
                 $again = $runner->sync($scenario);
