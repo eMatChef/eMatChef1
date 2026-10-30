@@ -42,6 +42,12 @@ class DemoEventContentPurger
      * @var array<string, string>
      */
     private const CONTENT = [
+        'department_grossanlass_staffing_log' => 'DELETE FROM department_grossanlass_staffing_log WHERE department_id = :d',
+        'department_grossanlass_staffing_assignment' => 'DELETE FROM department_grossanlass_staffing_assignment WHERE department_id = :d',
+        'department_grossanlass_staffing_need' => 'DELETE FROM department_grossanlass_staffing_need WHERE department_id = :d',
+        'department_grossanlass_helper_availability' => 'DELETE FROM department_grossanlass_helper_availability WHERE department_id = :d',
+        // Helfer aus dem Mitgliederbestand bleiben; gelöscht werden nur die der Zeitleiste (Ledger-Familie «helfer»).
+        'department_grossanlass_helper' => 'DELETE FROM department_grossanlass_helper WHERE department_id = :d AND id IN (SELECT entity_id FROM demo_seed_record WHERE scenario_key = :s AND seed_key LIKE :h)',
         'department_grossanlass_dispatch_event' => 'DELETE FROM department_grossanlass_dispatch_event WHERE department_id = :d',
         'department_grossanlass_charge_movement' => 'DELETE FROM department_grossanlass_charge_movement WHERE department_id = :d',
         'department_grossanlass_pack' => 'DELETE FROM department_grossanlass_pack WHERE department_id = :d',
@@ -157,7 +163,13 @@ class DemoEventContentPurger
         foreach (self::CONTENT as $table => $sql) {
             $params = ['d' => $id];
             if (str_contains($sql, ':s')) {
-                $params += ['s' => $key, 'g' => $key . ':group:%'];
+                $params += ['s' => $key];
+            }
+            if (str_contains($sql, ':g')) {
+                $params += ['g' => $key . ':group:%'];
+            }
+            if (str_contains($sql, ':h')) {
+                $params += ['h' => $key . ':helfer:%'];
             }
             $deleted[$table] = (int) $this->connection()->executeStatement($sql, $params);
         }

@@ -37,6 +37,10 @@ final class DemoEventRewindIntegrationTest extends TestCase
         'tours' => 'SELECT count(*) FROM department_grossanlass_tour WHERE department_id = :d',
         'packs' => 'SELECT count(*) FROM department_grossanlass_pack WHERE department_id = :d',
         'codes' => "SELECT count(*) FROM public_code WHERE department_id = :d AND entity_type IN ('ga_place','ga_pack','storage_rack','storage_slot')",
+        'helpers' => "SELECT count(*) FROM demo_seed_record WHERE seed_key LIKE 'grossanlass-event:helfer:%'",
+        'availabilities' => 'SELECT count(*) FROM department_grossanlass_helper_availability WHERE department_id = :d',
+        'needs' => 'SELECT count(*) FROM department_grossanlass_staffing_need WHERE department_id = :d',
+        'assignments' => 'SELECT count(*) FROM department_grossanlass_staffing_assignment WHERE department_id = :d',
         'catalog_groups' => "SELECT count(*) FROM demo_seed_record WHERE seed_key LIKE 'grossanlass-event:group:%'",
         'memberships' => 'SELECT count(*) FROM membership WHERE department_id = :d',
     ];
@@ -112,6 +116,7 @@ final class DemoEventRewindIntegrationTest extends TestCase
             self::assertGreaterThan(0, $full['wishes']);
             self::assertGreaterThan(0, $full['packs']);
             self::assertGreaterThan(0, $full['tours']);
+            self::assertSame([3, 3, 1, 2], [$full['helpers'], $full['availabilities'], $full['needs'], $full['assignments']]);
 
             // Rückwärts ohne Bestätigung ändert nichts.
             $before = $counts();
@@ -127,6 +132,7 @@ final class DemoEventRewindIntegrationTest extends TestCase
             self::assertSame(0, $early['tasks']);
             self::assertSame(0, $early['inquiries']);
             self::assertSame(0, $early['packs']);
+            self::assertSame([0, 0, 0, 0], [$early['helpers'], $early['availabilities'], $early['needs'], $early['assignments']]);
             self::assertSame($full['catalog_groups'], $early['catalog_groups']);
             self::assertSame($full['memberships'], $early['memberships']);
 
@@ -138,6 +144,11 @@ final class DemoEventRewindIntegrationTest extends TestCase
             self::assertGreaterThan(0, $march['inquiries']);
             self::assertSame(0, $march['orders']);
             self::assertSame(0, $march['packs']);
+
+            // Mitte März: Helfer und Verfügbarkeit sind im Pool, aber noch kein Bedarf und keine Zuteilung.
+            $this->jump($c, $em, $deptId, '2027-03-10T00:00:00', false);
+            $pool = $counts();
+            self::assertSame([3, 3, 0, 0], [$pool['helpers'], $pool['availabilities'], $pool['needs'], $pool['assignments']]);
 
             // Vorwärts bis zum Ende ergibt wieder den vollen Stand.
             $this->jump($c, $em, $deptId, '2027-12-31T00:00:00', false);

@@ -230,9 +230,15 @@ class DemoOrganisationSeeder
         $this->ensureLogisticsGroup($department, $cat['groups'], $groups);
         $this->entityManager->flush();
 
+        // Zeitleisten-Schritte (`<szenario>:step:<id>`) und die Schlüssel, die sie anlegen (`covers`), führt der DemoTimelinePlayer, nicht der Katalog-Sync.
+        $timelinePrefixes = [$key . ':step:'];
+        foreach ($cat['timeline'] ?? [] as $timelineStep) {
+            foreach ((array) ($timelineStep['covers'] ?? []) as $cover) {
+                $timelinePrefixes[] = $key . ':' . $cover;
+            }
+        }
         foreach ($context->records() as $record) {
-            // Zeitleisten-Schritte (`<szenario>:step:<id>`) führt der DemoTimelinePlayer, nicht der Katalog-Sync.
-            if (!\in_array($record->getSeedKey(), $expected, true) && !str_starts_with($record->getSeedKey(), $key . ':step:')) {
+            if (!\in_array($record->getSeedKey(), $expected, true) && !$this->startsWithAny($record->getSeedKey(), $timelinePrefixes)) {
                 $report->orphans[] = $record->getSeedKey();
             }
         }
@@ -1303,5 +1309,17 @@ class DemoOrganisationSeeder
             'sub' => ['ROLE_USER', 'ROLE_SUBORGCHEF'],
             default => ['ROLE_USER'],
         };
+    }
+
+    /** @param list<string> $prefixes */
+    private function startsWithAny(string $value, array $prefixes): bool
+    {
+        foreach ($prefixes as $prefix) {
+            if (str_starts_with($value, $prefix)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }
