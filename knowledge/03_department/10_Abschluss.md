@@ -26,4 +26,4 @@ Nicht in diesem Durchgang ausgeführt.
 
 ## Offen
 
-- `UNKLAR` Ob das Department einen Jahresabschluss, ein Archiv oder einen Export des gesamten Bestands braucht. Der PO beurteilt das Department als gut, wie es ist.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-30) Das Department braucht kein Archiv, keinen Jahresabschluss und keinen Export des gesamten Bestands; es bleibt, wie es ist.
