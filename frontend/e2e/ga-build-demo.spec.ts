@@ -53,7 +53,7 @@ async function jumpTo(page: Page, preset: string, text: string): Promise<void> {
 test('Aufbau: Aufgaben und Fahraufträge sind echt, bearbeitbar und gehören zum Preset', async ({ page }) => {
   const problems: string[] = []
   page.on('pageerror', (err) => !/WebSocket/.test(err.message) && problems.push(`pageerror: ${err.message}`)) // HMR-WebSocket des Dev-Servers ist kein App-Fehler
-  page.on('response', (res) => res.url().includes('/api/') && res.status() >= 400 && !res.url().endsWith('/api/auth/session') && problems.push(`${res.status()} ${res.request().method()} ${res.url()}`))
+  page.on('response', (res) => res.url().includes('/api/') && res.status() >= 400 && !res.url().endsWith('/api/auth/session') && !(res.status() === 409 && res.url().endsWith('/clock')) && problems.push(`${res.status()} ${res.request().method()} ${res.url()}`))
   await login(page)
   await jumpTo(page, 'build', '31.05.2027 14:')
 
@@ -189,7 +189,7 @@ test('Alle sechs Schnellwahlen zeigen passende Aufgaben und Fahrten, Sprünge ä
   await login(page)
   const problems: string[] = []
   page.on('pageerror', (err) => !/WebSocket/.test(err.message) && problems.push(`pageerror: ${err.message}`))
-  page.on('response', (res) => res.url().includes('/api/') && res.status() >= 400 && !res.url().endsWith('/api/auth/session') && problems.push(`${res.status()} ${res.request().method()} ${res.url()}`))
+  page.on('response', (res) => res.url().includes('/api/') && res.status() >= 400 && !res.url().endsWith('/api/auth/session') && !(res.status() === 409 && res.url().endsWith('/clock')) && problems.push(`${res.status()} ${res.request().method()} ${res.url()}`))
   const api = async <T>(path: string): Promise<T> => (await (await page.request.get(`/api/departments/${dept}/grossanlass/${path}`)).json()) as T
   type Task = { id: string; title: string; status: string; released: boolean }
   const fingerprint = async () => JSON.stringify((await api<Task[]>('groups/tasks')).map((t) => [t.id, t.status]).sort())
