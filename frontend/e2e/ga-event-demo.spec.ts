@@ -18,7 +18,7 @@ test.describe('GA Event Demo', () => {
     await page.locator('input[type="password"]').first().fill(password!)
     await page.getByRole('button', { name: /Anmelden/i }).click()
     await page.waitForURL((url) => !/\/login(?:\?|$)/.test(url.pathname), { timeout: 60_000 })
-    const match = /\/([0-9a-f]{12})\//.exec(page.url())
+    const match = /\/(odp[0-9a-z]{17})\//.exec(page.url())
     expect(match, 'Department-ID in der URL').not.toBeNull()
     return match![1]
   }

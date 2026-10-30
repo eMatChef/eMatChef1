@@ -28,7 +28,7 @@ test.describe.serial('GA Beschaffung Wunsch → Bestellungen → Wareneingang', 
     await page.locator('input[type="password"]').first().fill(password!)
     await page.getByRole('button', { name: /Anmelden/i }).click()
     await page.waitForURL((url) => !/\/login(?:\?|$)/.test(url.pathname), { timeout: 60_000 })
-    return /\/([0-9a-f]{12})\//.exec(page.url())![1]
+    return /\/(odp[0-9a-z]{17})\//.exec(page.url())![1]
   }
 
   async function line(page: Page): Promise<Record<string, any>> {
@@ -40,7 +40,7 @@ test.describe.serial('GA Beschaffung Wunsch → Bestellungen → Wareneingang', 
   /** Einzeln gestartete Tests: Position des ersten Tests über den Wunsch wiederfinden. */
   async function ensureLine(page: Page) {
     if (lineId) return
-    departmentId = departmentId || (/\/([0-9a-f]{12})\//.exec(page.url())![1])
+    departmentId = departmentId || (/\/(odp[0-9a-z]{17})\//.exec(page.url())![1])
     const overview = await (await page.request.get(`${base()}/bedarf`)).json()
     const found = overview.lines.find((l: { source_wishes: Array<{ label: string }> }) => l.source_wishes.some((w) => w.label === WISH))
     expect(found, 'Position aus dem ersten Test').toBeTruthy()

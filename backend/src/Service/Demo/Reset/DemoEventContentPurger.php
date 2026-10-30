@@ -48,6 +48,8 @@ class DemoEventContentPurger
         'department_grossanlass_helper_availability' => 'DELETE FROM department_grossanlass_helper_availability WHERE department_id = :d',
         // Helfer aus dem Mitgliederbestand bleiben; gelöscht werden nur die der Zeitleiste (Ledger-Familie «helfer»).
         'department_grossanlass_helper' => 'DELETE FROM department_grossanlass_helper WHERE department_id = :d AND id IN (SELECT entity_id FROM demo_seed_record WHERE scenario_key = :s AND seed_key LIKE :h)',
+        // Benachrichtigungen entstehen als Folge der Schritte und der Bedienung (Inbox): abgeleiteter Inhalt, kein Blocker
+        'inbox_message' => 'DELETE FROM inbox_message WHERE department_id = :d',
         'department_grossanlass_dispatch_event' => 'DELETE FROM department_grossanlass_dispatch_event WHERE department_id = :d',
         'department_grossanlass_charge_movement' => 'DELETE FROM department_grossanlass_charge_movement WHERE department_id = :d',
         'department_grossanlass_pack' => 'DELETE FROM department_grossanlass_pack WHERE department_id = :d',

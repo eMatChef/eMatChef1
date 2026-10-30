@@ -121,6 +121,9 @@ final class DemoEventRewindIntegrationTest extends TestCase
             self::assertGreaterThan(0, $full['tours']);
             self::assertSame([3, 3, 1, 2], [$full['helpers'], $full['availabilities'], $full['needs'], $full['assignments']]);
 
+            // Eine Benachrichtigung (Inbox) im Department ist abgeleiteter Inhalt und blockiert den Rückwärtssprung nicht.
+            $conn->executeStatement("INSERT INTO inbox_message (id, department_id, category, type, recipient_scope, payload, created_at) VALUES ('imtestrewind00000001', ?, 'info', 'test', 'department', '{}', now())", [$deptId]);
+
             // Rückwärts ohne Bestätigung ändert nichts.
             $before = $counts();
             self::assertSame('confirm', $this->jump($c, $em, $deptId, '2027-01-12T09:00:00', false)['status']);
@@ -138,6 +141,7 @@ final class DemoEventRewindIntegrationTest extends TestCase
             self::assertSame([0, 0, 0, 0], [$early['helpers'], $early['availabilities'], $early['needs'], $early['assignments']]);
             self::assertSame(0, $early['accepted']);
             self::assertSame([0, 0], [$early['screens'], $early['revisions']]);
+            self::assertSame(0, (int) $conn->fetchOne('SELECT count(*) FROM inbox_message WHERE department_id = ?', [$deptId]));
             self::assertSame($full['catalog_groups'], $early['catalog_groups']);
             self::assertSame($full['memberships'], $early['memberships']);
 

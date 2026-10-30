@@ -25,7 +25,7 @@ async function login(page: Page): Promise<void> {
   await page.getByRole('button', { name: /Anmelden/i }).click()
   await page.waitForURL((url) => !/\/login(?:\?|$)/.test(url.pathname), { timeout: 60_000 })
   await page.waitForLoadState('networkidle')
-  if (!dept) dept = /\/([0-9a-f]{12})\//.exec(page.url())![1]
+  if (!dept) dept = /\/(odp[0-9a-z]{17})\//.exec(page.url())![1]
 }
 
 async function jumpTo(page: Page, preset: string, text: string): Promise<void> {
@@ -34,6 +34,9 @@ async function jumpTo(page: Page, preset: string, text: string): Promise<void> {
   await expect(clock).toBeVisible({ timeout: 60_000 })
   await clock.click()
   await page.getByTestId(`clock-preset-${preset}`).click()
+  // Liegt der Zeitpunkt vor bereits gespielten Schritten, fragt die Oberfläche nach (Rückwärtssprung setzt die Demo zurück)
+  const confirm = page.getByTestId('clock-rewind-confirm')
+  if (await confirm.isVisible({ timeout: 3_000 }).catch(() => false)) await confirm.click()
   await expect(clock).toContainText(text, { timeout: 30_000 })
   await page.keyboard.press('Escape')
 }
