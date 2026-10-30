@@ -41,6 +41,7 @@
           </div>
           <div class="row">
             <EButton variant="text" size="small" :disabled="offer.status === 'closed'" @click="edit(offer)">{{ t('common.edit') }}</EButton>
+            <EButton v-if="offer.public_code && offer.status !== 'closed'" variant="text" size="small" :data-testid="`ga-offer-print-${offer.id}`" @click="printCode(offer)">{{ t('grossanlass.shop.admin.printCode') }}</EButton>
             <EButton v-if="offer.status === 'draft'" variant="text" size="small" :data-testid="`ga-offer-publish-${offer.id}`" @click="act(() => publishGaOffer(departmentId, offer.id))">{{ t('grossanlass.shop.admin.publish') }}</EButton>
             <EButton v-if="offer.status !== 'closed'" variant="text" size="small" @click="act(() => closeGaOffer(departmentId, offer.id))">{{ t('grossanlass.shop.admin.close') }}</EButton>
             <EButton variant="text" size="small" @click="toggle(offer.id)">{{ t('grossanlass.shop.admin.reservations') }}</EButton>
@@ -102,6 +103,8 @@ import {
   type GaReservation,
 } from '@/api/grossanlassShop'
 import { getShopUrl } from '@/utils/shopHost'
+import { addPrintCartItem } from '@/api/tasks'
+import { resolveQrUrl } from '@/utils/publicQrUrl'
 import { getGrossanlassCommitments, type GrossanlassCommitment } from '@/api/grossanlassCommitments'
 
 defineOptions({ name: 'GrossanlassShopView' })
@@ -123,6 +126,23 @@ const closesAt = ref('')
 const form = reactive({ title: '', description: '', price_chf: '', quantity: '1', condition: 'good', pickup_place: '', visibility: 'public', available_until: '', commitment_id: '' as string | null })
 const commitments = ref<GrossanlassCommitment[]>([])
 const commitmentItems = computed(() => commitments.value.map((c) => ({ title: c.name, value: c.id })))
+
+/** QR des Angebots in den Druckkorb legen (Schema {QR-Host}/{CODE}); gedruckt wird dort wie bei allen Etiketten. */
+async function printCode(offer: GaOffer) {
+  try {
+    const { created } = await addPrintCartItem({
+      department_id: departmentId.value,
+      entity_type: 'offer',
+      entity_id: offer.id,
+      label: offer.title,
+      public_code: offer.public_code,
+      public_url: resolveQrUrl(null, offer.public_code),
+    })
+    toast.success(t(created ? 'grossanlass.shop.admin.printQueued' : 'grossanlass.shop.admin.printAlready'))
+  } catch {
+    toast.error(t('grossanlass.shop.admin.error'))
+  }
+}
 
 const preview = ref<PublicShop | null>(null)
 async function togglePreview() {
