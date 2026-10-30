@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Service\Print;
 
-use Dompdf\Dompdf;
-use Dompdf\Options;
+use App\Service\Pdf\PdfDocument;
+use App\Service\Pdf\PdfRenderer;
 use Endroid\QrCode\Builder\Builder;
 use Endroid\QrCode\ErrorCorrectionLevel;
 use App\Service\Public\PublicCodeFormat;
@@ -22,6 +22,11 @@ class MaterialQrPdfService
     private const ROWS = 4;
     private const PER_PAGE = 12;
 
+    public function __construct(private ?PdfRenderer $renderer = null)
+    {
+        $this->renderer ??= new PdfRenderer();
+    }
+
     /**
      * @param MaterialQrExportRow[] $rows
      */
@@ -31,18 +36,7 @@ class MaterialQrPdfService
             throw new \InvalidArgumentException('Keine QR-Zeilen für PDF vorhanden');
         }
 
-        $html = $this->buildHtml($rows, $documentTitle);
-
-        $options = new Options();
-        $options->set('isRemoteEnabled', false);
-        $options->set('defaultFont', 'DejaVu Sans');
-
-        $dompdf = new Dompdf($options);
-        $dompdf->loadHtml($html, 'UTF-8');
-        $dompdf->setPaper('A4', 'portrait');
-        $dompdf->render();
-
-        return $dompdf->output();
+        return $this->renderer->render(new PdfDocument($this->buildHtml($rows, $documentTitle), $documentTitle));
     }
 
     /**

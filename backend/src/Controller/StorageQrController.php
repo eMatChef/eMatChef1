@@ -11,6 +11,7 @@ use App\Service\Print\MaterialQrPdfService;
 use App\Service\Public\PublicCodeService;
 use App\Service\Storage\StorageQrService;
 use Doctrine\ORM\EntityManagerInterface;
+use App\Service\Pdf\PdfResponseFactory;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -26,6 +27,7 @@ class StorageQrController extends AbstractController
         private PublicCodeService $publicCodeService,
         private StorageQrService $storageQrService,
         private MaterialQrPdfService $materialQrPdfService,
+        private PdfResponseFactory $pdfResponses,
     ) {}
 
     #[Route('/addresses/{id}/ensure', name: 'ensure_address', methods: ['POST'])]
@@ -202,11 +204,7 @@ class StorageQrController extends AbstractController
         $safeName = preg_replace('/[^a-zA-Z0-9_-]+/', '-', $locationLabel) ?: 'lagerstandort';
         $filename = 'lager-qr-' . $safeName . '.pdf';
 
-        return new Response($pdfBinary, 200, [
-            'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
-            'Cache-Control' => 'private, no-store',
-        ]);
+        return $this->pdfResponses->create($pdfBinary, $filename);
     }
 
     private function getActorUserId(): ?string

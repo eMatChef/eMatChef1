@@ -9,6 +9,7 @@ use App\Entity\User;
 use App\Service\Print\MaterialQrExportCollector;
 use App\Service\Print\MaterialQrPdfService;
 use Doctrine\ORM\EntityManagerInterface;
+use App\Service\Pdf\PdfResponseFactory;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -23,6 +24,7 @@ class PrintTaskController extends AbstractController
         private EntityManagerInterface $entityManager,
         private MaterialQrExportCollector $materialQrExportCollector,
         private MaterialQrPdfService $materialQrPdfService,
+        private PdfResponseFactory $pdfResponses,
     ) {}
 
     #[Route('', name: 'list', methods: ['GET'])]
@@ -253,11 +255,7 @@ class PrintTaskController extends AbstractController
 
         $filename = 'material-qr-codes-' . preg_replace('/[^a-zA-Z0-9_-]+/', '-', $deptName) . '.pdf';
 
-        return new Response($pdfBinary, 200, [
-            'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
-            'Cache-Control' => 'private, no-store',
-        ]);
+        return $this->pdfResponses->create($pdfBinary, $filename);
     }
 
     /**

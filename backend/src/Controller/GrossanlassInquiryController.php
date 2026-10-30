@@ -11,6 +11,8 @@ use App\Service\Grossanlass\GrossanlassInquiryMaterialPdf;
 use App\Service\Grossanlass\GrossanlassInquiryService;
 use App\Service\GroupAccessService;
 use Doctrine\ORM\EntityManagerInterface;
+use App\Service\Pdf\PdfResponseFactory;
+use App\Service\Pdf\PdfTarget;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -27,6 +29,7 @@ class GrossanlassInquiryController extends AbstractController
         private GrossanlassInquiryMaterialPdf $materialPdf,
         private GrossanlassGmailAccountService $gmail,
         private GroupAccessService $groupAccess,
+        private PdfResponseFactory $pdfResponses,
     ) {}
 
     #[Route('', name: 'list', methods: ['GET'])]
@@ -198,10 +201,7 @@ class GrossanlassInquiryController extends AbstractController
         }
         $filename = str_replace(['"', "\r", "\n"], '', $pdf['filename']);
 
-        return new Response($pdf['content'], 200, [
-            'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
-        ]);
+        return $this->pdfResponses->create($pdf['content'], $filename, PdfTarget::Download, false);
     }
 
     #[Route('/{inquiryId}/conversation', name: 'conversation', methods: ['GET'])]
