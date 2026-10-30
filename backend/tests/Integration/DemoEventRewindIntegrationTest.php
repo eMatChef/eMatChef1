@@ -41,6 +41,7 @@ final class DemoEventRewindIntegrationTest extends TestCase
         'availabilities' => 'SELECT count(*) FROM department_grossanlass_helper_availability WHERE department_id = :d',
         'needs' => 'SELECT count(*) FROM department_grossanlass_staffing_need WHERE department_id = :d',
         'assignments' => 'SELECT count(*) FROM department_grossanlass_staffing_assignment WHERE department_id = :d',
+        'accepted' => "SELECT count(*) FROM activity_grossanlass_wish_line WHERE status = 'accepted'",
         'catalog_groups' => "SELECT count(*) FROM demo_seed_record WHERE seed_key LIKE 'grossanlass-event:group:%'",
         'memberships' => 'SELECT count(*) FROM membership WHERE department_id = :d',
     ];
@@ -133,6 +134,7 @@ final class DemoEventRewindIntegrationTest extends TestCase
             self::assertSame(0, $early['inquiries']);
             self::assertSame(0, $early['packs']);
             self::assertSame([0, 0, 0, 0], [$early['helpers'], $early['availabilities'], $early['needs'], $early['assignments']]);
+            self::assertSame(0, $early['accepted']);
             self::assertSame($full['catalog_groups'], $early['catalog_groups']);
             self::assertSame($full['memberships'], $early['memberships']);
 
@@ -149,6 +151,12 @@ final class DemoEventRewindIntegrationTest extends TestCase
             $this->jump($c, $em, $deptId, '2027-03-10T00:00:00', false);
             $pool = $counts();
             self::assertSame([3, 3, 0, 0], [$pool['helpers'], $pool['availabilities'], $pool['needs'], $pool['assignments']]);
+
+            // Nach dem 12. März hat der Materialwart die ersten Wünsche angenommen, nach dem 26. März weitere.
+            $this->jump($c, $em, $deptId, '2027-03-13T00:00:00', false);
+            $firstAccepted = $counts()['accepted'];
+            self::assertGreaterThan(0, $firstAccepted);
+            self::assertLessThan($full['accepted'], $firstAccepted);
 
             // Vorwärts bis zum Ende ergibt wieder den vollen Stand.
             $this->jump($c, $em, $deptId, '2027-12-31T00:00:00', false);
