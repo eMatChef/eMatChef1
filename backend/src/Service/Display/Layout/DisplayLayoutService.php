@@ -105,7 +105,10 @@ final class DisplayLayoutService
      *
      * @return array{layout: array<string, mixed>, origin: array<string, mixed>}
      */
-    public function seed(string $departmentId, ?string $templateId, ?string $sourceScreenId): array
+    /**
+     * @param array{activities: bool, workshop: bool, statistics: bool}|null $classic Schalter der klassischen Ansicht für die Vorlage «dep_classic» (Standard: Aktivitäten und Werkstatt)
+     */
+    public function seed(string $departmentId, ?string $templateId, ?string $sourceScreenId, ?array $classic = null): array
     {
         if (!$this->isEnabledFor($departmentId)) {
             throw new DisplayLayoutException(409, 'layout_not_available', 'Layouts sind für dieses Department noch nicht verfügbar.');
@@ -128,6 +131,10 @@ final class DisplayLayoutService
                 throw new DisplayLayoutException(404, 'template_not_found', 'Vorlage nicht gefunden.');
             }
             $layout = $template['layout'];
+            if ($template['id'] === DisplayLayoutTemplateCatalog::CLASSIC) {
+                $classic ??= ['activities' => true, 'workshop' => true, 'statistics' => false];
+                $layout = $this->templates->classic($classic['activities'], $classic['workshop'], $classic['statistics']);
+            }
             $origin = ['template_id' => $template['id'], 'template_version' => $template['version']];
         }
 
@@ -141,7 +148,11 @@ final class DisplayLayoutService
      */
     public function initialize(DepartmentDisplayScreen $screen, ?string $templateId, ?string $sourceScreenId, int $expectedVersion): array
     {
-        $seed = $this->seed($screen->getDepartmentId(), $templateId, $sourceScreenId);
+        $seed = $this->seed($screen->getDepartmentId(), $templateId, $sourceScreenId, [
+            'activities' => $screen->isShowActivities(),
+            'workshop' => $screen->isShowWorkshop(),
+            'statistics' => $screen->isShowStatistics(),
+        ]);
 
         return $this->writeDraft($screen, $seed['layout'], $expectedVersion, $seed['origin']);
     }

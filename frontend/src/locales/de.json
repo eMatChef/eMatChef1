@@ -1004,6 +1004,18 @@
           "name": "Leere Anzeige",
           "description": "Ohne Inhalt starten und selbst gestalten."
         },
+        "dep_classic": {
+          "name": "Klassische Ansicht",
+          "description": "Aktivitäten, Werkstatt und Statistik wie bisher, nach den Schaltern des Bildschirms."
+        },
+        "dep_activities": {
+          "name": "Aktivitäten",
+          "description": "Eine Liste der kommenden Aktivitäten über die ganze Fläche."
+        },
+        "dep_workshop": {
+          "name": "Werkstatt",
+          "description": "Eine Liste der offenen Werkstatt-Tickets über die ganze Fläche."
+        },
         "ga_materiallager": {
           "name": "Materiallager",
           "description": "Material, Packen, Fehlmaterial und Wareneingang im Wechsel, daneben der Aktivitätenfeed."

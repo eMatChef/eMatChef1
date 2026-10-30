@@ -85,7 +85,8 @@ const copySources = computed(() => props.sources.filter((s) => !s.revoked_at && 
 watch(open, (isOpen) => {
   if (isOpen) {
     name.value = ''
-    choice.value = 'blank'
+    // Im Department bildet «Klassische Ansicht» die bisherige Anzeige nach; sonst startet das Layout leer.
+    choice.value = props.catalog?.templates.some((tpl) => tpl.id === 'dep_classic') ? 'dep_classic' : 'blank'
   }
 })
 

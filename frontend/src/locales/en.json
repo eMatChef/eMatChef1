@@ -676,6 +676,18 @@
           "name": "Empty display",
           "description": "Start empty and design it yourself."
         },
+        "dep_classic": {
+          "name": "Classic view",
+          "description": "Activities, workshop and statistics as before, following the switches of the screen."
+        },
+        "dep_activities": {
+          "name": "Activities",
+          "description": "One list of upcoming activities over the whole area."
+        },
+        "dep_workshop": {
+          "name": "Workshop",
+          "description": "One list of open workshop tickets over the whole area."
+        },
         "ga_materiallager": {
           "name": "Material warehouse",
           "description": "Material, packing, missing items and goods receipt in rotation, with the activity feed beside it."

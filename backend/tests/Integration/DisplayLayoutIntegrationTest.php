@@ -94,10 +94,18 @@ final class DisplayLayoutIntegrationTest extends TestCase
         self::assertContains('dep_activities', $types);
         self::assertContains('text', $types);
         self::assertNotContains('ga_projects', $types);
-        self::assertSame(['blank'], array_column($catalog['templates'], 'id'));
+        self::assertSame(['blank', 'dep_classic', 'dep_activities', 'dep_workshop'], array_column($catalog['templates'], 'id'));
+
+        // Vorlage «klassische Ansicht» folgt den Schaltern des Bildschirms (hier: Statistik an, Werkstatt aus)
+        $screen->setShowWorkshop(false)->setShowStatistics(true);
+        $first = $this->layouts->initialize($screen, 'dep_classic', null, 0);
+        $classic = $first['draft']['pages'][0]['items'];
+        self::assertSame(['dep_statistics', 'dep_activities'], array_map(static fn (array $i): string => $i['content']['widget'], $classic));
+        self::assertSame([12, 9], [$classic[1]['w'], $classic[1]['h']], 'die einzige Liste füllt die Breite unter der Statistik');
+        $screen->setShowWorkshop(true)->setShowStatistics(false);
 
         // Entwurf allein ändert die Anzeige nicht; erst die Veröffentlichung schaltet auf das Layout um
-        $state = $this->layouts->initialize($screen, 'blank', null, 0);
+        $state = $this->layouts->initialize($screen, 'blank', null, $first['draft_version']);
         self::assertNull($this->layouts->payload($screen, $device), 'Entwurf nicht veröffentlicht: weiter klassisch');
         $draft = $state['draft'];
         $draft['pages'][0]['items'][] = ['id' => 'i-act', 'x' => 0, 'y' => 0, 'w' => 6, 'h' => 6, 'content' => ['type' => 'widget', 'widget' => 'dep_activities', 'widget_version' => 1, 'config' => []]];
