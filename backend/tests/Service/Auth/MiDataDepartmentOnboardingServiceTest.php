@@ -667,8 +667,8 @@ final class MiDataDepartmentOnboardingServiceTest extends TestCase
             $byGroup[$candidate->getExternalGroupId()] = $candidate->getExternalRoleClass();
         }
         self::assertSame(MiDataSupportedRoleCatalog::MATERIALWART, $byGroup['1641']);
-        self::assertSame('Group::Abteilung::AbteilungsleitungStv', $byGroup['1642'], 'Stellvertretung is only an ordinary member');
-        self::assertFalse(MiDataSupportedRoleCatalog::isSupported($byGroup['1642']));
+        self::assertSame(MiDataSupportedRoleCatalog::ABTEILUNGSLEITUNG_STV, $byGroup['1642']);
+        self::assertSame('dep-dc', MiDataSupportedRoleCatalog::membershipRole($byGroup['1642']), 'Stellvertretung becomes dc');
         self::assertCount(12, $byGroup);
     }
 

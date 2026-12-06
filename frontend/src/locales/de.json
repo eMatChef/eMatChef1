@@ -10435,7 +10435,7 @@
     "midataOnboardingCreated": "Die Abteilung wurde eingerichtet. Du bist jetzt Materialwart.",
     "midataOnboardingJoined": "MiData hat deine Rolle bestätigt. Du bist jetzt Materialwart der Abteilung.",
     "midataOnboardingAlreadyMember": "Du bist bereits Mitglied dieser Abteilung. Deine Rolle wurde nicht verändert.",
-    "midataOnboardingDenied": "MiData hat für diese Abteilung keine aktive Rolle als Materialwart oder Abteilungsleitung bestätigt.",
+    "midataOnboardingDenied": "MiData hat für diese Abteilung keine aktive Rolle als Materialwart, Abteilungsleitung oder Stellvertretung der Abteilungsleitung bestätigt.",
     "midataOnboardingExpired": "Das Angebot ist abgelaufen. Bitte melde dich erneut mit MiData an.",
     "midataOnboardingConflict": "Die Abteilung kann nicht automatisch eingerichtet werden, weil in eMatChef bereits eine abweichende Zuordnung besteht. Bitte kontaktiere den Support.",
     "midataOnboardingUnsupported": "Die MiData-Struktur dieser Abteilung wird für die automatische Einrichtung noch nicht unterstützt.",

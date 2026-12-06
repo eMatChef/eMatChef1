@@ -19,7 +19,7 @@ Organisation, Department-Baum, Primär-Department, Beitritt. Gilt, wie es ist; k
 - `IMPLEMENTIERT` Einladungen per Code (`/api/join-requests/invite`, neu erzeugen), Einladungen an Personen (annehmen/ablehnen), Meldungen dazu.
 - `IMPLEMENTIERT` Admin-Anfragen und nicht zugeordnete Benutzer (`/admin-request`, `/unassigned-users/{id}/assign|dismiss`).
 - `IMPLEMENTIERT` MiData-Beitritt nach Rolle (`MiDataDepartmentOnboardingService`, `DepartmentJoinFlowService`):
-  - Materialwart oder Abteilungsleitung in MiData, Abteilung existiert: direkter Beitritt als `mw`/`dc`, die bestehenden `mw`/`dc` erhalten eine E-Mail.
+  - Materialwart, Abteilungsleitung oder deren Stellvertretung (wird `dc`) in MiData, Abteilung existiert: direkter Beitritt als `mw`/`dc`, die bestehenden `mw`/`dc` erhalten eine E-Mail.
   - Materialwart oder Abteilungsleitung, Abteilung fehlt: automatische Einrichtung inkl. übergeordneter Struktur aus MiData, die Org-Admins erhalten eine E-Mail. Nur bei einem Strukturkonflikt (z. B. Bund nicht zugeordnet, Namenskonflikt) entsteht eine Admin-Anfrage mit MiData-Nachweis; nach Behebung legt ein globaler Admin die Struktur aus dem Nachweis an (`/admin-request/{id}/midata-approve`).
   - Normales Mitglied, Abteilung existiert: Beitrittsanfrage mit Vermerk «von MiData bestätigt», Freigabe durch `mw` oder `dc`.
   - Normales Mitglied, Abteilung fehlt: Vormerkung; sobald die Abteilung aus MiData eingerichtet wird, entsteht die Beitrittsanfrage automatisch.

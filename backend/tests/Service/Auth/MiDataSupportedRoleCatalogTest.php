@@ -15,7 +15,9 @@ final class MiDataSupportedRoleCatalogTest extends TestCase
         self::assertSame('dep-dc', MiDataSupportedRoleCatalog::membershipRole('Group::Abteilung::Abteilungsleitung'));
         self::assertSame('Group::Abteilung', MiDataSupportedRoleCatalog::expectedGroupType('Group::Abteilung::Abteilungsleitung'));
         self::assertTrue(MiDataSupportedRoleCatalog::outranks('Group::Abteilung::Materialwart', 'Group::Abteilung::Abteilungsleitung'));
-        self::assertFalse(MiDataSupportedRoleCatalog::isSupported('Group::Abteilung::AbteilungsleitungStv'));
+        self::assertSame('dep-dc', MiDataSupportedRoleCatalog::membershipRole('Group::Abteilung::AbteilungsleitungStv'));
+        self::assertTrue(MiDataSupportedRoleCatalog::outranks('Group::Abteilung::Abteilungsleitung', 'Group::Abteilung::AbteilungsleitungStv'));
+        self::assertFalse(MiDataSupportedRoleCatalog::isSupported('Group::Abteilung::Coach'));
         self::assertNull(MiDataSupportedRoleCatalog::membershipRole('Abteilungsleiter*in'));
     }
 }
