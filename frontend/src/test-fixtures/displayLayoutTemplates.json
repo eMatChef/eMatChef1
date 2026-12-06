@@ -31,6 +31,164 @@
         }
     },
     {
+        "id": "dep_classic",
+        "version": 1,
+        "contexts": [
+            "department"
+        ],
+        "layout": {
+            "schema_version": 1,
+            "default_variant_id": "v-std",
+            "variants": [
+                {
+                    "id": "v-std",
+                    "name": "Standard 16:9",
+                    "aspect_ratio": "16:9",
+                    "root": {
+                        "type": "page",
+                        "page_id": "p-main"
+                    }
+                }
+            ],
+            "pages": [
+                {
+                    "id": "p-main",
+                    "name": "Hauptseite",
+                    "rows": 12,
+                    "items": [
+                        {
+                            "id": "i-stat",
+                            "x": 0,
+                            "y": 0,
+                            "w": 12,
+                            "h": 3,
+                            "content": {
+                                "type": "widget",
+                                "widget": "dep_statistics",
+                                "widget_version": 1,
+                                "config": []
+                            }
+                        },
+                        {
+                            "id": "i-dep_activities",
+                            "x": 0,
+                            "y": 3,
+                            "w": 6,
+                            "h": 9,
+                            "content": {
+                                "type": "widget",
+                                "widget": "dep_activities",
+                                "widget_version": 1,
+                                "config": []
+                            }
+                        },
+                        {
+                            "id": "i-dep_workshop",
+                            "x": 6,
+                            "y": 3,
+                            "w": 6,
+                            "h": 9,
+                            "content": {
+                                "type": "widget",
+                                "widget": "dep_workshop",
+                                "widget_version": 1,
+                                "config": []
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    },
+    {
+        "id": "dep_activities",
+        "version": 1,
+        "contexts": [
+            "department"
+        ],
+        "layout": {
+            "schema_version": 1,
+            "default_variant_id": "v-std",
+            "variants": [
+                {
+                    "id": "v-std",
+                    "name": "Standard 16:9",
+                    "aspect_ratio": "16:9",
+                    "root": {
+                        "type": "page",
+                        "page_id": "p-main"
+                    }
+                }
+            ],
+            "pages": [
+                {
+                    "id": "p-main",
+                    "name": "Hauptseite",
+                    "rows": 12,
+                    "items": [
+                        {
+                            "id": "i-dep_activities",
+                            "x": 0,
+                            "y": 0,
+                            "w": 12,
+                            "h": 12,
+                            "content": {
+                                "type": "widget",
+                                "widget": "dep_activities",
+                                "widget_version": 1,
+                                "config": []
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    },
+    {
+        "id": "dep_workshop",
+        "version": 1,
+        "contexts": [
+            "department"
+        ],
+        "layout": {
+            "schema_version": 1,
+            "default_variant_id": "v-std",
+            "variants": [
+                {
+                    "id": "v-std",
+                    "name": "Standard 16:9",
+                    "aspect_ratio": "16:9",
+                    "root": {
+                        "type": "page",
+                        "page_id": "p-main"
+                    }
+                }
+            ],
+            "pages": [
+                {
+                    "id": "p-main",
+                    "name": "Hauptseite",
+                    "rows": 12,
+                    "items": [
+                        {
+                            "id": "i-dep_workshop",
+                            "x": 0,
+                            "y": 0,
+                            "w": 12,
+                            "h": 12,
+                            "content": {
+                                "type": "widget",
+                                "widget": "dep_workshop",
+                                "widget_version": 1,
+                                "config": []
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    },
+    {
         "id": "ga_materiallager",
         "version": 2,
         "contexts": [
