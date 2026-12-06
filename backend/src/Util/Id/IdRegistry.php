@@ -136,6 +136,7 @@ use App\Entity\Membership;
 use App\Entity\MfaChallenge;
 use App\Entity\MiDataDepartmentOnboarding;
 use App\Entity\MiDataMembershipCandidate;
+use App\Entity\OAuthProviderSetting;
 use App\Entity\OnboardingSandboxState;
 use App\Entity\Organisation;
 use App\Entity\PrintDeviceModel;
@@ -337,7 +338,7 @@ final class IdRegistry
     ];
 
     /**
-     * Entities ohne eigenes Präfix (zusammengesetzter Schlüssel, 1:1-Fremdschlüssel, Slug, UUID).
+     * Entities ohne eigenes Präfix (zusammengesetzter Schlüssel, 1:1-Fremdschlüssel, Slug wie der OAuth-Anbieter, UUID).
      *
      * @var list<class-string>
      */
@@ -356,6 +357,7 @@ final class IdRegistry
         DepartmentGrossanlassUserCard::class,
         GroupMembership::class,
         Membership::class,
+        OAuthProviderSetting::class,
         RefreshToken::class,
         SitePage::class,
         SupplierMembership::class,

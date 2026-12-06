@@ -31,6 +31,7 @@ class EntityIdMappingTest extends TestCase
         'App\Entity\DepartmentGrossanlassDispatchEvent' => ['subject_id'],
         'App\Entity\InboxMessage' => ['source_ref_id'],
         'App\Entity\MaterialBatch' => ['conversion_group_id'],
+        'App\Entity\OAuthProviderSetting' => ['client_id'],
         'App\Entity\Address' => [],
     ];
 
