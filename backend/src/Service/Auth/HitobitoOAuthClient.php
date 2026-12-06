@@ -259,8 +259,12 @@ final class HitobitoOAuthClient
             try {
                 $document = $this->fetchDiscoveryDocument($config->issuer);
                 $checks[] = ['key' => 'discovery', 'ok' => true, 'detail' => $config->issuer . '/.well-known/openid-configuration'];
-                foreach ($this->discoveryProblems($document, $config->issuer) as $key => $problem) {
+                $problems = $this->discoveryProblems($document, $config->issuer);
+                foreach ($problems as $key => $problem) {
                     $checks[] = ['key' => $key, 'ok' => $problem === null, 'detail' => $problem ?? ''];
+                }
+                if ($problems['endpoints'] === null && $config->clientId !== '' && $config->clientSecret !== '') {
+                    $checks[] = $this->clientCredentialsCheck((string) $document['token_endpoint'], $config->clientId, $config->clientSecret);
                 }
             } catch (MiDataOAuthException $exception) {
                 $checks[] = ['key' => 'discovery', 'ok' => false, 'detail' => $exception->getMessage()];
@@ -273,6 +277,40 @@ final class HitobitoOAuthClient
             'redirect_uri' => $this->redirectUri(),
             'checks' => $checks,
         ];
+    }
+
+    /**
+     * Ein ungültiger Code zeigt, ob MiData den Client kennt: invalid_grant = Client bekannt, invalid_client = nicht.
+     *
+     * @return array{key: string, ok: bool, detail: string}
+     */
+    private function clientCredentialsCheck(string $tokenEndpoint, string $clientId, string $clientSecret): array
+    {
+        try {
+            $response = $this->httpClient->request('POST', $tokenEndpoint, [
+                'body' => [
+                    'code' => 'ematchef-connection-test',
+                    'client_id' => $clientId,
+                    'client_secret' => $clientSecret,
+                    'redirect_uri' => $this->redirectUri(),
+                    'grant_type' => 'authorization_code',
+                    'code_verifier' => str_repeat('a', 43),
+                ],
+                'max_redirects' => 0,
+                'timeout' => 10,
+            ]);
+            $data = $response->toArray(false);
+            $error = \is_string($data['error'] ?? null) ? $data['error'] : '';
+        } catch (\Throwable $exception) {
+            return ['key' => 'client_credentials', 'ok' => false, 'detail' => 'MiData-Token-Endpoint nicht erreichbar: ' . $exception->getMessage()];
+        }
+        if ($error === 'invalid_grant') {
+            return ['key' => 'client_credentials', 'ok' => true, 'detail' => ''];
+        }
+
+        return ['key' => 'client_credentials', 'ok' => false, 'detail' => $error === 'invalid_client'
+            ? 'MiData kennt Client-ID/Secret nicht (invalid_client). Passt die Issuer-URL zur App (Test: pbs.puzzle.ch, Prod: db.scout.ch)?'
+            : sprintf('Unerwartete Antwort von MiData (HTTP %d%s).', $response->getStatusCode(), $error !== '' ? ', ' . preg_replace('/[^a-z_]/', '', $error) : '')];
     }
 
     /**

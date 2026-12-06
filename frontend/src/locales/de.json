@@ -6721,7 +6721,8 @@
           "response_type": "Authorization Code Flow",
           "grant_type": "Grant authorization_code",
           "pkce": "PKCE (S256)",
-          "token_auth": "Client-Authentifizierung client_secret_post"
+          "token_auth": "Client-Authentifizierung client_secret_post",
+          "client_credentials": "MiData kennt Client-ID und Secret"
         }
       },
       "google": {
