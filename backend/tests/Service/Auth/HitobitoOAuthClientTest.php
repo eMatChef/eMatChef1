@@ -218,7 +218,10 @@ final class HitobitoOAuthClientTest extends TestCase
         $document = $this->discoveryDocument();
         $document['scopes_supported'] = ['openid', 'email', 'with_roles'];
         unset($document['code_challenge_methods_supported']);
-        $result = $this->client(new MockHttpClient([new MockResponse($this->json($document))]))->diagnose();
+        $result = $this->client(new MockHttpClient([
+            new MockResponse($this->json($document)),
+            new MockResponse($this->json(['error' => 'invalid_grant']), ['http_code' => 400]),
+        ]))->diagnose();
 
         $checks = array_column($result['checks'], null, 'key');
         self::assertFalse($result['ok']);
@@ -233,11 +236,30 @@ final class HitobitoOAuthClientTest extends TestCase
         self::assertStringNotContainsString('midata-secret', (string) json_encode($result));
     }
 
-    public function testDiagnoseIsOkForValidDiscovery(): void
+    public function testDiagnoseIsOkForValidDiscoveryAndKnownClient(): void
     {
-        $result = $this->client(new MockHttpClient([new MockResponse($this->json($this->discoveryDocument()))]))->diagnose();
+        $result = $this->client(new MockHttpClient([
+            new MockResponse($this->json($this->discoveryDocument())),
+            new MockResponse($this->json(['error' => 'invalid_grant']), ['http_code' => 400]),
+        ]))->diagnose();
 
         self::assertTrue($result['ok'], (string) json_encode($result['checks']));
+        self::assertTrue(array_column($result['checks'], null, 'key')['client_credentials']['ok']);
+    }
+
+    public function testDiagnoseReportsUnknownClient(): void
+    {
+        $result = $this->client(new MockHttpClient([
+            new MockResponse($this->json($this->discoveryDocument())),
+            new MockResponse($this->json(['error' => 'invalid_client']), ['http_code' => 401]),
+        ]))->diagnose();
+
+        $check = array_column($result['checks'], null, 'key')['client_credentials'];
+        self::assertFalse($result['ok']);
+        self::assertFalse($check['ok']);
+        self::assertStringContainsString('invalid_client', $check['detail']);
+        self::assertStringContainsString('pbs.puzzle.ch', $check['detail']);
+        self::assertStringNotContainsString('midata-secret', (string) json_encode($result));
     }
 
     public function testDiagnoseReportsUnreachableProvider(): void
