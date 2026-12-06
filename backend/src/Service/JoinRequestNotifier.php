@@ -19,4 +19,9 @@ interface JoinRequestNotifier
      * Informs the department's managers that a MiData-confirmed Materialwart/Abteilungsleitung joined directly.
      */
     public function notifyMiDataManagerJoined(User $user, Department $department): void;
+
+    /**
+     * Informs the organisation admins that a MiData-confirmed Materialwart/Abteilungsleitung set up a new Abteilung.
+     */
+    public function notifyMiDataDepartmentCreated(User $user, Department $department): void;
 }

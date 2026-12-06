@@ -30,6 +30,7 @@ final class MailTemplateContentStore
         'join_request.manager_notify',
         'join_request.midata_manager_joined',
         'admin_join_request.manager_notify',
+        'admin_join_request.midata_department_created',
         'public.found_item_contact',
     ];
 

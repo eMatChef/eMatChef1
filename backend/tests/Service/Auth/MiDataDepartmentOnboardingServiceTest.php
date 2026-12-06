@@ -479,7 +479,7 @@ final class MiDataDepartmentOnboardingServiceTest extends TestCase
         self::assertSame([], $this->offers());
     }
 
-    public function testCandidateWithUnmappedBundIsAConflictWithoutOffer(): void
+    public function testCandidateWithUnmappedBundBecomesAnAdminRequest(): void
     {
         $this->givenIdentity('1131');
         $this->candidate('cand00000051', 'Schneckenberg', groupId: '51');
@@ -487,12 +487,15 @@ final class MiDataDepartmentOnboardingServiceTest extends TestCase
         $this->provisioner->method('findMappedBundOrganisation')
             ->willThrowException(new MiDataStructureConflictException('bund_not_mapped', '1'));
         $this->provisioner->expects(self::never())->method('provision');
+        $this->notifier->expects(self::once())->method('notifyAdminJoinRequestCreated');
 
         $outcome = $this->service()->completeCandidateFromOAuthCallback($this->user, 'cand00000051', $this->session());
 
-        self::assertSame(MiDataDepartmentOnboardingOutcomeStatus::CONFLICT, $outcome->status);
-        self::assertSame('bund_not_mapped', $outcome->reason);
-        self::assertSame([], $this->offers());
+        self::assertSame(MiDataDepartmentOnboardingOutcomeStatus::ADMIN_REQUESTED, $outcome->status);
+        $request = $this->adminRequests()[0] ?? null;
+        self::assertNotNull($request);
+        self::assertNull($request->getRequestedOrganisationId());
+        self::assertStringContainsString('bund_not_mapped', (string) $request->getMessage());
     }
 
     public function testCandidateOfAnotherMiDataPersonIsDenied(): void
@@ -644,7 +647,7 @@ final class MiDataDepartmentOnboardingServiceTest extends TestCase
         );
         $service = $this->service();
 
-        self::assertSame('department_mapping_hierarchy', $service->completeFromOAuthCallback($this->user, 'offer0000001', $this->session())->reason);
+        self::assertSame(MiDataDepartmentOnboardingOutcomeStatus::ADMIN_REQUESTED, $service->completeFromOAuthCallback($this->user, 'offer0000001', $this->session())->status);
         self::assertSame('concurrent_change', $service->completeFromOAuthCallback($this->user, 'offer0000001', $this->session())->reason);
     }
 
@@ -752,33 +755,53 @@ final class MiDataDepartmentOnboardingServiceTest extends TestCase
         self::assertSame('geneve', MiDataDepartmentOnboardingService::normalizeForSearch('Genève'));
     }
 
-    public function testUnassignedMaterialwartOfAMissingAbteilungIsNotAssignedOrRequestedAutomatically(): void
+    public function testConflictDuringAutomaticAssignmentSendsNoAdminRequest(): void
     {
         $this->givenMappedBund();
         $this->givenIdentity('1131');
         $this->givenVerifierConfirmsEveryGroup();
-        $this->provisioner->expects(self::never())->method('provision');
+        $this->provisioner->expects(self::once())->method('provision')
+            ->willThrowException(new MiDataStructureConflictException('department_name_conflict', '51'));
         $this->notifier->expects(self::never())->method('notifyAdminJoinRequestCreated');
 
         $this->service()->offerFromOAuthCallback($this->user, $this->session(roles: [$this->userInfoRole('51')]));
 
-        self::assertCount(1, $this->offers(), 'the user decides about the request to the admins');
+        self::assertSame([], $this->adminRequests(), 'the user can still ask the admins from the offer');
     }
 
-    public function testMaterialwartOfAMissingAbteilungRequestsTheAdminsWithEvidence(): void
+    public function testMissingAbteilungIsSetUpFromMiDataAndTheOrganisationAdminsAreInformed(): void
+    {
+        $this->givenMappedBund();
+        $this->givenIdentity('1131');
+        $this->givenOffer($this->offer());
+        $department = (new Department())->setId('dep000000051');
+        $this->verifier->method('verify')->willReturn($this->confirmed('51'));
+        $this->provisioner->expects(self::once())->method('provision')
+            ->willReturn(new MiDataDepartmentProvisioningResult($department, true, ['50', '51'], true));
+        $this->notifier->expects(self::once())->method('notifyMiDataDepartmentCreated')->with($this->user, $department);
+        $this->notifier->expects(self::never())->method('notifyAdminJoinRequestCreated');
+
+        $outcome = $this->service()->completeFromOAuthCallback($this->user, 'offer0000001', $this->session());
+
+        self::assertSame(MiDataDepartmentOnboardingOutcomeStatus::CREATED, $outcome->status);
+        self::assertSame([], $this->adminRequests());
+    }
+
+    public function testStructureConflictBecomesAnAdminRequestWithEvidence(): void
     {
         $this->givenMappedBund();
         $this->givenIdentity('1131');
         $offer = $this->offer();
         $this->givenOffer($offer);
         $this->verifier->method('verify')->willReturn($this->confirmed('51'));
-        $this->provisioner->expects(self::never())->method('provision');
+        $this->provisioner->method('provision')
+            ->willThrowException(new MiDataStructureConflictException('department_name_conflict', '51'));
         $this->notifier->expects(self::once())->method('notifyAdminJoinRequestCreated');
 
         $outcome = $this->service()->completeFromOAuthCallback($this->user, 'offer0000001', $this->session());
 
         self::assertSame(MiDataDepartmentOnboardingOutcomeStatus::ADMIN_REQUESTED, $outcome->status);
-        $requests = array_values(array_filter($this->persisted, static fn (object $entity): bool => $entity instanceof AdminJoinRequest));
+        $requests = $this->adminRequests();
         self::assertCount(1, $requests);
         $request = $requests[0];
         self::assertSame('Abteilung 51', $request->getRequestedDepartmentName());
@@ -786,6 +809,7 @@ final class MiDataDepartmentOnboardingServiceTest extends TestCase
         self::assertSame('Pfadi Luzern › Corps Musegg', $request->getRequestedAffiliation());
         self::assertSame('Corps Musegg', $request->getRequestedParentDepartmentName());
         self::assertStringContainsString('MiData-Nachweis: Materialwart der Abteilung «Abteilung 51»', (string) $request->getMessage());
+        self::assertStringContainsString('department_name_conflict', (string) $request->getMessage());
         self::assertSame($offer, $request->getMidataOnboarding());
         self::assertNotNull($offer->getCompletedAt(), 'hidden from the offers while the admin decides');
         self::assertSame('51', $offer->getStructureSnapshot()['department']['id'] ?? null);
@@ -931,6 +955,14 @@ final class MiDataDepartmentOnboardingServiceTest extends TestCase
         $existing = $service->searchCandidates($this->user, 'pfadi', true);
         self::assertSame(['cand00000051'], array_map(static fn (MiDataMembershipCandidate $candidate): ?string => $candidate->getId(), $existing));
         self::assertCount(2, $service->listDirectCandidates($this->user));
+    }
+
+    /**
+     * @return list<AdminJoinRequest>
+     */
+    private function adminRequests(): array
+    {
+        return array_values(array_filter($this->persisted, static fn (object $entity): bool => $entity instanceof AdminJoinRequest));
     }
 
     /**

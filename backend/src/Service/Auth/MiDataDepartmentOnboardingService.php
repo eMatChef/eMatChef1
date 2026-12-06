@@ -22,8 +22,9 @@ use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Offers verified MiData Abteilungen (Materialwart → mw, Abteilungsleitung → dc) to join, also when the user already
- * has memberships. A missing Abteilung is never created automatically: an admin decides with the verified evidence.
+ * Offers verified MiData Abteilungen (Materialwart → mw, Abteilungsleitung → dc) to set up or join, also when the user
+ * already has memberships. A missing Abteilung is set up from MiData and the organisation admins are informed; only a
+ * structure conflict becomes a request to the admins with the verified evidence.
  * Ordinary members become candidates too; they ask the department's mw/dc to join, or are reserved until the
  * Abteilung exists.
  *
@@ -157,11 +158,8 @@ final class MiDataDepartmentOnboardingService
         }
 
         [$onboarding, $verification] = $top[0];
-        if (!$this->departmentExists($onboarding->getExternalDepartmentGroupId())) {
-            // A missing Abteilung needs the user's explicit request to the admins.
-            return;
-        }
-        $outcome = $this->provisionVerifiedOffer($user, $onboarding, $verification);
+        // A conflict is only logged here; the user can still ask the admins from the offer.
+        $outcome = $this->provisionVerifiedOffer($user, $onboarding, $verification, false);
         $this->logger->info('MiData auto-assignment finished', [
             'user_id' => $user->getId(),
             'status' => $outcome->status->value,
@@ -359,47 +357,58 @@ final class MiDataDepartmentOnboardingService
             return $failure;
         }
         $blocker = $this->verifiedOfferBlocker($verification);
-        if ($blocker !== null) {
-            return new MiDataDepartmentOnboardingOutcome(MiDataDepartmentOnboardingOutcomeStatus::CONFLICT, reason: $blocker);
-        }
-
         $onboarding = $this->upsertOffer($user, $verification);
         $this->entityManager->flush();
+        if ($blocker !== null) {
+            return $this->requestAdminApproval($user, $onboarding, $verification, $blocker);
+        }
 
         return $this->provisionVerifiedOffer($user, $onboarding, $verification);
     }
 
     /**
-     * An existing Abteilung is joined directly with the verified role and its managers are informed; a missing one
-     * becomes a request to the admins.
+     * Joins an existing Abteilung (its managers are informed) or sets up a missing one from MiData (the organisation
+     * admins are informed). A structure conflict becomes a request to the admins with the verified evidence.
      */
     private function provisionVerifiedOffer(
         User $user,
         MiDataDepartmentOnboarding $onboarding,
         MiDataMaterialwartVerification $verification,
+        bool $requestAdminOnConflict = true,
     ): MiDataDepartmentOnboardingOutcome {
-        if (!$this->departmentExists($onboarding->getExternalDepartmentGroupId())) {
-            return $this->requestAdminApproval($user, $onboarding, $verification);
-        }
-
         $outcome = $this->provision($user, $onboarding, $verification);
-        if ($outcome->status === MiDataDepartmentOnboardingOutcomeStatus::JOINED && $outcome->department !== null) {
-            try {
-                $this->notifications->notifyMiDataManagerJoined($user, $outcome->department);
-            } catch (\Throwable $exception) {
-                $this->logger->warning('MiData onboarding could not notify the department managers', [
-                    'user_id' => $user->getId(),
-                    'exception' => $exception,
-                ]);
-            }
+        // A lost race is retried by the user; only a real structure conflict needs an admin.
+        if (
+            $outcome->status === MiDataDepartmentOnboardingOutcomeStatus::CONFLICT
+            && $outcome->reason !== 'concurrent_change'
+            && $requestAdminOnConflict
+        ) {
+            return $this->requestAdminApproval($user, $onboarding, $verification, (string) $outcome->reason);
+        }
+        $department = $outcome->department;
+        if ($department === null) {
+            return $outcome;
+        }
+        try {
+            match ($outcome->status) {
+                MiDataDepartmentOnboardingOutcomeStatus::CREATED => $this->notifications->notifyMiDataDepartmentCreated($user, $department),
+                MiDataDepartmentOnboardingOutcomeStatus::JOINED => $this->notifications->notifyMiDataManagerJoined($user, $department),
+                default => null,
+            };
+        } catch (\Throwable $exception) {
+            $this->logger->warning('MiData onboarding could not send its notification', [
+                'user_id' => $user->getId(),
+                'exception' => $exception,
+            ]);
         }
 
         return $outcome;
     }
 
     /**
-     * Admin decision on a MiData request for a missing Abteilung: the structure is created from the evidence verified
-     * when the request was made, and members reserved for this Abteilung are asked for automatically.
+     * Admin decision on a MiData request that hit a structure conflict: once the admin resolved it (e.g. mapped the
+     * Bund), the structure is created from the evidence verified when the request was made, and members reserved for
+     * this Abteilung are asked for automatically.
      */
     public function approveAdminRequest(AdminJoinRequest $request): MiDataDepartmentOnboardingOutcome
     {
@@ -474,6 +483,7 @@ final class MiDataDepartmentOnboardingService
         User $user,
         MiDataDepartmentOnboarding $onboarding,
         MiDataMaterialwartVerification $verification,
+        string $conflict,
     ): MiDataDepartmentOnboardingOutcome {
         $requests = $this->entityManager->getRepository(AdminJoinRequest::class);
         $pending = $onboarding->getId() !== null
@@ -500,7 +510,11 @@ final class MiDataDepartmentOnboardingService
         $request->setUser($user);
         $request->setRequestedDepartmentName(mb_substr($department->name, 0, 255));
         $request->setRequestedAffiliation(mb_substr(implode(' › ', $parentNames), 0, 255));
-        $request->setRequestedOrganisationId((string) $this->provisioner->findMappedBundOrganisation($verification->bund)->getId());
+        try {
+            $request->setRequestedOrganisationId((string) $this->provisioner->findMappedBundOrganisation($verification->bund)->getId());
+        } catch (MiDataStructureConflictException) {
+            $request->setRequestedOrganisationId(null);
+        }
         foreach ($parents as $parent) {
             $mapped = $this->structureIdentities->findOneByProviderAndExternalGroupId('midata', $parent->id)?->getDepartment();
             if ($mapped instanceof Department) {
@@ -510,11 +524,12 @@ final class MiDataDepartmentOnboardingService
         }
         $request->setRequestedParentDepartmentName(mb_substr($parents[0]->name, 0, 255));
         $request->setMessage(sprintf(
-            'MiData-Nachweis: %s der Abteilung «%s» (%s), geprüft am %s.',
+            'MiData-Nachweis: %s der Abteilung «%s» (%s), geprüft am %s. Automatische Einrichtung nicht möglich: %s.',
             $roleLabel,
             $department->name,
             implode(' › ', $parentNames),
             (new \DateTimeImmutable())->format('d.m.Y'),
+            $conflict,
         ));
         $request->setMidataOnboarding($onboarding);
         $request->setStatus('pending');
@@ -524,7 +539,7 @@ final class MiDataDepartmentOnboardingService
         $event->setAdminJoinRequest($request);
         $event->setUser($user);
         $event->setAction('created');
-        $event->setPayload(['source' => 'midata_onboarding', 'external_group_id' => $department->id]);
+        $event->setPayload(['source' => 'midata_onboarding', 'external_group_id' => $department->id, 'conflict' => $conflict]);
         $this->entityManager->persist($event);
         $this->entityManager->flush();
 

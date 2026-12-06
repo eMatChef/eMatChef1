@@ -103,6 +103,37 @@ final class JoinRequestManagerNotificationService implements JoinRequestNotifier
         }
     }
 
+    public function notifyMiDataDepartmentCreated(User $user, Department $department): void
+    {
+        $profile = $user->getProfile();
+        $organisation = $department->getOrganisation();
+        $reviewUrl = rtrim($this->frontendUrl, '/') . '/admin-dashboard/verwaltung/departments';
+
+        foreach ($this->collectSupportAdminRecipients($organisation->getId()) as $recipient) {
+            try {
+                $this->verificationEmailService->sendAdminJoinRequestManagerNotification(
+                    $recipient['email'],
+                    $recipient['name'],
+                    $profile?->getDisplayName() ?? 'Unbekannt',
+                    $profile?->getEmail() ?? '',
+                    $department->getName(),
+                    $organisation->getName(),
+                    $department->getParent()?->getName(),
+                    null,
+                    $reviewUrl,
+                    $recipient['locale'] ?? null,
+                    'admin_join_request.midata_department_created',
+                );
+            } catch (\Throwable $e) {
+                $this->logger->warning('Benachrichtigung über neue MiData-Abteilung fehlgeschlagen', [
+                    'recipient' => $recipient['email'],
+                    'department_id' => $department->getId(),
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        }
+    }
+
     public function notifyAdminJoinRequestCreated(AdminJoinRequest $adminRequest): void
     {
         $requesterProfile = $adminRequest->getUser()?->getProfile();

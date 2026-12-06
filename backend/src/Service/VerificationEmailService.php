@@ -327,9 +327,10 @@ class VerificationEmailService
         ?string $message,
         string $reviewUrl,
         ?string $recipientLocale = null,
+        string $templateKey = 'admin_join_request.manager_notify',
     ): void {
         $locale = $this->mailTemplateContent->normalizeLocaleParam(trim((string) ($recipientLocale ?? '')));
-        $tpl = $this->mailTemplateContent->getTemplate('admin_join_request.manager_notify', $locale);
+        $tpl = $this->mailTemplateContent->getTemplate($templateKey, $locale);
         if ($tpl === null) {
             throw $this->vex('tpl_admin_join_mgr', $locale);
         }
@@ -390,7 +391,7 @@ class VerificationEmailService
                 'footer_note' => (string) ($htmlCfg['footer_note'] ?? ''),
             ], ['lead_html', 'message_html'], $locale));
 
-        $this->mailer->send(MailLogKind::stamp($email, 'admin_join_request.manager_notify'));
+        $this->mailer->send(MailLogKind::stamp($email, $templateKey));
     }
 
     public function sendPasswordResetCode(User $user, string $code, \DateTime $expiresAt): void

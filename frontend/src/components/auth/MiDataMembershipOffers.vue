@@ -20,14 +20,14 @@
         {{
           offer.department_exists
             ? t('pendingAssignment.midataOnboardingExistingHint')
-            : t('pendingAssignment.midataOnboardingAdminHint')
+            : t('pendingAssignment.midataOnboardingRedirectHint')
         }}
       </p>
       <EButton variant="primary" :disabled="starting" @click="start('offer', offer.id)">
         {{
           offer.department_exists
             ? t('pendingAssignment.midataOnboardingJoin')
-            : t('pendingAssignment.midataOnboardingRequestAdmin')
+            : t('pendingAssignment.midataOnboardingSetup')
         }}
       </EButton>
     </div>
@@ -148,7 +148,7 @@ function candidateAction(candidate: MiDataMembershipCandidate): string {
   if (candidate.role !== 'mitglied') {
     return candidate.department_exists
       ? t('pendingAssignment.midataOnboardingJoin')
-      : t('pendingAssignment.midataOnboardingRequestAdmin')
+      : t('pendingAssignment.midataOnboardingSetup')
   }
   return candidate.department_exists
     ? t('pendingAssignment.midataMemberRequest')
