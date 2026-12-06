@@ -46,7 +46,7 @@ Migrationen gegen eine Wegwerf-DB, ohne die lokale `mvdb` zu verändern:
 ./scripts/test-migrations.sh
 ```
 
-Tests mit Datenbankzugriff (Infoscreen-Geräte, Kopplung und Erinnerungen, Grossanlass, Demo-Seeds) liegen unter `backend/tests/Integration/` und nutzen `IsolatedDatabase`. Sie laufen nur mit `EMATCHEF_TEST_DB_URL` gegen eine isolierte, migrierte Datenbank (Name `val_*` oder `*_test`, nie `mvdb`) und sind ohne die Variable übersprungen. Der CI-Job «Backend» stellt dafür eine Wegwerf-PostgreSQL (`val_ci`) bereit, migriert sie und führt `phpunit --fail-on-skipped` aus: ein übersprungener Test macht den Check rot. Jeder Test legt seine Departments selbst an und endet mit Rollback:
+Tests mit Datenbankzugriff (Infoscreen-Geräte, Kopplung und Erinnerungen, Grossanlass, Demo-Seeds) liegen unter `backend/tests/Integration/` und nutzen `IsolatedDatabase`. Sie laufen nur mit `EMATCHEF_TEST_DB_URL` gegen eine isolierte, migrierte Datenbank (Name `val_*` oder `*_test`, nie `mvdb`) und sind ohne die Variable übersprungen. Die CI-Jobs «Backend integration (1/4 … 4/4)» stellen je eine Wegwerf-PostgreSQL (`val_ci`) bereit, migrieren sie und führen je einen Teil der Testsuite `integration` aus (`scripts/ci/phpunit-shard.sh`, Dateien reihum verteilt) mit `--fail-on-skipped`: ein übersprungener Test macht den Check rot. Unit-Tests (Testsuite `unit`) und PHPStan laufen parallel im Job «Backend unit + PHPStan». Jeder Test legt seine Departments selbst an und endet mit Rollback:
 
 ```bash
 EMATCHEF_TEST_DB_URL='postgresql://val:val@127.0.0.1:55432/val_display?serverVersion=16&charset=utf8' ./vendor/bin/phpunit tests/Integration
@@ -71,13 +71,13 @@ Playwright gegen die laufende Develop-App, nicht gegen localhost: [E2E.md](./E2E
 
 Git-Hooks (Pre-Push ohne Playwright, Prepare-Commit-Msg): `./scripts/install-git-hooks.sh`.
 
-**Pre-Push** (`.githooks/pre-push`, gleiche Checks wie `ci.yml`, ohne Playwright): Locales, danach Frontend (ESLint, Vitest, vue-tsc, Vite-Build) und Backend (`composer validate`, PHPUnit mit Integrationstests und `--fail-on-skipped`, PHPStan). Frontend und Backend laufen über `scripts/hooks/docker-checks.sh frontend|backend`, das in jedem Worktree funktioniert:
+**Pre-Push** (`.githooks/pre-push`, gleiche Checks wie `ci.yml`, ohne Playwright): Locales, danach Frontend (ESLint, Vitest, vue-tsc, Vite-Build) und Backend (`composer validate`, PHPUnit-Testsuite `unit` mit `--fail-on-skipped`, PHPStan). Die Integrationstests laufen standardmässig nur in der CI (parallel, «CI ok» ist Pflicht); lokal die volle Suite mit `EMATCHEF_HOOK_FULL=1 git push`. Der Hook lädt Node über nvm (`~/.nvm/nvm.sh`) und verwendet nie ein Windows-npm unter `/mnt/c`. Frontend und Backend laufen über `scripts/hooks/docker-checks.sh frontend|backend`, das in jedem Worktree funktioniert:
 
-- Sind die Werkzeuge im Worktree vorhanden (`frontend/node_modules/.bin`, bzw. `backend/vendor/bin` plus gesetztes `EMATCHEF_TEST_DB_URL`), laufen sie lokal.
+- Sind die Werkzeuge im Worktree vorhanden (`frontend/node_modules/.bin`, bzw. `backend/vendor/bin`; mit `EMATCHEF_HOOK_FULL=1` zusätzlich gesetztes `EMATCHEF_TEST_DB_URL`), laufen sie lokal.
 - Sonst (typisch in zusätzlichen Worktrees, wo `node_modules`/`vendor` nur leere Docker-Mountpunkte sind) läuft ein kurzlebiger Container (`docker run --rm`) aus den Images `ematchef-frontend` / `ematchef-backend`. Der Quellcode ist der **aktuelle Worktree**, schreibgeschützt eingehängt und in ein tmpfs kopiert (kein Schreiben in den Worktree, kein Bezug zum Haupt-Worktree). Die Abhängigkeiten kommen aus den Volumes `ematchef_frontend_node_modules` und `ematchef_backend_vendor` des Dev-Stacks (Dev-Stack einmal mit `docker compose up -d` gestartet haben).
-- Das Backend nutzt eine Wegwerf-PostgreSQL (`postgres:16`, Datenbank `val_hook`, eigenes Docker-Netz, nach dem Lauf entfernt), migriert sie und führt Unit- und Integrationstests aus; `mvdb` wird nie berührt.
+- Mit `EMATCHEF_HOOK_FULL=1` nutzt das Backend eine Wegwerf-PostgreSQL (`postgres:16`, Datenbank `val_hook`, eigenes Docker-Netz, nach dem Lauf entfernt), migriert sie und führt Unit- und Integrationstests aus; `mvdb` wird nie berührt.
 - Fehlt Docker, ein Image oder ein Volume, bricht der Hook mit Meldung ab; nichts wird still übersprungen. Namen sind per `EMATCHEF_HOOK_*`-Variablen überschreibbar (siehe Kopf von `docker-checks.sh`). Das Dev-Image läuft mit Node 18, daher gibt ESLint im Container JSON aus (Ergebnis und Exit-Code unverändert).
-- Dauer ca. 5 Minuten je Bereich.
+- Dauer: Frontend ca. 3–5 Minuten, Backend (Unit + PHPStan) wenige Minuten; mit `EMATCHEF_HOOK_FULL=1` deutlich länger.
 
 ## Lokalen Docker-Stack auf einen Worktree umstellen
 
