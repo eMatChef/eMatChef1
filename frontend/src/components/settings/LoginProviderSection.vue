@@ -1,6 +1,6 @@
 <template>
-  <section class="settings-section midata-section" :data-testid="`${provider}-integration`">
-    <div class="section-header">
+  <details class="settings-section midata-section" :data-testid="`${provider}-integration`">
+    <summary class="section-header">
       <div class="section-icon">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
           <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
@@ -11,8 +11,11 @@
       <div>
         <h3>{{ t(`settings.integrations.${textKey}.title`) }}</h3>
         <p>{{ t(`settings.integrations.${textKey}.description`) }}</p>
+        <span v-if="status" class="accordion-status" :class="status.configured ? 'is-ok' : 'is-off'">
+          {{ status.configured ? t(`settings.integrations.${textKey}.statusActive`) : t(`settings.integrations.${textKey}.statusInactive`) }}
+        </span>
       </div>
-    </div>
+    </summary>
 
     <ELoadingState v-if="isLoading" :message="t('settings.integrations.loading')" />
 
@@ -126,7 +129,7 @@
         </div>
       </div>
     </template>
-  </section>
+  </details>
 </template>
 
 <script setup lang="ts">
@@ -402,5 +405,54 @@ onMounted(() => {
   display: flex;
   gap: 10px;
   margin-left: auto;
+}
+/* Akkordeon: Abschnitte standardmässig geschlossen (native details/summary) */
+.settings-section > summary.section-header {
+  cursor: pointer;
+  list-style: none;
+  margin-bottom: 0;
+}
+
+.settings-section > summary.section-header::-webkit-details-marker {
+  display: none;
+}
+
+.settings-section > summary.section-header::after {
+  content: '';
+  margin-left: auto;
+  align-self: center;
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid #6b7280;
+  border-bottom: 2px solid #6b7280;
+  transform: rotate(-45deg);
+  transition: transform 0.15s;
+}
+
+.settings-section > summary.section-header:focus-visible {
+  outline: 2px solid #4338ca;
+  outline-offset: 4px;
+  border-radius: 8px;
+}
+
+details.settings-section[open] > summary.section-header {
+  margin-bottom: 20px;
+}
+
+details.settings-section[open] > summary.section-header::after {
+  transform: rotate(45deg);
+}
+
+.accordion-status {
+  display: inline-block;
+  margin-top: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #6b7280;
+}
+
+.accordion-status.is-ok {
+  color: #15803d;
 }
 </style>

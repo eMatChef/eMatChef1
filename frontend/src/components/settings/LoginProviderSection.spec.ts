@@ -79,6 +79,13 @@ function button(el: HTMLElement, text: string): HTMLButtonElement {
 }
 
 describe('LoginProviderSection', () => {
+  it('is a closed accordion whose header shows whether the login is active', async () => {
+    const el = await mount()
+    const details = el.querySelector('details') as HTMLDetailsElement
+    expect(details.open).toBe(false)
+    expect(details.querySelector('summary')?.textContent).toContain('MiData-Login ist aktiv')
+  })
+
   it('shows the stored values but never a secret, and the effective redirect URI', async () => {
     const el = await mount()
     expect(input(el, 'midata-issuer').value).toBe('https://pbs.puzzle.ch')
