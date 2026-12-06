@@ -19,6 +19,10 @@ export COMPOSER_PROCESS_TIMEOUT="${COMPOSER_PROCESS_TIMEOUT:-1800}"
 echo "[backend] composer install …"
 composer install --no-interaction --prefer-dist --no-scripts
 
+# Alte Datenbank (vor dem Neuaufbau) nicht automatisch migrieren, sondern mit Hinweis abbrechen.
+echo "[backend] schema generation check …"
+php docker/check-schema-generation.php
+
 # Ohne aktuelles Schema schlagen Login und /api/users|profiles mit 500 fehl (Doctrine).
 echo "[backend] doctrine:migrations:migrate …"
 php bin/console doctrine:migrations:migrate --no-interaction
