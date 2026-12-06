@@ -5,8 +5,14 @@
          colors="true"
          cacheDirectory=".phpunit.cache">
     <testsuites>
-        <testsuite name="Project Test Suite">
+        <!-- Ohne Datenbank, schnell (pre-push-Hook, CI-Job «Backend unit»). -->
+        <testsuite name="unit">
             <directory>tests</directory>
+            <exclude>tests/Integration</exclude>
+        </testsuite>
+        <!-- Gegen EMATCHEF_TEST_DB_URL; in der CI auf mehrere Jobs verteilt (scripts/ci/phpunit-shard.sh). -->
+        <testsuite name="integration">
+            <directory>tests/Integration</directory>
         </testsuite>
     </testsuites>
     <source>

@@ -37,66 +37,59 @@ jobs:
             frontend:
               - 'frontend/**'
               - '.github/workflows/ci.yml'
-            backend:
-              - 'backend/**'
-              - '.github/workflows/ci.yml'
-            locales:
-              - 'frontend/src/locales/**'
-              - 'scripts/check-locales.sh'
-              - '.github/workflows/ci.yml'
-
-  locales:
-    name: Locales
-    needs: changes
-    if: needs.changes.outputs.locales == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Validate locale JSON
-        run: bash scripts/check-locales.sh
-
-  frontend:
-    name: Frontend
-    needs: changes
-    if: needs.changes.outputs.frontend == 'true'
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: frontend
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Setup Node
-        uses: actions/setup-node@v7
-        with:
-          node-version: "22"
-          cache: "npm"
-          cache-dependency-path: frontend/package-lock.json
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: ESLint
-        run: npm run lint:ci
-
-      - name: Unit tests
-        run: npm test
-
-      - name: Typecheck & build
-        run: npm run build
-
-  backend:
-    name: Backend
+            # Unit-Tests (ohne Datenbank) und PHPStan: schnelles Feedback, unabhängig von den Integrationstests.
+  backend-unit:
+    name: Backend unit + PHPStan
     needs: changes
     if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: backend
-    # Wegwerf-Datenbank nur für diesen Lauf (Integrationstests, siehe docs/DEVELOPMENT.md); Name `val_*` ist Pflicht.
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          tools: composer:v2
+          coverage: none
+
+      # PDF-Werkzeuge wie im Backend-Image (backend/Dockerfile): PdfRendererTest prüft das Wasserzeichen mit pdftk.
+      - name: Install PDF tools
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends pdftk-java poppler-utils
+
+      - name: Validate composer files
+        run: composer validate --strict --no-interaction
+
+      - name: Install backend dependencies
+        run: composer install --prefer-dist --no-progress --no-interaction --no-scripts
+
+      # `--fail-on-skipped`: ein übersprungener Test macht den Check rot.
+      - name: Unit tests
+        run: ./vendor/bin/phpunit --testsuite unit --fail-on-skipped
+
+      - name: PHPStan
+        run: ./vendor/bin/phpstan analyse --memory-limit=1G --no-progress
+
+  # Integrationstests gegen eine Wegwerf-Datenbank je Shard (docs/DEVELOPMENT.md); Name `val_*` ist Pflicht.
+  # Die Testdateien werden reihum auf die Shards verteilt (scripts/ci/phpunit-shard.sh).
+  backend-integration:
+    name: Backend integration (${{ matrix.shard }}/4)
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    defaults:
+      run:
+        working-directory: backend
     services:
       postgres:
         image: postgres:16
@@ -122,9 +115,10 @@ jobs:
         with:
           php-version: "8.4"
           tools: composer:v2
+          coverage: none
 
-      - name: Validate composer files
-        run: composer validate --strict --no-interaction
+      - name: Install PDF tools
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends pdftk-java poppler-utils
 
       - name: Install backend dependencies
         run: composer install --prefer-dist --no-progress --no-interaction --no-scripts
@@ -135,27 +129,18 @@ jobs:
           DATABASE_URL: ${{ env.EMATCHEF_TEST_DB_URL }}
         run: php bin/console doctrine:migrations:migrate --no-interaction
 
-      # Unit- und Integrationstests (tests/Integration gegen die Test-Datenbank). `--fail-on-skipped`: ein
-      # übersprungener Test (z. B. fehlende EMATCHEF_TEST_DB_URL) macht den Check rot.
-      - name: Unit and integration tests
-        run: ./vendor/bin/phpunit --fail-on-skipped
+      - name: Integration tests (shard ${{ matrix.shard }}/4)
+        run: bash ../scripts/ci/phpunit-shard.sh "${{ matrix.shard }}" 4 --fail-on-skipped
 
-      - name: PHPStan
-        run: ./vendor/bin/phpstan analyse --memory-limit=1G --no-progress
-
-  # Live-E2E (docs/E2E.md): auf Staging/Prod Pflicht. Auf Develop nur Signal —
-  # sonst blockiert ein hängendes Develop den Merge, der den Droplet erst heilen soll.
+  # Live-E2E (docs/E2E.md) gegen den Server der Zielumgebung: nur für Release-PRs nach staging/prod (Pflicht).
+  # Auf develop läuft der Smoke nach jedem Deploy (e2e-smoke.yml), weil er den Live-Server und nicht den PR-Code prüft.
   e2e:
     name: Playwright smoke
-    needs: changes
     if: >
-      needs.changes.outputs.frontend == 'true' ||
-      needs.changes.outputs.backend == 'true' ||
       github.event.pull_request.base.ref == 'staging' ||
       github.event.pull_request.base.ref == 'prod' ||
       github.ref_name == 'staging' ||
       github.ref_name == 'prod'
-    continue-on-error: ${{ (github.event.pull_request.base.ref || github.ref_name) == 'develop' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:
@@ -190,7 +175,7 @@ jobs:
   # Branch protection: required check «CI ok»
   ci-ok:
     name: CI ok
-    needs: [changes, locales, frontend, backend, e2e]
+    needs: [changes, locales, frontend, backend-unit, backend-integration, e2e]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -199,7 +184,8 @@ jobs:
           set -euo pipefail
           locales="${{ needs.locales.result }}"
           front="${{ needs.frontend.result }}"
-          back="${{ needs.backend.result }}"
+          back_unit="${{ needs.backend-unit.result }}"
+          back_int="${{ needs.backend-integration.result }}"
           e2e="${{ needs.e2e.result }}"
           target="${{ github.event.pull_request.base.ref || github.ref_name }}"
           # Path-gefilterte Jobs: success | skipped = ok
@@ -208,9 +194,9 @@ jobs:
           if [[ "$target" == "staging" || "$target" == "prod" ]]; then
             [[ "$e2e" == "success" ]] || e2e_ok=0
           fi
-          if ok_optional "$locales" && ok_optional "$front" && ok_optional "$back" && [[ "$e2e_ok" == "1" ]]; then
-            echo "CI ok (target=$target locales=$locales frontend=$front backend=$back e2e=$e2e)"
+          if ok_optional "$locales" && ok_optional "$front" && ok_optional "$back_unit" && ok_optional "$back_int" && [[ "$e2e_ok" == "1" ]]; then
+            echo "CI ok (target=$target locales=$locales frontend=$front backend-unit=$back_unit backend-integration=$back_int e2e=$e2e)"
             exit 0
           fi
-          echo "::error::CI failed (target=$target locales=$locales frontend=$front backend=$back e2e=$e2e)"
+          echo "::error::CI failed (target=$target locales=$locales frontend=$front backend-unit=$back_unit backend-integration=$back_int e2e=$e2e)"
           exit 1

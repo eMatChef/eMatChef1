@@ -13,6 +13,10 @@
 #   - Datenbank (nur Backend): eine Wegwerf-PostgreSQL mit Datenbank `val_hook` in einem eigenen Netz; `mvdb` und der
 #     Dev-Stack werden nicht berührt. Alles wird beim Beenden entfernt.
 # Fehlt ein Werkzeug, ein Image oder ein Volume, bricht der Hook mit einer Meldung ab (nichts wird übersprungen).
+#
+# Backend: standardmässig nur Unit-Tests (Testsuite `unit`, ohne Datenbank) und PHPStan, damit ein Push nicht
+# 25–45 Minuten wartet. Die Integrationstests (Testsuite `integration`) laufen parallel in der CI («CI ok» ist Pflicht).
+# Volle Suite inkl. Integrationstests lokal: EMATCHEF_HOOK_FULL=1 git push
 set -euo pipefail
 
 ROOT="$(git rev-parse --show-toplevel)"
@@ -22,7 +26,27 @@ PG_IMAGE="${EMATCHEF_HOOK_PG_IMAGE:-postgres:16}"
 FE_VOLUME="${EMATCHEF_HOOK_FRONTEND_NODE_MODULES_VOLUME:-ematchef_frontend_node_modules}"
 BE_VOLUME="${EMATCHEF_HOOK_BACKEND_VENDOR_VOLUME:-ematchef_backend_vendor}"
 
+HOOK_FULL="${EMATCHEF_HOOK_FULL:-0}"
+
 die() { echo "pre-push: $*" >&2; exit 1; }
+
+# Git-Hooks laufen in einer nicht-interaktiven Shell: ~/.bashrc (und damit nvm) ist nicht geladen. Unter WSL findet
+# `npm` dann das Windows-npm aus /mnt/c, das mit dem Linux-Worktree nicht funktioniert. Darum nvm laden, falls
+# vorhanden, und ein Windows-npm nie verwenden.
+load_node() {
+  local npm_path
+  npm_path="$(command -v npm 2>/dev/null || true)"
+  if [[ -z "$npm_path" || "$npm_path" == /mnt/* ]]; then
+    export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
+    if [[ -s "$NVM_DIR/nvm.sh" ]]; then
+      # shellcheck disable=SC1091
+      . "$NVM_DIR/nvm.sh" >/dev/null 2>&1 || true
+      nvm use --silent default >/dev/null 2>&1 || nvm use --silent node >/dev/null 2>&1 || true
+    fi
+    npm_path="$(command -v npm 2>/dev/null || true)"
+  fi
+  [[ -n "$npm_path" && "$npm_path" != /mnt/* ]]
+}
 
 need_docker() {
   command -v docker >/dev/null 2>&1 || die "Werkzeuge fehlen im Worktree und docker ist nicht verfügbar ($1)."
@@ -33,10 +57,23 @@ need_docker() {
 frontend_local() {
   local t
   for t in eslint vitest vue-tsc vite; do [[ -x "$ROOT/frontend/node_modules/.bin/$t" ]] || return 1; done
+  load_node || die "frontend/node_modules ist vorhanden, aber kein Linux-npm gefunden (nvm installiert? Windows-npm unter /mnt/c wird nicht verwendet)."
 }
 
 backend_local() {
-  [[ -x "$ROOT/backend/vendor/bin/phpunit" && -x "$ROOT/backend/vendor/bin/phpstan" && -n "${EMATCHEF_TEST_DB_URL:-}" ]]
+  [[ -x "$ROOT/backend/vendor/bin/phpunit" && -x "$ROOT/backend/vendor/bin/phpstan" ]] || return 1
+  # Die Integrationstests brauchen eine isolierte Test-Datenbank; ohne sie nur im Container (Wegwerf-DB).
+  [[ "$HOOK_FULL" != "1" || -n "${EMATCHEF_TEST_DB_URL:-}" ]]
+}
+
+phpunit_args() {
+  if [[ "$HOOK_FULL" == "1" ]]; then
+    echo "pre-push: Backend Unit- und Integrationstests (EMATCHEF_HOOK_FULL=1)..." >&2
+    echo "--fail-on-skipped"
+  else
+    echo "pre-push: Backend Unit-Tests (Integrationstests laufen in der CI; volle Suite: EMATCHEF_HOOK_FULL=1)..." >&2
+    echo "--testsuite unit --fail-on-skipped"
+  fi
 }
 
 # Führt ein Skript im Frontend-Image gegen eine Kopie von frontend/ aus.
@@ -81,10 +118,31 @@ backend_checks() {
   fi
 
   if backend_local; then
-    echo "pre-push: Backend-Werkzeuge: lokal (EMATCHEF_TEST_DB_URL gesetzt)"
-    (cd "$ROOT/backend" && echo "pre-push: Backend Unit- und Integrationstests..." \
-      && ./vendor/bin/phpunit --fail-on-skipped && echo "pre-push: PHPStan..." \
+    echo "pre-push: Backend-Werkzeuge: lokal"
+    local args
+    args="$(phpunit_args)"
+    # shellcheck disable=SC2086
+    (cd "$ROOT/backend" && ./vendor/bin/phpunit $args && echo "pre-push: PHPStan..." \
       && ./vendor/bin/phpstan analyse --memory-limit=1G --no-progress)
+    return
+  fi
+
+  if [[ "$HOOK_FULL" != "1" ]]; then
+    need_docker backend "$BE_IMAGE" "$BE_VOLUME"
+    echo "pre-push: Backend-Werkzeuge: Container $BE_IMAGE (Quellen: $ROOT/backend), ohne Datenbank"
+    docker run --rm --entrypoint sh \
+      -v "$ROOT/backend:/src:ro" -v "$BE_VOLUME:/work/vendor:ro" \
+      -v "$ROOT/frontend/src/test-fixtures:/frontend/src/test-fixtures:ro" \
+      --tmpfs /work:exec,size=2g -w /work -e APP_ENV=test "$BE_IMAGE" \
+      -c '
+        set -e
+        tar -C /src --exclude=./vendor --exclude=./var -cf - . | tar -C /work -xf -
+        mkdir -p var
+        echo "pre-push: Backend Unit-Tests (Integrationstests laufen in der CI; volle Suite: EMATCHEF_HOOK_FULL=1)..."
+        php -d memory_limit=-1 vendor/bin/phpunit --testsuite unit --fail-on-skipped --cache-directory /tmp/phpunit-cache
+        echo "pre-push: PHPStan..."
+        php -d memory_limit=-1 vendor/bin/phpstan analyse --memory-limit=1G --no-progress
+      '
     return
   fi
 
