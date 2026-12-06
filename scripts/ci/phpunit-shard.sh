@@ -27,4 +27,4 @@ trap 'rm -f "$config"' EXIT
   echo '</phpunit>'
 } > "$config"
 
-./vendor/bin/phpunit -c "$config" "$@"
+php -d memory_limit=-1 ./vendor/bin/phpunit -c "$config" "$@"
