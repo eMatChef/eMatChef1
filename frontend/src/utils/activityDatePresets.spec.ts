@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { DepartmentCalendarPeriod } from '@/api/calendarPeriods'
 import { calendarPeriodViewDate } from '@/utils/activityDatePresets'
 
@@ -17,6 +17,12 @@ function period(
 }
 
 describe('calendarPeriodViewDate', () => {
+  // Fixed clock: the fixture periods are interpreted relative to this day, never to the real date.
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date(2026, 9, 15, 12, 0, 0))
+  })
+
   afterEach(() => {
     vi.useRealTimers()
   })
@@ -33,9 +39,6 @@ describe('calendarPeriodViewDate', () => {
   })
 
   it('falls back to Event-Durchführung before Aufbau', () => {
-    // The periods below lie in the future of this fixed clock, independent of the real date.
-    vi.useFakeTimers()
-    vi.setSystemTime(new Date(2026, 9, 15, 12, 0, 0))
     const view = calendarPeriodViewDate([
       period({ label: 'aufbau', start_date: '2026-11-01', end_date: '2026-11-05' }),
       period({ label: 'grossanlass', start_date: '2026-11-13', end_date: '2026-11-15' }),
