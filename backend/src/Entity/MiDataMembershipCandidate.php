@@ -22,11 +22,11 @@ use Doctrine\ORM\Mapping as ORM;
 class MiDataMembershipCandidate
 {
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, options: ['fixed' => true])]
+    #[ORM\Column(type: 'string', length: 25)]
     #[ORM\GeneratedValue(strategy: 'NONE')]
     private ?string $id = null;
 
-    #[ORM\Column(name: 'user_id', type: 'string', length: 12, options: ['fixed' => true])]
+    #[ORM\Column(name: 'user_id', type: 'string', length: 25)]
     private string $userId;
 
     #[ORM\ManyToOne(targetEntity: User::class)]

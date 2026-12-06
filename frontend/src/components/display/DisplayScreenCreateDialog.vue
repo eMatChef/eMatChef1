@@ -82,11 +82,25 @@ const creating = ref(false)
 
 const copySources = computed(() => props.sources.filter((s) => !s.revoked_at && s.layout?.has_draft))
 
+const defaultChoice = () => (props.catalog?.templates.some((tpl) => tpl.id === 'dep_classic') ? 'dep_classic' : 'blank')
+let picked = false
+
 watch(open, (isOpen) => {
   if (isOpen) {
     name.value = ''
-    choice.value = 'blank'
+    picked = false
+    // Im Department bildet «Klassische Ansicht» die bisherige Anzeige nach; sonst startet das Layout leer.
+    choice.value = defaultChoice()
   }
+})
+
+// Der Katalog kann nach dem Öffnen eintreffen: solange nichts gewählt wurde, gilt dann die passende Vorgabe.
+watch(() => props.catalog, () => {
+  if (open.value && !picked) choice.value = defaultChoice()
+})
+
+watch(choice, (value, old) => {
+  if (open.value && value !== old && value !== defaultChoice()) picked = true
 })
 
 async function create() {

@@ -10,6 +10,11 @@ export function gaIsMaterialwart(role: string | null | undefined): boolean {
   return gaRole(role) === 'mw'
 }
 
+/** Überblick über alle Firmenkontakte (Anfragen, Verlauf): Postfach-Rollen und die OK-Leitung, `dc` nur lesend. */
+export function gaCanSeeCompanyContacts(role: string | null | undefined): boolean {
+  return gaCanWorkMailbox(role) || gaRole(role) === 'dc'
+}
+
 export function gaCanWorkMailbox(role: string | null | undefined): boolean {
   return ['mw', 'cmw', 'komm', 'spon'].includes(gaRole(role))
 }
@@ -27,7 +32,7 @@ export function gaCanSendMail(role: string | null | undefined): boolean {
 }
 
 export function gaCanConnectGmail(role: string | null | undefined): boolean {
-  return gaRole(role) === 'mw'
+  return gaRole(role) !== ''
 }
 
 export function gaCanManageProcurement(role: string | null | undefined): boolean {
@@ -35,17 +40,17 @@ export function gaCanManageProcurement(role: string | null | undefined): boolean
 }
 
 export function gaCanSeeAnlassOverview(role: string | null | undefined): boolean {
-  return ['mw', 'cmw', 'dc'].includes(gaRole(role))
+  return ['mw', 'cmw', 'dc', 'lw', 'clw'].includes(gaRole(role))
 }
 
-/** Planung/Ressorts anlassweit — nur Materialwart-Rollen, nicht OK-Leitung. */
+/** Planung/Ressorts anlassweit — Materialwart-Rollen und OK-Leitung. */
 export function gaCanManagePlanung(role: string | null | undefined): boolean {
-  return ['mw', 'cmw'].includes(gaRole(role))
+  return ['mw', 'cmw', 'dc'].includes(gaRole(role))
 }
 
 /** MW/CMW: voller Anlass-Zugriff über Dept-Rolle — keine Ressort-Flags nötig. */
 export function gaDeptRoleSkipsGroupFlags(role: string | null | undefined): boolean {
-  return gaCanManagePlanung(role)
+  return ['mw', 'cmw'].includes(gaRole(role))
 }
 
 /** MW/CMW überall, OK-Leitung nur als Leitung dieses Ressorts oder eines Eltern-Ressorts. */
@@ -158,28 +163,32 @@ export function gaCanManageStaffing(
 
 /** Personalbedarf und Deckung lesen (ohne Helfernamen): GA-HV/GA-SUBHV und die GA-Leitung. */
 export function gaCanSeeStaffing(role: string | null | undefined): boolean {
-  return gaCanManageStaffing(role) || ['mw', 'cmw', 'dc'].includes(gaRole(role))
+  return gaCanManageStaffing(role) || ['mw', 'cmw', 'dc', 'lw', 'clw'].includes(gaRole(role))
 }
 
-export function gaCanApproveEinsatz(role: string | null | undefined): boolean {
-  return ['mw', 'cmw', 'dc'].includes(gaRole(role))
-}
-
-export function gaCanReleaseTrip(role: string | null | undefined): boolean {
-  return ['mw', 'cmw'].includes(gaRole(role))
+/** Fahrt freigeben: Logistik; MW/CMW nur, wenn Material und Logistik ein Ressort sind. */
+export function gaCanReleaseTrip(role: string | null | undefined, logisticsSeparate = false): boolean {
+  return (logisticsSeparate ? ['lw', 'clw'] : ['lw', 'clw', 'mw', 'cmw']).includes(gaRole(role))
 }
 
 /** Router `requiredRoles` für Beschaffung ohne Postfach. */
 export const GA_PROCUREMENT_ROUTE_ROLES = ['matwart', 'mw', 'cmw'] as const
 
-/** Router: Anfragen / Vorlagen / Gmail-Inbox. */
-export const GA_MAILBOX_ROUTE_ROLES = ['matwart', 'mw', 'cmw', 'komm', 'spon'] as const
+/** Abschluss und Archivierung: sehen darf die Leitung (Freigeben nur mw, dc und der Rollenchef von lw). */
+export const GA_CLOSURE_ROUTE_ROLES = ['matwart', 'mw', 'cmw', 'dc', 'lw', 'clw', 'hv', 'subhv'] as const
+
+export function gaCanSeeClosure(role: string | null | undefined): boolean {
+  return (GA_CLOSURE_ROUTE_ROLES as readonly string[]).includes(gaRole(role))
+}
+
+/** Router: Anfragen / Vorlagen / Gmail-Inbox (`dc` nur lesend: Überblick über die Firmenkontakte). */
+export const GA_MAILBOX_ROUTE_ROLES = ['matwart', 'mw', 'cmw', 'komm', 'spon', 'dc'] as const
 
 /** Router: Standard-Mailtexte in Einstellungen (Postfach + OK-Überblick). */
 export const GA_MAIL_SETTINGS_ROUTE_ROLES = [...GA_MAILBOX_ROUTE_ROLES, 'depchef', 'dc'] as const
 
 export function gaCanSeeMailSettings(role: string | null | undefined): boolean {
-  return gaCanWorkMailbox(role) || gaCanSeeAnlassOverview(role)
+  return gaCanWorkMailbox(role) || ['mw', 'cmw', 'dc'].includes(gaRole(role))
 }
 
 /** Router: Materialübersicht / Einsätze. */
@@ -195,7 +204,7 @@ export const GA_MATERIALS_ROUTE_ROLES = [...GA_MATERIAL_ROUTE_ROLES] as const
 export const GA_PLANUNG_ROUTE_ROLES = [...GA_UEBERSICHT_ROUTE_ROLES] as const
 
 /** Router: Helferpool (Verwaltung hv/subhv, Personalbedarf lesen auch MW/CMW/OK-Leitung). */
-export const GA_HELFERPOOL_ROUTE_ROLES = ['matwart', 'mw', 'cmw', 'depchef', 'dc', 'hv', 'subhv'] as const
+export const GA_HELFERPOOL_ROUTE_ROLES = ['matwart', 'mw', 'cmw', 'depchef', 'dc', 'hv', 'subhv', 'lw', 'clw'] as const
 
 /** Router: Meine Einsätze (Helfer). */
 export const GA_HELPER_ROUTE_ROLES = ['user', 'u', 'h'] as const

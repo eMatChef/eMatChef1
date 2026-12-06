@@ -1,9 +1,9 @@
 <template>
   <div class="ga-preview-page">
-    <section v-if="pendingRows.length && canApproveEinsatz" class="ga-approval-queue">
+    <section v-if="approvableRows.length" class="ga-approval-queue">
       <h3>{{ t('grossanlass.material.approvalQueueTitle') }}</h3>
       <ul>
-        <li v-for="row in pendingRows" :key="row.id">
+        <li v-for="row in approvableRows" :key="row.id">
           <span>
             <strong>{{ row.objectName }}</strong>
             · {{ row.ressort }} · {{ row.fromLabel }} – {{ row.toLabel }}
@@ -169,7 +169,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { EButton, EDialog } from '@/components/form/base'
-import { gaCanApproveEinsatz, gaIsMaterialwart } from '@/utils/grossanlassAccess'
+import { gaIsMaterialwart } from '@/utils/grossanlassAccess'
 import ELoadingState from '@/components/layout/ELoadingState.vue'
 import EEmptyState from '@/components/layout/EEmptyState.vue'
 import GrossanlassEinsatzPreviewPanel from '@/views/grossanlass/GrossanlassEinsatzPreviewPanel.vue'
@@ -186,8 +186,8 @@ import GrossanlassEinsatzBookPreviewDialog, {
   type GaBookPreviewMode,
 } from '@/views/grossanlass/GrossanlassEinsatzBookPreviewDialog.vue'
 import { gaEinsatzComposerKey } from '@/views/grossanlass/gaEinsatzComposer'
-import { useGaCommitmentCatalog } from '@/views/grossanlass/gaCommitmentCatalog'
-import { useGaUebersicht } from '@/views/grossanlass/gaUebersicht'
+import { useGrossanlassCommitmentCatalog } from '@/views/grossanlass/gaCommitmentCatalog'
+import { useGrossanlassUebersicht } from '@/views/grossanlass/gaUebersicht'
 import { articleToResource, zusageOccupancyBars } from '@/views/grossanlass/grossanlassZusagePreviewData'
 import { resourceToPickTemplate } from '@/views/grossanlass/grossanlassEinsatzPreviewData'
 import type { GaPreviewEinsatz } from '@/views/grossanlass/grossanlassEinsatzPreviewData'
@@ -200,8 +200,8 @@ const route = useRoute()
 const router = useRouter()
 const authStore = useAuthStore()
 const toast = useToast()
-const { articles } = useGaCommitmentCatalog()
-const uebersicht = useGaUebersicht()
+const { articles } = useGrossanlassCommitmentCatalog()
+const uebersicht = useGrossanlassUebersicht()
 
 function tr(key: string, values?: Record<string, string | number>): string {
   return values ? String(t(key, values)) : String(t(key))
@@ -233,7 +233,7 @@ const displayRows = computed(() => [...uebersicht.bookingRows(), ...occupancy.va
 const pendingRows = computed(() =>
   uebersicht.bookingRows().filter((row) => row.status === 'pending_approval'),
 )
-const canApproveEinsatz = computed(() => gaCanApproveEinsatz(authStore.currentDepartmentRole))
+const approvableRows = computed(() => pendingRows.value.filter((row) => row.canApprove))
 const busyTripId = ref<string | null>(null)
 
 const chauffeurs = computed(() =>

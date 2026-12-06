@@ -10,7 +10,6 @@ use App\Entity\User;
 use App\Entity\Profile;
 use App\Entity\Department;
 use App\Entity\Membership;
-use App\Enum\DepartmentRole;
 use App\Service\Auth\TotpService;
 use App\Service\Bootstrap\DevBootstrapContextService;
 use App\Service\Demo\DemoEnvironmentGuard;
@@ -19,7 +18,6 @@ use App\Service\Bootstrap\DemoSupplierSeedService;
 use App\Util\DemoAccounts;
 use App\Util\DemoUserNames;
 use App\Util\E2eSmokeUser;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -37,6 +35,32 @@ class CreateRoleUsersCommand extends Command
 {
     /** Seed-Passwort für alle Demo-User (entspricht demo-accounts.json) */
     public const DEMO_PASSWORD = 'test!ematchef';
+
+    /**
+     * Demo-Konten je Rolle: Anzeigename, Profilrollen (globale Admin-Rollen stehen in profile.roles) und Mitgliedschaftsrolle
+     * (null = globale Rolle ohne Mitgliedschaft).
+     *
+     * @var array<string, array{label: string, profile: list<string>, membership: ?string}>
+     */
+    private const ROLE_SPECS = [
+        'superadmin' => ['label' => 'Superadmin', 'profile' => ['ROLE_USER', 'ROLE_SUPERADMIN', 'ROLE_WEBADMIN'], 'membership' => null],
+        'organisationschef' => ['label' => 'Organisationschef', 'profile' => ['ROLE_USER', 'ROLE_ORGANISATIONSCHEF'], 'membership' => null],
+        'suborgchef' => ['label' => 'Suborgchef', 'profile' => ['ROLE_USER', 'ROLE_SUBORGCHEF'], 'membership' => null],
+        'matwart' => ['label' => 'Materialchef', 'profile' => ['ROLE_USER'], 'membership' => 'dep-mw'],
+        'depchef' => ['label' => 'Departmentchef', 'profile' => ['ROLE_USER'], 'membership' => 'dep-dc'],
+        'leader1' => ['label' => 'Leader 1', 'profile' => ['ROLE_USER'], 'membership' => 'dep-l1'],
+        'leader2' => ['label' => 'Leader 2', 'profile' => ['ROLE_USER'], 'membership' => 'dep-l2'],
+        'leader3' => ['label' => 'Leader 3', 'profile' => ['ROLE_USER'], 'membership' => 'dep-l3'],
+        'user' => ['label' => 'User', 'profile' => ['ROLE_USER'], 'membership' => 'dep-u'],
+    ];
+
+    /**
+     * @return array{label: string, profile: list<string>, membership: ?string}
+     */
+    private static function gaRole(string $membership): array
+    {
+        return ['label' => $membership, 'profile' => ['ROLE_USER'], 'membership' => $membership];
+    }
 
     public function __construct(
         private EntityManagerInterface $em,
@@ -184,9 +208,9 @@ class CreateRoleUsersCommand extends Command
         $superadminUser = $this->createUser(
             DemoAccounts::email('superadmin'),
             DemoUserNames::firstNameForEmail(DemoAccounts::email('superadmin')),
-            DepartmentRole::SUPERADMIN->getLabel(),
+            self::ROLE_SPECS['superadmin']['label'],
             DemoUserNames::firstNameForEmail(DemoAccounts::email('superadmin')),
-            DepartmentRole::SUPERADMIN,
+            self::ROLE_SPECS['superadmin'],
             $department,
             true
         );
@@ -195,22 +219,13 @@ class CreateRoleUsersCommand extends Command
 
         // Erstelle für jede andere Rolle einen Benutzer
         $io->section('Erstelle Benutzer für alle Rollen...');
-        $roles = [
-            DepartmentRole::ORGANISATIONSCHEF,
-            DepartmentRole::SUBORGCHEF,
-            DepartmentRole::MATWART,
-            DepartmentRole::DEPCHEF,
-            DepartmentRole::LEADER1,
-            DepartmentRole::LEADER2,
-            DepartmentRole::LEADER3,
-            DepartmentRole::USER,
-        ];
+        $roles = ['organisationschef', 'suborgchef', 'matwart', 'depchef', 'leader1', 'leader2', 'leader3', 'user'];
 
-        foreach ($roles as $role) {
-            $fullName = $role->getFullName();
-            $email = DemoAccounts::email($role === DepartmentRole::ORGANISATIONSCHEF ? 'orgchef' : $fullName);
+        foreach ($roles as $roleKey) {
+            $role = self::ROLE_SPECS[$roleKey];
+            $email = DemoAccounts::email($roleKey === 'organisationschef' ? 'orgchef' : $roleKey);
             $firstName = DemoUserNames::firstNameForEmail($email);
-            $lastName = $role->getLabel();
+            $lastName = $role['label'];
             $nickname = $firstName;
 
             $this->createUser(
@@ -223,22 +238,22 @@ class CreateRoleUsersCommand extends Command
                 false,
                 $superadminUser
             );
-            $io->text("✓ {$role->getLabel()}: $email / " . self::DEMO_PASSWORD);
+            $io->text("✓ {$role['label']}: $email / " . self::DEMO_PASSWORD);
         }
 
         $this->em->flush();
         $io->success('Alle Rollen-Benutzer erfolgreich erstellt!');
 
         $gaSpecs = [
-            ['email' => DemoAccounts::email('ga-mw'), 'first' => 'GA', 'last' => 'Materialchef', 'nick' => 'GA-MW', 'role' => DepartmentRole::MATWART],
-            ['email' => DemoAccounts::email('ga-cmw'), 'first' => 'GA', 'last' => 'Co-Materialchef', 'nick' => 'GA-CMW', 'role' => DepartmentRole::CO_MATWART],
-            ['email' => DemoAccounts::email('ga-ok'), 'first' => 'GA', 'last' => 'OK-Leitung', 'nick' => 'GA-OK', 'role' => DepartmentRole::DEPCHEF],
-            ['email' => DemoAccounts::email('ga-komm'), 'first' => 'GA', 'last' => 'Kommunikation', 'nick' => 'GA-Komm', 'role' => DepartmentRole::KOMMUNIKATION],
-            ['email' => DemoAccounts::email('ga-spon'), 'first' => 'GA', 'last' => 'Sponsoring', 'nick' => 'GA-Spon', 'role' => DepartmentRole::SPONSORING],
-            ['email' => DemoAccounts::email('ga-lw'), 'first' => 'GA', 'last' => 'Logistikwart', 'nick' => 'GA-LW', 'role' => DepartmentRole::LOGISTIKWART],
-            ['email' => DemoAccounts::email('ga-clw'), 'first' => 'GA', 'last' => 'Co-Logistikwart', 'nick' => 'GA-CLW', 'role' => DepartmentRole::CO_LOGISTIKWART],
-            ['email' => DemoAccounts::email('ga-bereich'), 'first' => 'GA', 'last' => 'Bereichsleitung', 'nick' => 'GA-BL', 'role' => DepartmentRole::BEREICHSLEITUNG],
-            ['email' => DemoAccounts::email('ga-helfer'), 'first' => 'GA', 'last' => 'Helfer', 'nick' => 'GA-Helfer', 'role' => DepartmentRole::USER],
+            ['email' => DemoAccounts::email('ga-mw'), 'first' => 'GA', 'last' => 'Materialchef', 'nick' => 'GA-MW', 'role' => self::gaRole('ga-mw')],
+            ['email' => DemoAccounts::email('ga-cmw'), 'first' => 'GA', 'last' => 'Co-Materialchef', 'nick' => 'GA-CMW', 'role' => self::gaRole('ga-cmw')],
+            ['email' => DemoAccounts::email('ga-ok'), 'first' => 'GA', 'last' => 'OK-Leitung', 'nick' => 'GA-OK', 'role' => self::gaRole('ga-dc')],
+            ['email' => DemoAccounts::email('ga-komm'), 'first' => 'GA', 'last' => 'Kommunikation', 'nick' => 'GA-Komm', 'role' => self::gaRole('ga-komm')],
+            ['email' => DemoAccounts::email('ga-spon'), 'first' => 'GA', 'last' => 'Sponsoring', 'nick' => 'GA-Spon', 'role' => self::gaRole('ga-spon')],
+            ['email' => DemoAccounts::email('ga-lw'), 'first' => 'GA', 'last' => 'Logistikwart', 'nick' => 'GA-LW', 'role' => self::gaRole('ga-lw')],
+            ['email' => DemoAccounts::email('ga-clw'), 'first' => 'GA', 'last' => 'Co-Logistikwart', 'nick' => 'GA-CLW', 'role' => self::gaRole('ga-clw')],
+            ['email' => DemoAccounts::email('ga-bereich'), 'first' => 'GA', 'last' => 'Bereichsleitung', 'nick' => 'GA-BL', 'role' => self::gaRole('ga-bl')],
+            ['email' => DemoAccounts::email('ga-helfer'), 'first' => 'GA', 'last' => 'Helfer', 'nick' => 'GA-Helfer', 'role' => self::gaRole('ga-u')],
         ];
 
         $io->section('Grossanlass-Rollen (Demo Grossanlass)…');
@@ -338,7 +353,7 @@ class CreateRoleUsersCommand extends Command
         string $firstName,
         string $lastName,
         string $nickname,
-        DepartmentRole $role,
+        array $role,
         Department $department,
         bool $isPrimary,
         ?User $createdBy = null
@@ -363,7 +378,6 @@ class CreateRoleUsersCommand extends Command
 
         // Profile erstellen
         $profile = new Profile();
-        $profile->setId(IdGenerator::generateUnique($this->em, Profile::class));
         $profile->setEmail($email);
         $profile->setFirstName($firstName);
         $profile->setLastName($lastName);
@@ -374,8 +388,6 @@ class CreateRoleUsersCommand extends Command
 
         // User erstellen
         $user = new User();
-        $user->setId(IdGenerator::generateUnique($this->em, User::class));
-        $user->setProfileId($profile->getId());
         $user->setProfile($profile);
         $user->setState('active');
         $hashedPassword = $this->passwordHasher->hashPassword($user, self::DEMO_PASSWORD);
@@ -397,7 +409,7 @@ class CreateRoleUsersCommand extends Command
     /**
      * GA-Testuser aktualisieren/anlegen ohne Grossanlass-Department (Passwort, Profil).
      *
-     * @param list<array{email: string, first: string, last: string, nick: string, role: DepartmentRole}> $gaSpecs
+     * @param list<array{email: string, first: string, last: string, nick: string, role: array{label: string, profile: list<string>, membership: ?string}}> $gaSpecs
      */
     private function ensureGaUsersWithoutDepartment(array $gaSpecs, User $superadminUser, SymfonyStyle $io): void
     {
@@ -419,7 +431,6 @@ class CreateRoleUsersCommand extends Command
             }
 
             $profile = new Profile();
-            $profile->setId(IdGenerator::generateUnique($this->em, Profile::class));
             $profile->setEmail($spec['email']);
             $profile->setFirstName(DemoUserNames::firstNameForEmail($spec['email']));
             $profile->setLastName($spec['last']);
@@ -428,8 +439,6 @@ class CreateRoleUsersCommand extends Command
             $this->em->persist($profile);
 
             $user = new User();
-            $user->setId(IdGenerator::generateUnique($this->em, User::class));
-            $user->setProfileId($profile->getId());
             $user->setProfile($profile);
             $user->setState('active');
             $user->setPassword($this->passwordHasher->hashPassword($user, self::DEMO_PASSWORD));
@@ -464,36 +473,30 @@ class CreateRoleUsersCommand extends Command
     }
 
     /**
-     * Globale Admin-Rollen (sa/org/sub) in profile.roles, sonst ROLE_USER
+     * @param array{label: string, profile: list<string>, membership: ?string} $role
+     *
+     * @return list<string>
      */
-    private function getProfileRolesForRole(DepartmentRole $role): array
+    private function getProfileRolesForRole(array $role): array
     {
-        return match ($role) {
-            DepartmentRole::SUPERADMIN => ['ROLE_USER', 'ROLE_SUPERADMIN', 'ROLE_WEBADMIN'],
-            DepartmentRole::ORGANISATIONSCHEF => ['ROLE_USER', 'ROLE_ORGANISATIONSCHEF'],
-            DepartmentRole::SUBORGCHEF => ['ROLE_USER', 'ROLE_SUBORGCHEF'],
-            default => ['ROLE_USER'],
-        };
+        return $role['profile'];
     }
 
-    /**
-     * Globale Rollen (sa/org/sub) stehen in profile.roles und sind keine operative Rolle: sie erhalten nie
-     * automatisch eine Mitgliedschaft (insbesondere keine MW-Rolle). Operative Rollen: nur ausdrücklich zugewiesen.
-     */
-    private function isGlobalOnlyRole(DepartmentRole $role): bool
+    /** Globale Rollen (sa/org/sub) stehen in profile.roles und erhalten nie automatisch eine Mitgliedschaft. */
+    private function isGlobalOnlyRole(array $role): bool
     {
-        return \in_array($role, [DepartmentRole::SUPERADMIN, DepartmentRole::ORGANISATIONSCHEF, DepartmentRole::SUBORGCHEF], true);
+        return $role['membership'] === null;
     }
 
-    private function getMembershipRole(DepartmentRole $role): string
+    private function getMembershipRole(array $role): string
     {
-        return $role->value;
+        return (string) $role['membership'];
     }
 
     private function createMembership(
         User $user,
         Department $department,
-        DepartmentRole $role,
+        array $role,
         bool $isPrimary
     ): void {
         if ($this->isGlobalOnlyRole($role)) {
@@ -539,7 +542,7 @@ class CreateRoleUsersCommand extends Command
     private function updateMembership(
         User $user,
         Department $department,
-        DepartmentRole $role,
+        array $role,
         bool $isPrimary
     ): void {
         if ($this->isGlobalOnlyRole($role)) {

@@ -347,6 +347,7 @@ import { useRoute } from 'vue-router'
 import { useToast } from '@/composables/useToast'
 import { useConfirm } from '@/composables/useConfirm'
 import { useAuthStore } from '@/stores/auth'
+import { toRoleCode } from '@/utils/departmentMemberRoles'
 import { createDepartment, departmentHasManager, getDepartments, type Department } from '@/api/departments'
 import { getOrganisations, type Organisation } from '@/api/organisations'
 import {
@@ -715,7 +716,10 @@ async function assignToDepartment(req: PendingAdminJoinRequest, targetDepartment
   assignLoading.value = true
   assignError.value = null
   try {
-    const targetRole = role || assignRole.value
+    const targetRole = toRoleCode(
+      role || assignRole.value,
+      !!assignableDepartments.value.find((d) => d.id === targetDepartmentId)?.is_grossanlass
+    )
     const res = isUnassignedUser(req)
       ? await assignUnassignedUser(req.user_id, targetDepartmentId, targetRole)
       : await assignAdminJoinRequest(departmentId.value || '', req.id ?? '', targetDepartmentId, targetRole)

@@ -11,7 +11,7 @@
         v-model="form.department_id"
         :label="t('supplierDeliveries.fields.departmentId')"
         :hint="t('supplierDeliveries.fields.departmentIdHint')"
-        maxlength="12"
+        maxlength="25"
         hide-details="auto"
         class="mb-3"
       />

@@ -14,7 +14,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 
 #[AsCommand(
     name: 'app:public-code:regenerate-material-batch',
-    description: 'Ergaenzt fehlende Material- und Batch-public_code-Eintraege fuer kanonische QR-URLs (/i/m/…/b/…)',
+    description: 'Ergaenzt fehlende Material- und Batch-public_code-Eintraege fuer QR-URLs (Code der Charge)',
 )]
 class RegenerateMaterialBatchPublicCodeCommand extends Command
 {

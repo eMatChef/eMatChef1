@@ -30,13 +30,6 @@ export interface PublicLookupMaterialResponse {
   public_ui?: PublicQrPageUi
 }
 
-export async function getPublicMaterialByCode(code: string): Promise<PublicLookupMaterialResponse> {
-  const response = await apiClient.get<PublicLookupMaterialResponse>(
-    `/api/public/lookup/m/${encodeURIComponent(code)}`
-  )
-  return response.data
-}
-
 export interface PublicLookupBatchResponse {
   code: string
   entity_type: 'batch'
@@ -93,13 +86,6 @@ export interface PublicLookupActivityResponse {
   public_ui?: PublicQrPageUi
 }
 
-export async function getPublicActivityByCode(code: string): Promise<PublicLookupActivityResponse> {
-  const response = await apiClient.get<PublicLookupActivityResponse>(
-    `/api/public/lookup/a/${encodeURIComponent(code)}`
-  )
-  return response.data
-}
-
 export interface PublicLookupWorkshopResponse {
   code: string
   entity_type: 'workshop'
@@ -122,13 +108,6 @@ export interface PublicLookupWorkshopResponse {
   public_ui?: PublicQrPageUi
 }
 
-export async function getPublicWorkshopByCode(code: string): Promise<PublicLookupWorkshopResponse> {
-  const response = await apiClient.get<PublicLookupWorkshopResponse>(
-    `/api/public/lookup/w/${encodeURIComponent(code)}`
-  )
-  return response.data
-}
-
 export interface PublicLookupUserCardResponse {
   code: string
   entity_type: 'user_card'
@@ -145,39 +124,8 @@ export interface PublicLookupUserCardResponse {
   }
 }
 
-export async function getPublicUserCardByCode(code: string): Promise<PublicLookupUserCardResponse> {
-  const response = await apiClient.get<PublicLookupUserCardResponse>(
-    `/api/public/lookup/c/${encodeURIComponent(code)}`
-  )
-  return response.data
-}
-
-export async function getPublicGaPlaceByCode(code: string) {
-  const { data } = await apiClient.get(`/api/public/lookup/ga/${encodeURIComponent(code)}`)
-  return data as import('../grossanlassLogistics').GaPlace & {
-    entity_type?: string
-    department?: { id: string; name: string }
-  }
-}
-
-export async function getPublicGaPackByCode(code: string) {
-  const { data } = await apiClient.get(`/api/public/lookup/k/${encodeURIComponent(code)}`)
-  return data as import('../grossanlassLogistics').GaLogisticsPack
-}
-
-export async function getPublicMaterialBatchByCodes(
-  materialCode: string,
-  batchCode: string
-): Promise<PublicLookupBatchResponse> {
-  const response = await apiClient.get<PublicLookupBatchResponse>(
-    `/api/public/lookup/m/${encodeURIComponent(materialCode)}/b/${encodeURIComponent(batchCode)}`
-  )
-  return response.data
-}
-
 /** Öffentliches Kontaktformular „Artikel gefunden“ (ohne Login). */
 export interface PublicFoundItemContactPayload {
-  entity_type: 'material' | 'batch' | 'activity' | 'workshop'
   public_code: string
   message: string
   sender_name?: string

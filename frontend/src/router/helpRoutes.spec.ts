@@ -12,16 +12,16 @@ function resolveRedirect(path: string) {
 }
 
 describe('Help routes', () => {
-  it('serves the GA help under /ga/help/ga and the department help under /dept/help/department', () => {
+  it('serves the GA help under /ga/help/ga and the department help under /dep/help/department', () => {
     expect(router.resolve('/d1/ga/help/ga').name).toBe('GrossanlassHilfe')
     expect(router.resolve('/d1/ga/help/ga/freigabe').params.topic).toBe('freigabe')
-    expect(router.resolve('/d1/dept/help/department').name).toBe('HelpDokumentation')
-    expect(router.resolve('/d1/dept/help/department').fullPath).toBe('/d1/dept/help/department')
+    expect(router.resolve('/d1/dep/help/department').name).toBe('HelpDokumentation')
+    expect(router.resolve('/d1/dep/help/department').fullPath).toBe('/d1/dep/help/department')
   })
 
   it('keeps the tours route unchanged', () => {
-    expect(router.resolve('/d1/dept/help/tours').name).toBe('HelpTours')
-    expect(router.resolve('/d1/dept/help/einrichtung').name).toBe('HelpTours')
+    expect(router.resolve('/d1/dep/help/tours').name).toBe('HelpTours')
+    expect(router.resolve('/d1/dep/help/einrichtung').name).toBe('HelpTours')
   })
 
   it('has no legacy /ga-hilfe route', () => {
@@ -30,7 +30,7 @@ describe('Help routes', () => {
 
   it('redirects the old department help paths', () => {
     for (const legacy of ['dokumentation', 'overview']) {
-      expect(resolveRedirect(`/d1/dept/help/${legacy}`).target).toMatchObject({ name: 'HelpDokumentation', params: { departmentId: 'd1' } })
+      expect(resolveRedirect(`/d1/dep/help/${legacy}`).target).toMatchObject({ name: 'HelpDokumentation', params: { departmentId: 'd1' } })
     }
   })
 })

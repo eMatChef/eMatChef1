@@ -78,7 +78,7 @@
                 />
                 <p class="muted field-hint">{{ t('settings.displayScreens.subtitleHint') }}</p>
 
-                <section v-if="isGrossanlassDept" class="layout-block">
+                <section v-if="layoutAvailable" class="layout-block">
                   <p class="label label--tight">{{ t('settings.displayScreens.layoutTitle') }}</p>
                   <p class="layout-status">
                     <span class="badge" :class="screen.layout?.published_number ? 'badge--ok' : 'badge--idle'">
@@ -86,7 +86,7 @@
                     </span>
                     <span v-if="!screen.layout?.has_draft" class="badge badge--idle">{{ t('settings.displayScreens.layoutNone') }}</span>
                   </p>
-                  <p class="muted field-hint">{{ t('settings.displayScreens.layoutHint') }}</p>
+                  <p class="muted field-hint">{{ isGrossanlassDept ? t('settings.displayScreens.layoutHint') : t('settings.displayScreens.layoutHintDepartment') }}</p>
                   <div class="layout-actions">
                     <EButton variant="primary" size="small" @click="openEditor(screen)">
                       {{ screen.layout?.has_draft ? t('settings.displayScreens.layoutEdit') : t('settings.displayScreens.layoutSetup') }}
@@ -340,6 +340,7 @@
 </template>
 
 <script setup lang="ts">
+import { normalizeDeptRole } from '@/utils/departmentMemberRoles'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -420,7 +421,7 @@ const toast = useToast()
 const confirm = useConfirm()
 const { t } = useI18n()
 
-/** Das Department kommt ausschliesslich aus der Route (/{departmentId}/dept/… bzw. /{departmentId}/ga/…). */
+/** Das Department kommt ausschliesslich aus der Route (/{departmentId}/dep/… bzw. /{departmentId}/ga/…). */
 const selectedDepartmentId = computed<string | null>(() => String(route.params.departmentId || '') || null)
 const screens = ref<DisplayScreenSettings[]>([])
 const loading = ref(false)
@@ -469,6 +470,8 @@ const isGrossanlassRoute = computed(() => route.path.includes('/ga/'))
 const isGrossanlassDept = computed(
   () => isGrossanlassRoute.value || authStore.isDepartmentGrossanlass(selectedDepartmentId.value),
 )
+/** Layout-Editor verfügbar: Grossanlass immer, Department sobald die Layout-Engine dafür freigeschaltet ist (Katalog). */
+const layoutAvailable = computed(() => isGrossanlassDept.value || layoutCatalog.value?.enabled === true)
 const devicesByScreen = computed(() => {
   const map: Record<string, DisplayDeviceRow[]> = {}
   for (const d of devices.value) (map[d.screen_id] ??= []).push(d)
@@ -495,8 +498,15 @@ function openPreview(screen: DisplayScreenSettings, source?: 'draft' | 'publishe
   window.open(href, '_blank')
 }
 
+/** Das Studio öffnet standardmässig in einem neuen Tab und nutzt dort den ganzen Browserbereich. */
 function openEditor(screen: DisplayScreenSettings) {
-  void router.push({ name: 'GrossanlassDisplayLayoutEditor', params: { departmentId: screen.department_id, screenId: screen.id } })
+  const target = {
+    name: isGrossanlassDept.value ? 'GrossanlassDisplayLayoutEditor' : 'SettingsDisplayLayoutEditor',
+    params: { departmentId: screen.department_id, screenId: screen.id },
+  }
+  const opened = window.open(router.resolve(target).href, '_blank')
+  // Blockiert der Browser das neue Tab, wird das Studio im aktuellen Tab geöffnet.
+  if (!opened) void router.push(target)
 }
 
 /** Neuer Infoscreen (ohne Gerät): Grossanlass führt direkt in den Layout-Editor. */
@@ -545,7 +555,7 @@ async function deletePermanently() {
 const currentRole = computed(() => {
   if (!selectedDepartmentId.value) return 'user'
   const dept = userDepartments.value.find((d) => d.department_id === selectedDepartmentId.value)
-  return dept?.role || 'user'
+  return dept?.role ? normalizeDeptRole(dept.role) : 'user'
 })
 const canManage = computed(() => {
   if ((authStore.userRoles || []).includes('ROLE_SUPERADMIN')) return true

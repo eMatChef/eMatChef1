@@ -10,6 +10,8 @@ use Doctrine\ORM\Mapping as ORM;
  */
 #[ORM\Entity]
 #[ORM\Table(name: 'department_display_device')]
+#[ORM\Index(name: 'idx_display_device_expires', columns: ['approval_expires_at'])]
+#[ORM\Index(name: 'idx_display_device_screen', columns: ['screen_id'])]
 class DepartmentDisplayDevice
 {
     public const VIA_PAIRING = 'pairing';
@@ -17,19 +19,19 @@ class DepartmentDisplayDevice
     public const VIA_MIGRATED = 'migrated';
 
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     private string $id;
 
-    #[ORM\Column(name: 'screen_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'screen_id', type: 'string', length: 25)]
     private string $screenId;
 
     #[ORM\Column(type: 'string', length: 120)]
     private string $name;
 
-    #[ORM\Column(name: 'credential_hash', type: 'string', length: 64, columnDefinition: 'CHARACTER(64) NOT NULL')]
+    #[ORM\Column(name: 'credential_hash', type: 'string', length: 64, options: ['fixed' => true])]
     private string $credentialHash;
 
-    #[ORM\Column(name: 'previous_credential_hash', type: 'string', length: 64, nullable: true, columnDefinition: 'CHARACTER(64) NULL')]
+    #[ORM\Column(name: 'previous_credential_hash', type: 'string', length: 64, nullable: true, options: ['fixed' => true])]
     private ?string $previousCredentialHash = null;
 
     #[ORM\Column(name: 'credential_rotated_at', type: 'datetime')]
@@ -50,7 +52,7 @@ class DepartmentDisplayDevice
     #[ORM\Column(name: 'revoked_at', type: 'datetime', nullable: true)]
     private ?\DateTimeInterface $revokedAt = null;
 
-    #[ORM\Column(name: 'created_by_user_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'created_by_user_id', type: 'string', length: 25, nullable: true)]
     private ?string $createdByUserId = null;
 
     /** Ablaufdatum, für das die 14-Tage-Erinnerung bereits verschickt wurde. */

@@ -21,8 +21,8 @@ use Doctrine\ORM\QueryBuilder;
  */
 final class AdminJoinRequestManagerScope
 {
-    public const VIEW_ROLES = ['mw', 'dc'];
-    public const ASSIGN_ROLES = ['mw'];
+    public const VIEW_ROLES = ['dep-mw', 'dep-dc'];
+    public const ASSIGN_ROLES = ['dep-mw'];
 
     public function __construct(
         private readonly EntityManagerInterface $entityManager,

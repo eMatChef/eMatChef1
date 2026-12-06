@@ -76,8 +76,9 @@ export interface CreateGrossanlassDepartmentRequest {
   organisation_id: string
   parent_id?: string | null
   planned_event_start: string
-  planned_event_end?: string | null
-  chief_mw_user_id?: string | null
+  planned_event_end: string
+  chief_mw_user_id: string
+  first_role?: 'ga-mw' | 'ga-dc'
 }
 
 export interface GrossanlassDepartment extends Department {

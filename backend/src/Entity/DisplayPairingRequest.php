@@ -10,6 +10,8 @@ use Doctrine\ORM\Mapping as ORM;
  */
 #[ORM\Entity]
 #[ORM\Table(name: 'display_pairing_request')]
+#[ORM\Index(name: 'idx_display_pairing_expires', columns: ['expires_at'])]
+#[ORM\UniqueConstraint(name: 'uniq_display_pairing_token_hash', columns: ['token_hash'])]
 class DisplayPairingRequest
 {
     public const STATUS_PENDING = 'pending';
@@ -17,13 +19,13 @@ class DisplayPairingRequest
     public const STATUS_CONSUMED = 'consumed';
 
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     private string $id;
 
-    #[ORM\Column(name: 'token_hash', type: 'string', length: 64, columnDefinition: 'CHARACTER(64) NOT NULL')]
+    #[ORM\Column(name: 'token_hash', type: 'string', length: 64, options: ['fixed' => true])]
     private string $tokenHash;
 
-    #[ORM\Column(name: 'poll_secret_hash', type: 'string', length: 64, columnDefinition: 'CHARACTER(64) NOT NULL')]
+    #[ORM\Column(name: 'poll_secret_hash', type: 'string', length: 64, options: ['fixed' => true])]
     private string $pollSecretHash;
 
     #[ORM\Column(name: 'user_code', type: 'string', length: 8)]
@@ -32,10 +34,10 @@ class DisplayPairingRequest
     #[ORM\Column(type: 'string', length: 16)]
     private string $status = self::STATUS_PENDING;
 
-    #[ORM\Column(name: 'screen_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'screen_id', type: 'string', length: 25, nullable: true)]
     private ?string $screenId = null;
 
-    #[ORM\Column(name: 'approved_by_user_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'approved_by_user_id', type: 'string', length: 25, nullable: true)]
     private ?string $approvedByUserId = null;
 
     #[ORM\Column(name: 'device_name', type: 'string', length: 120, nullable: true)]

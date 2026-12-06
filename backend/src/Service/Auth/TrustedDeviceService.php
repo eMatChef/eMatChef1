@@ -7,7 +7,6 @@ namespace App\Service\Auth;
 use App\Entity\TrustedDevice;
 use App\Entity\User;
 use App\Service\AuditLogger;
-use App\Util\IdGenerator;
 use App\Util\UserAgentSummary;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -81,7 +80,7 @@ class TrustedDeviceService
             $existing->renew($hash, $label, $expiresAt);
             $device = $existing;
         } else {
-            $device = new TrustedDevice(IdGenerator::generateUnique($this->entityManager, TrustedDevice::class), $user, $hash, $label, $expiresAt);
+            $device = new TrustedDevice($user, $hash, $label, $expiresAt);
             $this->entityManager->persist($device);
         }
         $this->auditLogger->log('user', $user->getId(), 'trusted_device_created', $user, $user, null, [

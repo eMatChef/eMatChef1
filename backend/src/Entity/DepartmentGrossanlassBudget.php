@@ -8,21 +8,23 @@ use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity]
 #[ORM\Table(name: 'department_grossanlass_budget')]
+#[ORM\UniqueConstraint(name: 'uq_ga_budget_dept_central', columns: ['department_id'], options: ['where' => "(payer_group_id IS NULL)"])]
+#[ORM\UniqueConstraint(name: 'uq_ga_budget_dept_payer', columns: ['department_id', 'payer_group_id'], options: ['where' => "(payer_group_id IS NOT NULL)"])]
 #[ORM\Index(name: 'idx_ga_budget_dept', columns: ['department_id'])]
 class DepartmentGrossanlassBudget
 {
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     private string $id;
 
-    #[ORM\Column(name: 'department_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'department_id', type: 'string', length: 25)]
     private string $departmentId;
 
     #[ORM\ManyToOne(targetEntity: Department::class)]
     #[ORM\JoinColumn(name: 'department_id', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     private Department $department;
 
-    #[ORM\Column(name: 'payer_group_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'payer_group_id', type: 'string', length: 25, nullable: true)]
     private ?string $payerGroupId = null;
 
     #[ORM\ManyToOne(targetEntity: Group::class)]

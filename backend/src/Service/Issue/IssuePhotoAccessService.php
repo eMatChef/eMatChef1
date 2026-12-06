@@ -9,6 +9,8 @@ use App\Entity\ActivityIssueReport;
 use App\Entity\Membership;
 use App\Entity\SupplierCompany;
 use App\Entity\User;
+use App\Security\Permission\DepartmentPermission;
+use App\Security\Permission\DepartmentPermissionMatrix;
 use App\Service\Admin\AdminCapabilityChecker;
 use App\Entity\WorkshopTicket;
 use App\Repository\SupplierMembershipRepository;
@@ -21,8 +23,6 @@ use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
  */
 class IssuePhotoAccessService
 {
-    /** @var list<string> */
-    private const MANAGER_ROLES = ['mw', 'dc', 'matwart', 'depchef', 'sa', 'org', 'sub'];
 
     public function __construct(
         private EntityManagerInterface $entityManager,
@@ -100,7 +100,7 @@ class IssuePhotoAccessService
 
         $role = strtolower(trim((string) ($membership->getRole() ?? '')));
 
-        return \in_array($role, self::MANAGER_ROLES, true);
+        return DepartmentPermissionMatrix::allows($role, DepartmentPermission::ISSUE_PHOTOS_MANAGE);
     }
 
     private function isAssignedSupplierForIssueReport(User $user, ActivityIssueReport $report): bool

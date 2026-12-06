@@ -9,7 +9,6 @@ use App\Entity\Organisation;
 use App\Service\Accounting\AccountingCostCenterBootstrapService;
 use App\Service\Workshop\WorkshopSparePartsCategoryBootstrapService;
 use App\Service\SystemScopeVisibility;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -35,7 +34,6 @@ final class DevBootstrapContextService
         }
 
         $organisation = new Organisation();
-        $organisation->setId(IdGenerator::generateUnique($this->entityManager, Organisation::class));
         $organisation->setName('Bootstrap Organisation');
         $this->entityManager->persist($organisation);
         $this->entityManager->flush();
@@ -56,7 +54,6 @@ final class DevBootstrapContextService
         }
 
         $department = new Department();
-        $department->setId(IdGenerator::generateUnique($this->entityManager, Department::class));
         $department->setName('Bootstrap Department');
         $department->setOrganisation($organisation);
         $this->entityManager->persist($department);

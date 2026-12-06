@@ -83,7 +83,7 @@
               >
                 <td class="col-name col-name--link">
                   <span class="round-name">{{ row.name }}</span>
-                  <span class="round-type">{{ purposeLabel(row.purpose) }}{{ stageSuffix(row) }}</span>
+                  <span class="round-type">{{ purposeLabel(row.purpose) }}</span>
                 </td>
                 <td class="col-status">
                   <span class="status-badge" :class="'status-' + row.status">
@@ -250,16 +250,6 @@
           class="purpose-badge mb-3"
           :class="'purpose-' + form.purpose"
         >{{ purposeLabel(form.purpose) }}</span>
-        <ESelect
-          v-if="form.purpose === 'material_wish' && !editingRound"
-          v-model="form.materialStage"
-          :items="stageItems"
-          item-title="title"
-          item-value="value"
-          :label="t('grossanlass.planung.wishForms.stageLabel')"
-          hide-details="auto"
-          class="mb-3"
-        />
         <ETextField
           v-model="form.name"
           :label="t('grossanlass.planung.rounds.nameLabel')"
@@ -405,7 +395,6 @@ import {
   reopenGrossanlassPlanningRound,
   updateGrossanlassPlanningRound,
   type GrossanlassFormPurpose,
-  type GrossanlassMaterialStage,
   type GrossanlassPlanningRound,
   type GrossanlassRoundStatus,
 } from '@/api/grossanlassRounds'
@@ -414,7 +403,6 @@ type WishFormRow = {
   id: string
   name: string
   purpose: GrossanlassFormPurpose
-  material_stage: GrossanlassMaterialStage | null
   status: GrossanlassRoundStatus
   opens_at: string | null
   closes_at: string | null
@@ -452,7 +440,6 @@ const formOnlyModal = ref(false)
 const form = ref({
   name: '',
   purpose: 'material_wish' as GrossanlassFormPurpose,
-  materialStage: 'grob' as GrossanlassMaterialStage,
   useAutoSchedule: false,
 })
 
@@ -485,11 +472,6 @@ const purposeChoices = computed(() => [
   },
 ])
 
-const stageItems = computed(() => [
-  { title: t('grossanlass.planung.wishForms.stageGrob'), value: 'grob' },
-  { title: t('grossanlass.planung.wishForms.stageFein'), value: 'fein' },
-])
-
 const namePlaceholder = computed(() => {
   switch (form.value.purpose) {
     case 'company_tip':
@@ -512,13 +494,6 @@ function purposeLabel(purpose: GrossanlassFormPurpose): string {
   }
 }
 
-function stageSuffix(row: WishFormRow): string {
-  if (row.purpose !== 'material_wish' || !row.material_stage) return ''
-  return row.material_stage === 'fein'
-    ? ` · ${t('grossanlass.planung.wishForms.stageFein')}`
-    : ` · ${t('grossanlass.planung.wishForms.stageGrob')}`
-}
-
 function purposeOf(round: GrossanlassPlanningRound): GrossanlassFormPurpose {
   return round.form_purpose || 'material_wish'
 }
@@ -530,7 +505,6 @@ function toLiveRows(purpose: GrossanlassFormPurpose): WishFormRow[] {
       id: round.id,
       name: round.name,
       purpose: purposeOf(round),
-      material_stage: round.material_stage,
       status: round.status,
       opens_at: round.opens_at,
       closes_at: round.closes_at,
@@ -556,7 +530,6 @@ const formGroups = computed(() => [
         id: 'fahrzeug-wuensche',
         name: t('grossanlass.planung.wishForms.vehiclesAtProject'),
         purpose: 'material_wish' as const,
-        material_stage: null,
         status: 'open' as const,
         opens_at: null,
         closes_at: null,
@@ -694,7 +667,6 @@ function resetForm(purpose: GrossanlassFormPurpose = 'material_wish') {
   form.value = {
     name: '',
     purpose,
-    materialStage: 'grob',
     useAutoSchedule: false,
   }
   opensAt.value = defaultOpensAt()
@@ -721,38 +693,6 @@ function openCreateModal(purpose: GrossanlassFormPurpose) {
   showModal.value = true
 }
 
-function openFeinCreate() {
-  openCreateModal('material_wish')
-  form.value.materialStage = 'fein'
-}
-
-const feinRound = computed(() => {
-  const material = rounds.value.filter(
-    (round) => purposeOf(round) === 'material_wish' && round.material_stage === 'fein',
-  )
-  return material.find((round) => round.status === 'open')
-    ?? material.find((round) => round.status === 'scheduled')
-    ?? material[0]
-    ?? null
-})
-
-function goOrCreateFein() {
-  if (feinRound.value) {
-    void router.push(`/${departmentId.value}/ga/planning/rounds/${feinRound.value.id}`)
-    return
-  }
-  if (canManage.value) openFeinCreate()
-}
-
-async function applyFeinDeepLink() {
-  if (String(route.query.fein || '') !== '1') return
-  if (isLoading.value) return
-  const nextQuery = { ...route.query }
-  delete nextQuery.fein
-  await router.replace({ path: route.path, query: nextQuery })
-  goOrCreateFein()
-}
-
 function openEditModal(round: GrossanlassPlanningRound) {
   editingRound.value = round
   wizardStep.value = 1
@@ -762,7 +702,6 @@ function openEditModal(round: GrossanlassPlanningRound) {
   form.value = {
     name: round.name,
     purpose: purposeOf(round),
-    materialStage: round.material_stage === 'fein' ? 'fein' : 'grob',
     useAutoSchedule: round.use_auto_schedule,
   }
   const parsedOpens = parseIsoDate(round.opens_at) ?? parseIsoDate(round.opened_at)
@@ -812,7 +751,6 @@ function buildRoundPayload() {
   return {
     name: form.value.name.trim(),
     form_purpose: form.value.purpose,
-    material_stage: form.value.purpose === 'material_wish' ? form.value.materialStage : null,
     opens_at: opensAt.value?.toISOString() ?? null,
     closes_at: hasClosesAt.value ? closesAt.value?.toISOString() ?? null : null,
     use_auto_schedule: form.value.useAutoSchedule,
@@ -893,7 +831,6 @@ async function loadRounds() {
   } finally {
     isLoading.value = false
   }
-  await applyFeinDeepLink()
 }
 
 async function handleOpen(round: GrossanlassPlanningRound) {
@@ -985,7 +922,6 @@ function stopRowClick(event: Event) {
   event.stopPropagation()
 }
 
-watch(() => route.query.fein, () => { void applyFeinDeepLink() })
 
 onMounted(loadRounds)
 </script>

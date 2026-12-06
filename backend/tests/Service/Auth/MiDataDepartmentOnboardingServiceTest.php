@@ -83,6 +83,7 @@ final class MiDataDepartmentOnboardingServiceTest extends TestCase
             static fn (string $class): EntityRepository => $class === Membership::class ? $memberships : $generic,
         );
         $this->entityManager->method('persist')->willReturnCallback(function (object $entity): void {
+            \App\Tests\Support\IdAssigningPersist::assign($entity);
             $this->persisted[] = $entity;
             if ($entity instanceof MiDataMembershipCandidate) {
                 $this->candidates[(string) $entity->getId()] = $entity;

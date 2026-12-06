@@ -22,6 +22,7 @@ class DepartmentRoleLabelService
         'mw' => 'Materialchef',
         'cmw' => 'Co-Materialchef',
         'dc' => 'Departmentchef',
+        'bl' => 'Bereichsleitung',
         'hv' => 'GA-HV',
         'subhv' => 'GA-SUBHV',
         'komm' => 'Kommunikation',
@@ -32,6 +33,8 @@ class DepartmentRoleLabelService
         'l2' => 'Leiter 2',
         'l3' => 'Leiter 3',
         'u' => 'Mitglied',
+        'b' => 'GA-Benutzer',
+        'archiveviewer' => 'Archiv-Leser',
         'h' => 'Helfer',
     ];
 
@@ -41,24 +44,8 @@ class DepartmentRoleLabelService
 
     public function labelForRole(string $role, ?string $departmentId = null): string
     {
-        $normalized = strtolower(trim($role));
-        $aliases = [
-            'matwart' => 'mw',
-            'co_matwart' => 'cmw',
-            'depchef' => 'dc',
-            'ga_hv' => 'hv',
-            'ga_subhv' => 'subhv',
-            'kommunikation' => 'komm',
-            'sponsoring' => 'spon',
-            'logistikwart' => 'lw',
-            'co_logistikwart' => 'clw',
-            'leader1' => 'l1',
-            'leader2' => 'l2',
-            'leader3' => 'l3',
-            'user' => 'u',
-            'helper' => 'h',
-        ];
-        $code = $aliases[$normalized] ?? $normalized;
+        // `dep-mw` / `ga-mw` → `mw`: gleiche Anzeigenamen in beiden Bereichen
+        $code = preg_replace('/^(dep|ga)-/', '', strtolower(trim($role)));
 
         if ($departmentId && isset(self::ROLE_SETTING_KEYS[$code])) {
             $custom = $this->loadCustomLabel($departmentId, self::ROLE_SETTING_KEYS[$code]);

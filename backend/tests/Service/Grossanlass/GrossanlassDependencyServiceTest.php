@@ -21,7 +21,7 @@ final class GrossanlassDependencyServiceTest extends TestCase
         $department = $this->createMock(Department::class);
         $department->method('getId')->willReturn('dep000000001');
 
-        return new DepartmentGrossanlassDependency($id, $department, 'task', $successor, $predecessor, 'u0000000001');
+        return (new DepartmentGrossanlassDependency($department, 'task', $successor, $predecessor, 'u0000000001'))->setId('gdy00000000000000001');
     }
 
     private function user(): User

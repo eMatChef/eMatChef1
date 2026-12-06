@@ -9,7 +9,6 @@ use App\Entity\MaterialHistory;
 use App\Entity\MaterialItem;
 use App\Entity\User;
 use App\Entity\WorkshopTicket;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -74,7 +73,6 @@ final class WorkshopWriteoffRepurposeService
         $repurposeBatchId = null;
         if (!$stockAlreadyBooked) {
             $repurposeBatch = new MaterialBatch();
-            $repurposeBatch->setId(IdGenerator::generate13('ba'));
             $repurposeBatch->setMaterialItem($targetMaterial);
             $repurposeBatch->setQty((int) round($quantity));
             $repurposeBatch->setBatchType('purchase');
@@ -135,7 +133,6 @@ final class WorkshopWriteoffRepurposeService
         ?User $actor,
     ): void {
         $history = new MaterialHistory();
-        $history->setId(IdGenerator::generate13('hi'));
         $history->setMaterialItem($material);
         $history->setAction($action);
         $history->setSnapshot([

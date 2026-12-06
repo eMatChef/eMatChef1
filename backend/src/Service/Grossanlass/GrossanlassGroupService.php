@@ -12,7 +12,6 @@ use App\Entity\GroupMembership;
 use App\Entity\User;
 use App\Service\GroupAccessService;
 use App\Service\GroupHierarchyService;
-use App\Util\GrossanlassIdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 
 class GrossanlassGroupService
@@ -99,7 +98,10 @@ class GrossanlassGroupService
         $parent = null;
         if (!empty($data['parent_id'])) {
             $parent = $this->findGroupInDepartment($department, (string) $data['parent_id']);
-            if (!$this->access->canCreateChildGroup($user, $department, $parent)) {
+            $mayCreate = $this->kindFromChoice($parent, $data['kind'] ?? null) === Group::GROSSANLASS_KIND_AUFTRAG
+                ? $this->access->canCreateAuftrag($user, $department, $parent)
+                : $this->access->canCreateChildGroup($user, $department, $parent);
+            if (!$mayCreate) {
                 throw new \RuntimeException('Keine Berechtigung, Kind anzulegen');
             }
             $parentDepth = $this->hierarchy->computeDepth($department->getId(), $parent->getId());
@@ -113,7 +115,6 @@ class GrossanlassGroupService
         }
 
         $group = new Group();
-        $group->setId(GrossanlassIdGenerator::unique($this->entityManager, GrossanlassIdGenerator::GROUP, Group::class));
         $group->setDepartment($department);
         $group->setName(trim((string) $data['name']));
         if ($parent !== null) {
@@ -302,11 +303,6 @@ class GrossanlassGroupService
         }
 
         $row = new DepartmentGrossanlassGroupShare();
-        $row->setId(GrossanlassIdGenerator::unique(
-            $this->entityManager,
-            GrossanlassIdGenerator::GROUP_SHARE,
-            DepartmentGrossanlassGroupShare::class,
-        ));
         $row->setDepartment($department);
         $row->setGroupId($group->getId());
         $row->setTargetGroupId($target->getId());

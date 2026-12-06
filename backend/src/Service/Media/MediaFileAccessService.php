@@ -14,6 +14,8 @@ use App\Entity\ActivityJsOrder;
 use App\Entity\Department;
 use App\Entity\Membership;
 use App\Entity\User;
+use App\Security\Permission\DepartmentPermission;
+use App\Security\Permission\DepartmentPermissionMatrix;
 use App\Service\Admin\AdminCapabilityChecker;
 use App\Service\ActivityAccessService;
 use App\Service\Grossanlass\GrossanlassAccessService;
@@ -25,11 +27,7 @@ use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 class MediaFileAccessService
 {
-    /** @var list<string> */
-    private const ACCOUNTING_ROLES = ['mw', 'dc', 'matwart', 'depchef'];
 
-    /** @var list<string> */
-    private const BASIC_ROLES = ['u', 'user', 'h', 'l1', 'l2', 'l3'];
 
     public function __construct(
         private EntityManagerInterface $entityManager,
@@ -55,6 +53,7 @@ class MediaFileAccessService
             MediaStorageService::CONTEXT_GROSSANLASS_USER_CARD => $this->assertGrossanlassUserCard($user, $departmentId, $contextId),
             MediaStorageService::CONTEXT_GROSSANLASS_MAIL_ATTACHMENT => $this->assertGrossanlassMailAttachment($user, $departmentId),
             MediaStorageService::CONTEXT_GROSSANLASS_MAP => $this->assertGrossanlassMap($user, $departmentId, $contextId),
+            MediaStorageService::CONTEXT_GROSSANLASS_REPORT => $this->assertGrossanlassReport($user, $departmentId, $contextId),
             MediaStorageService::CONTEXT_USER_DRIVE_LICENSE => $this->assertOwnDriveLicense($user, $contextId),
             default => throw new \InvalidArgumentException('Ungültiger Medien-Kontext'),
         };
@@ -143,6 +142,22 @@ class MediaFileAccessService
         }
     }
 
+    /** Berichte: Abschluss und Zwischenstand nur für die Freigabestellen, Einzelaufträge für die Anlassübersicht (Serie `auftrag-…`). */
+    private function assertGrossanlassReport(User $user, string $departmentId, string $series): void
+    {
+        $department = $this->entityManager->find(Department::class, $departmentId);
+        if (!$department instanceof Department) {
+            throw new \InvalidArgumentException('Datei nicht gefunden');
+        }
+        $this->grossanlassAccess->assertGrossanlassDepartment($department);
+        $allowed = str_starts_with($series, 'auftrag-')
+            ? $this->grossanlassAccess->canSeeAnlassOverview($user, $department)
+            : $this->grossanlassAccess->canApproveClosure($user, $department);
+        if (!$allowed) {
+            throw new AccessDeniedHttpException('Kein Zugriff auf diese Datei');
+        }
+    }
+
     private function assertGrossanlassMap(User $user, string $departmentId, string $mapId): void
     {
         $department = $this->entityManager->find(Department::class, $departmentId);
@@ -212,7 +227,7 @@ class MediaFileAccessService
         }
 
         $role = strtolower(trim((string) ($membership->getRole() ?? '')));
-        if (\in_array($role, self::BASIC_ROLES, true)) {
+        if (\in_array($role, DepartmentPermissionMatrix::BASIC_MEMBER_ROLES, true)) {
             throw new AccessDeniedHttpException('Kein Zugriff auf die Mediathek');
         }
     }
@@ -228,7 +243,7 @@ class MediaFileAccessService
             throw new AccessDeniedHttpException('Kein Zugriff auf diese Datei');
         }
         $role = strtolower(trim((string) ($membership->getRole() ?? '')));
-        if (!\in_array($role, self::ACCOUNTING_ROLES, true)) {
+        if (!DepartmentPermissionMatrix::allows($role, DepartmentPermission::ACCOUNTING_MANAGE)) {
             throw new AccessDeniedHttpException('Kein Zugriff auf diese Datei');
         }
     }

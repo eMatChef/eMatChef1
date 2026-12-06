@@ -6,6 +6,8 @@ namespace App\Service\Demo\Organisation;
 
 use App\Service\Demo\Scenario\DemoScenarioException;
 use App\Service\Demo\Scenario\DemoScenarioKey;
+use App\Service\Demo\Scenario\DemoTimelineStep;
+use App\Service\MembershipRoleCatalog;
 use App\Util\DemoAccounts;
 
 /**
@@ -17,13 +19,12 @@ class DemoOrganisationCatalog
 {
     public const FILE = __DIR__ . '/../../../../data/seeds/dev-demo/organisations.json';
 
-    private const MEMBERSHIP_ROLES = ['mw', 'cmw', 'dc', 'bl', 'hv', 'subhv', 'komm', 'spon', 'lw', 'clw', 'l1', 'l2', 'l3', 'u', 'h'];
     private const GROUP_ROLES = ['leader', 'member'];
     private const KINDS = ['ressort', 'bereich', 'teilbereich'];
     /** Schlüssel des Szenario-Departments in members[].department, adminScopes[].roots usw. */
     public const MAIN = 'main';
     private const GLOBAL_ROLES = ['sa', 'org', 'sub'];
-    private const FORBIDDEN_FOR_GLOBAL = ['mw', 'cmw'];
+    private const FORBIDDEN_FOR_GLOBAL = ['dep-mw', 'ga-mw', 'ga-cmw'];
 
     /** @var array{catalogVersion: string, organisation: array{name: string}, sharedAccounts?: list<string>, scenarios: array<string, array<string, mixed>>}|null */
     private ?array $data = null;
@@ -104,6 +105,7 @@ class DemoOrganisationCatalog
             }
             $this->validateParentRef($key, $scenario, $scenarios, $fail);
             $this->validateGrossanlassTimes($key, $scenario['grossanlass'] ?? [], $fail);
+            $this->validateTimeline($key, $scenario['timeline'] ?? [], $fail);
             $departmentKeys = $this->validateDepartments($key, $scenario, $fail);
             $groupKeys = [];
             foreach ($scenario['groups'] ?? [] as $group) {
@@ -141,7 +143,7 @@ class DemoOrganisationCatalog
                     $fail(sprintf('%s: Konto «%s» ist ein sharedAccount und hat keine Mitgliedschaft.', $key, $account));
                 }
                 $accountsInScenario[$memberDepartment . '|' . $account] = true;
-                if (!\in_array($member['role'] ?? null, self::MEMBERSHIP_ROLES, true)) {
+                if (!\in_array($member['role'] ?? null, MembershipRoleCatalog::rolesFor($memberDepartment === self::MAIN && isset($scenario['grossanlass'])), true)) {
                     $fail(sprintf('%s: Rolle «%s» von «%s» ungültig.', $key, $member['role'] ?? '', $account));
                 }
                 // Globale Rollen (sa/org/sub) sind keine operativen Rollen: nie automatisch MW.
@@ -211,6 +213,25 @@ class DemoOrganisationCatalog
      *
      * @param array<string, mixed> $ga
      */
+    /** @param list<array<string, mixed>> $timeline Schritte der Zeitleiste ({@see DemoTimelineStep}); Aktionen prüft der Spieler */
+    private function validateTimeline(string $key, array $timeline, callable $fail): void
+    {
+        $ids = [];
+        foreach ($timeline as $row) {
+            try {
+                $step = DemoTimelineStep::fromArray($key, $row, new \DateTimeImmutable('@0'));
+            } catch (DemoScenarioException $e) {
+                $fail($e->getMessage());
+
+                continue;
+            }
+            if (isset($ids[$step->id])) {
+                $fail(sprintf('%s: Zeitleiste, Schritt-ID «%s» doppelt.', $key, $step->id));
+            }
+            $ids[$step->id] = true;
+        }
+    }
+
     private function validateGrossanlassTimes(string $key, array $ga, callable $fail): void
     {
         $time = static function (mixed $value): ?\DateTimeImmutable {

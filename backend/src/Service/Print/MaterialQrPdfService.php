@@ -4,19 +4,28 @@ declare(strict_types=1);
 
 namespace App\Service\Print;
 
-use Dompdf\Dompdf;
-use Dompdf\Options;
+use App\Service\Pdf\PdfDocument;
+use App\Service\Pdf\PdfRenderer;
 use Endroid\QrCode\Builder\Builder;
 use Endroid\QrCode\ErrorCorrectionLevel;
+use App\Service\Public\PublicCodeFormat;
 
 /**
  * A4-PDF mit Material-QR-Codes: 3×4 Raster = 12 Etiketten pro Seite.
  */
 class MaterialQrPdfService
 {
+    /** Alle Etiketten mit Fehlerkorrektur H (bis ca. 30 % Beschädigung). */
+    public const ERROR_CORRECTION = ErrorCorrectionLevel::High;
+
     private const COLS = 3;
     private const ROWS = 4;
     private const PER_PAGE = 12;
+
+    public function __construct(private ?PdfRenderer $renderer = null)
+    {
+        $this->renderer ??= new PdfRenderer();
+    }
 
     /**
      * @param MaterialQrExportRow[] $rows
@@ -27,24 +36,13 @@ class MaterialQrPdfService
             throw new \InvalidArgumentException('Keine QR-Zeilen für PDF vorhanden');
         }
 
-        $html = $this->buildHtml($rows, $documentTitle);
-
-        $options = new Options();
-        $options->set('isRemoteEnabled', false);
-        $options->set('defaultFont', 'DejaVu Sans');
-
-        $dompdf = new Dompdf($options);
-        $dompdf->loadHtml($html, 'UTF-8');
-        $dompdf->setPaper('A4', 'portrait');
-        $dompdf->render();
-
-        return $dompdf->output();
+        return $this->renderer->render(new PdfDocument($this->buildHtml($rows, $documentTitle), $documentTitle));
     }
 
     /**
      * @param MaterialQrExportRow[] $rows
      */
-    private function buildHtml(array $rows, string $documentTitle): string
+    public function buildHtml(array $rows, string $documentTitle): string
     {
         $pages = array_chunk($rows, self::PER_PAGE);
         $body = '';
@@ -85,9 +83,10 @@ class MaterialQrPdfService
 
         return '<div class="card">'
             . '<img src="' . $qrDataUri . '" alt="QR" class="qr" />'
+            . ($row->typeLabel !== '' ? '<div class="type">' . $this->escape($row->typeLabel) . '</div>' : '')
             . '<div class="material">' . $this->escape($row->materialName) . '</div>'
             . '<div class="line">' . $this->escape($row->lineLabel) . '</div>'
-            . '<div class="code">' . $this->escape($row->publicCode !== '' ? $row->publicCode : '-') . '</div>'
+            . '<div class="code">' . $this->escape($row->publicCode !== '' ? PublicCodeFormat::formatForPrint($row->publicCode) : '-') . '</div>'
             . '</div>';
     }
 
@@ -97,7 +96,7 @@ class MaterialQrPdfService
             data: $url,
             size: 200,
             margin: 4,
-            errorCorrectionLevel: ErrorCorrectionLevel::Medium,
+            errorCorrectionLevel: self::ERROR_CORRECTION,
         );
 
         return $result->getDataUri();
@@ -116,6 +115,7 @@ table.grid { width: 100%; border-collapse: collapse; table-layout: fixed; }
 td.cell { width: 33.33%; height: 64mm; vertical-align: top; padding: 1.5mm; }
 .card { border: 0.3mm solid #d1d5db; border-radius: 2mm; text-align: center; padding: 2mm; height: 58mm; box-sizing: border-box; }
 img.qr { width: 34mm; height: 34mm; object-fit: contain; }
+.type { margin-top: 1mm; font-size: 7pt; text-transform: uppercase; letter-spacing: 0.3mm; color: #4b5563; }
 .material { margin-top: 1.5mm; font-size: 8.5pt; font-weight: bold; line-height: 1.2; max-height: 10mm; overflow: hidden; }
 .line { margin-top: 0.8mm; font-size: 7.5pt; color: #374151; line-height: 1.2; max-height: 8mm; overflow: hidden; }
 .code { margin-top: 0.8mm; font-size: 7pt; font-family: DejaVu Sans Mono, monospace; color: #4b5563; }

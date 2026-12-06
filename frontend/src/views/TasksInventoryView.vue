@@ -430,7 +430,7 @@ function buildCompletionSummary(): string {
 function openWorkshopTicket(ticketId?: string) {
   if (!ticketId) return
   void router.push({
-    path: `/${departmentId.value}/dept/workshop`,
+    path: `/${departmentId.value}/dep/workshop`,
     query: { ticket: ticketId },
   })
 }

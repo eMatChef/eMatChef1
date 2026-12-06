@@ -115,13 +115,13 @@ export function getSearchTarget(
 
   switch (parsed.type) {
     case 'material':
-      return { path: `${base}/dept/materials`, query: q ? { q } : {} }
+      return { path: `${base}/dep/materials`, query: q ? { q } : {} }
     case 'activity':
-      return { path: `${base}/dept/activities`, query: q ? { q } : {} }
+      return { path: `${base}/dep/activities`, query: q ? { q } : {} }
     case 'reparatur':
-      return { path: `${base}/dept/workshop`, query: q ? { q } : {} }
+      return { path: `${base}/dep/workshop`, query: q ? { q } : {} }
     default:
-      return { path: `${base}/dept/materials`, query: q ? { q } : {} }
+      return { path: `${base}/dep/materials`, query: q ? { q } : {} }
   }
 }
 
@@ -147,19 +147,19 @@ export function getGlobalSearchPageTarget(
   const trimmed = term.trim()
   if (trimmed) query.q = trimmed
   if (typeFilter) query.type = typeFilter
-  return { path: `/${departmentId}/dept/search`, query }
+  return { path: `/${departmentId}/dep/search`, query }
 }
 
 function buildSuggestionPath(base: string, type: SearchTargetType, id: string): string {
   switch (type) {
     case 'material':
-      return `${base}/dept/materials/${id}`
+      return `${base}/dep/materials/${id}`
     case 'activity':
-      return `${base}/dept/activities/${id}`
+      return `${base}/dep/activities/${id}`
     case 'reparatur':
-      return `${base}/dept/workshop?ticket=${id}`
+      return `${base}/dep/workshop?ticket=${id}`
     default:
-      return `${base}/dept/materials/${id}`
+      return `${base}/dep/materials/${id}`
   }
 }
 

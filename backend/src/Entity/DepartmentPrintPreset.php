@@ -12,10 +12,10 @@ use Doctrine\ORM\Mapping as ORM;
 class DepartmentPrintPreset
 {
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     private string $id;
 
-    #[ORM\Column(name: 'department_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'department_id', type: 'string', length: 25)]
     private string $departmentId;
 
     #[ORM\ManyToOne(targetEntity: Department::class)]
@@ -25,14 +25,14 @@ class DepartmentPrintPreset
     #[ORM\Column(type: 'string', length: 120)]
     private string $name;
 
-    #[ORM\Column(name: 'device_model_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'device_model_id', type: 'string', length: 25)]
     private string $deviceModelId;
 
     #[ORM\ManyToOne(targetEntity: PrintDeviceModel::class)]
     #[ORM\JoinColumn(name: 'device_model_id', referencedColumnName: 'id', nullable: false, onDelete: 'RESTRICT')]
     private PrintDeviceModel $deviceModel;
 
-    #[ORM\Column(name: 'media_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'media_id', type: 'string', length: 25)]
     private string $mediaId;
 
     #[ORM\ManyToOne(targetEntity: PrintMedia::class)]
@@ -45,7 +45,7 @@ class DepartmentPrintPreset
     #[ORM\Column(name: 'is_default', type: 'boolean', options: ['default' => false])]
     private bool $isDefault = false;
 
-    #[ORM\Column(name: 'created_by_user_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'created_by_user_id', type: 'string', length: 25, nullable: true)]
     private ?string $createdByUserId = null;
 
     #[ORM\Column(name: 'created_at', type: 'datetime')]

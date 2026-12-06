@@ -954,7 +954,7 @@ import { useDetailTabsStore } from '@/stores/detailTabs'
 import { useHeaderNotificationsStore } from '@/stores/headerNotifications'
 import { useToast } from '@/composables/useToast'
 import { resolvePackUiPreference } from '@/utils/packUiPreference'
-import { resolveActivityPublicUrl } from '@/utils/publicQrUrl'
+import { resolveQrUrl } from '@/utils/publicQrUrl'
 import { activityStatusClass, activityStatusI18nKey } from '@/utils/activityStatus'
 import {
   allowsAtEventToReturnedHandoff,
@@ -1131,7 +1131,7 @@ const canManageActivityQr = computed(() =>
   ['mw', 'dc', 'matwart', 'depchef'].includes(departmentRole.value)
 )
 const activityPublicUrl = computed(() =>
-  resolveActivityPublicUrl(activity.value?.public_url, activity.value?.public_code),
+  resolveQrUrl(activity.value?.public_url, activity.value?.public_code),
 )
 const showGenerateActivityQrButton = computed(
   () => canManageActivityQr.value && !activityPublicUrl.value && !!activity.value
@@ -2728,7 +2728,7 @@ async function handleActivityQrPrint() {
 
 function handleClose() {
   // Zurück zur Liste: Tab im Header bleibt offen (nur × im Header entfernt Chip)
-  void router.push(`/${props.departmentId}/dept/activities`)
+  void router.push(`/${props.departmentId}/dep/activities`)
 }
 
 async function loadActivityIssues() {
@@ -3438,7 +3438,7 @@ watch(
       type: 'activity',
       label,
       departmentId: props.departmentId,
-      path: `/${props.departmentId}/dept/activities/${props.activityId}`,
+      path: `/${props.departmentId}/dep/activities/${props.activityId}`,
     })
   }
 )

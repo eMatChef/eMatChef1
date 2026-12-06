@@ -20,13 +20,13 @@ use App\Service\Demo\Organisation\ManagedSeedApplier;
 use App\Service\Demo\Organisation\ManagedSpec;
 use App\Service\Demo\Organisation\SyncReport;
 use App\Service\Demo\Scenario\SeedContext;
+use App\Entity\DepartmentGrossanlassPlace;
 use App\Service\Grossanlass\GrossanlassCommitmentService;
 use App\Service\Grossanlass\GrossanlassCostService;
 use App\Service\Grossanlass\GrossanlassDriveCategories;
+use App\Service\Grossanlass\GrossanlassPlaceCodes;
 use App\Service\Public\PublicCodeService;
 use App\Util\DemoAccounts;
-use App\Util\GrossanlassIdGenerator;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -78,6 +78,7 @@ final class DemoGrossanlassEventLogisticsSeedService
         }
         if (($def['racks'] ?? []) !== []) {
             $keys[] = $scenarioKey . ':lager:qr';
+            $keys[] = $scenarioKey . ':lager:matplatz';
         }
 
         return $keys;
@@ -115,6 +116,7 @@ final class DemoGrossanlassEventLogisticsSeedService
 
         $this->syncBudget($context, $report, $department, $actor, $key, $def['budget'] ?? [], $version);
         $this->syncStorage($context, $report, $department, $actor, $key, $def['racks'] ?? [], $version);
+        $this->syncLagerplatz($context, $report, $department, $key, $version);
         foreach ($def['vehicles'] ?? [] as $vehicle) {
             $this->syncVehicle($context, $report, $department, $key . ':fahrzeug:' . $vehicle['key'], $vehicle, $version);
         }
@@ -160,6 +162,59 @@ final class DemoGrossanlassEventLogisticsSeedService
         }
     }
 
+    private function syncLagerplatz(SeedContext $context, SyncReport $report, Department $department, string $key, string $version): void
+    {
+        $addressRecord = $context->findRecord($key . ':storage-address');
+        $address = $addressRecord !== null ? $this->entityManager->find(Address::class, $addressRecord->getEntityId()) : null;
+        if (!$address instanceof Address) {
+            return;
+        }
+        $name = trim((string) $address->getName());
+        if ($name === '') {
+            $name = 'Lagerplatz Gelände';
+        }
+        $this->applier->ensure($context, $report, new ManagedSpec(
+            seedKey: $key . ':lager:matplatz',
+            create: function () use ($department, $name, $address): object {
+                $place = new DepartmentGrossanlassPlace();
+                $place->setDepartment($department);
+                $place->setName($name);
+                $place->setKind(GrossanlassPlaceCodes::KIND_LAGERPLATZ);
+                $place->setStorageAddress($address);
+                $place->setLatitude($address->getLatitude());
+                $place->setLongitude($address->getLongitude());
+                $this->entityManager->persist($place);
+                $this->publicCodes->ensureCode(PublicCode::TYPE_GA_PLACE, $place->getId(), (string) $department->getId());
+
+                return $place;
+            },
+            find: fn (string $id): ?object => $this->entityManager->find(DepartmentGrossanlassPlace::class, $id),
+            idOf: static fn (object $p): string => $p->getId(),
+            read: static fn (object $p): array => [
+                'name' => $p->getName(),
+                'kind' => $p->getKind(),
+                'storage_address_id' => $p->getStorageAddressId(),
+            ],
+            write: function (object $p, array $d) use ($address): void {
+                $p->setName((string) $d['name']);
+                $p->setKind((string) $d['kind']);
+                if (!empty($d['storage_address_id'])) {
+                    $p->setStorageAddress($address);
+                }
+            },
+            desired: [
+                'name' => $name,
+                'kind' => GrossanlassPlaceCodes::KIND_LAGERPLATZ,
+                'storage_address_id' => $address->getId(),
+            ],
+            adopt: fn (): ?object => $this->entityManager->getRepository(DepartmentGrossanlassPlace::class)->findOneBy([
+                'departmentId' => $department->getId(),
+                'kind' => GrossanlassPlaceCodes::KIND_LAGERPLATZ,
+            ]),
+            resettable: true,
+        ), $version);
+    }
+
     /** @param list<array<string, mixed>> $racks */
     private function syncStorage(SeedContext $context, SyncReport $report, Department $department, ?User $actor, string $key, array $racks, string $version): void
     {
@@ -180,7 +235,6 @@ final class DemoGrossanlassEventLogisticsSeedService
                 seedKey: $rackKey,
                 create: function () use ($department, $address): object {
                     $r = new StorageRack();
-                    $r->setId(IdGenerator::generate());
                     $r->setDepartment($department);
                     $r->setStorageAddress($address);
 
@@ -198,14 +252,13 @@ final class DemoGrossanlassEventLogisticsSeedService
             if (!$rack instanceof StorageRack) {
                 continue;
             }
-            $this->stableCode(PublicCodeService::ENTITY_STORAGE_RACK, (string) $rack->getId(), $department, $actor, DemoStableCodes::internal($key, $rackKey));
+            $this->stableCode(PublicCodeService::ENTITY_STORAGE_RACK, (string) $rack->getId(), $department, $actor, DemoStableCodes::code($key, $rackKey));
             foreach ($rackDef['slots'] as $i => $slotName) {
                 $slotKey = $key . ':lager:fach:' . $rackDef['key'] . ':' . ($i + 1);
                 $slot = $this->applier->ensure($context, $report, new ManagedSpec(
                     seedKey: $slotKey,
                     create: function () use ($rack): object {
                         $s = new StorageSlot();
-                        $s->setId(IdGenerator::generate());
                         $s->setRack($rack);
 
                         return $s;
@@ -220,7 +273,7 @@ final class DemoGrossanlassEventLogisticsSeedService
                     resettable: true,
                 ), $version);
                 if ($slot instanceof StorageSlot) {
-                    $this->stableCode(PublicCodeService::ENTITY_STORAGE_SLOT, (string) $slot->getId(), $department, $actor, DemoStableCodes::internal($key, $slotKey));
+                    $this->stableCode(PublicCodeService::ENTITY_STORAGE_SLOT, (string) $slot->getId(), $department, $actor, DemoStableCodes::code($key, $slotKey));
                 }
             }
         }
@@ -230,7 +283,7 @@ final class DemoGrossanlassEventLogisticsSeedService
     private function stableAddressCode(SeedContext $context, SyncReport $report, string $seedKey, Address $address, ?User $actor, string $version): void
     {
         $department = $context->requireDepartment();
-        $entry = $this->stableCode(PublicCodeService::ENTITY_STORAGE_ADDRESS, (string) $address->getId(), $department, $actor, DemoStableCodes::internal($context->scenarioKey(), $seedKey));
+        $entry = $this->stableCode(PublicCodeService::ENTITY_STORAGE_ADDRESS, (string) $address->getId(), $department, $actor, DemoStableCodes::code($context->scenarioKey(), $seedKey));
         if ($entry !== null && $context->findRecord($seedKey) === null) {
             $context->record($seedKey, $entry, (string) $entry->getId(), ManagedSeedApplier::hash(['seeded' => true]), $version);
             ++$report->created;
@@ -243,27 +296,7 @@ final class DemoGrossanlassEventLogisticsSeedService
      */
     private function stableCode(string $entityType, string $entityId, Department $department, ?User $actor, string $code): ?PublicCode
     {
-        $existing = $this->entityManager->getRepository(PublicCode::class)->findOneBy(['entityType' => $entityType, 'entityId' => $entityId, 'isActive' => true]);
-        if ($existing instanceof PublicCode) {
-            return $existing;
-        }
-        $taken = $this->entityManager->getRepository(PublicCode::class)->findOneBy(['publicCode' => $code]);
-        if ($taken instanceof PublicCode) {
-            return null;
-        }
-        $entry = new PublicCode();
-        $entry->setId(IdGenerator::generate12UniqueWithPrefix($this->entityManager, PublicCode::class, 'pc'));
-        $entry->setEntityType($entityType);
-        $entry->setEntityId($entityId);
-        $entry->setDepartmentId((string) $department->getId());
-        $entry->setIsPublic(false);
-        $entry->setIsActive(true);
-        $entry->setVersion(1);
-        $entry->setPublicCode($code);
-        if ($actor instanceof User) {
-            $entry->setCreatedByUserId((string) $actor->getId());
-        }
-        $this->entityManager->persist($entry);
+        $entry = $this->publicCodes->assignStableCode($entityType, $entityId, (string) $department->getId(), $code, false, false, $actor instanceof User ? (string) $actor->getId() : null);
         $this->entityManager->flush();
 
         return $entry;
@@ -286,7 +319,6 @@ final class DemoGrossanlassEventLogisticsSeedService
             seedKey: $seedKey,
             create: function () use ($department): object {
                 $v = new DepartmentVehicle();
-                $v->setId(IdGenerator::generate());
                 $v->setDepartment($department);
                 $v->setIsActive(true);
 
@@ -326,11 +358,10 @@ final class DemoGrossanlassEventLogisticsSeedService
         $classes = GrossanlassDriveCategories::sanitize($def['classes']);
         $this->applier->ensure($context, $report, new ManagedSpec(
             seedKey: $seedKey,
-            create: function () use ($department, $user, $key, $seedKey): object {
+            create: function () use ($department, $user): object {
                 $c = new DepartmentGrossanlassUserCard();
                 $c->setDepartment($department);
                 $c->setUser($user);
-                $c->setPublicCode(DemoStableCodes::prefixed(GrossanlassIdGenerator::prefix(GrossanlassIdGenerator::USER_CARD), $key, $seedKey));
 
                 return $c;
             },
@@ -348,6 +379,7 @@ final class DemoGrossanlassEventLogisticsSeedService
             },
             desired: ['may_drive' => (bool) $def['may_drive'], 'classes' => array_values($classes)],
             adopt: fn (): ?object => $this->entityManager->getRepository(DepartmentGrossanlassUserCard::class)->find(['departmentId' => $department->getId(), 'userId' => $user->getId()]),
+            afterCreate: fn (object $c) => $this->publicCodes->assignStableCode(PublicCode::TYPE_GA_USER_CARD, (string) $user->getId(), (string) $department->getId(), DemoStableCodes::code($key, $seedKey), true, true),
             resettable: true,
         ), $version);
     }

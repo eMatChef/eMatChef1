@@ -10,6 +10,8 @@ use App\Service\Clock\BusinessClock;
 use App\Service\GroupAccessService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use App\Service\Demo\Scenario\DemoScenarioException;
+use App\Service\Demo\Scenario\DemoTimelineJump;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Annotation\Route;
@@ -37,6 +39,7 @@ class DepartmentClockController extends AbstractController
         private EntityManagerInterface $entityManager,
         private BusinessClock $clock,
         private GroupAccessService $groupAccess,
+        private DemoTimelineJump $timeline,
     ) {}
 
     #[Route('', name: 'get', methods: ['GET'])]
@@ -76,21 +79,46 @@ class DepartmentClockController extends AbstractController
             return new JsonResponse(['error' => 'Datum ausserhalb des erlaubten Bereichs'], 400);
         }
 
-        $this->clock->travelTo($ctx, $target);
-        $this->entityManager->flush();
+        return $this->travel($ctx, $target, is_array($data) && ($data['confirm_rewind'] ?? false) === true);
+    }
 
-        return new JsonResponse($this->describe($ctx));
+    /**
+     * Seed-Departments mit Zeitleiste spielen die Schritte bis zum Ziel ab; Rückwärtssprünge verlangen `confirm_rewind`
+     * (409 mit den Schritten, die verloren gehen). Ohne Zeitleiste wird nur die Uhr verstellt.
+     */
+    private function travel(Department $department, \DateTimeInterface $target, bool $confirmed, bool $reset = false): JsonResponse
+    {
+        try {
+            $result = $this->timeline->jump($department, $target, $confirmed);
+        } catch (DemoScenarioException $e) {
+            return new JsonResponse(['error' => $e->getMessage()], 409);
+        }
+        if ($result['status'] === 'confirm') {
+            return new JsonResponse(['error' => 'Rückwärts springen setzt das Demo-Szenario zurück; eigene Änderungen gehen verloren.', 'rewind_required' => true, 'lost_steps' => $result['lost']], 409);
+        }
+        if ($result['status'] === 'none') {
+            $reset ? $this->clock->reset($department) : $this->clock->travelTo($department, $target);
+            $this->entityManager->flush();
+        } else {
+            $department = $this->entityManager->find(Department::class, $department->getId()) ?? $department;
+        }
+
+        return new JsonResponse($this->describe($department) + ['applied_steps' => $result['applied']]);
     }
 
     #[Route('', name: 'delete', methods: ['DELETE'])]
     #[IsGranted('ROLE_USER')]
-    public function delete(string $departmentId): JsonResponse
+    public function delete(string $departmentId, ?Request $request = null): JsonResponse
     {
         $ctx = $this->resolve($departmentId, true);
         if ($ctx instanceof JsonResponse) {
             return $ctx;
         }
 
+        // Zurück zum Ausgangspunkt: bei Seed-Departments mit Zeitleiste ein Rückwärtssprung (Bestätigung `confirm_rewind=1`).
+        if ($ctx->isDemoMode() && $ctx->getDemoScenarioKey() !== null) {
+            return $this->travel($ctx, $this->clock->originFor($ctx), $request?->query->get('confirm_rewind') === '1', true);
+        }
         $this->clock->reset($ctx);
         $this->entityManager->flush();
 

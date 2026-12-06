@@ -53,6 +53,13 @@ final class GrossanlassDepartmentSerializer
             'logistics_group_id' => $config->getLogisticsGroupId(),
             'staffing_mw_allowed' => $config->isStaffingMwAllowed(),
             'staffing_ok_allowed' => $config->isStaffingOkAllowed(),
+            'material_logistics_separate' => $config->isMaterialLogisticsSeparate(),
+            'procurement_approval_limit' => $config->getProcurementApprovalLimit(),
+            'procurement_approver_user_id' => $config->getProcurementApproverUserId(),
+            'workshop_place_id' => $config->getWorkshopPlaceId(),
+            'shop_name' => $config->getShopName(),
+            'shop_opens_at' => $config->getShopOpensAt()?->format(\DateTimeInterface::ATOM),
+            'shop_closes_at' => $config->getShopClosesAt()?->format(\DateTimeInterface::ATOM),
         ];
     }
 

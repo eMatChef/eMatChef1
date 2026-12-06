@@ -2,42 +2,40 @@
 
 namespace App\EventListener;
 
-use App\Util\IdGenerator;
-use Doctrine\Common\EventSubscriber;
+use App\Util\Id\EntityIdFactory;
+use App\Util\Id\IdRegistry;
+use Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener;
+use Doctrine\ORM\Event\PrePersistEventArgs;
 use Doctrine\ORM\Events;
-use Doctrine\Persistence\Event\LifecycleEventArgs;
 
 /**
- * Event Subscriber für automatische ID-Generierung
- * Generiert 12-hex IDs für neue Entities
+ * Vergibt die ID neuer Entities nach dem Präfix-Register (knowledge/02_core/03_ID-Generator.md).
+ * Entities ausserhalb des Registers (Schlüssel = Fremdschlüssel u. a.) behalten ihren Schlüssel.
  */
-class IdGeneratorSubscriber implements EventSubscriber
+#[AsDoctrineListener(event: Events::prePersist)]
+class IdGeneratorSubscriber
 {
-    public function getSubscribedEvents(): array
+    public function __construct(private EntityIdFactory $ids)
     {
-        return [Events::prePersist];
     }
 
-    public function prePersist(LifecycleEventArgs $args): void
+    public function prePersist(PrePersistEventArgs $args): void
     {
         $entity = $args->getObject();
-        
-        // Nur Entities mit getId/setId Methoden
-        if (!method_exists($entity, 'getId') || !method_exists($entity, 'setId')) {
+        $class = $entity::class;
+        if (!IdRegistry::has($class) || !method_exists($entity, 'getId') || !method_exists($entity, 'setId')) {
             return;
         }
-        
-        // Nur wenn ID noch leer ist (try-catch wegen typed properties)
+
+        // typed properties: eine nicht initialisierte ID wirft einen Error
         try {
             $currentId = $entity->getId();
             if ($currentId !== null && $currentId !== '') {
                 return;
             }
-        } catch (\Error $e) {
-            // ID ist noch nicht initialisiert, also generieren wir eine
+        } catch (\Error) {
         }
-        
-        // Generiere ID basierend auf Entity-Typ
-        $entity->setId(IdGenerator::generateForEntity($entity));
+
+        $entity->setId($this->ids->create($entity));
     }
 }

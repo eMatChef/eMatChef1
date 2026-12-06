@@ -17,17 +17,17 @@ use App\Entity\DepartmentGrossanlassTask;
 use App\Entity\DepartmentGrossanlassVehicleNeed;
 use App\Entity\Group;
 use App\Entity\Profile;
+use App\Entity\PublicCode;
 use App\Entity\User;
 use App\Service\Demo\DemoStableCodes;
 use App\Service\Demo\Organisation\ManagedSeedApplier;
 use App\Service\Demo\Organisation\ManagedSpec;
 use App\Service\Demo\Organisation\SyncReport;
 use App\Service\Demo\Scenario\SeedContext;
-use App\Service\Grossanlass\GrossanlassMaterialStage;
 use App\Service\Grossanlass\GrossanlassPlaceService;
 use App\Service\Grossanlass\GrossanlassPlanningRoundService;
 use App\Service\Grossanlass\GrossanlassRoundFormService;
-use App\Util\GrossanlassIdGenerator;
+use App\Service\Public\PublicCodeService;
 use App\Util\DemoAccounts;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -39,12 +39,16 @@ final class DemoGrossanlassEventJobsSeedService
     public const DEFAULT_DEPARTMENT_NAME = 'Demo-Grossanlass-Event';
     public const SEED_TAG = '[demo:event-jobs:v1]';
 
+    /** Freigegebene Bauaufträge (Aufbau): ihre Aufgaben sind unter /ga/tasks sichtbar, unabhängig von einer Helferzuteilung. */
+    private const RELEASED_JOBS = ['Hauptbühnen-Podest', 'Ticket-Häuschen Eingang', 'Bar-Tresen West', 'Crew-Hütte Backstage', 'Bauzaun Perimeter', 'FOH-Erweiterung', 'Catering-Zelt 20×30', 'Notstromaggregat', 'Wegeleuchten Gelände'];
+
     public function __construct(
         private EntityManagerInterface $entityManager,
         private GrossanlassRoundFormService $formService,
         private ?ManagedSeedApplier $applier = null,
         private ?GrossanlassPlanningRoundService $planningRounds = null,
         private ?GrossanlassPlaceService $places = null,
+        private ?PublicCodeService $publicCodes = null,
     ) {
     }
 
@@ -229,23 +233,66 @@ final class DemoGrossanlassEventJobsSeedService
         return $violations;
     }
 
+    /** Gesamter Event-Inhalt auf einmal (heutiger Sync); die Teile laufen einzeln als Zeitleisten-Schritte, siehe PARTS. */
     public function syncScenario(SeedContext $context, SyncReport $report, string $version): void
+    {
+        $this->syncStructure($context, $report, $version);
+        $this->syncWishes($context, $report, $version);
+        $this->syncTasks($context, $report, $version);
+        $this->syncVehicleNeeds($context, $report, $version);
+        $this->syncProcurement($context, $report, $version);
+    }
+
+    /** Teile des Event-Inhalts in Abhängigkeitsfolge (`jobs.<teil>`); jeder Teil ist ledger-geführt und idempotent. */
+    public const PARTS = ['structure', 'wishes', 'tasks', 'vehicle_needs', 'procurement'];
+
+    public function syncPart(string $part, SeedContext $context, SyncReport $report, string $version): void
+    {
+        match ($part) {
+            'structure' => $this->syncStructure($context, $report, $version),
+            'wishes' => $this->syncWishes($context, $report, $version),
+            'tasks' => $this->syncTasks($context, $report, $version),
+            'vehicle_needs' => $this->syncVehicleNeeds($context, $report, $version),
+            'procurement' => $this->syncProcurement($context, $report, $version),
+            default => throw new \InvalidArgumentException(sprintf('Unbekannter Event-Teil «%s».', $part)),
+        };
+    }
+
+    private function assertWired(): void
     {
         if ($this->applier === null || $this->planningRounds === null || $this->places === null) {
             throw new \LogicException('Der Szenario-Sync braucht ManagedSeedApplier, Planungsrunden und Ortsdienst.');
         }
-        $department = $context->requireDepartment();
-        $key = $context->scenarioKey();
-        $parentRecord = $context->findRecord($key . ':group:' . self::SCENARIO_PARENT_GROUP);
+    }
+
+    /** Ressort «Aufbau» als Wurzel der Bauaufträge; null (mit Warnung) wenn die Organisationsstruktur noch fehlt. */
+    private function aufbauGroup(SeedContext $context, SyncReport $report): ?Group
+    {
+        $parentRecord = $context->findRecord($context->scenarioKey() . ':group:' . self::SCENARIO_PARENT_GROUP);
         $aufbau = $parentRecord !== null ? $this->entityManager->find(Group::class, $parentRecord->getEntityId()) : null;
         if (!$aufbau instanceof Group) {
             $report->warnings[] = 'Event-Inhalt übersprungen: Ressort «Aufbau» fehlt (Organisationsstruktur zuerst synchronisieren).';
 
-            return;
+            return null;
         }
-        $actor = $this->resolveActor();
-        $round = $this->planningRounds->ensureOpenMaterialWishRound($department, $actor);
-        $form = $this->formService->findOrCreateFormForRound($round);
+
+        return $aufbau;
+    }
+
+    /**
+     * Bereiche, Gewerke und Bauaufträge samt Orten; gibt die Bauaufträge nach Namen zurück.
+     *
+     * @return array<string, Group>
+     */
+    private function syncStructure(SeedContext $context, SyncReport $report, string $version): array
+    {
+        $this->assertWired();
+        $department = $context->requireDepartment();
+        $key = $context->scenarioKey();
+        $aufbau = $this->aufbauGroup($context, $report);
+        if ($aufbau === null) {
+            return [];
+        }
         $jobs = [];
         foreach ($this->catalog() as $cluster) {
             $bereich = $this->managedGroup($context, $report, $key . ':bauprojekt:bereich:' . self::slug((string) $cluster['bereich']), $department, $aufbau, [
@@ -281,12 +328,60 @@ final class DemoGrossanlassEventJobsSeedService
                     'sort' => (int) $jobDef['sort'],
                     'description' => (string) $jobDef['description'],
                     'window' => $this->windowFor((string) $jobDef['name']),
+                    'build_status' => \in_array($jobDef['name'], self::RELEASED_JOBS, true) ? Group::BUILD_STATUS_BUILD : Group::BUILD_STATUS_PLANNED,
                 ], $version);
                 if (!$job instanceof Group) {
                     continue;
                 }
                 $jobs[(string) $jobDef['name']] = $job;
                 $this->managedPlace($context, $report, $key . ':ort:' . $jobSlug, $department, $job, $version);
+            }
+        }
+        $this->entityManager->flush();
+
+        return $jobs;
+    }
+
+    /**
+     * Bauaufträge aus dem Ledger (vom Teil «structure» angelegt), nach Namen.
+     *
+     * @return array<string, Group>
+     */
+    private function jobGroups(SeedContext $context): array
+    {
+        $jobs = [];
+        foreach ($this->catalog() as $cluster) {
+            foreach ($cluster['jobs'] as $jobDef) {
+                $record = $context->findRecord($context->scenarioKey() . ':bauprojekt:' . self::slug((string) $jobDef['name']));
+                $group = $record !== null ? $this->entityManager->find(Group::class, $record->getEntityId()) : null;
+                if ($group instanceof Group) {
+                    $jobs[(string) $jobDef['name']] = $group;
+                }
+            }
+        }
+
+        return $jobs;
+    }
+
+    private function syncWishes(SeedContext $context, SyncReport $report, string $version): void
+    {
+        $this->assertWired();
+        $department = $context->requireDepartment();
+        $key = $context->scenarioKey();
+        $jobs = $this->jobGroups($context);
+        if ($jobs === []) {
+            return;
+        }
+        $actor = $this->resolveActor();
+        $round = $this->planningRounds->ensureOpenMaterialWishRound($department, $actor);
+        $form = $this->formService->findOrCreateFormForRound($round);
+        foreach ($this->catalog() as $cluster) {
+            foreach ($cluster['jobs'] as $jobDef) {
+                $job = $jobs[(string) $jobDef['name']] ?? null;
+                if (!$job instanceof Group) {
+                    continue;
+                }
+                $jobSlug = self::slug((string) $jobDef['name']);
                 [$from, $to] = $this->windowFor((string) $jobDef['name']);
                 $validFrom = new \DateTime($from . ' 08:00:00');
                 $validTo = new \DateTime($to . ' 18:00:00');
@@ -295,19 +390,44 @@ final class DemoGrossanlassEventJobsSeedService
                 }
             }
         }
+        $this->entityManager->flush();
+    }
 
+    private function syncTasks(SeedContext $context, SyncReport $report, string $version): void
+    {
+        $this->assertWired();
+        $department = $context->requireDepartment();
+        $jobs = $this->jobGroups($context);
         foreach ($this->taskCatalog() as $def) {
             $group = $jobs[$def['job']] ?? null;
             if ($group instanceof Group) {
-                $this->managedTask($context, $report, $key . ':aufgabe:' . $def['key'], $department, $group, $def, $version);
+                $this->managedTask($context, $report, $context->scenarioKey() . ':aufgabe:' . $def['key'], $department, $group, $def, $version);
             }
         }
+        $this->entityManager->flush();
+    }
+
+    private function syncVehicleNeeds(SeedContext $context, SyncReport $report, string $version): void
+    {
+        $this->assertWired();
+        $department = $context->requireDepartment();
+        $jobs = $this->jobGroups($context);
         foreach ($this->vehicleNeedCatalog() as $def) {
             $group = $jobs[$def['job']] ?? null;
             if ($group instanceof Group) {
-                $this->managedVehicleNeed($context, $report, $key . ':fahrzeugbedarf:' . $def['key'], $department, $group, $def, $version);
+                $this->managedVehicleNeed($context, $report, $context->scenarioKey() . ':fahrzeugbedarf:' . $def['key'], $department, $group, $def, $version);
             }
         }
+        $this->entityManager->flush();
+    }
+
+    private function syncProcurement(SeedContext $context, SyncReport $report, string $version): void
+    {
+        $this->assertWired();
+        $department = $context->requireDepartment();
+        $key = $context->scenarioKey();
+        $jobs = $this->jobGroups($context);
+        $actor = $this->resolveActor();
         foreach ($this->procurementCatalog() as $def) {
             $group = $jobs[$def['job']] ?? null;
             if ($group instanceof Group) {
@@ -392,13 +512,12 @@ final class DemoGrossanlassEventJobsSeedService
             'description' => $def['description'],
             'window_start' => $def['window'][0],
             'window_end' => $def['window'][1],
-            'build_status' => Group::BUILD_STATUS_PLANNED,
+            'build_status' => $def['build_status'] ?? Group::BUILD_STATUS_PLANNED,
         ];
         $entity = $this->applier->ensure($context, $report, new ManagedSpec(
             seedKey: $seedKey,
             create: function () use ($department): Group {
                 $g = new Group();
-                $g->setId(GrossanlassIdGenerator::unique($this->entityManager, GrossanlassIdGenerator::GROUP, Group::class));
                 $g->setDepartment($department);
 
                 return $g;
@@ -448,9 +567,8 @@ final class DemoGrossanlassEventJobsSeedService
             adopt: fn (): ?object => $this->adoptUnrecordedPlace($department, $job),
             afterCreate: function (object $p) use ($context, $seedKey): void {
                 // Neu angelegter Ort: QR-Code reproduzierbar aus dem Seed-Schlüssel, damit er nach einem Reset derselbe bleibt.
-                $code = DemoStableCodes::prefixed(GrossanlassIdGenerator::prefix(GrossanlassIdGenerator::PLACE_PUBLIC), $context->scenarioKey(), $seedKey);
-                if ($p instanceof DepartmentGrossanlassPlace && $this->entityManager->getRepository(DepartmentGrossanlassPlace::class)->findOneBy(['publicCode' => $code]) === null) {
-                    $p->setPublicCode($code);
+                if ($p instanceof DepartmentGrossanlassPlace) {
+                    $this->publicCodes?->assignStableCode(PublicCode::TYPE_GA_PLACE, (string) $p->getId(), $p->getDepartmentId(), DemoStableCodes::code($context->scenarioKey(), $seedKey), true, true);
                 }
             },
             resettable: true,
@@ -471,9 +589,8 @@ final class DemoGrossanlassEventJobsSeedService
             desired: ['group_id' => $bereich->getId(), 'kind' => 'area'],
             adopt: fn (): ?object => $this->adoptUnrecordedPlace($department, $bereich),
             afterCreate: function (object $p) use ($context, $seedKey): void {
-                $code = DemoStableCodes::prefixed(GrossanlassIdGenerator::prefix(GrossanlassIdGenerator::PLACE_PUBLIC), $context->scenarioKey(), $seedKey);
-                if ($p instanceof DepartmentGrossanlassPlace && $this->entityManager->getRepository(DepartmentGrossanlassPlace::class)->findOneBy(['publicCode' => $code]) === null) {
-                    $p->setPublicCode($code);
+                if ($p instanceof DepartmentGrossanlassPlace) {
+                    $this->publicCodes?->assignStableCode(PublicCode::TYPE_GA_PLACE, (string) $p->getId(), $p->getDepartmentId(), DemoStableCodes::code($context->scenarioKey(), $seedKey), true, true);
                 }
             },
             resettable: true,
@@ -501,7 +618,6 @@ final class DemoGrossanlassEventJobsSeedService
             seedKey: $seedKey,
             create: function () use ($round, $form, $job, $actor): ActivityGrossanlassWishLine {
                 $response = new ActivityGrossanlassWishResponse();
-                $response->setId(GrossanlassIdGenerator::unique($this->entityManager, GrossanlassIdGenerator::WISH_RESPONSE, ActivityGrossanlassWishResponse::class));
                 $response->setRound($round);
                 $response->setForm($form);
                 $response->setGroup($job);
@@ -510,14 +626,12 @@ final class DemoGrossanlassEventJobsSeedService
                 $this->entityManager->persist($response);
 
                 $line = new ActivityGrossanlassWishLine();
-                $line->setId(GrossanlassIdGenerator::unique($this->entityManager, GrossanlassIdGenerator::WISH_LINE, ActivityGrossanlassWishLine::class));
                 $line->setRound($round);
                 $line->setGroup($job);
                 $line->setCreatedByUser($actor);
                 $line->setResponse($response);
                 $line->setStatus(ActivityGrossanlassWishLine::STATUS_REQUESTED);
                 $line->setWishKind(ActivityGrossanlassWishLine::KIND_MATERIAL);
-                $line->setLastStage(GrossanlassMaterialStage::GROB);
                 $line->setSelfOrganized(false);
 
                 return $line;
@@ -571,12 +685,12 @@ final class DemoGrossanlassEventJobsSeedService
             'sort' => (int) $def['sort'],
             'starts_at' => sprintf('%s %02d:%02d:00', $def['date'], (int) $def['hour'], (int) ($def['minute'] ?? 0)),
             'duration' => (int) $def['duration'],
+            'assignee_user_id' => isset($def['assignee']) ? $this->userFor((string) $def['assignee'])?->getId() : null,
         ];
         $this->applier->ensure($context, $report, new ManagedSpec(
             seedKey: $seedKey,
             create: function () use ($department, $group): DepartmentGrossanlassTask {
                 $t = new DepartmentGrossanlassTask();
-                $t->setId(GrossanlassIdGenerator::unique($this->entityManager, GrossanlassIdGenerator::TASK, DepartmentGrossanlassTask::class));
                 $t->setDepartment($department);
                 $t->setGroup($group);
 
@@ -591,10 +705,12 @@ final class DemoGrossanlassEventJobsSeedService
                 'sort' => $t->getSortOrder(),
                 'starts_at' => $t->getStartsAt()?->format('Y-m-d H:i:s'),
                 'duration' => $t->getDurationMinutes(),
+                'assignee_user_id' => $t->getAssigneeUserId(),
             ],
             write: static function (object $t, array $d): void {
                 $t->setTitle($d['title'])->setDescription($d['description'])->setSortOrder($d['sort'])
-                    ->setStartsAt(new \DateTime($d['starts_at']))->setDurationMinutes($d['duration']);
+                    ->setStartsAt(new \DateTime($d['starts_at']))->setDurationMinutes($d['duration'])
+                    ->setAssigneeUserId($d['assignee_user_id']);
             },
             desired: $desired,
             resettable: true,
@@ -611,12 +727,12 @@ final class DemoGrossanlassEventJobsSeedService
             'sort' => (int) $def['sort'],
             'starts_at' => sprintf('%s %02d:%02d:00', $def['date'], (int) $def['hour'], (int) ($def['minute'] ?? 0)),
             'duration' => (int) $def['duration'],
+            'purpose' => (string) ($def['purpose'] ?? DepartmentGrossanlassVehicleNeed::PURPOSE_TRANSPORT),
         ];
         $this->applier->ensure($context, $report, new ManagedSpec(
             seedKey: $seedKey,
             create: function () use ($department, $group): DepartmentGrossanlassVehicleNeed {
                 $n = new DepartmentGrossanlassVehicleNeed();
-                $n->setId(GrossanlassIdGenerator::unique($this->entityManager, GrossanlassIdGenerator::VEHICLE_NEED, DepartmentGrossanlassVehicleNeed::class));
                 $n->setDepartment($department);
                 $n->setGroup($group);
 
@@ -631,10 +747,11 @@ final class DemoGrossanlassEventJobsSeedService
                 'sort' => $n->getSortOrder(),
                 'starts_at' => $n->getStartsAt()?->format('Y-m-d H:i:s'),
                 'duration' => $n->getDurationMinutes(),
+                'purpose' => $n->getPurpose(),
             ],
             write: static function (object $n, array $d): void {
                 $n->setVehicleLabel($d['vehicle'])->setTaskLabel($d['task'])->setSortOrder($d['sort'])
-                    ->setStartsAt(new \DateTime($d['starts_at']))->setDurationMinutes($d['duration']);
+                    ->setStartsAt(new \DateTime($d['starts_at']))->setDurationMinutes($d['duration'])->setPurpose($d['purpose']);
             },
             desired: $desired,
             resettable: true,
@@ -659,7 +776,6 @@ final class DemoGrossanlassEventJobsSeedService
             seedKey: $seedKey,
             create: function () use ($department, $group, $actor): ActivityGrossanlassProcurementLine {
                 $l = new ActivityGrossanlassProcurementLine();
-                $l->setId(GrossanlassIdGenerator::unique($this->entityManager, GrossanlassIdGenerator::PROCUREMENT_LINE, ActivityGrossanlassProcurementLine::class));
                 $l->setDepartment($department);
                 $l->setGroup($group);
                 $l->setCreatedByUser($actor);
@@ -708,7 +824,6 @@ final class DemoGrossanlassEventJobsSeedService
             seedKey: $seedKey,
             create: function () use ($department): DepartmentGrossanlassCost {
                 $c = new DepartmentGrossanlassCost();
-                $c->setId(GrossanlassIdGenerator::unique($this->entityManager, GrossanlassIdGenerator::COST, DepartmentGrossanlassCost::class));
                 $c->setDepartment($department);
 
                 return $c;
@@ -765,12 +880,35 @@ final class DemoGrossanlassEventJobsSeedService
         return [
             ['key' => 'ticket-staenderwerk', 'job' => 'Ticket-Häuschen Eingang', 'title' => 'Ständerwerk aufstellen', 'description' => 'Rahmen nach Bauplan zusammenbauen und ausrichten.', 'sort' => 1, 'date' => '2027-05-20', 'hour' => 8, 'duration' => 120],
             ['key' => 'ticket-dach', 'job' => 'Ticket-Häuschen Eingang', 'title' => 'Dach eindecken', 'description' => 'OSB-Beplankung verlegen und Schindeln aufbringen.', 'sort' => 2, 'date' => '2027-05-26', 'hour' => 8, 'duration' => 180],
-            ['key' => 'podest-montage', 'job' => 'Hauptbühnen-Podest', 'title' => 'Podest montieren', 'description' => 'Podest-Elemente verschrauben, Höhe und Waage prüfen.', 'sort' => 1, 'date' => '2027-06-01', 'hour' => 8, 'duration' => 480],
+            ['key' => 'podest-montage', 'job' => 'Hauptbühnen-Podest', 'assignee' => 'ga-helfer', 'title' => 'Podest montieren', 'description' => 'Podest-Elemente verschrauben, Höhe und Waage prüfen.', 'sort' => 1, 'date' => '2027-06-01', 'hour' => 8, 'duration' => 480],
             ['key' => 'podest-demontage', 'job' => 'Hauptbühnen-Podest', 'title' => 'Podest demontieren', 'description' => 'Elemente lösen, zählen und für die Rücklieferung verladen.', 'sort' => 2, 'date' => '2027-06-07', 'hour' => 8, 'duration' => 360],
             ['key' => 'zaun-felder', 'job' => 'Bauzaun Perimeter', 'title' => 'Zaunfelder stellen', 'description' => 'Zaunfelder entlang des Perimeters stellen und verklammern.', 'sort' => 1, 'date' => '2027-06-01', 'hour' => 7, 'minute' => 30, 'duration' => 240],
             ['key' => 'zaun-abbau', 'job' => 'Bauzaun Perimeter', 'title' => 'Zaunfelder abbauen', 'description' => 'Felder und Klammern einsammeln, Vollständigkeit prüfen.', 'sort' => 2, 'date' => '2027-06-08', 'hour' => 8, 'duration' => 300],
             ['key' => 'foh-dach', 'job' => 'FOH-Erweiterung', 'title' => 'Dach', 'description' => 'Dach zusammenschrauben und für den Kran vorbereiten.', 'sort' => 1, 'date' => '2027-05-31', 'hour' => 8, 'duration' => 120],
             ['key' => 'foh-seiten', 'job' => 'FOH-Erweiterung', 'title' => 'Seiten zusammenbauen', 'description' => '', 'sort' => 2, 'date' => '2027-05-31', 'hour' => 8, 'duration' => 240],
+            // Preset «Aufbau» (31.05.2027 14:00): heutige und kommende Aufgaben der freigegebenen Holzbau-Aufträge mit Verantwortlichen
+            // (alle offen; Fortschritt entsteht im Betrieb)
+            ['key' => 'ticket-schild', 'job' => 'Ticket-Häuschen Eingang', 'assignee' => 'ga-helfer', 'title' => 'Beschilderung montieren', 'description' => 'Hinweisschilder und Preisliste am Ticket-Häuschen montieren.', 'sort' => 3, 'date' => '2027-05-31', 'hour' => 15, 'duration' => 90],
+            ['key' => 'huette-boden', 'job' => 'Crew-Hütte Backstage', 'assignee' => 'ga-bereich', 'title' => 'Bodenrahmen legen', 'description' => 'Rahmen auf Unterlagsbalken legen und Höhen prüfen.', 'sort' => 1, 'date' => '2027-05-31', 'hour' => 15, 'minute' => 30, 'duration' => 120],
+            ['key' => 'huette-waende', 'job' => 'Crew-Hütte Backstage', 'assignee' => 'ga-mw', 'title' => 'Wandelemente stellen', 'description' => 'Wandelemente aufrichten, verschrauben und mit Winkeln sichern.', 'sort' => 2, 'date' => '2027-06-01', 'hour' => 8, 'duration' => 240],
+            ['key' => 'tresen-rahmen', 'job' => 'Bar-Tresen West', 'assignee' => 'ga-mw', 'title' => 'Tresenrahmen bauen', 'description' => 'Paletten zum Tresenrahmen verbinden und ausrichten.', 'sort' => 1, 'date' => '2027-05-31', 'hour' => 16, 'duration' => 120],
+            ['key' => 'tresen-platte', 'job' => 'Bar-Tresen West', 'title' => 'Arbeitsplatte montieren', 'description' => 'Buchenplatte auflegen, verschrauben und versiegeln.', 'sort' => 2, 'date' => '2027-06-02', 'hour' => 8, 'duration' => 120],
+            // Durchführung (Preset «Während Event», 05.06.2027 17:00): Betriebsaufgaben
+            ['key' => 'betrieb-podest', 'job' => 'Hauptbühnen-Podest', 'assignee' => 'ga-helfer', 'title' => 'Podest im Betrieb kontrollieren', 'description' => 'Verschraubungen, Absperrungen und Lasten während der Veranstaltung prüfen.', 'sort' => 3, 'date' => '2027-06-05', 'hour' => 16, 'minute' => 30, 'duration' => 60],
+            ['key' => 'betrieb-tresen', 'job' => 'Bar-Tresen West', 'assignee' => 'ga-bereich', 'title' => 'Kühlung und Gebinde nachfüllen', 'description' => 'Kühlung prüfen, leere Gebinde tauschen, Tresen reinigen.', 'sort' => 3, 'date' => '2027-06-05', 'hour' => 17, 'minute' => 30, 'duration' => 90],
+            ['key' => 'betrieb-zelt', 'job' => 'Catering-Zelt 20×30', 'assignee' => 'ga-mw', 'title' => 'Zeltabspannung kontrollieren', 'description' => 'Abspannseile und Heringe bei Wind kontrollieren.', 'sort' => 2, 'date' => '2027-06-05', 'hour' => 17, 'duration' => 60],
+            ['key' => 'betrieb-aggregat', 'job' => 'Notstromaggregat', 'assignee' => 'ga-helfer', 'title' => 'Dieseltank kontrollieren', 'description' => 'Füllstand ablesen und im Protokoll festhalten.', 'sort' => 1, 'date' => '2027-06-05', 'hour' => 18, 'duration' => 30],
+            ['key' => 'betrieb-zaun', 'job' => 'Bauzaun Perimeter', 'title' => 'Perimeter-Rundgang', 'description' => 'Zaunfelder, Tore und Klammern auf Beschädigung prüfen.', 'sort' => 3, 'date' => '2027-06-05', 'hour' => 19, 'duration' => 60],
+            // Abbau (Preset «Abbau», 08.06.2027 08:00): Rückbau
+            ['key' => 'rueck-foh', 'job' => 'FOH-Erweiterung', 'assignee' => 'ga-bereich', 'title' => 'FOH-Erweiterung zurückbauen', 'description' => 'Seiten und Dach demontieren, Elemente für den Rücktransport bereitstellen.', 'sort' => 3, 'date' => '2027-06-08', 'hour' => 9, 'duration' => 240],
+            ['key' => 'rueck-tresen', 'job' => 'Bar-Tresen West', 'assignee' => 'ga-mw', 'title' => 'Tresen demontieren', 'description' => 'Arbeitsplatte lösen, Paletten stapeln, Elemente zählen.', 'sort' => 4, 'date' => '2027-06-08', 'hour' => 10, 'duration' => 180],
+            ['key' => 'rueck-zelt', 'job' => 'Catering-Zelt 20×30', 'assignee' => 'ga-helfer', 'title' => 'Zelt abbauen', 'description' => 'Zelthülle abspannen, Böden aufnehmen, Material verladen.', 'sort' => 3, 'date' => '2027-06-08', 'hour' => 13, 'duration' => 360],
+            ['key' => 'rueck-aggregat', 'job' => 'Notstromaggregat', 'title' => 'Aggregat abklemmen und verladen', 'description' => 'Verbraucher trennen, Tank prüfen, Aggregat für die Rückgabe verladen.', 'sort' => 2, 'date' => '2027-06-08', 'hour' => 14, 'duration' => 60],
+            ['key' => 'rueck-huette', 'job' => 'Crew-Hütte Backstage', 'assignee' => 'ga-bereich', 'title' => 'Crew-Hütte räumen und zerlegen', 'description' => 'Hütte leeren, Wände lösen und das Holz sortieren.', 'sort' => 3, 'date' => '2027-06-09', 'hour' => 8, 'duration' => 300],
+            // Abschluss (Preset «2 Monate danach»): offene Restarbeiten
+            ['key' => 'rest-leuchten', 'job' => 'Wegeleuchten Gelände', 'assignee' => 'ga-mw', 'title' => 'Wegeleuchten einsammeln und zählen', 'description' => 'Fehlende oder defekte Leuchten dem Eigentümer melden.', 'sort' => 1, 'date' => '2027-06-12', 'hour' => 9, 'duration' => 120],
+            ['key' => 'rest-begehung', 'job' => 'Bauzaun Perimeter', 'assignee' => 'ga-mw', 'title' => 'Schlussbegehung Gelände', 'description' => 'Gelände auf Restschäden und liegengebliebenes Material prüfen.', 'sort' => 4, 'date' => '2027-06-16', 'hour' => 10, 'duration' => 120],
+            ['key' => 'rest-schaeden', 'job' => 'Crew-Hütte Backstage', 'title' => 'Restschäden dokumentieren', 'description' => 'Schäden fotografieren und dem Eigentümer des Leihmaterials melden.', 'sort' => 4, 'date' => '2027-06-09', 'hour' => 15, 'duration' => 60],
             ['key' => 'zelt-aufbau', 'job' => 'Catering-Zelt 20×30', 'title' => 'Zelt aufstellen', 'description' => 'Zelthülle aufrichten, abspannen und Böden verlegen.', 'sort' => 1, 'date' => '2027-06-02', 'hour' => 8, 'duration' => 360],
         ];
     }
@@ -784,8 +922,12 @@ final class DemoGrossanlassEventJobsSeedService
     {
         return [
             ['key' => 'tresen-liefern', 'job' => 'Bar-Tresen West', 'vehicle' => 'Lieferwagen', 'task' => 'Tresen-Elemente liefern', 'sort' => 1, 'date' => '2027-05-21', 'hour' => 9, 'duration' => 45],
+            ['key' => 'rampe-material-liefern', 'job' => 'Rollstuhlrampe Haupteingang', 'vehicle' => 'Transporter 3,5 t', 'task' => 'Rampenhölzer liefern', 'sort' => 1, 'date' => '2027-06-01', 'hour' => 8, 'duration' => 60],
+            ['key' => 'nachschub-getraenke', 'job' => 'Bar-Tresen West', 'vehicle' => 'Lieferwagen', 'task' => 'Getränkenachschub liefern', 'sort' => 2, 'date' => '2027-06-05', 'hour' => 18, 'minute' => 30, 'duration' => 45],
+            ['key' => 'tresen-retour', 'job' => 'Bar-Tresen West', 'vehicle' => 'Lieferwagen', 'task' => 'Tresen-Elemente zurückbringen', 'sort' => 3, 'date' => '2027-06-08', 'hour' => 11, 'duration' => 60],
+            ['key' => 'lader-rueckgabe', 'job' => 'Hauptbühnen-Podest', 'vehicle' => 'Teleskoplader', 'task' => 'Teleskoplader zurückgeben', 'sort' => 2, 'date' => '2027-06-09', 'hour' => 8, 'duration' => 60],
             ['key' => 'aggregat-anliefern', 'job' => 'Notstromaggregat', 'vehicle' => 'Lieferwagen mit Hebebühne', 'task' => 'Dieselaggregat anliefern', 'sort' => 1, 'date' => '2027-05-30', 'hour' => 8, 'duration' => 60],
-            ['key' => 'podest-entladen', 'job' => 'Hauptbühnen-Podest', 'vehicle' => 'Teleskoplader', 'task' => 'Podest-Elemente entladen', 'sort' => 1, 'date' => '2027-05-31', 'hour' => 7, 'minute' => 30, 'duration' => 90],
+            ['key' => 'podest-entladen', 'job' => 'Hauptbühnen-Podest', 'vehicle' => 'Teleskoplader', 'task' => 'Podest-Elemente entladen', 'purpose' => 'site_use', 'sort' => 1, 'date' => '2027-05-31', 'hour' => 7, 'minute' => 30, 'duration' => 90],
             ['key' => 'zelt-abholen', 'job' => 'Catering-Zelt 20×30', 'vehicle' => '7,5-t-Lastwagen', 'task' => 'Zeltmaterial abholen', 'sort' => 1, 'date' => '2027-06-01', 'hour' => 13, 'duration' => 60],
             ['key' => 'aggregat-retour', 'job' => 'Notstromaggregat', 'vehicle' => 'Lieferwagen mit Hebebühne', 'task' => 'Dieselaggregat zurückbringen', 'sort' => 2, 'date' => '2027-06-14', 'hour' => 8, 'duration' => 60],
             ['key' => 'zelt-retour', 'job' => 'Catering-Zelt 20×30', 'vehicle' => '7,5-t-Lastwagen', 'task' => 'Zeltmaterial zurückbringen', 'sort' => 2, 'date' => '2027-06-15', 'hour' => 9, 'duration' => 60],
@@ -834,6 +976,14 @@ final class DemoGrossanlassEventJobsSeedService
         }
 
         throw new \RuntimeException('Ressort Bauten fehlt im Demo-Event.');
+    }
+
+    private function userFor(string $account): ?User
+    {
+        $profile = $this->entityManager->getRepository(Profile::class)->findOneBy(['email' => DemoAccounts::email($account)]);
+        $user = $profile instanceof Profile ? $this->entityManager->getRepository(User::class)->findOneBy(['profileId' => $profile->getId()]) : null;
+
+        return $user instanceof User ? $user : null;
     }
 
     private function resolveActor(): User
@@ -919,7 +1069,6 @@ final class DemoGrossanlassEventJobsSeedService
         $isNew = !$group instanceof Group;
         if ($isNew) {
             $group = new Group();
-            $group->setId(GrossanlassIdGenerator::unique($this->entityManager, GrossanlassIdGenerator::GROUP, Group::class));
             $group->setDepartment($department);
             $group->setName($name);
             $group->setParent($parent);
@@ -969,11 +1118,6 @@ final class DemoGrossanlassEventJobsSeedService
         $isNew = !$existing instanceof ActivityGrossanlassWishLine;
         if ($isNew) {
             $response = new ActivityGrossanlassWishResponse();
-            $response->setId(GrossanlassIdGenerator::unique(
-                $this->entityManager,
-                GrossanlassIdGenerator::WISH_RESPONSE,
-                ActivityGrossanlassWishResponse::class,
-            ));
             $response->setRound($round);
             $response->setForm($form);
             $response->setGroup($job);
@@ -982,11 +1126,6 @@ final class DemoGrossanlassEventJobsSeedService
             $this->entityManager->persist($response);
 
             $existing = new ActivityGrossanlassWishLine();
-            $existing->setId(GrossanlassIdGenerator::unique(
-                $this->entityManager,
-                GrossanlassIdGenerator::WISH_LINE,
-                ActivityGrossanlassWishLine::class,
-            ));
             $existing->setRound($round);
             $existing->setGroup($job);
             $existing->setCreatedByUser($actor);
@@ -1003,7 +1142,6 @@ final class DemoGrossanlassEventJobsSeedService
         );
 
         $existing->setWishKind(ActivityGrossanlassWishLine::KIND_MATERIAL);
-        $existing->setLastStage(GrossanlassMaterialStage::GROB);
         $existing->setLabel($label);
         $existing->setQuantity(max(1, (int) ($material['qty'] ?? 1)));
         $existing->setQuantityUnit((string) ($material['unit'] ?? 'Stk'));

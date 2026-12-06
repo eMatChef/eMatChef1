@@ -10,17 +10,17 @@ use Doctrine\ORM\Mapping as ORM;
 class ActivityGrossanlassRoundFormField
 {
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     private string $id;
 
-    #[ORM\Column(name: 'form_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'form_id', type: 'string', length: 25)]
     private string $formId;
 
     #[ORM\ManyToOne(targetEntity: ActivityGrossanlassRoundForm::class)]
     #[ORM\JoinColumn(name: 'form_id', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     private ActivityGrossanlassRoundForm $form;
 
-    #[ORM\Column(name: 'sort_order', type: 'integer')]
+    #[ORM\Column(name: 'sort_order', type: 'integer', options: ['default' => 0])]
     private int $sortOrder = 0;
 
     #[ORM\Column(type: 'string', length: 10)]

@@ -71,7 +71,7 @@ export type MaterialScanResolveResult = {
   storageLookup?: StorageLookupResult
   shelfOpenCount?: number
   shelfTotalCount?: number
-  /** Scan war Fremd-EAN/Barcode, nicht eMatChef-QR (`/i/m/…/b/…`). */
+  /** Scan war Fremd-EAN/Barcode, nicht eMatChef-QR (`{QR-Host}/{CODE}`). */
   externalBarcodeMatch?: boolean
 }
 

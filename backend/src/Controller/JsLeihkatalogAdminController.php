@@ -12,7 +12,6 @@ use App\Entity\MaterialItem;
 use App\Service\JsDotationRulesService;
 use App\Service\JsLeihkatalogCatalogService;
 use App\Service\JsPdfCatalogSyncService;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -91,7 +90,6 @@ class JsLeihkatalogAdminController extends AbstractController
         }
 
         $material = new MaterialItem();
-        $material->setId(IdGenerator::generate());
         $material->setDepartment($department);
         $material->setName($name);
         $material->setIsJsMaterial(true);
@@ -118,7 +116,6 @@ class JsLeihkatalogAdminController extends AbstractController
         }
 
         $batch = new MaterialBatch();
-        $batch->setId(IdGenerator::generate13('ba', date('Y')));
         $batch->setMaterialItem($material);
         $batch->setQty($stockQty);
         $batch->setLabel('J+S Leih-Material');

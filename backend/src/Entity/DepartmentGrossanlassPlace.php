@@ -8,16 +8,17 @@ use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity]
 #[ORM\Table(name: 'department_grossanlass_place')]
-#[ORM\UniqueConstraint(name: 'uniq_ga_place_code', columns: ['public_code'])]
+#[ORM\Index(name: 'idx_ga_place_kind', columns: ['kind'])]
+#[ORM\UniqueConstraint(name: 'uniq_ga_place_storage_address', columns: ['storage_address_id'], options: ['where' => "(storage_address_id IS NOT NULL)"])]
 #[ORM\Index(name: 'idx_ga_place_dept', columns: ['department_id'])]
 #[ORM\Index(name: 'idx_ga_place_map', columns: ['map_id'])]
 class DepartmentGrossanlassPlace
 {
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     private string $id;
 
-    #[ORM\Column(name: 'department_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'department_id', type: 'string', length: 25)]
     private string $departmentId;
 
     #[ORM\ManyToOne(targetEntity: Department::class)]
@@ -31,28 +32,30 @@ class DepartmentGrossanlassPlace
      * @deprecated Übergangsspalte. Führend ist department_grossanlass_place_group.
      *             Wird nur gespiegelt (eine Gruppe = Wert, sonst NULL) und später entfernt.
      */
-    #[ORM\Column(name: 'group_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'group_id', type: 'string', length: 25, nullable: true)]
     private ?string $legacyGroupId = null;
 
-    #[ORM\Column(name: 'unterlager_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'unterlager_id', type: 'string', length: 25, nullable: true)]
     private ?string $unterlagerId = null;
 
-    /** bauprojekt | unterlager | anfahrt | poi | area — Event-Standort. matplatz nur Altbestand; neu = Lagerstandort */
+    /** bauprojekt | unterlager | anfahrt | poi | area — Event-Standort. lagerplatz = Lagerstandort (siehe storage_address_id). */
     #[ORM\Column(type: 'string', length: 16, options: ['default' => 'poi'])]
     private string $kind = 'poi';
 
-    #[ORM\Column(name: 'map_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    /** Führende Lageradresse (address.type=storage); 1:1 für Wareneingang und Bewegungen. */
+    #[ORM\Column(name: 'storage_address_id', type: 'string', length: 25, nullable: true)]
+    private ?string $storageAddressId = null;
+
+    #[ORM\ManyToOne(targetEntity: Address::class)]
+    #[ORM\JoinColumn(name: 'storage_address_id', referencedColumnName: 'id', nullable: true, onDelete: 'RESTRICT')]
+    private ?Address $storageAddress = null;
+
+    #[ORM\Column(name: 'map_id', type: 'string', length: 25, nullable: true)]
     private ?string $mapId = null;
 
     #[ORM\ManyToOne(targetEntity: DepartmentGrossanlassMap::class)]
     #[ORM\JoinColumn(name: 'map_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
     private ?DepartmentGrossanlassMap $map = null;
-
-    #[ORM\Column(name: 'map_x', type: 'float', nullable: true)]
-    private ?float $mapX = null;
-
-    #[ORM\Column(name: 'map_y', type: 'float', nullable: true)]
-    private ?float $mapY = null;
 
     #[ORM\Column(name: 'latitude', type: 'float', nullable: true)]
     private ?float $latitude = null;
@@ -60,16 +63,21 @@ class DepartmentGrossanlassPlace
     #[ORM\Column(name: 'longitude', type: 'float', nullable: true)]
     private ?float $longitude = null;
 
-    /** WGS84-Eckpunkte eines Bereich-Polygons (GA-area). */
+    public const SHAPE_POINT = 'point';
+    public const SHAPE_LINE = 'line';
+    public const SHAPE_POLYGON = 'polygon';
+
+    /** Form des Kartenobjekts (Entscheid PO, 2026-10-26): Punkt, Linie oder Polygon. */
+    #[ORM\Column(type: 'string', length: 8, options: ['default' => self::SHAPE_POINT])]
+    private string $shape = self::SHAPE_POINT;
+
+    /** WGS84-Eckpunkte von Linie oder Polygon (`[{lat, lng}, …]`); beim Punkt leer, dort gelten latitude/longitude. */
     #[ORM\Column(type: 'json', nullable: true)]
-    private ?array $polygon = null;
+    private ?array $geometry = null;
 
     /** Wichtige Punkte (Abladezone, Anfahrt) auf Stammdaten */
     #[ORM\Column(name: 'starred', type: 'boolean', options: ['default' => false])]
     private bool $starred = false;
-
-    #[ORM\Column(name: 'public_code', type: 'string', length: 32)]
-    private string $publicCode = '';
 
     #[ORM\Column(name: 'created_at', type: 'datetime')]
     private \DateTime $createdAt;
@@ -105,6 +113,18 @@ class DepartmentGrossanlassPlace
     public function getKind(): string { return $this->kind; }
     public function setKind(string $kind): self { $this->kind = $kind; return $this; }
 
+    public function getStorageAddressId(): ?string { return $this->storageAddressId; }
+
+    public function setStorageAddress(?Address $address): self
+    {
+        $this->storageAddress = $address;
+        $this->storageAddressId = $address?->getId();
+
+        return $this;
+    }
+
+    public function getStorageAddress(): ?Address { return $this->storageAddress; }
+
     public function getMapId(): ?string { return $this->mapId; }
     public function getMap(): ?DepartmentGrossanlassMap { return $this->map; }
     public function setMap(?DepartmentGrossanlassMap $map): self
@@ -114,12 +134,6 @@ class DepartmentGrossanlassPlace
         return $this;
     }
 
-    public function getMapX(): ?float { return $this->mapX; }
-    public function setMapX(?float $mapX): self { $this->mapX = $mapX; return $this; }
-
-    public function getMapY(): ?float { return $this->mapY; }
-    public function setMapY(?float $mapY): self { $this->mapY = $mapY; return $this; }
-
     public function getLatitude(): ?float { return $this->latitude; }
     public function setLatitude(?float $latitude): self { $this->latitude = $latitude; return $this; }
 
@@ -127,14 +141,34 @@ class DepartmentGrossanlassPlace
     public function setLongitude(?float $longitude): self { $this->longitude = $longitude; return $this; }
 
     /** @return list<array{lat: float, lng: float}>|null */
-    public function getPolygon(): ?array { return $this->polygon; }
+    public function getShape(): string { return $this->shape; }
+
+    /** @return list<array{lat: float, lng: float}>|null */
+    public function getGeometry(): ?array { return $this->geometry; }
+
+    /** @param list<array{lat: float, lng: float}>|null $points bei SHAPE_POINT null */
+    public function setGeometry(string $shape, ?array $points): self
+    {
+        $this->shape = $shape;
+        $this->geometry = $shape === self::SHAPE_POINT ? null : $points;
+
+        return $this;
+    }
+
+    /** Polygon-Eckpunkte; null, wenn das Objekt kein Polygon ist. */
+    public function getPolygon(): ?array { return $this->shape === self::SHAPE_POLYGON ? $this->geometry : null; }
 
     /** @param list<array{lat: float, lng: float}>|null $polygon */
-    public function setPolygon(?array $polygon): self { $this->polygon = $polygon; return $this; }
+    public function setPolygon(?array $polygon): self
+    {
+        if ($polygon !== null) {
+            return $this->setGeometry(self::SHAPE_POLYGON, $polygon);
+        }
+
+        return $this->shape === self::SHAPE_POLYGON ? $this->setGeometry(self::SHAPE_POINT, null) : $this;
+    }
 
     public function isStarred(): bool { return $this->starred; }
     public function setStarred(bool $starred): self { $this->starred = $starred; return $this; }
 
-    public function getPublicCode(): string { return $this->publicCode; }
-    public function setPublicCode(string $publicCode): self { $this->publicCode = $publicCode; return $this; }
 }

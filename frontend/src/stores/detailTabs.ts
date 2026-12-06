@@ -45,11 +45,11 @@ export function listPathForDetailTab(tab: Pick<DetailTab, 'type' | 'departmentId
   const base = `/${tab.departmentId}`
   switch (tab.type) {
     case 'material':
-      return `${base}/dept/materials`
+      return `${base}/dep/materials`
     case 'activity':
-      return `${base}/dept/activities`
+      return `${base}/dep/activities`
     case 'workshop':
-      return `${base}/dept/workshop`
+      return `${base}/dep/workshop`
     default:
       return base
   }

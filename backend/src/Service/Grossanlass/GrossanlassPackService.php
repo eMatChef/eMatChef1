@@ -9,13 +9,12 @@ use App\Entity\ActivityGrossanlassWishLine;
 use App\Entity\Department;
 use App\Entity\DepartmentGrossanlassCommitment;
 use App\Entity\DepartmentGrossanlassEinsatz;
+use App\Entity\DepartmentGrossanlassDispatchEvent;
 use App\Entity\DepartmentGrossanlassPack;
 use App\Entity\DepartmentGrossanlassPackLine;
 use App\Entity\DepartmentGrossanlassPlace;
 use App\Entity\User;
-use App\Util\GrossanlassIdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 final class GrossanlassPackService
 {
@@ -23,10 +22,10 @@ final class GrossanlassPackService
         private EntityManagerInterface $entityManager,
         private GrossanlassAccessService $access,
         private GrossanlassUserCardService $cards,
+        private \App\Service\Public\PublicCodeService $publicCodes,
         private BusinessClock $clock,
         private GrossanlassAvailabilityService $availability,
-        #[Autowire('%env(APP_FRONTEND_URL)%')] private string $appFrontendUrl,
-        #[Autowire('%env(APP_PUBLIC_QR_URL)%')] private string $appPublicQrUrl,
+        private GrossanlassDispatchEventLog $eventLog,
     ) {}
 
     /**
@@ -119,9 +118,7 @@ final class GrossanlassPackService
         if ($einsatz->getStatus() === DepartmentGrossanlassEinsatz::STATUS_PENDING) {
             throw new \InvalidArgumentException('Einsatz ist noch nicht frei');
         }
-        if (!$this->hasAnyPacked($pack)) {
-            throw new \InvalidArgumentException('Fahrt-Frei erst nach Pack (Teilpack reicht)');
-        }
+        $this->assertTripPreconditions($einsatz, $this->hasAnyPacked($pack));
         $pack->setTripReleasedAt($pack->getTripReleasedAt() ?? $this->clock->now($department));
         $pack->setStatus(DepartmentGrossanlassPack::STATUS_TRIP_RELEASED);
         if (!$einsatz->isTripReleased()) {
@@ -130,6 +127,56 @@ final class GrossanlassPackService
         $this->entityManager->flush();
 
         return $this->serializePack($pack);
+    }
+
+    /**
+     * Voraussetzungen für «Fahrt frei»: bei Material gepackt (Teilpack reicht), bei einer Fahrzeugfahrt «Fahrzeug gesichert».
+     */
+    public function assertTripPreconditions(DepartmentGrossanlassEinsatz $einsatz, bool $packed): void
+    {
+        if ($einsatz->getVehicleNeedId() === null) {
+            if (!$packed) {
+                throw new \InvalidArgumentException('Fahrt-Frei erst nach Pack (Teilpack reicht)');
+            }
+            // Materialfahrt: beide Bedingungen, auch das Fahrzeug der Tour muss gesichert (Zusage oder Bestellung) sein.
+            if (!$this->tourVehicleSecured($einsatz)) {
+                throw new \InvalidArgumentException('Fahrt-Frei erst, wenn das Fahrzeug der Tour gesichert ist (Zusage oder Bestellung)');
+            }
+
+            return;
+        }
+        if (!$this->vehicleSecured($einsatz)) {
+            throw new \InvalidArgumentException('Fahrt-Frei erst, wenn das Fahrzeug gesichert ist (Zusage oder Bestellung)');
+        }
+    }
+
+    /** Das Fahrzeug der Tour, in der diese Fahrt liegt, ist eine Zusage oder Bestellung mit Menge. */
+    public function tourVehicleSecured(DepartmentGrossanlassEinsatz $einsatz): bool
+    {
+        return (int) $this->entityManager->getConnection()->fetchOne(
+            'SELECT COUNT(*) FROM department_grossanlass_tour_item ti
+             JOIN department_grossanlass_tour t ON t.id = ti.tour_id
+             JOIN department_grossanlass_commitment c ON c.id = t.vehicle_id
+             WHERE ti.einsatz_id = ? AND c.quantity > 0',
+            [$einsatz->getId()],
+        ) > 0;
+    }
+
+    /** Fahrzeug gesichert: Der Fahrzeugbedarf ist mit einer Beschaffungsposition verknüpft, die eine Zusage oder Bestellung hat. */
+    public function vehicleSecured(DepartmentGrossanlassEinsatz $einsatz): bool
+    {
+        $need = $einsatz->getVehicleNeedId() !== null
+            ? $this->entityManager->getRepository(\App\Entity\DepartmentGrossanlassVehicleNeed::class)->find($einsatz->getVehicleNeedId())
+            : null;
+        $lineId = $need?->getProcurementLineId();
+        if ($lineId === null) {
+            return false;
+        }
+
+        return (int) $this->entityManager->getConnection()->fetchOne(
+            'SELECT COUNT(*) FROM department_grossanlass_commitment WHERE procurement_line_id = ? AND quantity > 0',
+            [$lineId],
+        ) > 0;
     }
 
     /**
@@ -142,6 +189,7 @@ final class GrossanlassPackService
         $this->assertScanActor($department, $user);
         $pack = $this->findPack($department, $packId);
         $einsatz = $pack->getEinsatz();
+        $this->assertDriverOrLogistics($department, $user, $einsatz);
         $this->assertTripStartable($einsatz, $pack);
         $vehicle = $einsatz->getCommitment()?->getFamily() === DepartmentGrossanlassCommitment::FAMILY_VEHICLE;
         $this->cards->assertMayDrive($department, $einsatz->getChauffeurUserId(), $vehicle);
@@ -159,6 +207,7 @@ final class GrossanlassPackService
             $pack->setStatus(DepartmentGrossanlassPack::STATUS_IN_TRANSIT);
             $this->entityManager->flush();
         });
+        $this->eventLog->record($department, $user, DepartmentGrossanlassDispatchEvent::SUBJECT_TRIP, $einsatz->getId(), 'departed');
 
         return $this->serializePack($pack);
     }
@@ -173,6 +222,7 @@ final class GrossanlassPackService
         $this->assertScanActor($department, $user);
         $pack = $this->findPack($department, $packId);
         $einsatz = $pack->getEinsatz();
+        $this->assertDriverOrLogistics($department, $user, $einsatz);
         $place = $this->entityManager->getRepository(DepartmentGrossanlassPlace::class)->find($placeId);
         if (!$place instanceof DepartmentGrossanlassPlace || $place->getDepartmentId() !== $department->getId()) {
             throw new \InvalidArgumentException('Ort nicht gefunden');
@@ -189,35 +239,54 @@ final class GrossanlassPackService
         $pack->setCurrentPlaceId($place->getId());
         $pack->setStatus(DepartmentGrossanlassPack::STATUS_AT_PLACE);
         $this->entityManager->flush();
+        $this->eventLog->record($department, $user, DepartmentGrossanlassDispatchEvent::SUBJECT_TRIP, $einsatz->getId(), 'delivered');
 
         return $this->serializePack($pack);
     }
 
-    public function findByCode(string $code): ?DepartmentGrossanlassPack
+    /**
+     * Ablieferung ohne lesbaren Ziel-QR: begründete Ausnahme für den Chauffeur des Fahrauftrags oder Logistikverantwortliche.
+     * Wirkt wie `scanArrive` (Pack am Ziel-Standort), wird aber mit Begründung protokolliert.
+     *
+     * @return array<string, mixed>
+     */
+    public function arriveManually(Department $department, User $user, string $packId, string $reason): array
     {
-        $row = $this->entityManager->getRepository(DepartmentGrossanlassPack::class)
-            ->findOneBy(['publicCode' => $code]);
+        $this->assertScanActor($department, $user);
+        $pack = $this->findPack($department, $packId);
+        $einsatz = $pack->getEinsatz();
+        $this->assertDriverOrLogistics($department, $user, $einsatz, 'Nur der Chauffeur oder die Logistik darf ohne QR abliefern');
+        $reason = trim($reason);
+        if (mb_strlen($reason) < 5) {
+            throw new \InvalidArgumentException('Begründung für die Ablieferung ohne QR fehlt');
+        }
+        $placeId = $einsatz->getDestinationPlaceId();
+        if ($placeId === null) {
+            throw new \InvalidArgumentException('Ziel-Ort fehlt');
+        }
+        if ($pack->getStatus() !== DepartmentGrossanlassPack::STATUS_IN_TRANSIT
+            && $einsatz->getStatus() !== DepartmentGrossanlassEinsatz::STATUS_ISSUED
+        ) {
+            throw new \InvalidArgumentException('Pack zuerst scannen (unterwegs)');
+        }
+        $pack->setCurrentPlaceId($placeId);
+        $pack->setStatus(DepartmentGrossanlassPack::STATUS_AT_PLACE);
+        $this->entityManager->flush();
+        $this->eventLog->record($department, $user, DepartmentGrossanlassDispatchEvent::SUBJECT_TRIP, $einsatz->getId(), 'delivered_manually', $reason);
 
-        return $row instanceof DepartmentGrossanlassPack ? $row : null;
+        return $this->serializePack($pack);
     }
 
     /**
-     * @return array<string, mixed>|null
+     * Nimmt die Ausführungsfreigabe eines noch nicht gestarteten Packs zurück (Pack wieder bereitgestellt).
      */
-    public function resolvePublic(string $code): ?array
+    public function revokeTripRelease(DepartmentGrossanlassPack $pack): void
     {
-        $row = $this->findByCode($code);
-        if (!$row instanceof DepartmentGrossanlassPack) {
-            return null;
+        if (in_array($pack->getStatus(), [DepartmentGrossanlassPack::STATUS_IN_TRANSIT, DepartmentGrossanlassPack::STATUS_AT_PLACE], true)) {
+            throw new \InvalidArgumentException('Das Material ist unterwegs oder abgeliefert; die Freigabe lässt sich nicht mehr zurücknehmen');
         }
-
-        return $this->serializePack($row) + [
-            'entity_type' => 'ga_pack',
-            'department' => [
-                'id' => $row->getDepartmentId(),
-                'name' => $row->getEinsatz()->getDepartment()->getName(),
-            ],
-        ];
+        $pack->setTripReleasedAt(null);
+        $pack->setStatus(DepartmentGrossanlassPack::STATUS_STAGING);
     }
 
     public function ensureDefaultPack(DepartmentGrossanlassEinsatz $einsatz): DepartmentGrossanlassPack
@@ -345,15 +414,6 @@ final class GrossanlassPackService
         return $out;
     }
 
-    public function qrUrl(string $code): string
-    {
-        $base = trim($this->appPublicQrUrl) !== ''
-            ? rtrim($this->appPublicQrUrl, '/')
-            : rtrim($this->appFrontendUrl, '/');
-
-        return $base . '/i/k/' . rawurlencode($code);
-    }
-
     /**
      * @return list<array<string, mixed>>
      */
@@ -375,11 +435,13 @@ final class GrossanlassPackService
             $placeName = $place instanceof DepartmentGrossanlassPlace ? $place->getName() : null;
         }
 
+        $code = $this->publicCodes->codeFor(\App\Entity\PublicCode::TYPE_GA_PACK, $pack->getId());
+
         return [
             'id' => $pack->getId(),
             'einsatz_id' => $pack->getEinsatzId(),
-            'public_code' => $pack->getPublicCode(),
-            'qr_url' => $this->qrUrl($pack->getPublicCode()),
+            'public_code' => $code,
+            'qr_url' => $code !== null ? $this->publicCodes->buildQrUrl($code) : null,
             'status' => $pack->getStatus(),
             'trip_released' => $pack->isTripReleased(),
             'trip_released_at' => $pack->getTripReleasedAt()?->format(\DateTimeInterface::ATOM),
@@ -438,21 +500,11 @@ final class GrossanlassPackService
     private function makePack(DepartmentGrossanlassEinsatz $einsatz, int $sort): DepartmentGrossanlassPack
     {
         $pack = new DepartmentGrossanlassPack();
-        $pack->setId(GrossanlassIdGenerator::unique(
-            $this->entityManager,
-            GrossanlassIdGenerator::PACK,
-            DepartmentGrossanlassPack::class,
-        ));
         $pack->setDepartment($einsatz->getDepartment());
         $pack->setEinsatz($einsatz);
         $pack->setSortOrder($sort);
-        $pack->setPublicCode(GrossanlassIdGenerator::unique(
-            $this->entityManager,
-            GrossanlassIdGenerator::PACK,
-            DepartmentGrossanlassPack::class,
-            'publicCode',
-        ));
         $this->entityManager->persist($pack);
+        $this->publicCodes->ensureCode(\App\Entity\PublicCode::TYPE_GA_PACK, $pack->getId(), $einsatz->getDepartmentId());
 
         return $pack;
     }
@@ -469,11 +521,6 @@ final class GrossanlassPackService
         $sources = $from instanceof DepartmentGrossanlassPack ? $this->linesOf($from) : [];
         if ($sources === []) {
             $line = new DepartmentGrossanlassPackLine();
-            $line->setId(GrossanlassIdGenerator::unique(
-                $this->entityManager,
-                GrossanlassIdGenerator::PACK_LINE,
-                DepartmentGrossanlassPackLine::class,
-            ));
             $line->setPack($to);
             $line->setCommitmentId($einsatz->getCommitmentId());
             $line->setWishLineId($einsatz->getWishLineId());
@@ -499,11 +546,6 @@ final class GrossanlassPackService
                 continue;
             }
             $line = new DepartmentGrossanlassPackLine();
-            $line->setId(GrossanlassIdGenerator::unique(
-                $this->entityManager,
-                GrossanlassIdGenerator::PACK_LINE,
-                DepartmentGrossanlassPackLine::class,
-            ));
             $line->setPack($to);
             $line->setCommitmentId($source->getCommitmentId());
             $line->setWishLineId($source->getWishLineId());
@@ -650,6 +692,19 @@ final class GrossanlassPackService
         $this->access->assertGrossanlassDepartment($department);
         if ($this->access->membershipRole($user, $department) === null) {
             throw new \RuntimeException('Keine Berechtigung zum Scannen');
+        }
+    }
+
+    /** Transportstatus ändern darf nur der zugeteilte Chauffeur oder die Logistik (Fahrt-Frei-Berechtigung). */
+    private function assertDriverOrLogistics(
+        Department $department,
+        User $user,
+        DepartmentGrossanlassEinsatz $einsatz,
+        string $message = 'Nur der zugeteilte Chauffeur oder die Logistik darf diesen Transport buchen',
+    ): void {
+        $driver = $einsatz->getChauffeurUserId();
+        if (($driver === null || $driver !== $user->getId()) && !$this->access->canReleaseTrip($user, $department)) {
+            throw new \RuntimeException($message);
         }
     }
 }

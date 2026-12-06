@@ -30,13 +30,15 @@ class WorkshopSparePartsCategoryBootstrapServiceTest extends TestCase
             [DepartmentSetting::class, $settingRepo],
         ]);
         $em->method('createQueryBuilder')->willReturn($this->queryBuilderReturning([]));
-        $em->expects($this->exactly(2))->method('persist');
+        $em->expects($this->exactly(2))->method('persist')->willReturnCallback(static function (object $entity): void {
+            \App\Tests\Support\IdAssigningPersist::assign($entity);
+        });
         $em->expects($this->exactly(2))->method('flush');
 
         $service = new WorkshopSparePartsCategoryBootstrapService($em);
         $categoryId = $service->ensure($department);
 
-        $this->assertMatchesRegularExpression('/^[a-z0-9]{12}$/', $categoryId);
+        $this->assertMatchesRegularExpression('/^mca[0-9a-hjkmnp-tv-z]{17}$/', $categoryId);
     }
 
     public function testEnsureReusesExistingCategory(): void

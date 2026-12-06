@@ -6,7 +6,6 @@ use App\Entity\AccountingCostCenter;
 use App\Controller\Trait\AccountingMwOrDcTrait;
 use App\Entity\Department;
 use App\Service\Accounting\AccountingCostCenterBootstrapService;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -74,7 +73,6 @@ class AccountingCostCenterController extends AbstractController
 
         $c = new AccountingCostCenter();
         // ks + YYYY + hex7 — zentral wie Material-Batches; Präfix „cc“ ist für Kombi-Komponenten reserviert
-        $c->setId(IdGenerator::generate13Unique($this->entityManager, AccountingCostCenter::class, 'ks'));
         $c->setDepartment($dept);
         $c->setName(mb_substr($name, 0, 255));
         $c->setAccountCode(isset($data['account_code']) ? mb_substr(trim((string) $data['account_code']), 0, 32) : null);

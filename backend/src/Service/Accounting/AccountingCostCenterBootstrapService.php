@@ -7,7 +7,6 @@ use App\Entity\AccountingBooking;
 use App\Entity\AccountingCostCenter;
 use App\Entity\AccountingCostCenterRule;
 use App\Entity\Department;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -152,7 +151,6 @@ final class AccountingCostCenterBootstrapService
             }
 
             $cc = new AccountingCostCenter();
-            $cc->setId(IdGenerator::generate13Unique($em, AccountingCostCenter::class, 'ks'));
             $cc->setDepartment($department);
             $cc->setName($def['name']);
             $cc->setDescription($def['description']);
@@ -221,7 +219,6 @@ final class AccountingCostCenterBootstrapService
             }
 
             $rule = new AccountingCostCenterRule();
-            $rule->setId(IdGenerator::generate13Unique($em, AccountingCostCenterRule::class, 'kr'));
             $rule->setDepartment($department);
             $rule->setSourceKind($sourceKind);
             $rule->setCostCenter($costCenter);

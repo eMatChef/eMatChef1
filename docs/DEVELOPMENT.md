@@ -23,12 +23,31 @@ Lokal: `docker compose up` im Repo-Root (Postgres, Backend, Frontend, Nginx). Ho
 | HTTP-Endpunkt | bestehender Controller unter `backend/src/Controller/`, Logik in `backend/src/Service/` |
 | Tabelle / Beziehung | Entity + Doctrine-Migration in `backend/migrations/` |
 | API-Aufruf im Client | `frontend/src/api/<ressource>.ts` |
-| Seite | `frontend/src/views/…` und Route in `frontend/src/router/index.ts` — Pfadkonvention (`/dept/…`, `/ga/…`, global) in [ARCHITECTURE.md → URL-Struktur](./ARCHITECTURE.md) |
+| Seite | `frontend/src/views/…` und Route in `frontend/src/router/index.ts` — Pfadkonvention (`/dep/…`, `/ga/…`, global) in [ARCHITECTURE.md → URL-Struktur](./ARCHITECTURE.md) |
 | Wiederverwendbare UI | `frontend/src/components/`, Konventionen [ui/vuetify-standards.md](./ui/vuetify-standards.md) |
 | Sichtbarer Text | zuerst `frontend/src/locales/de.json` |
 | Department-Rolle | `DepartmentRole`, `MembershipRoleCatalog`, Router-Guards in `useDepartmentMemberRole.ts` |
 
 Kein paralleles Modul, wenn Controller, Service oder View für dasselbe Thema schon existieren.
+
+## Namenskonvention Grossanlass / GA
+
+Fachlich heisst es «Grossanlass». Das Kürzel `Ga`/`GA` ist nur dort zulässig, wo die Tabelle es erlaubt.
+
+| Bereich | Konvention |
+| --- | --- |
+| Vue-Komponenten und Views | `Grossanlass*` |
+| Gemeinsam genutzte Composables (`src/composables/`) | `useGrossanlass*` |
+| View-lokale Composables und Mock-Hilfen (neben der View) | `useGa*` / `ga*` zulässig |
+| Frontend-Types / Interfaces | `Ga*` |
+| API- und Utility-Dateien | `grossanlass*` |
+| Interne Funktionen / Variablen | `ga*` zulässig |
+| Konstanten | `GA_*` zulässig |
+| i18n | `grossanlass.*` |
+| Backend, Entities, Services | `Grossanlass*` (bestehend) |
+| UI-Texte | «Grossanlass»; fachliche Kürzel (`GA-HV`, `GA-MW`) zulässig |
+
+Persistente und öffentliche Kennungen bleiben unverändert und werden nicht umbenannt: API-Pfade (`/api/departments/grossanlass/…`), Router-URLs (`/ga/…`, `/i/ga/:placeCode`, `help/ga/…`), QR-Adressen, Tabellen, Spalten und Migrationen, Activity-Kinds (`grossanlass*`), Display-Template- und Widget-IDs (`ga_*`), gespeicherte Layouts und Konfigurationen, Demo-Konten (`ga-mw`) und E2E-Variablen (`E2E_GA_*`). E2E-Dateien heissen bewusst in der Kurzform `ga-*.spec.ts`. `GaUserCard` (Prototyp-Typ im Chain-Preview-Store) und `GrossanlassUserCard` (API-Typ) sind verschiedene Typen und bleiben nebeneinander bestehen. Neue Dateien folgen der Tabelle; bestehende Abweichungen werden nur gezielt bereinigt, nicht per Massenumbenennung.
 
 ## Commands
 
@@ -96,6 +115,8 @@ docker exec ematchef-nginx-1 nginx -s reload   # Upstream-IPs neu auflösen, son
 - Kein `node_modules`-Symlink im Worktree anlegen (liegt im Volume); Tests im Container ausführen: `docker exec ematchef-frontend-1 sh -c "cd /app && npx vitest run"`.
 
 ## Infoscreen-Domain lokal
+
+`shop.ematchef.test` (Weiterverkaufs-Shop, nur der öffentliche Shop) braucht ebenfalls einen Hosts-Eintrag; Anleitung: [`deploy/SHOP-SUBDOMAIN.md`](../deploy/SHOP-SUBDOMAIN.md).
 
 `display.ematchef.test` braucht einen Hosts-Eintrag (Windows, Administrator: `127.0.0.1 display.ematchef.test`); das mkcert-Wildcard-Zertifikat deckt die Subdomain ab. Nach Änderung an Vite-/Nginx-Konfiguration Frontend-Container neu starten und Nginx neu laden; wenn der Nginx die Konfiguration eines anderen Worktrees mountet, `scripts/dev-nginx-display.sh` ausführen. Erinnerungen: `php bin/console app:display:expiry-reminders`. Details: [devices/infoscreen.md](./devices/infoscreen.md).
 

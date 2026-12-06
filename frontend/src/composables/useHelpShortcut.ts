@@ -2,7 +2,8 @@ import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useDetailTabsStore } from '@/stores/detailTabs'
-import { useGaHelp } from '@/composables/useGaHelp'
+import { useGrossanlassHelp } from '@/composables/useGrossanlassHelp'
+import { useDepartmentQuickHelp } from '@/composables/useDepartmentQuickHelp'
 import { canUseDepartmentOnboarding, canUseHelpTours } from '@/utils/onboardingGate'
 import { isOnboardingDone, readOnboardingState } from '@/utils/departmentOnboarding'
 import { countOpenChecklistItems } from '@/utils/onboardingChecklist'
@@ -35,9 +36,9 @@ export function useHelpShortcut() {
     const preferTours =
       canUseDepartmentOnboarding(authStore, depId) && openChecklistCount(depId) > 0
     if (preferTours || canUseHelpTours(authStore, depId)) {
-      return `/${depId}/dept/help/tours`
+      return `/${depId}/dep/help/tours`
     }
-    return `/${depId}/dept/help/department`
+    return `/${depId}/dep/help/department`
   })
 
   function openChecklistCount(depId: string): number {
@@ -48,7 +49,8 @@ export function useHelpShortcut() {
     return countOpenChecklistItems(state.completed, state.skipped || {})
   }
 
-  const gaHelp = useGaHelp()
+  const gaHelp = useGrossanlassHelp()
+  const quickHelp = useDepartmentQuickHelp()
 
   const isOnHelpRoute = computed(() => route.path.includes('/help') || gaHelp.isGaHelpPage.value)
 
@@ -77,6 +79,11 @@ export function useHelpShortcut() {
     // GA-Seite: Hilfe als Modal über der Seite, ohne Navigation (ungespeicherte Eingaben bleiben erhalten).
     if (gaHelp.topicId.value) {
       gaHelp.open()
+      return
+    }
+    // Department-Seite mit Schnellhilfe: zuerst das Modal (Stufe 1); die interne Hilfe folgt über dessen Link.
+    if (quickHelp.topicId.value) {
+      quickHelp.open()
       return
     }
     const path = helpPath.value

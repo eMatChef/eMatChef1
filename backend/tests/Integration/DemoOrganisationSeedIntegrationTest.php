@@ -59,7 +59,7 @@ final class DemoOrganisationSeedIntegrationTest extends TestCase
             } finally {
                 $conn->rollBack();
             }
-        }, $url, [DemoScenarioRunner::class, DemoScenarioRegistry::class, DemoOrganisationCatalog::class, \App\Service\Demo\Legacy\LegacyDemoRename::class, \App\Service\Bootstrap\DemoGrossanlassSeedService::class]);
+        }, $url, [\App\Service\Clock\BusinessClock::class, \App\Service\Demo\Scenario\DemoTimelineJump::class, DemoScenarioRunner::class, DemoScenarioRegistry::class, DemoOrganisationCatalog::class, \App\Service\Demo\Legacy\LegacyDemoRename::class, \App\Service\Bootstrap\DemoGrossanlassSeedService::class]);
     }
 
     /** @return array<string, int> */
@@ -100,7 +100,7 @@ final class DemoOrganisationSeedIntegrationTest extends TestCase
 
     public function testFirstInstallationRepeatedSyncAndRealDataIsUntouched(): void
     {
-        $this->withDb(function (DemoScenarioRunner $runner, DemoScenarioRegistry $registry, EntityManagerInterface $em, Connection $conn, DemoOrganisationCatalog $catalog): void {
+        $this->withDb(function (DemoScenarioRunner $runner, DemoScenarioRegistry $registry, EntityManagerInterface $em, Connection $conn, DemoOrganisationCatalog $catalog, $c): void {
             $real = $this->realWorld($em);
             $before = $this->counts($conn);
 
@@ -151,10 +151,13 @@ final class DemoOrganisationSeedIntegrationTest extends TestCase
             self::assertSame($real[1], $conn->fetchAllAssociative("SELECT * FROM organisation WHERE id='realorg00001'"));
             self::assertSame($real[2], $conn->fetchAllAssociative("SELECT * FROM profile WHERE id='realprof0001'"));
             // verify ist sauber
+            DemoJumpHelper::to($c);
             foreach (DemoScenarioKey::all() as $key) {
                 $em->clear();
                 self::assertSame([], $runner->verify($registry->get($key)), $key);
             }
+            // Der Sprung hat die Schritte bis zum Ende abgespielt (Aufbau): ab hier gilt der neue Stand
+            $after = $this->counts($conn);
 
             // Wiederholter Sync: keine neuen Zeilen, keine Notizen, nichts verändert
             $snapshot = $conn->fetchAllAssociative('SELECT * FROM department ORDER BY id');
@@ -184,25 +187,25 @@ final class DemoOrganisationSeedIntegrationTest extends TestCase
 
     public function testRolesPerDepartmentHierarchyScopesAndGuestDepartment(): void
     {
-        $this->withDb(function (DemoScenarioRunner $runner, DemoScenarioRegistry $registry, EntityManagerInterface $em, Connection $conn): void {
+        $this->withDb(function (DemoScenarioRunner $runner, DemoScenarioRegistry $registry, EntityManagerInterface $em, Connection $conn, DemoOrganisationCatalog $catalog, $c): void {
             $this->syncAll($runner, $registry, $em);
 
             // Globale Rollen stehen im Profil, nie als MW-Mitgliedschaft; normale Rollen je Department ausdrücklich
             self::assertSame(
                 [
-                    'superadmin' => ['Demo Grossanlass Event=lw', 'Demo Materialverwaltung=u'],
-                    'orgchef' => ['Demo Grossanlass Camp=u'],
-                    'suborgchef' => ['Demo Grossanlass Camp=l2', 'Demo Materialverwaltung=u'],
+                    'superadmin' => ['Demo Grossanlass Event=ga-lw', 'Demo Materialverwaltung=dep-u'],
+                    'orgchef' => ['Demo Grossanlass Camp=ga-u'],
+                    'suborgchef' => ['Demo Grossanlass Camp=ga-u', 'Demo Materialverwaltung=dep-u'],
                 ],
                 $this->rolesByAccount($conn, ['superadmin', 'orgchef', 'suborgchef']),
             );
-            self::assertSame(0, (int) $conn->fetchOne("SELECT count(*) FROM membership m JOIN \"user\" u ON u.id=m.user_id JOIN profile p ON p.id=u.profile_id WHERE m.role IN ('mw','cmw') AND p.roles::text ~ 'SUPERADMIN|ORGANISATIONSCHEF|SUBORGCHEF'"));
+            self::assertSame(0, (int) $conn->fetchOne("SELECT count(*) FROM membership m JOIN \"user\" u ON u.id=m.user_id JOIN profile p ON p.id=u.profile_id WHERE m.role IN ('dep-mw','ga-mw','ga-cmw') AND p.roles::text ~ 'SUPERADMIN|ORGANISATIONSCHEF|SUBORGCHEF'"));
             self::assertSame(['["ROLE_USER", "ROLE_SUPERADMIN", "ROLE_WEBADMIN"]', '["ROLE_USER", "ROLE_ORGANISATIONSCHEF"]', '["ROLE_USER", "ROLE_SUBORGCHEF"]'], array_map(
                 static fn (string $a): string => (string) $conn->fetchOne('SELECT roles::jsonb::text FROM profile WHERE email=?', [DemoAccounts::email($a)]),
                 ['superadmin', 'orgchef', 'suborgchef'],
             ));
             // dieselbe Person: andere Rolle im Gast-Department als im eigenen Department
-            self::assertSame(['Demo Gast-Abteilung=mw', 'Demo Materialverwaltung=mw'], $this->rolesByAccount($conn, ['matwart'])['matwart']);
+            self::assertSame(['Demo Gast-Abteilung=dep-mw', 'Demo Materialverwaltung=dep-mw'], $this->rolesByAccount($conn, ['matwart'])['matwart']);
 
             // Mehrstufige Hierarchie: Kantonalverband (selbst Department) → Materialverwaltung | Abteilung Süd → Aussenstelle
             $id = static fn (string $name): string => (string) $conn->fetchOne('SELECT id FROM department WHERE name=?', [$name]);
@@ -232,7 +235,8 @@ final class DemoOrganisationSeedIntegrationTest extends TestCase
             };
             $campId = (string) $conn->fetchOne("SELECT id FROM department WHERE demo_scenario_key='grossanlass-camp'");
             $eventIds = [(string) $conn->fetchOne("SELECT id FROM department WHERE demo_scenario_key='grossanlass-event'"), $id('Demo Gast-Abteilung')];
-            $expectedOrgchef = [$id('Demo Kantonalverband'), $campId];
+            $setupId = (string) $conn->fetchOne("SELECT id FROM department WHERE demo_scenario_key='grossanlass-setup'");
+            $expectedOrgchef = [$id('Demo Kantonalverband'), $campId, $setupId];
             sort($expectedOrgchef);
             $expectedSuborgchef = array_merge([$id('Demo Abteilung Süd')], $eventIds);
             sort($expectedSuborgchef);
@@ -247,6 +251,7 @@ final class DemoOrganisationSeedIntegrationTest extends TestCase
             self::assertSame('accepted', $conn->fetchOne("SELECT status FROM department_grossanlass_participant WHERE host_department_id=(SELECT id FROM department WHERE demo_scenario_key='grossanlass-event') AND guest_department_id=?", [$id('Demo Gast-Abteilung')]));
 
             // verify sauber, wiederholter Sync ohne Änderungen
+            DemoJumpHelper::to($c);
             foreach (DemoScenarioKey::all() as $key) {
                 $em->clear();
                 self::assertSame([], $runner->verify($registry->get($key)), $key);
@@ -280,13 +285,14 @@ final class DemoOrganisationSeedIntegrationTest extends TestCase
      */
     private function plantLegacyMwMemberships(Connection $conn): void
     {
-        $hash = ManagedSeedApplier::hash(['role' => 'mw', 'is_primary' => false]);
         foreach (['superadmin', 'orgchef', 'suborgchef'] as $account) {
             $user = (string) $conn->fetchOne('SELECT u.id FROM "user" u JOIN profile p ON p.id=u.profile_id WHERE p.email=?', [DemoAccounts::email($account)]);
             foreach (DemoScenarioKey::all() as $key) {
                 $dept = (string) $conn->fetchOne('SELECT id FROM department WHERE demo_scenario_key=?', [$key]);
                 $conn->executeStatement('DELETE FROM membership WHERE user_id=? AND department_id=?', [$user, $dept]);
-                $conn->executeStatement("INSERT INTO membership (user_id,department_id,role,is_primary) VALUES (?,?,'mw',false)", [$user, $dept]);
+                $role = $conn->fetchOne('SELECT is_grossanlass FROM department WHERE id=?', [$dept]) ? 'ga-mw' : 'dep-mw';
+                $hash = ManagedSeedApplier::hash(['role' => $role, 'is_primary' => false]);
+                $conn->executeStatement('INSERT INTO membership (user_id,department_id,role,is_primary) VALUES (?,?,?,false)', [$user, $dept, $role]);
                 $conn->executeStatement('DELETE FROM demo_seed_record WHERE scenario_key=? AND seed_key=?', [$key, $key . ':membership:' . $account]);
                 $conn->executeStatement(
                     "INSERT INTO demo_seed_record (id,scenario_key,seed_key,entity_class,entity_id,department_id,managed_hash,catalog_version,created_at) VALUES (?,?,?,?,?,?,?,'2026.10.2',now())",
@@ -309,7 +315,7 @@ final class DemoOrganisationSeedIntegrationTest extends TestCase
                 $conn->executeStatement("INSERT INTO profile (id,email,first_name,last_name,nickname,roles,created_at,updated_at) VALUES (?,?,'Test',?,'T','[\"ROLE_USER\"]',now(),now())", ['p' . $key, $key . '@example.org', 'Muster' . $key]);
                 $conn->executeStatement("INSERT INTO \"user\" (id,profile_id,state,password,email_verified,created_at,updated_at) VALUES (?,?, 'active','pw',true,now(),now())", ['u' . $key, 'p' . $key]);
                 if ($department !== null) {
-                    $conn->executeStatement("INSERT INTO membership (user_id,department_id,role,is_primary) VALUES (?,?,'u',false)", ['u' . $key, $department]);
+                    $conn->executeStatement("INSERT INTO membership (user_id,department_id,role,is_primary) VALUES (?,?,'dep-u',false)", ['u' . $key, $department]);
                 }
             };
             $person('caller00001', 'deptone00001'); // Mitglied in Org Eins
@@ -353,18 +359,18 @@ final class DemoOrganisationSeedIntegrationTest extends TestCase
             $this->plantLegacyMwMemberships($conn);
             $userId = static fn (string $account): string => (string) $conn->fetchOne('SELECT u.id FROM "user" u JOIN profile p ON p.id=u.profile_id WHERE p.email=?', [DemoAccounts::email($account)]);
             // Mitgliedschaft in einem echten Department (wie Cevi ZH11 lokal): bleibt in jedem Fall unberührt
-            $conn->executeStatement("INSERT INTO membership (user_id,department_id,role,is_primary) VALUES (?,'realdept0001','mw',true)", [$userId('superadmin')]);
+            $conn->executeStatement("INSERT INTO membership (user_id,department_id,role,is_primary) VALUES (?,'realdept0001','dep-mw',true)", [$userId('superadmin')]);
             // Von Hand geändert (Orgchef als Leader im Materialverwaltungs-Department): bleibt bestehen, wird gemeldet
-            $conn->executeStatement("UPDATE membership SET role='l1' WHERE user_id=? AND department_id=(SELECT id FROM department WHERE demo_scenario_key='materialverwaltung')", [$userId('orgchef')]);
+            $conn->executeStatement("UPDATE membership SET role='dep-l1' WHERE user_id=? AND department_id=(SELECT id FROM department WHERE demo_scenario_key='materialverwaltung')", [$userId('orgchef')]);
 
             $em->clear();
             $results = $this->syncAll($runner, $registry, $em);
 
             self::assertSame(
                 [
-                    'superadmin' => ['Demo Grossanlass Event=lw', 'Demo Materialverwaltung=u', 'Echtes Department=mw'],
-                    'orgchef' => ['Demo Grossanlass Camp=u', 'Demo Materialverwaltung=l1'],
-                    'suborgchef' => ['Demo Grossanlass Camp=l2', 'Demo Materialverwaltung=u'],
+                    'superadmin' => ['Demo Grossanlass Event=ga-lw', 'Demo Materialverwaltung=dep-u', 'Echtes Department=dep-mw'],
+                    'orgchef' => ['Demo Grossanlass Camp=ga-u', 'Demo Materialverwaltung=dep-l1'],
+                    'suborgchef' => ['Demo Grossanlass Camp=ga-u', 'Demo Materialverwaltung=dep-u'],
                 ],
                 $this->rolesByAccount($conn, ['superadmin', 'orgchef', 'suborgchef']),
             );
@@ -464,14 +470,14 @@ final class DemoOrganisationSeedIntegrationTest extends TestCase
             $this->syncAll($runner, $registry, $em);
             $conn->executeStatement("UPDATE \"user\" SET password='von-hand-gesetzt' WHERE profile_id=(SELECT id FROM profile WHERE email=?)", [DemoAccounts::email('ga-mw')]);
             $conn->executeStatement("UPDATE department SET demo_clock_offset_seconds=123456 WHERE demo_scenario_key='grossanlass-event'");
-            $conn->executeStatement("UPDATE membership SET role='u' WHERE department_id=(SELECT id FROM department WHERE demo_scenario_key='grossanlass-event') AND user_id=(SELECT u.id FROM \"user\" u JOIN profile p ON p.id=u.profile_id WHERE p.email=?)", [DemoAccounts::email('ga-ok')]);
+            $conn->executeStatement("UPDATE membership SET role='ga-u' WHERE department_id=(SELECT id FROM department WHERE demo_scenario_key='grossanlass-event') AND user_id=(SELECT u.id FROM \"user\" u JOIN profile p ON p.id=u.profile_id WHERE p.email=?)", [DemoAccounts::email('ga-ok')]);
 
             $results = $this->syncAll($runner, $registry, $em);
 
             self::assertSame('von-hand-gesetzt', $conn->fetchOne("SELECT u.password FROM \"user\" u JOIN profile p ON p.id=u.profile_id WHERE p.email=?", [DemoAccounts::email('ga-mw')]));
             self::assertSame(123456, (int) $conn->fetchOne("SELECT demo_clock_offset_seconds FROM department WHERE demo_scenario_key='grossanlass-event'"));
             // manuell geänderte Rolle bleibt und wird als Abweichung gemeldet
-            self::assertSame('u', $conn->fetchOne("SELECT role FROM membership m JOIN \"user\" u ON u.id=m.user_id JOIN profile p ON p.id=u.profile_id WHERE p.email=? AND m.department_id=(SELECT id FROM department WHERE demo_scenario_key='grossanlass-event')", [DemoAccounts::email('ga-ok')]));
+            self::assertSame('ga-u', $conn->fetchOne("SELECT role FROM membership m JOIN \"user\" u ON u.id=m.user_id JOIN profile p ON p.id=u.profile_id WHERE p.email=? AND m.department_id=(SELECT id FROM department WHERE demo_scenario_key='grossanlass-event')", [DemoAccounts::email('ga-ok')]));
             self::assertNotEmpty(array_filter($results['grossanlass-event']->notes, static fn (string $n): bool => str_contains($n, 'membership:ga-ok')));
             self::assertSame([], $results['grossanlass-camp']->notes);
         });
@@ -533,11 +539,11 @@ final class DemoOrganisationSeedIntegrationTest extends TestCase
             // (a) Konto gleicher Adresse, aber Mitglied eines echten Departments → Konflikt, unverändert
             $conn->executeStatement("INSERT INTO profile (id,email,first_name,last_name,nickname,roles,created_at,updated_at) VALUES ('conflprof001',?,'Echt','Person','E','[\"ROLE_USER\"]',now(),now())", [DemoAccounts::email('matwart')]);
             $conn->executeStatement("INSERT INTO \"user\" (id,profile_id,state,password,email_verified,created_at,updated_at) VALUES ('confluser001','conflprof001','active','echtes-passwort',true,now(),now())");
-            $conn->executeStatement("INSERT INTO membership (user_id,department_id,role,is_primary) VALUES ('confluser001','realdept0001','mw',true)");
+            $conn->executeStatement("INSERT INTO membership (user_id,department_id,role,is_primary) VALUES ('confluser001','realdept0001','dep-mw',true)");
             // (c) Demo-Konto, das fälschlich in einem echten Department hängt, aber noch das Demo-Passwort hat → eindeutiger Nachweis
             $conn->executeStatement("INSERT INTO profile (id,email,first_name,last_name,nickname,roles,created_at,updated_at) VALUES ('proofprof001',?,'Alt','Name','A','[\"ROLE_USER\"]',now(),now())", [DemoAccounts::email('ga-komm')]);
             $conn->executeStatement("INSERT INTO \"user\" (id,profile_id,state,password,email_verified,created_at,updated_at) VALUES ('proofuser001','proofprof001','active',?,true,now(),now())", [password_hash(DemoAccounts::password(), PASSWORD_BCRYPT, ['cost' => 4])]);
-            $conn->executeStatement("INSERT INTO membership (user_id,department_id,role,is_primary) VALUES ('proofuser001','realdept0001','u',true)");
+            $conn->executeStatement("INSERT INTO membership (user_id,department_id,role,is_primary) VALUES ('proofuser001','realdept0001','dep-u',true)");
             // (b) Legacy-Demo-Konto ohne echte Mitgliedschaft → wird übernommen, Passwort bleibt
             $conn->executeStatement("INSERT INTO profile (id,email,first_name,last_name,nickname,roles,created_at,updated_at) VALUES ('adoptprof001',?,'Alt','Name','A','[\"ROLE_USER\"]',now(),now())", [DemoAccounts::email('ga-lw')]);
             $conn->executeStatement("INSERT INTO \"user\" (id,profile_id,state,password,email_verified,created_at,updated_at) VALUES ('adoptuser001','adoptprof001','active','altes-passwort',true,now(),now())");
@@ -555,7 +561,7 @@ final class DemoOrganisationSeedIntegrationTest extends TestCase
 
             // (c) übernommen; Mitgliedschaft im echten Department bleibt unverändert (primär), Hinweis statt Konflikt
             self::assertSame(1, (int) $conn->fetchOne("SELECT count(*) FROM demo_seed_record WHERE seed_key='demo-users:user:ga-komm' AND entity_id='proofuser001'"));
-            self::assertSame('u', $conn->fetchOne("SELECT role FROM membership WHERE user_id='proofuser001' AND department_id='realdept0001'"));
+            self::assertSame('dep-u', $conn->fetchOne("SELECT role FROM membership WHERE user_id='proofuser001' AND department_id='realdept0001'"));
             self::assertTrue((bool) $conn->fetchOne("SELECT is_primary FROM membership WHERE user_id='proofuser001' AND department_id='realdept0001'"));
             self::assertSame(0, (int) $conn->fetchOne("SELECT count(*) FROM membership WHERE user_id='proofuser001' AND is_primary AND department_id<>'realdept0001'"));
             self::assertNotEmpty(array_filter($results['grossanlass-event']->notes, static fn (string $n): bool => str_contains($n, 'ga-komm') && str_contains($n, 'Hinweis')));
@@ -659,7 +665,7 @@ final class DemoOrganisationSeedIntegrationTest extends TestCase
             $group('grp000000005', 'decoydept001', 'Bauten'); // Decoy-Gruppe
             $conn->executeStatement("INSERT INTO profile (id,email,first_name,last_name,nickname,roles,created_at,updated_at) VALUES ('legprof00001',?,'A','B','C','[\"ROLE_USER\"]',now(),now())", [DemoAccounts::email('ga-lw')]);
             $conn->executeStatement("INSERT INTO \"user\" (id,profile_id,state,password,email_verified,created_at,updated_at) VALUES ('leguser00001','legprof00001','active','pw',true,now(),now())");
-            $conn->executeStatement("INSERT INTO membership (user_id,department_id,role,is_primary) VALUES ('leguser00001','3dc94912d836','lw',true)");
+            $conn->executeStatement("INSERT INTO membership (user_id,department_id,role,is_primary) VALUES ('leguser00001','3dc94912d836','ga-lw',true)");
             $conn->executeStatement("INSERT INTO group_membership (user_id,group_id,role,is_primary,can_procure,created_at) VALUES ('leguser00001','grp000000001','member',true,false,now())");
             $activity = static fn (string $id, string $d, string $name) => $conn->executeStatement(
                 'INSERT INTO activity (id,department_id,name,created_at,updated_at) VALUES (?,?,?,now(),now())',

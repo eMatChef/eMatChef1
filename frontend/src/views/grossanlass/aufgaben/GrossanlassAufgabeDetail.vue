@@ -94,7 +94,7 @@
 
     <section v-if="task.dependencies?.length || (task.groupId && task.permissions?.edit && dependencyCandidates?.length)" class="aufgabe-detail__section">
       <h4>{{ t('grossanlass.aufgaben.deps.title') }}</h4>
-      <GaDependencyList
+      <GrossanlassDependencyList
         :dependencies="task.dependencies ?? []"
         :can-edit="!!task.permissions?.edit && !readOnly"
         :candidates="dependencyCandidates ?? []"
@@ -176,6 +176,12 @@
       </div>
     </div>
 
+    <div v-if="!readOnly && task.assignedToMe && !task.assigneeId && (task.status === 'open' || task.status === 'progress')" class="aufgabe-detail__actions">
+      <EButton variant="primary" size="large" data-testid="ga-task-claim" @click="emit('claim')">
+        {{ t('grossanlass.aufgaben.claim') }}
+      </EButton>
+    </div>
+
     <div v-if="!readOnly && (task.permissions?.report ?? true)" class="aufgabe-detail__actions">
       <EButton v-if="task.status === 'open'" variant="primary" size="large" :disabled="!!task.blocked || task.waiting" @click="emit('status', 'progress')">
         {{ t('grossanlass.aufgaben.start') }}
@@ -196,7 +202,7 @@ import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { EButton, ESelect, ETextField } from '@/components/form/base'
 import type { GaDependency, GaDependencyMode, GaTaskStatus } from '@/api/grossanlassBauprojekt'
-import GaDependencyList from '@/components/grossanlass/GaDependencyList.vue'
+import GrossanlassDependencyList from '@/components/grossanlass/GrossanlassDependencyList.vue'
 import { taskProgress, type GaAufgabe } from './gaAufgabenMock'
 import { KIND_ICON, STATUS_COLOR, dayLabel, statusKey, useGaNow, whenLabel } from './gaAufgabenUi'
 
@@ -221,6 +227,7 @@ const emit = defineEmits<{
   block: [reason: string]
   unblock: []
   report: [note: string]
+  claim: []
   accept: []
   giveBack: [reason: string]
   dependencyAdd: [predecessorTaskId: string, mode: GaDependencyMode]

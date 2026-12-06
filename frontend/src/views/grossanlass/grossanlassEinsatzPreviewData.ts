@@ -34,6 +34,10 @@ export type GaPreviewEinsatz = {
   barRole?: GaEinsatzBarRole
   delivery?: 'trip' | 'pickup'
   tripReleased?: boolean
+  /** Backend-Entscheid: darf der Benutzer diesen Einsatz freigeben (Material oder Fahrzeug je nach Stammdaten). */
+  canApprove?: boolean
+  isVehicle?: boolean
+  tour?: { id: string; name: string; status: 'draft' | 'confirmed' | 'closed' } | null
   packed?: boolean
   chauffeurUserId?: string | null
   destinationPlaceId?: string | null
@@ -404,7 +408,6 @@ export type GaPreviewWishTemplate = {
   groupId?: string | null
   roundId?: string
   formPurpose?: string
-  lastStage?: string
   createdAt?: string
   enoughOnHand?: boolean
   enoughOnHandSource?: 'stock' | 'commitment' | string | null

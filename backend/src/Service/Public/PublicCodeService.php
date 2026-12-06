@@ -12,7 +12,6 @@ use App\Entity\PublicCode;
 use App\Entity\StorageRack;
 use App\Entity\StorageSlot;
 use App\Entity\WorkshopTicket;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
@@ -27,7 +26,6 @@ class PublicCodeService
     public const ENTITY_STORAGE_SLOT = 'storage_slot';
 
     private string $publicQrBaseUrl;
-    private string $internalAppBaseUrl;
 
     public function __construct(
         private EntityManagerInterface $entityManager,
@@ -38,38 +36,28 @@ class PublicCodeService
         $this->publicQrBaseUrl = $trimmedQr !== ''
             ? rtrim($trimmedQr, '/')
             : rtrim($this->appFrontendUrl, '/');
-        $this->internalAppBaseUrl = rtrim(trim($this->appFrontendUrl), '/');
     }
 
-    public function resolveMaterialByPublicCode(string $publicCode): ?array
+    /**
+     * Öffentliche Angaben eines Codes (externe Ansicht) für Material, Charge, Aktivität und Werkstatt-Ticket;
+     * null, wenn das Ziel nicht mehr existiert. Zählt keinen Scan (siehe {@see QrResolver}).
+     *
+     * @return array<string, mixed>|null
+     */
+    public function externalPayload(PublicCode $entry): ?array
     {
-        $normalized = trim($publicCode);
-        if ($normalized === '') {
-            return null;
-        }
+        return match ($entry->getEntityType()) {
+            self::ENTITY_MATERIAL => $this->materialPayload($entry),
+            self::ENTITY_BATCH => $this->batchPayload($entry),
+            self::ENTITY_ACTIVITY => $this->activityPayload($entry),
+            self::ENTITY_WORKSHOP => $this->workshopPayload($entry),
+            default => null,
+        };
+    }
 
-        /** @var PublicCode|null $codeEntry */
-        $codeEntry = $this->entityManager->getRepository(PublicCode::class)->findOneBy([
-            'entityType' => 'material',
-            'publicCode' => $normalized,
-        ]);
-        if (!$codeEntry) {
-            return null;
-        }
-
-        // Public-Status prüfen
-        if (!$codeEntry->getIsPublic() || !$codeEntry->getIsActive()) {
-            return null;
-        }
-        if ($codeEntry->getRevokedAt() !== null) {
-            return null;
-        }
-
-        $expiresAt = $codeEntry->getExpiresAt();
-        if ($expiresAt !== null && $expiresAt <= new \DateTime()) {
-            return null;
-        }
-
+    /** @return array<string, mixed>|null */
+    private function materialPayload(PublicCode $codeEntry): ?array
+    {
         /** @var MaterialItem|null $material */
         $material = $this->entityManager->getRepository(MaterialItem::class)->find($codeEntry->getEntityId());
         if (!$material || $material->getDeletedAt() !== null) {
@@ -79,8 +67,6 @@ class PublicCodeService
         $department = $material->getDepartment();
         $publicSettings = $this->resolvePublicSettings($department->getId());
         $recipientEmail = $this->getPublicRecipientEmailFromSettings($department, $publicSettings);
-
-        $this->recordSuccessfulPublicScan($codeEntry);
 
         return [
             'code' => $codeEntry->getPublicCode(),
@@ -100,48 +86,18 @@ class PublicCodeService
                 'email' => $recipientEmail,
             ] : null,
             'contact_note' => ($publicSettings['show_contact_note'] && ($publicSettings['contact_note'] ?? '')) ? $publicSettings['contact_note'] : null,
-            'public_ui' => [
-                'show_contact_form' => $publicSettings['show_contact_form'],
-                'show_contact_email' => $publicSettings['show_contact_email'],
-                'show_contact_note' => $publicSettings['show_contact_note'],
-                'can_deliver_message' => $this->canDeliverPublicMessage($department->getId(), $recipientEmail),
-            ],
+            'public_ui' => $this->buildPublicUiPayload($department->getId(), $publicSettings, $recipientEmail),
         ];
     }
 
-    public function resolveBatchByPublicCode(string $publicCode): ?array
+    /** @return array<string, mixed>|null */
+    private function batchPayload(PublicCode $codeEntry): ?array
     {
-        $normalized = trim($publicCode);
-        if ($normalized === '') {
-            return null;
-        }
-
-        /** @var PublicCode|null $codeEntry */
-        $codeEntry = $this->entityManager->getRepository(PublicCode::class)->findOneBy([
-            'entityType' => 'batch',
-            'publicCode' => $normalized,
-        ]);
-        if (!$codeEntry) {
-            return null;
-        }
-
-        if (!$codeEntry->getIsPublic() || !$codeEntry->getIsActive()) {
-            return null;
-        }
-        if ($codeEntry->getRevokedAt() !== null) {
-            return null;
-        }
-        $expiresAt = $codeEntry->getExpiresAt();
-        if ($expiresAt !== null && $expiresAt <= new \DateTime()) {
-            return null;
-        }
-
         /** @var MaterialBatch|null $batch */
         $batch = $this->entityManager->getRepository(MaterialBatch::class)->find($codeEntry->getEntityId());
         if (!$batch) {
             return null;
         }
-
         $material = $batch->getMaterialItem();
         if (!$material || $material->getDeletedAt() !== null) {
             return null;
@@ -151,77 +107,12 @@ class PublicCodeService
         $publicSettings = $this->resolvePublicSettings($department->getId());
         $recipientEmail = $this->getPublicRecipientEmailFromSettings($department, $publicSettings);
 
-        $this->recordSuccessfulPublicScan($codeEntry);
-
         return $this->buildBatchLookupPayload($codeEntry, $batch, $material, $department, $publicSettings, $recipientEmail);
     }
 
-    /**
-     * Kanonische Material+Charge-URL: /i/m/{materialCode}/b/{batchCode}.
-     * Prüft, dass der Batch zum Material mit materialCode gehört.
-     */
-    public function resolveMaterialBatchByPublicCodes(string $materialCode, string $batchCode): ?array
+    /** @return array<string, mixed>|null */
+    private function activityPayload(PublicCode $codeEntry): ?array
     {
-        $matCode = trim($materialCode);
-        $batchCodeNorm = trim($batchCode);
-        if ($matCode === '' || $batchCodeNorm === '') {
-            return null;
-        }
-
-        $batchEntry = $this->findActivePublicCodeEntry(self::ENTITY_BATCH, $batchCodeNorm);
-        $matEntry = $this->findActivePublicCodeEntry(self::ENTITY_MATERIAL, $matCode);
-        if ($batchEntry === null || $matEntry === null) {
-            return null;
-        }
-
-        /** @var MaterialBatch|null $batch */
-        $batch = $this->entityManager->getRepository(MaterialBatch::class)->find($batchEntry->getEntityId());
-        if (!$batch) {
-            return null;
-        }
-
-        $material = $batch->getMaterialItem();
-        if (
-            !$material
-            || $material->getDeletedAt() !== null
-            || $material->getId() !== $matEntry->getEntityId()
-        ) {
-            return null;
-        }
-
-        $department = $material->getDepartment();
-        $publicSettings = $this->resolvePublicSettings($department->getId());
-        $recipientEmail = $this->getPublicRecipientEmailFromSettings($department, $publicSettings);
-
-        $this->recordSuccessfulPublicScan($batchEntry);
-
-        $payload = $this->buildBatchLookupPayload(
-            $batchEntry,
-            $batch,
-            $material,
-            $department,
-            $publicSettings,
-            $recipientEmail,
-        );
-        $payload['material_code'] = $matCode;
-        $payload['batch_code'] = $batchCodeNorm;
-        $payload['public_url'] = $this->buildMaterialBatchPublicUrl($matCode, $batchCodeNorm);
-
-        return $payload;
-    }
-
-    public function resolveActivityByPublicCode(string $publicCode): ?array
-    {
-        $normalized = trim($publicCode);
-        if ($normalized === '') {
-            return null;
-        }
-
-        $codeEntry = $this->findActivePublicCodeEntry(self::ENTITY_ACTIVITY, $normalized);
-        if ($codeEntry === null) {
-            return null;
-        }
-
         /** @var Activity|null $activity */
         $activity = $this->entityManager->getRepository(Activity::class)->find($codeEntry->getEntityId());
         if (!$activity || $activity->isDeleted()) {
@@ -232,25 +123,17 @@ class PublicCodeService
         $publicSettings = $this->resolvePublicSettings($department->getId());
         $recipientEmail = $this->getPublicRecipientEmailFromSettings($department, $publicSettings);
 
-        $this->recordSuccessfulPublicScan($codeEntry);
-
-        $usageStart = $activity->getUsageStart();
-        $usageEnd = $activity->getUsageEnd();
-        $planningStart = $activity->getPlanningStart();
-        $planningEnd = $activity->getPlanningEnd();
-
         return [
             'code' => $codeEntry->getPublicCode(),
             'entity_type' => self::ENTITY_ACTIVITY,
-            'public_url' => $this->buildActivityPublicUrl($codeEntry->getPublicCode()),
             'activity' => [
                 'id' => $activity->getId(),
                 'name' => $activity->getName(),
                 'type' => $activity->getType(),
-                'usage_start' => $usageStart?->format(\DateTimeInterface::ATOM),
-                'usage_end' => $usageEnd?->format(\DateTimeInterface::ATOM),
-                'planning_start' => $planningStart?->format(\DateTimeInterface::ATOM),
-                'planning_end' => $planningEnd?->format(\DateTimeInterface::ATOM),
+                'usage_start' => $activity->getUsageStart()?->format(\DateTimeInterface::ATOM),
+                'usage_end' => $activity->getUsageEnd()?->format(\DateTimeInterface::ATOM),
+                'planning_start' => $activity->getPlanningStart()?->format(\DateTimeInterface::ATOM),
+                'planning_end' => $activity->getPlanningEnd()?->format(\DateTimeInterface::ATOM),
             ],
             'department' => [
                 'id' => $department->getId(),
@@ -264,18 +147,9 @@ class PublicCodeService
         ];
     }
 
-    public function resolveWorkshopByPublicCode(string $publicCode): ?array
+    /** @return array<string, mixed>|null */
+    private function workshopPayload(PublicCode $codeEntry): ?array
     {
-        $normalized = trim($publicCode);
-        if ($normalized === '') {
-            return null;
-        }
-
-        $codeEntry = $this->findActivePublicCodeEntry(self::ENTITY_WORKSHOP, $normalized);
-        if ($codeEntry === null) {
-            return null;
-        }
-
         /** @var WorkshopTicket|null $ticket */
         $ticket = $this->entityManager->getRepository(WorkshopTicket::class)->find($codeEntry->getEntityId());
         if (!$ticket) {
@@ -291,12 +165,9 @@ class PublicCodeService
         $publicSettings = $this->resolvePublicSettings($department->getId());
         $recipientEmail = $this->getPublicRecipientEmailFromSettings($department, $publicSettings);
 
-        $this->recordSuccessfulPublicScan($codeEntry);
-
         return [
             'code' => $codeEntry->getPublicCode(),
             'entity_type' => self::ENTITY_WORKSHOP,
-            'public_url' => $this->buildWorkshopPublicUrl($codeEntry->getPublicCode()),
             'workshop' => [
                 'id' => $ticket->getId(),
                 'title' => $ticket->getTitle(),
@@ -316,6 +187,14 @@ class PublicCodeService
         ];
     }
 
+    /** Eintrag zu einem Code (unabhängig von Typ und Status); der Code muss bereits normalisiert sein. */
+    public function findEntryByCode(string $code): ?PublicCode
+    {
+        $entry = $this->entityManager->getRepository(PublicCode::class)->findOneBy(['publicCode' => $code]);
+
+        return $entry instanceof PublicCode ? $entry : null;
+    }
+
     /**
      * @return array<string, mixed>|null
      */
@@ -327,12 +206,8 @@ class PublicCodeService
         array $publicSettings,
         ?string $recipientEmail,
     ): array {
-        $batchCode = $codeEntry->getPublicCode();
-        $matEntry = $this->getActiveMaterialPublicCode((string) $material->getId());
-        $matCode = $matEntry?->getPublicCode() ?? '';
-
         $payload = [
-            'code' => $batchCode,
+            'code' => $codeEntry->getPublicCode(),
             'entity_type' => self::ENTITY_BATCH,
             'batch' => [
                 'id' => $batch->getId(),
@@ -360,49 +235,13 @@ class PublicCodeService
             'public_ui' => $this->buildPublicUiPayload($department->getId(), $publicSettings, $recipientEmail),
         ];
 
-        if ($matCode !== '') {
-            $payload['material_code'] = $matCode;
-            $payload['batch_code'] = $batchCode;
-            $payload['public_url'] = $this->buildMaterialBatchPublicUrl($matCode, $batchCode);
-        }
-
         return $payload;
     }
 
-    /**
-     * Kanonische öffentliche URL aus Lookup-Payload (Mail, Inbox).
-     */
-    public function resolvePublicUrlFromLookup(string $entityType, array $lookup, string $fallbackPublicCode): string
+    /** Gedruckte URL eines Codes: `{APP_PUBLIC_QR_URL}/{CODE}` für alle Typen. */
+    public function buildQrUrl(string $code): string
     {
-        $fromPayload = trim((string) ($lookup['public_url'] ?? ''));
-        if ($fromPayload !== '') {
-            return $fromPayload;
-        }
-
-        $entityType = strtolower(trim($entityType));
-        if ($entityType === 'batch') {
-            $matCode = trim((string) ($lookup['material_code'] ?? ''));
-            $batchCode = trim((string) ($lookup['batch_code'] ?? $lookup['code'] ?? $fallbackPublicCode));
-            if ($matCode !== '' && $batchCode !== '') {
-                return $this->buildMaterialBatchPublicUrl($matCode, $batchCode);
-            }
-            $materialId = (string) ($lookup['material']['id'] ?? '');
-            $batchId = (string) ($lookup['batch']['id'] ?? '');
-            if ($materialId !== '' && $batchId !== '') {
-                return $this->buildCanonicalMaterialBatchPublicUrlForIds($materialId, $batchId) ?? '';
-            }
-
-            return '';
-        }
-
-        if ($entityType === 'activity') {
-            return $this->buildActivityPublicUrl($fallbackPublicCode);
-        }
-        if ($entityType === 'workshop') {
-            return $this->buildWorkshopPublicUrl($fallbackPublicCode);
-        }
-
-        return '';
+        return $this->publicQrBaseUrl . '/' . rawurlencode($code);
     }
 
     /**
@@ -444,7 +283,7 @@ class PublicCodeService
     /**
      * Erfolgreicher öffentlicher Aufruf (Lookup): Scan-Statistik, Fehler unterdrücken damit der Lookup nicht scheitert.
      */
-    private function recordSuccessfulPublicScan(PublicCode $code): void
+    public function recordScan(PublicCode $code): void
     {
         try {
             $code->setScanCount($code->getScanCount() + 1);
@@ -453,6 +292,131 @@ class PublicCodeService
         } catch (\Throwable) {
             // Lookup-Antwort hat Vorrang
         }
+    }
+
+    /** Legt einen Code-Eintrag mit neuem, eindeutigem 18-stelligem Code an (Format: PublicCodeFormat). */
+    public function createEntry(string $entityType, string $entityId, string $departmentId, bool $isPublic, ?string $createdByUserId = null, ?string $code = null): PublicCode
+    {
+        $entry = new PublicCode();
+        $entry->setEntityType($entityType);
+        $entry->setEntityId($entityId);
+        $entry->setDepartmentId($departmentId);
+        $entry->setIsPublic($isPublic);
+        $entry->setPublicCode($code ?? $this->newUniqueCode());
+        if ($createdByUserId !== null && $createdByUserId !== '') {
+            $entry->setCreatedByUserId($createdByUserId);
+        }
+        $this->entityManager->persist($entry);
+
+        return $entry;
+    }
+
+    private function newUniqueCode(): string
+    {
+        do {
+            $code = PublicCodeFormat::generate();
+        } while ($this->entityManager->getRepository(PublicCode::class)->findOneBy(['publicCode' => $code]) !== null);
+
+        return $code;
+    }
+
+    /**
+     * Code für ein beliebiges Objekt (GA-Ort, -Pack, -Benutzerkarte u. a.): vorhandenen aktiven Code liefern, sonst anlegen.
+     * Die Benutzerkarte hat einen zusammengesetzten Schlüssel (Department + Benutzer): entityId ist die Benutzer-ID,
+     * das Department gehört zur Suche.
+     */
+    public function ensureCode(string $entityType, string $entityId, string $departmentId, bool $isPublic = true, ?string $createdByUserId = null): PublicCode
+    {
+        return $this->findActivePublicCodeForEntity($entityType, $entityId, $this->scopeFor($entityType, $departmentId))
+            ?? $this->createEntry($entityType, $entityId, $departmentId, $isPublic, $createdByUserId);
+    }
+
+    /**
+     * Seeds/Demo: dem Objekt einen vorgegebenen (reproduzierbaren) Code geben. Vergebene Codes anderer Objekte werden nie übernommen.
+     * Mit $replaceExisting ersetzt der Wert einen bereits vorhandenen Code des Objekts, sonst bleibt dieser unverändert.
+     */
+    public function assignStableCode(string $entityType, string $entityId, string $departmentId, string $code, bool $isPublic, bool $replaceExisting, ?string $createdByUserId = null): ?PublicCode
+    {
+        $existing = $this->findActivePublicCodeForEntity($entityType, $entityId, $this->scopeFor($entityType, $departmentId));
+        if ($existing !== null && (!$replaceExisting || $existing->getPublicCode() === $code)) {
+            return $existing;
+        }
+        $taken = $this->entityManager->getRepository(PublicCode::class)->findOneBy(['publicCode' => $code]);
+        if ($taken !== null) {
+            // Der Wert gehörte einem inzwischen gelöschten Seed-Objekt (Demo-Reset): frei geben, damit der QR gleich bleibt.
+            if ($taken === $existing || !$this->targetIsGone($taken)) {
+                return $existing;
+            }
+            $this->entityManager->remove($taken);
+            $this->entityManager->flush();
+        }
+        if ($existing !== null) {
+            return $existing->setPublicCode($code);
+        }
+
+        return $this->createEntry($entityType, $entityId, $departmentId, $isPublic, $createdByUserId, $code);
+    }
+
+    /** Aktiver Code-String des Objekts; null, wenn keiner existiert. */
+    public function codeFor(string $entityType, string $entityId, ?string $departmentId = null): ?string
+    {
+        return $this->findActivePublicCodeForEntity($entityType, $entityId, $this->scopeFor($entityType, $departmentId))?->getPublicCode();
+    }
+
+    /**
+     * Codes mehrerer Objekte in einer Abfrage (nicht für Benutzerkarten).
+     *
+     * @param list<string> $entityIds
+     *
+     * @return array<string, string> entityId → Code
+     */
+    public function codesFor(string $entityType, array $entityIds): array
+    {
+        if ($entityIds === []) {
+            return [];
+        }
+        $rows = $this->entityManager->getRepository(PublicCode::class)->findBy([
+            'entityType' => $entityType,
+            'entityId' => $entityIds,
+            'status' => PublicCode::STATUS_ACTIVE,
+        ]);
+        $codes = [];
+        foreach ($rows as $row) {
+            $codes[$row->getEntityId()] = $row->getPublicCode();
+        }
+
+        return $codes;
+    }
+
+    /** Aktiver, öffentlich auflösbarer Eintrag zu einem Code des Typs. */
+    public function activeEntryForCode(string $entityType, string $publicCode): ?PublicCode
+    {
+        return $this->findActivePublicCodeEntry($entityType, $publicCode);
+    }
+
+    /** Nur für Seeds: Ziel-Objekt eines Codes existiert nicht mehr. */
+    private function targetIsGone(PublicCode $code): bool
+    {
+        $tables = [
+            PublicCode::TYPE_GA_PLACE => 'department_grossanlass_place',
+            PublicCode::TYPE_GA_PACK => 'department_grossanlass_pack',
+            PublicCode::TYPE_OFFER => 'department_grossanlass_offer',
+            self::ENTITY_STORAGE_ADDRESS => 'address',
+            self::ENTITY_STORAGE_RACK => 'storage_rack',
+            self::ENTITY_STORAGE_SLOT => 'storage_slot',
+        ];
+        $connection = $this->entityManager->getConnection();
+        if ($code->getEntityType() === PublicCode::TYPE_GA_USER_CARD) {
+            return $connection->fetchOne('SELECT 1 FROM department_grossanlass_user_card WHERE department_id = ? AND user_id = ?', [$code->getDepartmentId(), $code->getEntityId()]) === false;
+        }
+        $table = $tables[$code->getEntityType()] ?? null;
+
+        return $table !== null && $connection->fetchOne('SELECT 1 FROM ' . $table . ' WHERE id = ?', [$code->getEntityId()]) === false;
+    }
+
+    private function scopeFor(string $entityType, ?string $departmentId): ?string
+    {
+        return $entityType === PublicCode::TYPE_GA_USER_CARD ? $departmentId : null;
     }
 
     /**
@@ -473,22 +437,7 @@ class PublicCodeService
             return $existing;
         }
 
-        $entry = new PublicCode();
-        $entry->setId(IdGenerator::generate12UniqueWithPrefix($this->entityManager, PublicCode::class, 'pc'));
-        $entry->setEntityType('material');
-        $entry->setEntityId($materialId);
-        $entry->setDepartmentId($material->getDepartmentId());
-        $entry->setIsPublic(true);
-        $entry->setIsActive(true);
-        $entry->setVersion(1);
-        $entry->setPublicCode(IdGenerator::generateUniquePublicCode($this->entityManager, PublicCode::class, 'publicCode'));
-        if ($createdByUserId !== null && $createdByUserId !== '') {
-            $entry->setCreatedByUserId($createdByUserId);
-        }
-
-        $this->entityManager->persist($entry);
-
-        return $entry;
+        return $this->createEntry('material', $materialId, $material->getDepartmentId(), true, $createdByUserId);
     }
 
     /**
@@ -520,22 +469,7 @@ class PublicCodeService
             );
         }
 
-        $entry = new PublicCode();
-        $entry->setId(IdGenerator::generate12UniqueWithPrefix($this->entityManager, PublicCode::class, 'pc'));
-        $entry->setEntityType('batch');
-        $entry->setEntityId($batchId);
-        $entry->setDepartmentId($batch->getMaterialItem()->getDepartmentId());
-        $entry->setIsPublic(true);
-        $entry->setIsActive(true);
-        $entry->setVersion(1);
-        $entry->setPublicCode(IdGenerator::generateUniquePublicCode($this->entityManager, PublicCode::class, 'publicCode'));
-        if ($createdByUserId !== null && $createdByUserId !== '') {
-            $entry->setCreatedByUserId($createdByUserId);
-        }
-
-        $this->entityManager->persist($entry);
-
-        return $entry;
+        return $this->createEntry('batch', $batchId, $batch->getMaterialItem()->getDepartmentId(), true, $createdByUserId);
     }
 
     /**
@@ -622,56 +556,40 @@ class PublicCodeService
             return $existing;
         }
 
-        $entry = new PublicCode();
-        $entry->setId(IdGenerator::generate12UniqueWithPrefix($this->entityManager, PublicCode::class, 'pc'));
-        $entry->setEntityType($entityType);
-        $entry->setEntityId($entityId);
-        $entry->setDepartmentId($departmentId);
-        $entry->setIsPublic(false);
-        $entry->setIsActive(true);
-        $entry->setVersion(1);
-        $entry->setPublicCode(IdGenerator::generateUniquePublicCode($this->entityManager, PublicCode::class, 'publicCode'));
-        if ($createdByUserId !== null && $createdByUserId !== '') {
-            $entry->setCreatedByUserId($createdByUserId);
-        }
-
-        $this->entityManager->persist($entry);
-
-        return $entry;
+        return $this->createEntry($entityType, $entityId, $departmentId, false, $createdByUserId);
     }
 
-    public function revokePublicCodeForEntity(string $entityType, string $entityId): void
+    /** Objekt gelöscht oder ausgemustert: Code bleibt reserviert, zeigt «nicht mehr aktiv». */
+    public function retireCodesForEntity(string $entityType, string $entityId): void
     {
         /** @var PublicCode[] $entries */
         $entries = $this->entityManager->getRepository(PublicCode::class)->findBy([
             'entityType' => $entityType,
             'entityId' => $entityId,
-            'isActive' => true,
+            'status' => PublicCode::STATUS_ACTIVE,
         ]);
         foreach ($entries as $entry) {
-            $entry->setIsActive(false);
-            $entry->setRevokedAt(new \DateTime());
+            $entry->setStatus(PublicCode::STATUS_INACTIVE);
         }
     }
 
-    public function resolveInternalStorageByPublicCode(string $entityType, string $publicCode): ?array
+    /** Etikett verloren oder missbraucht: alter Code ist «nicht mehr gültig», das Objekt erhält einen neuen Code. */
+    public function revokeAndReissue(PublicCode $entry, ?string $createdByUserId = null): PublicCode
     {
-        $normalized = trim($publicCode);
-        if ($normalized === '') {
-            return null;
-        }
+        $entry->setStatus(PublicCode::STATUS_REVOKED);
+        $entry->setRevokedAt(new \DateTime());
 
-        /** @var PublicCode|null $codeEntry */
-        $codeEntry = $this->entityManager->getRepository(PublicCode::class)->findOneBy([
-            'entityType' => $entityType,
-            'publicCode' => $normalized,
-            'isActive' => true,
-        ]);
-        if (!$codeEntry || $codeEntry->getRevokedAt() !== null) {
-            return null;
-        }
+        return $this->createEntry($entry->getEntityType(), $entry->getEntityId(), $entry->getDepartmentId(), $entry->getIsPublic(), $createdByUserId);
+    }
 
-        return match ($entityType) {
+    /**
+     * Angaben eines Lager-Codes für die interne Ansicht; null, wenn Standort, Regal oder Fach nicht mehr aktiv sind.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function internalStoragePayload(PublicCode $codeEntry): ?array
+    {
+        return match ($codeEntry->getEntityType()) {
             self::ENTITY_STORAGE_ADDRESS => $this->resolveInternalStorageAddressEntry($codeEntry),
             self::ENTITY_STORAGE_RACK => $this->resolveInternalStorageRackEntry($codeEntry),
             self::ENTITY_STORAGE_SLOT => $this->resolveInternalStorageSlotEntry($codeEntry),
@@ -699,7 +617,7 @@ class PublicCodeService
             'department_id' => $address->getDepartmentId(),
             'name' => $label,
             'label' => $label,
-            'public_url' => $this->buildStorageAddressInternalUrl($codeEntry->getPublicCode()),
+            'public_url' => $this->buildQrUrl($codeEntry->getPublicCode()),
         ];
     }
 
@@ -725,7 +643,7 @@ class PublicCodeService
             'storage_address_id' => $rack->getStorageAddressId(),
             'storage_address_name' => $locationName !== '' ? $locationName : null,
             'label' => $this->buildStorageRackLabel($locationName, $rack->getName()),
-            'public_url' => $this->buildStorageRackInternalUrl($codeEntry->getPublicCode()),
+            'public_url' => $this->buildQrUrl($codeEntry->getPublicCode()),
         ];
     }
 
@@ -758,7 +676,7 @@ class PublicCodeService
             'storage_address_id' => $rack->getStorageAddressId(),
             'storage_address_name' => $locationName !== '' ? $locationName : null,
             'label' => $this->buildStorageSlotLabel($locationName, $rack->getName(), $slot->getName()),
-            'public_url' => $this->buildStorageSlotInternalUrl($codeEntry->getPublicCode()),
+            'public_url' => $this->buildQrUrl($codeEntry->getPublicCode()),
         ];
     }
 
@@ -790,21 +708,6 @@ class PublicCodeService
         return implode(' · ', $parts);
     }
 
-    public function buildStorageAddressInternalUrl(string $publicCode): string
-    {
-        return $this->internalAppBaseUrl . '/i/l/' . rawurlencode($publicCode);
-    }
-
-    public function buildStorageRackInternalUrl(string $publicCode): string
-    {
-        return $this->internalAppBaseUrl . '/i/r/' . rawurlencode($publicCode);
-    }
-
-    public function buildStorageSlotInternalUrl(string $publicCode): string
-    {
-        return $this->internalAppBaseUrl . '/i/s/' . rawurlencode($publicCode);
-    }
-
     /**
      * Payload für Druckkorb / ensure-Response.
      *
@@ -813,12 +716,10 @@ class PublicCodeService
     public function buildStorageQrPayload(string $entityType, PublicCode $codeEntry, string $label): array
     {
         $publicCode = $codeEntry->getPublicCode();
-        $publicUrl = match ($entityType) {
-            self::ENTITY_STORAGE_ADDRESS => $this->buildStorageAddressInternalUrl($publicCode),
-            self::ENTITY_STORAGE_RACK => $this->buildStorageRackInternalUrl($publicCode),
-            self::ENTITY_STORAGE_SLOT => $this->buildStorageSlotInternalUrl($publicCode),
-            default => throw new \InvalidArgumentException('Unbekannter Lager-entity_type: ' . $entityType),
-        };
+        if (!in_array($entityType, [self::ENTITY_STORAGE_ADDRESS, self::ENTITY_STORAGE_RACK, self::ENTITY_STORAGE_SLOT], true)) {
+            throw new \InvalidArgumentException('Unbekannter Lager-entity_type: ' . $entityType);
+        }
+        $publicUrl = $this->buildQrUrl($publicCode);
 
         return [
             'entity_type' => $entityType,
@@ -844,22 +745,7 @@ class PublicCodeService
             return $existing;
         }
 
-        $entry = new PublicCode();
-        $entry->setId(IdGenerator::generate12UniqueWithPrefix($this->entityManager, PublicCode::class, 'pc'));
-        $entry->setEntityType(self::ENTITY_ACTIVITY);
-        $entry->setEntityId($activityId);
-        $entry->setDepartmentId($activity->getDepartmentId());
-        $entry->setIsPublic(true);
-        $entry->setIsActive(true);
-        $entry->setVersion(1);
-        $entry->setPublicCode(IdGenerator::generateUniquePublicCode($this->entityManager, PublicCode::class, 'publicCode'));
-        if ($createdByUserId !== null && $createdByUserId !== '') {
-            $entry->setCreatedByUserId($createdByUserId);
-        }
-
-        $this->entityManager->persist($entry);
-
-        return $entry;
+        return $this->createEntry(self::ENTITY_ACTIVITY, $activityId, $activity->getDepartmentId(), true, $createdByUserId);
     }
 
     /**
@@ -877,28 +763,13 @@ class PublicCodeService
             return $existing;
         }
 
-        $entry = new PublicCode();
-        $entry->setId(IdGenerator::generate12UniqueWithPrefix($this->entityManager, PublicCode::class, 'pc'));
-        $entry->setEntityType(self::ENTITY_WORKSHOP);
-        $entry->setEntityId($ticketId);
-        $entry->setDepartmentId($ticket->getDepartmentId());
-        $entry->setIsPublic(true);
-        $entry->setIsActive(true);
-        $entry->setVersion(1);
-        $entry->setPublicCode(IdGenerator::generateUniquePublicCode($this->entityManager, PublicCode::class, 'publicCode'));
-        if ($createdByUserId !== null && $createdByUserId !== '') {
-            $entry->setCreatedByUserId($createdByUserId);
-        }
-
-        $this->entityManager->persist($entry);
-
-        return $entry;
+        return $this->createEntry(self::ENTITY_WORKSHOP, $ticketId, $ticket->getDepartmentId(), true, $createdByUserId);
     }
 
     /**
      * Aktiven Public-Code laden — inkl. noch nicht geflusher persistierter Einträge derselben Transaktion.
      */
-    private function findActivePublicCodeForEntity(string $entityType, string $entityId): ?PublicCode
+    private function findActivePublicCodeForEntity(string $entityType, string $entityId, ?string $departmentId = null): ?PublicCode
     {
         foreach ($this->entityManager->getUnitOfWork()->getScheduledEntityInsertions() as $entity) {
             if (
@@ -906,17 +777,18 @@ class PublicCodeService
                 && $entity->getEntityType() === $entityType
                 && $entity->getEntityId() === $entityId
                 && $entity->getIsActive()
+                && ($departmentId === null || $entity->getDepartmentId() === $departmentId)
             ) {
                 return $entity;
             }
         }
 
+        $criteria = ['entityType' => $entityType, 'entityId' => $entityId, 'status' => PublicCode::STATUS_ACTIVE];
+        if ($departmentId !== null) {
+            $criteria['departmentId'] = $departmentId;
+        }
         /** @var PublicCode|null $existing */
-        $existing = $this->entityManager->getRepository(PublicCode::class)->findOneBy([
-            'entityType' => $entityType,
-            'entityId' => $entityId,
-            'isActive' => true,
-        ]);
+        $existing = $this->entityManager->getRepository(PublicCode::class)->findOneBy($criteria);
 
         return $existing;
     }
@@ -937,7 +809,7 @@ class PublicCodeService
         $entry = $this->entityManager->getRepository(PublicCode::class)->findOneBy([
             'entityType' => $entityType,
             'entityId' => $entityId,
-            'isActive' => true,
+            'status' => PublicCode::STATUS_ACTIVE,
         ]);
 
         if (!$entry || !$entry->getIsPublic() || $entry->getRevokedAt() !== null) {
@@ -958,7 +830,7 @@ class PublicCodeService
         $entry = $this->entityManager->getRepository(PublicCode::class)->findOneBy([
             'entityType' => 'material',
             'entityId' => $materialId,
-            'isActive' => true,
+            'status' => PublicCode::STATUS_ACTIVE,
         ]);
 
         if (!$entry || !$entry->getIsPublic() || $entry->getRevokedAt() !== null) {
@@ -973,66 +845,34 @@ class PublicCodeService
         return $entry;
     }
 
-    /**
-     * @deprecated Nur noch für Legacy-Auflösung `/i/m/{code}`; Etiketten nutzen {@see buildMaterialBatchPublicUrl}.
-     */
-    public function buildMaterialPublicUrl(string $publicCode): string
+    /** Gedruckte URL der Charge (der Code der Charge ist das Etikett). */
+    public function buildBatchQrUrl(string $batchId): ?string
     {
-        return $this->publicQrBaseUrl . '/i/m/' . rawurlencode($publicCode);
-    }
+        $entry = $this->getActiveBatchPublicCode($batchId);
 
-    public function buildMaterialBatchPublicUrl(string $materialCode, string $batchCode): string
-    {
-        return $this->publicQrBaseUrl
-            . '/i/m/' . rawurlencode($materialCode)
-            . '/b/' . rawurlencode($batchCode);
-    }
-
-    public function buildActivityPublicUrl(string $activityCode): string
-    {
-        return $this->publicQrBaseUrl . '/i/a/' . rawurlencode($activityCode);
-    }
-
-    public function buildWorkshopPublicUrl(string $workshopCode): string
-    {
-        return $this->publicQrBaseUrl . '/i/w/' . rawurlencode($workshopCode);
-    }
-
-    public function buildCanonicalMaterialBatchPublicUrlForIds(string $materialId, string $batchId): ?string
-    {
-        $matEntry = $this->getActiveMaterialPublicCode($materialId);
-        $batchEntry = $this->getActiveBatchPublicCode($batchId);
-        if ($matEntry === null || $batchEntry === null) {
-            return null;
-        }
-
-        return $this->buildMaterialBatchPublicUrl(
-            $matEntry->getPublicCode(),
-            $batchEntry->getPublicCode(),
-        );
+        return $entry === null ? null : $this->buildQrUrl($entry->getPublicCode());
     }
 
     /**
-     * Ordnet den bestehenden öffentlichen QR (gleicher Code-String) der neuen Batch-ID zu –
-     * z. B. physische Combo aus Kiste: derselbe Aufkleber wie an der Kisten-Charge.
+     * Charge in eine andere Charge überführt: der alte Code leitet auf den Code der neuen Charge weiter.
      */
-    public function reassignBatchPublicCode(string $fromBatchId, string $toBatchId): void
+    public function redirectBatchCode(string $fromBatchId, string $toBatchId): void
     {
         if ($fromBatchId === '' || $toBatchId === '' || $fromBatchId === $toBatchId) {
             return;
         }
-
-        /** @var PublicCode|null $entry */
-        $entry = $this->entityManager->getRepository(PublicCode::class)->findOneBy([
-            'entityType' => 'batch',
+        $from = $this->entityManager->getRepository(PublicCode::class)->findOneBy([
+            'entityType' => self::ENTITY_BATCH,
             'entityId' => $fromBatchId,
-            'isActive' => true,
+            'status' => PublicCode::STATUS_ACTIVE,
         ]);
-        if (!$entry) {
+        $toBatch = $this->entityManager->getRepository(MaterialBatch::class)->find($toBatchId);
+        if (!$from instanceof PublicCode || !$toBatch instanceof MaterialBatch) {
             return;
         }
-
-        $entry->setEntityId($toBatchId);
+        $to = $this->ensureBatchPublicCode($toBatch);
+        $from->setStatus(PublicCode::STATUS_INACTIVE);
+        $from->setRedirectToCode($to->getPublicCode());
     }
 
     public function getActiveBatchPublicCode(string $batchId): ?PublicCode
@@ -1041,7 +881,7 @@ class PublicCodeService
         $entry = $this->entityManager->getRepository(PublicCode::class)->findOneBy([
             'entityType' => 'batch',
             'entityId' => $batchId,
-            'isActive' => true,
+            'status' => PublicCode::STATUS_ACTIVE,
         ]);
 
         if (!$entry || !$entry->getIsPublic() || $entry->getRevokedAt() !== null) {

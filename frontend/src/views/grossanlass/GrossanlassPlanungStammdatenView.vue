@@ -122,6 +122,53 @@
           </div>
         </section>
         <section class="card staffing-card">
+          <h3>{{ t('grossanlass.planung.stammdaten.logisticsTitle') }}</h3>
+          <p class="hint">{{ t('grossanlass.planung.stammdaten.logisticsHint') }}</p>
+          <v-switch
+            v-model="materialLogisticsSeparate"
+            color="primary"
+            density="compact"
+            hide-details
+            :disabled="!canManage || saving"
+            data-testid="ga-material-logistics-separate"
+            :label="t('grossanlass.planung.stammdaten.logisticsSeparate')"
+          />
+        </section>
+        <section class="card staffing-card">
+          <h3>{{ t('grossanlass.planung.stammdaten.procurementTitle') }}</h3>
+          <p class="hint">{{ t('grossanlass.planung.stammdaten.procurementHint') }}</p>
+          <ETextField
+            v-model="approvalLimit"
+            type="number"
+            min="0"
+            step="0.05"
+            hide-details="auto"
+            :disabled="!canManage || saving"
+            data-testid="ga-approval-limit"
+            :label="t('grossanlass.planung.stammdaten.approvalLimit')"
+          />
+          <ESelect
+            v-model="approverUserId"
+            :items="memberItems"
+            clearable
+            hide-details="auto"
+            class="mt-3"
+            :disabled="!canManage || saving"
+            data-testid="ga-approver"
+            :label="t('grossanlass.planung.stammdaten.approver')"
+          />
+          <ESelect
+            v-model="workshopPlaceId"
+            :items="placeItems"
+            clearable
+            hide-details="auto"
+            class="mt-3"
+            :disabled="!canManage || saving"
+            data-testid="ga-workshop-place"
+            :label="t('grossanlass.planung.stammdaten.workshopPlace')"
+          />
+        </section>
+        <section class="card staffing-card">
           <h3>{{ t('grossanlass.planung.stammdaten.staffingTitle') }}</h3>
           <p class="hint">{{ t('grossanlass.planung.stammdaten.staffingHint') }}</p>
           <v-switch
@@ -209,7 +256,9 @@ import { useToast } from '@/composables/useToast'
 import GrossanlassKeyDatesPanel from '@/components/grossanlass/GrossanlassKeyDatesPanel.vue'
 import ActivityVenueOverviewBlock from '@/components/activities/ActivityVenueOverviewBlock.vue'
 import ContactDetailView from '@/components/contacts/ContactDetailView.vue'
-import { EDateRangeField, ETextField, ETimeField, ETextarea } from '@/components/form/base'
+import { EDateRangeField, ESelect, ETextField, ETimeField, ETextarea } from '@/components/form/base'
+import { getDepartmentMembers, type DepartmentMember } from '@/api/departments'
+import { listGrossanlassPlaces, type GaPlace } from '@/api/grossanlassLogistics'
 import ELoadingState from '@/components/layout/ELoadingState.vue'
 import { getAddresses, type Address } from '@/api/addresses'
 import { getGrossanlassPlanung, updateGrossanlassPlanung, type GrossanlassGuestActivityType, type GrossanlassPlanungOverview } from '@/api/grossanlassPlanung'
@@ -257,6 +306,14 @@ const guestType = ref<GrossanlassGuestActivityType>('camp')
 const hasGuestDepartments = ref(false)
 const staffingMwAllowed = ref(true)
 const staffingOkAllowed = ref(true)
+const materialLogisticsSeparate = ref(false)
+const approvalLimit = ref('')
+const approverUserId = ref<string | null>(null)
+const workshopPlaceId = ref<string | null>(null)
+const members = ref<DepartmentMember[]>([])
+const places = ref<GaPlace[]>([])
+const memberItems = computed(() => members.value.map((m) => ({ title: m.name, value: m.user_id })))
+const placeItems = computed(() => places.value.map((p) => ({ title: p.name, value: p.id })))
 const logisticsGroupId = ref<string | null>(null)
 const { setHasGuestDepartments } = useGrossanlassGuestDepartments(() => departmentId.value)
 const canManage = computed(() => pack.value?.can_manage !== false)
@@ -305,6 +362,10 @@ function apply(next: GrossanlassPlanungOverview) {
   logisticsGroupId.value = next.config.logistics_group_id || null
   staffingMwAllowed.value = next.config.staffing_mw_allowed !== false
   staffingOkAllowed.value = next.config.staffing_ok_allowed !== false
+  materialLogisticsSeparate.value = next.config.material_logistics_separate === true
+  approvalLimit.value = next.config.procurement_approval_limit ?? ''
+  approverUserId.value = next.config.procurement_approver_user_id || null
+  workshopPlaceId.value = next.config.workshop_place_id || null
   setHasGuestDepartments(hasGuestDepartments.value)
   void nextTick(() => {
     isHydrating.value = false
@@ -317,6 +378,10 @@ async function load() {
   error.value = ''
   try {
     apply(await getGrossanlassPlanung(departmentId.value))
+    // Auswahllisten sind Zusatz: ein Fehler hier darf die Stammdaten nicht blockieren.
+    const [m, p] = await Promise.allSettled([getDepartmentMembers(departmentId.value), listGrossanlassPlaces(departmentId.value)])
+    members.value = m.status === 'fulfilled' ? m.value : []
+    places.value = p.status === 'fulfilled' ? p.value : []
   } catch (e: unknown) {
     const err = e as { response?: { data?: { error?: string } } }
     error.value = err.response?.data?.error || t('grossanlass.beschaffung.anfragen.loadError')
@@ -352,6 +417,10 @@ async function persistStammdaten(immediate = false) {
           has_guest_departments: hasGuestDepartments.value,
           staffing_mw_allowed: staffingMwAllowed.value,
           staffing_ok_allowed: staffingOkAllowed.value,
+          material_logistics_separate: materialLogisticsSeparate.value,
+          procurement_approval_limit: approvalLimit.value === '' ? null : approvalLimit.value,
+          procurement_approver_user_id: approverUserId.value,
+          workshop_place_id: workshopPlaceId.value,
         }),
       )
       if (token !== autoSaveToken) return
@@ -378,11 +447,11 @@ async function persistStammdaten(immediate = false) {
   }, DEFAULT_AUTO_SAVE_DELAY_MS)
 }
 
-watch([deptNameDraft, periodStart, periodEnd, periodStartTime, periodEndTime, notes], () => {
+watch([deptNameDraft, periodStart, periodEnd, periodStartTime, periodEndTime, notes, approvalLimit], () => {
   void persistStammdaten()
 })
 
-watch([guestType, hasGuestDepartments, staffingMwAllowed, staffingOkAllowed], () => {
+watch([guestType, hasGuestDepartments, staffingMwAllowed, staffingOkAllowed, materialLogisticsSeparate, approverUserId, workshopPlaceId], () => {
   void persistStammdaten(true)
 })
 

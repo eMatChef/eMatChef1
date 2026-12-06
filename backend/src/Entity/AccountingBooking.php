@@ -6,10 +6,11 @@ use Doctrine\ORM\Mapping as ORM;
 
 /**
  * Buchung / Kostenfall (CHF, kein Doppelbuch).
- * ID: kb + Jahr + Hex (13 Zeichen), siehe IdGenerator::generate13.
+ * ID: kb + Jahr + Hex (13 Zeichen), siehe IdYearResolver (Präfix-Register).
  */
 #[ORM\Entity]
 #[ORM\Table(name: 'accounting_booking')]
+#[ORM\Index(name: 'idx_ab_payment_status', columns: ['department_id', 'payment_status'])]
 #[ORM\Index(name: 'idx_ab_department_booked', columns: ['department_id', 'booked_at'])]
 #[ORM\Index(name: 'idx_ab_cost_center', columns: ['cost_center_id'])]
 #[ORM\Index(name: 'idx_ab_material_item', columns: ['department_id', 'material_item_id'])]
@@ -57,7 +58,7 @@ class AccountingBooking
     ];
 
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 13, columnDefinition: 'CHARACTER(13) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     #[ORM\GeneratedValue(strategy: 'NONE')]
     private ?string $id = null;
 

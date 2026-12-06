@@ -9,12 +9,21 @@ use Doctrine\ORM\Mapping as ORM;
 class DepartmentGrossanlassGmailAccount
 {
     #[ORM\Id]
-    #[ORM\Column(name: 'department_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'department_id', type: 'string', length: 25)]
     private string $departmentId;
 
-    #[ORM\OneToOne(targetEntity: Department::class)]
+    #[ORM\ManyToOne(targetEntity: Department::class)]
     #[ORM\JoinColumn(name: 'department_id', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     private Department $department;
+
+    /** Jede Person verbindet ihr eigenes Postfach; pro Anlass und Person genau eines. */
+    #[ORM\Id]
+    #[ORM\Column(name: 'user_id', type: 'string', length: 25)]
+    private string $userId;
+
+    #[ORM\ManyToOne(targetEntity: User::class)]
+    #[ORM\JoinColumn(name: 'user_id', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
+    private User $user;
 
     #[ORM\Column(type: 'string', length: 180)]
     private string $email = '';
@@ -39,9 +48,6 @@ class DepartmentGrossanlassGmailAccount
     #[ORM\Column(name: 'connected_at', type: 'datetime')]
     private \DateTime $connectedAt;
 
-    #[ORM\Column(name: 'connected_by_user_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
-    private ?string $connectedByUserId = null;
-
     public function __construct()
     {
         $this->connectedAt = new \DateTime();
@@ -50,6 +56,19 @@ class DepartmentGrossanlassGmailAccount
     public function getDepartmentId(): string
     {
         return $this->departmentId;
+    }
+
+    public function getUserId(): string
+    {
+        return $this->userId;
+    }
+
+    public function setUser(User $user): self
+    {
+        $this->user = $user;
+        $this->userId = $user->getId();
+
+        return $this;
     }
 
     public function getDepartment(): Department
@@ -151,18 +170,6 @@ class DepartmentGrossanlassGmailAccount
     public function setConnectedAt(\DateTime $connectedAt): self
     {
         $this->connectedAt = $connectedAt;
-
-        return $this;
-    }
-
-    public function getConnectedByUserId(): ?string
-    {
-        return $this->connectedByUserId;
-    }
-
-    public function setConnectedByUserId(?string $connectedByUserId): self
-    {
-        $this->connectedByUserId = $connectedByUserId;
 
         return $this;
     }

@@ -9,7 +9,6 @@ use App\Entity\User;
 use App\Repository\SupplierCatalogItemRepository;
 use App\Security\Voter\SupplierCompanyVoter;
 use App\Service\Supplier\SupplierCompanyAccessService;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -69,7 +68,6 @@ class SupplierCatalogItemController extends AbstractController
 
         try {
             $item = new SupplierCatalogItem();
-            $item->setId(IdGenerator::generateUnique($this->entityManager, SupplierCatalogItem::class));
             $item->setSupplierCompany($company);
             $this->applyItemData($item, $data);
 

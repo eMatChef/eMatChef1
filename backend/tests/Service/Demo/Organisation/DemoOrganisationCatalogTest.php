@@ -57,15 +57,15 @@ final class DemoOrganisationCatalogTest extends TestCase
         foreach (DemoScenarioKey::all() as $key) {
             foreach ($catalog->scenario($key)['members'] as $member) {
                 if (\in_array($member['account'], ['superadmin', 'orgchef', 'suborgchef'], true)) {
-                    self::assertNotContains($member['role'], ['mw', 'cmw'], $key . '/' . $member['account']);
+                    self::assertNotContains($member['role'], ['dep-mw', 'ga-mw', 'ga-cmw'], $key . '/' . $member['account']);
                     $roles[$member['account']][] = $key . ':' . ($member['department'] ?? 'main') . '=' . $member['role'];
                 }
             }
         }
         // ausdrücklich zugewiesene, unterschiedliche normale Rollen in mehreren Departments
-        self::assertSame(['materialverwaltung:main=u', 'grossanlass-event:main=lw'], $roles['superadmin']);
-        self::assertSame(['grossanlass-camp:main=u'], $roles['orgchef']);
-        self::assertSame(['materialverwaltung:main=u', 'grossanlass-camp:main=l2'], $roles['suborgchef']);
+        self::assertSame(['materialverwaltung:main=dep-u', 'grossanlass-event:main=ga-lw'], $roles['superadmin']);
+        self::assertSame(['grossanlass-camp:main=ga-u'], $roles['orgchef']);
+        self::assertSame(['materialverwaltung:main=dep-u', 'grossanlass-camp:main=ga-u'], $roles['suborgchef']);
     }
 
     public function testHierarchyScopesAndGuestDepartmentAreDeclared(): void
@@ -95,7 +95,7 @@ final class DemoOrganisationCatalogTest extends TestCase
             }
         }
         ksort($rootsByScenario['orgchef']);
-        self::assertSame(['grossanlass-camp' => ['main'], 'materialverwaltung' => ['kantonalverband']], $rootsByScenario['orgchef']);
+        self::assertSame(['grossanlass-camp' => ['main'], 'grossanlass-setup' => ['main'], 'materialverwaltung' => ['kantonalverband']], $rootsByScenario['orgchef']);
         self::assertSame(['main', 'gast-abteilung'], $rootsByScenario['suborgchef']['grossanlass-event']);
         // Superadmin braucht keinen Scope; kein anderes Konto erhält Verwaltungsbereiche
         $accountsWithScope = [];
@@ -117,13 +117,26 @@ final class DemoOrganisationCatalogTest extends TestCase
     /** @return iterable<string, array{callable(array<string, mixed>): array<string, mixed>, string}> */
     public static function brokenCatalogs(): iterable
     {
+        yield 'timeline step with bad time' => [static function (array $d): array {
+            $d['scenarios']['materialverwaltung']['timeline'] = [['id' => 'a', 'at' => '01.03.2027', 'action' => 'x']];
+
+            return $d;
+        }, 'Zeitleiste'];
+        yield 'timeline id twice' => [static function (array $d): array {
+            $d['scenarios']['materialverwaltung']['timeline'] = [
+                ['id' => 'a', 'at' => '2027-03-01T09:00:00', 'action' => 'x'],
+                ['id' => 'a', 'at' => '2027-03-02T09:00:00', 'action' => 'x'],
+            ];
+
+            return $d;
+        }, 'doppelt'];
         yield 'account twice in one scenario' => [static function (array $d): array {
-            $d['scenarios']['grossanlass-camp']['members'][] = ['account' => 'camp-mw', 'role' => 'mw', 'groups' => []];
+            $d['scenarios']['grossanlass-camp']['members'][] = ['account' => 'camp-mw', 'role' => 'ga-mw', 'groups' => []];
 
             return $d;
         }, 'doppelt'];
         yield 'shared account with membership' => [static function (array $d): array {
-            $d['scenarios']['grossanlass-camp']['members'][] = ['account' => 'supplier', 'role' => 'u', 'groups' => []];
+            $d['scenarios']['grossanlass-camp']['members'][] = ['account' => 'supplier', 'role' => 'ga-u', 'groups' => []];
 
             return $d;
         }, 'sharedAccount'];
@@ -163,7 +176,7 @@ final class DemoOrganisationCatalogTest extends TestCase
             return $d;
         }, 'genau die Szenarien'];
         yield 'global role with mw membership' => [static function (array $d): array {
-            $d['scenarios']['grossanlass-camp']['members'][] = ['account' => 'superadmin', 'role' => 'mw', 'groups' => []];
+            $d['scenarios']['grossanlass-camp']['members'][] = ['account' => 'superadmin', 'role' => 'ga-mw', 'groups' => []];
 
             return $d;
         }, 'keine automatische Rolle'];
@@ -173,7 +186,7 @@ final class DemoOrganisationCatalogTest extends TestCase
             return $d;
         }, 'Department «nirgendwo»'];
         yield 'groups outside the scenario department' => [static function (array $d): array {
-            $d['scenarios']['grossanlass-event']['members'][] = ['account' => 'leader1', 'department' => 'gast-abteilung', 'role' => 'u', 'groups' => [['group' => 'bauten', 'role' => 'member']]];
+            $d['scenarios']['grossanlass-event']['members'][] = ['account' => 'leader1', 'department' => 'gast-abteilung', 'role' => 'dep-u', 'groups' => [['group' => 'bauten', 'role' => 'member']]];
 
             return $d;
         }, 'Gruppen sind nur'];
@@ -322,17 +335,22 @@ final class DemoOrganisationCatalogTest extends TestCase
         self::assertNotEquals([$event['venue']['latitude'], $event['venue']['longitude']], [$event['delivery']['latitude'], $event['delivery']['longitude']]);
         self::assertNotSame('', $event['locationText']);
         self::assertNotSame('', $event['notes']);
-        self::assertSame(['guestActivityType' => 'camp', 'setupReleased' => true], $catalog->scenario('grossanlass-camp')['grossanlass']);
+        $camp = $catalog->scenario('grossanlass-camp')['grossanlass'];
+        self::assertSame(['camp', true], [$camp['guestActivityType'], $camp['setupReleased']]);
+        // Camp: feste Zeiten 2027, Anlasszeitraum von Aufbaubeginn bis Abbauende, Uhr beginnt zwei Monate vorher
+        self::assertSame(['2027-07-12T08:00:00', '2027-08-02T17:00:00', '2027-05-12T09:00:00'], [$camp['eventStart'], $camp['eventEnd'], $camp['clockOrigin']]);
+        self::assertSame($camp['eventStart'], $camp['phases'][0]['start']);
+        self::assertSame($camp['eventEnd'], $camp['phases'][2]['end']);
         // Der noch nicht freigegebene Grossanlass für die Ersteinrichtung: ohne Ressorts, mit allen Rollen zum Testen der Sperre
         $setup = $catalog->scenario('grossanlass-setup');
         self::assertFalse($setup['grossanlass']['setupReleased']);
         self::assertSame([], $setup['groups']);
         $roles = array_column($setup['members'], 'role', 'account');
-        self::assertSame('mw', $roles['ga-mw']);
-        self::assertSame('cmw', $roles['ga-cmw']);
-        self::assertSame('dc', $roles['ga-ok']);
-        self::assertSame('bl', $roles['ga-bereich']);
-        self::assertSame('u', $roles['ga-helfer']);
+        self::assertSame('ga-mw', $roles['ga-mw']);
+        self::assertSame('ga-cmw', $roles['ga-cmw']);
+        self::assertSame('ga-dc', $roles['ga-ok']);
+        self::assertSame('ga-bl', $roles['ga-bereich']);
+        self::assertSame('ga-u', $roles['ga-helfer']);
         self::assertNull($catalog->scenario('materialverwaltung')['grossanlass'] ?? null);
     }
 
@@ -342,10 +360,10 @@ final class DemoOrganisationCatalogTest extends TestCase
         $roles = static fn (string $key): array => array_column($catalog->scenario($key)['members'], 'role', 'account');
         $event = $roles('grossanlass-event');
         // Fabian (ga-helfer) ist nur im Event Helfer («h»); in Camp und Setup bleibt er Mitglied («u»).
-        self::assertSame('h', $event['ga-helfer']);
-        self::assertSame('u', $roles('grossanlass-camp')['ga-helfer']);
-        self::assertSame('u', $roles('grossanlass-setup')['ga-helfer']);
-        self::assertSame('u', $event['ga-user']);
+        self::assertSame('ga-h', $event['ga-helfer']);
+        self::assertSame('ga-u', $roles('grossanlass-camp')['ga-helfer']);
+        self::assertSame('ga-u', $roles('grossanlass-setup')['ga-helfer']);
+        self::assertSame('ga-u', $event['ga-user']);
         foreach (['ga-mw', 'ga-cmw', 'ga-ok', 'ga-komm', 'ga-spon', 'ga-lw', 'ga-clw', 'ga-bereich'] as $account) {
             // dieselbe Rolle im Event und im Camp: ein Login testet beide Anlässe nach seiner vorgesehenen Rolle
             self::assertArrayHasKey($account, $roles('grossanlass-camp'), "$account im Camp");

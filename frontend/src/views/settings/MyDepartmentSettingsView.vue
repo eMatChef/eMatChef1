@@ -388,6 +388,7 @@
 </template>
 
 <script setup lang="ts">
+import { normalizeDeptRole } from '@/utils/departmentMemberRoles'
 import { ref, computed, onMounted, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -468,6 +469,12 @@ const error = ref<string | null>(null)
 const department = ref<Department | null>(null)
 const subDepartmentsCount = ref(0)
 const selectedDepartmentId = ref<string | null>(null)
+
+/** Pfad zu einem Department des Benutzers; die ID stammt aus der geladenen Liste, nie direkt aus URL oder Speicher. */
+function knownDepartmentPath(id: string | null, suffix = ''): string {
+  const known = userDepartments.value.find((d) => d.department_id === id)?.department_id
+  return known ? `/${encodeURIComponent(known)}${suffix}` : '/'
+}
 const organisationName = ref('')
 const parentDepartmentNames = ref<string[]>([])
 const inviteData = ref<DepartmentInviteData | null>(null)
@@ -690,7 +697,7 @@ const departmentSelectItems = computed(() =>
 const currentRole = computed(() => {
   if (!selectedDepartmentId.value) return 'user'
   const dept = userDepartments.value.find(d => d.department_id === selectedDepartmentId.value)
-  return dept?.role || 'user'
+  return dept?.role ? normalizeDeptRole(dept.role) : 'user'
 })
 
 const canManageJoinCode = computed(() => {
@@ -885,7 +892,7 @@ async function resetDepartmentActivitiesAction() {
   try {
     const result = await apiResetDepartmentActivities(selectedDepartmentId.value)
     toast.success(result.message || t('settings.myDepartment.activitiesReset.toastSuccess'))
-    window.location.href = `/${selectedDepartmentId.value}/dept/activities`
+    window.location.href = knownDepartmentPath(selectedDepartmentId.value, '/dep/activities')
   } catch (err: any) {
     toast.error(err.response?.data?.error || t('settings.myDepartment.activitiesReset.toastError'))
   } finally {
@@ -919,7 +926,7 @@ async function resetDepartmentDb() {
     }
     toast.success(result.message || t('settings.myDepartment.dbReset.toastSuccess'))
     // Zur Dashboard weiterleiten, damit Onboarding beim nächsten Laden erscheint
-    window.location.href = `/${departmentId}`
+    window.location.href = knownDepartmentPath(departmentId)
   } catch (err: any) {
     toast.error(err.response?.data?.error || t('settings.myDepartment.dbReset.toastError'))
   } finally {

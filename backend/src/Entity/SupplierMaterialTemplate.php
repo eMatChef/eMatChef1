@@ -26,11 +26,11 @@ class SupplierMaterialTemplate
     public const STATUS_PENDING_REVIEW = 'pending_review';
 
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     #[ORM\GeneratedValue(strategy: 'NONE')]
     private ?string $id = null;
 
-    #[ORM\Column(name: 'supplier_company_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'supplier_company_id', type: 'string', length: 25)]
     private string $supplierCompanyId;
 
     #[ORM\ManyToOne(targetEntity: SupplierCompany::class)]
@@ -82,7 +82,7 @@ class SupplierMaterialTemplate
     #[ORM\Column(type: 'string', length: 40, nullable: true)]
     private ?string $source = null;
 
-    #[ORM\Column(name: 'legacy_material_template_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'legacy_material_template_id', type: 'string', length: 25, nullable: true)]
     private ?string $legacyMaterialTemplateId = null;
 
     #[ORM\Column(name: 'created_at', type: 'datetime')]

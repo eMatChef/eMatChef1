@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import type { AxiosResponse } from 'axios'
 import apiClient from '@/api/apiClient'
+import { isRewindRequired } from '@/api/departmentClock'
 import { formatWallClock, parseWallClock, useBusinessClockStore } from './businessClock'
 
 const wall = formatWallClock
@@ -103,5 +104,22 @@ describe('business clock store', () => {
       if (originalTz === undefined) delete process.env.TZ
       else process.env.TZ = originalTz
     }
+  })
+
+  it('sends the rewind confirmation only on request and recognises the 409 answer', async () => {
+    const store = useBusinessClockStore()
+    await store.load('dep000000001')
+
+    await store.travelToWall('2027-03-01T09:00:00')
+    expect(JSON.parse(String(last().data))).toEqual({ now: '2027-03-01T09:00:00' })
+    await store.travelToWall('2027-03-01T09:00:00', true)
+    expect(JSON.parse(String(last().data))).toEqual({ now: '2027-03-01T09:00:00', confirm_rewind: true })
+    await store.reset(true)
+    expect(last()).toMatchObject({ method: 'delete' })
+
+    expect(isRewindRequired({ response: { status: 409, data: { rewind_required: true } } })).toBe(true)
+    expect(isRewindRequired({ response: { status: 409, data: {} } })).toBe(false)
+    expect(isRewindRequired(new Error('x'))).toBe(false)
+    store.stopTicking()
   })
 })

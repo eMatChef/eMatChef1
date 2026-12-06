@@ -9,6 +9,8 @@ use App\Entity\Group;
 use App\Entity\User;
 use App\Service\Grossanlass\GrossanlassAccessService;
 use App\Service\Grossanlass\GrossanlassBauprojektService;
+use App\Service\Grossanlass\GrossanlassApiKeyService;
+use App\Service\Grossanlass\GrossanlassHelperAccessService;
 use App\Service\Grossanlass\GrossanlassHelperPoolService;
 use App\Service\Grossanlass\GrossanlassStaffingAssignmentService;
 use App\Service\Grossanlass\GrossanlassStaffingConflict;
@@ -34,6 +36,8 @@ class GrossanlassStaffingController extends AbstractController
         private readonly GrossanlassAccessService $access,
         private readonly GroupAccessService $groupAccess,
         private readonly GrossanlassHelperPoolService $helpers,
+        private readonly GrossanlassHelperAccessService $helperAccess,
+        private readonly GrossanlassApiKeyService $apiKeys,
         private readonly GrossanlassStaffingAssignmentService $assignments,
         private readonly GrossanlassStaffingCoverageService $coverage,
         private readonly GrossanlassBauprojektService $bauprojekt,
@@ -60,6 +64,27 @@ class GrossanlassStaffingController extends AbstractController
     public function createHelper(string $departmentId, Request $request): JsonResponse
     {
         return $this->handle($departmentId, fn (Department $d, User $u) => $this->helpers->create($d, $u, $this->body($request)), 201);
+    }
+
+    #[Route('/helper-skills', name: 'helper_skills_list', methods: ['GET'])]
+    #[IsGranted('ROLE_USER')]
+    public function listSkills(string $departmentId): JsonResponse
+    {
+        return $this->handle($departmentId, fn (Department $d, User $u) => $this->helpers->listSkills($d));
+    }
+
+    #[Route('/helper-skills', name: 'helper_skills_create', methods: ['POST'])]
+    #[IsGranted('ROLE_USER')]
+    public function addSkill(string $departmentId, Request $request): JsonResponse
+    {
+        return $this->handle($departmentId, fn (Department $d, User $u) => $this->helpers->addSkill($d, $u, $this->body($request)['name'] ?? ''), 201);
+    }
+
+    #[Route('/helper-linkable-users', name: 'helper_linkable_users', methods: ['GET'])]
+    #[IsGranted('ROLE_USER')]
+    public function linkableUsers(string $departmentId): JsonResponse
+    {
+        return $this->handle($departmentId, fn (Department $d, User $u) => $this->helpers->linkableUsers($d, $u));
     }
 
     #[Route('/helpers/{helperId}', name: 'helpers_get', methods: ['GET'])]
@@ -91,6 +116,59 @@ class GrossanlassStaffingController extends AbstractController
     }
 
     // ── Verfügbarkeit ─────────────────────────────────────────────────────────
+
+    /** Eigener Helfereintrag mit Verfügbarkeit (Selbsterfassung für verknüpfte Helfer). */
+    #[Route('/my-helper', name: 'my_helper', methods: ['GET'])]
+    #[IsGranted('ROLE_USER')]
+    public function myHelper(string $departmentId): JsonResponse
+    {
+        return $this->handle($departmentId, fn (Department $d, User $u) => ['helper' => $this->helpers->mine($d, $u)]);
+    }
+
+    // ── Zugriffsschlüssel für Fremdtools (nur Verfügbarkeit) ─────────────────
+
+    #[Route('/api-keys', name: 'api_keys_list', methods: ['GET'])]
+    #[IsGranted('ROLE_USER')]
+    public function listApiKeys(string $departmentId): JsonResponse
+    {
+        return $this->handle($departmentId, fn (Department $d, User $u) => $this->apiKeys->list($d, $u));
+    }
+
+    #[Route('/api-keys', name: 'api_keys_create', methods: ['POST'])]
+    #[IsGranted('ROLE_USER')]
+    public function createApiKey(string $departmentId, Request $request): JsonResponse
+    {
+        $data = $this->body($request);
+
+        return $this->handle($departmentId, fn (Department $d, User $u) => $this->apiKeys->create($d, $u, (string) ($data['name'] ?? '')), 201);
+    }
+
+    #[Route('/api-keys/{keyId}', name: 'api_keys_revoke', methods: ['DELETE'])]
+    #[IsGranted('ROLE_USER')]
+    public function revokeApiKey(string $departmentId, string $keyId): JsonResponse
+    {
+        return $this->handle($departmentId, function (Department $d, User $u) use ($keyId): array {
+            $this->apiKeys->revoke($d, $u, $keyId);
+
+            return ['revoked' => true];
+        });
+    }
+
+    /** Einmalzugang per Mail an den Helfer senden (Link 24 Stunden gültig). */
+    #[Route('/helpers/{helperId}/access', name: 'helper_access_issue', methods: ['POST'])]
+    #[IsGranted('ROLE_USER')]
+    public function issueHelperAccess(string $departmentId, string $helperId): JsonResponse
+    {
+        return $this->handle($departmentId, fn (Department $d, User $u) => $this->helperAccess->issue($d, $u, $helperId), 201);
+    }
+
+    /** Alle noch gültigen Einmalzugangs-Links des Helfers widerrufen. */
+    #[Route('/helpers/{helperId}/access', name: 'helper_access_revoke', methods: ['DELETE'])]
+    #[IsGranted('ROLE_USER')]
+    public function revokeHelperAccess(string $departmentId, string $helperId): JsonResponse
+    {
+        return $this->handle($departmentId, fn (Department $d, User $u) => ['revoked' => $this->helperAccess->revokeAll($d, $u, $helperId)]);
+    }
 
     #[Route('/helpers/{helperId}/availability', name: 'availability_list', methods: ['GET'])]
     #[IsGranted('ROLE_USER')]
@@ -183,7 +261,7 @@ class GrossanlassStaffingController extends AbstractController
                 $filter['to'] = (string) $request->query->get('to');
             }
 
-            return $this->coverage->overview($d, $filter) + ['can_manage' => $this->access->canManageStaffing($u, $d)];
+            return $this->coverage->overview($d, $filter) + ['can_manage' => $this->access->canManageStaffing($u, $d), 'can_set_desk_shift' => $this->access->canManageDeskShift($u, $d)];
         });
     }
 

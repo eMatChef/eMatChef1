@@ -803,8 +803,8 @@ async function printSample() {
       startIndex: startIndex.value,
       templateBytes: await templateBytes(),
       items: [
-        { label: 'Beispiel Material', public_url: 'https://app.ematchef.test/i/demo', public_code: 'DEMO-001' },
-        { label: 'Zweites Etikett', public_url: 'https://app.ematchef.test/i/demo2', public_code: 'DEMO-002' },
+        { label: 'Beispiel Material', public_url: 'https://qr.ematchef.test/7K2Q9X4DE8M3P6R1TD', public_code: '7K2Q9X4DE8M3P6R1TD' },
+        { label: 'Zweites Etikett', public_url: 'https://qr.ematchef.test/8M3P6R1TD7K2Q9X4DE', public_code: '8M3P6R1TD7K2Q9X4DE' },
       ],
     })
     downloadPdfBytes(bytes, `${selected.value.name}.pdf`)

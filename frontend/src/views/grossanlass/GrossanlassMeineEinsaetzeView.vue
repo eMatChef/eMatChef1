@@ -72,6 +72,8 @@
       </section>
     </div>
 
+    <GrossanlassMeineVerfuegbarkeit v-if="departmentId" :department-id="departmentId" />
+
     <GrossanlassHelperAssignmentDetailDialog
       v-model="assignmentDetailOpen"
       :assignment="selectedAssignment"
@@ -100,6 +102,7 @@ import {
   type GaUebersichtEinsatz,
 } from '@/api/grossanlassUebersicht'
 import { getGrossanlassGroups, type GrossanlassGroup } from '@/api/grossanlassGroups'
+import GrossanlassMeineVerfuegbarkeit from '@/views/grossanlass/GrossanlassMeineVerfuegbarkeit.vue'
 import GrossanlassFahrauftragList from '@/views/grossanlass/GrossanlassFahrauftragList.vue'
 import GrossanlassHelperAssignmentDetailDialog from '@/views/grossanlass/GrossanlassHelperAssignmentDetailDialog.vue'
 import GrossanlassHelperAssignmentRow from '@/views/grossanlass/GrossanlassHelperAssignmentRow.vue'

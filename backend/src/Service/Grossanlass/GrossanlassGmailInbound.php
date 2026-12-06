@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Service\Grossanlass;
 
+use App\Entity\DepartmentGrossanlassInquiry;
+use App\Util\Id\IdRegistry;
+
 /**
  * Zuordnung eingehender Gmail-Nachrichten: Thread/ID, keine Inhalts-KI.
  */
@@ -63,7 +66,7 @@ final class GrossanlassGmailInbound
     {
         $found = [];
         foreach ($texts as $text) {
-            if (preg_match_all('/\biq[0-9a-f]{10}\b/i', $text, $matches) !== false) {
+            if (preg_match_all('/\b' . IdRegistry::prefixFor(DepartmentGrossanlassInquiry::class) . '[0-9a-hjkmnp-tv-z]{17}\b/i', $text, $matches) !== false) {
                 foreach ($matches[0] as $id) {
                     $normalized = strtolower($id);
                     if (!in_array($normalized, $found, true)) {

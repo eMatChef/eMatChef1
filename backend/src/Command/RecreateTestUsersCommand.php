@@ -6,7 +6,6 @@ use App\Entity\Membership;
 use App\Entity\User;
 use App\Service\Demo\DemoEnvironmentGuard;
 use App\Entity\Profile;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -85,19 +84,16 @@ class RecreateTestUsersCommand extends Command
             $newProfile->setFirstName($testUser['firstName']);
             $newProfile->setLastName($testUser['lastName']);
             $newProfile->setNickname($testUser['nickname']);
-            $newProfile->setId(IdGenerator::generateForEntity($newProfile));
             $this->em->persist($newProfile);
             $this->em->flush(); // Profile muss zuerst gespeichert werden
 
             $newUser = new User();
             // ID wird automatisch generiert!
-            $newUser->setProfileId($newProfile->getId());
             $newUser->setProfile($newProfile);
             $newUser->setState('active');
             $hashedPassword = $this->passwordHasher->hashPassword($newUser, $testUser['password']);
             $newUser->setPassword($hashedPassword);
             $newUser->setEmailVerified(true);
-            $newUser->setId(IdGenerator::generateForEntity($newUser));
             $this->em->persist($newUser);
             $this->em->flush();
 

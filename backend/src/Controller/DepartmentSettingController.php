@@ -8,7 +8,6 @@ use App\Entity\User;
 use App\Service\Security\DepartmentAccessGuard;
 use App\Service\Workshop\WorkshopDepartmentSettingsValidator;
 use App\Service\Workshop\WorkshopSparePartsCategoryBootstrapService;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -202,7 +201,6 @@ class DepartmentSettingController extends AbstractController
             } else {
                 // Create
                 $setting = new DepartmentSetting();
-                $setting->setId(IdGenerator::generate());
                 $setting->setDepartment($department);
                 $setting->setSettingKey($key);
                 $setting->setSettingValue($value);

@@ -27,6 +27,8 @@
       </li>
     </ul>
 
+    <ProfileGaMailboxes />
+
     <ProfileMiDataMembershipsAccordion :open="true" />
   </div>
 </template>
@@ -36,6 +38,7 @@ import { computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/stores/auth'
 import { useDepartmentRoleLabelsStore } from '@/stores/departmentRoleLabels'
+import ProfileGaMailboxes from '@/components/layout/ProfileGaMailboxes.vue'
 import ProfileMiDataMembershipsAccordion from '@/components/layout/ProfileMiDataMembershipsAccordion.vue'
 
 const { t } = useI18n()

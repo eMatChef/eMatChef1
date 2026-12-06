@@ -11,7 +11,6 @@ use App\Entity\SupplierCompany;
 use App\Entity\SupplierMembership;
 use App\Entity\User;
 use App\Service\Supplier\SupplierCompanyFactory;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
@@ -47,7 +46,6 @@ final class DemoSupplierSeedService
         $profile = $this->entityManager->getRepository(Profile::class)->findOneBy(['email' => self::EMAIL]);
         if (!$profile) {
             $profile = new Profile();
-            $profile->setId(IdGenerator::generateUnique($this->entityManager, Profile::class));
             $profile->setEmail(self::EMAIL);
             $this->entityManager->persist($profile);
         }
@@ -59,8 +57,6 @@ final class DemoSupplierSeedService
         $user = $this->entityManager->getRepository(User::class)->findOneBy(['profileId' => $profile->getId()]);
         if (!$user) {
             $user = new User();
-            $user->setId(IdGenerator::generateUnique($this->entityManager, User::class));
-            $user->setProfileId($profile->getId());
             $user->setProfile($profile);
             $this->entityManager->persist($user);
         }

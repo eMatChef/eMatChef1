@@ -12,18 +12,18 @@ use Doctrine\ORM\Mapping as ORM;
 class AdminJoinRequestEvent
 {
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, options: ['fixed' => true])]
+    #[ORM\Column(type: 'string', length: 25)]
     #[ORM\GeneratedValue(strategy: 'NONE')]
     private string $id;
 
-    #[ORM\Column(name: 'admin_join_request_id', type: 'string', length: 12, options: ['fixed' => true])]
+    #[ORM\Column(name: 'admin_join_request_id', type: 'string', length: 25)]
     private string $adminJoinRequestId;
 
     #[ORM\ManyToOne(targetEntity: AdminJoinRequest::class)]
     #[ORM\JoinColumn(name: 'admin_join_request_id', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     private AdminJoinRequest $adminJoinRequest;
 
-    #[ORM\Column(name: 'user_id', type: 'string', length: 12, options: ['fixed' => true])]
+    #[ORM\Column(name: 'user_id', type: 'string', length: 25)]
     private string $userId;
 
     #[ORM\ManyToOne(targetEntity: User::class)]

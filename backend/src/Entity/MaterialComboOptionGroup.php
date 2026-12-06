@@ -20,12 +20,12 @@ use Doctrine\ORM\Mapping as ORM;
 class MaterialComboOptionGroup
 {
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 13, columnDefinition: 'CHARACTER(13) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     #[ORM\GeneratedValue(strategy: 'NONE')]
     private ?string $id = null;
 
     /** Die Kombo, zu der die Gruppe gehört. */
-    #[ORM\Column(name: 'material_item_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'material_item_id', type: 'string', length: 25)]
     private string $materialItemId;
 
     #[ORM\ManyToOne(targetEntity: MaterialItem::class)]

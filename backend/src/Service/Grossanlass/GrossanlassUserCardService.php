@@ -8,17 +8,15 @@ use App\Entity\DepartmentGrossanlassUserCard;
 use App\Entity\Group;
 use App\Entity\GroupMembership;
 use App\Entity\Membership;
+use App\Entity\PublicCode;
+use App\Service\Public\PublicCodeService;
 use App\Entity\User;
-use App\Util\GrossanlassIdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use App\Service\DepartmentRoleLabelService;
 
 class GrossanlassUserCardService
 {
-    private string $publicQrBaseUrl;
-
     public function __construct(
         private EntityManagerInterface $entityManager,
         private GrossanlassAccessService $access,
@@ -26,46 +24,8 @@ class GrossanlassUserCardService
         private GrossanlassDriveLicenseService $licenses,
         private DepartmentRoleLabelService $roleLabels,
         private BusinessClock $clock,
-        #[Autowire('%env(APP_FRONTEND_URL)%')] private string $appFrontendUrl,
-        #[Autowire('%env(APP_PUBLIC_QR_URL)%')] private string $appPublicQrUrl,
+        private PublicCodeService $publicCodes,
     ) {
-        $trimmedQr = trim($this->appPublicQrUrl);
-        $this->publicQrBaseUrl = $trimmedQr !== ''
-            ? rtrim($trimmedQr, '/')
-            : rtrim($this->appFrontendUrl, '/');
-    }
-
-    public function buildPublicUrl(string $publicCode): string
-    {
-        return $this->publicQrBaseUrl . '/i/c/' . rawurlencode($publicCode);
-    }
-
-    /**
-     * Öffentliche Ausweis-Seite (ohne Fahrdokument / User-ID).
-     *
-     * @return array<string, mixed>|null
-     */
-    public function resolvePublicByCode(string $publicCode): ?array
-    {
-        $normalized = trim($publicCode);
-        if ($normalized === '') {
-            return null;
-        }
-
-        $card = $this->entityManager->getRepository(DepartmentGrossanlassUserCard::class)
-            ->findOneBy(['publicCode' => $normalized]);
-        if (!$card instanceof DepartmentGrossanlassUserCard) {
-            return null;
-        }
-
-        $people = $this->collectMembers($card->getDepartment());
-        $person = $people[$card->getUserId()] ?? [
-            'user' => $card->getUser(),
-            'ressort' => '',
-            'role' => '',
-        ];
-
-        return $this->serializePublic($card, $person);
     }
 
     /**
@@ -293,18 +253,14 @@ class GrossanlassUserCardService
             'userId' => $user->getId(),
         ]);
         if ($existing instanceof DepartmentGrossanlassUserCard) {
-            if (!GrossanlassIdGenerator::matches($existing->getPublicCode(), GrossanlassIdGenerator::USER_CARD)) {
-                $existing->setPublicCode($this->makeCode());
-            }
-
             return $existing;
         }
 
         $card = new DepartmentGrossanlassUserCard();
         $card->setDepartment($department);
         $card->setUser($user);
-        $card->setPublicCode($this->makeCode());
         $this->entityManager->persist($card);
+        $this->publicCodes->ensureCode(PublicCode::TYPE_GA_USER_CARD, (string) $user->getId(), (string) $department->getId());
         $profile = $this->licenses->find($user);
         if ($profile instanceof \App\Entity\UserDriveLicense && $profile->getDriveClasses() !== []) {
             $card->setDriveClasses($profile->getDriveClasses());
@@ -398,7 +354,7 @@ class GrossanlassUserCardService
             ];
         }
 
-        $code = $card->getPublicCode();
+        $code = $this->codeOf($card);
 
         return [
             'user_id' => $person['user']->getId(),
@@ -407,7 +363,7 @@ class GrossanlassUserCardService
             'ressort' => $person['ressort'],
             'role' => $person['role'],
             'code' => $code,
-            'qr_url' => $this->buildPublicUrl($code),
+            'qr_url' => $this->publicCodes->buildQrUrl($code),
             'may_drive' => $card->getMayDrive(),
             'drive_classes' => $card->getDriveClasses(),
             'drive_proof_kind' => $card->getDriveProofKind(),
@@ -455,43 +411,8 @@ class GrossanlassUserCardService
         return $user->getProfile()?->getDisplayName();
     }
 
-    /**
-     * @param array{user: User, ressort: string, role: string} $person
-     * @return array<string, mixed>
-     */
-    private function serializePublic(DepartmentGrossanlassUserCard $card, array $person): array
+    private function codeOf(DepartmentGrossanlassUserCard $card): string
     {
-        $profile = $person['user']->getProfile();
-        $code = $card->getPublicCode();
-
-        return [
-            'code' => $code,
-            'entity_type' => 'user_card',
-            'public_url' => $this->buildPublicUrl($code),
-            'event' => [
-                'name' => $card->getDepartment()->getName(),
-            ],
-            'person' => [
-                'name' => $profile ? $profile->getDisplayName() : 'Unbekannt',
-            ],
-            'ressort' => $person['ressort'],
-            'role' => $person['role'],
-            'may_drive' => $card->getMayDrive(),
-            'drive_classes' => $card->getDriveClasses(),
-            'department' => [
-                'id' => $card->getDepartmentId(),
-                'name' => $card->getDepartment()->getName(),
-            ],
-        ];
-    }
-
-    private function makeCode(): string
-    {
-        return GrossanlassIdGenerator::unique(
-            $this->entityManager,
-            GrossanlassIdGenerator::USER_CARD,
-            DepartmentGrossanlassUserCard::class,
-            'publicCode',
-        );
+        return $this->publicCodes->ensureCode(PublicCode::TYPE_GA_USER_CARD, $card->getUserId(), $card->getDepartmentId())->getPublicCode();
     }
 }

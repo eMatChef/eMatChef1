@@ -6,6 +6,8 @@ namespace App\Service\Security;
 
 use App\Entity\Membership;
 use App\Entity\User;
+use App\Security\Permission\DepartmentPermission;
+use App\Security\Permission\DepartmentPermissionMatrix;
 use App\Service\Admin\AdminCapabilityChecker;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -17,12 +19,6 @@ use Symfony\Component\HttpFoundation\JsonResponse;
  */
 final class DepartmentAccessGuard
 {
-    /**
-     * Basis-Mitgliedsrollen ohne Zugang zu Department-Einstellungen. Entspricht dem Frontend-Modell
-     * (`DEPARTMENT_BASIC_MEMBER_ROLES`, `denyDepartmentRoles` der Einstellungsseiten): Mitglied und Leader 1–3.
-     */
-    public const BASIC_MEMBER_ROLES = ['u', 'user', 'h', 'l1', 'l2', 'l3'];
-
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
         private readonly AdminCapabilityChecker $adminCapabilities,
@@ -44,8 +40,7 @@ final class DepartmentAccessGuard
 
     /**
      * Schreibzugriff auf Department-Einstellungen, Kategorien und eigene Vorlagen: Verwaltungszuständige im Baum oder
-     * Mitglieder mit einer Rolle ausserhalb der Basis-Rollen (mw, cmw, dc, bl, komm, spon, lw, clw). Normale Mitglieder
-     * (`u`) und Leader 1–3 lesen nur.
+     * Mitglieder mit dem Recht `department.manage` (Department: dep-mw, dep-dc; GA: ga-mw, ga-cmw, ga-dc). Alle anderen lesen nur.
      */
     public function canManage(?User $user, ?string $departmentId): bool
     {
@@ -61,7 +56,7 @@ final class DepartmentAccessGuard
             return false;
         }
 
-        return !\in_array(strtolower(trim((string) $membership->getRole())), self::BASIC_MEMBER_ROLES, true);
+        return DepartmentPermissionMatrix::allows(strtolower(trim((string) $membership->getRole())), DepartmentPermission::DEPARTMENT_MANAGE);
     }
 
     public function denyManage(?User $user, ?string $departmentId): ?JsonResponse

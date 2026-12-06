@@ -8,7 +8,6 @@ use App\Entity\ActivityGrossanlassProcurementCategory;
 use App\Entity\ActivityGrossanlassProcurementLine;
 use App\Entity\Department;
 use App\Entity\DepartmentGrossanlassInquiry;
-use App\Util\GrossanlassIdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -521,11 +520,6 @@ final class GrossanlassProcurementCategoryBootstrapService
         string $kind,
     ): ActivityGrossanlassProcurementCategory {
         $category = new ActivityGrossanlassProcurementCategory();
-        $category->setId(GrossanlassIdGenerator::unique(
-            $this->entityManager,
-            GrossanlassIdGenerator::PROCUREMENT_CATEGORY,
-            ActivityGrossanlassProcurementCategory::class,
-        ));
         $category->setDepartment($department);
         $category->setParent($parent);
         $category->setName($name);

@@ -188,7 +188,7 @@
               </p>
               <router-link
                 class="linked-kiste-link"
-                :to="`/${departmentId}/dept/materials/${material.linked_container_batch.material_id}`"
+                :to="`/${departmentId}/dep/materials/${material.linked_container_batch.material_id}`"
               >
                 {{ material.linked_container_batch.display_label }}
               </router-link>
@@ -233,7 +233,7 @@
                   <router-link
                     v-if="material.linked_container_batch?.material_id"
                     class="linked-kiste-link"
-                    :to="`/${departmentId}/dept/materials/${material.linked_container_batch.material_id}`"
+                    :to="`/${departmentId}/dep/materials/${material.linked_container_batch.material_id}`"
                   >
                     {{ material.linked_container_batch.display_label }}
                   </router-link>
@@ -412,7 +412,7 @@
                   </p>
                   <router-link
                     class="linked-kiste-link"
-                    :to="`/${departmentId}/dept/materials/${material.linked_container_batch.material_id}`"
+                    :to="`/${departmentId}/dep/materials/${material.linked_container_batch.material_id}`"
                   >
                     {{ material.linked_container_batch.display_label }}
                   </router-link>
@@ -732,7 +732,7 @@
                   <li v-for="row in material.combo_allocations" :key="row.parent_material_id">
                     <router-link
                       class="combo-allocation-link"
-                      :to="`/${departmentId}/dept/materials/${row.parent_material_id}`"
+                      :to="`/${departmentId}/dep/materials/${row.parent_material_id}`"
                     >
                       {{ row.parent_name }}
                     </router-link>
@@ -1125,7 +1125,7 @@
                     </p>
                     <router-link
                       class="combo-allocation-link container-combo-linked-link"
-                      :to="`/${departmentId}/dept/materials/${selectedContainerPhysicalCombo.id}?tab=composition`"
+                      :to="`/${departmentId}/dep/materials/${selectedContainerPhysicalCombo.id}?tab=composition`"
                     >
                       {{ selectedContainerPhysicalCombo.name }}
                       <span class="container-combo-linked-link-suffix">
@@ -1294,7 +1294,7 @@
                 <div class="workshop-tab-actions">
                   <router-link
                     class="btn-primary"
-                    :to="{ path: `/${departmentId}/dept/workshop`, query: { material_id: materialId } }"
+                    :to="{ path: `/${departmentId}/dep/workshop`, query: { material_id: materialId } }"
                   >
                     {{ t('components.materialDetail.btnWorkshopFiltered') }}
                   </router-link>
@@ -1311,7 +1311,7 @@
                 <div class="workshop-tab-actions mt-3">
                   <router-link
                     class="btn-outline btn-sm"
-                    :to="{ path: `/${departmentId}/dept/workshop`, query: { material_id: materialId } }"
+                    :to="{ path: `/${departmentId}/dep/workshop`, query: { material_id: materialId } }"
                   >
                     {{ t('components.materialDetail.btnAllInWorkshop') }}
                   </router-link>
@@ -2631,7 +2631,7 @@ import { usePrintJob } from '@/composables/usePrintJob'
 import PrintCartQueueHint from '@/components/print/PrintCartQueueHint.vue'
 import type { PrintJobItem } from '@/print/printJob'
 import { unitPriceFromPackSaleChf } from '@/utils/packPricing'
-import { isPrintableBatchPublicUrl } from '@/utils/publicQrUrl'
+import { isPrintableQrUrl } from '@/utils/publicQrUrl'
 import { isComboMaterial as isComboMaterialType, COMBO_BADGE } from '@/utils/comboDisplay'
 import MaterialImagePicker from '@/components/media/MaterialImagePicker.vue'
 import { EButton, EDialog } from '@/components/form/base'
@@ -4045,7 +4045,7 @@ const serialBatches = computed(() => {
 })
 
 const batchesWithPrintableQr = computed(() =>
-  (batches.value || []).filter((batch: any) => isPrintableBatchPublicUrl(batch?.public_url))
+  (batches.value || []).filter((batch: any) => isPrintableQrUrl(batch?.public_url))
 )
 
 const linkedContainerQrBatch = computed((): MaterialBatch | null => {
@@ -4069,7 +4069,7 @@ const linkedContainerQrBatch = computed((): MaterialBatch | null => {
 })
 
 const hasLinkedContainerPrintableQr = computed(
-  () => isPrintableBatchPublicUrl(linkedContainerQrBatch.value?.public_url),
+  () => isPrintableQrUrl(linkedContainerQrBatch.value?.public_url),
 )
 
 const printableQrRows = computed((): MaterialBatch[] => {
@@ -4078,7 +4078,7 @@ const printableQrRows = computed((): MaterialBatch[] => {
   if (
     isPhysicalComboFromLinkedContainer.value &&
     linked &&
-    isPrintableBatchPublicUrl(linked.public_url) &&
+    isPrintableQrUrl(linked.public_url) &&
     !rows.some((r) => r.id === linked.id)
   ) {
     rows.unshift(linked)
@@ -4915,7 +4915,7 @@ async function executeRemoveComposition(
 
 function openComponentMaterialDetail(componentMaterialId: string) {
   if (!componentMaterialId) return
-  router.push({ path: `/${props.departmentId}/dept/materials/${componentMaterialId}` })
+  router.push({ path: `/${props.departmentId}/dep/materials/${componentMaterialId}` })
 }
 
 async function loadMaterialStorageLocations() {
@@ -4976,9 +4976,9 @@ async function maybeAutoEnsureComboPublicCodes(data: Material) {
   const missingLinkedSackQr =
     data.material_type === 'physical_combo' &&
     !!(linked?.material_id || '').trim() &&
-    !isPrintableBatchPublicUrl(linked?.public_url)
+    !isPrintableQrUrl(linked?.public_url)
   const missingComponentBatchQr = (data.combo_components ?? []).some(
-    (comp) => comp.component_batch?.id && !isPrintableBatchPublicUrl(comp.component_batch?.public_url),
+    (comp) => comp.component_batch?.id && !isPrintableQrUrl(comp.component_batch?.public_url),
   )
   if (!missingLinkedSackQr && !missingComponentBatchQr) return data
 
@@ -5147,7 +5147,7 @@ async function loadContainerContentOverview() {
 
 function openMaterialById(materialId: string) {
   if (!materialId) return
-  router.push({ path: `/${props.departmentId}/dept/materials/${materialId}` })
+  router.push({ path: `/${props.departmentId}/dep/materials/${materialId}` })
 }
 
 function populateFormData(m: Material) {
@@ -5340,7 +5340,7 @@ function updateMaterialDetailTabLabel(m: Material) {
     type: 'material',
     label: m.name || t('components.materialDetail.tabFallbackMaterialName', { id: props.materialId }),
     departmentId: props.departmentId,
-    path: `/${props.departmentId}/dept/materials/${props.materialId}`,
+    path: `/${props.departmentId}/dep/materials/${props.materialId}`,
   })
 }
 
@@ -5905,7 +5905,7 @@ function openContainerMaterial(materialId: string, containerBatchId?: string | n
   // Prefer exact container instance selection via dropdown (batch id).
   if (containerBatchId) query[DETAIL_QUERY_KEYS.containerBatch] = containerBatchId
   else if (containerSearchSeed) query[DETAIL_QUERY_KEYS.containerSearch] = containerSearchSeed
-  router.push({ path: `/${props.departmentId}/dept/materials/${materialId}`, query })
+  router.push({ path: `/${props.departmentId}/dep/materials/${materialId}`, query })
 }
 
 async function loadContainerEditorForSelectedBatch() {
@@ -6189,7 +6189,7 @@ async function handleQrPrint() {
     const rows: PrintJobItem[] = []
     for (const batch of printableQrRows.value) {
       const url = String(batch?.public_url || '').trim()
-      if (!isPrintableBatchPublicUrl(url)) continue
+      if (!isPrintableQrUrl(url)) continue
       const label = t('components.materialDetail.qrCartLabel', { material: materialName, line: batchPrintLine(batch) })
       rows.push(materialQrPrintItem({
         entityId: String(batch?.id || ''),
@@ -6416,7 +6416,7 @@ async function loadUsedIn() {
 }
 
 function navigateToCombo(comboId: string) {
-  router.push(`/${props.departmentId}/dept/materials/${comboId}`)
+  router.push(`/${props.departmentId}/dep/materials/${comboId}`)
 }
 
 async function loadHistory() {

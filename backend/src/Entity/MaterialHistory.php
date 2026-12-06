@@ -19,18 +19,18 @@ use Doctrine\ORM\Mapping as ORM;
 class MaterialHistory
 {
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 13, columnDefinition: 'CHARACTER(13) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     #[ORM\GeneratedValue(strategy: 'NONE')]
     private ?string $id = null;
 
-    #[ORM\Column(name: 'material_item_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'material_item_id', type: 'string', length: 25)]
     private string $materialItemId;
 
     #[ORM\ManyToOne(targetEntity: MaterialItem::class)]
     #[ORM\JoinColumn(name: 'material_item_id', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     private MaterialItem $materialItem;
 
-    #[ORM\Column(name: 'user_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'user_id', type: 'string', length: 25, nullable: true)]
     private ?string $userId = null;
 
     #[ORM\ManyToOne(targetEntity: User::class)]
@@ -38,7 +38,7 @@ class MaterialHistory
     private ?User $user = null;
 
     /** @var string Der Typ der Aktion: 'created', 'updated', 'deleted' */
-    #[ORM\Column(type: 'string', length: 20)]
+    #[ORM\Column(type: 'string', length: 20, options: ['default' => 'updated'])]
     private string $action = 'updated';
 
     /** @var array Vollständiger Zustand zum Zeitpunkt der Speicherung */
@@ -49,7 +49,7 @@ class MaterialHistory
     #[ORM\Column(type: 'json')]
     private array $changes = [];
 
-    #[ORM\Column(name: 'created_at', type: 'datetime')]
+    #[ORM\Column(name: 'created_at', type: 'datetime', options: ['default' => 'CURRENT_TIMESTAMP'])]
     private \DateTime $createdAt;
 
     public function __construct()

@@ -12,7 +12,6 @@ use App\Entity\StorageRack;
 use App\Entity\StorageSlot;
 use App\Entity\User;
 use App\Service\Public\PublicCodeService;
-use App\Util\IdGenerator;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\DBAL\ParameterType;
@@ -230,7 +229,6 @@ class StorageLocationController extends AbstractController
         if (!$department) return new JsonResponse(['error' => 'Department nicht gefunden'], 404);
 
         $rack = new StorageRack();
-        $rack->setId(IdGenerator::generate());
         $rack->setDepartment($department);
         $rack->setName($name);
         $rack->setSortOrder((int) ($data['sort_order'] ?? 0));
@@ -245,7 +243,6 @@ class StorageLocationController extends AbstractController
 
         // Neues Regal bekommt standardmäßig direkt ein erstes Fach.
         $slot = new StorageSlot();
-        $slot->setId(IdGenerator::generate());
         $slot->setRack($rack);
         $slot->setName($initialSlotName);
         $slot->setSortOrder(0);
@@ -342,10 +339,10 @@ class StorageLocationController extends AbstractController
         $access = $this->assertDepartmentAccess($rack->getDepartmentId());
         if ($access instanceof JsonResponse) return $access;
 
-        $this->publicCodeService->revokePublicCodeForEntity(PublicCodeService::ENTITY_STORAGE_RACK, $id);
+        $this->publicCodeService->retireCodesForEntity(PublicCodeService::ENTITY_STORAGE_RACK, $id);
         $slots = $this->entityManager->getRepository(StorageSlot::class)->findBy(['rackId' => $id]);
         foreach ($slots as $slot) {
-            $this->publicCodeService->revokePublicCodeForEntity(PublicCodeService::ENTITY_STORAGE_SLOT, $slot->getId());
+            $this->publicCodeService->retireCodesForEntity(PublicCodeService::ENTITY_STORAGE_SLOT, $slot->getId());
         }
 
         $this->entityManager->remove($rack);
@@ -618,7 +615,6 @@ class StorageLocationController extends AbstractController
         if ($access instanceof JsonResponse) return $access;
 
         $slot = new StorageSlot();
-        $slot->setId(IdGenerator::generate());
         $slot->setRack($rack);
         $slot->setName($name);
         $slot->setSortOrder((int) ($data['sort_order'] ?? 0));
@@ -663,7 +659,7 @@ class StorageLocationController extends AbstractController
         $access = $this->assertDepartmentAccess($slot->getRack()->getDepartmentId());
         if ($access instanceof JsonResponse) return $access;
 
-        $this->publicCodeService->revokePublicCodeForEntity(PublicCodeService::ENTITY_STORAGE_SLOT, $id);
+        $this->publicCodeService->retireCodesForEntity(PublicCodeService::ENTITY_STORAGE_SLOT, $id);
 
         $this->entityManager->remove($slot);
         $this->entityManager->flush();

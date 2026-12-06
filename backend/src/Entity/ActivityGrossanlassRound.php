@@ -28,10 +28,10 @@ class ActivityGrossanlassRound
     public const STATUS_CLOSED = 'closed';
 
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     private string $id;
 
-    #[ORM\Column(name: 'activity_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'activity_id', type: 'string', length: 25)]
     private string $activityId;
 
     #[ORM\ManyToOne(targetEntity: Activity::class)]
@@ -41,16 +41,13 @@ class ActivityGrossanlassRound
     #[ORM\Column(type: 'string', length: 255)]
     private string $name;
 
-    #[ORM\Column(name: 'round_type', type: 'string', length: 32)]
+    #[ORM\Column(name: 'round_type', type: 'string', length: 32, options: ['default' => 'ressort_wuensche'])]
     private string $roundType = self::TYPE_RESSORT_WUENSCHE;
 
     #[ORM\Column(name: 'form_purpose', type: 'string', length: 32, options: ['default' => 'material_wish'])]
     private string $formPurpose = self::PURPOSE_MATERIAL_WISH;
 
-    #[ORM\Column(name: 'material_stage', type: 'string', length: 8, nullable: true)]
-    private ?string $materialStage = null;
-
-    #[ORM\Column(type: 'string', length: 20)]
+    #[ORM\Column(type: 'string', length: 20, options: ['default' => 'scheduled'])]
     private string $status = self::STATUS_SCHEDULED;
 
     #[ORM\Column(name: 'opens_at', type: 'datetime', nullable: true)]
@@ -68,7 +65,7 @@ class ActivityGrossanlassRound
     #[ORM\Column(name: 'closed_at', type: 'datetime', nullable: true)]
     private ?\DateTime $closedAt = null;
 
-    #[ORM\Column(name: 'created_by_user_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'created_by_user_id', type: 'string', length: 25)]
     private string $createdByUserId;
 
     #[ORM\ManyToOne(targetEntity: User::class)]
@@ -156,18 +153,6 @@ class ActivityGrossanlassRound
     public function isMaterialWish(): bool
     {
         return $this->formPurpose === self::PURPOSE_MATERIAL_WISH;
-    }
-
-    public function getMaterialStage(): ?string
-    {
-        return $this->materialStage;
-    }
-
-    public function setMaterialStage(?string $materialStage): self
-    {
-        $this->materialStage = $materialStage;
-
-        return $this;
     }
 
     public function getStatus(): string

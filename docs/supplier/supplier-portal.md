@@ -253,7 +253,7 @@ Die drei Beziehungen sind **orthogonal** — getrennte Security-Checks:
 
 | Route | Prüfung |
 |-------|---------|
-| `/dept/{id}/…` | `Membership` für dieses `department_id` |
+| `/dep/{id}/…` | `Membership` für dieses `department_id` |
 | `/supplier/{companyId}/…` | `SupplierMembership` für diese `supplier_company_id` |
 
 **Nach Login — Kontextwechsel** (wie Department-Wechsel heute):

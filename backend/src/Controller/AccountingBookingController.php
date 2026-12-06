@@ -15,7 +15,6 @@ use App\Service\Accounting\AccountingBookingSourceService;
 use App\Service\Accounting\ActivityCollectionNotePaymentSuggest;
 use App\Service\InboxMessageService;
 use App\Service\Media\MediaPhotoNormalizer;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -233,12 +232,6 @@ class AccountingBookingController extends AbstractController
 
         $bookedAt = $parse['bookedAt'];
         $booking = new AccountingBooking();
-        $booking->setId(IdGenerator::generate13UniqueForYear(
-            $this->entityManager,
-            AccountingBooking::class,
-            'kb',
-            $bookedAt->format('Y')
-        ));
         $booking->setDepartment($dept);
         $booking->setCostCenter($parse['costCenter']);
         $booking->setAmount($parse['amount']);

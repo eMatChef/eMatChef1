@@ -64,6 +64,7 @@ export default defineConfig(({ mode }) => {
         'qr.ematchef.test',
         'devices.ematchef.test',
         'display.ematchef.test',
+        'shop.ematchef.test',
         'localhost',
         '127.0.0.1',
       ],

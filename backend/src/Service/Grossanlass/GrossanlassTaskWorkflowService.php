@@ -10,7 +10,7 @@ use App\Entity\DepartmentGrossanlassTaskStep;
 use App\Entity\Group;
 use App\Entity\GroupMembership;
 use App\Entity\User;
-use App\Util\GrossanlassIdGenerator;
+use App\Service\Clock\BusinessClock;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -30,7 +30,13 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 final class GrossanlassTaskWorkflowService
 {
-    public function __construct(private EntityManagerInterface $entityManager) {}
+    public function __construct(private EntityManagerInterface $entityManager, private ?BusinessClock $clock = null) {}
+
+    /** Fachzeit des Task-Departments (Demo: simulierte Zeit); ohne Clock Erfassungszeit. */
+    private function businessNow(DepartmentGrossanlassTask $task): ?\DateTime
+    {
+        return $this->clock?->now($task->getDepartmentId());
+    }
 
     /**
      * @return array{edit: bool, check: bool, report: bool, unblock: bool, approve: bool}
@@ -71,7 +77,7 @@ final class GrossanlassTaskWorkflowService
              FROM department_grossanlass_staffing_assignment a
              JOIN department_grossanlass_staffing_need n ON n.id = a.need_id
              JOIN department_grossanlass_helper h ON h.id = a.helper_id
-             WHERE a.department_id = ? AND h.user_id = ? AND a.status <> 'cancelled'",
+             WHERE a.department_id = ? AND h.user_id = ? AND a.status NOT IN ('cancelled', 'conflict')",
             [$departmentId, $user->getId()],
         );
 
@@ -164,6 +170,18 @@ final class GrossanlassTaskWorkflowService
         $task->setStatus(DepartmentGrossanlassTask::STATUS_REVIEW);
 
         return $this->record($task, DepartmentGrossanlassTaskEvent::REPORTED, $user, $this->normalizeNote($note, false));
+    }
+
+    public function claim(DepartmentGrossanlassTask $task, User $user): void
+    {
+        $current = $task->getAssigneeUserId();
+        if ($current !== null && $current !== $user->getId()) {
+            throw new \InvalidArgumentException('Die Aufgabe ist bereits vergeben');
+        }
+        if (in_array($task->getStatus(), [DepartmentGrossanlassTask::STATUS_REVIEW, DepartmentGrossanlassTask::STATUS_DONE], true)) {
+            throw new \InvalidArgumentException('Die Aufgabe ist bereits fertig gemeldet oder abgeschlossen');
+        }
+        $task->setAssigneeUserId($user->getId());
     }
 
     public function accept(DepartmentGrossanlassTask $task, User $user): DepartmentGrossanlassTaskEvent
@@ -261,9 +279,7 @@ final class GrossanlassTaskWorkflowService
             'SELECT COALESCE(MAX(sort_order), -1) FROM department_grossanlass_task_step WHERE task_id = ?',
             [$task->getId()],
         );
-        $step = new DepartmentGrossanlassTaskStep(
-            GrossanlassIdGenerator::unique($this->entityManager, GrossanlassIdGenerator::TASK_STEP, DepartmentGrossanlassTaskStep::class),
-            $task->getId(),
+        $step = new DepartmentGrossanlassTaskStep($task->getId(),
         );
         $step->setLabel($label)->setSortOrder($max + 1);
         $this->entityManager->persist($step);
@@ -292,7 +308,7 @@ final class GrossanlassTaskWorkflowService
             }
             $done = (bool) $data['done'];
             if ($done !== $step->isDone()) {
-                $step->markDone($done, $user->getId());
+                $step->markDone($done, $user->getId(), $this->businessNow($task));
             }
         }
 
@@ -338,7 +354,7 @@ final class GrossanlassTaskWorkflowService
         if (in_array($task->getStatus(), [DepartmentGrossanlassTask::STATUS_REVIEW, DepartmentGrossanlassTask::STATUS_DONE], true)) {
             throw new \InvalidArgumentException('Eine fertig gemeldete oder erledigte Aufgabe kann nicht blockiert werden');
         }
-        $task->block($reason, $user->getId());
+        $task->block($reason, $user->getId(), $this->businessNow($task));
     }
 
     public function unblock(DepartmentGrossanlassTask $task): void
@@ -355,12 +371,11 @@ final class GrossanlassTaskWorkflowService
 
     private function record(DepartmentGrossanlassTask $task, string $type, User $user, ?string $note): DepartmentGrossanlassTaskEvent
     {
-        $event = new DepartmentGrossanlassTaskEvent(
-            GrossanlassIdGenerator::unique($this->entityManager, GrossanlassIdGenerator::TASK_EVENT, DepartmentGrossanlassTaskEvent::class),
-            $task->getId(),
+        $event = new DepartmentGrossanlassTaskEvent($task->getId(),
             $type,
             $user->getId(),
             $note,
+            $this->businessNow($task),
         );
         $this->entityManager->persist($event);
 

@@ -179,7 +179,7 @@ final class ProfileSecurityControllerTest extends TestCase
 
     public function testTrustedDevicesAreListedWithoutSecretsAndRevocableOnlyByOwner(): void
     {
-        $device = new TrustedDevice('d1', $this->me, str_repeat('b', 64), 'Chrome / Windows', new \DateTime('+30 days'));
+        $device = (new TrustedDevice($this->me, str_repeat('b', 64), 'Chrome / Windows', new \DateTime('+30 days')))->setId('d1');
         $this->trusted = $this->createMock(TrustedDeviceService::class);
         $this->trusted->method('listActive')->willReturn([$device]);
         $this->trusted->method('effectiveExpiry')->willReturn(new \DateTime('+30 days'));

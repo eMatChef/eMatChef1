@@ -194,6 +194,34 @@
       "label": "Lieferant",
       "role": "supplier",
       "group": "supplier"
+    },
+    {
+      "key": "ga-hv",
+      "email": "ga-hv@demo.ematchef.ch",
+      "label": "GA · Helferverantwortlicher",
+      "role": "hv",
+      "group": "grossanlass"
+    },
+    {
+      "key": "ga-subhv",
+      "email": "ga-subhv@demo.ematchef.ch",
+      "label": "GA · Co-Verantwortlicher Helferpool",
+      "role": "subhv",
+      "group": "grossanlass"
+    },
+    {
+      "key": "ga-b",
+      "email": "ga-b@demo.ematchef.ch",
+      "label": "GA · GA-Benutzer",
+      "role": "b",
+      "group": "grossanlass"
+    },
+    {
+      "key": "ga-archiv",
+      "email": "ga-archiv@demo.ematchef.ch",
+      "label": "GA · Archiv-Leser",
+      "role": "archiveviewer",
+      "group": "grossanlass"
     }
   ]
 }

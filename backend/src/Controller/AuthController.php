@@ -29,7 +29,6 @@ use App\Service\UserEmailAliasService;
 use App\Service\TurnstileVerifier;
 use App\Service\JoinRequestManagerNotificationService;
 use App\Service\VerificationEmailService;
-use App\Util\IdGenerator;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Gesdinet\JWTRefreshTokenBundle\Model\RefreshTokenManagerInterface;
@@ -321,7 +320,6 @@ class AuthController extends AbstractController
         }
 
         $profile = new Profile();
-        $profile->setId(IdGenerator::generateUnique($this->entityManager, Profile::class));
         $profile->setEmail($email);
         $profile->setFirstName($firstName);
         $profile->setLastName($lastName);
@@ -330,8 +328,6 @@ class AuthController extends AbstractController
         $profile->setRoles(['ROLE_USER']);
 
         $user = new User();
-        $user->setId(IdGenerator::generateUnique($this->entityManager, User::class));
-        $user->setProfileId($profile->getId());
         $user->setProfile($profile);
         $user->setPassword($this->passwordHasher->hashPassword($user, $password));
         $user->setState('active');
@@ -363,14 +359,12 @@ class AuthController extends AbstractController
         if (!$inviteFlow) {
         if ($matchedDepartment) {
             $joinRequest = new JoinRequest();
-            $joinRequest->setId(IdGenerator::generateUnique($this->entityManager, JoinRequest::class));
             $joinRequest->setUser($user);
             $joinRequest->setDepartment($matchedDepartment);
             $joinRequest->setStatus('pending');
             $this->entityManager->persist($joinRequest);
         } else {
             $adminRequest = new AdminJoinRequest();
-            $adminRequest->setId(IdGenerator::generateUnique($this->entityManager, AdminJoinRequest::class));
             $adminRequest->setUser($user);
             $adminRequest->setRequestedDepartmentName($requestedDepartmentName);
             $adminRequest->setRequestedOrganisationId($requestedOrganisationId);

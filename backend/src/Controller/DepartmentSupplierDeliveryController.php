@@ -8,6 +8,8 @@ use App\Entity\Membership;
 use App\Entity\SupplierDelivery;
 use App\Entity\User;
 use App\Repository\SupplierDeliveryRepository;
+use App\Security\Permission\DepartmentPermission;
+use App\Security\Permission\DepartmentPermissionMatrix;
 use App\Service\Supplier\SupplierImportService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -19,7 +21,6 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[Route('/api/departments/{departmentId}/supplier-deliveries', name: 'api_department_supplier_deliveries_')]
 class DepartmentSupplierDeliveryController extends AbstractController
 {
-    private const READ_ROLES = ['mw', 'dc', 'matwart', 'depchef'];
 
     public function __construct(
         private EntityManagerInterface $entityManager,
@@ -129,6 +130,6 @@ class DepartmentSupplierDeliveryController extends AbstractController
             return false;
         }
 
-        return \in_array(strtolower(trim($membership->getRole())), self::READ_ROLES, true);
+        return DepartmentPermissionMatrix::allows(strtolower(trim($membership->getRole())), DepartmentPermission::SUPPLIER_DELIVERIES_VIEW);
     }
 }

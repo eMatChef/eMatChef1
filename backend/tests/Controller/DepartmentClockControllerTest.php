@@ -238,7 +238,9 @@ final class DepartmentClockControllerTest extends TestCase
         $access = $this->createMock(GroupAccessService::class);
         $access->method('userHasDepartmentMembership')->willReturn($member);
 
-        $controller = new DepartmentClockController($em, new BusinessClock($em, $kernel, [new GrossanlassClockOriginResolver()]), $access);
+        $timeline = $this->createMock(\App\Service\Demo\Scenario\DemoTimelineJump::class);
+        $timeline->method('jump')->willReturn(['status' => 'none', 'applied' => 0, 'lost' => []]);
+        $controller = new DepartmentClockController($em, new BusinessClock($em, $kernel, [new GrossanlassClockOriginResolver()]), $access, $timeline);
         $tokenStorage = new TokenStorage();
         $tokenStorage->setToken(new UsernamePasswordToken((new User())->setId('user00000001'), 'api', ['ROLE_USER']));
         $container = new Container();

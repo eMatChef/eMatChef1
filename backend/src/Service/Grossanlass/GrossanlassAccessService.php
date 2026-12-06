@@ -4,6 +4,7 @@ namespace App\Service\Grossanlass;
 
 use App\Entity\ActivityGrossanlassProcurementLine;
 use App\Entity\Department;
+use App\Entity\DepartmentGrossanlassEinsatz;
 use App\Entity\DepartmentGrossanlassGroupShare;
 use App\Entity\Group;
 use App\Entity\GroupMembership;
@@ -49,7 +50,7 @@ class GrossanlassAccessService
     }
 
     /**
-     * Planung anlassweit: MW/CMW (nicht OK-Leitung, nicht Bereichsleitung).
+     * Planung anlassweit: MW/CMW/OK-Leitung (nicht Bereichsleitung).
      */
     public function canManagePlanung(User $user, Department $department): bool
     {
@@ -58,14 +59,16 @@ class GrossanlassAccessService
         }
 
         $role = GrossanlassAccessRoles::normalize($this->gaRole($user, $department));
-        if (GrossanlassAccessRoles::isOneOf($role, ['mw', 'cmw'])) {
+        if (GrossanlassAccessRoles::isOneOf($role, ['mw', 'cmw', 'dc'])) {
             return true;
-        }
-        if ($role === 'dc') {
-            return false;
         }
 
         return $this->groupAccess->canFullyManageDepartmentGroups($user, $department->getId());
+    }
+
+    public function canSeeCompanyContacts(User $user, Department $department): bool
+    {
+        return GrossanlassAccessRoles::canSeeCompanyContacts($this->gaRole($user, $department));
     }
 
     public function canWorkMailbox(User $user, Department $department): bool
@@ -109,14 +112,29 @@ class GrossanlassAccessService
         return GrossanlassAccessRoles::canSeeStaffingOverview($this->gaRole($user, $department));
     }
 
-    public function canApproveEinsatz(User $user, Department $department): bool
+    /** Ohne Zeile: darf irgendeine Art freigeben (Anzeige); mit Zeile: genau diese Art (Fahrzeug oder Material). */
+    public function canApproveEinsatz(User $user, Department $department, ?DepartmentGrossanlassEinsatz $row = null): bool
     {
-        return GrossanlassAccessRoles::canApproveEinsatz($this->gaRole($user, $department));
+        $role = $this->gaRole($user, $department);
+        $separate = $department->getGrossanlassConfig()?->isMaterialLogisticsSeparate() ?? false;
+        if ($row === null) {
+            return GrossanlassAccessRoles::canApproveEinsatz($role, true, $separate)
+                || GrossanlassAccessRoles::canApproveEinsatz($role, false, $separate);
+        }
+
+        return GrossanlassAccessRoles::canApproveEinsatz($role, $row->getVehicleNeedId() !== null, $separate);
     }
 
-    public function submitsEinsatzDirectlyFree(User $user, Department $department): bool
+    public function submitsEinsatzDirectlyFree(User $user, Department $department, ?DepartmentGrossanlassEinsatz $row = null): bool
     {
-        return GrossanlassAccessRoles::submitsEinsatzDirectlyFree($this->gaRole($user, $department));
+        $role = $this->gaRole($user, $department);
+        $separate = $department->getGrossanlassConfig()?->isMaterialLogisticsSeparate() ?? false;
+        if ($row === null) {
+            return GrossanlassAccessRoles::submitsEinsatzDirectly($role, true, $separate)
+                || GrossanlassAccessRoles::submitsEinsatzDirectly($role, false, $separate);
+        }
+
+        return GrossanlassAccessRoles::submitsEinsatzDirectly($role, $row->getVehicleNeedId() !== null, $separate);
     }
 
     /** Bereichsleitung: membership.role = bl. Stern (group leader) ist nur Chef-Flag. */
@@ -142,6 +160,23 @@ class GrossanlassAccessService
         );
     }
 
+    /** Liegt die Gruppe im Ressort-Zweig der Bereichsleitung? (Mitgliederverwaltung: Zielgruppe beim Hinzufügen.) */
+    public function isGroupInAssignedBranch(User $user, Department $department, string $groupId): bool
+    {
+        return in_array($groupId, $this->resolveAssignedGroupBranchIds($user, $department->getId()), true);
+    }
+
+    /** Ist der Benutzer Mitglied einer Gruppe im Ressort-Zweig der Bereichsleitung? (Mitgliederverwaltung: bestehende Mitglieder.) */
+    public function isMemberInAssignedBranch(User $actor, Department $department, string $targetUserId): bool
+    {
+        $branch = $this->resolveAssignedGroupBranchIds($actor, $department->getId());
+        if ($branch === []) {
+            return false;
+        }
+
+        return $this->entityManager->getRepository(GroupMembership::class)->count(['userId' => $targetUserId, 'groupId' => $branch]) > 0;
+    }
+
     /** Materialübersicht: anlassweit (MW/CMW/OK) oder Bereichsleitung. */
     public function canSeeMaterialUebersicht(User $user, Department $department): bool
     {
@@ -151,12 +186,27 @@ class GrossanlassAccessService
 
     public function canReleaseTrip(User $user, Department $department): bool
     {
-        return GrossanlassAccessRoles::canReleaseTrip($this->gaRole($user, $department));
+        return GrossanlassAccessRoles::canReleaseTrip(
+            $this->gaRole($user, $department),
+            $department->getGrossanlassConfig()?->isMaterialLogisticsSeparate() ?? false,
+        );
     }
 
     public function canManageProcurement(User $user, Department $department): bool
     {
         return GrossanlassAccessRoles::canManageProcurement($this->gaRole($user, $department));
+    }
+
+    /** Freigabestellen des Abschlusses: `mw`, `dc` und der Rollenchef von `lw` (Berichte mit Kosten, Löschen von Berichtsversionen). */
+    public function canApproveClosure(User $user, Department $department): bool
+    {
+        $membership = $this->entityManager->getRepository(\App\Entity\Membership::class)->findOneBy(['userId' => $user->getId(), 'departmentId' => $department->getId()]);
+        if (!$membership instanceof \App\Entity\Membership) {
+            return false;
+        }
+        $role = GrossanlassAccessRoles::normalize((string) ($membership->getRole() ?? ''));
+
+        return $role === 'mw' || $role === 'dc' || ($role === 'lw' && $membership->isRoleChief());
     }
 
     public function canSeeAnlassOverview(User $user, Department $department): bool
@@ -176,7 +226,15 @@ class GrossanlassAccessService
 
     public function isGrossanlassHelper(User $user, Department $department): bool
     {
-        return \in_array($this->membershipRole($user, $department) ?? '', ['u', 'h'], true);
+        return \in_array($this->membershipRole($user, $department) ?? '', ['u', 'b', 'h'], true);
+    }
+
+    /** Helfer sehen operative Arbeiten und Fahraufträge erst nach der Freigabe; Planungsrollen sehen alle Status. */
+    public function seesOnlyReleasedWork(User $user, Department $department): bool
+    {
+        return $this->isGrossanlassHelper($user, $department)
+            && !$this->canManagePlanung($user, $department)
+            && !$this->canSeeAnlassOverview($user, $department);
     }
 
     public function canSeeOwnEinsaetze(User $user, Department $department): bool
@@ -215,9 +273,33 @@ class GrossanlassAccessService
         return GrossanlassAccessRoles::canOperateAusgabe($this->gaRole($user, $department));
     }
 
+    /** Rollen oder aktuelle Schicht im Materialbüro (Helferdesk, Wareneingang, Ausgang). */
     public function canVerifyDriveCard(User $user, Department $department): bool
     {
-        return GrossanlassAccessRoles::canVerifyDriveCard($this->gaRole($user, $department));
+        return GrossanlassAccessRoles::canVerifyDriveCard($this->gaRole($user, $department))
+            || $this->isOnDeskShift($user, $department);
+    }
+
+    public function canManageDeskShift(User $user, Department $department): bool
+    {
+        return GrossanlassAccessRoles::canManageDeskShift($this->gaRole($user, $department));
+    }
+
+    /** Ist der Benutzer jetzt als Helfer (mit verknüpftem Konto) einem Schicht-Bedarf im Materialbüro zugeteilt? */
+    public function isOnDeskShift(User $user, Department $department): bool
+    {
+        if (!$department->isGrossanlass()) {
+            return false;
+        }
+
+        return (bool) $this->entityManager->getConnection()->fetchOne(
+            "SELECT 1 FROM department_grossanlass_staffing_assignment a
+             JOIN department_grossanlass_staffing_need n ON n.id = a.need_id
+             JOIN department_grossanlass_helper h ON h.id = a.helper_id
+             WHERE a.department_id = ? AND h.user_id = ? AND h.archived_at IS NULL AND n.desk_shift = TRUE
+               AND a.status IN ('planned', 'confirmed') AND a.starts_at <= ? AND a.ends_at > ? LIMIT 1",
+            [$department->getId(), $user->getId(), $now = (new \DateTime())->format('Y-m-d H:i:s'), $now],
+        );
     }
 
     /**
@@ -228,7 +310,7 @@ class GrossanlassAccessService
         if (!$department->isGrossanlass()) {
             return false;
         }
-        if (GrossanlassAccessRoles::submitsEinsatzDirectlyFree($this->membershipRole($user, $department) ?? '')) {
+        if ($this->submitsEinsatzDirectlyFree($user, $department)) {
             return true;
         }
         if ($group === null) {
@@ -257,6 +339,7 @@ class GrossanlassAccessService
         return $this->canManageGrossanlassForm($user, $department);
     }
 
+    /** Rolle in Kurzform ohne Bereichspräfix (`ga-mw` → `mw`), wie sie die Regeln in GrossanlassAccessRoles erwarten. */
     public function membershipRole(User $user, Department $department): ?string
     {
         $membership = $this->entityManager->getRepository(\App\Entity\Membership::class)->findOneBy([
@@ -289,9 +372,7 @@ class GrossanlassAccessService
             return false;
         }
 
-        $role = GrossanlassAccessRoles::normalize((string) ($membership->getRole() ?? ''));
-
-        return $role === 'mw';
+        return \in_array((string) ($membership->getRole() ?? ''), ['dep-mw', 'ga-mw'], true);
     }
 
     public function canCreateRootRessort(User $user, Department $department): bool
@@ -315,6 +396,42 @@ class GrossanlassAccessService
         }
 
         return $this->isLeaderOfGroupOrAncestor($user, $parent);
+    }
+
+    /**
+     * Auftrag anlegen: jede GA-Rolle ausser Helfer (`h`) und Externe (`b`), im eigenen Ressort-Zweig; Strukturrollen
+     * und Leitungen wie bei jedem Kind-Element (Entscheid PO, 2026-10-26).
+     */
+    public function canCreateAuftrag(User $user, Department $department, Group $parent): bool
+    {
+        if (!$department->isGrossanlass()) {
+            return false;
+        }
+        if ($this->canCreateChildGroup($user, $department, $parent)) {
+            return true;
+        }
+        $role = $this->membershipRole($user, $department) ?? '';
+        if ($role === '' || \in_array($role, ['h', 'b'], true)) {
+            return false;
+        }
+
+        return $this->userIsMemberInRessortBranch($user, $department->getId(), $parent);
+    }
+
+    /**
+     * Aufgabe anlegen: nicht der Helfer (`h`); Externe (`b`) nur in einem Auftrag, dem sie direkt zugewiesen sind.
+     */
+    public function canCreateTask(User $user, Department $department, Group $group): bool
+    {
+        $role = $this->membershipRole($user, $department) ?? '';
+        if ($role === 'h') {
+            return false;
+        }
+        if ($role === 'b') {
+            return $this->entityManager->getRepository(GroupMembership::class)->count(['userId' => $user->getId(), 'groupId' => $group->getId()]) > 0;
+        }
+
+        return true;
     }
 
     public function canSelectRessortForWish(User $user, Department $department, Group $group, bool $leaderOnly = false): bool

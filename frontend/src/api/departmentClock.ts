@@ -30,14 +30,20 @@ export async function getDepartmentClock(departmentId: string): Promise<Departme
   return response.data
 }
 
-/** Setzt die simulierte Zeit (naive Wandzeit); der Server berechnet den Offset. */
-export async function setDepartmentClock(departmentId: string, now: string): Promise<DepartmentClock> {
-  const response = await apiClient.put<DepartmentClock>(base(departmentId), { now })
+/** Der Server verlangt eine Bestätigung: der Sprung liegt vor bereits abgespielten Schritten (Demo wird zurückgesetzt). */
+export function isRewindRequired(error: unknown): boolean {
+  const response = (error as { response?: { status?: number; data?: { rewind_required?: boolean } } })?.response
+  return response?.status === 409 && response.data?.rewind_required === true
+}
+
+/** Setzt die simulierte Zeit (naive Wandzeit); der Server berechnet den Offset. `confirmRewind` bestätigt einen Rückwärtssprung. */
+export async function setDepartmentClock(departmentId: string, now: string, confirmRewind = false): Promise<DepartmentClock> {
+  const response = await apiClient.put<DepartmentClock>(base(departmentId), confirmRewind ? { now, confirm_rewind: true } : { now })
   return response.data
 }
 
 /** Zurück zum Demo-Ausgangspunkt (Demo) bzw. zur realen Zeit (Dev). */
-export async function resetDepartmentClock(departmentId: string): Promise<DepartmentClock> {
-  const response = await apiClient.delete<DepartmentClock>(base(departmentId))
+export async function resetDepartmentClock(departmentId: string, confirmRewind = false): Promise<DepartmentClock> {
+  const response = await apiClient.delete<DepartmentClock>(base(departmentId), confirmRewind ? { params: { confirm_rewind: 1 } } : undefined)
   return response.data
 }

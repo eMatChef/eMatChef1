@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Service\Security;
 
 use App\Entity\SecurityAlertEvent;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Cache\CacheItemPoolInterface;
 use Symfony\Component\HttpFoundation\Request;
@@ -76,7 +75,6 @@ final class SecurityAlertingStore
         $this->cache->save($dedupe);
 
         $event = new SecurityAlertEvent();
-        $event->setId(IdGenerator::generate13Unique($this->entityManager, SecurityAlertEvent::class, 'se'));
         $event->setAlertType(self::LOGIN_ALERT_TYPE);
         $event->setSeverity('high');
         $event->setSourceKey($fingerprint);

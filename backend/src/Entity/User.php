@@ -10,11 +10,15 @@ use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 
 #[ORM\Entity]
+#[ORM\HasLifecycleCallbacks]
 #[ORM\Table(name: '`user`')]
+#[ORM\Index(name: 'idx_user_password_reset_expires', columns: ['password_reset_expires_at'])]
+#[ORM\UniqueConstraint(name: 'uniq_user_email_verification_token', columns: ['email_verification_token'])]
+#[ORM\UniqueConstraint(name: 'uniq_user_google_id', columns: ['google_id'], options: ['where' => "(google_id IS NOT NULL)"])]
 class User implements UserInterface, PasswordAuthenticatedUserInterface
 {
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, options: ['fixed' => true])]
+    #[ORM\Column(type: 'string', length: 25)]
     #[ORM\GeneratedValue(strategy: 'NONE')]
     private ?string $id = null; // Nullable für automatische ID-Generierung
 
@@ -24,7 +28,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(name: 'password', type: 'string')]
     private string $password;
 
-    #[ORM\Column(name: 'profile_id', type: 'string', length: 12, options: ['fixed' => true])]
+    #[ORM\Column(name: 'profile_id', type: 'string', length: 25)]
     private string $profileId;
 
     #[ORM\OneToOne(targetEntity: Profile::class, fetch: 'EAGER')]
@@ -70,7 +74,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(name: 'password_reset_locked_until', type: 'datetime', nullable: true)]
     private ?\DateTime $passwordResetLockedUntil = null;
 
-    #[ORM\Column(name: 'created_by', type: 'string', length: 12, nullable: true, options: ['fixed' => true])]
+    #[ORM\Column(name: 'created_by', type: 'string', length: 25, nullable: true)]
     private ?string $createdById = null;
 
     #[ORM\ManyToOne(targetEntity: User::class)]
@@ -165,10 +169,21 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function setProfile(?Profile $profile): self
     {
         $this->profile = $profile;
-        if ($profile) {
-            $this->profileId = $profile->getId();
+        $profileId = $profile !== null ? \App\Util\IdGenerator::idOrNull($profile) : null;
+        if ($profileId !== null) {
+            $this->profileId = $profileId;
         }
         return $this;
+    }
+
+    /** Das Profil bekommt seine ID beim Speichern; hier wird der Fremdschlüssel nachgezogen. */
+    #[ORM\PrePersist]
+    public function syncProfileId(): void
+    {
+        $profileId = $this->profile !== null ? \App\Util\IdGenerator::idOrNull($this->profile) : null;
+        if ($profileId !== null) {
+            $this->profileId = $profileId;
+        }
     }
 
     public function getCreatedAt(): \DateTime

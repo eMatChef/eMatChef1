@@ -18,8 +18,8 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 final class DisplayLayoutService
 {
-    /** Kontexte, in denen Layouts verwendet werden. Normale Departments behalten vorerst die Checkbox-Konfiguration. */
-    public const ENABLED_CONTEXTS = [DisplayWidgetRegistry::CONTEXT_GROSSANLASS];
+    /** Kontexte, in denen Layouts verwendet werden. Normale Departments behalten ihre klassische Ansicht, bis ein Layout veröffentlicht ist. */
+    public const ENABLED_CONTEXTS = [DisplayWidgetRegistry::CONTEXT_GROSSANLASS, DisplayWidgetRegistry::CONTEXT_DEPARTMENT];
 
     public function __construct(
         private EntityManagerInterface $entityManager,
@@ -28,7 +28,9 @@ final class DisplayLayoutService
         private DisplayWidgetRegistry $registry,
         private DisplayDeviceProfileService $profiles,
         private DepartmentDisplayScreenService $screenService,
+        private ?DisplayBlockCatalog $blocks = null,
     ) {
+        $this->blocks ??= new DisplayBlockCatalog();
     }
 
     public function contextOf(string $departmentId): string
@@ -58,6 +60,7 @@ final class DisplayLayoutService
             'context' => $context,
             'limits' => [
                 'columns' => DisplayLayoutValidator::COLUMNS,
+                'max_columns' => DisplayLayoutValidator::MAX_COLUMNS,
                 'default_rows' => DisplayLayoutValidator::DEFAULT_ROWS,
                 'max_rows' => DisplayLayoutValidator::MAX_ROWS,
                 'max_depth' => DisplayLayoutValidator::MAX_DEPTH,
@@ -71,6 +74,7 @@ final class DisplayLayoutService
             ],
             'widgets' => $enabled ? $this->registry->forContext($context) : [],
             'templates' => $enabled ? $this->templates->forContext($context) : [],
+            'blocks' => $enabled ? $this->blocks->forContext($context) : [],
         ];
     }
 
@@ -101,7 +105,10 @@ final class DisplayLayoutService
      *
      * @return array{layout: array<string, mixed>, origin: array<string, mixed>}
      */
-    public function seed(string $departmentId, ?string $templateId, ?string $sourceScreenId): array
+    /**
+     * @param array{activities: bool, workshop: bool, statistics: bool}|null $classic Schalter der klassischen Ansicht für die Vorlage «dep_classic» (Standard: Aktivitäten und Werkstatt)
+     */
+    public function seed(string $departmentId, ?string $templateId, ?string $sourceScreenId, ?array $classic = null): array
     {
         if (!$this->isEnabledFor($departmentId)) {
             throw new DisplayLayoutException(409, 'layout_not_available', 'Layouts sind für dieses Department noch nicht verfügbar.');
@@ -124,6 +131,10 @@ final class DisplayLayoutService
                 throw new DisplayLayoutException(404, 'template_not_found', 'Vorlage nicht gefunden.');
             }
             $layout = $template['layout'];
+            if ($template['id'] === DisplayLayoutTemplateCatalog::CLASSIC) {
+                $classic ??= ['activities' => true, 'workshop' => true, 'statistics' => false];
+                $layout = $this->templates->classic($classic['activities'], $classic['workshop'], $classic['statistics']);
+            }
             $origin = ['template_id' => $template['id'], 'template_version' => $template['version']];
         }
 
@@ -137,7 +148,11 @@ final class DisplayLayoutService
      */
     public function initialize(DepartmentDisplayScreen $screen, ?string $templateId, ?string $sourceScreenId, int $expectedVersion): array
     {
-        $seed = $this->seed($screen->getDepartmentId(), $templateId, $sourceScreenId);
+        $seed = $this->seed($screen->getDepartmentId(), $templateId, $sourceScreenId, [
+            'activities' => $screen->isShowActivities(),
+            'workshop' => $screen->isShowWorkshop(),
+            'statistics' => $screen->isShowStatistics(),
+        ]);
 
         return $this->writeDraft($screen, $seed['layout'], $expectedVersion, $seed['origin']);
     }
@@ -257,18 +272,20 @@ final class DisplayLayoutService
             return null;
         }
         $profile = $device?->getDisplayProfile();
+        // Normales Department: ohne Layout (Entwurf bzw. veröffentlichte Revision) bleibt die klassische Ansicht.
+        $classicFallback = $this->contextOf($screen->getDepartmentId()) === DisplayWidgetRegistry::CONTEXT_DEPARTMENT;
 
         if ($source === 'draft') {
             $draft = $screen->getLayoutDraft();
             if ($draft === null) {
-                return ['state' => 'unpublished', 'source' => 'draft'];
+                return $classicFallback ? null : ['state' => 'unpublished', 'source' => 'draft'];
             }
             $layout = $draft;
             $meta = ['source' => 'draft', 'revision' => null];
         } else {
             $revision = $this->publishedRevision($screen);
             if ($revision === null) {
-                return ['state' => 'unpublished', 'source' => 'published'];
+                return $classicFallback ? null : ['state' => 'unpublished', 'source' => 'published'];
             }
             $layout = $revision->getLayout();
             $meta = ['source' => 'published', 'revision' => $revision->getNumber(), 'published_at' => $revision->getPublishedAt()->format('c')];
@@ -352,9 +369,7 @@ final class DisplayLayoutService
         $connection->beginTransaction();
         try {
             $next = (int) $connection->fetchOne('SELECT COALESCE(MAX(number), 0) FROM department_display_layout_revision WHERE screen_id = ?', [$screen->getId()]) + 1;
-            $revision = new DepartmentDisplayLayoutRevision(
-                $this->screenService->generateUnusedId(DepartmentDisplayLayoutRevision::class, 'dlr', 'id'),
-                $screen->getId(),
+            $revision = new DepartmentDisplayLayoutRevision($screen->getId(),
                 $next,
                 $layout,
                 $user?->getId(),

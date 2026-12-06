@@ -11,11 +11,12 @@ class GrossanlassGmailInboundTest extends TestCase
 {
     public function testFindsInquiryIdInFooterAndHeader(): void
     {
+        $id = \App\Util\Id\IdRegistry::prefixFor(\App\Entity\DepartmentGrossanlassInquiry::class) . '2027abcdef1234xyz';
         self::assertSame(
-            ['iqabcdef1234'],
+            [$id],
             GrossanlassGmailInbound::findInquiryIds(
-                'X-eMatChef-Anfrage: iqabcdef1234',
-                "Danke\n\nReferenz iqabcdef1234\n",
+                'X-eMatChef-Anfrage: ' . $id,
+                "Danke\n\nReferenz " . $id . "\n",
             ),
         );
     }

@@ -11,15 +11,19 @@ class ActivityGrossanlassProcurementOrder
     public const STATUS_CONFIRMED = 'confirmed';
     public const STATUS_CANCELLED = 'cancelled';
 
-    /** Grundlage der Bestellung: Offerte, telefonische/mündliche Absprache ohne Offerte. */
-    public const AGREEMENT_QUOTE = 'quote';
-    public const AGREEMENT_PHONE = 'phone';
+    /** Grundlage der Bestellung: Offerte oder (Ausnahme, z. B. Webshop) ohne Offerte mit Begründung. */
+    public const BASIS_QUOTE = 'quote';
+    public const BASIS_NO_QUOTE = 'no_quote';
+
+    /** Freigabe über der Freigrenze der Stammdaten. */
+    public const APPROVAL_APPROVED = 'approved';
+    public const APPROVAL_PENDING = 'pending';
 
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     private string $id;
 
-    #[ORM\Column(name: 'procurement_line_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'procurement_line_id', type: 'string', length: 25)]
     private string $procurementLineId;
 
     #[ORM\ManyToOne(targetEntity: ActivityGrossanlassProcurementLine::class)]
@@ -38,7 +42,7 @@ class ActivityGrossanlassProcurementOrder
     #[ORM\Column(name: 'delivery_at', type: 'datetime', nullable: true)]
     private ?\DateTime $deliveryAt = null;
 
-    #[ORM\Column(name: 'quote_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'quote_id', type: 'string', length: 25, nullable: true)]
     private ?string $quoteId = null;
 
     #[ORM\ManyToOne(targetEntity: ActivityGrossanlassProcurementQuote::class)]
@@ -49,8 +53,21 @@ class ActivityGrossanlassProcurementOrder
     #[ORM\Column(type: 'string', length: 255, nullable: true)]
     private ?string $supplier = null;
 
-    #[ORM\Column(name: 'agreement_kind', type: 'string', length: 16, options: ['default' => self::AGREEMENT_QUOTE])]
-    private string $agreementKind = self::AGREEMENT_QUOTE;
+    #[ORM\Column(name: 'basis_kind', type: 'string', length: 16, options: ['default' => self::BASIS_QUOTE])]
+    private string $basisKind = self::BASIS_QUOTE;
+
+    /** Begründung, wenn ohne Offerte bestellt wird (z. B. Webshop). */
+    #[ORM\Column(name: 'no_quote_reason', type: 'string', length: 255, nullable: true)]
+    private ?string $noQuoteReason = null;
+
+    #[ORM\Column(name: 'approval_status', type: 'string', length: 16, options: ['default' => self::APPROVAL_APPROVED])]
+    private string $approvalStatus = self::APPROVAL_APPROVED;
+
+    #[ORM\Column(name: 'approved_by_user_id', type: 'string', length: 25, nullable: true)]
+    private ?string $approvedByUserId = null;
+
+    #[ORM\Column(name: 'approved_at', type: 'datetime', nullable: true)]
+    private ?\DateTime $approvedAt = null;
 
     #[ORM\Column(type: 'string', length: 16, options: ['default' => self::STATUS_CONFIRMED])]
     private string $status = self::STATUS_CONFIRMED;
@@ -149,14 +166,59 @@ class ActivityGrossanlassProcurementOrder
         return $this;
     }
 
-    public function getAgreementKind(): string
+    public function getBasisKind(): string
     {
-        return $this->agreementKind;
+        return $this->basisKind;
     }
 
-    public function setAgreementKind(string $agreementKind): self
+    public function setBasisKind(string $basisKind): self
     {
-        $this->agreementKind = $agreementKind;
+        $this->basisKind = $basisKind;
+
+        return $this;
+    }
+
+    public function getNoQuoteReason(): ?string
+    {
+        return $this->noQuoteReason;
+    }
+
+    public function setNoQuoteReason(?string $reason): self
+    {
+        $this->noQuoteReason = $reason;
+
+        return $this;
+    }
+
+    public function isPendingApproval(): bool
+    {
+        return $this->approvalStatus === self::APPROVAL_PENDING;
+    }
+
+    public function getApprovedByUserId(): ?string
+    {
+        return $this->approvedByUserId;
+    }
+
+    public function getApprovedAt(): ?\DateTime
+    {
+        return $this->approvedAt;
+    }
+
+    public function markApproved(string $userId): self
+    {
+        $this->approvalStatus = self::APPROVAL_APPROVED;
+        $this->approvedByUserId = $userId;
+        $this->approvedAt = new \DateTime();
+
+        return $this;
+    }
+
+    public function markPendingApproval(): self
+    {
+        $this->approvalStatus = self::APPROVAL_PENDING;
+        $this->approvedByUserId = null;
+        $this->approvedAt = null;
 
         return $this;
     }

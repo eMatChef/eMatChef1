@@ -223,6 +223,7 @@ import {
   type AdminUserListItem,
   type DepartmentRole,
 } from '@/api/adminUsers'
+import { normalizeDeptRole, toRoleCode } from '@/utils/departmentMemberRoles'
 import DepartmentMembershipPicker from '@/components/admin/DepartmentMembershipPicker.vue'
 import UserGlobalAdminAccordion from '@/components/admin/UserGlobalAdminAccordion.vue'
 import ELoadingState from '@/components/layout/ELoadingState.vue'
@@ -433,7 +434,7 @@ async function openEditModal(userId: string) {
       memberships: detail.memberships.map((membership) => ({
         local_id: `${membership.department_id}-${Math.random().toString(36).slice(2, 8)}`,
         department_id: membership.department_id,
-        role: membership.role,
+        role: normalizeDeptRole(membership.role) as DepartmentRole,
         is_primary: membership.is_primary,
       })),
     }
@@ -503,7 +504,10 @@ async function saveUser() {
       state: editForm.value.state,
       memberships: editForm.value.memberships.map((membership) => ({
         department_id: membership.department_id,
-        role: membership.role,
+        role: toRoleCode(
+          membership.role,
+          !!departments.value.find((d) => d.id === membership.department_id)?.is_grossanlass
+        ),
         is_primary: membership.is_primary,
       })),
     }

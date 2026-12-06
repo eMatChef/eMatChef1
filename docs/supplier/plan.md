@@ -64,7 +64,7 @@ Diese Stellen strahlen bei Address-/Supplier-Änderungen am stärksten aus:
 
 **Frontend**
 - `frontend/src/stores/auth.ts` — `departments[]` heute → ergänzen: `supplierCompanies[]`, optional `lastUsedSupplierCompanyId`
-- `frontend/src/router/index.ts` — Guards `/dept/…` vs. `/supplier/…`; Supplier-only Redirect
+- `frontend/src/router/index.ts` — Guards `/dep/…` vs. `/supplier/…`; Supplier-only Redirect
 - `frontend/src/components/layout/SidebarNavigation.vue` — Toggle **Meine Firma**
 - `frontend/src/views/GlobalAddressesView.vue` — globale Lieferanten (Legacy + später Promote)
 - `frontend/src/components/material/MaterialCreateWizard.vue` — Lieferanten-Picker

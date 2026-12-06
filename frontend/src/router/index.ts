@@ -7,6 +7,7 @@ import { useDepartmentRoleLabelsStore } from '@/stores/departmentRoleLabels'
 import { usePageHeadStore } from '@/stores/pageHead'
 import { syncDocumentHead } from '@/composables/usePageHead'
 import { getMainSiteOrigin, isAppOrigin } from '@/utils/appLoginUrl'
+import { isQrCodePath, QR_CODE_ROUTE_PATTERN } from '@/utils/qrRoute'
 import {
   parseInternalRedirectPath,
   resolveAuthenticatedHomePath,
@@ -14,6 +15,7 @@ import {
 } from '@/utils/appHomeRedirect'
 import { shouldProbeUserSession } from '@/api/unauthorizedRedirect'
 import { isDisplayHost } from '@/utils/displayHost'
+import { isShopHost } from '@/utils/shopHost'
 import {
   applyDevicesHostRedirects,
   canAccessDevicesWarehouse,
@@ -38,6 +40,7 @@ import {
   gaIsGrossanlassHelper,
   gaIsMailboxOnly,
   GA_HELPER_ROUTE_ROLES,
+  GA_CLOSURE_ROUTE_ROLES,
   GA_MAILBOX_ROUTE_ROLES,
   GA_MAIL_SETTINGS_ROUTE_ROLES,
   GA_HELFERPOOL_ROUTE_ROLES,
@@ -187,14 +190,14 @@ function devicesModeHostGuard(
   }
   const deptId = String(to.params.departmentId || '')
   if (deptId && !devicesWarehouseRoleOk(deptId)) {
-    return next({ path: `/${deptId}/dept/settings`, replace: true })
+    return next({ path: `/${deptId}/dep/settings`, replace: true })
   }
   return next()
 }
 
 /**
  * Kinder der Einstellungs-Oberfläche (`SettingsView`). Dieselben Komponenten werden unter
- * `/:departmentId/dept/settings/…` (prefix '') und `/:departmentId/ga/settings/…` (prefix 'Ga') eingehängt.
+ * `/:departmentId/dep/settings/…` (prefix '') und `/:departmentId/ga/settings/…` (prefix 'Ga') eingehängt.
  */
 function buildSettingsChildren(prefix: string): RouteRecordRaw[] {
   return [
@@ -286,6 +289,18 @@ function buildSettingsChildren(prefix: string): RouteRecordRaw[] {
       component: () => import('@/views/settings/MyDepartmentDisplayScreensView.vue'),
       meta: {
         ...routeHead('settingsDisplayScreens'),
+        denyDepartmentRoles: DENY_BASIC_MEMBER_ROLES,
+        denyRedirectTo: { name: prefix + 'SettingsMyDepartment' },
+      }
+    },
+    {
+      // Layout-Editor eines Department-Bildschirms (derselbe Editor wie im Grossanlass, nur Department-Bausteine).
+      path: 'my-department/display-screens/:screenId/layout',
+      name: prefix + 'SettingsDisplayLayoutEditor',
+      component: () => import('@/views/settings/DisplayLayoutEditorView.vue'),
+      meta: {
+        studio: true,
+        ...routeHead('displayLayoutEditor'),
         denyDepartmentRoles: DENY_BASIC_MEMBER_ROLES,
         denyRedirectTo: { name: prefix + 'SettingsMyDepartment' },
       }
@@ -422,6 +437,46 @@ const routes: RouteRecordRaw[] = [
     },
   },
   {
+    // Öffentlicher Weiterverkaufs-Shop eines Anlasses (shop.ematchef.ch/shop/{Anlass}).
+    path: '/shop/:departmentId',
+    name: 'ShopPublic',
+    component: () => import('@/views/public/ShopView.vue'),
+    meta: {
+      requiresAuth: false,
+      ...routeHead('shopPublic'),
+    },
+  },
+  {
+    // Startseite des Shop-Hosts: die gerade offenen Shops zur Auswahl.
+    path: '/shop',
+    name: 'ShopHome',
+    component: () => import('@/views/public/ShopHomeView.vue'),
+    meta: {
+      requiresAuth: false,
+      ...routeHead('shopPublic'),
+    },
+  },
+  {
+    // Angebot im Weiterverkaufs-Shop: shop.ematchef.ch/shop/{shop-name}/{angebotsname}-{public-code}; massgebend ist allein der Code.
+    path: '/shop/:shopName/:offerSlug',
+    name: 'ShopOfferPublic',
+    component: () => import('@/views/public/ShopOfferView.vue'),
+    meta: {
+      requiresAuth: false,
+      ...routeHead('shopPublic'),
+    },
+  },
+  {
+    // Einmalzugang für Helfer ohne Login (Link per Mail, 24 Stunden).
+    path: '/helfer/:token',
+    name: 'HelperAccessPublic',
+    component: () => import('@/views/public/HelperAccessView.vue'),
+    meta: {
+      requiresAuth: false,
+      ...routeHead('helperAccess'),
+    },
+  },
+  {
     path: '/qr-demo/material',
     name: 'QrMaterialDemo',
     component: () => import('@/views/public/QrMaterialDemoView.vue'),
@@ -440,100 +495,13 @@ const routes: RouteRecordRaw[] = [
     },
   },
   {
-    path: '/i/m/:matCode/b/:batchCode',
-    name: 'PublicLookupMaterialBatch',
-    component: () => import('@/views/public/PublicMaterialView.vue'),
+    path: QR_CODE_ROUTE_PATTERN,
+    name: 'QrResolve',
+    component: () => import('@/views/public/QrResolveView.vue'),
     meta: {
       requiresAuth: false,
       ...routeHead('publicLookup', 'publicLookup'),
     },
-  },
-  {
-    path: '/i/a/:activityCode',
-    name: 'PublicLookupActivity',
-    component: () => import('@/views/public/PublicActivityView.vue'),
-    meta: {
-      requiresAuth: false,
-      ...routeHead('publicLookup', 'publicLookup'),
-    },
-  },
-  {
-    path: '/i/w/:workshopCode',
-    name: 'PublicLookupWorkshop',
-    component: () => import('@/views/public/PublicWorkshopView.vue'),
-    meta: {
-      requiresAuth: false,
-      ...routeHead('publicLookup', 'publicLookup'),
-    },
-  },
-  {
-    path: '/i/m/:code',
-    name: 'PublicLookupMaterialLegacy',
-    component: () => import('@/views/public/PublicMaterialView.vue'),
-    meta: {
-      requiresAuth: false,
-      ...routeHead('publicLookup', 'publicLookup'),
-    },
-  },
-  {
-    path: '/i/c/:cardCode',
-    name: 'PublicLookupUserCard',
-    component: () => import('@/views/public/PublicGrossanlassCardView.vue'),
-    meta: {
-      requiresAuth: false,
-      ...routeHead('publicLookup', 'publicLookup'),
-    },
-  },
-  {
-    path: '/i/ga/:placeCode',
-    name: 'PublicLookupGaPlace',
-    component: () => import('@/views/public/PublicGrossanlassPlaceView.vue'),
-    meta: {
-      requiresAuth: false,
-      ...routeHead('publicLookup', 'publicLookup'),
-    },
-  },
-  {
-    path: '/i/p/:placeCode',
-    name: 'PublicLookupGaPlaceLegacy',
-    component: () => import('@/views/public/PublicGrossanlassPlaceView.vue'),
-    meta: {
-      requiresAuth: false,
-      ...routeHead('publicLookup', 'publicLookup'),
-    },
-  },
-  {
-    path: '/i/k/:packCode',
-    name: 'PublicLookupGaPack',
-    component: () => import('@/views/public/PublicGrossanlassPackView.vue'),
-    meta: {
-      requiresAuth: false,
-      ...routeHead('publicLookup', 'publicLookup'),
-    },
-  },
-  {
-    path: '/i/:type/:code',
-    redirect: (to) => {
-      const type = String(to.params.type || '').toLowerCase()
-      const code = encodeURIComponent(String(to.params.code || ''))
-      if (type === 'a' && code) return `/i/a/${code}`
-      if (type === 'w' && code) return `/i/w/${code}`
-      if (type === 'm' && code) return `/i/m/${code}`
-      if (type === 'c' && code) return `/i/c/${code}`
-      if (type === 'ga' && code) return `/i/ga/${code}`
-      if (type === 'p' && code) return `/i/p/${code}`
-      if (type === 'k' && code) return `/i/k/${code}`
-      return '/'
-    },
-  },
-  {
-    path: '/open-from-qr',
-    name: 'OpenFromQr',
-    component: () => import('@/views/public/OpenFromQrView.vue'),
-    meta: {
-      requiresAuth: false,
-      ...routeHead('openFromQr'),
-    }
   },
   {
     path: '/display',
@@ -1165,7 +1133,7 @@ const routes: RouteRecordRaw[] = [
     ],
   },
   {
-    path: '/:departmentId/dept/pack/:activityId',
+    path: '/:departmentId/dep/pack/:activityId',
     name: 'DevicesPackSession',
     component: () => import('@/views/devices/DevicesPackSessionView.vue'),
     meta: {
@@ -1190,7 +1158,7 @@ const routes: RouteRecordRaw[] = [
           const deptId = String(to.params.departmentId || '')
           if (!deptId) return true
           if (!authStore.isDepartmentGrossanlass(deptId)) {
-            return { path: `/${deptId}/dept/dashboard`, query: to.query, hash: to.hash, replace: true }
+            return { path: `/${deptId}/dep/dashboard`, query: to.query, hash: to.hash, replace: true }
           }
           const home = await gaResolveHomePath(
             deptId,
@@ -1231,27 +1199,23 @@ const routes: RouteRecordRaw[] = [
             children: [
               {
                 path: '',
-                name: 'TasksGaMaster',
-                component: () => import('@/views/grossanlass/aufgaben/GrossanlassAufgabenMasterView.vue'),
-                beforeEnter: () => {
-                  const authStore = useAuthStore()
-                  if (gaIsGrossanlassHelper(authStore.currentDepartmentRole)) return { name: 'TasksGaMine', replace: true }
-                  return true
-                },
-                meta: {
-                  requiresGrossanlassDepartment: true,
-                  ...routeHead('tasksGaMaster'),
-                },
-              },
-              {
-                path: 'mine',
                 name: 'TasksGaMine',
-                component: () => import('@/views/grossanlass/aufgaben/GrossanlassMeineAufgabenView.vue'),
+                component: () => import('@/views/grossanlass/aufgaben/GrossanlassAufgabenMasterView.vue'),
                 meta: {
                   requiresGrossanlassDepartment: true,
                   ...routeHead('tasksGaMine'),
                 },
               },
+              {
+                path: 'all',
+                name: 'TasksGaMaster',
+                component: () => import('@/views/grossanlass/aufgaben/GrossanlassAufgabenMasterView.vue'),
+                meta: {
+                  requiresGrossanlassDepartment: true,
+                  ...routeHead('tasksGaMaster'),
+                },
+              },
+              { path: 'mine', redirect: (to) => ({ name: 'TasksGaMine', params: to.params }) },
             ],
           },
           {
@@ -1516,6 +1480,16 @@ const routes: RouteRecordRaw[] = [
             children: buildSettingsChildren('Ga'),
           },
           {
+            path: 'closure',
+            name: 'GrossanlassAbschluss',
+            component: () => import('@/views/grossanlass/GrossanlassAbschlussView.vue'),
+            meta: {
+              requiresGrossanlassDepartment: true,
+              requiredRoles: [...GA_CLOSURE_ROUTE_ROLES],
+              ...routeHead('grossanlassAbschluss'),
+            },
+          },
+          {
             path: 'costs',
             name: 'GrossanlassKosten',
             component: () => import('@/views/grossanlass/GrossanlassBeschaffungFinanzenView.vue'),
@@ -1601,13 +1575,8 @@ const routes: RouteRecordRaw[] = [
               {
                 path: 'budget',
                 name: 'GrossanlassBeschaffungBudget',
-                component: () => import('@/views/grossanlass/GrossanlassBeschaffungBudgetView.vue'),
-                meta: {
-                  requiresGrossanlassDepartment: true,
-                  requiredRoles: [...GA_PROCUREMENT_ROUTE_ROLES],
-                  beschaffungTab: 'budget',
-                  ...routeHead('grossanlassBeschaffungBudget'),
-                },
+                // Budget und Finanzen gehören zu den Kosten, nicht in die Beschaffung.
+                redirect: (to) => ({ path: `/${to.params.departmentId}/ga/costs` }),
               },
             ],
           },
@@ -1806,6 +1775,17 @@ const routes: RouteRecordRaw[] = [
                 },
               },
               {
+                path: 'shop',
+                name: 'GrossanlassMaterialShop',
+                component: () => import('@/views/grossanlass/weiterverkauf/GrossanlassShopView.vue'),
+                meta: {
+                  requiresGrossanlassDepartment: true,
+                  requiredRoles: [...GA_MATERIAL_ROUTE_ROLES],
+                  materialTab: 'shop',
+                  ...routeHead('grossanlassMaterialShop'),
+                },
+              },
+              {
                 path: 'teardown',
                 name: 'GrossanlassMaterialRueckbau',
                 component: () => import('@/views/grossanlass/GrossanlassMaterialRueckbauView.vue'),
@@ -1837,6 +1817,7 @@ const routes: RouteRecordRaw[] = [
             meta: {
               requiresGrossanlassDepartment: true,
               requiredRoles: [...GA_MATERIAL_ROUTE_ROLES],
+              studio: true,
               ...routeHead('displayLayoutEditor'),
             },
           },
@@ -1901,7 +1882,7 @@ const routes: RouteRecordRaw[] = [
         ],
       },
       {
-        path: 'dept',
+        path: 'dep',
         children: [
           {
             path: 'dashboard',
@@ -2427,7 +2408,7 @@ const router = createRouter({
 })
 
 /**
- * QR-Subdomain: öffentliche Links bleiben unter /i/…, Login & Rechtstexte auf anderen Origins.
+ * QR-Subdomain: gedruckte Codes (`/{CODE}`) bleiben dort, Login & Rechtstexte auf anderen Origins.
  * Konfiguration: VITE_QR_PUBLIC_HOST, VITE_APP_ORIGIN, VITE_MAIN_SITE_ORIGIN (siehe .env.example).
  */
 function applyQrHostRedirects(to: RouteLocationNormalized): boolean {
@@ -2441,15 +2422,8 @@ function applyQrHostRedirects(to: RouteLocationNormalized): boolean {
 
   const path = to.path
 
-  // Öffentlicher /i/…-Lookup bleibt auf der QR-Domain (kein automatischer Sprung zur App).
-  const parts = path.split('/').filter(Boolean)
-  if (parts[0] === 'i') {
-    if (parts[1] === 'm' && parts[2] && parts[3] === 'b' && parts[4]) return false
-    if (parts[1] === 'a' && parts[2]) return false
-    if (parts[1] === 'w' && parts[2]) return false
-    if (parts[1] === 'c' && parts[2]) return false
-    if (parts[1] === 'm' && parts[2]) return false
-  }
+  // Die Auflösung eines gedruckten Codes (`/{CODE}`) bleibt auf der QR-Domain (kein automatischer Sprung zur App).
+  if (isQrCodePath(path)) return false
 
   // Start & Login → Hauptdomain (ematchef.*), nicht app.*
   if ((path === '/' || isAuthEntryPath(path)) && mainSite) {
@@ -2546,6 +2520,17 @@ async function handleAppOriginRouting(
 router.beforeEach(async (to, from, nextRaw) => {
   // Rückweg aus dem Identitäts-Verknüpfen übersteht Redirects dieser Navigation (siehe oauthReturnParams).
   const next = carryOAuthReturnParams(to, nextRaw)
+  // shop.-Host: ausschliesslich der öffentliche Shop (Startseite mit den offenen Shops, `/shop/{Anlass}`); alles andere führt zur Hauptseite.
+  if (isShopHost()) {
+    if (to.path === '/') {
+      return next({ name: 'ShopHome', replace: true })
+    }
+    if (to.path !== '/shop' && !to.path.startsWith('/shop/')) {
+      window.location.replace((import.meta.env.VITE_MAIN_SITE_ORIGIN || 'https://ematchef.ch').trim().replace(/\/$/, ''))
+      return next(false)
+    }
+    return next()
+  }
   // display.-Host: ausschliesslich Infoscreen-Oberfläche; alles andere führt zur Kopplungs-Startseite.
   if (isDisplayHost()) {
     const path = to.path.replace(/\/$/, '') || '/'
@@ -2857,11 +2842,11 @@ router.beforeEach(async (to, from, nextRaw) => {
     if (isSuperAdmin() && !authStore.departments.some((d) => d.department_id === departmentId)) {
       const prefix = `/${departmentId}`
       const suffix = to.path.length > prefix.length ? to.path.slice(prefix.length) : ''
-      if (suffix === '' || suffix === '/' || suffix === '/dept/dashboard') {
+      if (suffix === '' || suffix === '/' || suffix === '/dep/dashboard') {
         return next('/dashboard')
       }
-      if (suffix === '/dept/verwaltung' || suffix.startsWith('/dept/verwaltung/')) {
-        const tail = suffix.replace(/^\/dept\/verwaltung/, '') || ''
+      if (suffix === '/dep/verwaltung' || suffix.startsWith('/dep/verwaltung/')) {
+        const tail = suffix.replace(/^\/dep\/verwaltung/, '') || ''
         const target = `/admin-dashboard/verwaltung${tail}`
         if (target !== to.path) {
           return next(target)
@@ -2962,8 +2947,8 @@ router.beforeEach(async (to, from, nextRaw) => {
     to.path.includes('/settings') &&
     authStore.isDepartmentGrossanlass(deptIdForSettings)
   ) {
-    // Dieselbe Oberfläche unter /dept/settings und /ga/settings.
-    const settingsBase = to.path.startsWith(`/${deptIdForSettings}/ga/settings`) ? 'ga' : 'dept'
+    // Dieselbe Oberfläche unter /dep/settings und /ga/settings.
+    const settingsBase = to.path.startsWith(`/${deptIdForSettings}/ga/settings`) ? 'ga' : 'dep'
     const settingsTail = to.path
       .replace(new RegExp(`^/${deptIdForSettings}/(?:dept|ga)/settings/?`), '')
       .replace(/\/$/, '')
@@ -3064,7 +3049,7 @@ router.beforeEach(async (to, from, nextRaw) => {
         if (authStore.isDepartmentGrossanlass(String(deptId))) {
           return next(gaHomePath(String(deptId), authStore.currentDepartmentRole))
         }
-        return next(`/${deptId}/dept/settings`)
+        return next(`/${deptId}/dep/settings`)
       }
       return next('/login')
     }

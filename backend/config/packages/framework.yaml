@@ -13,3 +13,26 @@ framework:
     php_errors:
         log: true
     http_client: ~
+    # QR-Auflösung ohne Anmeldung: je IP-Adresse (Entscheid PO, 2026-10-25: Vorschlag 60 Abfragen pro Minute).
+    rate_limiter:
+        # Öffentlicher Helfer-Einmalzugang: je IP-Adresse, gegen Raten des Tokens.
+        ga_shop:
+            policy: sliding_window
+            limit: 20
+            interval: '1 minute'
+            lock_factory: null
+        ga_api:
+            policy: sliding_window
+            limit: 120
+            interval: '1 minute'
+            lock_factory: null
+        helper_access:
+            policy: sliding_window
+            limit: 30
+            interval: '1 minute'
+            lock_factory: null
+        qr_resolve:
+            policy: sliding_window
+            limit: 60
+            interval: '1 minute'
+            lock_factory: null # symfony/lock ist nicht installiert; bei Gleichzeitigkeit sind wenige Abfragen mehr möglich

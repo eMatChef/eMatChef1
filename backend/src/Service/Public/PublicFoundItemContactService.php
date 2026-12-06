@@ -3,6 +3,7 @@
 namespace App\Service\Public;
 
 use App\Entity\Department;
+use App\Entity\PublicCode;
 use App\Service\InboxMessageService;
 use App\Service\Mail\AppMailer;
 use App\Service\Mail\MailLogKind;
@@ -36,17 +37,13 @@ class PublicFoundItemContactService
             return ['ok' => true];
         }
 
-        $entityType = strtolower(trim((string) ($payload['entity_type'] ?? '')));
-        $publicCode = trim((string) ($payload['public_code'] ?? ''));
+        $publicCode = (string) PublicCodeFormat::normalize((string) ($payload['public_code'] ?? ''));
         $message = trim((string) ($payload['message'] ?? ''));
         $senderName = trim((string) ($payload['sender_name'] ?? ''));
         $senderEmail = trim((string) ($payload['sender_email'] ?? ''));
 
         if ($publicCode === '') {
             return ['error' => $api('public_code'), 'status' => 400];
-        }
-        if (!in_array($entityType, ['material', 'batch', 'activity', 'workshop'], true)) {
-            return ['error' => $api('entity_type'), 'status' => 400];
         }
         if ($message === '') {
             return ['error' => $api('message_empty'), 'status' => 400];
@@ -64,12 +61,14 @@ class PublicFoundItemContactService
             return ['error' => $api('email_invalid'), 'status' => 400];
         }
 
-        $lookup = match ($entityType) {
-            'batch' => $this->publicCodeService->resolveBatchByPublicCode($publicCode),
-            'activity' => $this->publicCodeService->resolveActivityByPublicCode($publicCode),
-            'workshop' => $this->publicCodeService->resolveWorkshopByPublicCode($publicCode),
-            default => $this->publicCodeService->resolveMaterialByPublicCode($publicCode),
-        };
+        // Der Typ ergibt sich aus der zentralen Tabelle; nur Codes mit öffentlicher Kontaktseite.
+        $entry = PublicCodeFormat::isValid($publicCode) ? $this->publicCodeService->findEntryByCode($publicCode) : null;
+        $entityType = $entry?->getEntityType() ?? '';
+        $lookup = $entry !== null
+            && $entry->getStatus() === PublicCode::STATUS_ACTIVE
+            && in_array($entityType, ['material', 'batch', 'activity', 'workshop'], true)
+            ? $this->publicCodeService->externalPayload($entry)
+            : null;
 
         if ($lookup === null) {
             return ['error' => $api('code_not_found'), 'status' => 404];
@@ -145,10 +144,7 @@ class PublicFoundItemContactService
             );
         }
 
-        $publicUrl = $this->publicCodeService->resolvePublicUrlFromLookup($entityType, $lookup, $publicCode);
-        if ($publicUrl === '') {
-            return ['error' => $api('code_not_found'), 'status' => 404];
-        }
+        $publicUrl = $this->publicCodeService->buildQrUrl($publicCode);
 
         $materialId = match ($entityType) {
             'activity' => (string) ($lookup['activity']['id'] ?? ''),

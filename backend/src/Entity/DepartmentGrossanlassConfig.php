@@ -19,14 +19,14 @@ class DepartmentGrossanlassConfig
     public const GUEST_ACTIVITY_EVENT = 'event';
 
     #[ORM\Id]
-    #[ORM\Column(name: 'department_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'department_id', type: 'string', length: 25)]
     private string $departmentId;
 
     #[ORM\OneToOne(targetEntity: Department::class, inversedBy: 'grossanlassConfig')]
     #[ORM\JoinColumn(name: 'department_id', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     private Department $department;
 
-    #[ORM\Column(name: 'main_activity_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'main_activity_id', type: 'string', length: 25, nullable: true)]
     private ?string $mainActivityId = null;
 
     #[ORM\ManyToOne(targetEntity: Activity::class)]
@@ -39,7 +39,7 @@ class DepartmentGrossanlassConfig
     #[ORM\Column(name: 'published_at', type: 'datetime', nullable: true)]
     private ?\DateTime $publishedAt = null;
 
-    #[ORM\Column(name: 'published_by_user_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'published_by_user_id', type: 'string', length: 25, nullable: true)]
     private ?string $publishedByUserId = null;
 
     #[ORM\Column(name: 'struktur_modus', type: 'string', length: 20, options: ['default' => self::STRUKTUR_OFFEN])]
@@ -67,14 +67,47 @@ class DepartmentGrossanlassConfig
     #[ORM\Column(name: 'invite_group_ids', type: 'json', options: ['default' => '[]'])]
     private array $inviteGroupIds = [];
 
-    #[ORM\Column(name: 'venue_address_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'venue_address_id', type: 'string', length: 25, nullable: true)]
     private ?string $venueAddressId = null;
 
     #[ORM\ManyToOne(targetEntity: Address::class)]
     #[ORM\JoinColumn(name: 'venue_address_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
     private ?Address $venueAddress = null;
 
-    #[ORM\Column(name: 'logistics_group_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    /** Material und Logistik als zwei getrennte Bereiche führen (Beschaffung trennt dann Fahrzeuge und Material). */
+    #[ORM\Column(name: 'material_logistics_separate', type: 'boolean', options: ['default' => false])]
+    private bool $materialLogisticsSeparate = false;
+
+    /** Bis zu diesem Betrag darf ohne weitere Freigabe bestellt werden; leer = keine Freigrenze. */
+    #[ORM\Column(name: 'procurement_approval_limit', type: 'decimal', precision: 12, scale: 2, nullable: true)]
+    private ?string $procurementApprovalLimit = null;
+
+    #[ORM\Column(name: 'procurement_approver_user_id', type: 'string', length: 25, nullable: true)]
+    private ?string $procurementApproverUserId = null;
+
+    #[ORM\ManyToOne(targetEntity: User::class)]
+    #[ORM\JoinColumn(name: 'procurement_approver_user_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
+    private ?User $procurementApprover = null;
+
+    /** Weiterverkaufs-Shop: Name am Anlass und Zeitfenster, in dem er offen ist (Angebote enden nicht später). */
+    #[ORM\Column(name: 'shop_name', type: 'string', length: 120, nullable: true)]
+    private ?string $shopName = null;
+
+    #[ORM\Column(name: 'shop_opens_at', type: 'datetime', nullable: true)]
+    private ?\DateTime $shopOpensAt = null;
+
+    #[ORM\Column(name: 'shop_closes_at', type: 'datetime', nullable: true)]
+    private ?\DateTime $shopClosesAt = null;
+
+    /** Werkstatt-Ort des Anlasses; leer = Standort des Artikels. */
+    #[ORM\Column(name: 'workshop_place_id', type: 'string', length: 25, nullable: true)]
+    private ?string $workshopPlaceId = null;
+
+    #[ORM\ManyToOne(targetEntity: DepartmentGrossanlassPlace::class)]
+    #[ORM\JoinColumn(name: 'workshop_place_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
+    private ?DepartmentGrossanlassPlace $workshopPlace = null;
+
+    #[ORM\Column(name: 'logistics_group_id', type: 'string', length: 25, nullable: true)]
     private ?string $logisticsGroupId = null;
 
     /**
@@ -93,7 +126,7 @@ class DepartmentGrossanlassConfig
     #[ORM\Column(name: 'setup_released_at', type: 'datetime', nullable: true)]
     private ?\DateTime $setupReleasedAt = null;
 
-    #[ORM\Column(name: 'setup_released_by_user_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'setup_released_by_user_id', type: 'string', length: 25, nullable: true)]
     private ?string $setupReleasedByUserId = null;
 
     #[ORM\ManyToOne(targetEntity: Group::class)]
@@ -334,6 +367,73 @@ class DepartmentGrossanlassConfig
     {
         $this->venueAddress = $venueAddress;
         $this->venueAddressId = $venueAddress?->getId();
+
+        return $this;
+    }
+
+    public function isMaterialLogisticsSeparate(): bool
+    {
+        return $this->materialLogisticsSeparate;
+    }
+
+    public function setMaterialLogisticsSeparate(bool $separate): self
+    {
+        $this->materialLogisticsSeparate = $separate;
+
+        return $this;
+    }
+
+    public function getProcurementApprovalLimit(): ?string
+    {
+        return $this->procurementApprovalLimit;
+    }
+
+    public function getProcurementApproverUserId(): ?string
+    {
+        return $this->procurementApproverUserId;
+    }
+
+    public function getProcurementApprover(): ?User
+    {
+        return $this->procurementApprover;
+    }
+
+    public function setProcurementApproval(?string $limit, ?User $approver): self
+    {
+        $this->procurementApprovalLimit = $limit;
+        $this->procurementApprover = $approver;
+        $this->procurementApproverUserId = $approver?->getId();
+
+        return $this;
+    }
+
+    public function getShopName(): ?string { return $this->shopName; }
+    public function getShopOpensAt(): ?\DateTime { return $this->shopOpensAt; }
+    public function getShopClosesAt(): ?\DateTime { return $this->shopClosesAt; }
+
+    public function setShop(?string $name, ?\DateTime $opensAt, ?\DateTime $closesAt): self
+    {
+        $this->shopName = $name;
+        $this->shopOpensAt = $opensAt;
+        $this->shopClosesAt = $closesAt;
+
+        return $this;
+    }
+
+    public function isShopOpen(\DateTime $now): bool
+    {
+        return $this->shopOpensAt !== null && $this->shopClosesAt !== null && $this->shopOpensAt <= $now && $now <= $this->shopClosesAt;
+    }
+
+    public function getWorkshopPlaceId(): ?string
+    {
+        return $this->workshopPlaceId;
+    }
+
+    public function setWorkshopPlace(?DepartmentGrossanlassPlace $place): self
+    {
+        $this->workshopPlace = $place;
+        $this->workshopPlaceId = $place?->getId();
 
         return $this;
     }

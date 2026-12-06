@@ -11,6 +11,7 @@ namespace App\Service\Display\Layout;
 final class DisplayLayoutTemplateCatalog
 {
     public const BLANK = 'blank';
+    public const CLASSIC = 'dep_classic';
 
     /**
      * @return list<array{id: string, version: int, contexts: list<string>, layout: array<string, mixed>}>
@@ -19,6 +20,10 @@ final class DisplayLayoutTemplateCatalog
     {
         return [
             ['id' => self::BLANK, 'version' => 1, 'contexts' => [DisplayWidgetRegistry::CONTEXT_GROSSANLASS, DisplayWidgetRegistry::CONTEXT_DEPARTMENT], 'layout' => $this->blank()],
+            // Department: «dep_classic» bildet die klassische Ansicht nach (die Schalter des Bildschirms bestimmen die Teile, siehe classic()).
+            ['id' => self::CLASSIC, 'version' => 1, 'contexts' => [DisplayWidgetRegistry::CONTEXT_DEPARTMENT], 'layout' => $this->classic(true, true, true)],
+            ['id' => 'dep_activities', 'version' => 1, 'contexts' => [DisplayWidgetRegistry::CONTEXT_DEPARTMENT], 'layout' => $this->classic(true, false, false)],
+            ['id' => 'dep_workshop', 'version' => 1, 'contexts' => [DisplayWidgetRegistry::CONTEXT_DEPARTMENT], 'layout' => $this->classic(false, true, false)],
             ['id' => 'ga_materiallager', 'version' => 2, 'contexts' => [DisplayWidgetRegistry::CONTEXT_GROSSANLASS], 'layout' => $this->materiallager()],
             ['id' => 'ga_baubuero', 'version' => 2, 'contexts' => [DisplayWidgetRegistry::CONTEXT_GROSSANLASS], 'layout' => $this->baubuero()],
             ['id' => 'ga_projekt', 'version' => 2, 'contexts' => [DisplayWidgetRegistry::CONTEXT_GROSSANLASS], 'layout' => $this->projekt()],
@@ -46,6 +51,32 @@ final class DisplayLayoutTemplateCatalog
         }
 
         return null;
+    }
+
+    /**
+     * Layout der klassischen Department-Ansicht: Statistik oben, darunter Aktivitäten und Werkstatt nebeneinander; nicht
+     * gewählte Teile entfallen, die übrigen füllen den Platz. Ohne jeden Teil entsteht eine leere Hauptseite.
+     *
+     * @return array<string, mixed>
+     */
+    public function classic(bool $activities, bool $workshop, bool $statistics): array
+    {
+        $rows = DisplayLayoutValidator::DEFAULT_ROWS;
+        $top = $statistics ? 3 : 0;
+        $lists = array_values(array_filter([$activities ? 'dep_activities' : null, $workshop ? 'dep_workshop' : null]));
+        $items = [];
+        if ($statistics) {
+            $items[] = $this->i('i-stat', 0, 0, 12, $top, $this->w('dep_statistics'));
+        }
+        $width = $lists === [] ? 0 : intdiv(12, \count($lists));
+        foreach ($lists as $n => $type) {
+            $items[] = $this->i('i-' . $type, $n * $width, $top, $n === \count($lists) - 1 ? 12 - $n * $width : $width, $rows - $top, $this->w($type));
+        }
+
+        return $this->doc(
+            [$this->variant('v-std', 'Standard 16:9', '16:9', $this->ref('p-main'))],
+            [$this->page('p-main', 'Hauptseite', $items)],
+        );
     }
 
     // --- Bausteine -----------------------------------------------------------------------------------------

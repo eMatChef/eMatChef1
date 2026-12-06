@@ -14,7 +14,6 @@ use App\Entity\SupplierDelivery;
 use App\Entity\SupplierDeliveryLine;
 use App\Repository\SupplierDeliveryRepository;
 use App\Service\Public\PublicCodeService;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -178,7 +177,6 @@ class SupplierImportService
         }
 
         $material = new MaterialItem();
-        $material->setId(IdGenerator::generate());
         $material->setDepartment($department);
         $material->setName($catalogItem->getName());
         $material->setDescription($catalogItem->getDescription());
@@ -250,7 +248,6 @@ class SupplierImportService
         string $notes,
     ): MaterialBatch {
         $batch = new MaterialBatch();
-        $batch->setId(IdGenerator::generate13Unique($this->entityManager, MaterialBatch::class, 'ba'));
         $batch->setMaterialItem($material);
         $batch->setQty($qty);
         $batch->setIsInitial(true);

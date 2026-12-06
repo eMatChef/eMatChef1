@@ -90,7 +90,7 @@ describe('Demo-Reset im Testumgebungs-Balken', () => {
     execute.click()
     await new Promise((r) => setTimeout(r, 0))
     expect(api.executeDemoReset).toHaveBeenCalledWith('dep1', 'grossanlass-setup', 'h1')
-    expect(assign).toHaveBeenCalledWith('/dep1/dept/dashboard')
+    expect(assign).toHaveBeenCalledWith('/dep1/dep/dashboard')
     vi.unstubAllGlobals()
   })
 

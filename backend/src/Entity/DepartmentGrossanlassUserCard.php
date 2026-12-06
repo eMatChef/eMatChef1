@@ -6,15 +6,14 @@ use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity]
 #[ORM\Table(name: 'department_grossanlass_user_card')]
-#[ORM\UniqueConstraint(name: 'uniq_ga_user_card_code', columns: ['public_code'])]
 class DepartmentGrossanlassUserCard
 {
     #[ORM\Id]
-    #[ORM\Column(name: 'department_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'department_id', type: 'string', length: 25)]
     private string $departmentId;
 
     #[ORM\Id]
-    #[ORM\Column(name: 'user_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'user_id', type: 'string', length: 25)]
     private string $userId;
 
     #[ORM\ManyToOne(targetEntity: Department::class)]
@@ -29,7 +28,7 @@ class DepartmentGrossanlassUserCard
     private bool $mayDrive = false;
 
     /** @var list<string> */
-    #[ORM\Column(name: 'drive_classes', type: 'json')]
+    #[ORM\Column(name: 'drive_classes', type: 'json', options: ['default' => '[]'])]
     private array $driveClasses = [];
 
     #[ORM\Column(name: 'drive_proof_kind', type: 'string', length: 16, options: ['default' => 'none'])]
@@ -41,7 +40,7 @@ class DepartmentGrossanlassUserCard
     #[ORM\Column(name: 'drive_verified_at', type: 'datetime', nullable: true)]
     private ?\DateTime $driveVerifiedAt = null;
 
-    #[ORM\Column(name: 'drive_verified_by_id', type: 'string', length: 12, nullable: true, options: ['fixed' => true])]
+    #[ORM\Column(name: 'drive_verified_by_id', type: 'string', length: 25, nullable: true)]
     private ?string $driveVerifiedById = null;
 
     #[ORM\Column(name: 'drive_document_filename', type: 'string', length: 255, options: ['default' => ''])]
@@ -52,9 +51,6 @@ class DepartmentGrossanlassUserCard
 
     #[ORM\Column(name: 'card_printed_at', type: 'datetime', nullable: true)]
     private ?\DateTime $cardPrintedAt = null;
-
-    #[ORM\Column(name: 'public_code', type: 'string', length: 32)]
-    private string $publicCode = '';
 
     public function getDepartmentId(): string
     {
@@ -202,18 +198,6 @@ class DepartmentGrossanlassUserCard
     public function setCardPrintedAt(?\DateTime $cardPrintedAt): self
     {
         $this->cardPrintedAt = $cardPrintedAt;
-
-        return $this;
-    }
-
-    public function getPublicCode(): string
-    {
-        return $this->publicCode;
-    }
-
-    public function setPublicCode(string $publicCode): self
-    {
-        $this->publicCode = $publicCode;
 
         return $this;
     }

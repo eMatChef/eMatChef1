@@ -11,7 +11,6 @@ use App\Entity\DepartmentVehicle;
 use App\Entity\User;
 use App\Service\ActivityAccessService;
 use App\Service\ActivityTransportTourService;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -105,7 +104,6 @@ class ActivityTransportTourController extends AbstractController
         ]);
 
         $tour = new ActivityTransportTour();
-        $tour->setId(IdGenerator::generate13Unique($this->entityManager, ActivityTransportTour::class, 'tt'));
         $tour->setActivity($activity);
         $tour->setLabel($label);
         $tour->setVehicle($vehicle);
@@ -313,7 +311,6 @@ class ActivityTransportTourController extends AbstractController
             }
 
             $item = new ActivityTransportTourItem();
-            $item->setId(IdGenerator::generate13Unique($this->entityManager, ActivityTransportTourItem::class, 'ti'));
             $item->setTour($tour);
             $item->setPackContainerId($containerId !== '' ? $containerId : null);
             $item->setPackItemId($packItemId !== '' ? $packItemId : null);

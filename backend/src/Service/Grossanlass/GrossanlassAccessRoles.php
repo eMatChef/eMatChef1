@@ -5,22 +5,19 @@ declare(strict_types=1);
 namespace App\Service\Grossanlass;
 
 /**
- * Reine Rollen-Matrix für Grossanlass (ohne DB). membership.role → Checks §4.
+ * Reine Rollen-Matrix für Grossanlass (ohne DB). membership.role (`ga-*`) → Checks §4.
  */
 final class GrossanlassAccessRoles
 {
+    /**
+     * `ga-mw` → `mw`: Kurzform ohne Bereichspräfix für die Regeln unten. Kürzel anderer Bereiche (`dep-*`) bleiben
+     * unverändert und treffen keine GA-Regel. Mehrfaches Aufrufen ändert nichts.
+     */
     public static function normalize(string $role): string
     {
         $value = strtolower(trim($role));
 
-        return match ($value) {
-            'matwart' => 'mw',
-            'depchef' => 'dc',
-            'bereichsleitung' => 'bl',
-            'logistikwart' => 'lw',
-            'co_logistikwart' => 'clw',
-            default => $value,
-        };
+        return str_starts_with($value, 'ga-') ? substr($value, 3) : $value;
     }
 
     /**
@@ -59,15 +56,21 @@ final class GrossanlassAccessRoles
         };
     }
 
-    /** Personalbedarf und Deckung lesen (ohne Helfernamen): GA-HV/GA-SUBHV und die GA-Leitung. */
+    /** Personalbedarf und Deckung lesen (ohne Helfernamen): GA-HV/GA-SUBHV, die GA-Leitung und die Logistik (Schichten). */
     public static function canSeeStaffingOverview(string $role): bool
     {
-        return self::isOneOf($role, ['hv', 'subhv', 'mw', 'cmw', 'dc']);
+        return self::isOneOf($role, ['hv', 'subhv', 'mw', 'cmw', 'dc', 'lw', 'clw']);
     }
 
     public static function canWorkMailbox(string $role): bool
     {
         return self::isOneOf($role, ['mw', 'cmw', 'komm', 'spon']);
+    }
+
+    /** Überblick über alle Firmenkontakte (lesen): Postfach-Rollen und die OK-Leitung. */
+    public static function canSeeCompanyContacts(string $role): bool
+    {
+        return self::canWorkMailbox($role) || self::isOneOf($role, ['dc']);
     }
 
     public static function canTakeInquiry(string $role): bool
@@ -85,19 +88,37 @@ final class GrossanlassAccessRoles
         return self::isOneOf($role, ['mw']);
     }
 
+    /** Jede Person im Anlass darf ihr eigenes Postfach freiwillig verbinden. */
     public static function canConnectGmail(string $role): bool
     {
-        return self::isOneOf($role, ['mw']);
+        return self::normalize($role) !== '';
     }
 
-    public static function canApproveEinsatz(string $role): bool
+    /**
+     * Einsatz freigeben. Sind Material und Logistik getrennte Ressorts, gibt Fahrzeug-Einsätze nur die Logistik
+     * (`lw`/`clw`) und Material-Einsätze nur der Materialwart (`mw`/`cmw`) frei; bei einem gemeinsamen Ressort alle vier.
+     */
+    public static function canApproveEinsatz(string $role, bool $vehicle = false, bool $separate = false): bool
     {
-        return self::isOneOf($role, ['mw', 'cmw', 'dc']);
+        $logistics = ['lw', 'clw'];
+        $material = ['mw', 'cmw'];
+
+        return self::isOneOf($role, !$separate ? [...$logistics, ...$material] : ($vehicle ? $logistics : $material));
     }
 
-    public static function canReleaseTrip(string $role): bool
+    /** Einsatz ohne Freigabe einreichen: wer ihn selbst freigeben dürfte, sowie die OK-Leitung. */
+    public static function submitsEinsatzDirectly(string $role, bool $vehicle = false, bool $separate = false): bool
     {
-        return self::isOneOf($role, ['mw', 'cmw']);
+        return self::normalize($role) === 'dc' || self::canApproveEinsatz($role, $vehicle, $separate);
+    }
+
+    /**
+     * Fahrt freigeben: Logistik (`lw`/`clw`). Führen Material und Logistik ein Ressort, geben auch `mw`/`cmw` frei
+     * (Stammdaten: `material_logistics_separate`).
+     */
+    public static function canReleaseTrip(string $role, bool $logisticsSeparate = false): bool
+    {
+        return self::isOneOf($role, $logisticsSeparate ? ['lw', 'clw'] : ['lw', 'clw', 'mw', 'cmw']);
     }
 
     public static function canManageProcurement(string $role): bool
@@ -107,7 +128,7 @@ final class GrossanlassAccessRoles
 
     public static function canSeeAnlassOverview(string $role): bool
     {
-        return self::isOneOf($role, ['mw', 'cmw', 'dc']);
+        return self::isOneOf($role, ['mw', 'cmw', 'dc', 'lw', 'clw']);
     }
 
     /** Ressorts/Bauprojekte und Mitglieder anlassweit — nicht Planung/Postfach. */
@@ -119,7 +140,7 @@ final class GrossanlassAccessRoles
     /** Standard-Mailtexte lesen: Postfach oder OK-Überblick. */
     public static function canSeeMailSettings(string $role): bool
     {
-        return self::canWorkMailbox($role) || self::canSeeAnlassOverview($role);
+        return self::canWorkMailbox($role) || self::isOneOf($role, ['mw', 'cmw', 'dc']);
     }
 
     public static function canOperateAusgabe(string $role): bool
@@ -127,9 +148,16 @@ final class GrossanlassAccessRoles
         return self::isOneOf($role, ['mw', 'cmw']);
     }
 
+    /** Fahrausweis prüfen; zusätzlich, wer gerade Schicht im Materialbüro hat (siehe `GrossanlassAccessService`). */
     public static function canVerifyDriveCard(string $role): bool
     {
-        return self::isOneOf($role, ['mw', 'cmw']);
+        return self::isOneOf($role, ['mw', 'cmw', 'lw', 'clw', 'dc', 'hv', 'subhv']);
+    }
+
+    /** Eine Schicht im Materialbüro festlegen (Personalbedarf als Schicht markieren). */
+    public static function canManageDeskShift(string $role): bool
+    {
+        return self::isOneOf($role, ['mw', 'cmw', 'lw', 'clw']);
     }
 
     /** Bereichsleitung: Systemrolle `bl`, nicht der Leader-Stern. */
@@ -138,9 +166,4 @@ final class GrossanlassAccessRoles
         return self::normalize($role) === 'bl';
     }
 
-    /** MW/CMW/OK legen geplant an. Bereichsleitung reicht ein (pending). */
-    public static function submitsEinsatzDirectlyFree(string $role): bool
-    {
-        return self::isOneOf($role, ['mw', 'cmw', 'dc']);
-    }
 }

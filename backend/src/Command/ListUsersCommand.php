@@ -40,8 +40,8 @@ class ListUsersCommand extends Command
             }
             
             // Prüfe ID-Format
-            $isHex = preg_match('/^[0-9a-f]{12}$/', $userId) && preg_match('/^[0-9a-f]{12}$/', $profileId);
-            $format = $isHex ? '✅ Hex' : '❌ Alt';
+            $isNew = \App\Util\IdGenerator::isValid($userId) && \App\Util\IdGenerator::isValid($profileId);
+            $format = $isNew ? '✅ Neu' : '❌ Alt';
             
             $table->addRow([$userId, $profileId, $email, $name, $format]);
         }

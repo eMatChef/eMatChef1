@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia'
+import { normalizeDeptRole } from '@/utils/departmentMemberRoles'
 import { ref, computed } from 'vue'
 import {
   login as apiLogin,
@@ -205,7 +206,7 @@ export const useAuthStore = defineStore('auth', () => {
   const currentDepartmentRole = computed(() => {
     if (!activeDepartmentId.value) return 'user'
     const dept = departments.value.find((d) => d.department_id === activeDepartmentId.value)
-    return dept?.role || 'user'
+    return dept?.role ? normalizeDeptRole(dept.role) : 'user'
   })
 
   function isDepartmentGrossanlass(departmentId: string | null | undefined): boolean {
@@ -609,7 +610,7 @@ export const useAuthStore = defineStore('auth', () => {
     }
 
     await setActiveDepartment(deptId)
-    window.location.assign(`/${deptId}/dept/settings/my-department`)
+    window.location.assign(`/${deptId}/dep/settings/my-department`)
   }
 
   const activeDepartmentName = computed(() => {

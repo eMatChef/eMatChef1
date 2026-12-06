@@ -559,6 +559,9 @@
             <div>
               <strong>{{ firma.name }}</strong>
               <span class="meta">{{ firmMeta(firma) }}</span>
+              <span v-if="firma.already_in_contact" class="meta meta--submitter" :data-testid="`in-contact-${firma.id}`">
+                {{ t('grossanlass.beschaffung.anfragen.alreadyInContact') }}
+              </span>
               <span v-if="firma.tip_submitted_by" class="meta meta--submitter">
                 {{ t('grossanlass.beschaffung.anfragen.tipSubmitter', { name: firma.tip_submitted_by.name }) }}
                 <a

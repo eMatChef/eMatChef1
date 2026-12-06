@@ -15,18 +15,18 @@ use Doctrine\ORM\Mapping as ORM;
 class SupplierMaterialTemplateOption
 {
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     #[ORM\GeneratedValue(strategy: 'NONE')]
     private ?string $id = null;
 
-    #[ORM\Column(name: 'template_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'template_id', type: 'string', length: 25)]
     private string $templateId;
 
     #[ORM\ManyToOne(targetEntity: SupplierMaterialTemplate::class, inversedBy: 'options')]
     #[ORM\JoinColumn(name: 'template_id', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     private SupplierMaterialTemplate $template;
 
-    #[ORM\Column(name: 'option_group_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'option_group_id', type: 'string', length: 25, nullable: true)]
     private ?string $optionGroupId = null;
 
     #[ORM\ManyToOne(targetEntity: SupplierMaterialTemplateOptionGroup::class)]

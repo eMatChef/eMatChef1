@@ -13,11 +13,23 @@ export type GaHelper = {
   note: string | null
   origin_department_id: string | null
   has_login: boolean
+  /** Verknüpftes eMatChef-Konto; Name und E-Mail kommen dann aus dem zentralen Profil. */
+  user_id?: string | null
   source: string
   status: GaHelperStatus
   archived_at: string | null
   availability?: GaHelperAvailability[]
+  occupation?: string | null
+  area?: string | null
+  skills?: string[]
+  qualifications?: GaHelperQualification[]
+  /** `profile`: zentraler Führerausweis des verknüpften Kontos (nur lesend); `local`: am Helfer erfasst (extern). */
+  drive_license?: GaHelperDriveLicense
 }
+
+export type GaHelperQualification = { label: string; valid_until: string | null }
+export type GaHelperDriveLicense = { classes: string[]; valid_until: string | null; source: 'profile' | 'local' }
+export type GaLinkableUser = { user_id: string; name: string; first_name: string; last_name: string; email: string; helper_id: string | null }
 
 export type GaHelperInput = {
   first_name?: string
@@ -26,6 +38,13 @@ export type GaHelperInput = {
   phone?: string | null
   note?: string | null
   origin_department_id?: string | null
+  user_id?: string | null
+  occupation?: string | null
+  area?: string | null
+  skills?: string[]
+  drive_classes?: string[]
+  drive_valid_until?: string | null
+  qualifications?: GaHelperQualification[]
 }
 
 export type GaHelperAvailability = {
@@ -60,6 +79,8 @@ export type GaStaffingNeedRow = {
   starts_at: string | null
   ends_at: string | null
   dated: boolean
+  /** Schicht im Materialbüro: Zugeteilte dürfen Fahrausweise prüfen. */
+  desk_shift?: boolean
   assigned_count: number
   coverage: GaCoverage | null
 }
@@ -80,6 +101,8 @@ export type GaStaffingOverview = {
   totals: { required_total: number; fill_ratio: number | null; open_needs: number; undated_needs: number }
   /** Darf der aktuelle Benutzer den Helferpool verwalten (Backend-Entscheid inkl. GA-Einstellungen). */
   can_manage?: boolean
+  /** Darf der Benutzer einen Bedarf als Schicht im Materialbüro markieren (MW, Co-MW, LW, Co-LW). */
+  can_set_desk_shift?: boolean
 }
 
 export type GaStaffingNeedInput = {
@@ -88,6 +111,7 @@ export type GaStaffingNeedInput = {
   required_count?: number
   starts_at?: string | null
   ends_at?: string | null
+  desk_shift?: boolean
 }
 
 export type GaStaffingNeed = {
@@ -99,6 +123,7 @@ export type GaStaffingNeed = {
   ends_at: string | null
   dated: boolean
   sort_order: number
+  desk_shift?: boolean
   group_id?: string
   is_default_task?: boolean
 }
@@ -110,6 +135,8 @@ export type GaNeedAssignment = {
   starts_at: string
   ends_at: string
   status: string
+  /** Gesetzt bei Status `conflict`: die externe Buchung wurde verschoben oder storniert. */
+  conflict?: { reason: string; detail: 'booking_cancelled' | 'shift_changed'; source_name?: string } | null
   override_reason: string | null
   version: number
 }
@@ -159,7 +186,8 @@ export type GaScheduleHelper = {
 }
 
 export type GaStaffingConflictItem = {
-  kind: 'double_booking' | 'outside_availability' | 'outside_need_window' | 'overbooked' | 'need_undated'
+  kind: 'double_booking' | 'outside_availability' | 'outside_need_window' | 'overbooked' | 'need_undated' | 'external_booking_invalid'
+  detail?: 'booking_cancelled' | 'shift_changed' | null
   helper_id?: string
   assignment_ids?: string[]
   need_id?: string
@@ -191,7 +219,7 @@ export function staffingConflictOf(err: unknown): GaStaffingConflictPayload | nu
 
 const base = (departmentId: string) => `/api/departments/${departmentId}/grossanlass`
 
-export async function listGaHelpers(departmentId: string, params: { status?: 'active' | 'archived' | 'all'; q?: string } = {}): Promise<GaHelper[]> {
+export async function listGaHelpers(departmentId: string, params: { status?: 'active' | 'archived' | 'all'; q?: string; limit?: number } = {}): Promise<GaHelper[]> {
   return (await apiClient.get<GaHelper[]>(`${base(departmentId)}/helpers`, { params })).data
 }
 
@@ -207,12 +235,54 @@ export async function updateGaHelper(departmentId: string, helperId: string, dat
   return (await apiClient.patch<GaHelper>(`${base(departmentId)}/helpers/${helperId}`, data)).data
 }
 
+/** Fähigkeitenkatalog des GA-Departments (Katalog plus verwendete Funktionswünsche). */
+export async function listGaSkills(departmentId: string): Promise<string[]> {
+  return (await apiClient.get<string[]>(`${base(departmentId)}/helper-skills`)).data
+}
+
+export async function addGaSkill(departmentId: string, name: string): Promise<string[]> {
+  return (await apiClient.post<string[]>(`${base(departmentId)}/helper-skills`, { name })).data
+}
+
+export async function listGaLinkableUsers(departmentId: string): Promise<GaLinkableUser[]> {
+  return (await apiClient.get<GaLinkableUser[]>(`${base(departmentId)}/helper-linkable-users`)).data
+}
+
 export async function archiveGaHelper(departmentId: string, helperId: string): Promise<GaHelper> {
   return (await apiClient.post<GaHelper>(`${base(departmentId)}/helpers/${helperId}/archive`)).data
 }
 
 export async function restoreGaHelper(departmentId: string, helperId: string): Promise<GaHelper> {
   return (await apiClient.post<GaHelper>(`${base(departmentId)}/helpers/${helperId}/restore`)).data
+}
+
+export type GaApiKey = { id: string; name: string; active: boolean; created_at: string; last_used_at: string | null }
+
+/** Zugriffsschlüssel für Fremdtools (nur Verfügbarkeit). */
+export async function listGaApiKeys(departmentId: string): Promise<GaApiKey[]> {
+  return (await apiClient.get<GaApiKey[]>(`${base(departmentId)}/api-keys`)).data
+}
+
+export async function createGaApiKey(departmentId: string, name: string): Promise<{ id: string; name: string; key: string }> {
+  return (await apiClient.post<{ id: string; name: string; key: string }>(`${base(departmentId)}/api-keys`, { name })).data
+}
+
+export async function revokeGaApiKey(departmentId: string, keyId: string): Promise<void> {
+  await apiClient.delete(`${base(departmentId)}/api-keys/${keyId}`)
+}
+
+/** Einmalzugang per Mail an den Helfer senden (Link 24 Stunden gültig). */
+export async function issueGaHelperAccess(departmentId: string, helperId: string): Promise<{ sent: boolean; expires_at: string }> {
+  return (await apiClient.post<{ sent: boolean; expires_at: string }>(`${base(departmentId)}/helpers/${helperId}/access`)).data
+}
+
+export async function revokeGaHelperAccess(departmentId: string, helperId: string): Promise<{ revoked: number }> {
+  return (await apiClient.delete<{ revoked: number }>(`${base(departmentId)}/helpers/${helperId}/access`)).data
+}
+
+/** Eigener Helfereintrag der angemeldeten Person (verknüpftes Konto), sonst null. */
+export async function getMyGaHelper(departmentId: string): Promise<GaHelper | null> {
+  return (await apiClient.get<{ helper: GaHelper | null }>(`${base(departmentId)}/my-helper`)).data.helper
 }
 
 export async function addGaHelperAvailability(departmentId: string, helperId: string, startsAt: string, endsAt: string): Promise<GaHelperAvailability> {

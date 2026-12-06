@@ -11,6 +11,8 @@ use App\Service\Grossanlass\GrossanlassInquiryMaterialPdf;
 use App\Service\Grossanlass\GrossanlassInquiryService;
 use App\Service\GroupAccessService;
 use Doctrine\ORM\EntityManagerInterface;
+use App\Service\Pdf\PdfResponseFactory;
+use App\Service\Pdf\PdfTarget;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -27,6 +29,7 @@ class GrossanlassInquiryController extends AbstractController
         private GrossanlassInquiryMaterialPdf $materialPdf,
         private GrossanlassGmailAccountService $gmail,
         private GroupAccessService $groupAccess,
+        private PdfResponseFactory $pdfResponses,
     ) {}
 
     #[Route('', name: 'list', methods: ['GET'])]
@@ -34,6 +37,16 @@ class GrossanlassInquiryController extends AbstractController
     public function list(string $departmentId): JsonResponse
     {
         return $this->handle($departmentId, fn (Department $department, User $user) => $this->inquiries->list($department, $user));
+    }
+
+    /** Firmen-Vorschlag für eine Bedarfsposition (Kategorien von Firma und Position passen zusammen). */
+    #[Route('/suggest', name: 'suggest', methods: ['GET'])]
+    #[IsGranted('ROLE_USER')]
+    public function suggest(string $departmentId, Request $request): JsonResponse
+    {
+        $lineId = (string) $request->query->get('line_id', '');
+
+        return $this->handle($departmentId, fn (Department $department, User $user) => $this->inquiries->suggestForLine($department, $user, $lineId));
     }
 
     #[Route('', name: 'create', methods: ['POST'])]
@@ -188,10 +201,7 @@ class GrossanlassInquiryController extends AbstractController
         }
         $filename = str_replace(['"', "\r", "\n"], '', $pdf['filename']);
 
-        return new Response($pdf['content'], 200, [
-            'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
-        ]);
+        return $this->pdfResponses->create($pdf['content'], $filename, PdfTarget::Download, false);
     }
 
     #[Route('/{inquiryId}/conversation', name: 'conversation', methods: ['GET'])]

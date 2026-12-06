@@ -45,7 +45,7 @@ const isProdBuild = import.meta.env.PROD
 const mailBase = computed(() => {
   const raw = route.params.departmentId
   if (typeof raw === 'string' && raw.trim()) {
-    return `/${raw}/dept/verwaltung/mail`
+    return `/${raw}/dep/verwaltung/mail`
   }
   return '/admin-dashboard/verwaltung/mail'
 })

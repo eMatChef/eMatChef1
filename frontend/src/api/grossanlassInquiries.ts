@@ -114,6 +114,9 @@ export type GrossanlassInquiry = {
   gmail_thread_id?: string | null
   gmail_message_id?: string | null
   gmail_open_url?: string | null
+  /** Dieselbe Firma (gleiche E-Mail) wurde schon angeschrieben. */
+  already_in_contact?: boolean
+  contact_inquiry_ids?: string[]
   created_at: string
   updated_at: string
 }
@@ -140,6 +143,17 @@ export type GrossanlassInquiryWrite = {
 export async function getGrossanlassInquiries(departmentId: string): Promise<GrossanlassInquiry[]> {
   const response = await apiClient.get<GrossanlassInquiry[]>(
     `/api/departments/${departmentId}/grossanlass/beschaffung/anfragen`,
+  )
+  return response.data
+}
+
+export type GrossanlassInquirySuggestion = { asked: boolean; inquiry: GrossanlassInquiry }
+
+/** Firmen, deren Kategorie zur Kategorie der Bedarfsposition passt (schon Angefragte am Ende). */
+export async function suggestGrossanlassInquiries(departmentId: string, lineId: string): Promise<GrossanlassInquirySuggestion[]> {
+  const response = await apiClient.get<GrossanlassInquirySuggestion[]>(
+    `/api/departments/${departmentId}/grossanlass/beschaffung/anfragen/suggest`,
+    { params: { line_id: lineId } },
   )
   return response.data
 }

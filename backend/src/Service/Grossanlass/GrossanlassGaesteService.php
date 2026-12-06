@@ -14,7 +14,6 @@ use App\Entity\User;
 use App\Service\GroupAccessService;
 use App\Service\JsLeihkatalogCatalogService;
 use App\Service\MaterialPeriodAvailability;
-use App\Util\GrossanlassIdGenerator;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -153,14 +152,6 @@ final class GrossanlassGaesteService
             $this->assertGuestStock($material, $qty, $from, $to, $existing?->getId(), true);
 
             $row = $existing instanceof DepartmentGrossanlassGuestShare ? $existing : new DepartmentGrossanlassGuestShare();
-            if ($existing === null) {
-                $row->setId(GrossanlassIdGenerator::unique(
-                    $this->entityManager,
-                    GrossanlassIdGenerator::GUEST_SHARE,
-                    DepartmentGrossanlassGuestShare::class,
-                ));
-                $this->entityManager->persist($row);
-            }
             $row->setHostDepartment($host);
             $row->setGuestDepartment($guest);
             $row->setKind(DepartmentGrossanlassGuestShare::KIND_OFFER);
@@ -171,6 +162,9 @@ final class GrossanlassGaesteService
             $row->setMaterialItemId($material->getId());
             $row->setStartsAt($from);
             $row->setEndsAt($to);
+            if ($existing === null) {
+                $this->entityManager->persist($row); // die ID braucht das Department (Anlassjahr)
+            }
             $this->entityManager->flush();
         });
 
@@ -463,11 +457,6 @@ final class GrossanlassGaesteService
         }
 
         $row = new DepartmentGrossanlassGuestShare();
-        $row->setId(GrossanlassIdGenerator::unique(
-            $this->entityManager,
-            GrossanlassIdGenerator::GUEST_SHARE,
-            DepartmentGrossanlassGuestShare::class,
-        ));
         $row->setHostDepartment($host);
         $row->setGuestDepartment($guest);
         $row->setKind(DepartmentGrossanlassGuestShare::KIND_SALE);

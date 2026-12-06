@@ -270,6 +270,7 @@ final class UnassignedUserSupportQueueTest extends TestCase
         $requests->method('findOneBy')->willReturn(null);
         $entityManager->method('getRepository')->willReturn($requests);
         $entityManager->method('persist')->willReturnCallback(function (object $entity): void {
+            \App\Tests\Support\IdAssigningPersist::assign($entity);
             $this->persisted[] = $entity;
         });
         $entityManager->method('flush')->willReturnCallback(function (): void {

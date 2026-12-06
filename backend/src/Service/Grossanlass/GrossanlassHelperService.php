@@ -9,7 +9,6 @@ use App\Entity\Membership;
 use App\Entity\Profile;
 use App\Entity\User;
 use App\Service\AuditLogger;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
@@ -95,7 +94,6 @@ class GrossanlassHelperService
         [$firstName, $lastName, $nickname] = $this->splitName($name, $email);
 
         $profile = new Profile();
-        $profile->setId(IdGenerator::generateUnique($this->entityManager, Profile::class));
         $profile->setEmail($email);
         $profile->setFirstName($firstName);
         $profile->setLastName($lastName);
@@ -104,7 +102,6 @@ class GrossanlassHelperService
         $profile->setRoles(['ROLE_USER']);
 
         $user = new User();
-        $user->setId(IdGenerator::generateUnique($this->entityManager, User::class));
         $user->setProfile($profile);
         $user->setState('active');
         $user->setEmailVerified(false);
@@ -163,7 +160,7 @@ class GrossanlassHelperService
         $membership = new Membership();
         $membership->setUser($user);
         $membership->setDepartment($department);
-        $membership->setRole('u');
+        $membership->setRole('ga-u');
         $hasAny = count($this->entityManager->getRepository(Membership::class)->findBy([
             'userId' => $user->getId(),
         ])) > 0;
@@ -177,7 +174,7 @@ class GrossanlassHelperService
             $user,
             $department,
             [
-                'role' => ['old' => null, 'new' => 'u'],
+                'role' => ['old' => null, 'new' => 'ga-u'],
                 'source' => ['old' => null, 'new' => 'grossanlass_helper'],
             ]
         );

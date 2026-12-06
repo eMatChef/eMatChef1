@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
-  gaCanApproveEinsatz,
   gaCanSeeMaterial,
   gaDeptRoleSkipsGroupFlags,
+  gaCanManagePlanung,
+  gaCanReleaseTrip,
   gaDeptStageBadge,
   gaIsBereichsleitung,
   gaIsChefFromGroups,
@@ -44,12 +45,6 @@ describe('ga Bereichsleitung access', () => {
     expect(gaCanSeeMaterial('u', false)).toBe(false)
   })
 
-  it('lets OK approve einsätze; BL submits for approval', () => {
-    expect(gaCanApproveEinsatz('dc')).toBe(true)
-    expect(gaCanApproveEinsatz('bl')).toBe(false)
-    expect(gaCanApproveEinsatz('mw')).toBe(true)
-  })
-
   it('opens Stammdaten-Materialien routes for Bereichsleitung', () => {
     expect(GA_MATERIALS_ROUTE_ROLES).toContain('bl')
     expect(GA_MATERIALS_ROUTE_ROLES).not.toContain('u')
@@ -64,6 +59,18 @@ describe('ga Bereichsleitung access', () => {
     expect(gaDeptRoleSkipsGroupFlags('komm')).toBe(false)
     expect(gaDeptRoleSkipsGroupFlags('lw')).toBe(false)
     expect(gaDeptRoleSkipsGroupFlags('clw')).toBe(false)
+  })
+
+  it('manages planung incl. OK-Leitung and releases trips by logistics role', () => {
+    for (const r of ['mw', 'cmw', 'dc']) expect(gaCanManagePlanung(r)).toBe(true)
+    for (const r of ['bl', 'lw', 'u']) expect(gaCanManagePlanung(r)).toBe(false)
+    for (const r of ['lw', 'clw']) {
+      expect(gaCanReleaseTrip(r, true)).toBe(true)
+      expect(gaCanReleaseTrip(r)).toBe(true)
+    }
+    expect(gaCanReleaseTrip('mw')).toBe(true)
+    expect(gaCanReleaseTrip('mw', true)).toBe(false)
+    expect(gaCanReleaseTrip('dc')).toBe(false)
   })
 
   it('maps dept stage badges for grossanlass roles', () => {

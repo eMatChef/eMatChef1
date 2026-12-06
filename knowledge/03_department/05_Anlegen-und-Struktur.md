@@ -1,0 +1,34 @@
+# 05 Anlegen und Struktur
+
+Organisation, Department-Baum, Primär-Department, Beitritt. Gilt, wie es ist; kein Vergleich mit dem Grossanlass (Entscheid PO, 2026-10-27, [README](./README.md)). Aus Controllern, Seiten und Entities zusammengestellt, nicht im Detail geprüft.
+
+## Zielbild
+
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) Das Department bleibt, wie es ist. Rollen und Verwaltungs-Scope: [02_core/01](../02_core/01_Benutzer-Rollen-und-Zugriffspruefung.md).
+
+## Fachlicher Ablauf
+
+1. **Organisation und Department anlegen:** durch Admin (`org`, `sub`, Superadmin) im Scope; Departments bilden einen Baum.
+2. **Personen verbinden:** Beitritt über Code oder Einladung, Beitrittsanfrage an die Leitung, MiData-Onboarding mit Kandidatenliste, Zuweisung nicht zugeordneter Benutzer durch Admins.
+3. **Primär-Department:** Jede Person hat ein Primär-Department; es kann gewechselt werden.
+4. **Gruppen aus MiData:** Gruppen können aus MiData importiert werden.
+
+## Fachliche Regeln
+
+- `IMPLEMENTIERT` Mitglieder hinzufügen, ändern, entfernen und Passwort-Reset auslösen: `DepartmentController` (`/api/departments/{id}/members`); Rechte `members.manage` ([02](./02_Mitglieder-und-Rollen.md)).
+- `IMPLEMENTIERT` Einladungen per Code (`/api/join-requests/invite`, neu erzeugen), Einladungen an Personen (annehmen/ablehnen), Meldungen dazu.
+- `IMPLEMENTIERT` Admin-Anfragen und nicht zugeordnete Benutzer (`/admin-request`, `/unassigned-users/{id}/assign|dismiss`).
+- `IMPLEMENTIERT` Department-Zurücksetzen (`reset-db`, `reset-activities`) für Entwicklung und Demo.
+
+## Ist
+
+- `IMPLEMENTIERT` Backend: `OrganisationController`, `DepartmentController`, `JoinRequestController`, `MiDataGroupImportController`, `MiDataOAuthController`, `PrimaryDepartmentService`, `UnassignedUserCleanupService`.
+- `IMPLEMENTIERT` Frontend: Verwaltung `AdminSettingsOrganisations`, `AdminSettingsDepartments`, `PendingAssignmentView`, Beitritts-Code in den Einstellungen.
+
+## Tests
+
+Nicht in diesem Durchgang ausgeführt.
+
+## Offen
+
+- Keine fachlichen Fragen offen; Vertiefung nur bei Bedarf.

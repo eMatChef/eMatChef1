@@ -23,9 +23,7 @@ use App\Service\Demo\Legacy\LegacyDemoRename;
 use App\Service\Grossanlass\GrossanlassDriveCategories;
 use App\Service\Grossanlass\GrossanlassPackService;
 use App\Service\Workshop\WorkshopSparePartsCategoryBootstrapService;
-use App\Util\GrossanlassIdGenerator;
 use App\Util\DemoAccounts;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -75,6 +73,7 @@ final class DemoGrossanlassSeedService
         private WorkshopSparePartsCategoryBootstrapService $workshopSparePartsCategoryBootstrap,
         private GrossanlassPackService $packs,
         private BusinessClock $clock,
+        private \App\Service\Public\PublicCodeService $publicCodes,
     ) {
     }
 
@@ -104,7 +103,6 @@ final class DemoGrossanlassSeedService
         $end = (clone $start)->modify('+14 days')->setTime(23, 59, 59);
 
         $department = new Department();
-        $department->setId(IdGenerator::generateUnique($this->entityManager, Department::class));
         $department->setName($name);
         $department->setOrganisation($organisation);
         $department->setIsGrossanlass(true);
@@ -121,7 +119,6 @@ final class DemoGrossanlassSeedService
         $department->setGrossanlassConfig($config);
 
         $period = new DepartmentCalendarPeriod();
-        $period->setId(IdGenerator::generate());
         $period->setDepartmentId($department->getId());
         $period->setLabel(DepartmentCalendarPeriod::LABEL_GROSSANLASS);
         $period->setName($department->getName());
@@ -131,7 +128,6 @@ final class DemoGrossanlassSeedService
         $this->entityManager->persist($period);
 
         $activity = new Activity();
-        $activity->setId(IdGenerator::generate());
         $activity->setDepartment($department);
         $activity->setName($department->getName());
         $activity->setType('grossanlass');
@@ -444,7 +440,6 @@ final class DemoGrossanlassSeedService
         }
         if (!$group instanceof Group) {
             $group = new Group();
-            $group->setId(GrossanlassIdGenerator::unique($this->entityManager, GrossanlassIdGenerator::GROUP, Group::class));
             $group->setDepartment($department);
             $group->setName($name);
             $group->setGrossanlassKind($kind);
@@ -494,13 +489,8 @@ final class DemoGrossanlassSeedService
             $card = new DepartmentGrossanlassUserCard();
             $card->setDepartment($department);
             $card->setUser($helfer);
-            $card->setPublicCode(GrossanlassIdGenerator::unique(
-                $this->entityManager,
-                GrossanlassIdGenerator::USER_CARD,
-                DepartmentGrossanlassUserCard::class,
-                'publicCode',
-            ));
             $this->entityManager->persist($card);
+            $this->publicCodes->ensureCode(\App\Entity\PublicCode::TYPE_GA_USER_CARD, (string) $helfer->getId(), (string) $department->getId());
         }
 
         $card->setDriveClasses(GrossanlassDriveCategories::sanitize(['B']));
@@ -523,11 +513,6 @@ final class DemoGrossanlassSeedService
         ]);
         if (!$row instanceof DepartmentGrossanlassCommitment) {
             $row = new DepartmentGrossanlassCommitment();
-            $row->setId(GrossanlassIdGenerator::unique(
-                $this->entityManager,
-                GrossanlassIdGenerator::COMMITMENT,
-                DepartmentGrossanlassCommitment::class,
-            ));
             $row->setDepartment($department);
             $row->setName($name);
             $row->setSource('Demo-Seed');
@@ -564,21 +549,11 @@ final class DemoGrossanlassSeedService
         }
         if (!$row instanceof DepartmentGrossanlassPlace) {
             $row = new DepartmentGrossanlassPlace();
-            $row->setId(GrossanlassIdGenerator::unique(
-                $this->entityManager,
-                GrossanlassIdGenerator::PLACE,
-                DepartmentGrossanlassPlace::class,
-            ));
             $row->setDepartment($department);
             $row->setName($name);
-            $row->setPublicCode(GrossanlassIdGenerator::unique(
-                $this->entityManager,
-                GrossanlassIdGenerator::PLACE_PUBLIC,
-                DepartmentGrossanlassPlace::class,
-                'publicCode',
-            ));
             $row->setKind('bauprojekt');
             $this->entityManager->persist($row);
+            $this->publicCodes->ensureCode(\App\Entity\PublicCode::TYPE_GA_PLACE, $row->getId(), (string) $department->getId());
         }
         $linkRepo = $this->entityManager->getRepository(\App\Entity\DepartmentGrossanlassPlaceGroup::class);
         $link = $linkRepo->findOneBy(['group' => $group->getId()]);
@@ -612,11 +587,6 @@ final class DemoGrossanlassSeedService
 
         if (!$existing instanceof DepartmentGrossanlassEinsatz) {
             $existing = new DepartmentGrossanlassEinsatz();
-            $existing->setId(GrossanlassIdGenerator::unique(
-                $this->entityManager,
-                GrossanlassIdGenerator::EINSATZ,
-                DepartmentGrossanlassEinsatz::class,
-            ));
             $existing->setDepartment($department);
             $this->entityManager->persist($existing);
         }

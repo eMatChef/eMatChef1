@@ -21,6 +21,9 @@ use Doctrine\ORM\Mapping as ORM;
  */
 #[ORM\Entity]
 #[ORM\Table(name: 'address')]
+#[ORM\Index(name: 'idx_address_deleted_at', columns: ['deleted_at'])]
+#[ORM\Index(name: 'idx_address_onboarding_sandbox', columns: ['department_id', 'onboarding_sandbox'])]
+#[ORM\Index(name: 'idx_address_supplier_company', columns: ['supplier_company_id'])]
 #[ORM\Index(columns: ['department_id'], name: 'idx_address_department')]
 #[ORM\Index(columns: ['department_id', 'type'], name: 'idx_address_department_type')]
 #[ORM\Index(columns: ['scope'], name: 'idx_address_scope')]
@@ -36,32 +39,32 @@ class Address
     public const TYPE_EVENT_DELIVERY = 'event_delivery';
     public const TYPE_EVENT_POI = 'event_poi';
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     #[ORM\GeneratedValue(strategy: 'NONE')]
     private ?string $id = null;
 
     /**
      * Besitz-Kontext: department | supplier | global
      */
-    #[ORM\Column(type: 'string', length: 20)]
+    #[ORM\Column(type: 'string', length: 20, options: ['default' => 'department'])]
     private string $scope = self::SCOPE_DEPARTMENT;
 
     /**
      * Department-Zuordnung (scope=department)
      */
-    #[ORM\Column(name: 'department_id', type: 'string', length: 12, nullable: true)]
+    #[ORM\Column(name: 'department_id', type: 'string', length: 25, nullable: true)]
     private ?string $departmentId = null;
 
     /**
      * Supplier-Firma (scope=supplier, FK in Paket 1)
      */
-    #[ORM\Column(name: 'supplier_company_id', type: 'string', length: 12, nullable: true)]
+    #[ORM\Column(name: 'supplier_company_id', type: 'string', length: 25, nullable: true)]
     private ?string $supplierCompanyId = null;
 
     /**
      * Typ der Adresse - bestimmt den Verwendungszweck
      */
-    #[ORM\Column(type: 'string', length: 50)]
+    #[ORM\Column(type: 'string', length: 50, options: ['default' => 'general'])]
     private string $type = 'general';
 
     /**
@@ -97,7 +100,7 @@ class Address
     #[ORM\Column(type: 'string', length: 100, nullable: true)]
     private ?string $canton = null;
 
-    #[ORM\Column(type: 'string', length: 100)]
+    #[ORM\Column(type: 'string', length: 100, options: ['default' => 'Schweiz'])]
     private string $country = 'Schweiz';
 
     /**
@@ -151,13 +154,13 @@ class Address
     /**
      * Primäre Adresse dieses Typs für das Department
      */
-    #[ORM\Column(name: 'is_primary', type: 'boolean')]
+    #[ORM\Column(name: 'is_primary', type: 'boolean', options: ['default' => false])]
     private bool $isPrimary = false;
 
-    #[ORM\Column(name: 'created_at', type: 'datetime')]
+    #[ORM\Column(name: 'created_at', type: 'datetime', options: ['default' => 'CURRENT_TIMESTAMP'])]
     private \DateTime $createdAt;
 
-    #[ORM\Column(name: 'updated_at', type: 'datetime')]
+    #[ORM\Column(name: 'updated_at', type: 'datetime', options: ['default' => 'CURRENT_TIMESTAMP'])]
     private \DateTime $updatedAt;
 
     #[ORM\Column(name: 'deleted_at', type: 'datetime', nullable: true)]
@@ -167,13 +170,13 @@ class Address
     #[ORM\Column(name: 'onboarding_sandbox', type: 'boolean', options: ['default' => false])]
     private bool $onboardingSandbox = false;
 
-    #[ORM\Column(name: 'deleted_by_user_id', type: 'string', length: 12, nullable: true)]
+    #[ORM\Column(name: 'deleted_by_user_id', type: 'string', length: 25, nullable: true)]
     private ?string $deletedByUserId = null;
 
     /**
      * Übergeordnete Adresse (z. B. Eventstandort für Zustellpunkt / Event-POI).
      */
-    #[ORM\Column(name: 'parent_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'parent_id', type: 'string', length: 25, nullable: true)]
     private ?string $parentId = null;
 
     #[ORM\ManyToOne(targetEntity: self::class)]

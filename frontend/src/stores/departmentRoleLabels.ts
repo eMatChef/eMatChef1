@@ -28,7 +28,8 @@ type LeaderRole = (typeof LEADER_ROLES)[number]
 
 function normalizeRole(role: string | null | undefined): string {
   const raw = String(role || '').toLowerCase().trim()
-  return ROLE_ALIASES[raw] || raw
+  const key = raw.replace(/^(dep|ga)-/, '')
+  return ROLE_ALIASES[key] || key
 }
 
 function isLeaderRole(role: string): role is LeaderRole {
@@ -112,7 +113,7 @@ export const useDepartmentRoleLabelsStore = defineStore('departmentRoleLabels', 
       }
     }
 
-    if (['mw', 'cmw', 'dc', 'bl', 'hv', 'subhv', 'komm', 'spon', 'lw', 'clw', 'l1', 'l2', 'l3', 'u', 'h'].includes(code)) {
+    if (['mw', 'cmw', 'dc', 'bl', 'hv', 'subhv', 'komm', 'spon', 'lw', 'clw', 'l1', 'l2', 'l3', 'u', 'b', 'h', 'archiveviewer'].includes(code)) {
       return t(`settings.${ns}.roles.${code}`)
     }
 

@@ -83,33 +83,33 @@ export const useBusinessClockStore = defineStore('businessClock', () => {
   }
 
   /** Setzt die Fachzeit auf eine Wandzeit `YYYY-MM-DDTHH:mm[:ss]` (ohne Zeitzonen- oder Sommerzeit-Umrechnung). */
-  async function travelToWall(wall: string) {
+  async function travelToWall(wall: string, confirmRewind = false) {
     if (!departmentId.value) return
     const value = /T\d{2}:\d{2}$/.test(wall) ? `${wall}:00` : wall
-    apply(await setDepartmentClock(departmentId.value, value))
+    apply(await setDepartmentClock(departmentId.value, value, confirmRewind))
     revision.value++
   }
 
-  async function travelTo(target: Date) {
-    await travelToWall(formatWallClock(target))
+  async function travelTo(target: Date, confirmRewind = false) {
+    await travelToWall(formatWallClock(target), confirmRewind)
   }
 
   /**
    * Relativ springen, gerechnet auf der Wandzeit: ein Tag bleibt auch über die Sommerzeitumstellung derselbe Uhrzeit-Wert
    * (UTC-Arithmetik auf den Wandzeit-Feldern statt Millisekunden der Browser-Zeitzone).
    */
-  async function shift(deltaMs: number) {
+  async function shift(deltaMs: number, confirmRewind = false) {
     const [datePart, timePart] = formatWallClock(displayNow.value).split('T')
     const [y, mo, d] = datePart.split('-').map(Number)
     const [h, mi, sec] = timePart.split(':').map(Number)
     const moved = new Date(Date.UTC(y, mo - 1, d, h, mi, sec) + deltaMs)
     const p = (n: number) => String(n).padStart(2, '0')
-    await travelToWall(`${moved.getUTCFullYear()}-${p(moved.getUTCMonth() + 1)}-${p(moved.getUTCDate())}T${p(moved.getUTCHours())}:${p(moved.getUTCMinutes())}:${p(moved.getUTCSeconds())}`)
+    await travelToWall(`${moved.getUTCFullYear()}-${p(moved.getUTCMonth() + 1)}-${p(moved.getUTCDate())}T${p(moved.getUTCHours())}:${p(moved.getUTCMinutes())}:${p(moved.getUTCSeconds())}`, confirmRewind)
   }
 
-  async function reset() {
+  async function reset(confirmRewind = false) {
     if (!departmentId.value) return
-    apply(await resetDepartmentClock(departmentId.value))
+    apply(await resetDepartmentClock(departmentId.value, confirmRewind))
     revision.value++
   }
 

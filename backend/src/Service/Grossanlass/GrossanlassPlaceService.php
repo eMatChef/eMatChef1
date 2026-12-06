@@ -12,18 +12,18 @@ use App\Entity\DepartmentGrossanlassPlace;
 use App\Entity\DepartmentGrossanlassPlaceGroup;
 use App\Entity\DepartmentGrossanlassUnterlager;
 use App\Entity\Group;
+use App\Entity\PublicCode;
 use App\Entity\User;
-use App\Util\GrossanlassIdGenerator;
+use App\Service\Public\PublicCodeService;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 final class GrossanlassPlaceService
 {
     public function __construct(
         private EntityManagerInterface $entityManager,
         private GrossanlassAccessService $access,
-        #[Autowire('%env(APP_FRONTEND_URL)%')] private string $appFrontendUrl,
-        #[Autowire('%env(APP_PUBLIC_QR_URL)%')] private string $appPublicQrUrl,
+        private GrossanlassStorageLagerplatzService $storageLagerplatz,
+        private PublicCodeService $publicCodes,
     ) {}
 
     /**
@@ -145,7 +145,7 @@ final class GrossanlassPlaceService
             if (!$row instanceof DepartmentGrossanlassPlace) {
                 continue;
             }
-            if ($row->getMapX() === null || $row->getMapY() === null) {
+            if ($this->planPosition($row) === null) {
                 continue;
             }
             $out[] = $this->serialize($row);
@@ -165,42 +165,6 @@ final class GrossanlassPlaceService
         $this->assertMemberCanSeePlaces($user, $department);
     }
 
-    public function findByCode(string $code): ?DepartmentGrossanlassPlace
-    {
-        $row = $this->entityManager->getRepository(DepartmentGrossanlassPlace::class)
-            ->findOneBy(['publicCode' => $code]);
-
-        return $row instanceof DepartmentGrossanlassPlace ? $row : null;
-    }
-
-    /**
-     * @return array<string, mixed>|null
-     */
-    public function resolvePublic(string $code): ?array
-    {
-        $row = $this->findByCode($code);
-        if (!$row instanceof DepartmentGrossanlassPlace) {
-            return null;
-        }
-
-        return $this->serialize($row) + [
-            'entity_type' => 'ga_place',
-            'department' => [
-                'id' => $row->getDepartmentId(),
-                'name' => $row->getDepartment()->getName(),
-            ],
-        ];
-    }
-
-    public function qrUrl(string $code): string
-    {
-        $base = trim($this->appPublicQrUrl) !== ''
-            ? rtrim($this->appPublicQrUrl, '/')
-            : rtrim($this->appFrontendUrl, '/');
-
-        return GrossanlassPlaceCodes::qrUrl($base, $code);
-    }
-
     /**
      * @return list<DepartmentGrossanlassPlace>
      */
@@ -208,6 +172,27 @@ final class GrossanlassPlaceService
     {
         return $this->entityManager->getRepository(DepartmentGrossanlassPlace::class)
             ->findBy(['departmentId' => $department->getId()], ['name' => 'ASC']);
+    }
+
+    /**
+     * Lagerstandorte (Lagerplatz) für Wareneingang und Bestandsbuchungen — dieselben Orte wie in der Standortverwaltung.
+     *
+     * @return list<array{id: string, name: string}>
+     */
+    public function listLagerplaetze(Department $department): array
+    {
+        $out = [];
+        foreach ($this->rows($department) as $row) {
+            if ($row->getKind() !== GrossanlassPlaceCodes::KIND_LAGERPLATZ) {
+                continue;
+            }
+            if (!$this->storageLagerplatz->isLagerplatzActiveForInbound($row)) {
+                continue;
+            }
+            $out[] = ['id' => $row->getId(), 'name' => $row->getName()];
+        }
+
+        return $out;
     }
 
     /**
@@ -636,21 +621,11 @@ final class GrossanlassPlaceService
     private function makePlace(Department $department, string $name): DepartmentGrossanlassPlace
     {
         $row = new DepartmentGrossanlassPlace();
-        $row->setId(GrossanlassIdGenerator::unique(
-            $this->entityManager,
-            GrossanlassIdGenerator::PLACE,
-            DepartmentGrossanlassPlace::class,
-        ));
         $row->setDepartment($department);
         $row->setName($name);
         $row->setKind(GrossanlassPlaceCodes::KIND_POI);
-        $row->setPublicCode(GrossanlassIdGenerator::unique(
-            $this->entityManager,
-            GrossanlassIdGenerator::PLACE_PUBLIC,
-            DepartmentGrossanlassPlace::class,
-            'publicCode',
-        ));
         $this->entityManager->persist($row);
+        $this->publicCodes->ensureCode(PublicCode::TYPE_GA_PLACE, $row->getId(), $department->getId());
 
         return $row;
     }
@@ -663,6 +638,7 @@ final class GrossanlassPlaceService
     {
         $department = $row->getDepartment();
         $groupIds ??= $this->groupIdsForPlace($row);
+        $code = $this->publicCodes->codeFor(PublicCode::TYPE_GA_PLACE, $row->getId());
 
         return [
             'id' => $row->getId(),
@@ -673,14 +649,16 @@ final class GrossanlassPlaceService
             'unterlager_id' => $row->getUnterlagerId(),
             'kind' => $row->getKind(),
             'map_id' => $row->getMapId(),
-            'map_x' => $row->getMapX(),
-            'map_y' => $row->getMapY(),
+            // Planposition wird aus Koordinate und Plan-Ausrichtung berechnet, nicht gespeichert (Entscheid PO, 2026-10-26).
+            'map_x' => $this->planPosition($row)['x'] ?? null,
+            'map_y' => $this->planPosition($row)['y'] ?? null,
             'latitude' => $row->getLatitude(),
             'longitude' => $row->getLongitude(),
+            'shape' => $row->getShape(),
             'polygon' => $row->getPolygon(),
             'starred' => $row->isStarred(),
-            'public_code' => $row->getPublicCode(),
-            'qr_url' => $this->qrUrl($row->getPublicCode()),
+            'public_code' => $code,
+            'qr_url' => $code !== null ? $this->publicCodes->buildQrUrl($code) : null,
             'can_delete' => $this->canDelete($department, $row, $groupIds),
             'can_change_kind' => $this->canChangeKind($row, $groupIds),
         ];
@@ -777,13 +755,13 @@ final class GrossanlassPlaceService
 
     private function assertWritableKind(string $kind, ?string $existing): void
     {
-        if ($kind !== GrossanlassPlaceCodes::KIND_MATPLATZ) {
+        if ($kind !== GrossanlassPlaceCodes::KIND_LAGERPLATZ) {
             return;
         }
-        if ($existing === GrossanlassPlaceCodes::KIND_MATPLATZ) {
+        if ($existing === GrossanlassPlaceCodes::KIND_LAGERPLATZ) {
             return;
         }
-        throw new \InvalidArgumentException('Matplatz ist der Lagerstandort — kein GA-Ort');
+        throw new \InvalidArgumentException('Lagerplatz ist der Lagerstandort — kein GA-Ort');
     }
 
     /**
@@ -819,13 +797,43 @@ final class GrossanlassPlaceService
                 $row->setMap($map);
             }
         }
-        if (array_key_exists('map_x', $data)) {
-            $row->setMapX(GrossanlassPlaceCodes::clampAxis($data['map_x']));
+        // Ein Klick auf dem Plan setzt die Koordinate; die Planposition selbst wird nicht gespeichert.
+        if (array_key_exists('map_x', $data) || array_key_exists('map_y', $data)) {
+            $map = $row->getMap();
+            if ($map instanceof DepartmentGrossanlassMap && $map->hasBounds()) {
+                $current = $this->planPosition($row);
+                $x = array_key_exists('map_x', $data) ? GrossanlassPlaceCodes::clampAxis($data['map_x']) : ($current['x'] ?? null);
+                $y = array_key_exists('map_y', $data) ? GrossanlassPlaceCodes::clampAxis($data['map_y']) : ($current['y'] ?? null);
+                $geo = GrossanlassPlaceCodes::latLngFromMapPoint($x, $y, $map->getBoundsNorth(), $map->getBoundsSouth(), $map->getBoundsEast(), $map->getBoundsWest());
+                if ($geo !== null) {
+                    $row->setLatitude($geo['lat']);
+                    $row->setLongitude($geo['lng']);
+                }
+            }
         }
-        if (array_key_exists('map_y', $data)) {
-            $row->setMapY(GrossanlassPlaceCodes::clampAxis($data['map_y']));
+    }
+
+    /**
+     * Position auf dem Geländeplan (0–1, y oben), berechnet aus Koordinate und Plan-Ausrichtung.
+     * shortcut: nur achsparalleles Rechteck (bounds_*); mit Ecken und Passpunkten (Plan-Einpassung) hier erweitern.
+     *
+     * @return array{x: float, y: float}|null
+     */
+    private function planPosition(DepartmentGrossanlassPlace $row): ?array
+    {
+        $map = $row->getMap();
+        if (!$map instanceof DepartmentGrossanlassMap || !$map->hasBounds()) {
+            return null;
         }
-        $this->fillMissingGeoFromMap($row);
+
+        return GrossanlassPlaceCodes::mapPointFromLatLng(
+            $row->getLatitude(),
+            $row->getLongitude(),
+            $map->getBoundsNorth(),
+            $map->getBoundsSouth(),
+            $map->getBoundsEast(),
+            $map->getBoundsWest(),
+        );
     }
 
     /**
@@ -863,7 +871,6 @@ final class GrossanlassPlaceService
      */
     private function applyGeoPosition(Department $department, DepartmentGrossanlassPlace $row, array $data): void
     {
-        $touched = array_key_exists('latitude', $data) || array_key_exists('longitude', $data);
         if (array_key_exists('latitude', $data)) {
             $row->setLatitude(GrossanlassPlaceCodes::optionalLatitude($data['latitude']));
         }
@@ -871,9 +878,6 @@ final class GrossanlassPlaceService
             $row->setLongitude(GrossanlassPlaceCodes::optionalLongitude($data['longitude']));
         }
         $this->syncPlaceToPrimaryMap($department, $row);
-        if (!$touched) {
-            $this->fillMissingGeoFromMap($row);
-        }
     }
 
     public function syncDepartmentPlacesToMap(Department $department, DepartmentGrossanlassMap $map): void
@@ -898,10 +902,8 @@ final class GrossanlassPlaceService
     private function syncPlaceToMap(DepartmentGrossanlassPlace $row, DepartmentGrossanlassMap $map): void
     {
         if (!$map->hasBounds()) {
-            $this->fillMissingGeoFromMap($row);
             return;
         }
-        $onThisMap = $row->getMapId() === $map->getId();
         $point = GrossanlassPlaceCodes::mapPointFromLatLng(
             $row->getLatitude(),
             $row->getLongitude(),
@@ -912,37 +914,7 @@ final class GrossanlassPlaceService
         );
         if ($point !== null) {
             $row->setMap($map);
-            $row->setMapX($point['x']);
-            $row->setMapY($point['y']);
-            return;
         }
-        if ($onThisMap) {
-            $this->fillMissingGeoFromMap($row);
-        }
-    }
-
-    private function fillMissingGeoFromMap(DepartmentGrossanlassPlace $row): void
-    {
-        if ($row->getLatitude() !== null && $row->getLongitude() !== null) {
-            return;
-        }
-        $map = $row->getMap();
-        if (!$map instanceof DepartmentGrossanlassMap || !$map->hasBounds()) {
-            return;
-        }
-        $geo = GrossanlassPlaceCodes::latLngFromMapPoint(
-            $row->getMapX(),
-            $row->getMapY(),
-            $map->getBoundsNorth(),
-            $map->getBoundsSouth(),
-            $map->getBoundsEast(),
-            $map->getBoundsWest(),
-        );
-        if ($geo === null) {
-            return;
-        }
-        $row->setLatitude($geo['lat']);
-        $row->setLongitude($geo['lng']);
     }
 
     private function primaryMap(Department $department): ?DepartmentGrossanlassMap

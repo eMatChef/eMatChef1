@@ -13,14 +13,20 @@ use Doctrine\ORM\Mapping as ORM;
  */
 #[ORM\Entity]
 #[ORM\Table(name: 'material_item')]
+#[ORM\Index(name: 'idx_material_external_source', columns: ['external_source'])]
+#[ORM\Index(name: 'idx_material_is_js', columns: ['is_js_material'])]
+#[ORM\Index(name: 'idx_material_item_deleted', columns: ['deleted_at'])]
+#[ORM\Index(name: 'idx_material_item_name', columns: ['name'])]
+#[ORM\Index(name: 'idx_material_onboarding_sandbox', columns: ['department_id', 'onboarding_sandbox'])]
+#[ORM\Index(name: 'idx_material_repair_template_key', columns: ['repair_template_key'])]
 class MaterialItem
 {
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     #[ORM\GeneratedValue(strategy: 'NONE')]
     private ?string $id = null;
 
-    #[ORM\Column(name: 'department_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'department_id', type: 'string', length: 25)]
     private string $departmentId;
 
     #[ORM\ManyToOne(targetEntity: Department::class)]
@@ -36,14 +42,14 @@ class MaterialItem
     #[ORM\Column(type: 'text', nullable: true)]
     private ?string $description = null;
 
-    #[ORM\Column(name: 'category_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'category_id', type: 'string', length: 25, nullable: true)]
     private ?string $categoryId = null;
 
     #[ORM\ManyToOne(targetEntity: Category::class, inversedBy: 'materials')]
     #[ORM\JoinColumn(name: 'category_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
     private ?Category $category = null;
 
-    #[ORM\Column(name: 'storage_address_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'storage_address_id', type: 'string', length: 25, nullable: true)]
     private ?string $storageAddressId = null;
 
     #[ORM\ManyToOne(targetEntity: Address::class)]
@@ -97,7 +103,7 @@ class MaterialItem
      * Referenz-Kiste (MaterialBatch): bei physischer Kombination aus Kisten-Inhalt erzeugt –
      * für späteren Abgleich Plan (Komponenten) vs. Ist (Inhalt der Kiste).
      */
-    #[ORM\Column(name: 'linked_container_batch_id', type: 'string', length: 13, nullable: true, columnDefinition: 'CHARACTER(13) NULL')]
+    #[ORM\Column(name: 'linked_container_batch_id', type: 'string', length: 25, nullable: true)]
     private ?string $linkedContainerBatchId = null;
 
     #[ORM\ManyToOne(targetEntity: MaterialBatch::class)]

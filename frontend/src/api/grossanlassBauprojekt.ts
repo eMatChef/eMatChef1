@@ -116,6 +116,10 @@ export type GaBauprojektTask = {
   /** Anzahl offener Abhängigkeiten, deren Vorgänger der Benutzer nicht sehen darf. */
   waiting_hidden?: number
   /** Gesamtabnahme-Zustand des Bauauftrags dieser Aufgabe. */
+  /** Freigabe zur Ausführung (Backend: Bauauftrag im Aufbau, Betrieb, Abbau oder abgeschlossen). */
+  released?: boolean
+  /** Der angemeldete Benutzer ist verantwortlich oder als Helfer eingeteilt («Meine Einsätze»). */
+  assigned_to_me?: boolean
   order_status?: 'open' | 'review' | 'accepted'
   /** Nachbesserung: verknüpft mit der Rückweisung der Gesamtabnahme (Grund, Zeitpunkt). */
   rework?: { event_id: string; reason: string | null; at: string | null } | null
@@ -290,6 +294,11 @@ export async function reorderGrossanlassTaskSteps(departmentId: string, groupId:
   return data
 }
 
+export async function claimGrossanlassTask(departmentId: string, groupId: string, taskId: string): Promise<GaBauprojektTask> {
+  const { data } = await apiClient.post<GaBauprojektTask>(`${taskUrl(departmentId, groupId, taskId)}/claim`)
+  return data
+}
+
 export async function reportGrossanlassTaskDone(departmentId: string, groupId: string, taskId: string, note?: string): Promise<GaBauprojektTask> {
   const { data } = await apiClient.post<GaBauprojektTask>(`${taskUrl(departmentId, groupId, taskId)}/report`, { note: note ?? '' })
   return data
@@ -406,6 +415,8 @@ export type GaBauprojektVehicleNeed = {
   vehicle_label: string
   task_label: string
   category_label?: string | null
+  /** `transport`: Fahrzeug soll etwas transportieren (überführbar in einen Fahrauftrag); `site_use`: Einsatz auf der Baustelle. */
+  purpose?: 'site_use' | 'transport'
   sort_order: number
   starts_at?: string | null
   duration_minutes?: number | null
@@ -416,7 +427,7 @@ export type GaBauprojektVehicleNeed = {
 export async function createGrossanlassBauprojektVehicle(
   departmentId: string,
   groupId: string,
-  payload: { vehicle_label: string; task_label: string; category_label?: string | null; starts_at?: string | null; duration_minutes?: number | null },
+  payload: { vehicle_label: string; task_label: string; category_label?: string | null; purpose?: 'site_use' | 'transport'; starts_at?: string | null; duration_minutes?: number | null },
 ): Promise<GaBauprojektVehicleNeed> {
   const { data } = await apiClient.post<GaBauprojektVehicleNeed>(
     `/api/departments/${departmentId}/grossanlass/groups/${groupId}/vehicles`,
@@ -429,7 +440,7 @@ export async function updateGrossanlassBauprojektVehicle(
   departmentId: string,
   groupId: string,
   needId: string,
-  payload: { vehicle_label?: string; task_label?: string; category_label?: string | null; starts_at?: string | null; duration_minutes?: number | null },
+  payload: { vehicle_label?: string; task_label?: string; category_label?: string | null; purpose?: 'site_use' | 'transport'; starts_at?: string | null; duration_minutes?: number | null },
 ): Promise<GaBauprojektVehicleNeed> {
   const { data } = await apiClient.patch<GaBauprojektVehicleNeed>(
     `/api/departments/${departmentId}/grossanlass/groups/${groupId}/vehicles/${needId}`,
@@ -478,6 +489,8 @@ export async function updateGrossanlassBauprojektMaterial(
   )
 }
 
+export { downloadGaOrderPdf } from './grossanlassClosure'
+
 export async function addGrossanlassBauprojektMaterial(
   departmentId: string,
   groupId: string,
@@ -493,6 +506,8 @@ export async function addGrossanlassBauprojektMaterial(
     quantity_unit?: string | null
     wish_kind?: 'material' | 'fahrzeug'
     self_organized?: boolean
+    organizer_group_id?: string | null
+    organizer_user_id?: string | null
   },
 ): Promise<GrossanlassWishLine> {
   const { data } = await apiClient.post<GrossanlassWishLine>(

@@ -9,7 +9,6 @@ use App\Entity\DepartmentGrossanlassMap;
 use App\Entity\DepartmentGrossanlassPlace;
 use App\Entity\User;
 use App\Service\Media\MediaStorageService;
-use App\Util\GrossanlassIdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
@@ -47,11 +46,6 @@ final class GrossanlassMapService
             $name = 'Gelände';
         }
         $row = new DepartmentGrossanlassMap();
-        $row->setId(GrossanlassIdGenerator::unique(
-            $this->entityManager,
-            GrossanlassIdGenerator::MAP,
-            DepartmentGrossanlassMap::class,
-        ));
         $row->setDepartment($department);
         $row->setName($name);
         $this->entityManager->persist($row);

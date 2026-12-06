@@ -12,10 +12,10 @@ use Doctrine\ORM\Mapping as ORM;
 class DepartmentGrossanlassMap
 {
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     private string $id;
 
-    #[ORM\Column(name: 'department_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'department_id', type: 'string', length: 25)]
     private string $departmentId;
 
     #[ORM\ManyToOne(targetEntity: Department::class)]
@@ -47,6 +47,23 @@ class DepartmentGrossanlassMap
     private ?float $boundsWest = null;
 
     /** 0–1: wie deckend der Geländeplan über der Basiskarte liegt (1 = undurchsichtig). */
+    /**
+     * Ecken des Geländeplans in WGS84 (`[{lat, lng}]` Nordwest, Nordost, Südost, Südwest). Mit Passpunkten gedreht und
+     * verzerrt eingepasst; leer = achsparalleles Rechteck aus bounds_*. Planpositionen werden daraus berechnet, nicht gespeichert.
+     *
+     * @var list<array{lat: float, lng: float}>|null
+     */
+    #[ORM\Column(type: 'json', nullable: true)]
+    private ?array $corners = null;
+
+    /**
+     * Passpunkte der Einpassung: Bildposition (0–1) und Koordinate (`[{x, y, lat, lng}]`).
+     *
+     * @var list<array{x: float, y: float, lat: float, lng: float}>|null
+     */
+    #[ORM\Column(name: 'control_points', type: 'json', nullable: true)]
+    private ?array $controlPoints = null;
+
     #[ORM\Column(name: 'overlay_opacity', type: 'float', options: ['default' => 0.92])]
     private float $overlayOpacity = 0.92;
 
@@ -118,6 +135,30 @@ class DepartmentGrossanlassMap
         $this->boundsEast = $east;
         $this->boundsWest = $west;
         $this->touch();
+        return $this;
+    }
+
+    /** @return list<array{lat: float, lng: float}>|null */
+    public function getCorners(): ?array
+    {
+        return $this->corners;
+    }
+
+    /** @return list<array{x: float, y: float, lat: float, lng: float}>|null */
+    public function getControlPoints(): ?array
+    {
+        return $this->controlPoints;
+    }
+
+    /**
+     * @param list<array{lat: float, lng: float}>|null $corners
+     * @param list<array{x: float, y: float, lat: float, lng: float}>|null $controlPoints
+     */
+    public function setAnchoring(?array $corners, ?array $controlPoints): self
+    {
+        $this->corners = $corners;
+        $this->controlPoints = $controlPoints;
+
         return $this;
     }
 

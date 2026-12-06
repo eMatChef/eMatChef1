@@ -21,6 +21,7 @@ export interface DepartmentSearchResult {
   id: string
   name: string
   organisation_name: string
+  is_grossanlass?: boolean
   /** Einladungs-/Antwortstatus (wenn aus Aktivität geladen) */
   status?: string
   /** Gast-Department: welche Gruppe an der Aktivität teilnimmt (optional) */

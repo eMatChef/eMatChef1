@@ -14,7 +14,6 @@ use App\Service\Activity\JsOrderCoachMailService;
 use App\Service\ActivityAccessService;
 use App\Service\JsDotationRulesService;
 use App\Service\JsOrderPrefillService;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -86,7 +85,6 @@ class ActivityJsOrderController extends AbstractController
         $created = false;
         if (!$order instanceof ActivityJsOrder) {
             $order = new ActivityJsOrder();
-            $order->setId(IdGenerator::generate13Unique($this->entityManager, ActivityJsOrder::class, 'jo'));
             $order->setActivity($activity);
             $order->setStatus(ActivityJsOrder::STATUS_DRAFT);
             $order->setDeliveryType($this->prefillService->resolveDefaultDeliveryType($activity));
@@ -171,7 +169,6 @@ class ActivityJsOrderController extends AbstractController
         $created = false;
         if (!$order instanceof ActivityJsOrder) {
             $order = new ActivityJsOrder();
-            $order->setId(IdGenerator::generate13Unique($this->entityManager, ActivityJsOrder::class, 'jo'));
             $order->setActivity($activity);
             $order->setStatus(ActivityJsOrder::STATUS_DRAFT);
             $order->setDeliveryType($this->prefillService->resolveDefaultDeliveryType($activity));
@@ -271,7 +268,6 @@ class ActivityJsOrderController extends AbstractController
             $item = $existingByMaterial[$materialId] ?? null;
             if (!$item instanceof ActivityJsOrderItem) {
                 $item = new ActivityJsOrderItem();
-                $item->setId(IdGenerator::generate13Unique($this->entityManager, ActivityJsOrderItem::class, 'ji'));
                 $item->setJsOrder($order);
                 $item->setMaterialItem($material);
                 $item->setQuantityOrdered($suggestedQty);
@@ -790,7 +786,6 @@ class ActivityJsOrderController extends AbstractController
             $item = $existingByMaterial[$materialId] ?? null;
             if (!$item instanceof ActivityJsOrderItem) {
                 $item = new ActivityJsOrderItem();
-                $item->setId(IdGenerator::generate13Unique($this->entityManager, ActivityJsOrderItem::class, 'ji'));
                 $item->setJsOrder($order);
                 $item->setMaterialItem($row['material']);
                 $order->addItem($item);

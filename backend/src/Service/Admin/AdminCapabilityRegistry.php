@@ -17,6 +17,30 @@ final class AdminCapabilityRegistry
     public const GLOBAL_ROLE_SUB = 'sub';
     public const GLOBAL_ROLE_SUPERADMIN = 'superadmin';
 
+    /** Rollen der Adminrolle (höchstens eine je Profil); `ROLE_WEBADMIN` ist ein Zusatzrecht und zählt nicht dazu. */
+    public const ADMIN_PROFILE_ROLES = ['ROLE_SUPERADMIN', 'ROLE_ORGANISATIONSCHEF', 'ROLE_SUBORGCHEF'];
+
+    /**
+     * Setzt die globale Rolle und lässt alle übrigen Rollen (`ROLE_USER`, `ROLE_WEBADMIN`) unverändert.
+     * Der Superadmin ersetzt `org`/`sub` (Entscheid PO, 2026-10-27).
+     *
+     * @param list<string> $roles
+     *
+     * @return list<string>
+     */
+    public static function withGlobalRole(array $roles, string $globalRole): array
+    {
+        $roles = array_values(array_diff($roles, self::ADMIN_PROFILE_ROLES));
+        $roles[] = match ($globalRole) {
+            self::GLOBAL_ROLE_SUPERADMIN => 'ROLE_SUPERADMIN',
+            self::GLOBAL_ROLE_ORG => 'ROLE_ORGANISATIONSCHEF',
+            self::GLOBAL_ROLE_SUB => 'ROLE_SUBORGCHEF',
+            default => 'ROLE_USER',
+        };
+
+        return array_values(array_unique($roles));
+    }
+
     /** @return list<string> */
     public static function allDotKeys(): array
     {

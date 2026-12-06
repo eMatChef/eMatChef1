@@ -14,7 +14,7 @@ use Doctrine\ORM\Mapping as ORM;
 class AuditEvent
 {
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 13, columnDefinition: 'CHARACTER(13) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     #[ORM\GeneratedValue(strategy: 'NONE')]
     private ?string $id = null;
 
@@ -27,13 +27,13 @@ class AuditEvent
     #[ORM\Column(type: 'string', length: 64)]
     private string $action;
 
-    #[ORM\Column(name: 'actor_user_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'actor_user_id', type: 'string', length: 25, nullable: true)]
     private ?string $actorUserId = null;
 
-    #[ORM\Column(name: 'target_user_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'target_user_id', type: 'string', length: 25, nullable: true)]
     private ?string $targetUserId = null;
 
-    #[ORM\Column(name: 'department_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'department_id', type: 'string', length: 25, nullable: true)]
     private ?string $departmentId = null;
 
     #[ORM\Column(type: 'json')]

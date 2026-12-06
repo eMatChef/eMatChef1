@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Service\Bootstrap;
 
-use Dompdf\Dompdf;
-use Dompdf\Options;
+use App\Service\Pdf\PdfDocument;
+use App\Service\Pdf\PdfRenderer;
 
 /**
  * Erzeugt die Demo-Offerten als PDF (Dompdf, wie der Material-PDF-Anhang der Anfragen). Der Inhalt stammt vollständig aus den
@@ -13,6 +13,11 @@ use Dompdf\Options;
  */
 final class DemoGrossanlassQuotePdf
 {
+    public function __construct(private ?PdfRenderer $renderer = null)
+    {
+        $this->renderer ??= new PdfRenderer();
+    }
+
     /**
      * @param array{supplier: string, reference: string, date: string, customer: string, label: string, quantity: int, unit: string, amount: string, delivery: string, note: string} $data
      */
@@ -35,14 +40,6 @@ final class DemoGrossanlassQuotePdf
             . ($data['note'] !== '' ? '<p class="muted">' . $e($data['note']) . '</p>' : '')
             . '</body></html>';
 
-        $options = new Options();
-        $options->set('isRemoteEnabled', false);
-        $options->set('defaultFont', 'DejaVu Sans');
-        $dompdf = new Dompdf($options);
-        $dompdf->loadHtml($html, 'UTF-8');
-        $dompdf->setPaper('A4', 'portrait');
-        $dompdf->render();
-
-        return $dompdf->output();
+        return $this->renderer->render(new PdfDocument($html, 'Offerte ' . $data['reference']));
     }
 }

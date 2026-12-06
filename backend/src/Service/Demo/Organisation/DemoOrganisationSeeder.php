@@ -29,7 +29,6 @@ use App\Service\Demo\Scenario\SeedResult;
 use App\Service\Workshop\WorkshopSparePartsCategoryBootstrapService;
 use App\Util\DemoAccounts;
 use App\Util\DemoUserNames;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
@@ -231,8 +230,15 @@ class DemoOrganisationSeeder
         $this->ensureLogisticsGroup($department, $cat['groups'], $groups);
         $this->entityManager->flush();
 
+        // Zeitleisten-Schritte (`<szenario>:step:<id>`) und die Schlüssel, die sie anlegen (`covers`), führt der DemoTimelinePlayer, nicht der Katalog-Sync.
+        $timelinePrefixes = [$key . ':step:'];
+        foreach ($cat['timeline'] ?? [] as $timelineStep) {
+            foreach ((array) ($timelineStep['covers'] ?? []) as $cover) {
+                $timelinePrefixes[] = $key . ':' . $cover;
+            }
+        }
         foreach ($context->records() as $record) {
-            if (!\in_array($record->getSeedKey(), $expected, true)) {
+            if (!\in_array($record->getSeedKey(), $expected, true) && !$this->startsWithAny($record->getSeedKey(), $timelinePrefixes)) {
                 $report->orphans[] = $record->getSeedKey();
             }
         }
@@ -333,7 +339,7 @@ class DemoOrganisationSeeder
             if ($record !== null && ($expectedDepartmentId === null || !str_ends_with($record->getEntityId(), ':' . $expectedDepartmentId))) {
                 $violations[] = sprintf('Mitgliedschaft von «%s» liegt nicht im vorgesehenen Department.', $m['account']);
             }
-            if (($m['role'] ?? '') === 'mw' && \in_array(DemoAccounts::accountByKey($m['account'])['role'] ?? '', ['sa', 'org', 'sub'], true)) {
+            if (\in_array($m['role'] ?? '', ['dep-mw', 'ga-mw'], true) && \in_array(DemoAccounts::accountByKey($m['account'])['role'] ?? '', ['sa', 'org', 'sub'], true)) {
                 $violations[] = sprintf('«%s» hat eine globale Rolle und darf keine automatische MW-Mitgliedschaft haben.', $m['account']);
             }
         }
@@ -405,7 +411,6 @@ class DemoOrganisationSeeder
             seedKey: DemoSeedLedger::SHARED_ORGANISATION . ':organisation',
             create: function (): Organisation {
                 $o = new Organisation();
-                $o->setId(IdGenerator::generateUnique($this->entityManager, Organisation::class));
 
                 return $o;
             },
@@ -547,7 +552,6 @@ class DemoOrganisationSeeder
             seedKey: $seedKey,
             create: function () use ($department, $type, $parentId, $primary): Address {
                 $a = new Address();
-                $a->setId(IdGenerator::generateUnique($this->entityManager, Address::class));
                 $a->setScope(Address::SCOPE_DEPARTMENT);
                 $a->setDepartment($department);
                 $a->setType($type);
@@ -624,7 +628,6 @@ class DemoOrganisationSeeder
             seedKey: $key . ':phase:' . $phase['key'],
             create: function () use ($department, $label): DepartmentCalendarPeriod {
                 $p = new DepartmentCalendarPeriod();
-                $p->setId(IdGenerator::generateUnique($this->entityManager, DepartmentCalendarPeriod::class));
                 $p->setDepartmentId($department->getId());
                 $p->setLabel($label);
 
@@ -660,7 +663,6 @@ class DemoOrganisationSeeder
             seedKey: $key . ':clock-presets',
             create: function () use ($department): DepartmentSetting {
                 $row = new DepartmentSetting();
-                $row->setId(IdGenerator::generateUnique($this->entityManager, DepartmentSetting::class));
                 $row->setDepartment($department);
                 $row->setSettingKey(DepartmentSetting::KEY_DEMO_CLOCK_PRESETS);
 
@@ -702,7 +704,6 @@ class DemoOrganisationSeeder
     private function createPlainDepartment(Organisation $organisation, string $name): Department
     {
         $department = new Department();
-        $department->setId(IdGenerator::generateUnique($this->entityManager, Department::class));
         $department->setName($name);
         $department->setOrganisation($organisation);
         $department->setDemoMode(true);
@@ -820,14 +821,11 @@ class DemoOrganisationSeeder
             seedKey: DemoSeedLedger::SHARED_USERS . ':user:' . $account,
             create: function () use ($email, $def): User {
                 $profile = new Profile();
-                $profile->setId(IdGenerator::generateUnique($this->entityManager, Profile::class));
                 $profile->setEmail($email);
                 $profile->setRoles($this->profileRoles((string) $def['role']));
                 $this->entityManager->persist($profile);
 
                 $user = new User();
-                $user->setId(IdGenerator::generateUnique($this->entityManager, User::class));
-                $user->setProfileId($profile->getId());
                 $user->setProfile($profile);
                 $user->setState('active');
                 $user->setEmailVerified(true);
@@ -936,7 +934,6 @@ class DemoOrganisationSeeder
             seedKey: $key . ':group:' . $def['key'],
             create: function () use ($department): Group {
                 $g = new Group();
-                $g->setId(IdGenerator::generate12UniqueWithPrefix($this->entityManager, Group::class, 'grp'));
                 $g->setDepartment($department);
 
                 return $g;
@@ -1202,7 +1199,6 @@ class DemoOrganisationSeeder
             seedKey: $key . ':participant:' . $participantKey,
             create: function () use ($host, $guest): DepartmentGrossanlassParticipant {
                 $row = new DepartmentGrossanlassParticipant();
-                $row->setId(IdGenerator::generateUnique($this->entityManager, DepartmentGrossanlassParticipant::class));
                 $row->setHostDepartment($host);
                 $row->setGuestDepartment($guest);
                 $row->setInvitedAt(new \DateTime());
@@ -1313,5 +1309,17 @@ class DemoOrganisationSeeder
             'sub' => ['ROLE_USER', 'ROLE_SUBORGCHEF'],
             default => ['ROLE_USER'],
         };
+    }
+
+    /** @param list<string> $prefixes */
+    private function startsWithAny(string $value, array $prefixes): bool
+    {
+        foreach ($prefixes as $prefix) {
+            if (str_starts_with($value, $prefix)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

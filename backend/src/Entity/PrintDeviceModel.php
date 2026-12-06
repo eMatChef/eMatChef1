@@ -26,7 +26,7 @@ class PrintDeviceModel
     public const FAMILIES = [self::FAMILY_BROTHER_QL, self::FAMILY_OFFICE_A4, self::FAMILY_TSC_DESKTOP];
 
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     private string $id;
 
     #[ORM\Column(name: 'catalog_key', type: 'string', length: 64)]
@@ -51,13 +51,13 @@ class PrintDeviceModel
     #[ORM\Column(type: 'string', length: 20)]
     private string $scope = self::SCOPE_GLOBAL;
 
-    #[ORM\Column(name: 'organisation_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'organisation_id', type: 'string', length: 25, nullable: true)]
     private ?string $organisationId = null;
 
-    #[ORM\Column(name: 'created_by_user_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'created_by_user_id', type: 'string', length: 25, nullable: true)]
     private ?string $createdByUserId = null;
 
-    #[ORM\Column(name: 'reviewed_by_user_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'reviewed_by_user_id', type: 'string', length: 25, nullable: true)]
     private ?string $reviewedByUserId = null;
 
     #[ORM\Column(name: 'global_requested', type: 'boolean', options: ['default' => false])]

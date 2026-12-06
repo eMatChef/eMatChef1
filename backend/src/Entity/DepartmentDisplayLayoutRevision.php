@@ -14,10 +14,10 @@ use Doctrine\ORM\Mapping as ORM;
 class DepartmentDisplayLayoutRevision
 {
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     private string $id;
 
-    #[ORM\Column(name: 'screen_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'screen_id', type: 'string', length: 25)]
     private string $screenId;
 
     #[ORM\Column(type: 'integer')]
@@ -30,7 +30,7 @@ class DepartmentDisplayLayoutRevision
     #[ORM\Column(name: 'published_at', type: 'datetime')]
     private \DateTimeInterface $publishedAt;
 
-    #[ORM\Column(name: 'published_by_user_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'published_by_user_id', type: 'string', length: 25, nullable: true)]
     private ?string $publishedByUserId;
 
     /** Nummer der Revision, aus der diese Veröffentlichung wiederhergestellt wurde. */
@@ -40,9 +40,8 @@ class DepartmentDisplayLayoutRevision
     /**
      * @param array<string, mixed> $layout
      */
-    public function __construct(string $id, string $screenId, int $number, array $layout, ?string $publishedByUserId, ?int $restoredFromNumber = null)
+    public function __construct(string $screenId, int $number, array $layout, ?string $publishedByUserId, ?int $restoredFromNumber = null)
     {
-        $this->id = $id;
         $this->screenId = $screenId;
         $this->number = $number;
         $this->layout = $layout;
@@ -54,6 +53,13 @@ class DepartmentDisplayLayoutRevision
     public function getId(): string
     {
         return $this->id;
+    }
+
+    public function setId(string $id): self
+    {
+        $this->id = $id;
+
+        return $this;
     }
 
     public function getScreenId(): string

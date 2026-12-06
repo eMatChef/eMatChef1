@@ -15,15 +15,15 @@
         "steps": {
           "stammdaten": {
             "title": "Dati di base",
-            "hint": "Nome, inizio, luogo e tipo (campo o evento)."
+            "hint": "Nome, inizio e fine, luogo e tipo (campo o evento)."
           },
           "ressorts": {
             "title": "Settori e responsabilità",
-            "hint": "Almeno un settore, ciascuno con una direzione."
+            "hint": "Almeno un settore o ambito con una direzione."
           },
           "mitglieder": {
             "title": "Membri e assegnazione OK",
-            "hint": "Almeno un responsabile materiale (MW) e una direzione OK."
+            "hint": "Almeno un responsabile materiale (MW) o una direzione OK."
           }
         },
         "missing": {
@@ -31,10 +31,10 @@
           "location": "Manca il luogo.",
           "type": "Il tipo non è impostato.",
           "period": "La fine è prima dell’inizio.",
+          "no_end": "Manca la fine.",
           "no_ressort": "Non c’è ancora nessun settore.",
           "ressort_without_leader": "Il settore «{name}» non ha ancora una direzione.",
-          "no_mw": "Manca un responsabile materiale (MW).",
-          "no_ok": "Manca una direzione OK."
+          "no_mw_or_dc": "Manca un responsabile materiale (MW) o una direzione OK."
         }
       }
   },

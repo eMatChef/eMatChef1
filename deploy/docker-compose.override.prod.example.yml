@@ -49,7 +49,7 @@ services:
       AUTH_COOKIE_DOMAIN: ".ematchef.ch"
       AUTH_COOKIE_SECURE: "1"
       # Nur eure echten HTTPS-Origins (kein * bei credentials) — qr.*, devices.* (Lager)
-      CORS_ALLOW_ORIGIN: '^https://(app\.ematchef\.ch|qr\.ematchef\.ch|devices\.ematchef\.ch|display\.ematchef\.ch|ematchef\.ch|www\.ematchef\.ch)$'
+      CORS_ALLOW_ORIGIN: '^https://(app\.ematchef\.ch|qr\.ematchef\.ch|devices\.ematchef\.ch|display\.ematchef\.ch|shop\.ematchef\.ch|ematchef\.ch|www\.ematchef\.ch)$'
       # MAILER_DSN (HTTPS-API): in Repo-Root-.env auf dem Server, z. B.:
       #   MAILER_FROM="noreply@ematchef.ch"
       #   MAILER_DSN="ses+api://ACCESS_KEY:SECRET@default?region=eu-central-1"

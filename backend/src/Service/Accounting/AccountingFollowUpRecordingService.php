@@ -9,7 +9,6 @@ use App\Entity\AccountingCostCenterRule;
 use App\Entity\Department;
 use App\Entity\Group;
 use App\Service\InboxMessageService;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -61,12 +60,6 @@ final class AccountingFollowUpRecordingService
 
         $bookedAt = $followUp->getSuggestedDate();
         $booking = new AccountingBooking();
-        $booking->setId(IdGenerator::generate13UniqueForYear(
-            $this->entityManager,
-            AccountingBooking::class,
-            'kb',
-            $bookedAt->format('Y')
-        ));
         $booking->setDepartment($followUp->getDepartment());
         $booking->setCostCenter($cc);
         $booking->setAmount($followUp->getAmount());

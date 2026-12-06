@@ -15,41 +15,41 @@ class ActivityGrossanlassWishResponse
     public const STATUS_DISCARDED = 'discarded';
 
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     private string $id;
 
-    #[ORM\Column(name: 'round_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'round_id', type: 'string', length: 25)]
     private string $roundId;
 
     #[ORM\ManyToOne(targetEntity: ActivityGrossanlassRound::class)]
     #[ORM\JoinColumn(name: 'round_id', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     private ActivityGrossanlassRound $round;
 
-    #[ORM\Column(name: 'form_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'form_id', type: 'string', length: 25)]
     private string $formId;
 
     #[ORM\ManyToOne(targetEntity: ActivityGrossanlassRoundForm::class)]
     #[ORM\JoinColumn(name: 'form_id', referencedColumnName: 'id', nullable: false, onDelete: 'RESTRICT')]
     private ActivityGrossanlassRoundForm $form;
 
-    #[ORM\Column(name: 'group_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'group_id', type: 'string', length: 25, nullable: true)]
     private ?string $groupId = null;
 
     #[ORM\ManyToOne(targetEntity: Group::class)]
     #[ORM\JoinColumn(name: 'group_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
     private ?Group $group = null;
 
-    #[ORM\Column(type: 'string', length: 20)]
+    #[ORM\Column(type: 'string', length: 20, options: ['default' => 'requested'])]
     private string $status = self::STATUS_REQUESTED;
 
-    #[ORM\Column(name: 'created_by_user_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'created_by_user_id', type: 'string', length: 25)]
     private string $createdByUserId;
 
     #[ORM\ManyToOne(targetEntity: User::class)]
     #[ORM\JoinColumn(name: 'created_by_user_id', referencedColumnName: 'id', nullable: false, onDelete: 'RESTRICT')]
     private User $createdByUser;
 
-    #[ORM\Column(name: 'updated_by_user_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'updated_by_user_id', type: 'string', length: 25, nullable: true)]
     private ?string $updatedByUserId = null;
 
     #[ORM\ManyToOne(targetEntity: User::class)]

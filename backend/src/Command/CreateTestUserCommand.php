@@ -6,7 +6,6 @@ use App\Entity\User;
 use App\Entity\Profile;
 use App\Entity\Department;
 use App\Entity\Membership;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -38,8 +37,6 @@ class CreateTestUserCommand extends Command
 
         // Test-User: admin@ematchef.ch
         $adminUser = $this->createUser(
-            IdGenerator::generateUnique($this->em, User::class),
-            IdGenerator::generateUnique($this->em, Profile::class),
             'admin@ematchef.ch',
             CreateRoleUsersCommand::DEMO_PASSWORD,
             'Admin',
@@ -47,12 +44,10 @@ class CreateTestUserCommand extends Command
             'Admin',
             'admin'
         );
-        $this->assignToDepartment($adminUser, $department, 'admin', true);
+        $this->assignToDepartment($adminUser, $department, 'dep-mw', true);
 
         // Test-User: manager@ematchef.ch
         $managerUser = $this->createUser(
-            IdGenerator::generateUnique($this->em, User::class),
-            IdGenerator::generateUnique($this->em, Profile::class),
             'manager@ematchef.ch',
             CreateRoleUsersCommand::DEMO_PASSWORD,
             'Manager',
@@ -60,12 +55,10 @@ class CreateTestUserCommand extends Command
             'Manager',
             'manager'
         );
-        $this->assignToDepartment($managerUser, $department, 'manager', false);
+        $this->assignToDepartment($managerUser, $department, 'dep-dc', false);
 
         // Test-User: user@ematchef.ch
         $normalUser = $this->createUser(
-            IdGenerator::generateUnique($this->em, User::class),
-            IdGenerator::generateUnique($this->em, Profile::class),
             'user@ematchef.ch',
             CreateRoleUsersCommand::DEMO_PASSWORD,
             'Test',
@@ -73,7 +66,7 @@ class CreateTestUserCommand extends Command
             'User',
             'user'
         );
-        $this->assignToDepartment($normalUser, $department, 'user', false);
+        $this->assignToDepartment($normalUser, $department, 'dep-u', false);
 
         $this->em->flush();
 
@@ -87,8 +80,6 @@ class CreateTestUserCommand extends Command
     }
 
     private function createUser(
-        string $userId,
-        string $profileId,
         string $email,
         string $password,
         string $firstName,
@@ -107,7 +98,6 @@ class CreateTestUserCommand extends Command
 
         // Profile erstellen
         $profile = new Profile();
-        $profile->setId($profileId);
         $profile->setEmail($email);
         $profile->setFirstName($firstName);
         $profile->setLastName($lastName);
@@ -117,8 +107,6 @@ class CreateTestUserCommand extends Command
 
         // User erstellen
         $user = new User();
-        $user->setId($userId);
-        $user->setProfileId($profileId);
         $user->setProfile($profile);
         $user->setState('active');
         $hashedPassword = $this->passwordHasher->hashPassword($user, $password);

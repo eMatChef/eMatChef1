@@ -13,10 +13,10 @@ use Doctrine\ORM\Mapping as ORM;
 class DepartmentGrossanlassTaskStep
 {
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     private string $id;
 
-    #[ORM\Column(name: 'task_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'task_id', type: 'string', length: 25)]
     private string $taskId;
 
     #[ORM\Column(type: 'string', length: 255)]
@@ -28,19 +28,19 @@ class DepartmentGrossanlassTaskStep
     #[ORM\Column(name: 'is_done', type: 'boolean', options: ['default' => false])]
     private bool $done = false;
 
-    #[ORM\Column(name: 'done_by_user_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'done_by_user_id', type: 'string', length: 25, nullable: true)]
     private ?string $doneByUserId = null;
 
     #[ORM\Column(name: 'done_at', type: 'datetime', nullable: true)]
     private ?\DateTime $doneAt = null;
 
-    public function __construct(string $id, string $taskId)
+    public function __construct(string $taskId)
     {
-        $this->id = $id;
         $this->taskId = $taskId;
     }
 
     public function getId(): string { return $this->id; }
+    public function setId(string $id): self { $this->id = $id; return $this; }
     public function getTaskId(): string { return $this->taskId; }
     public function getLabel(): string { return $this->label; }
     public function setLabel(string $label): self { $this->label = $label; return $this; }
@@ -50,11 +50,11 @@ class DepartmentGrossanlassTaskStep
     public function getDoneByUserId(): ?string { return $this->doneByUserId; }
     public function getDoneAt(): ?\DateTime { return $this->doneAt; }
 
-    public function markDone(bool $done, ?string $userId): self
+    public function markDone(bool $done, ?string $userId, ?\DateTime $at = null): self
     {
         $this->done = $done;
         $this->doneByUserId = $done ? $userId : null;
-        $this->doneAt = $done ? new \DateTime() : null;
+        $this->doneAt = $done ? ($at ?? new \DateTime()) : null;
 
         return $this;
     }

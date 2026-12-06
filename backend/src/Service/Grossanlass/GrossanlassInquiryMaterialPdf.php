@@ -6,16 +6,17 @@ namespace App\Service\Grossanlass;
 
 use App\Entity\Department;
 use App\Entity\DepartmentGrossanlassInquiry;
-use Dompdf\Dompdf;
-use Dompdf\Options;
+use App\Service\Pdf\PdfDocument;
+use App\Service\Pdf\PdfRenderer;
 
 /**
  * PDF-Anhang für Anfrage / Nachfassen / Präzisieren: Bedarfspositionen nach Bereich, ohne Stückzahl.
  */
 final class GrossanlassInquiryMaterialPdf
 {
-    public function __construct(private GrossanlassMailMergeService $merge)
+    public function __construct(private GrossanlassMailMergeService $merge, private ?PdfRenderer $renderer = null)
     {
+        $this->renderer ??= new PdfRenderer();
     }
 
     /**
@@ -38,14 +39,7 @@ final class GrossanlassInquiryMaterialPdf
         $filename = $this->filenameFor($inquiry);
         $html = $this->buildHtml($department, $inquiry, $groups);
 
-        $options = new Options();
-        $options->set('isRemoteEnabled', false);
-        $options->set('defaultFont', 'DejaVu Sans');
-        $dompdf = new Dompdf($options);
-        $dompdf->loadHtml($html, 'UTF-8');
-        $dompdf->setPaper('A4', 'portrait');
-        $dompdf->render();
-        $binary = $dompdf->output();
+        $binary = $this->renderer->render(new PdfDocument($html, $filename));
         if ($binary === '') {
             return null;
         }

@@ -20,17 +20,17 @@ class ActivityGrossanlassProcurementCategory
     public const KIND_ITEM = 'item';
 
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     private string $id;
 
-    #[ORM\Column(name: 'department_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'department_id', type: 'string', length: 25)]
     private string $departmentId;
 
     #[ORM\ManyToOne(targetEntity: Department::class)]
     #[ORM\JoinColumn(name: 'department_id', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     private Department $department;
 
-    #[ORM\Column(name: 'parent_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'parent_id', type: 'string', length: 25, nullable: true)]
     private ?string $parentId = null;
 
     #[ORM\ManyToOne(targetEntity: self::class)]
@@ -107,7 +107,7 @@ class ActivityGrossanlassProcurementCategory
     public function setParent(?self $parent): self
     {
         $this->parent = $parent;
-        $this->parentId = $parent?->getId();
+        $this->parentId = $parent !== null ? \App\Util\IdGenerator::idOrNull($parent) : null;
 
         return $this;
     }

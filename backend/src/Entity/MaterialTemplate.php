@@ -30,12 +30,12 @@ use Doctrine\ORM\Mapping as ORM;
 class MaterialTemplate
 {
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     #[ORM\GeneratedValue(strategy: 'NONE')]
     private ?string $id = null;
 
     /** NULL = zentrale Vorlage (für alle Departments sichtbar) */
-    #[ORM\Column(name: 'department_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'department_id', type: 'string', length: 25, nullable: true)]
     private ?string $departmentId = null;
 
     #[ORM\ManyToOne(targetEntity: Department::class)]
@@ -60,7 +60,7 @@ class MaterialTemplate
     private ?string $manufacturer = null;
 
     /** FK → address (scope=global|supplier|department); Anzeige-Cache in manufacturer */
-    #[ORM\Column(name: 'manufacturer_address_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'manufacturer_address_id', type: 'string', length: 25, nullable: true)]
     private ?string $manufacturerAddressId = null;
 
     #[ORM\ManyToOne(targetEntity: Address::class)]
@@ -78,7 +78,7 @@ class MaterialTemplate
     #[ORM\Column(type: 'string', length: 100, nullable: true)]
     private ?string $model = null;
 
-    #[ORM\Column(name: 'category_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'category_id', type: 'string', length: 25, nullable: true)]
     private ?string $categoryId = null;
 
     #[ORM\ManyToOne(targetEntity: Category::class)]
@@ -104,10 +104,10 @@ class MaterialTemplate
     #[ORM\Column(type: 'string', length: 40, nullable: true)]
     private ?string $source = null;
 
-    #[ORM\Column(name: 'created_at', type: 'datetime')]
+    #[ORM\Column(name: 'created_at', type: 'datetime', options: ['default' => 'CURRENT_TIMESTAMP'])]
     private \DateTime $createdAt;
 
-    #[ORM\Column(name: 'updated_at', type: 'datetime')]
+    #[ORM\Column(name: 'updated_at', type: 'datetime', options: ['default' => 'CURRENT_TIMESTAMP'])]
     private \DateTime $updatedAt;
 
     #[ORM\OneToMany(mappedBy: 'template', targetEntity: MaterialTemplateComponent::class, cascade: ['persist', 'remove'], orphanRemoval: true)]

@@ -18,7 +18,6 @@ use App\Entity\DepartmentGrossanlassVehicleNeed;
 use App\Entity\Group;
 use App\Entity\User;
 use App\Service\InboxMessageService;
-use App\Util\GrossanlassIdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -193,6 +192,9 @@ final class GrossanlassBauprojektService
         $this->assertBauprojekt($department, $group);
         $this->archive->assertNotArchived($group); // archivierte Bauaufträge sind nicht mehr bearbeitbar oder ausführbar
         $this->assertCanEdit($department, $user, $group);
+        if (!$this->access->canCreateTask($user, $department, $group)) {
+            throw new \RuntimeException('Keine Berechtigung, Aufgaben anzulegen');
+        }
         $this->acceptance->assertTasksMutable($group->getId()); // keine neue Aufgabe in einem gemeldeten/abgenommenen Bauauftrag
         $title = trim((string) ($data['title'] ?? ''));
         $description = trim((string) ($data['description'] ?? ''));
@@ -211,11 +213,6 @@ final class GrossanlassBauprojektService
             ->getSingleScalarResult();
 
         $task = new DepartmentGrossanlassTask();
-        $task->setId(GrossanlassIdGenerator::unique(
-            $this->entityManager,
-            GrossanlassIdGenerator::TASK,
-            DepartmentGrossanlassTask::class,
-        ));
         $task->setDepartment($department);
         $task->setGroup($group);
         $task->setTitle($title);
@@ -249,7 +246,7 @@ final class GrossanlassBauprojektService
     {
         $this->assertBauprojekt($department, $group);
         $this->archive->assertNotArchived($group); // archivierte Bauaufträge sind nicht mehr bearbeitbar oder ausführbar
-        $task = $this->findTask($department, $group, $taskId);
+        $task = $this->findTask($department, $user, $group, $taskId);
         $perms = $this->taskWorkflow->permissionsFor($user, $task, $this->canEdit($department, $user, $group));
         if (!$perms['edit']) {
             // Verantwortliche ohne Bearbeitungsrecht dürfen nur den Arbeitsfortschritt (Status) melden.
@@ -358,6 +355,21 @@ final class GrossanlassBauprojektService
         $this->taskWorkflow->reportDone($task, $user, $note);
         $this->entityManager->flush();
         $this->notifyTask($department, $user, $task, $this->taskWorkflow->approverCandidateIds($group), 'Aufgabe fertig gemeldet', 'wurde fertig gemeldet und wartet auf Abnahme', $note);
+
+        return $this->serializeTaskFor($task, $department, $user, $group);
+    }
+
+    /**
+     * Annehmen: Wer an der Aufgabe eingeteilt ist (oder bearbeiten darf), wird ihr Verantwortlicher und setzt danach den
+     * Status selbst. Eine bereits an andere vergebene Aufgabe lässt sich nicht wegnehmen.
+     *
+     * @return array<string, mixed>
+     */
+    public function claimTask(Department $department, User $user, Group $group, string $taskId): array
+    {
+        $task = $this->taskForWorkflow($department, $user, $group, $taskId, 'check');
+        $this->taskWorkflow->claim($task, $user);
+        $this->entityManager->flush();
 
         return $this->serializeTaskFor($task, $department, $user, $group);
     }
@@ -525,7 +537,7 @@ final class GrossanlassBauprojektService
         $this->assertBauprojekt($department, $group);
         $this->assertCanSee($department, $user, $group);
 
-        return $this->dependencyPayload($this->findTask($department, $group, $taskId), $department, $user);
+        return $this->dependencyPayload($this->findTask($department, $user, $group, $taskId), $department, $user);
     }
 
     /**
@@ -665,7 +677,7 @@ final class GrossanlassBauprojektService
         $this->assertBauprojekt($department, $group);
         $this->archive->assertNotArchived($group); // archivierte Bauaufträge sind nicht mehr bearbeitbar oder ausführbar
         $this->assertCanEdit($department, $user, $group);
-        $task = $this->findTask($department, $group, $taskId);
+        $task = $this->findTask($department, $user, $group, $taskId);
         $this->acceptance->assertTasksMutable($group->getId());
         if ($task->getReworkEventId() !== null) {
             throw new \InvalidArgumentException('Nachbesserungsaufgaben können nicht gelöscht werden; sie müssen abgenommen werden, bevor der Bauauftrag erneut gemeldet werden kann');
@@ -706,8 +718,9 @@ final class GrossanlassBauprojektService
         $this->archive->assertNotArchived($group); // archivierte Bauaufträge sind nicht mehr bearbeitbar
         $this->assertBauprojekt($department, $group);
         $this->assertCanEdit($department, $user, $group);
+        $this->assertMayFlagDeskShift($department, $user, $data);
         $taskId = trim((string) ($data['task_id'] ?? ''));
-        $task = $taskId === '' ? $this->staffingNeeds->ensureDefaultTask($department, $group) : $this->findTask($department, $group, $taskId);
+        $task = $taskId === '' ? $this->staffingNeeds->ensureDefaultTask($department, $group) : $this->findTask($department, $user, $group, $taskId);
 
         return $this->staffingNeeds->serialize($this->staffingNeeds->create($department, $task, $group, $data));
     }
@@ -722,8 +735,17 @@ final class GrossanlassBauprojektService
         $this->archive->assertNotArchived($group); // archivierte Bauaufträge sind nicht mehr bearbeitbar
         $this->assertBauprojekt($department, $group);
         $this->assertCanEdit($department, $user, $group);
+        $this->assertMayFlagDeskShift($department, $user, $data);
 
         return $this->staffingNeeds->serialize($this->staffingNeeds->update($this->findStaffingNeed($department, $group, $needId), $data));
+    }
+
+    /** @param array<string, mixed> $data */
+    private function assertMayFlagDeskShift(Department $department, User $user, array $data): void
+    {
+        if (array_key_exists('desk_shift', $data) && !$this->access->canManageDeskShift($user, $department)) {
+            throw new \RuntimeException('Nur MW, Co-MW, LW oder Co-LW legen eine Schicht im Materialbüro fest');
+        }
     }
 
     public function deleteStaffingNeed(Department $department, User $user, Group $group, string $needId): void
@@ -769,16 +791,12 @@ final class GrossanlassBauprojektService
             ->getSingleScalarResult();
 
         $row = new DepartmentGrossanlassVehicleNeed();
-        $row->setId(GrossanlassIdGenerator::unique(
-            $this->entityManager,
-            GrossanlassIdGenerator::VEHICLE_NEED,
-            DepartmentGrossanlassVehicleNeed::class,
-        ));
         $row->setDepartment($department);
         $row->setGroup($group);
         $row->setVehicleLabel($vehicle);
         $row->setTaskLabel($task);
         $row->setCategoryLabel($this->categoryLabel($data));
+        $row->setPurpose((string) ($data['purpose'] ?? DepartmentGrossanlassVehicleNeed::PURPOSE_SITE_USE));
         $row->setSortOrder($max + 1);
         $this->applyVehicleSchedule($row, $data);
         $this->entityManager->persist($row);
@@ -806,6 +824,9 @@ final class GrossanlassBauprojektService
         }
         if (array_key_exists('category_label', $data)) {
             $row->setCategoryLabel($this->categoryLabel($data));
+        }
+        if (array_key_exists('purpose', $data)) {
+            $row->setPurpose((string) $data['purpose']);
         }
         if (trim($row->getVehicleLabel()) === '' && trim($row->getTaskLabel()) === '') {
             throw new \InvalidArgumentException('Fahrzeug oder Aufgabe ist erforderlich');
@@ -1181,12 +1202,20 @@ final class GrossanlassBauprojektService
         $steps = $this->taskWorkflow->stepsByTask($taskIds);
         $events = $this->taskWorkflow->eventsByTask($taskIds);
         $canEditByGroup = [];
+        $onlyReleased = $this->access->seesOnlyReleasedWork($user, $department);
         $out = [];
         foreach ($rows as $row) {
+            if ($onlyReleased && !$row->getGroup()->isBuildReleased()) {
+                continue; // Helfer sehen nur freigegebene Arbeiten, auch bei direktem API-Abruf
+            }
             $groupId = $row->getGroupId();
             $canEditByGroup[$groupId] ??= $this->canEdit($department, $user, $row->getGroup());
             $perms = $this->taskWorkflow->permissionsFor($user, $row, $canEditByGroup[$groupId], $helperTaskIds);
-            $out[] = $this->serializeTask($row, $steps[trim($row->getId())] ?? [], $perms, $events[trim($row->getId())] ?? [], $this->dependencyPayload($row, $department, $user));
+            $serialized = $this->serializeTask($row, $steps[trim($row->getId())] ?? [], $perms, $events[trim($row->getId())] ?? [], $this->dependencyPayload($row, $department, $user));
+            // «Meine Einsätze»: verantwortlich oder über die Helferzuteilung eingeteilt, unabhängig vom Freigabestatus.
+            $serialized['assigned_to_me'] = ($row->getAssigneeUserId() !== null && $row->getAssigneeUserId() === $user->getId())
+                || in_array(trim($row->getId()), $helperTaskIds, true);
+            $out[] = $serialized;
         }
 
         return $out;
@@ -1297,7 +1326,7 @@ final class GrossanlassBauprojektService
     {
         $this->assertBauprojekt($department, $group);
         $this->archive->assertNotArchived($group); // archivierte Bauaufträge sind nicht mehr bearbeitbar oder ausführbar
-        $task = $this->findTask($department, $group, $taskId);
+        $task = $this->findTask($department, $user, $group, $taskId);
         $perms = $this->taskWorkflow->permissionsFor($user, $task, $this->canEdit($department, $user, $group));
         if (!$perms[$action]) {
             throw new \RuntimeException('Keine Berechtigung für diese Aktion an der Aufgabe');
@@ -1326,6 +1355,7 @@ final class GrossanlassBauprojektService
             'blocked' => GrossanlassTaskWorkflowService::serializeBlock($task),
             'permissions' => $permissions,
             'events' => $events,
+            'released' => $task->getGroup()->isBuildReleased(),
             'order_status' => $this->acceptance->status($task->getGroupId()),
             'rework' => $task->getReworkEventId() === null ? null : ['event_id' => trim($task->getReworkEventId())] + ($this->acceptance->reworkReasons([$task->getReworkEventId()])[trim($task->getReworkEventId())] ?? ['reason' => null, 'at' => null]),
             ...$dependencyPayload,
@@ -1385,6 +1415,7 @@ final class GrossanlassBauprojektService
             'vehicle_label' => $row->getVehicleLabel(),
             'task_label' => $row->getTaskLabel(),
             'category_label' => $row->getCategoryLabel(),
+            'purpose' => $row->getPurpose(),
             'sort_order' => $row->getSortOrder(),
             'starts_at' => $row->getStartsAt()?->format('Y-m-d\TH:i:s'),
             'duration_minutes' => $row->getDurationMinutes(),
@@ -1432,7 +1463,7 @@ final class GrossanlassBauprojektService
         return $row;
     }
 
-    private function findTask(Department $department, Group $group, string $taskId): DepartmentGrossanlassTask
+    private function findTask(Department $department, User $user, Group $group, string $taskId): DepartmentGrossanlassTask
     {
         $task = $this->entityManager->getRepository(DepartmentGrossanlassTask::class)->find($taskId);
         if (
@@ -1442,6 +1473,9 @@ final class GrossanlassBauprojektService
             || $task->isDefault() // Standardaufgabe «Allgemein» gehört nur zum Personalbedarf, nicht zur Aufgabenübersicht
         ) {
             throw new \InvalidArgumentException('Aufgabe nicht gefunden');
+        }
+        if ($this->access->seesOnlyReleasedWork($user, $department) && !$group->isBuildReleased()) {
+            throw new \InvalidArgumentException('Aufgabe nicht gefunden'); // nicht freigegeben: für Helfer nicht abrufbar
         }
 
         return $task;

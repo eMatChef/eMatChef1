@@ -284,15 +284,6 @@ final class AdminCapabilityChecker
         $node[$last] = $value;
     }
 
-    public function profileRolesForGlobalRole(string $globalRole): array
-    {
-        return match ($globalRole) {
-            AdminCapabilityRegistry::GLOBAL_ROLE_ORG => ['ROLE_USER', 'ROLE_ORGANISATIONSCHEF'],
-            AdminCapabilityRegistry::GLOBAL_ROLE_SUB => ['ROLE_USER', 'ROLE_SUBORGCHEF'],
-            default => ['ROLE_USER'],
-        };
-    }
-
     public function serializeForApi(User $user): array
     {
         $accessibleDeptIds = $this->getAccessibleDepartmentIds($user);

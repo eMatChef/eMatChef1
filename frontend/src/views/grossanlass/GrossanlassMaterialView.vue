@@ -37,8 +37,8 @@ import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/stores/auth'
 import PageShell from '@/components/layout/PageShell.vue'
-import { provideGaCommitmentCatalog } from '@/views/grossanlass/gaCommitmentCatalog'
-import { provideGaUebersicht } from '@/views/grossanlass/gaUebersicht'
+import { provideGrossanlassCommitmentCatalog } from '@/views/grossanlass/gaCommitmentCatalog'
+import { provideGrossanlassUebersicht } from '@/views/grossanlass/gaUebersicht'
 import { gaCanOperateAusgabe } from '@/utils/grossanlassAccess'
 import { gaBestandListPath } from '@/views/grossanlass/gaBestandPaths'
 import '@/styles/views/materials-view-tabs.css'
@@ -48,8 +48,8 @@ const router = useRouter()
 const authStore = useAuthStore()
 const { t } = useI18n()
 
-provideGaCommitmentCatalog()
-provideGaUebersicht()
+provideGrossanlassCommitmentCatalog()
+provideGrossanlassUebersicht()
 
 const departmentId = computed(() => {
   return (route.params.departmentId as string) || authStore.activeDepartmentId || ''
@@ -65,6 +65,7 @@ const tabItems = computed(() => {
     { id: 'pack', label: t('grossanlass.material.tabPack'), icon: 'mdi-package-variant-closed' },
     { id: 'teardown', label: t('grossanlass.material.tabRueckbau'), icon: 'mdi-package-variant-remove' },
     { id: 'resale', label: t('grossanlass.material.tabWeiterverkauf'), icon: 'mdi-tag-multiple-outline' },
+    { id: 'shop', label: t('grossanlass.material.tabShop'), icon: 'mdi-storefront-outline' },
   ]
   if (gaCanOperateAusgabe(authStore.currentDepartmentRole)) return tabs
   return tabs.filter((tab) => tab.id !== 'issue')

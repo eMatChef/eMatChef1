@@ -8,7 +8,6 @@ use App\Entity\RepairTemplate;
 use App\Entity\SupplierCompany;
 use App\Entity\SupplierRepairTemplate;
 use App\Repository\SupplierRepairTemplateRepository;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 
 final class SupplierRepairTemplateService
@@ -48,7 +47,6 @@ final class SupplierRepairTemplateService
         }
 
         $supplierTemplate = new SupplierRepairTemplate();
-        $supplierTemplate->setId(IdGenerator::generateUnique($this->entityManager, SupplierRepairTemplate::class));
         $supplierTemplate->setSupplierCompany($company);
         $supplierTemplate->setTemplateKey($templateKey);
         $supplierTemplate->setPricesJson($this->buildDefaultPricesJson($platform));

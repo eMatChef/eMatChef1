@@ -6,21 +6,22 @@ use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity]
 #[ORM\Table(name: 'join_request')]
+#[ORM\Index(name: 'idx_join_request_status', columns: ['status'])]
 class JoinRequest
 {
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, options: ['fixed' => true])]
+    #[ORM\Column(type: 'string', length: 25)]
     #[ORM\GeneratedValue(strategy: 'NONE')]
     private ?string $id = null;
 
-    #[ORM\Column(name: 'user_id', type: 'string', length: 12, options: ['fixed' => true])]
+    #[ORM\Column(name: 'user_id', type: 'string', length: 25)]
     private string $userId;
 
     #[ORM\ManyToOne(targetEntity: User::class)]
     #[ORM\JoinColumn(name: 'user_id', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     private ?User $user = null;
 
-    #[ORM\Column(name: 'department_id', type: 'string', length: 12, options: ['fixed' => true])]
+    #[ORM\Column(name: 'department_id', type: 'string', length: 25)]
     private string $departmentId;
 
     #[ORM\ManyToOne(targetEntity: Department::class)]
@@ -39,7 +40,7 @@ class JoinRequest
     #[ORM\Column(name: 'updated_at', type: 'datetime')]
     private \DateTime $updatedAt;
 
-    #[ORM\Column(name: 'reviewed_by', type: 'string', length: 12, nullable: true, options: ['fixed' => true])]
+    #[ORM\Column(name: 'reviewed_by', type: 'string', length: 25, nullable: true)]
     private ?string $reviewedById = null;
 
     #[ORM\ManyToOne(targetEntity: User::class)]

@@ -228,10 +228,7 @@ class MaterialQrExportCollector
             return null;
         }
 
-        $publicUrl = $this->publicCodeService->buildCanonicalMaterialBatchPublicUrlForIds(
-            (string) $batchMaterial->getId(),
-            $batchId,
-        );
+        $publicUrl = $this->publicCodeService->buildBatchQrUrl($batchId);
         if ($publicUrl === null || $publicUrl === '') {
             return null;
         }
@@ -269,10 +266,7 @@ class MaterialQrExportCollector
             return;
         }
 
-        $publicUrl = $this->publicCodeService->buildCanonicalMaterialBatchPublicUrlForIds(
-            (string) $batchMaterial->getId(),
-            $batchId,
-        );
+        $publicUrl = $this->publicCodeService->buildBatchQrUrl($batchId);
         if ($publicUrl === null || $publicUrl === '') {
             return;
         }
@@ -284,6 +278,7 @@ class MaterialQrExportCollector
             publicCode: (string) ($this->publicCodeService->getActiveBatchPublicCode($batchId)?->getPublicCode() ?? ''),
             publicUrl: $publicUrl,
             batchId: $batchId,
+            typeLabel: 'Charge',
         );
     }
 

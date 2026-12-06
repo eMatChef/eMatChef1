@@ -44,24 +44,24 @@ class DepartmentGrossanlassCommitment
     public const OWNER_KINDS = [self::OWNER_GROSSANLASS, self::OWNER_EXTERNAL, self::OWNER_DEPARTMENT];
 
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     private string $id;
 
-    #[ORM\Column(name: 'department_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'department_id', type: 'string', length: 25)]
     private string $departmentId;
 
     #[ORM\ManyToOne(targetEntity: Department::class)]
     #[ORM\JoinColumn(name: 'department_id', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     private Department $department;
 
-    #[ORM\Column(name: 'inquiry_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'inquiry_id', type: 'string', length: 25, nullable: true)]
     private ?string $inquiryId = null;
 
     #[ORM\ManyToOne(targetEntity: DepartmentGrossanlassInquiry::class)]
     #[ORM\JoinColumn(name: 'inquiry_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
     private ?DepartmentGrossanlassInquiry $inquiry = null;
 
-    #[ORM\Column(name: 'procurement_line_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'procurement_line_id', type: 'string', length: 25, nullable: true)]
     private ?string $procurementLineId = null;
 
     #[ORM\ManyToOne(targetEntity: ActivityGrossanlassProcurementLine::class)]
@@ -69,7 +69,7 @@ class DepartmentGrossanlassCommitment
     private ?ActivityGrossanlassProcurementLine $procurementLine = null;
 
     /** Bestellung, aus der diese Kauf-Charge entstanden ist (eine Charge je Bestellung). */
-    #[ORM\Column(name: 'order_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'order_id', type: 'string', length: 25, nullable: true)]
     private ?string $orderId = null;
 
     #[ORM\ManyToOne(targetEntity: ActivityGrossanlassProcurementOrder::class)]
@@ -82,7 +82,7 @@ class DepartmentGrossanlassCommitment
     #[ORM\Column(name: 'owner_kind', type: 'string', length: 16, options: ['default' => self::OWNER_GROSSANLASS])]
     private string $ownerKind = self::OWNER_GROSSANLASS;
 
-    #[ORM\Column(name: 'owner_department_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'owner_department_id', type: 'string', length: 25, nullable: true)]
     private ?string $ownerDepartmentId = null;
 
     #[ORM\ManyToOne(targetEntity: Department::class)]
@@ -92,10 +92,10 @@ class DepartmentGrossanlassCommitment
     #[ORM\Column(type: 'string', length: 255)]
     private string $name = '';
 
-    #[ORM\Column(type: 'string', length: 16)]
+    #[ORM\Column(type: 'string', length: 16, options: ['default' => 'material'])]
     private string $family = self::FAMILY_MATERIAL;
 
-    #[ORM\Column(type: 'string', length: 16)]
+    #[ORM\Column(type: 'string', length: 16, options: ['default' => 'loan'])]
     private string $origin = self::ORIGIN_LOAN;
 
     #[ORM\Column(type: 'string', length: 255)]
@@ -145,7 +145,7 @@ class DepartmentGrossanlassCommitment
     private array $services = [];
 
     /** @var array<string, mixed> */
-    #[ORM\Column(name: 'item_details', type: 'json')]
+    #[ORM\Column(name: 'item_details', type: 'json', options: ['default' => '[]'])]
     private array $itemDetails = [];
 
     #[ORM\Column(type: 'integer', options: ['default' => 1])]

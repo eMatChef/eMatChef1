@@ -5,7 +5,6 @@ namespace App\Service;
 use App\Entity\Activity;
 use App\Entity\Address;
 use App\Entity\User;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -249,7 +248,6 @@ final class ActivitySharedVenueService
     private function cloneAddressForDepartment(Address $source, string $departmentId): Address
     {
         $mirror = new Address();
-        $mirror->setId(IdGenerator::generateUnique($this->entityManager, Address::class));
         $mirror->setScope(Address::SCOPE_DEPARTMENT);
         $mirror->setDepartmentId($departmentId);
         $this->copyAddressFields($source, $mirror);

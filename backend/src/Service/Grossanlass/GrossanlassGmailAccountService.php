@@ -15,7 +15,8 @@ use App\Service\Crypto\SecretBox;
 use App\Service\Grossanlass\Mailbox\GrossanlassMailboxProvider;
 use App\Service\Grossanlass\Mailbox\GrossanlassMailboxRegistry;
 use App\Service\Grossanlass\Mailbox\MailboxMessage;
-use App\Util\GrossanlassIdGenerator;
+use App\Util\Id\IdRegistry;
+use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 
 final class GrossanlassGmailAccountService
@@ -59,7 +60,7 @@ final class GrossanlassGmailAccountService
     public function status(Department $department, User $user): array
     {
         $this->assertSeeMailSettings($department, $user);
-        $account = $this->findAccount($department);
+        $account = $this->findAccount($department, $user);
         $providerId = $account?->getProvider() ?? 'gmail';
         $provider = $this->mailboxes->get($providerId);
 
@@ -97,7 +98,7 @@ final class GrossanlassGmailAccountService
             throw new \RuntimeException($provider->label() . ' ist nicht eingerichtet.');
         }
         $tokens = $provider->exchangeCode($code);
-        $account = $this->findAccount($department);
+        $account = $this->findAccount($department, $user);
         $isNew = !$account instanceof DepartmentGrossanlassGmailAccount;
         if ($isNew) {
             if (!$tokens['refresh_token']) {
@@ -105,12 +106,12 @@ final class GrossanlassGmailAccountService
             }
             $account = new DepartmentGrossanlassGmailAccount();
             $account->setDepartment($department);
+            $account->setUser($user);
             $this->entityManager->persist($account);
         }
         $account->setProvider($provider->id());
         $account->setEmail($tokens['email']);
         $account->setConnectedAt(new \DateTime());
-        $account->setConnectedByUserId($user->getId());
         $account->setAccessTokenEnc($this->secrets->encrypt($tokens['access_token']));
         $account->setAccessExpiresAt(new \DateTime('+' . max(60, $tokens['expires_in'] - 30) . ' seconds'));
         if ($tokens['refresh_token']) {
@@ -130,7 +131,7 @@ final class GrossanlassGmailAccountService
     public function disconnect(Department $department, User $user): array
     {
         $this->assertConnectGmail($department, $user);
-        $account = $this->findAccount($department);
+        $account = $this->findAccount($department, $user);
         if ($account instanceof DepartmentGrossanlassGmailAccount) {
             try {
                 $this->mailbox($account)->revokeRefreshToken($this->secrets->decrypt($account->getRefreshTokenEnc()));
@@ -143,13 +144,30 @@ final class GrossanlassGmailAccountService
         return $this->status($department, $user);
     }
 
+    /** Trennt alle Postfächer des Anlasses (Abschluss): Zugriff beim Anbieter widerrufen, soweit möglich, dann löschen. */
+    public function disconnectAll(Department $department): int
+    {
+        $count = 0;
+        foreach ($this->entityManager->getRepository(DepartmentGrossanlassGmailAccount::class)->findBy(['departmentId' => $department->getId()]) as $account) {
+            try {
+                $this->mailbox($account)->revokeRefreshToken($this->secrets->decrypt($account->getRefreshTokenEnc()));
+            } catch (\Throwable) {
+            }
+            $this->entityManager->remove($account);
+            ++$count;
+        }
+        $this->entityManager->flush();
+
+        return $count;
+    }
+
     /**
      * @return array{labels: list<array{name: string, exists: bool, gmail_id: string|null}>}
      */
     public function labelOverview(Department $department, User $user): array
     {
         $this->assertMailbox($department, $user);
-        $account = $this->requireAccount($department);
+        $account = $this->requireAccount($department, $user);
         $this->assertFolders($account);
         $token = $this->gmail->accessToken($account);
         $this->entityManager->flush();
@@ -172,7 +190,7 @@ final class GrossanlassGmailAccountService
     public function importLabels(Department $department, User $user, string $root): array
     {
         $this->assertMailbox($department, $user);
-        $account = $this->requireAccount($department);
+        $account = $this->requireAccount($department, $user);
         $this->assertFolders($account);
         $token = $this->gmail->accessToken($account);
         $this->entityManager->flush();
@@ -214,7 +232,7 @@ final class GrossanlassGmailAccountService
     public function syncLabels(Department $department, User $user): array
     {
         $this->assertMailbox($department, $user);
-        $account = $this->requireAccount($department);
+        $account = $this->requireAccount($department, $user);
         $this->assertFolders($account);
         $token = $this->gmail->accessToken($account);
         $this->entityManager->flush();
@@ -241,7 +259,7 @@ final class GrossanlassGmailAccountService
 
     public function syncLabelsIfConnected(Department $department, User $user): void
     {
-        $account = $this->findAccount($department);
+        $account = $this->findAccount($department, $user);
         if (!$account instanceof DepartmentGrossanlassGmailAccount || !$this->usesFolders($account)) {
             return;
         }
@@ -258,7 +276,7 @@ final class GrossanlassGmailAccountService
         if ($fromRel === '' || $toRel === '' || $fromRel === $toRel) {
             return;
         }
-        $account = $this->findAccount($department);
+        $account = $this->findAccount($department, $user);
         if (!$account instanceof DepartmentGrossanlassGmailAccount || !$this->usesFolders($account)) {
             return;
         }
@@ -304,7 +322,7 @@ final class GrossanlassGmailAccountService
      */
     public function ensureCategoryPackageLabels(Department $department, User $user, array $category): void
     {
-        $account = $this->findAccount($department);
+        $account = $this->findAccount($department, $user);
         if (!$account instanceof DepartmentGrossanlassGmailAccount || !$this->usesFolders($account)) {
             return;
         }
@@ -345,7 +363,7 @@ final class GrossanlassGmailAccountService
         if ($toRel === '' || $fromRels === []) {
             return;
         }
-        $account = $this->findAccount($department);
+        $account = $this->findAccount($department, $user);
         if (!$account instanceof DepartmentGrossanlassGmailAccount || !$this->usesFolders($account)) {
             return;
         }
@@ -434,7 +452,7 @@ final class GrossanlassGmailAccountService
         if ($fromRels === []) {
             return;
         }
-        $account = $this->findAccount($department);
+        $account = $this->findAccount($department, $user);
         if (!$account instanceof DepartmentGrossanlassGmailAccount || !$this->usesFolders($account)) {
             return;
         }
@@ -467,7 +485,7 @@ final class GrossanlassGmailAccountService
     public function createDrafts(Department $department, User $user, array $ids, array $overrides = []): array
     {
         $this->assertCreateMailDrafts($department, $user);
-        $account = $this->requireAccount($department);
+        $account = $this->requireAccount($department, $user);
         $token = $this->gmail->accessToken($account);
         $this->entityManager->flush();
         $updated = [];
@@ -516,6 +534,7 @@ final class GrossanlassGmailAccountService
                 ),
             );
             $inquiry->setGmailDraftId($draft['draftId'] !== '' ? $draft['draftId'] : $inquiry->getGmailDraftId());
+            $inquiry->setMailboxUserId($user->getId());
             $inquiry->setGmailThreadId($draft['threadId'] !== '' ? $draft['threadId'] : $inquiry->getGmailThreadId());
             $inquiry->setGmailMessageId($draft['messageId'] !== '' ? $draft['messageId'] : $inquiry->getGmailMessageId());
             if ($inquiry->getStatus() === DepartmentGrossanlassInquiry::STATUS_VORSCHLAG) {
@@ -555,7 +574,10 @@ final class GrossanlassGmailAccountService
      */
     public function conversation(Department $department, User $user, string $inquiryId): array
     {
-        $this->assertMailbox($department, $user);
+        $this->access->assertGrossanlassDepartment($department);
+        if (!$this->access->canSeeCompanyContacts($user, $department)) {
+            throw new \RuntimeException('Keine Berechtigung für das Postfach');
+        }
         $inquiry = $this->entityManager->getRepository(DepartmentGrossanlassInquiry::class)->find($inquiryId);
         if (!$inquiry instanceof DepartmentGrossanlassInquiry || $inquiry->getDepartmentId() !== $department->getId()) {
             throw new \InvalidArgumentException('Anfrage nicht gefunden');
@@ -563,7 +585,7 @@ final class GrossanlassGmailAccountService
 
         $sent = [];
         $replies = [];
-        $account = $this->findAccount($department);
+        $account = $this->findAccount($department, $user, $inquiry);
         $threadId = $inquiry->getGmailThreadId();
         if ($account instanceof DepartmentGrossanlassGmailAccount && $threadId) {
             try {
@@ -656,7 +678,7 @@ final class GrossanlassGmailAccountService
     public function syncInbox(Department $department, User $user): array
     {
         $this->assertMailbox($department, $user);
-        $account = $this->requireAccount($department);
+        $account = $this->requireAccount($department, $user);
         $mailbox = $this->mailbox($account);
         $token = $mailbox->accessToken($account);
         $this->entityManager->flush();
@@ -793,7 +815,7 @@ final class GrossanlassGmailAccountService
         if (!$inquiry instanceof DepartmentGrossanlassInquiry || $inquiry->getDepartmentId() !== $department->getId()) {
             throw new \InvalidArgumentException('Anfrage nicht gefunden');
         }
-        $account = $this->requireAccount($department);
+        $account = $this->requireAccount($department, $user);
         $token = $this->gmail->accessToken($account);
         $this->entityManager->flush();
         $message = [
@@ -850,11 +872,6 @@ final class GrossanlassGmailAccountService
         }
         $email = strtolower(trim((string) ($data['email'] ?? $row->getFromEmail())));
         $inquiry = new DepartmentGrossanlassInquiry();
-        $inquiry->setId(GrossanlassIdGenerator::unique(
-            $this->entityManager,
-            GrossanlassIdGenerator::INQUIRY,
-            DepartmentGrossanlassInquiry::class,
-        ));
         $inquiry->setDepartment($department);
         $inquiry->setName($name);
         $inquiry->setEmail($email);
@@ -887,7 +904,7 @@ final class GrossanlassGmailAccountService
         if ($inquiry->getEmail() === '') {
             throw new \InvalidArgumentException('E-Mail fehlt für ' . $inquiry->getName());
         }
-        $account = $this->requireAccount($department);
+        $account = $this->requireAccount($department, $user, $inquiry);
         $token = $this->gmail->accessToken($account);
         $this->entityManager->flush();
         $this->applyStatusForReplyKind($department, $user, $inquiry, $kind);
@@ -946,9 +963,9 @@ final class GrossanlassGmailAccountService
         return $this->serializeInquiry($inquiry);
     }
 
-    public function requireAccount(Department $department): DepartmentGrossanlassGmailAccount
+    public function requireAccount(Department $department, User $user, ?DepartmentGrossanlassInquiry $inquiry = null): DepartmentGrossanlassGmailAccount
     {
-        $account = $this->findAccount($department);
+        $account = $this->findAccount($department, $user, $inquiry);
         if (!$account instanceof DepartmentGrossanlassGmailAccount) {
             throw new \RuntimeException('Postfach ist nicht verbunden');
         }
@@ -1037,7 +1054,7 @@ final class GrossanlassGmailAccountService
             (string) ($message['body'] ?? ''),
             (string) ($message['snippet'] ?? ''),
         );
-        if ($headerId !== '' && !in_array($headerId, $ids, true) && GrossanlassIdGenerator::matches($headerId, GrossanlassIdGenerator::INQUIRY)) {
+        if ($headerId !== '' && !in_array($headerId, $ids, true) && IdGenerator::isValid($headerId) && str_starts_with($headerId, IdRegistry::prefixFor(DepartmentGrossanlassInquiry::class))) {
             array_unshift($ids, $headerId);
         }
         foreach ($ids as $inquiryId) {
@@ -1132,11 +1149,6 @@ final class GrossanlassGmailAccountService
         }
         $from = GrossanlassGmailInbound::parseFrom((string) ($message['from'] ?? ''));
         $row = new DepartmentGrossanlassGmailUnmatched();
-        $row->setId(GrossanlassIdGenerator::unique(
-            $this->entityManager,
-            GrossanlassIdGenerator::GMAIL_UNMATCHED,
-            DepartmentGrossanlassGmailUnmatched::class,
-        ));
         $row->setDepartment($department);
         $row->setGmailMessageId($id);
         $row->setGmailThreadId((string) ($message['threadId'] ?? ''));
@@ -1577,10 +1589,15 @@ final class GrossanlassGmailAccountService
         return $row;
     }
 
-    private function findAccount(Department $department): ?DepartmentGrossanlassGmailAccount
+    /** Das Postfach der Anfrage (wer den Entwurf angelegt hat), sonst das eigene der handelnden Person. */
+    private function findAccount(Department $department, ?User $user, ?DepartmentGrossanlassInquiry $inquiry = null): ?DepartmentGrossanlassGmailAccount
     {
+        $ownerId = $inquiry?->getMailboxUserId() ?? $user?->getId();
+        if ($ownerId === null) {
+            return null;
+        }
         $account = $this->entityManager->getRepository(DepartmentGrossanlassGmailAccount::class)
-            ->find($department->getId());
+            ->find(['departmentId' => $department->getId(), 'userId' => $ownerId]);
 
         return $account instanceof DepartmentGrossanlassGmailAccount ? $account : null;
     }
@@ -1658,7 +1675,8 @@ final class GrossanlassGmailAccountService
 
     private function openUrlForDepartment(Department $department, ?string $threadId, ?string $draftId): ?string
     {
-        $account = $this->findAccount($department);
+        $account = $this->entityManager->getRepository(DepartmentGrossanlassGmailAccount::class)
+            ->findOneBy(['departmentId' => $department->getId()]);
         $providerId = $account instanceof DepartmentGrossanlassGmailAccount ? $account->getProvider() : 'gmail';
 
         return $this->mailboxes->get($providerId)->openUrl($threadId, $draftId);
@@ -1731,7 +1749,7 @@ final class GrossanlassGmailAccountService
     private function assertSeeMailSettings(Department $department, User $user): void
     {
         $this->access->assertGrossanlassDepartment($department);
-        if (!$this->access->canSeeMailSettings($user, $department)) {
+        if (!$this->access->canSeeMailSettings($user, $department) && !$this->access->canConnectGmail($user, $department)) {
             throw new \RuntimeException('Keine Berechtigung für die Mail-Einstellungen');
         }
     }

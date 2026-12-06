@@ -2,6 +2,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp, nextTick } from 'vue'
 import { createI18n } from 'vue-i18n'
+import { createPinia, setActivePinia } from 'pinia'
+import { useAuthStore } from '@/stores/auth'
 import de from '@/locales/de.json'
 import en from '@/locales/en.json'
 
@@ -30,7 +32,7 @@ vi.mock('@/components/form/base', () => ({
 import GrossanlassProcurementOrdersPanel from './GrossanlassProcurementOrdersPanel.vue'
 
 const order = (over: Record<string, unknown> = {}) => ({
-  id: 'o1', procurement_line_id: 'l1', status: 'confirmed', agreement_kind: 'phone', quote_id: null, supplier: 'Müller',
+  id: 'o1', procurement_line_id: 'l1', status: 'confirmed', basis_kind: 'no_quote', quote_id: null, supplier: 'Müller',
   ordered_at: '2027-04-01T12:00:00+00:00', delivery_at: null, cost_chf: 100, order_ref: null, quantity: 60, ordered_quantity: 60,
   received_quantity: 20, missing_quantity: 40, commitment_id: 'c1', notes: null, created_at: '', updated_at: '', ...over,
 })
@@ -50,7 +52,7 @@ async function mount(props: Record<string, unknown>) {
   const el = document.createElement('div')
   document.body.appendChild(el)
   const i18n = createI18n({ legacy: false, locale: 'de', messages: { de, en } as never })
-  const app = createApp(GrossanlassProcurementOrdersPanel, { departmentId: 'd1', ...props }).use(i18n)
+  const app = createApp(GrossanlassProcurementOrdersPanel, { departmentId: 'd1', ...props }).use(createPinia()).use(i18n)
   apps.push(app)
   app.mount(el)
   await nextTick()
@@ -65,6 +67,27 @@ async function fill(el: HTMLElement, label: string, value: string) {
 }
 
 describe('Bestell-Panel einer Bedarfsposition', () => {
+  it('shows the approve button only to the approver named in the master data', async () => {
+    const pending = line({ orders: [order({ approval_status: 'pending' })], order: null })
+    const store = (id: string | null) => {
+      const pinia = createPinia()
+      setActivePinia(pinia)
+      const auth = useAuthStore()
+      auth.user = (id ? { id } : null) as never
+      auth.departments = [{ department_id: 'd1', department: { grossanlass_config: { procurement_approver_user_id: 'u-approver' } } }] as never
+      return pinia
+    }
+    for (const [uid, visible] of [['u-approver', true], ['u-other', false]] as const) {
+      const el = document.createElement('div')
+      document.body.appendChild(el)
+      const app = createApp(GrossanlassProcurementOrdersPanel, { departmentId: 'd1', line: pending }).use(store(uid)).use(createI18n({ legacy: false, locale: 'de', messages: { de, en } as never }))
+      apps.push(app)
+      app.mount(el)
+      await nextTick()
+      expect(!!el.querySelector('[data-testid="order-approve-o1"]'), uid).toBe(visible)
+    }
+  })
+
   beforeEach(() => Object.values(api).forEach((f) => f.mockReset()))
 
   it('defaults the order date to the business clock, not the system date', async () => {
@@ -93,6 +116,7 @@ describe('Bestell-Panel einer Bedarfsposition', () => {
     const el = await mount({ line: line() })
 
     await fill(el, 'Lieferant', 'Zimmerei Muri')
+    await fill(el, 'Grund ohne Offerte', 'Webshop')
     await fill(el, 'Bestellte Menge', '40')
     await fill(el, 'Kosten CHF', '140')
     el.querySelector<HTMLFormElement>('form')!.dispatchEvent(new Event('submit'))
@@ -110,6 +134,7 @@ describe('Bestell-Panel einer Bedarfsposition', () => {
     const el = await mount({ line: line() })
 
     await fill(el, 'Lieferant', 'Dritte AG')
+    await fill(el, 'Grund ohne Offerte', 'Webshop')
     await fill(el, 'Bestellte Menge', '10')
     await fill(el, 'Kosten CHF', '50')
     el.querySelector<HTMLFormElement>('form')!.dispatchEvent(new Event('submit'))

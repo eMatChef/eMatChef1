@@ -20,6 +20,12 @@
 
       <div class="drawer__actions">
         <EButton size="small" variant="secondary" @click="emit('edit', helper)"><v-icon icon="mdi-pencil-outline" start size="16" />{{ t('common.edit') }}</EButton>
+        <EButton v-if="helper.status === 'active' && helper.email" size="small" variant="secondary" :loading="busy" data-testid="ga-helper-access-send" @click="sendAccess">
+          <v-icon icon="mdi-email-fast-outline" start size="16" />{{ t('grossanlass.helferpool.access.send') }}
+        </EButton>
+        <EButton v-if="helper.status === 'active'" size="small" variant="text" :loading="busy" data-testid="ga-helper-access-revoke" @click="revokeAccess">
+          {{ t('grossanlass.helferpool.access.revoke') }}
+        </EButton>
         <EButton v-if="helper.status === 'active'" size="small" variant="secondary" :loading="busy" @click="setArchived(true)">
           <v-icon icon="mdi-archive-outline" start size="16" />{{ t('grossanlass.helferpool.archive') }}
         </EButton>
@@ -34,6 +40,17 @@
         <p v-if="helper.phone"><v-icon icon="mdi-phone-outline" size="14" /> {{ helper.phone }}</p>
         <p v-if="!helper.email && !helper.phone" class="muted">{{ t('grossanlass.helferpool.noContact') }}</p>
         <p v-if="helper.note" class="drawer__note">„{{ helper.note }}“</p>
+      </section>
+
+      <section v-if="hasProfile" data-testid="ga-helper-profile">
+        <h4>{{ t('grossanlass.helferpool.form.section.skills') }}</h4>
+        <p v-if="helper.occupation">{{ helper.occupation }}</p>
+        <div v-if="helper.skills?.length" class="chips"><v-chip v-for="skill in helper.skills" :key="skill" size="x-small" variant="tonal">{{ skill }}</v-chip></div>
+        <p v-if="helper.area" class="muted">{{ t('grossanlass.helferpool.form.area') }}: {{ helper.area }}</p>
+        <div v-if="helper.drive_license?.classes.length || helper.qualifications?.length" class="chips">
+          <v-chip v-for="code in helper.drive_license?.classes ?? []" :key="code" size="x-small" variant="outlined" prepend-icon="mdi-card-account-details-outline">{{ t(`grossanlass.chain.drive.classes.${code}`) }}</v-chip>
+          <v-chip v-for="q in helper.qualifications ?? []" :key="q.label" size="x-small" variant="outlined" prepend-icon="mdi-certificate-outline">{{ q.label }}<template v-if="q.valid_until"> · {{ q.valid_until }}</template></v-chip>
+        </div>
       </section>
 
       <section>
@@ -87,6 +104,7 @@
 </template>
 
 <script setup lang="ts">
+import { useToast } from '@/composables/useToast'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useDisplay } from 'vuetify'
@@ -96,6 +114,8 @@ import {
   deleteGaHelperAvailability,
   getGaHelper,
   restoreGaHelper,
+  issueGaHelperAccess,
+  revokeGaHelperAccess,
   updateGaHelperAvailability,
   type GaHelper,
   type GaHelperAvailability,
@@ -107,7 +127,7 @@ import GrossanlassHelferWindowFields from './GrossanlassHelferWindowFields.vue'
 import { fullName, windowLabel } from './gaHelferUi'
 
 /** Helfer-Detail: Kontakt, Verfügbarkeitsfenster (erfassen, ändern, löschen), Zuteilungen. Archivieren statt löschen. */
-const props = defineProps<{ departmentId: string; helperId: string | null; schedule: GaScheduleHelper | null }>()
+const props = defineProps<{ departmentId: string; helperId: string | null; schedule: GaScheduleHelper | null; version?: number }>()
 const emit = defineEmits<{ edit: [helper: GaHelper]; changed: [] }>()
 const open = defineModel<boolean>({ default: false })
 const { t, locale } = useI18n()
@@ -124,6 +144,10 @@ const newStart = ref('')
 const newEnd = ref('')
 
 const assignments = computed(() => props.schedule?.assignments ?? [])
+const hasProfile = computed(() => {
+  const h = helper.value
+  return Boolean(h && (h.occupation || h.area || h.skills?.length || h.qualifications?.length || h.drive_license?.classes.length))
+})
 const draftValid = computed(() => draftStart.value !== '' && draftEnd.value > draftStart.value)
 const newValid = computed(() => newStart.value !== '' && newEnd.value > newStart.value)
 
@@ -143,7 +167,7 @@ async function load() {
   }
 }
 
-watch(() => [open.value, props.helperId] as const, ([isOpen]) => {
+watch(() => [open.value, props.helperId, props.version] as const, ([isOpen]) => {
   if (!isOpen) return
   editingId.value = ''
   newStart.value = ''
@@ -166,6 +190,15 @@ async function run(action: () => Promise<unknown>) {
   }
 }
 
+const toast = useToast()
+const sendAccess = () => run(async () => {
+  await issueGaHelperAccess(props.departmentId, props.helperId!)
+  toast.success(t('grossanlass.helferpool.access.sent'))
+})
+const revokeAccess = () => run(async () => {
+  await revokeGaHelperAccess(props.departmentId, props.helperId!)
+  toast.success(t('grossanlass.helferpool.access.revoked'))
+})
 const setArchived = (archive: boolean) => run(() => (archive ? archiveGaHelper : restoreGaHelper)(props.departmentId, props.helperId!))
 const addWindow = () => run(async () => {
   await addGaHelperAvailability(props.departmentId, props.helperId!, newStart.value, newEnd.value)
@@ -188,6 +221,12 @@ defineExpose({ reload: load })
 </script>
 
 <style scoped>
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 4px 0;
+}
 .drawer {
   display: flex;
   flex-direction: column;

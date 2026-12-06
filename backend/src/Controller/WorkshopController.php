@@ -12,6 +12,8 @@ use App\Entity\ActivityIssueReport;
 use App\Entity\Department;
 use App\Entity\Membership;
 use App\Entity\User;
+use App\Security\Permission\DepartmentPermission;
+use App\Security\Permission\DepartmentPermissionMatrix;
 use App\Service\Admin\AdminCapabilityChecker;
 use App\Service\ActivityAccountingCostService;
 use App\Service\Media\MediaPhotoNormalizer;
@@ -26,7 +28,6 @@ use App\Service\Workshop\WorkshopExternalCleaningService;
 use App\Service\Workshop\WorkshopSendToSupplierService;
 use App\Service\Workshop\WorkshopTicketPhaseService;
 use App\Service\ActivityWetDryingService;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -248,7 +249,6 @@ class WorkshopController extends AbstractController
 
         try {
             $ticket = new WorkshopTicket();
-            $ticket->setId(IdGenerator::generate13('wt'));
             $ticket->setDepartment($department);
             $ticket->setMaterialItem($material);
             if ($materialBatch instanceof MaterialBatch) {
@@ -1133,7 +1133,6 @@ class WorkshopController extends AbstractController
     private function createHistoryEntry(WorkshopTicket $ticket, string $action, array $snapshot = [], array $changes = []): void
     {
         $history = new WorkshopTicketHistory();
-        $history->setId(IdGenerator::generate13('wh'));
         $history->setWorkshopTicket($ticket);
         $history->setAction($action);
 
@@ -1167,7 +1166,6 @@ class WorkshopController extends AbstractController
     private function createMaterialHistoryEntry(MaterialItem $material, string $action, array $changes): void
     {
         $history = new MaterialHistory();
-        $history->setId(IdGenerator::generate13('hi'));
         $history->setMaterialItem($material);
         $history->setAction($action);
         $history->setSnapshot([
@@ -1404,7 +1402,7 @@ class WorkshopController extends AbstractController
         $workshopPublicCode = $workshopPublicEntry?->getPublicCode();
         $result['public_code'] = $workshopPublicCode;
         $result['public_url'] = $workshopPublicCode
-            ? $this->publicCodeService->buildWorkshopPublicUrl($workshopPublicCode)
+            ? $this->publicCodeService->buildQrUrl($workshopPublicCode)
             : null;
 
         if ($detailed) {
@@ -1465,7 +1463,7 @@ class WorkshopController extends AbstractController
             return false;
         }
 
-        return in_array((string) ($membership->getRole() ?? ''), ['mw', 'dc'], true);
+        return DepartmentPermissionMatrix::allows((string) ($membership->getRole() ?? ''), DepartmentPermission::WORKSHOP_MANAGE);
     }
 
     /**
@@ -1512,7 +1510,6 @@ class WorkshopController extends AbstractController
         }
 
         $ticket = new WorkshopTicket();
-        $ticket->setId(IdGenerator::generate13('wt'));
         $ticket->setDepartment($activity->getDepartment());
         $ticket->setMaterialItem($materialItem);
         $ticket->setActivity($activity);
@@ -1574,7 +1571,6 @@ class WorkshopController extends AbstractController
 
         // History-Eintrag: auto_created_issue
         $history = new WorkshopTicketHistory();
-        $history->setId(IdGenerator::generate13('wh'));
         $history->setWorkshopTicket($ticket);
         $history->setAction(WorkshopTicketHistory::ACTION_AUTO_CREATED_ISSUE);
         $history->setSnapshot([
@@ -1613,7 +1609,6 @@ class WorkshopController extends AbstractController
         ?User $currentUser,
     ): ?WorkshopTicket {
         $ticket = new WorkshopTicket();
-        $ticket->setId(IdGenerator::generate13('wt'));
         $ticket->setDepartment($activity->getDepartment());
         $ticket->setMaterialItem($materialItem);
         $ticket->setActivity($activity);
@@ -1632,7 +1627,6 @@ class WorkshopController extends AbstractController
         $em->persist($ticket);
 
         $history = new WorkshopTicketHistory();
-        $history->setId(IdGenerator::generate13('wh'));
         $history->setWorkshopTicket($ticket);
         $history->setAction(WorkshopTicketHistory::ACTION_AUTO_CREATED_ISSUE);
         $history->setSnapshot([
@@ -1688,7 +1682,6 @@ class WorkshopController extends AbstractController
         }
 
         $ticket = new WorkshopTicket();
-        $ticket->setId(IdGenerator::generate13('wt'));
         $ticket->setDepartment($activity->getDepartment());
         $ticket->setMaterialItem($materialItem);
         $ticket->setActivity($activity);
@@ -1739,7 +1732,6 @@ class WorkshopController extends AbstractController
 
         // History-Eintrag: auto_created_return
         $history = new WorkshopTicketHistory();
-        $history->setId(IdGenerator::generate13('wh'));
         $history->setWorkshopTicket($ticket);
         $history->setAction(WorkshopTicketHistory::ACTION_AUTO_CREATED_RETURN);
         $history->setSnapshot([

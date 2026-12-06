@@ -25,7 +25,7 @@ test.describe('GA Bedarf-Pool Übernahme', () => {
     await page.locator('input[type="password"]').first().fill(password!)
     await page.getByRole('button', { name: /Anmelden/i }).click()
     await page.waitForURL((url) => !/\/login(?:\?|$)/.test(url.pathname), { timeout: 60_000 })
-    return /\/([0-9a-f]{12})\//.exec(page.url())![1]
+    return /\/(odp[0-9a-z]{17})\//.exec(page.url())![1]
   }
 
   const rows = (page: Page) => page.locator('[data-testid="pool-list"] .pool-row:not(.pool-row--vehicle)')

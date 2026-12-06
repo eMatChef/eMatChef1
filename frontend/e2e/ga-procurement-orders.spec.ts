@@ -28,7 +28,7 @@ test.describe.serial('GA Beschaffung Wunsch → Bestellungen → Wareneingang', 
     await page.locator('input[type="password"]').first().fill(password!)
     await page.getByRole('button', { name: /Anmelden/i }).click()
     await page.waitForURL((url) => !/\/login(?:\?|$)/.test(url.pathname), { timeout: 60_000 })
-    return /\/([0-9a-f]{12})\//.exec(page.url())![1]
+    return /\/(odp[0-9a-z]{17})\//.exec(page.url())![1]
   }
 
   async function line(page: Page): Promise<Record<string, any>> {
@@ -40,7 +40,7 @@ test.describe.serial('GA Beschaffung Wunsch → Bestellungen → Wareneingang', 
   /** Einzeln gestartete Tests: Position des ersten Tests über den Wunsch wiederfinden. */
   async function ensureLine(page: Page) {
     if (lineId) return
-    departmentId = departmentId || (/\/([0-9a-f]{12})\//.exec(page.url())![1])
+    departmentId = departmentId || (/\/(odp[0-9a-z]{17})\//.exec(page.url())![1])
     const overview = await (await page.request.get(`${base()}/bedarf`)).json()
     const found = overview.lines.find((l: { source_wishes: Array<{ label: string }> }) => l.source_wishes.some((w) => w.label === WISH))
     expect(found, 'Position aus dem ersten Test').toBeTruthy()
@@ -182,17 +182,21 @@ test.describe.serial('GA Beschaffung Wunsch → Bestellungen → Wareneingang', 
     const order = l.orders.find((o: { status: string; supplier: string }) => o.status === 'confirmed' && /Rothenburg/.test(o.supplier))
     expect(order.ordered_quantity).toBeGreaterThan(2)
     await page.goto(`/${departmentId}/ga/material/goods-receipt`)
+    const shipment = page.locator('.shipment-row', { hasText: 'Dachmaterial Rothenburg' })
+    await expect(shipment).toBeVisible({ timeout: 90_000 })
+    await shipment.getByRole('button', { name: 'Öffnen' }).click()
     const card = page.locator('.inbound-card', { hasText: 'Dachmaterial Rothenburg' }).filter({ hasText: lineLabel })
-    await expect(card).toBeVisible({ timeout: 90_000 })
+    await expect(card).toBeVisible({ timeout: 30_000 })
     await card.getByLabel('Menge', { exact: true }).fill('3')
-    await card.getByRole('button', { name: 'Eingang buchen' }).click()
-    await expect(card).toContainText(/Angekommen\s*3/i, { timeout: 30_000 })
+    await page.getByRole('button', { name: 'Wareneingang bestätigen' }).click()
     await expect.poll(async () => (await line(page)).quantity_received, { timeout: 30_000 }).toBe(receivedBefore + 3)
     expect((await line(page)).status).toBe('teilweise_erhalten')
     // Eingang ist nicht automatisch einem Wunsch zugeteilt
     expect((await line(page)).received_quantity_sum).toBe(0)
 
     // Gegenbuchung: Grund ist Pflicht, die Historie bleibt
+    await shipment.getByRole('button', { name: 'Öffnen' }).click()
+    await expect(card).toBeVisible({ timeout: 30_000 })
     await card.locator('summary', { hasText: 'Eingang korrigieren' }).click()
     await card.getByLabel('Zurückbuchen', { exact: true }).fill('1')
     const submit = card.getByRole('button', { name: 'Gegenbuchung erfassen' })

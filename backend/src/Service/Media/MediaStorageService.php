@@ -24,6 +24,7 @@ class MediaStorageService
     public const CONTEXT_GROSSANLASS_MAIL_ATTACHMENT = 'grossanlass_mail_attachment';
     public const CONTEXT_GROSSANLASS_MAP = 'grossanlass_map';
     public const CONTEXT_USER_DRIVE_LICENSE = 'user_drive_license';
+    public const CONTEXT_GROSSANLASS_REPORT = 'grossanlass_report';
 
     public const KIND_PHOTOS = 'photos';
     public const KIND_DOCUMENTS = 'documents';
@@ -41,6 +42,7 @@ class MediaStorageService
         self::CONTEXT_GROSSANLASS_MAIL_ATTACHMENT => ['kind' => self::KIND_DOCUMENTS, 'folder' => 'grossanlass-mail-attachment'],
         self::CONTEXT_GROSSANLASS_MAP => ['kind' => self::KIND_PHOTOS, 'folder' => 'grossanlass-map'],
         self::CONTEXT_USER_DRIVE_LICENSE => ['kind' => self::KIND_DOCUMENTS, 'folder' => 'user-drive-license'],
+        self::CONTEXT_GROSSANLASS_REPORT => ['kind' => self::KIND_DOCUMENTS, 'folder' => 'grossanlass-report'],
     ];
 
     private string $uploadsBaseDir;
@@ -51,8 +53,10 @@ class MediaStorageService
         string $projectDir,
         private MediaCompressionService $compressionService,
     ) {
-        $this->uploadsBaseDir = $projectDir . '/var/uploads';
-        $this->legacyWorkshopSupplierDir = $projectDir . '/var/uploads/workshop/supplier';
+        // Nur für Tests: `APP_UPLOADS_DIR` trennt den Dateispeicher je Chat/Lauf (Standard: var/uploads).
+        $override = getenv('APP_UPLOADS_DIR');
+        $this->uploadsBaseDir = \is_string($override) && $override !== '' ? rtrim($override, '/') : $projectDir . '/var/uploads';
+        $this->legacyWorkshopSupplierDir = $this->uploadsBaseDir . '/workshop/supplier';
     }
 
     /**
@@ -141,6 +145,26 @@ class MediaStorageService
         }
 
         return $photo;
+    }
+
+    /**
+     * Legt eine vom System erzeugte Datei (zum Beispiel einen PDF-Bericht) unverändert ab; der Dateiname wird vom Aufrufer bestimmt
+     * (nur a–z, 0–9, Punkt, Strich, Unterstrich) und darf nicht existieren.
+     */
+    public function storeGenerated(string $context, string $contextId, string $departmentId, string $filename, string $binary): void
+    {
+        $this->assertContext($context);
+        $this->assertSafePathSegment($contextId);
+        $this->assertSafePathSegment($departmentId);
+        $this->assertSafeFilename($filename);
+        $dir = $this->resolveContextDir($context, $departmentId, $contextId);
+        if (!is_dir($dir) && !mkdir($dir, 0775, true) && !is_dir($dir)) {
+            throw new \RuntimeException('Verzeichnis konnte nicht angelegt werden');
+        }
+        $path = $dir . '/' . $filename;
+        if (file_exists($path) || file_put_contents($path, $binary, LOCK_EX) === false) {
+            throw new \RuntimeException('Datei konnte nicht abgelegt werden');
+        }
     }
 
     /**

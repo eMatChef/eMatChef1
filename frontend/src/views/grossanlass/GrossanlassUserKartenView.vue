@@ -151,7 +151,7 @@ import {
   type GrossanlassUserCard,
 } from '@/api/grossanlassUserCards'
 import { driveClassLabelKey } from '@/views/grossanlass/grossanlassDriveCategories'
-import { resolveUserCardPublicUrl } from '@/utils/publicQrUrl'
+import { resolveQrUrl } from '@/utils/publicQrUrl'
 import { usePrintJob } from '@/composables/usePrintJob'
 import { USER_CARD_PRINT_CONTENT } from '@/print/layoutFields'
 import type { PrintJobItem } from '@/print/printJob'
@@ -180,7 +180,7 @@ const preview = computed(
 const previewQrUrl = computed(() => {
   const row = preview.value
   if (!row) return ''
-  return resolveUserCardPublicUrl(row.qr_url, row.code)
+  return resolveQrUrl(row.qr_url, row.code)
 })
 const bulkRows = computed(() => {
   if (!selectedIds.value.length) return cards.value
@@ -257,7 +257,7 @@ function replaceCard(next: GrossanlassUserCard) {
 }
 
 function cardPublicUrl(card: GrossanlassUserCard): string {
-  return resolveUserCardPublicUrl(card.qr_url, card.code)
+  return resolveQrUrl(card.qr_url, card.code)
 }
 
 function cardPrintItem(card: GrossanlassUserCard): PrintJobItem {

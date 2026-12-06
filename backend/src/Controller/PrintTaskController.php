@@ -8,8 +8,8 @@ use App\Entity\PrintTaskItem;
 use App\Entity\User;
 use App\Service\Print\MaterialQrExportCollector;
 use App\Service\Print\MaterialQrPdfService;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
+use App\Service\Pdf\PdfResponseFactory;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -24,6 +24,7 @@ class PrintTaskController extends AbstractController
         private EntityManagerInterface $entityManager,
         private MaterialQrExportCollector $materialQrExportCollector,
         private MaterialQrPdfService $materialQrPdfService,
+        private PdfResponseFactory $pdfResponses,
     ) {}
 
     #[Route('', name: 'list', methods: ['GET'])]
@@ -83,7 +84,6 @@ class PrintTaskController extends AbstractController
 
         $currentUser = $this->getUser();
         $item = new PrintTaskItem();
-        $item->setId(IdGenerator::generate13Unique($this->entityManager, PrintTaskItem::class, 'pt'));
         $item->setDepartmentId($departmentId);
         $item->setCreatedByUserId($currentUser instanceof User ? $currentUser->getId() : null);
         $item->setEntityType($entityType);
@@ -145,7 +145,6 @@ class PrintTaskController extends AbstractController
             }
 
             $item = new PrintTaskItem();
-            $item->setId(IdGenerator::generate13Unique($this->entityManager, PrintTaskItem::class, 'pt'));
             $item->setDepartmentId($departmentId);
             $item->setCreatedByUserId($currentUser instanceof User ? $currentUser->getId() : null);
             $item->setEntityType($entityType);
@@ -256,11 +255,7 @@ class PrintTaskController extends AbstractController
 
         $filename = 'material-qr-codes-' . preg_replace('/[^a-zA-Z0-9_-]+/', '-', $deptName) . '.pdf';
 
-        return new Response($pdfBinary, 200, [
-            'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
-            'Cache-Control' => 'private, no-store',
-        ]);
+        return $this->pdfResponses->create($pdfBinary, $filename);
     }
 
     /**
@@ -329,22 +324,15 @@ class PrintTaskController extends AbstractController
     }
 
     /**
-     * Erlaubte entity_type: batch, activity, workshop, storage_address, storage_rack, storage_slot, user_card.
-     * public_url muss zum QR-Schema passen (kein /i/b/-Only).
+     * Erlaubte entity_type: batch, material, activity, workshop, storage_address, storage_rack, storage_slot,
+     * ga_place, ga_pack, ga_user_card (alt: user_card). public_url muss `{QR-Host}/{CODE}` mit gültigem Prüfzeichen sein.
      */
     private function assertValidPublicUrl(string $entityType, string $publicUrl): true|JsonResponse
     {
         $path = (string) (parse_url($publicUrl, PHP_URL_PATH) ?? '');
-        $ok = match (strtolower($entityType)) {
-            'batch', 'material' => (bool) preg_match('#^/i/m/[^/]+/b/[^/]+/?$#', $path),
-            'activity' => (bool) preg_match('#^/i/a/[^/]+/?$#', $path),
-            'workshop' => (bool) preg_match('#^/i/w/[^/]+/?$#', $path),
-            'storage_address' => (bool) preg_match('#^/i/l/[^/]+/?$#', $path),
-            'storage_rack' => (bool) preg_match('#^/i/r/[^/]+/?$#', $path),
-            'storage_slot' => (bool) preg_match('#^/i/s/[^/]+/?$#', $path),
-            'user_card' => (bool) preg_match('#^/i/c/[^/]+/?$#', $path),
-            default => false,
-        };
+        $allowed = ['batch', 'material', 'activity', 'workshop', 'storage_address', 'storage_rack', 'storage_slot', 'ga_place', 'ga_pack', 'ga_user_card', 'user_card', 'offer'];
+        $code = preg_match('#^/([0-9A-HJKMNP-TV-X]{18})/?$#', strtoupper($path), $m) === 1 ? $m[1] : null;
+        $ok = in_array(strtolower($entityType), $allowed, true) && $code !== null && \App\Service\Public\PublicCodeFormat::isValid($code);
         if (!$ok) {
             return new JsonResponse(['error' => 'public_url entspricht nicht dem QR-Schema'], 400);
         }

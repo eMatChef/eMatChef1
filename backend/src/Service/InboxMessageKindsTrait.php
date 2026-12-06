@@ -9,7 +9,6 @@ use App\Entity\DepartmentSetting;
 use App\Entity\InboxMessage;
 use App\Entity\Membership;
 use App\Entity\User;
-use App\Util\IdGenerator;
 
 /**
  * Zusätzliche Inbox-Kategorien (QR, Einladungen, Buchhaltung).
@@ -35,7 +34,6 @@ trait InboxMessageKindsTrait
         string $publicUrl,
     ): array {
         $row = new InboxMessage();
-        $row->setId(IdGenerator::generate12UniqueWithPrefix($this->entityManager, InboxMessage::class, 'pf'));
         $row->setDepartment($department);
         $row->setCategory(InboxMessage::CATEGORY_QR_FOUND);
         $row->setType('qr_contact');
@@ -141,7 +139,6 @@ trait InboxMessageKindsTrait
 
         $inviterId = (string) ($pendingInviteEntry['created_by_user_id'] ?? '');
         $row = new InboxMessage();
-        $row->setId(IdGenerator::generateUnique($this->entityManager, InboxMessage::class));
         $row->setDepartment($department);
         $row->setCategory(InboxMessage::CATEGORY_DEPARTMENT_INVITE);
         $row->setType('department_invite');
@@ -157,7 +154,7 @@ trait InboxMessageKindsTrait
             'department_name' => $department->getName(),
             'invited_by_user_id' => $inviterId,
             'invited_by_name' => (string) ($pendingInviteEntry['created_by_name'] ?? ''),
-            'role' => (string) ($pendingInviteEntry['role'] ?? 'u'),
+            'role' => (string) ($pendingInviteEntry['role'] ?? 'dep-u'),
             'invite_url' => (string) ($pendingInviteEntry['invite_url'] ?? ''),
             'status' => 'pending',
         ], $this->inviterProfilePayload($inviterId)));
@@ -280,7 +277,6 @@ trait InboxMessageKindsTrait
             }
 
             $row = new InboxMessage();
-            $row->setId(IdGenerator::generateUnique($this->entityManager, InboxMessage::class));
             $row->setDepartment($department);
             $row->setCategory(InboxMessage::CATEGORY_GROSSANLASS_ROUND_OPENED);
             $row->setType('grossanlass_round_opened');
@@ -340,12 +336,12 @@ trait InboxMessageKindsTrait
         Department $department,
         \App\Entity\DepartmentGrossanlassConfig $config,
         ?string $senderUserId = null,
+        string $role = 'ga-mw',
     ): void {
         $deptId = $department->getId();
         $dashboardUrl = '/' . $deptId . '/ga/dashboard';
 
         $row = new InboxMessage();
-        $row->setId(IdGenerator::generateUnique($this->entityManager, InboxMessage::class));
         $row->setDepartment($department);
         $row->setCategory(InboxMessage::CATEGORY_GROSSANLASS_MW_ASSIGNED);
         $row->setType('grossanlass_mw_assigned');
@@ -356,7 +352,7 @@ trait InboxMessageKindsTrait
         $row->setPayload([
             'department_id' => $deptId,
             'department_name' => $department->getName(),
-            'role' => 'mw',
+            'role' => $role,
             'is_grossanlass' => true,
             'dashboard_url' => $dashboardUrl,
             'planned_event_start' => $config->getPlannedEventStart()->format(\DateTimeInterface::ATOM),
@@ -409,7 +405,6 @@ trait InboxMessageKindsTrait
 
         $profile = $joinedUser->getProfile();
         $row = new InboxMessage();
-        $row->setId(IdGenerator::generateUnique($this->entityManager, InboxMessage::class));
         $row->setDepartment($department);
         $row->setCategory(InboxMessage::CATEGORY_INVITE_ACCEPTED);
         $row->setType('invite_accepted');
@@ -423,7 +418,7 @@ trait InboxMessageKindsTrait
             'user_name' => $profile ? $profile->getDisplayName() : '',
             'invited_by_user_id' => $inviterId,
             'invited_by_name' => (string) ($invite['created_by_name'] ?? ''),
-            'role' => (string) ($invite['role'] ?? 'u'),
+            'role' => (string) ($invite['role'] ?? 'dep-u'),
         ]);
 
         $this->entityManager->persist($row);
@@ -490,7 +485,6 @@ trait InboxMessageKindsTrait
             }
 
             $row = new InboxMessage();
-            $row->setId(IdGenerator::generateUnique($this->entityManager, InboxMessage::class));
             $row->setDepartment($invitedDept);
             $row->setCategory(InboxMessage::CATEGORY_ACTIVITY_DEPT_INVITE);
             $row->setType('activity_department_invite');
@@ -641,7 +635,6 @@ trait InboxMessageKindsTrait
 
         $message = $existing instanceof InboxMessage ? $existing : new InboxMessage();
         if (!$existing instanceof InboxMessage) {
-            $message->setId(IdGenerator::generateUnique($this->entityManager, InboxMessage::class));
             $this->entityManager->persist($message);
         }
         $message->setDepartment($guest);
@@ -693,7 +686,6 @@ trait InboxMessageKindsTrait
         $existing = $this->findAccountingFollowUpInbox($followUp->getDepartment()->getId(), $followUp->getId());
         $row = $existing ?? new InboxMessage();
         if ($existing === null) {
-            $row->setId(IdGenerator::generateUnique($this->entityManager, InboxMessage::class));
             $this->entityManager->persist($row);
         }
 
@@ -756,7 +748,6 @@ trait InboxMessageKindsTrait
         $existing = $this->findWorkshopOrderReminderInbox($department->getId(), $sourceRefId);
         $row = $existing ?? new InboxMessage();
         if ($existing === null) {
-            $row->setId(IdGenerator::generateUnique($this->entityManager, InboxMessage::class));
             $this->entityManager->persist($row);
         }
 
@@ -881,7 +872,7 @@ trait InboxMessageKindsTrait
             'user_name' => $p['user_name'] ?? '',
             'invited_by_user_id' => $p['invited_by_user_id'] ?? $m->getRecipientUserId(),
             'invited_by_name' => $p['invited_by_name'] ?? '',
-            'role' => $p['role'] ?? 'u',
+            'role' => $p['role'] ?? 'dep-u',
             'accepted_at' => $m->getCreatedAt()->format(\DateTimeInterface::ATOM),
             'read' => $m->isRead(),
         ];

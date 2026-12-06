@@ -10,8 +10,8 @@
         color="primary"
         @update:model-value="onShellTabChange"
       >
-        <v-tab v-if="tabs.gaMaster" value="ga-master">{{ t('grossanlass.aufgaben.tabMaster') }}</v-tab>
         <v-tab v-if="tabs.gaMine" value="ga-mine">{{ t('grossanlass.aufgaben.tabMine') }}</v-tab>
+        <v-tab v-if="tabs.gaMaster" value="ga-master">{{ t('grossanlass.aufgaben.tabMaster') }}</v-tab>
         <v-tab v-if="tabs.general" value="general">{{ t('tasksShell.tabGeneral') }}</v-tab>
         <v-tab v-if="tabs.inventory" value="inventory">{{ t('tasksShell.tabInventory') }}</v-tab>
         <v-tab v-if="tabs.print" value="print">{{ t('common.print') }}</v-tab>
@@ -45,7 +45,7 @@ const isGrossanlass = computed(() => authStore.isDepartmentGrossanlass(departmen
 const showGaMasterTab = computed(() => isGrossanlass.value)
 const canManagePrintTasks = computed(() => !isUserRole.value)
 
-/** Im GA-Aufgabenbereich nur «Aufgaben» und «Meine Aufgaben»; die Department-Tabs bleiben unter `/dept/tasks`. */
+/** Im GA-Aufgabenbereich nur «Aufgaben» und «Meine Aufgaben»; die Department-Tabs bleiben unter `/dep/tasks`. */
 const tabs = computed(() =>
   tasksShellTabs({
     isGrossanlass: isGrossanlass.value,

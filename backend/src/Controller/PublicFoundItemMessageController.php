@@ -5,6 +5,8 @@ namespace App\Controller;
 use App\Entity\InboxMessage;
 use App\Entity\Membership;
 use App\Entity\User;
+use App\Security\Permission\DepartmentPermission;
+use App\Security\Permission\DepartmentPermissionMatrix;
 use App\Service\InboxMessageService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -17,7 +19,6 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[Route('/api/departments/{departmentId}/public-found-messages', name: 'api_public_found_messages_')]
 class PublicFoundItemMessageController extends AbstractController
 {
-    private const DEPARTMENT_MANAGER_ROLES = ['mw', 'dc', 'org', 'sub', 'sa'];
 
     /** @var string[] */
     private const ALLOWED_STATUSES = [
@@ -38,7 +39,7 @@ class PublicFoundItemMessageController extends AbstractController
             'userId' => $user->getId(),
             'departmentId' => $departmentId,
         ]);
-        if (!$membership || !in_array($membership->getRole(), self::DEPARTMENT_MANAGER_ROLES, true)) {
+        if (!$membership || !DepartmentPermissionMatrix::allows($membership->getRole(), DepartmentPermission::FOUND_ITEMS_MANAGE)) {
             throw new AccessDeniedException('Keine Berechtigung für dieses Department');
         }
     }

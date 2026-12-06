@@ -36,8 +36,10 @@ final class GrossanlassProcurementBundleSuggester
             $quantitySum = 0;
             $labelCounts = [];
             $ids = [];
+            $keys = [];
             foreach ($wishes as $wish) {
                 $ids[] = (string) $wish['id'];
+                $keys[self::normalizeKey((string) ($wish['label'] ?? ''))] = true;
                 $quantitySum += (int) ($wish['quantity'] ?? 0);
                 $lbl = trim((string) ($wish['label'] ?? ''));
                 $labelCounts[$lbl] = ($labelCounts[$lbl] ?? 0) + 1;
@@ -58,6 +60,8 @@ final class GrossanlassProcurementBundleSuggester
 
             $groups[] = [
                 'key' => $key,
+                // «gleich»: dieselbe Bezeichnung; «ähnlich»: erst durch die Ähnlichkeitssuche zusammengeführt.
+                'match' => count($keys) === 1 ? 'equal' : 'similar',
                 'suggested_label' => $suggested,
                 'wish_ids' => $ids,
                 'quantity_sum' => $quantitySum,

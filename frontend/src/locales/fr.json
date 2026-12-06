@@ -15,15 +15,15 @@
         "steps": {
           "stammdaten": {
             "title": "Données de base",
-            "hint": "Nom, début, lieu et type (camp ou événement)."
+            "hint": "Nom, début et fin, lieu et type (camp ou événement)."
           },
           "ressorts": {
             "title": "Départements et responsabilités",
-            "hint": "Au moins un secteur, chacun avec une direction."
+            "hint": "Au moins un secteur ou domaine avec une direction."
           },
           "mitglieder": {
             "title": "Membres et attribution OK",
-            "hint": "Au moins un chef du matériel (MW) et une direction OK."
+            "hint": "Au moins un chef du matériel (MW) ou une direction OK."
           }
         },
         "missing": {
@@ -31,10 +31,10 @@
           "location": "Le lieu manque.",
           "type": "Le type n’est pas défini.",
           "period": "La fin est avant le début.",
+          "no_end": "La fin manque.",
           "no_ressort": "Il n’y a pas encore de secteur.",
           "ressort_without_leader": "Le secteur « {name} » n’a pas encore de direction.",
-          "no_mw": "Un chef du matériel (MW) manque.",
-          "no_ok": "Une direction OK manque."
+          "no_mw_or_dc": "Il manque un chef du matériel (MW) ou une direction OK."
         }
       }
   },
@@ -394,7 +394,13 @@
       "reset": "Réinitialiser",
       "modeDemo": "DÉMO",
       "modeDev": "DEV",
-      "error": "Impossible de modifier l’heure"
+      "error": "Impossible de modifier l’heure",
+      "rewind": {
+        "title": "Revenir en arrière réinitialise la démo",
+        "text": "Le moment choisi précède des étapes déjà jouées. La démo est réinitialisée au seed puis rejouée jusqu'au moment choisi ; vos propres modifications sont perdues.",
+        "confirm": "Réinitialiser et sauter",
+        "cancel": "Annuler"
+      }
     },
     "onboardingResume": "Poursuivre l'intégration",
     "userFallback": "Utilisateur",

@@ -6,13 +6,14 @@ namespace App\Service\PrintCatalog;
 
 use App\Entity\PrintDeviceModel;
 use App\Entity\PrintMedia;
+use App\Security\Permission\DepartmentPermission;
+use App\Security\Permission\DepartmentPermissionMatrix;
 
 /**
  * Sichtbarkeit von Katalog-Einträgen: global published, org published, eigene pending.
  */
 final class PrintCatalogVisibility
 {
-    public const MANAGER_ROLES = ['mw', 'dc', 'matwart', 'depchef'];
     public const REVIEWER_ROLES = ['ROLE_SUPERADMIN', 'ROLE_ORGANISATIONSCHEF', 'ROLE_SUBORGCHEF'];
 
     /** @return list<array{id: string, label: string}> */
@@ -39,7 +40,7 @@ final class PrintCatalogVisibility
 
     public static function isManagerRole(?string $membershipRole): bool
     {
-        return \in_array(strtolower(trim((string) $membershipRole)), self::MANAGER_ROLES, true);
+        return DepartmentPermissionMatrix::allows(strtolower(trim((string) $membershipRole)), DepartmentPermission::PRINT_CATALOG_MANAGE);
     }
 
     /**

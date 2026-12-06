@@ -14,10 +14,10 @@ use App\Entity\DepartmentGrossanlassCommitment;
 use App\Entity\DepartmentGrossanlassEinsatz;
 use App\Entity\DepartmentGrossanlassPack;
 use App\Entity\DepartmentGrossanlassPlace;
+use App\Entity\DepartmentGrossanlassVehicleNeed;
 use App\Entity\Group;
 use App\Entity\User;
 use App\Service\GroupHierarchyService;
-use App\Util\GrossanlassIdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 
 final class GrossanlassUebersichtService
@@ -33,6 +33,7 @@ final class GrossanlassUebersichtService
         private GrossanlassProcurementService $procurement,
         private GrossanlassAvailabilityService $availability,
         private BusinessClock $clock,
+        private GrossanlassTourService $tours,
     ) {}
 
     /**
@@ -40,13 +41,16 @@ final class GrossanlassUebersichtService
      */
     public function overview(Department $department, User $user): array
     {
+        if (!$this->access->canSeeMaterialUebersicht($user, $department)) {
+            return $this->ownTripsOverview($department, $user);
+        }
         $this->assertSee($department, $user);
         $commitments = $this->entityManager->getRepository(DepartmentGrossanlassCommitment::class)
             ->findBy(['departmentId' => $department->getId()], ['name' => 'ASC']);
         $einsaetze = $this->entityManager->getRepository(DepartmentGrossanlassEinsatz::class)
             ->findBy(['departmentId' => $department->getId()], ['startsAt' => 'ASC']);
 
-        $serialized = array_map(fn (DepartmentGrossanlassEinsatz $row) => $this->serializeEinsatz($row), $einsaetze);
+        $serialized = array_map(fn (DepartmentGrossanlassEinsatz $row) => $this->serializeEinsatz($row, $user, $department), $einsaetze);
         $conflicts = $this->detectConflicts($einsaetze, $commitments);
         $conflictById = [];
         foreach ($conflicts as $conflict) {
@@ -85,6 +89,79 @@ final class GrossanlassUebersichtService
     }
 
     /**
+     * Mitglieder ohne Materialübersicht (z. B. Logistikwart als Chauffeur) erhalten nur die eigenen, zur Ausführung freigegebenen
+     * Fahraufträge für «Meine Einsätze». Alles Übrige bleibt leer; die Freigaberegel wird nicht aufgeweicht.
+     *
+     * @return array<string, mixed>
+     */
+    private function ownTripsOverview(Department $department, User $user): array
+    {
+        $this->access->assertGrossanlassDepartment($department);
+        if ($this->access->membershipRole($user, $department) === null) {
+            throw new \RuntimeException('Keine Berechtigung für die Materialübersicht');
+        }
+        $own = array_values(array_filter(
+            $this->entityManager->getRepository(DepartmentGrossanlassEinsatz::class)->findBy(['departmentId' => $department->getId()], ['startsAt' => 'ASC']),
+            static fn (DepartmentGrossanlassEinsatz $row) => $row->isTrip() && $row->getChauffeurUserId() === $user->getId() && $row->isReleasedForExecution(),
+        ));
+
+        return [
+            'einsaetze' => array_map(fn (DepartmentGrossanlassEinsatz $row) => $this->serializeEinsatz($row, $user, $department), $own),
+            'orders' => [],
+            'conflicts' => [],
+            'issues' => [],
+            'pack' => [],
+            'returns' => [],
+            'cards' => [],
+            'wishes' => [],
+            'issued_by_object' => [],
+            'places' => [],
+        ];
+    }
+
+    /**
+     * Legt den Fahrauftrag (Einsatz `delivery = trip`) zu einem Fahrzeugwunsch an: nicht freigegeben, ohne Chauffeur,
+     * mit direkter Verknüpfung zum Wunsch. Das Objekt ist das Fahrzeug der Beschaffungslinie; Menge 1.
+     */
+    public function createTripForVehicleNeed(
+        Department $department,
+        DepartmentGrossanlassVehicleNeed $need,
+        DepartmentGrossanlassCommitment $vehicle,
+    ): DepartmentGrossanlassEinsatz {
+        $from = clone $need->getStartsAt();
+        $to = (clone $from)->modify(sprintf('+%d minutes', max(15, (int) $need->getDurationMinutes())));
+        $row = new DepartmentGrossanlassEinsatz();
+        $row->setDepartment($department);
+        $row->setKind(DepartmentGrossanlassEinsatz::KIND_EINSATZ);
+        $row->setQty(1);
+        $row->setStartsAt($from);
+        $row->setEndsAt($to);
+        $row->setWho($need->getGroup()->getName());
+        $row->setDelivery(DepartmentGrossanlassEinsatz::DELIVERY_TRIP);
+        $row->setGroup($need->getGroup());
+        $row->setVehicleNeedId($need->getId());
+        $place = $this->places->findForGroup($department, $need->getGroupId());
+        if ($place instanceof DepartmentGrossanlassPlace) {
+            $row->setDestinationPlaceId($place->getId());
+        }
+        $row->setStatus(DepartmentGrossanlassEinsatz::STATUS_PLANNED);
+        $row->setPlace(DepartmentGrossanlassEinsatz::PLACE_ASSIGNED);
+        $row->setPackPhase($this->phaseFor($from));
+        $row->setCommitment($vehicle);
+
+        $this->availability->transactional(function () use ($vehicle, $row, $from, $to): void {
+            $this->availability->lock($vehicle);
+            $this->availability->assertWithinCapacity($vehicle, null, $from, $to, 1);
+            $this->entityManager->persist($row);
+            $this->syncPlaceFromPack($row);
+            $this->packs->ensureDefaultPack($row);
+            $this->entityManager->flush();
+        });
+
+        return $row;
+    }
+
+    /**
      * @param array<string, mixed> $data
      * @return array<string, mixed>
      */
@@ -102,11 +179,6 @@ final class GrossanlassUebersichtService
         }
 
         $row = new DepartmentGrossanlassEinsatz();
-        $row->setId(GrossanlassIdGenerator::unique(
-            $this->entityManager,
-            GrossanlassIdGenerator::EINSATZ,
-            DepartmentGrossanlassEinsatz::class,
-        ));
         $row->setDepartment($department);
         $row->setKind($kind);
         $row->setQty(max(1, (int) ($data['qty'] ?? 1)));
@@ -143,7 +215,7 @@ final class GrossanlassUebersichtService
         }
         // Ob eine Buchung möglich ist, entscheidet allein der Server (Verfügbarkeitsprüfung unten); `has_conflict` des Clients zählt nicht.
         $pending = !empty($data['pending']);
-        if (!$this->access->submitsEinsatzDirectlyFree($user, $department)) {
+        if (!$this->access->submitsEinsatzDirectlyFree($user, $department, $row)) {
             $pending = true;
         }
         $row->setStatus($pending
@@ -160,6 +232,7 @@ final class GrossanlassUebersichtService
                 && $kind === DepartmentGrossanlassEinsatz::KIND_EINSATZ
                 && $row->getChauffeurUserId() === null
                 && !$pending
+                && empty($data['chauffeur_deferred']) // Planung erfasst nur; den Chauffeur teilt die Logistik-Disposition zu
             ) {
                 throw new \InvalidArgumentException('Fahrauftrag braucht einen Chauffeur');
             }
@@ -190,7 +263,7 @@ final class GrossanlassUebersichtService
         }
 
         if (!$this->access->canSeeMaterialUebersicht($user, $department)) {
-            return ['einsatz' => $this->serializeEinsatz($row)];
+            return ['einsatz' => $this->serializeEinsatz($row, $user, $department)];
         }
 
         return $this->overview($department, $user);
@@ -220,7 +293,7 @@ final class GrossanlassUebersichtService
         foreach ($this->entityManager->getRepository(DepartmentGrossanlassEinsatz::class)
             ->findBy(['departmentId' => $department->getId()], ['startsAt' => 'ASC']) as $row) {
             if ($row instanceof DepartmentGrossanlassEinsatz && in_array($row->getGroupId(), $ids, true)) {
-                $einsaetze[] = $this->serializeEinsatz($row);
+                $einsaetze[] = $this->serializeEinsatz($row, $user, $department);
             }
         }
         $objects = [];
@@ -263,12 +336,16 @@ final class GrossanlassUebersichtService
         $einsaetze = [];
         $fahrauftraege = [];
         $bauauftraege = [];
+        $onlyReleased = $this->access->seesOnlyReleasedWork($user, $department);
         foreach ($this->allEinsatzRows($department) as $row) {
             if (!$this->access->canOperateAssignedEinsatz($user, $department, $row)) {
                 continue;
             }
             $serialized = $this->serializeHelperEinsatz($department, $user, $row, $groupsById, $destinationPlaceNames);
             $taskKind = $serialized['task_kind'];
+            if ($taskKind === 'fahrauftrag' && $onlyReleased && !$row->isReleasedForExecution()) {
+                continue; // Helfer sehen nur freigegebene Fahraufträge
+            }
             if ($taskKind === 'fahrauftrag') {
                 $fahrauftraege[] = $serialized;
             } elseif ($taskKind === 'bauauftrag') {
@@ -355,9 +432,13 @@ final class GrossanlassUebersichtService
         $einsaetze = [];
         $fahrauftraege = [];
         $bauauftraege = [];
+        $onlyReleased = $this->access->seesOnlyReleasedWork($user, $department);
         foreach ($matched as $row) {
             $serialized = $this->serializeHelperEinsatz($department, $user, $row, $groupsById, $destinationPlaceNames);
             $taskKind = $serialized['task_kind'];
+            if ($taskKind === 'fahrauftrag' && $onlyReleased && !$row->isReleasedForExecution()) {
+                continue; // Helfer sehen nur freigegebene Fahraufträge
+            }
             if ($taskKind === 'fahrauftrag') {
                 $fahrauftraege[] = $serialized;
             } elseif ($taskKind === 'bauauftrag') {
@@ -441,7 +522,7 @@ final class GrossanlassUebersichtService
             if ($row->getStatus() === DepartmentGrossanlassEinsatz::STATUS_PENDING
                 && $newStatus === DepartmentGrossanlassEinsatz::STATUS_PLANNED
             ) {
-                if (!$this->access->canApproveEinsatz($user, $department)) {
+                if (!$this->access->canApproveEinsatz($user, $department, $row)) {
                     throw new \RuntimeException('Keine Berechtigung zur Einsatz-Freigabe');
                 }
             }
@@ -469,9 +550,7 @@ final class GrossanlassUebersichtService
                 throw new \InvalidArgumentException('Fahrt-Frei nur bei Checkbox Fahrt');
             }
             if (!empty($data['trip_released'])) {
-                if (!$row->isPacked()) {
-                    throw new \InvalidArgumentException('Fahrt-Frei erst nach Pack (Teilpack reicht)');
-                }
+                $this->packs->assertTripPreconditions($row, $row->isPacked());
                 if ($row->getStatus() === DepartmentGrossanlassEinsatz::STATUS_PENDING) {
                     throw new \InvalidArgumentException('Einsatz ist noch nicht frei');
                 }
@@ -918,7 +997,6 @@ final class GrossanlassUebersichtService
                 'wish_kind' => $line->getWishKind(),
                 'round_id' => $line->getRoundId(),
                 'form_purpose' => $line->getRound()->getFormPurpose(),
-                'last_stage' => $line->getLastStage(),
                 'created_at' => $line->getCreatedAt()->format(\DateTimeInterface::ATOM),
                 ...$line->enoughOnHandPayload(),
             ];
@@ -1013,7 +1091,7 @@ final class GrossanlassUebersichtService
     /**
      * @return array<string, mixed>
      */
-    private function serializeEinsatz(DepartmentGrossanlassEinsatz $row): array
+    private function serializeEinsatz(DepartmentGrossanlassEinsatz $row, ?User $user = null, ?Department $department = null): array
     {
         $commitment = $row->getCommitment();
         $from = $row->getStartsAt();
@@ -1042,10 +1120,14 @@ final class GrossanlassUebersichtService
             'issued_to_user_id' => $row->getIssuedToUserId(),
             'delivery' => $row->getDelivery(),
             'trip_released' => $row->isTripReleased(),
+            'released' => $row->isReleasedForExecution(),
             'trip_released_at' => $row->getTripReleasedAt()?->format(\DateTimeInterface::ATOM),
             'destination_place_id' => $row->getDestinationPlaceId(),
             'packs' => $this->packs->serializePacks($row),
+            'tour' => $row->isTrip() ? $this->tours->tourInfo($row->getDepartmentId(), $row->getId()) : null,
             'bar_role' => 'einsatz',
+            'is_vehicle' => $row->getVehicleNeedId() !== null,
+            'can_approve' => $user !== null && $department !== null && $this->access->canApproveEinsatz($user, $department, $row),
         ];
     }
 

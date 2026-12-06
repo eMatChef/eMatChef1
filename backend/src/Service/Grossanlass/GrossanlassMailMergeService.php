@@ -11,7 +11,6 @@ use App\Entity\DepartmentGrossanlassInquiry;
 use App\Entity\DepartmentGrossanlassMailTemplate;
 use App\Entity\DepartmentSetting;
 use App\Util\GrossanlassContactName;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 
 final class GrossanlassMailMergeService
@@ -407,7 +406,6 @@ final class GrossanlassMailMergeService
             ->findOneBy(['departmentId' => $department->getId(), 'settingKey' => self::CUSTOM_PLACEHOLDERS_SETTING]);
         if (!$setting instanceof DepartmentSetting) {
             $setting = new DepartmentSetting();
-            $setting->setId(IdGenerator::generateUnique($this->entityManager, DepartmentSetting::class));
             $setting->setDepartment($department);
             $setting->setSettingKey(self::CUSTOM_PLACEHOLDERS_SETTING);
             $this->entityManager->persist($setting);
@@ -447,7 +445,6 @@ final class GrossanlassMailMergeService
             ->findOneBy(['departmentId' => $department->getId(), 'settingKey' => self::ZEITRAUM_TEXT_SETTING]);
         if (!$setting instanceof DepartmentSetting) {
             $setting = new DepartmentSetting();
-            $setting->setId(IdGenerator::generateUnique($this->entityManager, DepartmentSetting::class));
             $setting->setDepartment($department);
             $setting->setSettingKey(self::ZEITRAUM_TEXT_SETTING);
             $this->entityManager->persist($setting);
@@ -568,7 +565,6 @@ final class GrossanlassMailMergeService
             ->findOneBy(['departmentId' => $department->getId(), 'settingKey' => self::GMAIL_ROUTING_SETTING]);
         if (!$setting instanceof DepartmentSetting) {
             $setting = new DepartmentSetting();
-            $setting->setId(IdGenerator::generateUnique($this->entityManager, DepartmentSetting::class));
             $setting->setDepartment($department);
             $setting->setSettingKey(self::GMAIL_ROUTING_SETTING);
             $this->entityManager->persist($setting);

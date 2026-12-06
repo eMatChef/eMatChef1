@@ -6,7 +6,6 @@ use App\Controller\Trait\AccountingMwOrDcTrait;
 use App\Entity\AccountingCostCenter;
 use App\Entity\AccountingCostCenterRule;
 use App\Entity\Department;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -86,7 +85,6 @@ class AccountingCostCenterRuleController extends AbstractController
             $rule = $existing;
         } else {
             $rule = new AccountingCostCenterRule();
-            $rule->setId(IdGenerator::generate13Unique($this->entityManager, AccountingCostCenterRule::class, 'kr'));
             $rule->setDepartment($dept);
             $rule->setSourceKind($sourceKind);
             $this->entityManager->persist($rule);

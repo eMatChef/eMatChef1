@@ -18,7 +18,7 @@ use Doctrine\ORM\Mapping as ORM;
 class TrustedDevice
 {
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12)]
+    #[ORM\Column(type: 'string', length: 25)]
     private string $id;
 
     #[ORM\ManyToOne(targetEntity: User::class)]
@@ -49,9 +49,8 @@ class TrustedDevice
     #[ORM\Column(name: 'revoked_reason', type: 'string', length: 32, nullable: true)]
     private ?string $revokedReason = null;
 
-    public function __construct(string $id, User $user, string $credentialHash, string $label, \DateTime $expiresAt)
+    public function __construct(User $user, string $credentialHash, string $label, \DateTime $expiresAt)
     {
-        $this->id = $id;
         $this->user = $user;
         $this->credentialHash = $credentialHash;
         $this->label = mb_substr($label, 0, 120);
@@ -62,6 +61,13 @@ class TrustedDevice
     public function getId(): string
     {
         return $this->id;
+    }
+
+    public function setId(string $id): self
+    {
+        $this->id = $id;
+
+        return $this;
     }
 
     public function getUser(): User

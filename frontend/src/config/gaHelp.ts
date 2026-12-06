@@ -1,6 +1,6 @@
 /**
  * Registry der Grossanlass-Hilfe (GA). Kapitel hängen an stabilen Routennamen; die Texte liegen in vue-i18n
- * unter `gaHelp.topics.<id>.*` (Varianten und Fallback über die bestehende Locale-Kette).
+ * unter `grossanlass.help.topics.<id>.*` (Varianten und Fallback über die bestehende Locale-Kette).
  *
  * Strikt getrennt von der Department-Hilfe (`help/*`): nur in einem Grossanlass-Department und nur auf
  * GA-Seiten wird die GA-Hilfe angeboten. Alle anderen Seiten behalten die bisherige Hilfe.
@@ -13,7 +13,7 @@ export type GaHelpTopic = {
   group: GaHelpGroup
   /** Routen, die dieses Kapitel als Seitenhilfe öffnen; die erste ist das Ziel von «Seite öffnen». */
   routeNames: readonly string[]
-  /** Ids der häufigen Fragen: Texte unter `gaHelp.topics.<id>.faq.<faqId>.q|a`. */
+  /** Ids der häufigen Fragen: Texte unter `grossanlass.help.topics.<id>.faq.<faqId>.q|a`. */
   faq: readonly string[]
 }
 
@@ -38,7 +38,7 @@ export const GA_HELP_TOPICS: readonly GaHelpTopic[] = [
     id: 'stammdaten',
     group: 'setup',
     routeNames: ['GrossanlassPlanungStammdaten'],
-    faq: ['required', 'locations'],
+    faq: ['required', 'locations', 'logistics'],
   },
   { id: 'ressorts', group: 'setup', routeNames: ['GrossanlassRessorts'], faq: ['levels', 'required'] },
   {
@@ -95,7 +95,18 @@ export const GA_HELP_TOPICS: readonly GaHelpTopic[] = [
     faq: ['empty'],
   },
   { id: 'kosten', group: 'procurement', routeNames: ['GrossanlassKosten'], faq: ['cashNetto', 'payer'] },
+  { id: 'helferpool', group: 'planning', routeNames: ['GrossanlassHelferpool'], faq: ['deskShift', 'access'] },
   { id: 'wareneingang', group: 'material', routeNames: ['GrossanlassMaterialWareneingang'], faq: ['partial'] },
+  { id: 'planungsuebersicht', group: 'planning', routeNames: ['GrossanlassPlanung', 'GrossanlassPlanungBelegung', 'GrossanlassPlanungKonflikte', 'GrossanlassRoundDetail'], faq: ['conflicts'] },
+  { id: 'aufgaben', group: 'planning', routeNames: ['TasksGaMaster', 'TasksGaMine'], faq: ['claim'] },
+  { id: 'einsaetze', group: 'planning', routeNames: ['GrossanlassMeineEinsaetze', 'GrossanlassHelferauftragPrint'], faq: ['mine'] },
+  { id: 'dispatch', group: 'material', routeNames: ['GrossanlassLogistikDisposition', 'GrossanlassLogistik', 'GrossanlassPlanungTransporte'], faq: ['release'] },
+  { id: 'vehicles', group: 'material', routeNames: ['GrossanlassFahrzeugeWuensche', 'GrossanlassFahrzeugWuensche', 'GrossanlassFahrzeugeFuhrpark', 'GrossanlassFahrzeugArtikel'], faq: ['secured'] },
+  { id: 'materialflow', group: 'material', routeNames: ['GrossanlassMaterialAusgabe', 'GrossanlassMaterialPack', 'GrossanlassMaterialWeiterverkauf', 'GrossanlassMaterialRueckbau', 'GrossanlassMaterial', 'GrossanlassMaterials', 'GrossanlassMaterialsLeihweise', 'GrossanlassMaterialsGaeste', 'GrossanlassMaterialsJs', 'GrossanlassMaterialsArtikel', 'GrossanlassAbteilungsmat'], faq: ['flow'] },
+  { id: 'werkstatt', group: 'material', routeNames: ['GrossanlassWerkstatt'], faq: ['place'] },
+  { id: 'displays', group: 'setup', routeNames: ['GrossanlassDisplays', 'GrossanlassDisplayLayoutEditor', 'GrossanlassDisplaysDemo', 'GrossanlassDisplayDemo'], faq: ['layout'] },
+  { id: 'shop', group: 'material', routeNames: ['GrossanlassMaterialShop'], faq: ['window'] },
+  { id: 'abschluss', group: 'procurement', routeNames: ['GrossanlassAbschluss'], faq: ['reopen'] },
   { id: 'gastVorschau', group: 'guest', routeNames: ['GrossanlassGastVorschau'], faq: ['preview', 'real'] },
 ]
 
@@ -124,9 +135,9 @@ export function gaHelpTopicsByGroup(group: GaHelpGroup): GaHelpTopic[] {
 }
 
 export const gaHelpKey = {
-  title: (id: string) => `gaHelp.topics.${id}.title`,
-  summary: (id: string) => `gaHelp.topics.${id}.summary`,
-  question: (id: string, faqId: string) => `gaHelp.topics.${id}.faq.${faqId}.q`,
-  answer: (id: string, faqId: string) => `gaHelp.topics.${id}.faq.${faqId}.a`,
-  field: (id: string) => `gaHelp.fields.${id}`,
+  title: (id: string) => `grossanlass.help.topics.${id}.title`,
+  summary: (id: string) => `grossanlass.help.topics.${id}.summary`,
+  question: (id: string, faqId: string) => `grossanlass.help.topics.${id}.faq.${faqId}.q`,
+  answer: (id: string, faqId: string) => `grossanlass.help.topics.${id}.faq.${faqId}.a`,
+  field: (id: string) => `grossanlass.help.fields.${id}`,
 }

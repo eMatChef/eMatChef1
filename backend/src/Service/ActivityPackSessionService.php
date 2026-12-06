@@ -5,7 +5,6 @@ namespace App\Service;
 use App\Entity\Activity;
 use App\Entity\ActivityPackSessionPresence;
 use App\Entity\User;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 
 class ActivityPackSessionService
@@ -34,7 +33,6 @@ class ActivityPackSessionService
 
         if ($existing === null) {
             $existing = new ActivityPackSessionPresence();
-            $existing->setId(IdGenerator::generate13('ps'));
             $existing->setActivity($activity);
             $existing->setUserId($user->getId());
             $existing->setDisplayName($displayName);

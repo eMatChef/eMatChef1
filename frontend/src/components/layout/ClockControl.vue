@@ -49,6 +49,17 @@
       </v-card-text>
     </v-card>
   </v-menu>
+  <v-dialog v-model="rewindOpen" max-width="440" data-testid="clock-rewind-dialog">
+    <v-card>
+      <v-card-title>{{ t('layout.clock.rewind.title') }}</v-card-title>
+      <v-card-text>{{ t('layout.clock.rewind.text') }}</v-card-text>
+      <v-card-actions>
+        <v-spacer />
+        <v-btn variant="text" @click="cancelRewind">{{ t('layout.clock.rewind.cancel') }}</v-btn>
+        <v-btn color="error" variant="flat" data-testid="clock-rewind-confirm" @click="confirmRewind">{{ t('layout.clock.rewind.confirm') }}</v-btn>
+      </v-card-actions>
+    </v-card>
+  </v-dialog>
 </template>
 
 <script setup lang="ts">
@@ -59,6 +70,7 @@ import { useBusinessClockStore } from '@/stores/businessClock'
 import { useToast } from '@/composables/useToast'
 import { EDateField, ETimeField } from '@/components/form/base'
 import { parseWallClock } from '@/stores/businessClock'
+import { isRewindRequired } from '@/api/departmentClock'
 
 const HOUR_MS = 3_600_000
 const DAY_MS = 24 * HOUR_MS
@@ -105,16 +117,37 @@ watch(
   { immediate: true },
 )
 
-async function run(action: () => Promise<void>) {
+const rewindOpen = ref(false)
+let pendingRewind: ((confirm: boolean) => Promise<void>) | null = null
+
+// Liegt der Sprung vor bereits abgespielten Seed-Schritten, fragt der Server zuerst nach; erst nach der Bestätigung wird zurückgesetzt.
+async function run(action: (confirm: boolean) => Promise<void>, confirm = false) {
   busy.value = true
   try {
-    await action()
+    await action(confirm)
     syncInputs()
-  } catch {
-    toast.error(t('layout.clock.error'))
+  } catch (error) {
+    if (isRewindRequired(error)) {
+      pendingRewind = action
+      rewindOpen.value = true
+    } else {
+      toast.error(t('layout.clock.error'))
+    }
   } finally {
     busy.value = false
   }
+}
+
+function confirmRewind() {
+  const action = pendingRewind
+  rewindOpen.value = false
+  pendingRewind = null
+  if (action) void run(action, true)
+}
+
+function cancelRewind() {
+  rewindOpen.value = false
+  pendingRewind = null
 }
 
 function presetTitle(at: string): string {
@@ -123,21 +156,21 @@ function presetTitle(at: string): string {
 }
 
 function applyPreset(at: string) {
-  void run(() => clockStore.travelToWall(at))
+  void run((confirm) => clockStore.travelToWall(at, confirm))
 }
 
 function applyInput() {
   if (!inputValid.value) return
   // Wandzeit direkt senden: eine Browser-Zeitzone darf Uhrzeiten rund um die Sommerzeitumstellung nicht verschieben.
-  void run(() => clockStore.travelToWall(`${dateInput.value}T${timeInput.value}`))
+  void run((confirm) => clockStore.travelToWall(`${dateInput.value}T${timeInput.value}`, confirm))
 }
 
 function shift(deltaMs: number) {
-  void run(() => clockStore.shift(deltaMs))
+  void run((confirm) => clockStore.shift(deltaMs, confirm))
 }
 
 function reset() {
-  void run(() => clockStore.reset())
+  void run((confirm) => clockStore.reset(confirm))
 }
 </script>
 

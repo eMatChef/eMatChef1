@@ -6,7 +6,6 @@ use App\Entity\Department;
 use App\Entity\InboxMessage;
 use App\Entity\PublicFoundItemMessage;
 use App\Entity\User;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -247,7 +246,6 @@ class InboxDemoSeedService
         $count = 0;
         foreach ($samples as $s) {
             $msg = new PublicFoundItemMessage();
-            $msg->setId(IdGenerator::generateUnique($this->entityManager, PublicFoundItemMessage::class));
             $msg->setDepartment($department);
             $msg->setEntityType('material');
             $msg->setMaterialId(null);

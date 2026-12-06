@@ -52,7 +52,8 @@ export interface AdminUserUpdatePayload {
   admin_capabilities?: AdminCapabilities
   memberships: Array<{
     department_id: string
-    role: DepartmentRole
+    /** Qualifizierte Rolle (`dep-…`/`ga-…`) */
+    role: string
     is_primary: boolean
   }>
 }

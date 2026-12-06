@@ -17,7 +17,7 @@ class PublicFoundItemMessage
     public const STATUS_DONE = 'done';
 
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     private string $id;
 
     #[ORM\ManyToOne(targetEntity: Department::class)]
@@ -28,10 +28,10 @@ class PublicFoundItemMessage
     #[ORM\Column(name: 'entity_type', type: 'string', length: 8)]
     private string $entityType;
 
-    #[ORM\Column(name: 'material_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'material_id', type: 'string', length: 25, nullable: true)]
     private ?string $materialId = null;
 
-    #[ORM\Column(name: 'batch_id', type: 'string', length: 20, nullable: true)]
+    #[ORM\Column(name: 'batch_id', type: 'string', length: 25, nullable: true)]
     private ?string $batchId = null;
 
     #[ORM\Column(name: 'public_code', type: 'string', length: 64)]
@@ -61,11 +61,11 @@ class PublicFoundItemMessage
     #[ORM\Column(name: 'read_at', type: 'datetime', nullable: true)]
     private ?\DateTimeInterface $readAt = null;
 
-    #[ORM\Column(name: 'read_by_user_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'read_by_user_id', type: 'string', length: 25, nullable: true)]
     private ?string $readByUserId = null;
 
     /** open | in_progress | done */
-    #[ORM\Column(type: 'string', length: 20)]
+    #[ORM\Column(type: 'string', length: 20, options: ['default' => 'open'])]
     private string $status = self::STATUS_OPEN;
 
     #[ORM\Column(name: 'created_at', type: 'datetime')]

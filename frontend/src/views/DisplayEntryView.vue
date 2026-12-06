@@ -20,7 +20,7 @@
           autocomplete="off"
           autocapitalize="off"
           spellcheck="false"
-          maxlength="12"
+          maxlength="25"
           hide-details="auto"
           class="display-entry-field"
           @update:model-value="onPublicIdInput"
@@ -61,7 +61,7 @@ const idError = ref<string | null>(null)
 const submitting = ref(false)
 
 function normalizePublicId(raw: string): string {
-  return raw.trim().toLowerCase().replace(ID_CHARSET, '').slice(0, 12)
+  return raw.trim().toLowerCase().replace(ID_CHARSET, '').slice(0, 25)
 }
 
 function onPublicIdInput(value?: string) {

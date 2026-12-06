@@ -11,7 +11,6 @@ use App\Entity\Group;
 use App\Entity\GroupMembership;
 use App\Entity\User;
 use App\Service\InboxMessageService;
-use App\Util\GrossanlassIdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 
 class GrossanlassPlanningRoundService
@@ -72,19 +71,16 @@ class GrossanlassPlanningRoundService
         if ($formPurpose === ActivityGrossanlassRound::PURPOSE_MATERIAL_WISH) {
             throw new \InvalidArgumentException('Das Materialformular ist fest und wird nicht neu angelegt');
         }
-        $materialStage = GrossanlassMaterialStage::normalize($formPurpose, $data['material_stage'] ?? null);
 
         $opensAt = $this->parseOptionalDateTime($data['opens_at'] ?? null);
         $closesAt = $this->parseOptionalDateTime($data['closes_at'] ?? null);
         $this->assertValidWindow($opensAt, $closesAt);
 
         $round = new ActivityGrossanlassRound();
-        $round->setId(GrossanlassIdGenerator::unique($this->entityManager, GrossanlassIdGenerator::ROUND, ActivityGrossanlassRound::class));
         $round->setActivity($activity);
         $round->setName($name);
         $round->setRoundType($roundType);
         $round->setFormPurpose($formPurpose);
-        $round->setMaterialStage($materialStage);
         $round->setStatus(ActivityGrossanlassRound::STATUS_SCHEDULED);
         $round->setOpensAt($opensAt);
         $round->setClosesAt($closesAt);
@@ -125,12 +121,10 @@ class GrossanlassPlanningRoundService
         }
 
         $round = new ActivityGrossanlassRound();
-        $round->setId(GrossanlassIdGenerator::unique($this->entityManager, GrossanlassIdGenerator::ROUND, ActivityGrossanlassRound::class));
         $round->setActivity($activity);
         $round->setName('Material am Projekt');
         $round->setRoundType(ActivityGrossanlassRound::TYPE_RESSORT_WUENSCHE);
         $round->setFormPurpose(ActivityGrossanlassRound::PURPOSE_MATERIAL_WISH);
-        $round->setMaterialStage(GrossanlassMaterialStage::GROB);
         $round->setStatus(ActivityGrossanlassRound::STATUS_OPEN);
         $round->setOpenedAt($this->clock->now($department));
         $round->setCreatedByUser($user);
@@ -414,7 +408,6 @@ class GrossanlassPlanningRoundService
             'name' => $round->getName(),
             'round_type' => $round->getRoundType(),
             'form_purpose' => $round->getFormPurpose(),
-            'material_stage' => $round->getMaterialStage(),
             'status' => $round->getStatus(),
             'opens_at' => $round->getOpensAt()?->format(\DateTimeInterface::ATOM),
             'closes_at' => $round->getClosesAt()?->format(\DateTimeInterface::ATOM),

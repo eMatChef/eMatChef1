@@ -16,7 +16,7 @@ use App\Service\Demo\Organisation\SyncReport;
 use App\Service\Demo\Reset\DemoEventResetter;
 use App\Service\Grossanlass\GrossanlassClockOriginResolver;
 
-final class GrossanlassEventScenario extends AbstractCatalogScenario
+final class GrossanlassEventScenario extends AbstractCatalogScenario implements DemoRewindableScenario
 {
     public function __construct(
         DemoOrganisationSeeder $organisationSeeder,
@@ -28,6 +28,7 @@ final class GrossanlassEventScenario extends AbstractCatalogScenario
         private DemoGrossanlassEventProcessSeedService $process,
         private DemoGrossanlassEventLogisticsSeedService $logistics,
         private DemoEventResetter $resetter,
+        private DemoTimelinePlayer $player,
     ) {
         parent::__construct($organisationSeeder);
     }
@@ -53,7 +54,23 @@ final class GrossanlassEventScenario extends AbstractCatalogScenario
 
     public function reset(SeedContext $context): SeedResult
     {
+        // Schritte zuerst vergessen: der Reset stellt die Seed-Werte über einen Sync wieder her, der die Teile neu anwendet.
+        $this->player->forgetSteps($this);
+
         return $this->resetter->apply($context, $this);
+    }
+
+    /** Zielzeit eines laufenden Rückwärtssprungs; nur während {@see rewindTo()} gesetzt (der Runner führt Szenarien einzeln und unter Lock aus). */
+    private ?\DateTimeImmutable $rewindUntil = null;
+
+    public function rewindTo(SeedContext $context, \DateTimeInterface $target): void
+    {
+        $this->rewindUntil = \DateTimeImmutable::createFromInterface($target);
+        try {
+            $this->resetter->rewindTo($context, $this, $target);
+        } finally {
+            $this->rewindUntil = null;
+        }
     }
 
     public function expectsGrossanlass(): bool
@@ -78,9 +95,13 @@ final class GrossanlassEventScenario extends AbstractCatalogScenario
 
         $report = new SyncReport();
         $context = $context->withDepartment($department);
-        $this->content->syncScenario($context, $report, $this->catalog->version());
-        $this->process->syncScenario($context, $report, $this->mapDef(), $this->catalog->version());
-        $this->logistics->syncScenario($context, $report, $this->logisticsDef(), $this->catalog->version());
+        // Event-Inhalt bis zum Ausgangspunkt der Uhr als Zeitleisten-Schritte (Uhr und Zeit bleiben unverändert).
+        $origin = $this->catalogOrigin();
+        if ($origin !== null) {
+            // Bis zum Ausgangspunkt bzw. zur weitergestellten Abteilungsuhr (ein erneuter Sync behält die gespielten Schritte); beim Rückwärtssprung bis zum Ziel.
+            $until = $this->rewindUntil ?? max($origin, \DateTimeImmutable::createFromInterface($this->clock->now($department)));
+            $this->player->syncTo($this, $department, $until, false, true, $context, $report);
+        }
         $this->initialiseClock($context, $department, $report);
 
         return SeedResult::ok(
@@ -93,7 +114,10 @@ final class GrossanlassEventScenario extends AbstractCatalogScenario
 
     protected function verifyContent(SeedContext $context): array
     {
-        return array_merge(parent::verifyContent($context), $this->content->verifyScenario($context), $this->process->verifyScenario($context, $this->mapDef()), $this->logistics->verifyScenario($context, $this->logisticsDef()));
+        $violations = array_merge(parent::verifyContent($context), $this->content->verifyScenario($context), $this->process->verifyScenario($context, $this->mapDef()), $this->logistics->verifyScenario($context, $this->logisticsDef()));
+        $department = $context->department();
+
+        return $department === null ? $violations : $this->player->withoutPending($this, $department, $violations);
     }
 
     /**

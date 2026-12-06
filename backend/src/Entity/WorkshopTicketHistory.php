@@ -30,18 +30,18 @@ use Doctrine\ORM\Mapping as ORM;
 class WorkshopTicketHistory
 {
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 13, columnDefinition: 'CHARACTER(13) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     #[ORM\GeneratedValue(strategy: 'NONE')]
     private ?string $id = null;
 
-    #[ORM\Column(name: 'workshop_ticket_id', type: 'string', length: 13, columnDefinition: 'CHARACTER(13) NOT NULL')]
+    #[ORM\Column(name: 'workshop_ticket_id', type: 'string', length: 25)]
     private string $workshopTicketId;
 
     #[ORM\ManyToOne(targetEntity: WorkshopTicket::class)]
     #[ORM\JoinColumn(name: 'workshop_ticket_id', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     private WorkshopTicket $workshopTicket;
 
-    #[ORM\Column(name: 'user_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'user_id', type: 'string', length: 25, nullable: true)]
     private ?string $userId = null;
 
     #[ORM\ManyToOne(targetEntity: User::class)]

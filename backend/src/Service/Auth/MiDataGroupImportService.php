@@ -11,7 +11,6 @@ use App\Entity\Membership;
 use App\Entity\User;
 use App\Repository\ExternalIdentityRepository;
 use App\Repository\ExternalStructureIdentityRepository;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Cache\CacheItemPoolInterface;
 
@@ -28,7 +27,7 @@ final class MiDataGroupImportService
     public const SNAPSHOT_TTL_SECONDS = 900;
     private const MAX_DEPTH = 3;
     private const MAX_NODES = 300;
-    private const ALLOWED_ROLES = ['mw', 'dc'];
+    private const ALLOWED_ROLES = ['dep-mw', 'dep-dc'];
 
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
@@ -185,7 +184,6 @@ final class MiDataGroupImportService
                 }
 
                 $group = new Group();
-                $group->setId(IdGenerator::generate12UniqueWithPrefix($this->entityManager, Group::class, 'grp'));
                 $group->setDepartment($department);
                 $group->setName(mb_substr($node['name'], 0, 255));
                 $group->setParent($parent);
@@ -193,7 +191,6 @@ final class MiDataGroupImportService
                 $this->entityManager->persist($group);
 
                 $mapping = new ExternalStructureIdentity();
-                $mapping->setId(IdGenerator::generateUnique($this->entityManager, ExternalStructureIdentity::class));
                 $mapping->setProvider(self::PROVIDER);
                 $mapping->setExternalGroupId($externalId);
                 $mapping->setExternalType($node['type']);

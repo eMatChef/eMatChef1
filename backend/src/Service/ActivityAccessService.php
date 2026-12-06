@@ -8,6 +8,8 @@ use App\Entity\ActivityVehicle;
 use App\Entity\GroupMembership;
 use App\Entity\Membership;
 use App\Entity\User;
+use App\Security\Permission\DepartmentPermission;
+use App\Security\Permission\DepartmentPermissionMatrix;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -15,23 +17,21 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 class ActivityAccessService
 {
-    private const DEPARTMENT_WIDE_MANAGER_ROLES = ['sa', 'org', 'sub', 'mw', 'dc'];
-
-    /** Basissicht wie «u» — L1–L3 vorerst gleich; Gruppenchef ohne Extra-Rechte. */
-    private const BASIC_MEMBER_ROLES = ['u', 'user', 'h', 'l1', 'l2', 'l3'];
-
-    /** Department-Rolle für Berechtigungsvergleich: l1–l3 wie «u». */
+    /**
+     * Kürzel der Workflow-Berechtigungen (`Activity::TRANSITION_PERMISSIONS`): Rolle ohne Bereichspräfix; l1–l3, h und b
+     * zählen wie «u» (Basissicht, Gruppenchef ohne Extra-Rechte).
+     */
     public static function normalizeBasicMemberDepartmentRole(?string $role): ?string
     {
         if ($role === null || $role === '') {
             return null;
         }
         $r = strtolower(trim($role));
-        if (\in_array($r, ['l1', 'l2', 'l3', 'user', 'h'], true)) {
+        if (\in_array($r, DepartmentPermissionMatrix::BASIC_MEMBER_ROLES, true)) {
             return 'u';
         }
 
-        return $r;
+        return preg_replace('/^(dep|ga)-/', '', $r);
     }
 
     public function __construct(
@@ -41,7 +41,7 @@ class ActivityAccessService
 
     public function isDepartmentWideManager(string $role): bool
     {
-        return in_array($role, self::DEPARTMENT_WIDE_MANAGER_ROLES, true);
+        return DepartmentPermissionMatrix::allows($role, DepartmentPermission::ACTIVITIES_MANAGE_ALL);
     }
 
     public function canUserSeeExternalActivities(string $role): bool
@@ -63,7 +63,7 @@ class ActivityAccessService
 
         $role = strtolower(trim((string) ($membership->getRole() ?? '')));
 
-        return in_array($role, self::BASIC_MEMBER_ROLES, true);
+        return in_array($role, DepartmentPermissionMatrix::BASIC_MEMBER_ROLES, true);
     }
 
     /**
@@ -76,7 +76,7 @@ class ActivityAccessService
             return false;
         }
 
-        return \in_array($role, ['l1', 'l2', 'l3', 'mw', 'dc', 'matwart', 'depchef'], true);
+        return DepartmentPermissionMatrix::allows($role, DepartmentPermission::ACTIVITIES_SELECT_GROUP_LEVEL);
     }
 
     public function isGroupLeaderInDepartment(User $user, string $departmentId): bool
@@ -108,7 +108,7 @@ class ActivityAccessService
         }
 
         if ($type === 'external') {
-            return \in_array($role, ['mw', 'dc', 'matwart', 'depchef'], true);
+            return DepartmentPermissionMatrix::allows($role, DepartmentPermission::ACTIVITIES_MANAGE_ALL);
         }
 
         if ($type === 'activity') {
@@ -116,17 +116,11 @@ class ActivityAccessService
         }
 
         if (\in_array($type, ['camp', 'event'], true)) {
-            if (\in_array($role, ['mw', 'dc', 'matwart', 'depchef'], true)) {
-                return true;
-            }
-            if (\in_array($role, ['sa', 'org', 'sub'], true)) {
-                return true;
-            }
-            if (\in_array($role, ['l1', 'l2', 'l3'], true)) {
+            if (DepartmentPermissionMatrix::allows($role, DepartmentPermission::ACTIVITIES_CREATE_CAMP_EVENT)) {
                 return true;
             }
             // Department-Rolle «u»: nur mit Gruppenchef (★).
-            if (\in_array($role, ['u', 'user'], true) && $this->isGroupLeaderInDepartment($user, $departmentId)) {
+            if (\in_array($role, ['dep-u', 'ga-u'], true) && $this->isGroupLeaderInDepartment($user, $departmentId)) {
                 return true;
             }
 
@@ -401,7 +395,7 @@ class ActivityAccessService
             return false;
         }
 
-        return \in_array((string) ($mem->getRole() ?? ''), ['mw', 'dc'], true);
+        return DepartmentPermissionMatrix::allows((string) ($mem->getRole() ?? ''), DepartmentPermission::ACTIVITIES_MANAGE_ALL);
     }
 
     /**
@@ -543,7 +537,7 @@ class ActivityAccessService
             if (!$this->isDepartmentInviteAccepted($activity, $membership->getDepartmentId())) {
                 continue;
             }
-            if (in_array($membership->getRole(), ['mw', 'dc'], true)) {
+            if (DepartmentPermissionMatrix::allows($membership->getRole(), DepartmentPermission::ACTIVITIES_MANAGE_ALL)) {
                 return true;
             }
         }
@@ -609,10 +603,10 @@ class ActivityAccessService
         if ($hostMem) {
             $role = (string) ($hostMem->getRole() ?? '');
             if ($basicMemberOnly) {
-                if (!\in_array($role, ['u', 'user', 'h', 'l1', 'l2', 'l3'], true)) {
+                if (!\in_array($role, DepartmentPermissionMatrix::BASIC_MEMBER_ROLES, true)) {
                     return false;
                 }
-            } elseif (\in_array($role, ['mw', 'dc'], true)) {
+            } elseif (DepartmentPermissionMatrix::allows($role, DepartmentPermission::ACTIVITIES_MANAGE_ALL)) {
                 return true;
             }
         } elseif ($basicMemberOnly) {
@@ -648,10 +642,10 @@ class ActivityAccessService
             if ($mem) {
                 $invRole = (string) ($mem->getRole() ?? '');
                 if ($basicMemberOnly) {
-                    if (!\in_array($invRole, ['u', 'user', 'h', 'l1', 'l2', 'l3'], true)) {
+                    if (!\in_array($invRole, DepartmentPermissionMatrix::BASIC_MEMBER_ROLES, true)) {
                         continue;
                     }
-                } elseif (\in_array($invRole, ['mw', 'dc'], true)) {
+                } elseif (DepartmentPermissionMatrix::allows($invRole, DepartmentPermission::ACTIVITIES_MANAGE_ALL)) {
                     return true;
                 }
             }
@@ -683,7 +677,7 @@ class ActivityAccessService
             return false;
         }
 
-        return \in_array((string) ($mem->getRole() ?? ''), ['mw', 'dc'], true);
+        return DepartmentPermissionMatrix::allows((string) ($mem->getRole() ?? ''), DepartmentPermission::ACTIVITIES_MANAGE_ALL);
     }
 
     /**
@@ -699,7 +693,7 @@ class ActivityAccessService
             return false;
         }
 
-        return (string) ($mem->getRole() ?? '') === 'mw';
+        return \in_array((string) ($mem->getRole() ?? ''), ['dep-mw', 'ga-mw'], true);
     }
 
     /**

@@ -10,6 +10,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: SupplierCatalogItemRepository::class)]
 #[ORM\Table(name: 'supplier_catalog_item')]
+#[ORM\UniqueConstraint(name: 'uniq_supplier_catalog_sku', columns: ['supplier_company_id', 'sku'], options: ['where' => "(sku IS NOT NULL)"])]
 #[ORM\UniqueConstraint(name: 'uniq_supplier_catalog_sku', columns: ['supplier_company_id', 'sku'])]
 class SupplierCatalogItem
 {
@@ -25,11 +26,11 @@ class SupplierCatalogItem
     public const STATUS_PENDING_REVIEW = 'pending_review';
 
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     #[ORM\GeneratedValue(strategy: 'NONE')]
     private ?string $id = null;
 
-    #[ORM\Column(name: 'supplier_company_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'supplier_company_id', type: 'string', length: 25)]
     private string $supplierCompanyId;
 
     #[ORM\ManyToOne(targetEntity: SupplierCompany::class)]
@@ -45,7 +46,7 @@ class SupplierCatalogItem
     #[ORM\Column(type: 'string', length: 120, nullable: true)]
     private ?string $manufacturer = null;
 
-    #[ORM\Column(name: 'tracking_type', type: 'string', length: 20)]
+    #[ORM\Column(name: 'tracking_type', type: 'string', length: 20, options: ['default' => 'bulk'])]
     #[Assert\Choice(choices: [self::TRACKING_BULK, self::TRACKING_SERIALIZED])]
     private string $trackingType = self::TRACKING_BULK;
 

@@ -52,7 +52,7 @@ final class DepartmentJoinFlowServiceTest extends TestCase
         $membership = $fixture['persisted'][0];
         $request = $fixture['persisted'][1];
         self::assertInstanceOf(Membership::class, $membership);
-        self::assertSame('u', $membership->getRole());
+        self::assertSame('dep-u', $membership->getRole());
         self::assertTrue($membership->getIsPrimary());
         self::assertInstanceOf(JoinRequest::class, $request);
         self::assertSame('approved', $request->getStatus());
@@ -87,16 +87,16 @@ final class DepartmentJoinFlowServiceTest extends TestCase
 
     public static function existingRoles(): iterable
     {
-        yield 'ordinary user' => ['u'];
-        yield 'manager' => ['mw'];
-        yield 'camp manager' => ['cmw'];
-        yield 'department chief' => ['dc'];
-        yield 'group leader' => ['bl'];
-        yield 'communication' => ['komm'];
-        yield 'sponsor' => ['spon'];
-        yield 'level 1' => ['l1'];
-        yield 'level 2' => ['l2'];
-        yield 'level 3' => ['l3'];
+        yield 'ordinary user' => ['dep-u'];
+        yield 'manager' => ['dep-mw'];
+        yield 'camp manager' => ['ga-cmw'];
+        yield 'department chief' => ['dep-dc'];
+        yield 'group leader' => ['ga-bl'];
+        yield 'communication' => ['ga-komm'];
+        yield 'sponsor' => ['ga-spon'];
+        yield 'level 1' => ['dep-l1'];
+        yield 'level 2' => ['dep-l2'];
+        yield 'level 3' => ['dep-l3'];
     }
 
     public function testNotConfirmedCreatesOnlyOnePendingRequestAndNotifiesManagers(): void
@@ -228,7 +228,7 @@ final class DepartmentJoinFlowServiceTest extends TestCase
         $membership = (new Membership())
             ->setUser($this->user())
             ->setDepartment($this->department())
-            ->setRole('mw');
+            ->setRole('dep-mw');
         $approvedRequest = (new JoinRequest())
             ->setId('request-123456')
             ->setUser($this->user())
@@ -249,7 +249,7 @@ final class DepartmentJoinFlowServiceTest extends TestCase
         $result = $fixture['service']->submitJoinCode($fixture['user'], 'department-1', $this->oauthSession());
 
         self::assertSame(DepartmentJoinOutcomeStatus::ALREADY_MEMBER, $result->status);
-        self::assertSame('mw', $membership->getRole());
+        self::assertSame('dep-mw', $membership->getRole());
     }
 
     /**

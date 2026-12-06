@@ -12,7 +12,7 @@
 | --- | --- |
 | Branch `feat/grossanlass-menu-ui` | Nur **lokal** vorhanden, kein `origin/feat/grossanlass-menu-ui`. Basis `89b66360`, drei Commits `80ba7ef1` (Planung/Material/Logistik-UI, 125 Dateien), `59e69d92` (Beschaffungskontext), `896f79cc` (Node-Heap für `vue-tsc`). |
 | Squash-Merge `e662d217` «Feat/grossanlass menu UI (#298)» | Der Inhalt des Branches ist **bereits in HEAD**. Alle Mockup-Verzeichnisse (`aufgaben`, `auftraege`, `ausgabe`, `displays`, `helferpool`, `live`, `logistik`, `packen`, `ressourcen`, `rueckbau`, `wareneingang`, `weiterverkauf`, `public/QrMaterialDemoView.vue`) liegen in `frontend/src/views/grossanlass/` bzw. `views/public/`. |
-| Unterschied Branch ↔ HEAD (Mockup-Dateien) | Nur 12 Dateien, ausschliesslich **veraltete Pfade** im Branch (`/tasks/aufgaben`, `/helferpool`, `/material/pack` statt `/dept/tasks`, `/ga/helper-pool`, `/ga/material/pack`). HEAD ist die neuere, kanonische Fassung. **Es wurde nichts vom Branch übernommen** (kein Merge, kein Cherry-Pick). |
+| Unterschied Branch ↔ HEAD (Mockup-Dateien) | Nur 12 Dateien, ausschliesslich **veraltete Pfade** im Branch (`/tasks/aufgaben`, `/helferpool`, `/material/pack` statt `/dep/tasks`, `/ga/helper-pool`, `/ga/material/pack`). HEAD ist die neuere, kanonische Fassung. **Es wurde nichts vom Branch übernommen** (kein Merge, kein Cherry-Pick). |
 | Zusätzliche Konzepte | [README.md](./README.md), [20260823_New_concept.md](./20260823_New_concept.md) (historisch), [MVP.md](./MVP.md) (historisch), [materialfluss.md](./materialfluss.md), [rollen-postfach-fahrten.md](./rollen-postfach-fahrten.md), [bauprojekt-ort-helfer.md](./bauprojekt-ort-helfer.md), [kosten.md](./kosten.md), [business-clock.md](./business-clock.md), [../demo/scenarios/](../demo/scenarios/). Es gibt **keine** Screenshot-/Bilddateien der Mockups im Repository; die Mockups *sind* die Vue-Prototypen mit Demo-Daten (`ga*Mock.ts`). |
 
 Folge: Ein «Mockup-Vergleich» heisst hier *Prototyp-Seite ↔ später angebundene Seite*. Die Prototypen sind die gestalterische Referenz und bleiben unverändert, bis der jeweilige Menüpunkt besprochen ist.
@@ -123,10 +123,10 @@ Kurzformen: *Route* = unter `/{deptId}/`; *Komp.* = Vue-Datei unter `frontend/sr
 | Feld | Inhalt |
 | --- | --- |
 | Mockup-Quelle | #298 `aufgaben/` |
-| Route / Komp. | `ga/tasks`, `ga/tasks/mine` (Tabs Allgemein/Inventur/Drucken bleiben unter `dept/tasks`) · `aufgaben/GrossanlassAufgabenMasterView.vue`, `GrossanlassMeineAufgabenView.vue`, `views/TasksShellView.vue` |
+| Route / Komp. | `ga/tasks` (Meine Einsätze), `ga/tasks/all` (Alle Aufgaben) (Tabs Allgemein/Inventur/Drucken bleiben unter `dep/tasks`) · `aufgaben/GrossanlassAufgabenMasterView.vue`, `GrossanlassMeineAufgabenView.vue`, `views/TasksShellView.vue` |
 | Backend | – (Demo-Daten `gaAufgabenMock.ts`) |
 | UI-Stand | **Prototyp** |
-| Abweichungen | Keine; GA-Aufgaben liegen unter `ga/tasks`, die gemeinsame Shell `TasksShellView` wird von `dept/tasks` und `ga/tasks` genutzt |
+| Abweichungen | Keine; GA-Aufgaben liegen unter `ga/tasks`, die gemeinsame Shell `TasksShellView` wird von `dep/tasks` und `ga/tasks` genutzt; die Master-Ansicht zeigt zusätzlich echte Fahraufträge (Einsätze mit `delivery=trip` aus der Übersicht-API, dieselben wie `ga/planning/transports`) als Logistik-Kacheln mit Filter Alle/Arbeiten/Fahrten. Ein Klick öffnet den bestehenden Fahrauftragsdialog (`GrossanlassHelperAssignmentDetailDialog`); es gibt keine zweite Verwaltung (`gaFahrauftragTasks.ts`) |
 | Fachfragen | Aufgabe vs. Auftrag vs. Fahrauftrag; Rollen-Sichten |
 | Abhängigkeiten | Aufträge, Helferpool, Packen, Logistik |
 | Nächster Schritt | Nach Planung/Aufträge |
@@ -284,8 +284,8 @@ Kurzformen: *Route* = unter `/{deptId}/`; *Komp.* = Vue-Datei unter `frontend/sr
 | --- | --- |
 | Mockup-Quelle | #298 `logistik/` |
 | Route / Komp. | `ga/logistics/dispatch` · `GrossanlassLogistikView` (Shell), `logistik/GrossanlassDispositionView.vue`, `…DispoTourDialog`, `…DispoBedarfDialog` |
-| Backend | – für Disposition (`gaDispoMock.ts`); Transporte unter Planung angebunden |
-| UI-Stand | **Prototyp** |
+| Backend | `GET /api/departments/{id}/grossanlass/logistics/dispatch` (`GrossanlassDispatchService`): Fahraufträge (Einsatz `delivery = trip`), Packs, Standorte, Fahrzeugwünsche, Chauffeure (Fahrausweis) und Fahrzeuge. Touren: `…/logistics/tours` (`GrossanlassTourService`). Frontend: `useGaDispo.ts` |
+| UI-Stand | **Echte Daten, Touren bearbeitbar** (Phase 2, [logistik-disposition.md](./logistik-disposition.md)): Entwurf/bestätigt, Stopps, Fahrzeug/Chauffeur, Konflikte, Vorschläge. Freigabe, Ablieferung ohne QR (begründet), Tourabschluss und Änderungswünsche (Phase 3); `gaDispoMock.ts` speist weiter nur Live-Ansicht und Aufträge-Demo |
 | Abweichungen | – |
 | Fachfragen | Später; keine eigenen Rechte vorgesehen |
 | Abhängigkeiten | Transporte, Packen, Fahrzeuge, Budget (Logistik) |
@@ -344,7 +344,7 @@ Kurzformen: *Route* = unter `/{deptId}/`; *Komp.* = Vue-Datei unter `frontend/sr
 #### Live-Ansichten
 | Feld | Inhalt |
 | --- | --- |
-| Mockup-Quelle | #298 `live/gaLiveModel.ts`, `gaLiveEvents.ts`, `gaSitePlaces.ts`; `GaSiteMap` |
+| Mockup-Quelle | #298 `live/gaLiveModel.ts`, `gaLiveEvents.ts`, `gaSitePlaces.ts`; `GrossanlassSiteMap` |
 | Route / Komp. | Kein Sidebar-Punkt. Öffentliche Ortsseite `/i/ga/:placeCode` · `views/public/PublicGrossanlassPlaceView.vue`; Live-Modell speist die Display-Prototypen |
 | Backend | QR-/Ortscodes (`GrossanlassPlaceCodes`), `PublicLookup` |
 | UI-Stand | offen als eigener Menüpunkt; Modell nur in Display-Prototypen |
@@ -357,7 +357,7 @@ Kurzformen: *Route* = unter `/{deptId}/`; *Komp.* = Vue-Datei unter `frontend/sr
 | Feld | Inhalt |
 | --- | --- |
 | Mockup-Quelle | [../nachrichtenzentrale.md](../nachrichtenzentrale.md) |
-| Route / Komp. | `ga/notifications` (Department: `dept/notifications`) · `views/NotificationsCenterView.vue` |
+| Route / Komp. | `ga/notifications` (Department: `dep/notifications`) · `views/NotificationsCenterView.vue` |
 | Backend | Bestehende Nachrichtenzentrale |
 | UI-Stand | vorhanden (geteilte Department-Seite) |
 | Abweichungen | – |
@@ -383,7 +383,7 @@ Kurzformen: *Route* = unter `/{deptId}/`; *Komp.* = Vue-Datei unter `frontend/sr
 | Feld | Inhalt |
 | --- | --- |
 | Mockup-Quelle | Help-Modal/FAQ (#301) |
-| Route / Komp. | `ga/help/ga/:topic?` · `GrossanlassHilfeView.vue`; `components/grossanlass/GaHelp{Modal,Faq,Hint}.vue`, `composables/useGaHelp.ts` |
+| Route / Komp. | `ga/help/ga/:topic?` · `GrossanlassHilfeView.vue`; `components/grossanlass/GaHelp{Modal,Faq,Hint}.vue`, `composables/useGrossanlassHelp.ts` |
 | Backend | – (Texte i18n) |
 | UI-Stand | vorhanden |
 | Abweichungen | – |

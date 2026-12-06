@@ -16,6 +16,8 @@ export const DEPT_ROLES = {
   l3: { short: 'L3', color: '#ef4444' },
   u: { short: 'U', color: '#6b7280' },
   h: { short: 'H', color: '#0ea5e9' },
+  b: { short: 'B', color: '#64748b' },
+  archiveviewer: { short: 'AL', color: '#94a3b8' },
 } as const
 
 export type DeptRoleKey = keyof typeof DEPT_ROLES
@@ -24,7 +26,7 @@ export type DeptRoleKey = keyof typeof DEPT_ROLES
 export const ROLE_HIERARCHY_PFADI: DeptRoleKey[] = ['mw', 'dc', 'l1', 'l2', 'l3', 'u']
 
 /** Grossanlass: kein L1–L3; komm ≈ spon. */
-export const ROLE_HIERARCHY_GROSSANLASS: DeptRoleKey[] = ['mw', 'cmw', 'dc', 'bl', 'hv', 'subhv', 'komm', 'spon', 'lw', 'clw', 'u', 'h']
+export const ROLE_HIERARCHY_GROSSANLASS: DeptRoleKey[] = ['mw', 'cmw', 'dc', 'bl', 'hv', 'subhv', 'komm', 'spon', 'lw', 'clw', 'u', 'b', 'h', 'archiveviewer']
 
 /** @deprecated Nutze hierarchyForDepartment — bleibt Pfadi für Aufrufer ohne Flag. */
 export const ROLE_HIERARCHY: DeptRoleKey[] = ROLE_HIERARCHY_PFADI
@@ -57,8 +59,18 @@ export function hierarchyForDepartment(isGrossanlass: boolean): DeptRoleKey[] {
   return isGrossanlass ? ROLE_HIERARCHY_GROSSANLASS : ROLE_HIERARCHY_PFADI
 }
 
+/**
+ * Rolle für die API: `mw` → `dep-mw` bzw. `ga-mw` (Department-Typ bestimmt das Präfix). Bereits qualifizierte
+ * Rollen bleiben unverändert.
+ */
+export function toRoleCode(role: string, isGrossanlass: boolean): string {
+  const key = normalizeDeptRole(role)
+  return `${isGrossanlass ? 'ga' : 'dep'}-${key}`
+}
+
+/** Rolle in Kurzform ohne Bereichspräfix (`dep-mw`/`ga-mw` → `mw`); die UI-Regeln rechnen mit dieser Form. */
 export function normalizeDeptRole(role: string): string {
-  const value = role.toLowerCase().trim()
+  const value = role.toLowerCase().trim().replace(/^(dep|ga)-/, '')
   if (value === 'user') return 'u'
   if (value === 'matwart') return 'mw'
   if (value === 'co_matwart' || value === 'comatwart') return 'cmw'
@@ -102,7 +114,7 @@ export function getDeptRoleShort(role: string, isGrossanlass = false): string {
   return DEPT_ROLES[key as DeptRoleKey]?.short || key.toUpperCase()
 }
 
-const GROSSANLASS_ASSIGNABLE_BY_STRUKTUR: DeptRoleKey[] = ['cmw', 'dc', 'bl', 'hv', 'subhv', 'komm', 'spon', 'lw', 'clw', 'u', 'h']
+const GROSSANLASS_ASSIGNABLE_BY_STRUKTUR: DeptRoleKey[] = ['cmw', 'dc', 'bl', 'hv', 'subhv', 'komm', 'spon', 'lw', 'clw', 'u', 'b', 'h', 'archiveviewer']
 
 /** GA: MW, CMW und OK-Leitung vergeben CMW, OK, BL, Komm, Spon, LW, CLW, Mitglied, Helfer — auch mehrfach. */
 export function canAssignGrossanlassDeptRoles(actorDeptRole: string): boolean {

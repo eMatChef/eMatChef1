@@ -17,7 +17,6 @@ use App\Entity\SupplierMaterialTemplateOptionDelta;
 use App\Entity\SupplierMaterialTemplateOptionGroup;
 use App\Repository\SupplierCompanyRepository;
 use App\Repository\SupplierMaterialTemplateRepository;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -213,7 +212,6 @@ class SupplierLegacyTemplateImportService
     private function copyTemplate(SupplierCompany $company, MaterialTemplate $legacy): SupplierMaterialTemplate
     {
         $template = new SupplierMaterialTemplate();
-        $template->setId(IdGenerator::generateUnique($this->entityManager, SupplierMaterialTemplate::class));
         $template->setSupplierCompany($company);
         $template->setName($legacy->getName());
         $template->setDescription($legacy->getDescription());
@@ -237,7 +235,6 @@ class SupplierLegacyTemplateImportService
                 continue;
             }
             $component = new SupplierMaterialTemplateComponent();
-            $component->setId(IdGenerator::generateUnique($this->entityManager, SupplierMaterialTemplateComponent::class));
             $component->setComponentType($legacyComp->getComponentType());
             $component->setName($legacyComp->getName());
             $component->setRequiredQty($legacyComp->getRequiredQty());
@@ -273,7 +270,6 @@ class SupplierLegacyTemplateImportService
                 continue;
             }
             $group = new SupplierMaterialTemplateOptionGroup();
-            $group->setId(IdGenerator::generateUnique($this->entityManager, SupplierMaterialTemplateOptionGroup::class));
             $group->setName($legacyGroup->getName());
             $group->setSelectionType($legacyGroup->getSelectionType());
             $group->setMinSelect($legacyGroup->getMinSelect());
@@ -291,7 +287,6 @@ class SupplierLegacyTemplateImportService
                 continue;
             }
             $option = new SupplierMaterialTemplateOption();
-            $option->setId(IdGenerator::generateUnique($this->entityManager, SupplierMaterialTemplateOption::class));
             $option->setName($legacyOption->getName());
             $option->setDisplayMode($legacyOption->getDisplayMode());
             $option->setDefaultSelected($legacyOption->getDefaultSelected());
@@ -312,7 +307,6 @@ class SupplierLegacyTemplateImportService
                     continue;
                 }
                 $delta = new SupplierMaterialTemplateOptionDelta();
-                $delta->setId(IdGenerator::generateUnique($this->entityManager, SupplierMaterialTemplateOptionDelta::class));
                 $delta->setComponentType($legacyDelta->getComponentType());
                 $delta->setName($legacyDelta->getName());
                 $delta->setQtyDelta($legacyDelta->getQtyDelta());

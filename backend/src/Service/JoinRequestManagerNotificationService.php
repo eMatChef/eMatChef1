@@ -10,6 +10,8 @@ use App\Entity\JoinRequest;
 use App\Entity\Membership;
 use App\Entity\Organisation;
 use App\Entity\User;
+use App\Security\Permission\DepartmentPermission;
+use App\Security\Permission\DepartmentPermissionMatrix;
 use App\Service\Admin\AdminCapabilityChecker;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
@@ -20,7 +22,6 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  */
 final class JoinRequestManagerNotificationService implements JoinRequestNotifier
 {
-    private const MANAGER_ROLES = ['mw', 'dc'];
 
     public function __construct(
         private EntityManagerInterface $entityManager,
@@ -134,7 +135,7 @@ final class JoinRequestManagerNotificationService implements JoinRequestNotifier
 
         $recipients = [];
         foreach ($memberships as $membership) {
-            if (!\in_array($membership->getRole(), self::MANAGER_ROLES, true)) {
+            if (!DepartmentPermissionMatrix::allows($membership->getRole(), DepartmentPermission::JOIN_REQUESTS_MANAGE)) {
                 continue;
             }
             $user = $membership->getUser();
@@ -195,6 +196,6 @@ final class JoinRequestManagerNotificationService implements JoinRequestNotifier
 
     private function buildDepartmentUsersSettingsUrl(string $departmentId): string
     {
-        return rtrim($this->frontendUrl, '/') . '/' . $departmentId . '/dept/settings/users';
+        return rtrim($this->frontendUrl, '/') . '/' . $departmentId . '/dep/settings/users';
     }
 }

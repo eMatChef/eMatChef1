@@ -16,17 +16,17 @@ class DepartmentGrossanlassOrderArchiveLog
     public const RESTORED = 'restored';
 
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     private string $id;
 
-    #[ORM\Column(name: 'department_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'department_id', type: 'string', length: 25)]
     private string $departmentId;
 
     #[ORM\ManyToOne(targetEntity: Department::class)]
     #[ORM\JoinColumn(name: 'department_id', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     private Department $department;
 
-    #[ORM\Column(name: 'group_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'group_id', type: 'string', length: 25)]
     private string $groupId;
 
     #[ORM\ManyToOne(targetEntity: Group::class)]
@@ -36,7 +36,7 @@ class DepartmentGrossanlassOrderArchiveLog
     #[ORM\Column(type: 'string', length: 16)]
     private string $type;
 
-    #[ORM\Column(name: 'user_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'user_id', type: 'string', length: 25)]
     private string $userId;
 
     #[ORM\Column(type: 'text', nullable: true)]
@@ -45,9 +45,8 @@ class DepartmentGrossanlassOrderArchiveLog
     #[ORM\Column(name: 'created_at', type: 'datetime')]
     private \DateTime $createdAt;
 
-    public function __construct(string $id, Department $department, Group $group, string $type, string $userId, ?string $note)
+    public function __construct(Department $department, Group $group, string $type, string $userId, ?string $note)
     {
-        $this->id = $id;
         $this->department = $department;
         $this->departmentId = $department->getId();
         $this->group = $group;
@@ -59,6 +58,7 @@ class DepartmentGrossanlassOrderArchiveLog
     }
 
     public function getId(): string { return $this->id; }
+    public function setId(string $id): self { $this->id = $id; return $this; }
     public function getGroupId(): string { return $this->groupId; }
     public function getType(): string { return $this->type; }
     public function getUserId(): string { return $this->userId; }

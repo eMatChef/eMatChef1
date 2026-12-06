@@ -368,7 +368,7 @@ function openFoundMaterial(msg: PublicFoundItemMessage) {
   const q: Record<string, string> = {}
   if (msg.batch_id) q.batch = msg.batch_id
   void router.push({
-    path: `/${departmentId.value}/dept/materials/${msg.material_id}`,
+    path: `/${departmentId.value}/dep/materials/${msg.material_id}`,
     query: Object.keys(q).length ? q : undefined,
   })
 }

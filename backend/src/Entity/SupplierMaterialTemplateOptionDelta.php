@@ -12,11 +12,11 @@ use Doctrine\ORM\Mapping as ORM;
 class SupplierMaterialTemplateOptionDelta
 {
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     #[ORM\GeneratedValue(strategy: 'NONE')]
     private ?string $id = null;
 
-    #[ORM\Column(name: 'option_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'option_id', type: 'string', length: 25)]
     private string $optionId;
 
     #[ORM\ManyToOne(targetEntity: SupplierMaterialTemplateOption::class, inversedBy: 'deltas')]
@@ -29,7 +29,7 @@ class SupplierMaterialTemplateOptionDelta
     #[ORM\Column(type: 'string', length: 160)]
     private string $name;
 
-    #[ORM\Column(name: 'qty_delta', type: 'integer')]
+    #[ORM\Column(name: 'qty_delta', type: 'integer', options: ['default' => 0])]
     private int $qtyDelta = 0;
 
     #[ORM\Column(type: 'string', length: 20, options: ['default' => 'bulk'])]

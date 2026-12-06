@@ -5,16 +5,17 @@ namespace App\Entity;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity(repositoryClass: \App\Repository\ExternalIdentityRepository::class)]
+#[ORM\HasLifecycleCallbacks]
 #[ORM\Table(name: 'external_identity')]
 #[ORM\UniqueConstraint(name: 'uniq_external_identity_provider_external_user_id', columns: ['provider', 'external_user_id'])]
 class ExternalIdentity
 {
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, options: ['fixed' => true])]
+    #[ORM\Column(type: 'string', length: 25)]
     #[ORM\GeneratedValue(strategy: 'NONE')]
     private ?string $id = null;
 
-    #[ORM\Column(name: 'user_id', type: 'string', length: 12, options: ['fixed' => true])]
+    #[ORM\Column(name: 'user_id', type: 'string', length: 25)]
     private string $userId;
 
     #[ORM\ManyToOne(targetEntity: User::class, inversedBy: 'externalIdentities')]
@@ -71,9 +72,16 @@ class ExternalIdentity
     public function setUser(User $user): self
     {
         $this->user = $user;
-        $this->userId = $user->getId();
+        $this->userId = \App\Util\IdGenerator::idOrNull($user) ?? '';
 
         return $this;
+    }
+
+    /** Der Benutzer bekommt seine ID beim Speichern; hier wird der Fremdschlüssel nachgezogen. */
+    #[ORM\PrePersist]
+    public function syncUserId(): void
+    {
+        $this->userId = \App\Util\IdGenerator::idOrNull($this->user) ?? $this->userId;
     }
 
     public function getProvider(): string

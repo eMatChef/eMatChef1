@@ -6,7 +6,8 @@ import PackModalFooter from '@/components/activities/PackModalFooter.vue'
 import BarcodeScannerPanel from '@/components/common/BarcodeScannerPanel.vue'
 import { ESelect } from '@/components/form/base'
 import ELoadingState from '@/components/layout/ELoadingState.vue'
-import { getPublicMaterialBatchByCodes } from '@/api/public/publicLookup'
+import { resolveQr } from '@/api/qr'
+import { toScanTarget } from '@/composables/qrScanTarget'
 import { localizedBarcodeScannerError } from '@/utils/barcodeScannerErrors'
 import { parseScanInput } from '@/utils/scanParser'
 
@@ -150,12 +151,19 @@ async function applyScannedBatch(raw: string): Promise<void> {
 
   try {
     const parsed = parseScanInput(trimmed)
-    if (parsed.type !== 'material_batch') {
+    if (parsed.type !== 'qr') {
       setScanError(t('activities.packList.modalScanInvalid'))
       return
     }
 
-    const lookup = await getPublicMaterialBatchByCodes(parsed.materialCode, parsed.batchCode)
+    // Die Auswahl (`props.batches`) stammt bereits aus dem aktiven Department; hier zählt nur, dass es eine Charge ist.
+    const resolved = await resolveQr(parsed.code)
+    const target = toScanTarget(resolved, resolved.department?.id ?? '')
+    if (target.kind !== 'batch') {
+      setScanError(t('activities.packList.modalScanInvalid'))
+      return
+    }
+    const lookup = target.lookup
     if (!lookup.batch.is_container && !lookup.material.is_container) {
       setScanError(t('activities.packList.modalScanNotContainer'))
       return

@@ -7,9 +7,10 @@ use App\Entity\DepartmentDisplayDevice;
 use App\Entity\DepartmentDisplayScreen;
 use App\Entity\InboxMessage;
 use App\Entity\Membership;
+use App\Security\Permission\DepartmentPermission;
+use App\Security\Permission\DepartmentPermissionMatrix;
 use App\Service\Mail\MailOutboundSettingsStore;
 use App\Service\MembershipNotificationEmailResolver;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -104,7 +105,7 @@ class DisplayDeviceExpiryReminderService
         $seen = [];
 
         foreach ($this->entityManager->getRepository(Membership::class)->findBy(['departmentId' => $department->getId()]) as $membership) {
-            if (!\in_array(strtolower((string) $membership->getRole()), DepartmentDisplayScreenService::MANAGER_ROLES, true)) {
+            if (!DepartmentPermissionMatrix::allows(strtolower((string) $membership->getRole()), DepartmentPermission::DISPLAYS_MANAGE)) {
                 continue;
             }
             $user = $membership->getUser();
@@ -126,7 +127,6 @@ class DisplayDeviceExpiryReminderService
 
             if ($this->entityManager->getRepository(InboxMessage::class)->findOneBy(['sourceRefId' => $sourceRef, 'recipientUserId' => $user->getId()]) === null) {
                 $row = new InboxMessage();
-                $row->setId(IdGenerator::generateUnique($this->entityManager, InboxMessage::class));
                 $row->setDepartment($department);
                 $row->setCategory(InboxMessage::CATEGORY_USER_MESSAGE);
                 $row->setType(self::TYPE);
@@ -150,7 +150,7 @@ class DisplayDeviceExpiryReminderService
             if ($email !== '') {
                 try {
                     $link = rtrim($this->frontendUrl, '/') . '/' . $department->getId()
-                        . ($department->isGrossanlass() ? '/ga/displays' : '/dept/settings/my-department/display-screens');
+                        . ($department->isGrossanlass() ? '/ga/displays' : '/dep/settings/my-department/display-screens');
                     $this->mailer->send((new Email())
                         ->from($this->mailSettings->getFromAddressObject())
                         ->to($email)

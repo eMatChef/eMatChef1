@@ -8,7 +8,7 @@
       <div v-if="(line.quantity_loaned ?? 0) > 0"><dt>{{ t('grossanlass.beschaffung.bestellungen.orders.loaned') }}</dt><dd>{{ line.quantity_loaned }}</dd></div>
       <div v-if="(line.quantity_donated ?? 0) > 0"><dt>{{ t('grossanlass.beschaffung.bestellungen.orders.donated') }}</dt><dd>{{ line.quantity_donated }}</dd></div>
       <div><dt>{{ t('grossanlass.beschaffung.bestellungen.orders.received') }}</dt><dd>{{ line.quantity_received ?? 0 }}</dd></div>
-      <div :class="{ 'is-warn': (line.quantity_open ?? 0) > 0 }">
+      <div :class="{ 'is-warn': (line.quantity_open ?? 0) > 0 && (line.quantity_ordered ?? 0) > 0 }">
         <dt>{{ t('grossanlass.beschaffung.bestellungen.orders.open') }}</dt><dd>{{ line.quantity_open ?? 0 }}</dd>
       </div>
       <div v-if="(line.quantity_over ?? 0) > 0" class="is-warn" data-testid="orders-over">
@@ -20,9 +20,10 @@
       <li v-for="order in activeOrders" :key="order.id" class="orders-list__item" :data-testid="`order-${order.id}`">
         <div class="orders-list__main">
           <strong>{{ order.supplier || t('grossanlass.beschaffung.offerten.supplier') }}</strong>
-          <span class="chip">{{ order.agreement_kind === 'phone'
-            ? t('grossanlass.beschaffung.bestellungen.orders.agreementPhone')
+          <span class="chip" :title="order.no_quote_reason ?? undefined">{{ order.basis_kind === 'no_quote'
+            ? t('grossanlass.beschaffung.bestellungen.orders.basisNoQuote')
             : t('grossanlass.beschaffung.bestellungen.orders.agreementQuote') }}</span>
+          <span v-if="order.approval_status === 'pending'" class="chip chip--warn" :data-testid="`order-pending-${order.id}`">{{ t('grossanlass.beschaffung.bestellungen.orders.pendingApproval') }}</span>
           <span>{{ order.ordered_quantity }} {{ line.quantity_unit }} · {{ formatChf(order.cost_chf) }}</span>
           <span v-if="order.order_ref" class="muted">{{ order.order_ref }}</span>
           <span v-if="order.delivery_at" class="muted">{{ t('grossanlass.beschaffung.bestellungen.deliveryAt') }} {{ order.delivery_at.slice(0, 10) }}</span>
@@ -31,6 +32,7 @@
           {{ t('grossanlass.beschaffung.bestellungen.orders.receivedOf', { received: order.received_quantity ?? 0, ordered: order.ordered_quantity ?? 0 }) }}
         </div>
         <div class="orders-list__actions">
+          <EButton v-if="order.approval_status === 'pending' && isApprover" variant="text" size="small" :data-testid="`order-approve-${order.id}`" @click="approve(order)">{{ t('grossanlass.beschaffung.bestellungen.orders.approve') }}</EButton>
           <EButton variant="text" size="small" @click="startEdit(order)">{{ t('common.edit') }}</EButton>
           <EButton variant="text" size="small" @click="startCancel(order)">{{ t('grossanlass.beschaffung.bestellungen.orders.cancel') }}</EButton>
         </div>
@@ -64,6 +66,14 @@
         v-model="form.supplier"
         :label="t('grossanlass.beschaffung.bestellungen.orders.supplier')"
         hide-details
+        density="compact"
+      />
+      <ETextField
+        v-if="form.base === PHONE"
+        v-model="form.no_quote_reason"
+        :label="t('grossanlass.beschaffung.bestellungen.orders.noQuoteReason')"
+        :hint="t('grossanlass.beschaffung.bestellungen.orders.noQuoteReasonHint')"
+        persistent-hint
         density="compact"
       />
       <ETextField
@@ -142,9 +152,11 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useToast } from '@/composables/useToast'
+import { useAuthStore } from '@/stores/auth'
 import { formatWallClock, useBusinessClockStore } from '@/stores/businessClock'
 import { EButton, ECheckbox, EDialog, ESelect, ETextField } from '@/components/form/base'
 import {
+  approveGrossanlassProcurementOrder,
   cancelGrossanlassProcurementOrder,
   createGrossanlassProcurementOrder,
   formatChf,
@@ -160,6 +172,12 @@ const emit = defineEmits<{ changed: [line: GrossanlassProcurementLine] }>()
 
 const PHONE = '__phone__'
 const { t } = useI18n()
+const authStore = useAuthStore()
+/** Nur die Freigabeperson der Stammdaten sieht den Knopf «Freigeben» (das Backend prüft es ohnehin). */
+const isApprover = computed(() => {
+  const config = authStore.departments.find((d) => d.department_id === props.departmentId)?.department?.grossanlass_config
+  return !!authStore.userId && config?.procurement_approver_user_id === authStore.userId
+})
 const toast = useToast()
 const clock = useBusinessClockStore()
 /** Bestelldatum folgt der Fachzeit (Demo-Uhr), nicht der Systemzeit. */
@@ -176,6 +194,7 @@ const cancelTarget = ref<GrossanlassProcurementOrder | null>(null)
 const form = reactive({
   base: PHONE,
   supplier: '',
+  no_quote_reason: '',
   quantity: '',
   cost_chf: '',
   order_ref: '',
@@ -193,7 +212,7 @@ const cancelledOrders = computed(() => allOrders.value.filter((o) => o.status ==
 const openForNew = computed(() => Math.max(0, props.line.quantity_open ?? 0))
 const editingOrder = computed(() => allOrders.value.find((o) => o.id === editingId.value) ?? null)
 const hasReceipt = computed(() => (editingOrder.value?.received_quantity ?? 0) > 0)
-const canSubmit = computed(() => form.cost_chf !== '' && (form.base !== PHONE || form.supplier.trim() !== ''))
+const canSubmit = computed(() => form.cost_chf !== '' && (form.base !== PHONE || (form.supplier.trim() !== '' && form.no_quote_reason.trim() !== '')))
 
 const inboundItems = computed(() => [
   { title: t('grossanlass.beschaffung.bestellungen.orders.inboundDefault'), value: '' },
@@ -216,6 +235,7 @@ function resetForm() {
   const pick = first ? (props.line.quotes.find((quote) => quote.selected) ?? (props.line.quotes.length === 1 ? props.line.quotes[0] : undefined)) : undefined
   form.base = pick ? pick.id : PHONE
   form.supplier = ''
+  form.no_quote_reason = ''
   form.quantity = ''
   form.cost_chf = pick ? String(pick.amount_chf) : ''
   form.order_ref = ''
@@ -230,6 +250,7 @@ function startEdit(order: GrossanlassProcurementOrder) {
   editingId.value = order.id
   form.base = order.quote_id ?? PHONE
   form.supplier = order.quote_id ? '' : (order.supplier ?? '')
+  form.no_quote_reason = order.no_quote_reason ?? ''
   form.quantity = String(order.ordered_quantity ?? order.quantity ?? '')
   form.cost_chf = String(order.cost_chf)
   form.order_ref = order.order_ref ?? ''
@@ -251,7 +272,7 @@ async function submit(confirmOvercoverage: boolean) {
   saving.value = true
   try {
     const payload = {
-      ...(form.base === PHONE ? { supplier: form.supplier.trim(), quote_id: null } : { quote_id: form.base }),
+      ...(form.base === PHONE ? { supplier: form.supplier.trim(), no_quote_reason: form.no_quote_reason.trim(), quote_id: null } : { quote_id: form.base }),
       ...(form.quantity !== '' ? { quantity: Number(form.quantity) } : {}),
       cost_chf: Number(form.cost_chf),
       order_ref: form.order_ref.trim() || null,
@@ -277,6 +298,18 @@ async function submit(confirmOvercoverage: boolean) {
     } else {
       toast.error((e as { response?: { data?: { error?: string } } })?.response?.data?.error || t('grossanlass.beschaffung.bestellungen.errorSave'))
     }
+  } finally {
+    saving.value = false
+  }
+}
+
+async function approve(order: GrossanlassProcurementOrder) {
+  saving.value = true
+  try {
+    emit('changed', await approveGrossanlassProcurementOrder(props.departmentId, props.line.id, order.id))
+    toast.success(t('grossanlass.beschaffung.bestellungen.orders.approved'))
+  } catch (e: unknown) {
+    toast.error((e as { response?: { data?: { error?: string } } })?.response?.data?.error || t('grossanlass.beschaffung.bestellungen.errorSave'))
   } finally {
     saving.value = false
   }

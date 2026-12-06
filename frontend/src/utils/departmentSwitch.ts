@@ -32,10 +32,10 @@ export function departmentDisplayName(
   return isGrossanlassDepartment(dept) ? `${base} (${grossanlassLabel})` : base
 }
 
-/** Dashboard des Departments: /{id}/ga/dashboard (Grossanlass) bzw. /{id}/dept/dashboard. */
+/** Dashboard des Departments: /{id}/ga/dashboard (Grossanlass) bzw. /{id}/dep/dashboard. */
 export function departmentHomePath(departmentId: string, isGrossanlass: boolean): string {
   if (!isValidEntityId(departmentId)) {
     return '/'
   }
-  return `/${departmentId}/${isGrossanlass ? 'ga' : 'dept'}/dashboard`
+  return `/${departmentId}/${isGrossanlass ? 'ga' : 'dep'}/dashboard`
 }

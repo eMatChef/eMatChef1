@@ -12,7 +12,6 @@ use App\Repository\ExternalIdentityRepository;
 use App\Repository\ProfileRepository;
 use App\Service\AuditLogger;
 use App\Service\UserEmailAliasService;
-use App\Util\IdGenerator;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
@@ -102,7 +101,6 @@ final class MiDataOAuthAccountService
         }
 
         $profile = new Profile();
-        $profile->setId(IdGenerator::generateUnique($this->entityManager, Profile::class));
         $profile->setEmail($info->email);
         $profile->setFirstName($info->firstName);
         $profile->setLastName($info->lastName);
@@ -110,8 +108,6 @@ final class MiDataOAuthAccountService
         $profile->setRoles(['ROLE_USER']);
 
         $user = new User();
-        $user->setId(IdGenerator::generateUnique($this->entityManager, User::class));
-        $user->setProfileId($profile->getId());
         $user->setProfile($profile);
         $user->setState('active');
         $user->setEmailVerified($info->emailVerified);
@@ -144,7 +140,6 @@ final class MiDataOAuthAccountService
     private function createIdentity(User $user, MiDataOAuthUserInfo $info): void
     {
         $identity = new ExternalIdentity();
-        $identity->setId(IdGenerator::generateUnique($this->entityManager, ExternalIdentity::class));
         $identity->setUser($user);
         $identity->setProvider('midata');
         $identity->setExternalUserId($info->subject);

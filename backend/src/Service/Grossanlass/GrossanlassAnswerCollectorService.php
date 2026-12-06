@@ -12,7 +12,6 @@ use App\Entity\ActivityGrossanlassWishResponseValue;
 use App\Entity\Department;
 use App\Entity\DepartmentGrossanlassInquiry;
 use App\Entity\User;
-use App\Util\GrossanlassIdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 
 class GrossanlassAnswerCollectorService
@@ -213,11 +212,6 @@ class GrossanlassAnswerCollectorService
 
         $extracted = $this->extractTipFields($wish);
         $inquiry = new DepartmentGrossanlassInquiry();
-        $inquiry->setId(GrossanlassIdGenerator::unique(
-            $this->entityManager,
-            GrossanlassIdGenerator::INQUIRY,
-            DepartmentGrossanlassInquiry::class,
-        ));
         $inquiry->setDepartment($department);
         $name = trim((string) ($data['name'] ?? $extracted['name']));
         $inquiry->setName($name !== '' ? $name : $extracted['name']);
@@ -307,11 +301,6 @@ class GrossanlassAnswerCollectorService
         ]);
 
         $clone = new ActivityGrossanlassWishLine();
-        $clone->setId(GrossanlassIdGenerator::unique(
-            $this->entityManager,
-            GrossanlassIdGenerator::WISH_LINE,
-            ActivityGrossanlassWishLine::class,
-        ));
         $clone->setRound($round);
         $clone->setGroup($source->getGroup());
         $clone->setWishKind($kind);
@@ -324,11 +313,6 @@ class GrossanlassAnswerCollectorService
         $clone->setNotes(implode("\n\n", $notesParts) ?: null);
         $clone->setCreatedByUser($source->getCreatedByUser());
         $clone->setStatus(ActivityGrossanlassWishLine::STATUS_REQUESTED);
-        $clone->setLastStage(
-            GrossanlassMaterialStage::isFein($round->getMaterialStage())
-                ? GrossanlassMaterialStage::FEIN
-                : GrossanlassMaterialStage::GROB,
-        );
 
         return $clone;
     }

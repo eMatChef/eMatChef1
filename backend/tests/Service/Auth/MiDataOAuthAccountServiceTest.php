@@ -28,7 +28,9 @@ final class MiDataOAuthAccountServiceTest extends TestCase
         $identityRepository->method('findOneByProviderAndExternalUserId')->with('midata', 'sub-1')->willReturn(null);
         $profileRepository = $this->createMock(ProfileRepository::class);
         $profileRepository->method('findOneBy')->willReturn(null);
-        $entityManager->expects(self::atLeast(3))->method('persist');
+        $entityManager->expects(self::atLeast(3))->method('persist')->willReturnCallback(static function (object $entity): void {
+            \App\Tests\Support\IdAssigningPersist::assign($entity);
+        });
         $entityManager->expects(self::once())->method('flush');
 
         $service = $this->service($entityManager, $identityRepository, $profileRepository);

@@ -6,23 +6,24 @@ use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity]
 #[ORM\Table(name: 'activity_pack_container')]
+#[ORM\UniqueConstraint(name: 'uniq_pack_container_activity_batch', columns: ['activity_id', 'container_batch_id'])]
 #[ORM\Index(name: 'idx_pack_container_activity', columns: ['activity_id'])]
 #[ORM\Index(name: 'idx_pack_container_batch', columns: ['container_batch_id'])]
 class ActivityPackContainer
 {
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 13, columnDefinition: 'CHARACTER(13) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     #[ORM\GeneratedValue(strategy: 'NONE')]
     private ?string $id = null;
 
-    #[ORM\Column(name: 'activity_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'activity_id', type: 'string', length: 25)]
     private string $activityId;
 
     #[ORM\ManyToOne(targetEntity: Activity::class)]
     #[ORM\JoinColumn(name: 'activity_id', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     private Activity $activity;
 
-    #[ORM\Column(name: 'container_batch_id', type: 'string', length: 13, nullable: true, columnDefinition: 'CHARACTER(13) NULL')]
+    #[ORM\Column(name: 'container_batch_id', type: 'string', length: 25, nullable: true)]
     private ?string $containerBatchId = null;
 
     #[ORM\ManyToOne(targetEntity: MaterialBatch::class)]
@@ -36,7 +37,7 @@ class ActivityPackContainer
     private string $status = 'draft';
 
     /** Virtuelle Kombo (pack_mode together): Eltern-activity_item.id */
-    #[ORM\Column(name: 'source_activity_item_id', type: 'string', length: 13, nullable: true, columnDefinition: 'CHARACTER(13) NULL')]
+    #[ORM\Column(name: 'source_activity_item_id', type: 'string', length: 25, nullable: true)]
     private ?string $sourceActivityItemId = null;
 
     #[ORM\ManyToOne(targetEntity: ActivityItem::class)]

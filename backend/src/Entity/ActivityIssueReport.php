@@ -35,18 +35,18 @@ class ActivityIssueReport
     ];
 
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 13, columnDefinition: 'CHARACTER(13) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     #[ORM\GeneratedValue(strategy: 'NONE')]
     private ?string $id = null;
 
-    #[ORM\Column(name: 'activity_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'activity_id', type: 'string', length: 25)]
     private string $activityId;
 
     #[ORM\ManyToOne(targetEntity: Activity::class)]
     #[ORM\JoinColumn(name: 'activity_id', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     private Activity $activity;
 
-    #[ORM\Column(name: 'material_item_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'material_item_id', type: 'string', length: 25, nullable: true)]
     private ?string $materialItemId = null;
 
     #[ORM\ManyToOne(targetEntity: MaterialItem::class)]
@@ -66,7 +66,7 @@ class ActivityIssueReport
     private ?string $description = null;
 
     /** Gemeldet von */
-    #[ORM\Column(name: 'reported_by_user_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'reported_by_user_id', type: 'string', length: 25, nullable: true)]
     private ?string $reportedByUserId = null;
 
     #[ORM\ManyToOne(targetEntity: User::class)]
@@ -74,7 +74,7 @@ class ActivityIssueReport
     private ?User $reportedByUser = null;
 
     /** Wann gemeldet */
-    #[ORM\Column(name: 'reported_at', type: 'datetime')]
+    #[ORM\Column(name: 'reported_at', type: 'datetime', options: ['default' => 'CURRENT_TIMESTAMP'])]
     private \DateTime $reportedAt;
 
     /** Foto-URL (optional, legacy — Dual-read mit photos[0]) */
@@ -92,7 +92,7 @@ class ActivityIssueReport
     #[ORM\Column(name: 'resolved_at', type: 'datetime', nullable: true)]
     private ?\DateTime $resolvedAt = null;
 
-    #[ORM\Column(name: 'resolved_by_user_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'resolved_by_user_id', type: 'string', length: 25, nullable: true)]
     private ?string $resolvedByUserId = null;
 
     #[ORM\ManyToOne(targetEntity: User::class)]
@@ -107,7 +107,7 @@ class ActivityIssueReport
     #[ORM\Column(name: 'repair_checklist', type: 'json', nullable: true)]
     private ?array $repairChecklist = null;
 
-    #[ORM\Column(name: 'created_at', type: 'datetime')]
+    #[ORM\Column(name: 'created_at', type: 'datetime', options: ['default' => 'CURRENT_TIMESTAMP'])]
     private \DateTime $createdAt;
 
     public function __construct()

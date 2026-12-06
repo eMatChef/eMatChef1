@@ -10,6 +10,7 @@ use Doctrine\ORM\Mapping as ORM;
  */
 #[ORM\Entity]
 #[ORM\Table(name: 'accounting_acquisition_follow_up')]
+#[ORM\Index(name: 'idx_aafu_source', columns: ['source_kind', 'source_ref_id'])]
 #[ORM\Index(name: 'idx_aafu_department_status', columns: ['department_id', 'status'])]
 class AccountingAcquisitionFollowUp
 {
@@ -27,7 +28,7 @@ class AccountingAcquisitionFollowUp
     public const SOURCE_ACTIVITY_FINAL = 'activity_final';
 
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     #[ORM\GeneratedValue(strategy: 'NONE')]
     private ?string $id = null;
 
@@ -46,7 +47,7 @@ class AccountingAcquisitionFollowUp
     #[ORM\Column(name: 'source_kind', type: 'string', length: 32, nullable: true)]
     private ?string $sourceKind = null;
 
-    #[ORM\Column(name: 'source_ref_id', type: 'string', length: 13, nullable: true)]
+    #[ORM\Column(name: 'source_ref_id', type: 'string', length: 25, nullable: true)]
     private ?string $sourceRefId = null;
 
     #[ORM\ManyToOne(targetEntity: MaterialItem::class)]

@@ -106,15 +106,15 @@ final class DemoSetupResetIntegrationTest extends TestCase
         $conn->executeStatement("INSERT INTO group_membership (user_id, group_id, role, created_at) VALUES (?, 'rsttg0000001', 'leader', now())", [$mw]);
         $conn->executeStatement("INSERT INTO address (id, department_id, type, name, created_at, updated_at) VALUES ('rstad0000001', ?, 'event', 'Testwiese', now(), now())", [$setup]);
         $conn->executeStatement("INSERT INTO join_request (id, user_id, department_id, status, created_at, updated_at) VALUES ('rstjr0000001', ?, ?, 'pending', now(), now())", [$c->userId('matwart'), $setup]);
-        $conn->executeStatement("INSERT INTO department_grossanlass_place (id, department_id, name, public_code, created_at) VALUES ('rstpl0000001', ?, 'Pin', 'RSTPIN000001', now())", [$setup]);
+        $conn->executeStatement("INSERT INTO department_grossanlass_place (id, department_id, name, created_at) VALUES ('rstpl0000001', ?, 'Pin', now())", [$setup]);
         $conn->executeStatement(
             "UPDATE department_grossanlass_config SET location_text = 'Testwiese', notes = 'Notiz', guest_activity_type = 'event', has_guest_departments = true, struktur_modus = 'verschachtelt', status = 'published', published_at = now(), planned_event_start = '2031-01-01', planned_event_end = '2031-01-05', logistics_group_id = 'rsttg0000001', venue_address_id = 'rstad0000001', setup_released_at = now(), setup_released_by_user_id = ? WHERE department_id = ?",
             [$mw, $setup],
         );
         $conn->executeStatement("UPDATE department SET name = 'Mein eigener Name' WHERE id = ?", [$setup]);
-        $conn->executeStatement("UPDATE membership SET role = 'u' WHERE department_id = ? AND user_id = ?", [$setup, $c->userId('ga-ok')]);
+        $conn->executeStatement("UPDATE membership SET role = 'ga-u' WHERE department_id = ? AND user_id = ?", [$setup, $c->userId('ga-ok')]);
         $conn->executeStatement('DELETE FROM membership WHERE department_id = ? AND user_id = ?', [$setup, $c->userId('ga-spon')]);
-        $conn->executeStatement("INSERT INTO membership (user_id, department_id, role, is_primary) VALUES (?, ?, 'l1', false)", [$c->userId('matwart'), $setup]);
+        $conn->executeStatement("INSERT INTO membership (user_id, department_id, role, is_primary) VALUES (?, ?, 'ga-u', false)", [$c->userId('matwart'), $setup]);
         $c->em->clear();
     }
 
@@ -212,9 +212,9 @@ final class DemoSetupResetIntegrationTest extends TestCase
             self::assertNull($after['config']['venue_address_id']);
             self::assertSame((new \DateTime('today'))->modify('+7 days')->format('Y-m-d'), substr((string) $after['config']['planned_event_start'], 0, 10));
             // Seed-Rollen wiederhergestellt, Seed-Mitgliedschaft neu angelegt, fremde Mitgliedschaft unverändert
-            self::assertSame('dc', $after['roles'][$c->userId('ga-ok')]);
+            self::assertSame('ga-dc', $after['roles'][$c->userId('ga-ok')]);
             self::assertSame($seed['roles'][$c->userId('ga-spon')], $after['roles'][$c->userId('ga-spon')]);
-            self::assertSame('l1', $after['roles'][$c->userId('matwart')]);
+            self::assertSame('ga-u', $after['roles'][$c->userId('matwart')]);
             unset($after['roles'][$c->userId('matwart')]);
             self::assertSame($seed['roles'], $after['roles']);
             // nichts ausserhalb des Setup-Departments (Konten, Passwörter, Profile, andere Departments, Szenarien)
@@ -359,7 +359,7 @@ final class DemoSetupResetIntegrationTest extends TestCase
             );
             self::assertTrue($develop->status($c->user('ga-mw'), $setup)['supported']);
             // Es wurde nichts gelöscht
-            self::assertSame(9, (int) $c->conn->fetchOne('SELECT count(*) FROM membership WHERE department_id = ?', [$setup]));
+            self::assertSame(13, (int) $c->conn->fetchOne('SELECT count(*) FROM membership WHERE department_id = ?', [$setup]));
         });
     }
 
@@ -373,9 +373,10 @@ final class DemoSetupResetIntegrationTest extends TestCase
                 'accounting_acquisition_follow_up', 'accounting_booking', 'accounting_budget_line', 'activity_grossanlass_procurement_category', 'activity_grossanlass_procurement_finance',
                 'activity_grossanlass_procurement_line', 'activity_surplus_report', 'batch_storage_allocation', 'department_grossanlass_budget',
                 'department_grossanlass_charge_movement', 'department_grossanlass_commitment', 'department_grossanlass_cost', 'department_grossanlass_dependency', 'department_grossanlass_einsatz',
+                'department_grossanlass_api_key', 'department_grossanlass_closure_approval', 'department_grossanlass_helper_access', 'department_grossanlass_offer', 'department_grossanlass_offer_reservation', 'department_grossanlass_report_file',
                 'department_grossanlass_gmail_account', 'department_grossanlass_gmail_unmatched', 'department_grossanlass_guest_share', 'department_grossanlass_helper', 'department_grossanlass_helper_availability', 'department_grossanlass_inquiry',
                 'department_grossanlass_mail_template', 'department_grossanlass_map', 'department_grossanlass_order_archive_log', 'department_grossanlass_order_event', 'department_grossanlass_pack', 'department_grossanlass_participant', 'department_grossanlass_staffing_assignment', 'department_grossanlass_staffing_log', 'department_grossanlass_staffing_need', 'department_grossanlass_task',
-                'department_grossanlass_unterlager', 'department_grossanlass_vehicle_need', 'department_grossanlass_workshop_case', 'department_print_preset', 'department_repair_template',
+                'department_display_block', 'department_grossanlass_change_request', 'department_grossanlass_ext_payload', 'department_grossanlass_ext_record', 'department_grossanlass_ext_run', 'department_grossanlass_ext_source', 'department_grossanlass_dispatch_event', 'department_grossanlass_skill', 'department_grossanlass_tour', 'department_grossanlass_unterlager', 'department_grossanlass_vehicle_need', 'department_grossanlass_workshop_case', 'department_print_preset', 'department_repair_template',
                 'department_vehicle', 'external_structure_identity', 'inbox_message', 'inventory_task', 'material_item', 'material_template', 'onboarding_sandbox_state', 'print_layout',
                 'print_task_item', 'public_code', 'public_found_item_message', 'storage_rack', 'supplier_delivery', 'workshop_ticket',
             ];

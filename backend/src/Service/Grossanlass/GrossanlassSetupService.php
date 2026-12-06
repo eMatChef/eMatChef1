@@ -124,19 +124,29 @@ final class GrossanlassSetupService
             $stammdaten[] = ['code' => 'type'];
         }
         $end = $config->getPlannedEventEnd();
-        if ($end !== null && $end < $config->getPlannedEventStart()) {
+        if ($end === null) {
+            $stammdaten[] = ['code' => 'no_end'];
+        } elseif ($end < $config->getPlannedEventStart()) {
             $stammdaten[] = ['code' => 'period'];
         }
 
+        // Ein Ressort oder Bereich mit Leitung genügt; Gruppen aller Ebenen zählen.
         $ressorts = [];
-        $groups = $this->entityManager->getRepository(Group::class)->findBy(['departmentId' => $department->getId(), 'parentId' => null]);
-        if ($groups === []) {
+        $allGroups = $this->entityManager->getRepository(Group::class)->findBy(['departmentId' => $department->getId()]);
+        if ($allGroups === []) {
             $ressorts[] = ['code' => 'no_ressort'];
-        }
-        foreach ($groups as $group) {
-            $leaders = $this->entityManager->getRepository(GroupMembership::class)->count(['groupId' => $group->getId(), 'role' => 'leader']);
-            if ($leaders === 0) {
-                $ressorts[] = ['code' => 'ressort_without_leader', 'name' => $group->getName()];
+        } else {
+            $withLeader = 0;
+            foreach ($allGroups as $group) {
+                $withLeader += $this->entityManager->getRepository(GroupMembership::class)->count(['groupId' => $group->getId(), 'role' => 'leader']) > 0 ? 1 : 0;
+            }
+            if ($withLeader === 0) {
+                foreach ($allGroups as $group) {
+                    if ($group->getParentId() === null) {
+                        $ressorts[] = ['code' => 'ressort_without_leader', 'name' => $group->getName()];
+                    }
+                }
+                $ressorts = $ressorts ?: [['code' => 'ressort_without_leader', 'name' => $allGroups[0]->getName()]];
             }
         }
 
@@ -145,11 +155,8 @@ final class GrossanlassSetupService
             $this->entityManager->getRepository(Membership::class)->findBy(['departmentId' => $department->getId()]),
         );
         $mitglieder = [];
-        if (!\in_array('mw', $roles, true)) {
-            $mitglieder[] = ['code' => 'no_mw'];
-        }
-        if (!\in_array('dc', $roles, true)) {
-            $mitglieder[] = ['code' => 'no_ok'];
+        if (!\in_array('mw', $roles, true) && !\in_array('dc', $roles, true)) {
+            $mitglieder[] = ['code' => 'no_mw_or_dc'];
         }
 
         return [

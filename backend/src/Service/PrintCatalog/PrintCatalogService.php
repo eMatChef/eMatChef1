@@ -11,7 +11,6 @@ use App\Entity\PrintDeviceModel;
 use App\Entity\PrintMedia;
 use App\Entity\User;
 use App\Service\Admin\AdminCapabilityChecker;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 
 final class PrintCatalogService
@@ -191,7 +190,6 @@ final class PrintCatalogService
         $keys = array_values(array_filter(array_map(static fn ($k) => trim((string) $k), $keys)));
 
         $model = new PrintDeviceModel();
-        $model->setId(IdGenerator::generateUnique($this->entityManager, PrintDeviceModel::class));
         $model->setCatalogKey($this->uniqueCatalogKey(PrintCatalogVisibility::slugKey($brand, $name), PrintDeviceModel::class));
         $model->setFamily($family);
         $model->setBrand($brand);
@@ -243,7 +241,6 @@ final class PrintCatalogService
         }
 
         $media = new PrintMedia();
-        $media->setId(IdGenerator::generateUnique($this->entityManager, PrintMedia::class));
         $media->setCatalogKey($this->uniqueCatalogKey(PrintCatalogVisibility::slugKey($brand, $sku), PrintMedia::class));
         $media->setFamily($family);
         $media->setBrand($brand);
@@ -459,7 +456,6 @@ final class PrintCatalogService
         }
 
         $preset = new DepartmentPrintPreset();
-        $preset->setId(IdGenerator::generateUnique($this->entityManager, DepartmentPrintPreset::class));
         $preset->setDepartment($department);
         $preset->setName($name);
         $preset->setDeviceModel($model);

@@ -18,7 +18,8 @@ describe('Helferpool roles', () => {
 
   it('lets the GA leadership read the staffing overview without managing', () => {
     for (const role of ['hv', 'subhv', 'mw', 'cmw', 'dc']) expect(gaCanSeeStaffing(role)).toBe(true)
-    for (const role of ['bl', 'komm', 'lw', 'u', 'h']) expect(gaCanSeeStaffing(role)).toBe(false)
+    for (const role of ['bl', 'komm', 'u', 'h']) expect(gaCanSeeStaffing(role)).toBe(false)
+    for (const role of ['lw', 'clw']) expect(gaCanSeeStaffing(role)).toBe(true)
   })
 
   it('knows hv/subhv as grossanlass roles that the GA leadership can assign', () => {

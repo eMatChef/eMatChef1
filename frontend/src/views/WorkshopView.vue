@@ -1045,7 +1045,7 @@ import { parseSearchQuery, type SearchSuggestion } from '@/composables/useSearch
 import PublicQrTag from '@/components/common/PublicQrTag.vue'
 import PublicQrActionModal from '@/components/common/PublicQrActionModal.vue'
 import { usePrintJob } from '@/composables/usePrintJob'
-import { resolveWorkshopPublicUrl } from '@/utils/publicQrUrl'
+import { resolveQrUrl } from '@/utils/publicQrUrl'
 import {
   getTicketDisplayPhase,
   isActivePhase,
@@ -1198,7 +1198,7 @@ const issueReportPhotos = computed((): MediaPhoto[] => {
   return normalizeMediaPhotos(report.photos, report.photo_url)
 })
 const workshopPublicUrl = computed(() =>
-  resolveWorkshopPublicUrl(selectedTicket.value?.public_url, selectedTicket.value?.public_code),
+  resolveQrUrl(selectedTicket.value?.public_url, selectedTicket.value?.public_code),
 )
 // Filter
 const searchQuery = ref('')
@@ -1579,7 +1579,7 @@ function clearMaterialFilter() {
 }
 
 async function ensureTicketPublicCodeQuiet(ticket: WorkshopTicket): Promise<WorkshopTicket> {
-  if (!canManageWorkshopQr.value || resolveWorkshopPublicUrl(ticket.public_url, ticket.public_code)) {
+  if (!canManageWorkshopQr.value || resolveQrUrl(ticket.public_url, ticket.public_code)) {
     return ticket
   }
   try {
@@ -1634,14 +1634,14 @@ function registerWorkshopDetailTab(ticket: WorkshopTicket) {
     type: 'workshop',
     label: ticket.title?.trim() || t('workshop.fallbackTabLabel', { id: ticket.id }),
     departmentId: dept,
-    path: `/${dept}/dept/workshop?ticket=${encodeURIComponent(ticket.id)}`,
+    path: `/${dept}/dep/workshop?ticket=${encodeURIComponent(ticket.id)}`,
   })
 }
 
 function openActivityDryingQueue(activityId: string): void {
   const dept = currentDepartmentId.value
   if (!dept || !activityId) return
-  void router.push(`/${dept}/dept/activities/${activityId}/pack-journey/store`)
+  void router.push(`/${dept}/dep/activities/${activityId}/pack-journey/store`)
 }
 
 async function openTicketDetail(ticket: WorkshopTicket) {

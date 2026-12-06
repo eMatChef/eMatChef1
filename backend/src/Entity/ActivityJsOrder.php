@@ -21,11 +21,11 @@ class ActivityJsOrder
     public const DELIVERY_PICKUP_THUN = 'pickup_thun';
 
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 13, columnDefinition: 'CHARACTER(13) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     #[ORM\GeneratedValue(strategy: 'NONE')]
     private ?string $id = null;
 
-    #[ORM\Column(name: 'activity_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'activity_id', type: 'string', length: 25)]
     private string $activityId;
 
     #[ORM\OneToOne(targetEntity: Activity::class)]
@@ -51,14 +51,14 @@ class ActivityJsOrder
     #[ORM\Column(name: 'submitted_to_coach_at', type: 'datetime', nullable: true)]
     private ?\DateTime $submittedToCoachAt = null;
 
-    #[ORM\Column(name: 'submitted_by_user_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'submitted_by_user_id', type: 'string', length: 25, nullable: true)]
     private ?string $submittedByUserId = null;
 
     #[ORM\Column(name: 'coach_email_sent_at', type: 'datetime', nullable: true)]
     private ?\DateTime $coachEmailSentAt = null;
 
     /** Zugewiesener J+S-Coach (Department-Mitglied mit is_js_coach). */
-    #[ORM\Column(name: 'js_coach_user_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'js_coach_user_id', type: 'string', length: 25, nullable: true)]
     private ?string $jsCoachUserId = null;
 
     #[ORM\ManyToOne(targetEntity: User::class)]
@@ -68,14 +68,14 @@ class ActivityJsOrder
     #[ORM\Column(name: 'return_confirmed_at', type: 'datetime', nullable: true)]
     private ?\DateTime $returnConfirmedAt = null;
 
-    #[ORM\Column(name: 'ordered_by_user_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'ordered_by_user_id', type: 'string', length: 25, nullable: true)]
     private ?string $orderedByUserId = null;
 
     #[ORM\ManyToOne(targetEntity: User::class)]
     #[ORM\JoinColumn(name: 'ordered_by_user_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
     private ?User $orderedByUser = null;
 
-    #[ORM\Column(name: 'generated_pdf_media_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'generated_pdf_media_id', type: 'string', length: 25, nullable: true)]
     private ?string $generatedPdfMediaId = null;
 
     #[ORM\Column(name: 'created_at', type: 'datetime')]

@@ -8,7 +8,8 @@ use App\Entity\Department;
 use App\Entity\DepartmentCalendarPeriod;
 use App\Entity\Membership;
 use App\Entity\User;
-use App\Util\IdGenerator;
+use App\Security\Permission\DepartmentPermission;
+use App\Security\Permission\DepartmentPermissionMatrix;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -19,7 +20,6 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[Route('/api/departments/{departmentId}/calendar-periods', name: 'api_department_calendar_periods_')]
 class DepartmentCalendarPeriodController extends AbstractController
 {
-    private const MANAGER_ROLES = ['mw', 'matwart', 'dc', 'depchef'];
 
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
@@ -82,7 +82,6 @@ class DepartmentCalendarPeriodController extends AbstractController
         }
 
         $period = new DepartmentCalendarPeriod();
-        $period->setId(IdGenerator::generate());
         $period->setDepartmentId($departmentId);
         $period->setLabel($label);
         $period->setName($name);
@@ -310,7 +309,7 @@ class DepartmentCalendarPeriodController extends AbstractController
 
     private function isManagerRole(string $role): bool
     {
-        return \in_array(strtolower(trim($role)), self::MANAGER_ROLES, true);
+        return DepartmentPermissionMatrix::allows(strtolower(trim($role)), DepartmentPermission::CALENDAR_MANAGE);
     }
 
     private function findPeriod(string $departmentId, string $periodId): DepartmentCalendarPeriod|JsonResponse

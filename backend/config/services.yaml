@@ -52,10 +52,6 @@ services:
             $userRepository: '@App\Repository\UserRepository'
             $profileRepository: '@App\Repository\ProfileRepository'
 
-    App\EventListener\IdGeneratorSubscriber:
-        tags:
-            - { name: doctrine.event_subscriber }
-
     App\Service\TurnstileVerifier:
         arguments:
             $secretKey: '%env(TURNSTILE_SECRET_KEY)%'

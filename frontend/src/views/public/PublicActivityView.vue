@@ -150,9 +150,8 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRouter } from 'vue-router'
 import {
-  getPublicActivityByCode,
   submitPublicFoundItemContact,
   type PublicLookupActivityResponse,
 } from '../../api/public/publicLookup'
@@ -167,12 +166,11 @@ import { getAppEntryTarget, resolvePublicLinkOrigin } from '../../utils/appLogin
 import { isQrPublicHost, navigateToAppActivityDetail } from '../../utils/qrAppNavigation'
 
 const { t, te, locale } = useI18n()
-const route = useRoute()
 const router = useRouter()
 const authStore = useAuthStore()
 const pageHeadStore = usePageHeadStore()
 
-const activityCode = computed(() => String(route.params.activityCode || '').trim())
+const props = defineProps<{ lookup: PublicLookupActivityResponse }>()
 
 const loading = ref(false)
 const error = ref<string | null>(null)
@@ -303,7 +301,6 @@ async function submitFoundContact() {
   foundFormSubmitting.value = true
   try {
     await submitPublicFoundItemContact({
-      entity_type: 'activity',
       public_code: d.code,
       message: msg,
       sender_name: foundForm.value.sender_name.trim() || undefined,
@@ -349,24 +346,11 @@ function goToApp() {
   void router.push('/pending-assignment')
 }
 
-async function loadData() {
-  if (!activityCode.value) {
-    error.value = t('public.lookup.errorInvalidCode')
-    return
-  }
-
-  loading.value = true
+function loadData() {
+  loading.value = false
   error.value = null
   resetFoundForm()
-
-  try {
-    data.value = await getPublicActivityByCode(activityCode.value)
-  } catch {
-    error.value = t('public.lookup.errorCodeNotFound')
-    data.value = null
-  } finally {
-    loading.value = false
-  }
+  data.value = props.lookup
 }
 
 onMounted(() => {
@@ -374,7 +358,7 @@ onMounted(() => {
   void loadData()
 })
 
-watch(activityCode, loadData)
+watch(() => props.lookup, loadData)
 </script>
 
 <style scoped>

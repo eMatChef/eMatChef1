@@ -19,7 +19,7 @@ use Doctrine\ORM\Mapping as ORM;
 class MfaChallenge
 {
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12)]
+    #[ORM\Column(type: 'string', length: 25)]
     private string $id;
 
     #[ORM\ManyToOne(targetEntity: User::class)]
@@ -45,9 +45,8 @@ class MfaChallenge
     #[ORM\Column(name: 'failed_attempts', type: 'integer', options: ['default' => 0])]
     private int $failedAttempts = 0;
 
-    public function __construct(string $id, User $user, string $tokenHash, AuthMethod $authMethod, \DateTime $expiresAt)
+    public function __construct(User $user, string $tokenHash, AuthMethod $authMethod, \DateTime $expiresAt)
     {
-        $this->id = $id;
         $this->user = $user;
         $this->tokenHash = $tokenHash;
         $this->authMethod = $authMethod;
@@ -58,6 +57,13 @@ class MfaChallenge
     public function getId(): string
     {
         return $this->id;
+    }
+
+    public function setId(string $id): self
+    {
+        $this->id = $id;
+
+        return $this;
     }
 
     public function getUser(): User

@@ -16,7 +16,6 @@ use App\Entity\DepartmentGrossanlassCommitment;
 use App\Entity\DepartmentGrossanlassCost;
 use App\Entity\Group;
 use App\Entity\User;
-use App\Util\GrossanlassIdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 
 class GrossanlassCostService
@@ -48,11 +47,6 @@ class GrossanlassCostService
     {
         $this->assertCanManage($department, $user);
         $row = new DepartmentGrossanlassCost();
-        $row->setId(GrossanlassIdGenerator::unique(
-            $this->entityManager,
-            GrossanlassIdGenerator::COST,
-            DepartmentGrossanlassCost::class,
-        ));
         $row->setDepartment($department);
         $this->apply($row, $department, $data, true);
         $this->entityManager->persist($row);
@@ -131,11 +125,6 @@ class GrossanlassCostService
 
         if (!$row instanceof DepartmentGrossanlassBudget) {
             $row = new DepartmentGrossanlassBudget();
-            $row->setId(GrossanlassIdGenerator::unique(
-                $this->entityManager,
-                GrossanlassIdGenerator::BUDGET,
-                DepartmentGrossanlassBudget::class,
-            ));
             $row->setDepartment($department);
             $this->entityManager->persist($row);
         }
@@ -204,11 +193,6 @@ class GrossanlassCostService
         }
 
         $row = new DepartmentGrossanlassCost();
-        $row->setId(GrossanlassIdGenerator::unique(
-            $this->entityManager,
-            GrossanlassIdGenerator::COST,
-            DepartmentGrossanlassCost::class,
-        ));
         $row->setDepartment($line->getDepartment());
         $row->setProcurementLine($line);
         $row->setLabel($line->getLabel());
@@ -281,11 +265,6 @@ class GrossanlassCostService
         }
 
         $row = new DepartmentGrossanlassCost();
-        $row->setId(GrossanlassIdGenerator::unique(
-            $this->entityManager,
-            GrossanlassIdGenerator::COST,
-            DepartmentGrossanlassCost::class,
-        ));
         $row->setDepartment($commitment->getDepartment());
         $row->setCommitment($commitment);
         $row->setLabel($commitment->getName());
@@ -884,11 +863,6 @@ class GrossanlassCostService
             return;
         }
         $row = new DepartmentGrossanlassBudget();
-        $row->setId(GrossanlassIdGenerator::unique(
-            $this->entityManager,
-            GrossanlassIdGenerator::BUDGET,
-            DepartmentGrossanlassBudget::class,
-        ));
         $row->setDepartment($department);
         $row->setPayerGroup($payer);
         $row->setRahmenChf($rahmen);

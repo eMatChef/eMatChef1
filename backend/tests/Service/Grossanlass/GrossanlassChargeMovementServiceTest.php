@@ -9,7 +9,6 @@ use App\Entity\DepartmentGrossanlassCommitment;
 use App\Entity\DepartmentGrossanlassCost;
 use App\Service\Grossanlass\GrossanlassChargeMovementService;
 use App\Service\Grossanlass\GrossanlassCostCalculator;
-use App\Util\GrossanlassIdGenerator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -118,11 +117,5 @@ class GrossanlassChargeMovementServiceTest extends TestCase
     {
         self::assertSame(['received', 'receipt_reversed'], DepartmentGrossanlassChargeMovement::BOOKABLE_KINDS);
         self::assertContains('sold_handover', DepartmentGrossanlassChargeMovement::KINDS);
-    }
-
-    public function testMovementIdPrefix(): void
-    {
-        self::assertSame('cm', GrossanlassIdGenerator::prefix(GrossanlassIdGenerator::CHARGE_MOVEMENT));
-        self::assertTrue(GrossanlassIdGenerator::matches('cm' . str_repeat('a', 10), GrossanlassIdGenerator::CHARGE_MOVEMENT));
     }
 }

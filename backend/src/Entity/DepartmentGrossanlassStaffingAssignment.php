@@ -14,6 +14,9 @@ use Doctrine\ORM\Mapping as ORM;
  */
 #[ORM\Entity]
 #[ORM\Table(name: 'department_grossanlass_staffing_assignment')]
+#[ORM\Index(name: 'idx_ga_staffing_assign_helper', columns: ['helper_id', 'starts_at', 'ends_at'], options: ['where' => "((status)::text <> 'cancelled'::text)"])]
+#[ORM\Index(name: 'idx_ga_staffing_assign_need', columns: ['need_id', 'starts_at', 'ends_at'], options: ['where' => "((status)::text <> 'cancelled'::text)"])]
+#[ORM\UniqueConstraint(name: 'uniq_ga_staffing_assign_id_dept', columns: ['id', 'department_id'])]
 #[ORM\Index(name: 'idx_ga_staffing_assign_need', columns: ['need_id', 'starts_at', 'ends_at'])]
 #[ORM\Index(name: 'idx_ga_staffing_assign_helper', columns: ['helper_id', 'starts_at', 'ends_at'])]
 class DepartmentGrossanlassStaffingAssignment
@@ -21,18 +24,20 @@ class DepartmentGrossanlassStaffingAssignment
     public const STATUS_PLANNED = 'planned';
     public const STATUS_CONFIRMED = 'confirmed';
     public const STATUS_CANCELLED = 'cancelled';
+    /** Durch eine Änderung der externen Buchung ungültig; zählt nicht zur Personaldeckung. */
+    public const STATUS_CONFLICT = 'conflict';
 
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     private string $id;
 
-    #[ORM\Column(name: 'department_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'department_id', type: 'string', length: 25)]
     private string $departmentId;
 
-    #[ORM\Column(name: 'need_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'need_id', type: 'string', length: 25)]
     private string $needId;
 
-    #[ORM\Column(name: 'helper_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'helper_id', type: 'string', length: 25)]
     private string $helperId;
 
     #[ORM\Column(name: 'starts_at', type: 'datetime')]
@@ -47,14 +52,24 @@ class DepartmentGrossanlassStaffingAssignment
     #[ORM\Column(name: 'override_reason', type: 'text', nullable: true)]
     private ?string $overrideReason = null;
 
-    #[ORM\Column(name: 'override_by_user_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'override_by_user_id', type: 'string', length: 25, nullable: true)]
     private ?string $overrideByUserId = null;
 
     #[ORM\Column(name: 'override_at', type: 'datetime', nullable: true)]
     private ?\DateTime $overrideAt = null;
 
-    #[ORM\Column(name: 'created_by_user_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'created_by_user_id', type: 'string', length: 25, nullable: true)]
     private ?string $createdByUserId = null;
+
+    #[ORM\Column(name: 'status_before_conflict', type: 'string', length: 12, nullable: true)]
+    private ?string $statusBeforeConflict = null;
+
+    /** @var ?array<string, mixed> */
+    #[ORM\Column(name: 'conflict_info', type: 'json', nullable: true)]
+    private ?array $conflictInfo = null;
+
+    #[ORM\Column(name: 'conflict_at', type: 'datetime', nullable: true)]
+    private ?\DateTime $conflictAt = null;
 
     #[ORM\Version]
     #[ORM\Column(type: 'integer', options: ['default' => 1])]
@@ -66,9 +81,8 @@ class DepartmentGrossanlassStaffingAssignment
     #[ORM\Column(name: 'updated_at', type: 'datetime')]
     private \DateTime $updatedAt;
 
-    public function __construct(string $id, string $departmentId, string $needId, string $helperId, \DateTime $startsAt, \DateTime $endsAt)
+    public function __construct(string $departmentId, string $needId, string $helperId, \DateTime $startsAt, \DateTime $endsAt)
     {
-        $this->id = $id;
         $this->departmentId = $departmentId;
         $this->needId = $needId;
         $this->helperId = $helperId;
@@ -78,6 +92,7 @@ class DepartmentGrossanlassStaffingAssignment
     }
 
     public function getId(): string { return $this->id; }
+    public function setId(string $id): self { $this->id = $id; return $this; }
     public function getDepartmentId(): string { return $this->departmentId; }
     public function getNeedId(): string { return $this->needId; }
     public function getHelperId(): string { return $this->helperId; }
@@ -85,6 +100,10 @@ class DepartmentGrossanlassStaffingAssignment
     public function getEndsAt(): \DateTime { return $this->endsAt; }
     public function getStatus(): string { return $this->status; }
     public function isActive(): bool { return $this->status !== self::STATUS_CANCELLED; }
+    public function isConflict(): bool { return $this->status === self::STATUS_CONFLICT; }
+    /** @return ?array<string, mixed> */
+    public function getConflictInfo(): ?array { return $this->conflictInfo; }
+    public function getConflictAt(): ?\DateTime { return $this->conflictAt; }
     public function getOverrideReason(): ?string { return $this->overrideReason; }
     public function getOverrideByUserId(): ?string { return $this->overrideByUserId; }
     public function getOverrideAt(): ?\DateTime { return $this->overrideAt; }
@@ -110,6 +129,31 @@ class DepartmentGrossanlassStaffingAssignment
     public function setStatus(string $status): self
     {
         $this->status = $status;
+        $this->updatedAt = new \DateTime();
+
+        return $this;
+    }
+
+    /** @param array<string, mixed> $info */
+    public function markConflict(array $info): self
+    {
+        if ($this->status !== self::STATUS_CONFLICT) {
+            $this->statusBeforeConflict = $this->status;
+            $this->conflictAt = new \DateTime();
+        }
+        $this->status = self::STATUS_CONFLICT;
+        $this->conflictInfo = $info;
+        $this->updatedAt = new \DateTime();
+
+        return $this;
+    }
+
+    public function resolveConflict(): self
+    {
+        $this->status = $this->statusBeforeConflict ?? self::STATUS_PLANNED;
+        $this->statusBeforeConflict = null;
+        $this->conflictInfo = null;
+        $this->conflictAt = null;
         $this->updatedAt = new \DateTime();
 
         return $this;

@@ -13,10 +13,10 @@ use Doctrine\ORM\Mapping as ORM;
 class DepartmentGrossanlassGmailUnmatched
 {
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     private string $id;
 
-    #[ORM\Column(name: 'department_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'department_id', type: 'string', length: 25)]
     private string $departmentId;
 
     #[ORM\ManyToOne(targetEntity: Department::class)]
@@ -26,16 +26,16 @@ class DepartmentGrossanlassGmailUnmatched
     #[ORM\Column(name: 'gmail_message_id', type: 'string', length: 128)]
     private string $gmailMessageId;
 
-    #[ORM\Column(name: 'gmail_thread_id', type: 'string', length: 128)]
+    #[ORM\Column(name: 'gmail_thread_id', type: 'string', length: 128, options: ['default' => ''])]
     private string $gmailThreadId = '';
 
-    #[ORM\Column(name: 'from_email', type: 'string', length: 180)]
+    #[ORM\Column(name: 'from_email', type: 'string', length: 180, options: ['default' => ''])]
     private string $fromEmail = '';
 
-    #[ORM\Column(name: 'from_name', type: 'string', length: 255)]
+    #[ORM\Column(name: 'from_name', type: 'string', length: 255, options: ['default' => ''])]
     private string $fromName = '';
 
-    #[ORM\Column(type: 'string', length: 255)]
+    #[ORM\Column(type: 'string', length: 255, options: ['default' => ''])]
     private string $subject = '';
 
     #[ORM\Column(type: 'text')]

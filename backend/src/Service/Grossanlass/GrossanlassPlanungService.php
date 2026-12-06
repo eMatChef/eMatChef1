@@ -11,13 +11,13 @@ use App\Entity\Department;
 use App\Entity\DepartmentCalendarPeriod;
 use App\Entity\DepartmentGrossanlassConfig;
 use App\Entity\DepartmentGrossanlassParticipant;
+use App\Entity\DepartmentGrossanlassPlace;
 use App\Entity\DepartmentGrossanlassUnterlager;
 use App\Entity\Group;
 use App\Entity\Membership;
 use App\Entity\User;
 use App\Service\InboxMessageService;
 use App\Service\Public\PublicCodeService;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 
 final class GrossanlassPlanungService
@@ -109,6 +109,18 @@ final class GrossanlassPlanungService
         if (array_key_exists('staffing_ok_allowed', $data)) {
             $config->setStaffingOkAllowed((bool) $data['staffing_ok_allowed']);
         }
+        if (array_key_exists('material_logistics_separate', $data)) {
+            $config->setMaterialLogisticsSeparate((bool) $data['material_logistics_separate']);
+        }
+        if (array_key_exists('procurement_approval_limit', $data) || array_key_exists('procurement_approver_user_id', $data)) {
+            $this->applyProcurementApproval($department, $config, $data);
+        }
+        if (array_key_exists('shop_name', $data) || array_key_exists('shop_opens_at', $data) || array_key_exists('shop_closes_at', $data)) {
+            $this->applyShop($config, $data);
+        }
+        if (array_key_exists('workshop_place_id', $data)) {
+            $this->applyWorkshopPlace($department, $config, $data['workshop_place_id']);
+        }
         if (array_key_exists('logistics_group_id', $data)) {
             $this->applyLogisticsGroup($department, $config, $data['logistics_group_id']);
         }
@@ -161,6 +173,88 @@ final class GrossanlassPlanungService
         $this->entityManager->flush();
 
         return $this->overview($department, $user);
+    }
+
+    /**
+     * Freigrenze (brutto, CHF) und Freigabeperson; die Person muss Mitglied des Anlasses sein.
+     *
+     * @param array<string, mixed> $data
+     */
+    private function applyProcurementApproval(Department $department, DepartmentGrossanlassConfig $config, array $data): void
+    {
+        $limit = $config->getProcurementApprovalLimit();
+        if (array_key_exists('procurement_approval_limit', $data)) {
+            $raw = $data['procurement_approval_limit'];
+            if ($raw === null || $raw === '') {
+                $limit = null;
+            } elseif (is_numeric($raw) && (float) $raw >= 0 && (float) $raw < 10000000000) {
+                $limit = number_format((float) $raw, 2, '.', '');
+            } else {
+                throw new \InvalidArgumentException('Freigrenze ungültig');
+            }
+        }
+        $approver = $config->getProcurementApprover();
+        if (array_key_exists('procurement_approver_user_id', $data)) {
+            $raw = $data['procurement_approver_user_id'];
+            if ($raw === null || $raw === '') {
+                $approver = null;
+            } else {
+                $found = \is_string($raw) ? $this->entityManager->find(User::class, trim($raw)) : null;
+                $isMember = $found instanceof User && $this->entityManager->getRepository(Membership::class)->findOneBy([
+                    'userId' => $found->getId(),
+                    'departmentId' => $department->getId(),
+                ]) !== null;
+                if (!$isMember) {
+                    throw new \InvalidArgumentException('Freigabeperson muss Mitglied des Anlasses sein');
+                }
+                $approver = $found;
+            }
+        }
+        $config->setProcurementApproval($limit, $approver);
+    }
+
+    /**
+     * Shop-Name und Zeitfenster. Das Ende darf nicht vor dem Beginn liegen; bestehende Angebote enden nicht später.
+     *
+     * @param array<string, mixed> $data
+     */
+    private function applyShop(DepartmentGrossanlassConfig $config, array $data): void
+    {
+        $name = array_key_exists('shop_name', $data) ? trim((string) $data['shop_name']) : (string) $config->getShopName();
+        $parse = static function (mixed $raw, ?\DateTime $current): ?\DateTime {
+            if ($raw === null || $raw === '') {
+                return null;
+            }
+
+            return new \DateTime((string) $raw);
+        };
+        $opens = array_key_exists('shop_opens_at', $data) ? $parse($data['shop_opens_at'], null) : $config->getShopOpensAt();
+        $closes = array_key_exists('shop_closes_at', $data) ? $parse($data['shop_closes_at'], null) : $config->getShopClosesAt();
+        if ($opens !== null && $closes !== null && $closes < $opens) {
+            throw new \InvalidArgumentException('Das Shop-Fenster endet vor dem Beginn');
+        }
+        $config->setShop($name === '' ? null : mb_substr($name, 0, 120), $opens, $closes);
+        // Ein Angebot endet nie später als das Shop-Fenster (Entscheid PO 2026-10-30): wird das Fenster verkürzt, rücken spätere Enden mit.
+        if ($closes !== null) {
+            $this->entityManager->getConnection()->executeStatement(
+                'UPDATE department_grossanlass_offer SET available_until = ?, updated_at = now() WHERE department_id = ? AND available_until > ?',
+                [$closes->format('Y-m-d H:i:s'), $config->getDepartmentId(), $closes->format('Y-m-d H:i:s')],
+            );
+        }
+    }
+
+    private function applyWorkshopPlace(Department $department, DepartmentGrossanlassConfig $config, mixed $raw): void
+    {
+        if ($raw === null || $raw === '') {
+            $config->setWorkshopPlace(null);
+
+            return;
+        }
+        $place = \is_string($raw) ? $this->entityManager->find(DepartmentGrossanlassPlace::class, trim($raw)) : null;
+        if (!$place instanceof DepartmentGrossanlassPlace || $place->getDepartmentId() !== $department->getId()) {
+            throw new \InvalidArgumentException('Werkstatt-Ort nicht gefunden');
+        }
+        $config->setWorkshopPlace($place);
     }
 
     private function applyLogisticsGroup(Department $department, DepartmentGrossanlassConfig $config, mixed $raw): void
@@ -269,7 +363,6 @@ final class GrossanlassPlanungService
             ->getSingleScalarResult();
 
         $activity = new Activity();
-        $activity->setId(IdGenerator::generate());
         $activity->setDepartment($department);
         $activity->setName($name);
         $activity->setType('grossanlass');
@@ -396,7 +489,6 @@ final class GrossanlassPlanungService
 
         $config = $this->requireConfig($department);
         $row = new DepartmentGrossanlassParticipant();
-        $row->setId(IdGenerator::generateUnique($this->entityManager, DepartmentGrossanlassParticipant::class));
         $row->setHostDepartment($department);
         $row->setGuestDepartment($guest);
         $row->setUnterlager($this->resolveUnterlager($department, $unterlagerId));
@@ -453,7 +545,6 @@ final class GrossanlassPlanungService
             : null;
         $parent = $this->resolveUnterlager($department, $parentId);
         $row = new DepartmentGrossanlassUnterlager();
-        $row->setId(IdGenerator::generateUnique($this->entityManager, DepartmentGrossanlassUnterlager::class));
         $row->setHostDepartment($department);
         $row->setName($name);
         $row->setParent($parent);
@@ -669,7 +760,6 @@ final class GrossanlassPlanungService
             ->getSingleScalarResult();
 
         $activity = new Activity();
-        $activity->setId(IdGenerator::generate());
         $activity->setDepartment($guest);
         $activity->setName($host->getName());
         $activity->setType($type);
@@ -693,7 +783,7 @@ final class GrossanlassPlanungService
             'departmentId' => $department->getId(),
         ]);
         $role = strtolower(trim((string) ($membership?->getRole() ?? '')));
-        if (!in_array($role, ['mw', 'cmw', 'dc', 'org', 'sub', 'sa'], true)) {
+        if (!in_array($role, ['ga-mw', 'ga-cmw', 'ga-dc'], true)) {
             throw new \RuntimeException('Keine Berechtigung für diese Einladung');
         }
     }

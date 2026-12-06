@@ -14,7 +14,6 @@ use App\Repository\SupplierDeliveryRepository;
 use App\Security\Voter\SupplierCompanyVoter;
 use App\Service\Supplier\SupplierCompanyAccessService;
 use App\Service\Supplier\SupplierDeliveryValidator;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -81,7 +80,6 @@ class SupplierDeliveryController extends AbstractController
             }
 
             $delivery = new SupplierDelivery();
-            $delivery->setId(IdGenerator::generateUnique($this->entityManager, SupplierDelivery::class));
             $delivery->setSupplierCompany($company);
             $delivery->setDepartment($department);
             $this->applyHeaderData($delivery, $data);
@@ -314,7 +312,6 @@ class SupplierDeliveryController extends AbstractController
             }
 
             $line = new SupplierDeliveryLine();
-            $line->setId(IdGenerator::generateUnique($this->entityManager, SupplierDeliveryLine::class));
             $line->setCatalogItem($catalogItem);
             $line->setQty(max(1, (int) ($lineData['qty'] ?? 1)));
             $line->setUnitPrice($this->nullableDecimal($lineData['unit_price'] ?? $catalogItem->getUnitPrice()));

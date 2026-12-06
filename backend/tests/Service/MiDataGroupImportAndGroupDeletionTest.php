@@ -51,7 +51,7 @@ final class MiDataGroupImportAndGroupDeletionTest extends TestCase
         $this->identities->method('findOneBy')->willReturn(new \App\Entity\ExternalIdentity());
 
         $membership = new Membership();
-        $membership->setRole('mw');
+        $membership->setRole('dep-mw');
         $memberships = $this->createMock(EntityRepository::class);
         $memberships->method('findOneBy')->willReturn($membership);
         $groupMemberships = $this->createMock(EntityRepository::class);

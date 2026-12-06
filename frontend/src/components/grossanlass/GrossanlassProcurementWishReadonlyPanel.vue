@@ -84,7 +84,6 @@ function toWishLine(wish: GrossanlassProcurementPoolWish): GrossanlassWishLine {
     timeframe_notes: wish.timeframe_notes ?? null,
     notes: wish.notes ?? null,
     status: (wish.status as GrossanlassWishLine['status']) || 'accepted',
-    last_stage: wish.last_stage ?? undefined,
     enough_on_hand: wish.enough_on_hand,
     enough_on_hand_source: wish.enough_on_hand_source,
     enough_on_hand_detail: wish.enough_on_hand_detail,

@@ -310,11 +310,13 @@
 </template>
 
 <script setup lang="ts">
+import { normalizeDeptRole, toRoleCode } from '@/utils/departmentMemberRoles'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useTurnstile } from '@/composables/useTurnstile'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import { isValidEntityId } from '@/utils/entityId'
 import { midataLinkStartUrl } from '@/api/auth'
 import {
   createAdminJoinRequest,
@@ -532,7 +534,10 @@ async function submitRequest() {
       joinCode:
         selectedDepartment.value || isMiDataManualFallback.value ? undefined : joinCode.value.trim(),
       message: message.value.trim() || undefined,
-      requestedRole: inviteRole.value,
+      // Ohne bekanntes Department (Join-Code) fehlt der Typ für das Präfix; dann entscheidet der Server (Standardrolle).
+      requestedRole: selectedDepartment.value
+        ? toRoleCode(inviteRole.value, !!selectedDepartment.value.is_grossanlass)
+        : undefined,
       turnstileToken,
     })
     if (created.auto_joined) {
@@ -597,7 +602,7 @@ async function openMiDataOnboardedDepartment(message: string) {
       ? route.query.midata_onboarding_department_id.trim()
       : ''
   await authStore.loadDepartments()
-  if (/^[a-f0-9]{12}$/.test(departmentId)) {
+  if (isValidEntityId(departmentId)) {
     window.location.href = `/${departmentId}`
   }
 }
@@ -717,6 +722,16 @@ onMounted(loadOrganisations)
 onMounted(() => {
   void initTurnstile()
 })
+/** Ruft den Handler auf, dessen Schlüssel genau dem Wert aus der URL entspricht; kein Zugriff per Property-Namen. */
+function runResultHandler(handlers: Record<string, () => void>, result: string): void {
+  for (const [key, handler] of Object.entries(handlers)) {
+    if (key === result) {
+      handler()
+      return
+    }
+  }
+}
+
 onMounted(() => {
   const incomingCode = route.query.join_code
   if (typeof incomingCode === 'string' && incomingCode.trim().length > 0) {
@@ -758,7 +773,7 @@ onMounted(() => {
       error.value = t('pendingAssignment.midataJoinFailed')
     },
   }
-  joinResultMessages[midataJoinResult]?.()
+  runResultHandler(joinResultMessages, midataJoinResult)
 
   const midataOnboardingResult =
     typeof route.query.midata_onboarding_result === 'string' ? route.query.midata_onboarding_result : ''
@@ -785,11 +800,11 @@ onMounted(() => {
       error.value = t('pendingAssignment.midataOnboardingFailed')
     },
   }
-  onboardingResultMessages[midataOnboardingResult]?.()
+  runResultHandler(onboardingResultMessages, midataOnboardingResult)
 
   const incomingRole = route.query.invite_role
   if (typeof incomingRole === 'string' && incomingRole.trim().length > 0) {
-    const normalized = incomingRole.trim().toLowerCase()
+    const normalized = normalizeDeptRole(incomingRole)
     inviteRole.value = ['mw', 'dc', 'l1', 'l2', 'l3', 'u'].includes(normalized) ? normalized : 'u'
   }
 

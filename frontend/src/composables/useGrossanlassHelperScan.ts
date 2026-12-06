@@ -4,9 +4,10 @@ import { useToast } from '@/composables/useToast'
 import type { MaterialScanSessionEntry } from '@/composables/useMaterialJourneyScan'
 import type { GrossanlassUserCard } from '@/api/grossanlassUserCards'
 import { getGrossanlassHelperScanContext } from '@/api/grossanlassUebersicht'
-import { getPublicGaPackByCode, getPublicGaPlaceByCode } from '@/api/public/publicLookup'
+import { resolveScanTarget } from '@/composables/qrScanTarget'
 import {
   clearActivePack,
+  listGrossanlassPlaces,
   readActivePack,
   rememberActivePack,
   scanArriveGrossanlassPack,
@@ -18,7 +19,7 @@ import type { GaEinsatzOrgGroup } from '@/views/grossanlass/grossanlassEinsatzPr
 import type { GaHelperAssignment } from '@/views/grossanlass/grossanlassHelperAssignment'
 import { assignmentsFromScanContext } from '@/views/grossanlass/grossanlassHelperScanFilter'
 import { parseScanInput } from '@/utils/scanParser'
-import { apiErrorMessage, isAvailabilityConflict } from '@/utils/apiErrorMessage'
+import { apiErrorMessage } from '@/utils/apiErrorMessage'
 
 export type GaHelperScanResult =
   | {
@@ -67,16 +68,9 @@ export function useGrossanlassHelperScan(options: HelperScanOptions) {
     ]
   }
 
-  function assertDepartmentEntity(
-    entityDeptId: string | undefined,
-    deptId: string,
-  ): boolean {
-    if (entityDeptId && entityDeptId !== deptId) {
-      toast.error(t('grossanlass.meinRessort.scanWrongDepartment'))
-      pushLog(t('grossanlass.meinRessort.scanWrongDepartment'), 'error')
-      return false
-    }
-    return true
+  function reportWrongDepartment() {
+    toast.error(t('grossanlass.meinRessort.scanWrongDepartment'))
+    pushLog(t('grossanlass.meinRessort.scanWrongDepartment'), 'error')
   }
 
   async function loadScanContext(params: { placeId?: string; einsatzId?: string }) {
@@ -146,44 +140,31 @@ export function useGrossanlassHelperScan(options: HelperScanOptions) {
     await refreshScanResult()
   }
 
-  async function handlePackCode(packCode: string, deptId: string) {
-    const pack = await getPublicGaPackByCode(packCode)
-    if (!assertDepartmentEntity(pack.department?.id, deptId)) return
-
-    const started = await scanStartGrossanlassPack(deptId, pack.id)
+  async function handlePackId(packId: string, deptId: string) {
+    // Scan-Start liefert den Pack (inkl. Hinweis bei Verfügbarkeitsproblemen); die Auflösung hat Department und Zugriff geprüft.
+    const pack = await scanStartGrossanlassPack(deptId, packId)
     rememberActivePack({
       packId: pack.id,
       departmentId: deptId,
       publicCode: pack.public_code,
     })
     await showPackResult(pack)
-    if (started.warning) {
-      toast.warning(started.warning)
+    if (pack.warning) {
+      toast.warning(pack.warning)
     }
     await runChanged()
   }
 
-  async function handlePlaceCode(placeCode: string, deptId: string) {
-    const place = await getPublicGaPlaceByCode(placeCode)
-    if (!assertDepartmentEntity(place.department?.id, deptId)) return
+  async function handlePlaceId(placeId: string, deptId: string) {
+    const place = (await listGrossanlassPlaces(deptId)).find((p) => p.id === placeId)
+    if (!place) {
+      reportUnknownScan()
+      return
+    }
     await showPlaceResult(place, deptId)
   }
 
-  async function tryRawPublicCode(raw: string, deptId: string) {
-    try {
-      await handlePackCode(raw, deptId)
-      return
-    } catch (e: unknown) {
-      // Ein Verfügbarkeitskonflikt ist ein erkannter Pack mit abgelehnter Ausgabe: nicht als Ort weiterprobieren.
-      if (isAvailabilityConflict(e)) throw e
-      /* try place next */
-    }
-    try {
-      await handlePlaceCode(raw, deptId)
-      return
-    } catch {
-      /* fall through */
-    }
+  function reportUnknownScan() {
     toast.error(t('grossanlass.meinRessort.scanUnknown'))
     pushLog(t('grossanlass.meinRessort.scanUnknown'), 'error')
   }
@@ -196,12 +177,15 @@ export function useGrossanlassHelperScan(options: HelperScanOptions) {
     scanLoading.value = true
     try {
       const parsed = parseScanInput(raw)
-      if (parsed.type === 'ga_pack') {
-        await handlePackCode(parsed.packCode, deptId)
-      } else if (parsed.type === 'ga_place') {
-        await handlePlaceCode(parsed.placeCode, deptId)
+      const target = parsed.type === 'qr' ? await resolveScanTarget(parsed.code, deptId) : null
+      if (target?.kind === 'ga_pack') {
+        await handlePackId(target.packId, deptId)
+      } else if (target?.kind === 'ga_place') {
+        await handlePlaceId(target.placeId, deptId)
+      } else if (target?.kind === 'none' && target.reason === 'foreign') {
+        reportWrongDepartment()
       } else {
-        await tryRawPublicCode(raw, deptId)
+        reportUnknownScan()
       }
     } catch (e: unknown) {
       const message = apiErrorMessage(e, t('public.lookup.scanError'))

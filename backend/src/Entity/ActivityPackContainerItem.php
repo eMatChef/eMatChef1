@@ -12,25 +12,25 @@ use Doctrine\ORM\Mapping as ORM;
 class ActivityPackContainerItem
 {
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 13, columnDefinition: 'CHARACTER(13) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     #[ORM\GeneratedValue(strategy: 'NONE')]
     private ?string $id = null;
 
-    #[ORM\Column(name: 'pack_container_id', type: 'string', length: 13, columnDefinition: 'CHARACTER(13) NOT NULL')]
+    #[ORM\Column(name: 'pack_container_id', type: 'string', length: 25)]
     private string $packContainerId;
 
     #[ORM\ManyToOne(targetEntity: ActivityPackContainer::class)]
     #[ORM\JoinColumn(name: 'pack_container_id', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     private ActivityPackContainer $packContainer;
 
-    #[ORM\Column(name: 'material_item_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'material_item_id', type: 'string', length: 25)]
     private string $materialItemId;
 
     #[ORM\ManyToOne(targetEntity: MaterialItem::class)]
     #[ORM\JoinColumn(name: 'material_item_id', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     private MaterialItem $materialItem;
 
-    #[ORM\Column(name: 'material_batch_id', type: 'string', length: 13, nullable: true, columnDefinition: 'CHARACTER(13) NULL')]
+    #[ORM\Column(name: 'material_batch_id', type: 'string', length: 25, nullable: true)]
     private ?string $materialBatchId = null;
 
     #[ORM\ManyToOne(targetEntity: MaterialBatch::class)]
@@ -61,19 +61,19 @@ class ActivityPackContainerItem
     #[ORM\Column(name: 'wet_hung', type: 'boolean', nullable: true)]
     private ?bool $wetHung = null;
 
-    #[ORM\Column(name: 'wet_drying_storage_address_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'wet_drying_storage_address_id', type: 'string', length: 25, nullable: true)]
     private ?string $wetDryingStorageAddressId = null;
 
-    #[ORM\Column(name: 'wet_drying_rack_id', type: 'string', length: 64, nullable: true)]
+    #[ORM\Column(name: 'wet_drying_rack_id', type: 'string', length: 25, nullable: true)]
     private ?string $wetDryingRackId = null;
 
-    #[ORM\Column(name: 'wet_drying_slot_id', type: 'string', length: 64, nullable: true)]
+    #[ORM\Column(name: 'wet_drying_slot_id', type: 'string', length: 25, nullable: true)]
     private ?string $wetDryingSlotId = null;
 
     #[ORM\Column(name: 'wet_drying_location_label', type: 'string', length: 255, nullable: true)]
     private ?string $wetDryingLocationLabel = null;
 
-    #[ORM\Column(name: 'wet_workshop_ticket_id', type: 'string', length: 13, nullable: true, columnDefinition: 'CHARACTER(13) NULL')]
+    #[ORM\Column(name: 'wet_workshop_ticket_id', type: 'string', length: 25, nullable: true)]
     private ?string $wetWorkshopTicketId = null;
 
     #[ORM\Column(name: 'condition_out', type: 'string', length: 50, options: ['default' => 'ok'])]

@@ -9,7 +9,6 @@ use App\Entity\ActivityPackItem;
 use App\Entity\User;
 use App\Entity\WorkshopTicket;
 use App\Entity\WorkshopTicketHistory;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -262,7 +261,6 @@ class ActivityWetDryingService
         }
 
         $ticket = new WorkshopTicket();
-        $ticket->setId(IdGenerator::generate13('wt'));
         $ticket->setDepartment($activity->getDepartment());
         $ticket->setMaterialItem($materialItem);
         $ticket->setActivity($activity);
@@ -287,7 +285,6 @@ class ActivityWetDryingService
         $this->entityManager->persist($ticket);
 
         $history = new WorkshopTicketHistory();
-        $history->setId(IdGenerator::generate13('wh'));
         $history->setWorkshopTicket($ticket);
         $history->setAction(WorkshopTicketHistory::ACTION_AUTO_CREATED_ISSUE);
         $history->setSnapshot([

@@ -86,6 +86,15 @@
         </div>
       </div>
 
+      <ESelect
+        id="grossanlass-first-role"
+        v-model="firstRole"
+        :items="firstRoleItems"
+        :label="t('grossanlass.wizard.firstRoleLabel')"
+        hide-details="auto"
+        class="mb-3"
+      />
+
       <div class="form-group mb-3">
         <label class="form-label">{{ t('grossanlass.wizard.chiefMwLabel') }}</label>
         <p class="form-hint mb-2">{{ t('grossanlass.wizard.chiefMwHint') }}</p>
@@ -270,6 +279,11 @@ const showChiefMwDropdown = ref(false)
 const chiefMwInputRef = ref<HTMLInputElement | null>(null)
 const chiefMwDropdownStyle = ref<Record<string, string>>({})
 const selectedChiefMw = ref<AvailableUser | null>(null)
+const firstRole = ref<'ga-mw' | 'ga-dc'>('ga-mw')
+const firstRoleItems = computed(() => [
+  { title: t('grossanlass.wizard.firstRoleMw'), value: 'ga-mw' },
+  { title: t('grossanlass.wizard.firstRoleDc'), value: 'ga-dc' },
+])
 const showChiefMwWarning = ref(false)
 const isSearchingChiefMw = ref(false)
 let chiefMwSearchTimer: ReturnType<typeof setTimeout> | null = null
@@ -382,6 +396,7 @@ function onOrganisationChange(newOrgId: string | null) {
   if (previousOrgId && previousOrgId !== nextOrgId) {
     formData.value.parentId = null
     selectedChiefMw.value = null
+    firstRole.value = 'ga-mw'
     chiefMwSearchQuery.value = ''
     availableUsers.value = []
     if (chiefMwSearchTimer) {
@@ -606,15 +621,17 @@ async function handleSubmit() {
     error.value = t('grossanlass.wizard.eventStartRequired')
     return
   }
-  if (
-    plannedEventEndAt.value &&
-    plannedEventEndAt.value.getTime() < plannedEventStartAt.value.getTime()
-  ) {
+  if (!plannedEventEndAt.value) {
+    error.value = t('grossanlass.wizard.eventEndRequired')
+    return
+  }
+  if (plannedEventEndAt.value.getTime() < plannedEventStartAt.value.getTime()) {
     error.value = t('grossanlass.wizard.eventEndBeforeStart')
     return
   }
   if (!selectedChiefMw.value) {
     showChiefMwWarning.value = true
+    return
   }
 
   isSubmitting.value = true
@@ -624,8 +641,9 @@ async function handleSubmit() {
       organisation_id: formData.value.organisationId,
       parent_id: formData.value.parentId || null,
       planned_event_start: plannedEventStartAt.value.toISOString(),
-      planned_event_end: plannedEventEndAt.value?.toISOString() || null,
-      chief_mw_user_id: selectedChiefMw.value?.id || null,
+      planned_event_end: plannedEventEndAt.value.toISOString(),
+      chief_mw_user_id: selectedChiefMw.value.id,
+      first_role: firstRole.value,
     })
 
     await authStore.loadDepartments()

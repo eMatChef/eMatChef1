@@ -6,14 +6,16 @@ use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity]
 #[ORM\Table(name: 'admin_join_request')]
+#[ORM\Index(name: 'idx_admin_join_request_status', columns: ['status'])]
+#[ORM\Index(name: 'idx_ajr_requested_org', columns: ['requested_organisation_id'])]
 class AdminJoinRequest
 {
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, options: ['fixed' => true])]
+    #[ORM\Column(type: 'string', length: 25)]
     #[ORM\GeneratedValue(strategy: 'NONE')]
     private ?string $id = null;
 
-    #[ORM\Column(name: 'user_id', type: 'string', length: 12, options: ['fixed' => true])]
+    #[ORM\Column(name: 'user_id', type: 'string', length: 25)]
     private string $userId;
 
     #[ORM\ManyToOne(targetEntity: User::class)]
@@ -26,13 +28,13 @@ class AdminJoinRequest
     #[ORM\Column(name: 'requested_affiliation', type: 'string', length: 255, nullable: true)]
     private ?string $requestedAffiliation = null;
 
-    #[ORM\Column(name: 'requested_organisation_id', type: 'string', length: 12, nullable: true, options: ['fixed' => true])]
+    #[ORM\Column(name: 'requested_organisation_id', type: 'string', length: 25, nullable: true)]
     private ?string $requestedOrganisationId = null;
 
     #[ORM\Column(name: 'requested_parent_department_name', type: 'string', length: 255, nullable: true)]
     private ?string $requestedParentDepartmentName = null;
 
-    #[ORM\Column(name: 'requested_parent_department_id', type: 'string', length: 12, nullable: true, options: ['fixed' => true])]
+    #[ORM\Column(name: 'requested_parent_department_id', type: 'string', length: 25, nullable: true)]
     private ?string $requestedParentDepartmentId = null;
 
     #[ORM\ManyToOne(targetEntity: Department::class)]
@@ -51,14 +53,14 @@ class AdminJoinRequest
     #[ORM\Column(name: 'updated_at', type: 'datetime')]
     private \DateTime $updatedAt;
 
-    #[ORM\Column(name: 'reviewed_by', type: 'string', length: 12, nullable: true, options: ['fixed' => true])]
+    #[ORM\Column(name: 'reviewed_by', type: 'string', length: 25, nullable: true)]
     private ?string $reviewedById = null;
 
     #[ORM\ManyToOne(targetEntity: User::class)]
     #[ORM\JoinColumn(name: 'reviewed_by', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
     private ?User $reviewedBy = null;
 
-    #[ORM\Column(name: 'assigned_department_id', type: 'string', length: 12, nullable: true, options: ['fixed' => true])]
+    #[ORM\Column(name: 'assigned_department_id', type: 'string', length: 25, nullable: true)]
     private ?string $assignedDepartmentId = null;
 
     #[ORM\ManyToOne(targetEntity: Department::class)]

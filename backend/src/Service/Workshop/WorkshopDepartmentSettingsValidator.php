@@ -163,7 +163,7 @@ class WorkshopDepartmentSettingsValidator
             return null;
         }
 
-        if (strlen($categoryId) !== 12) {
+        if (!\App\Util\IdGenerator::isValid($categoryId)) {
             return 'workshop.spare_parts_category_id ist ungültig';
         }
 

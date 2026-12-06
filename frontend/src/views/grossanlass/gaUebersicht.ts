@@ -72,6 +72,9 @@ function toPreview(
     barRole: 'einsatz',
     delivery: row.delivery ?? 'pickup',
     tripReleased: !!row.trip_released,
+    canApprove: !!row.can_approve,
+    isVehicle: !!row.is_vehicle,
+    tour: row.tour ?? null,
     packed: row.packed,
     chauffeurUserId: row.chauffeur_user_id,
     destinationPlaceId: row.destination_place_id,
@@ -189,7 +192,6 @@ export function createGaUebersichtStore(
         groupId: wish.group_id,
         roundId: wish.round_id,
         formPurpose: wish.form_purpose,
-        lastStage: wish.last_stage,
         createdAt: wish.created_at,
         enoughOnHand: Boolean(wish.enough_on_hand),
         enoughOnHandSource: wish.enough_on_hand_source ?? null,
@@ -218,7 +220,7 @@ export function createGaUebersichtStore(
   }
 }
 
-export function provideGaUebersicht(): GaUebersichtStore {
+export function provideGrossanlassUebersicht(): GaUebersichtStore {
   const route = useRoute()
   const { locale } = useI18n()
   const departmentId = computed(() => String(route.params.departmentId || ''))
@@ -227,8 +229,8 @@ export function provideGaUebersicht(): GaUebersichtStore {
   return store
 }
 
-export function useGaUebersicht(): GaUebersichtStore {
+export function useGrossanlassUebersicht(): GaUebersichtStore {
   const injected = inject(gaUebersichtKey, null)
   if (injected) return injected
-  return provideGaUebersicht()
+  return provideGrossanlassUebersicht()
 }

@@ -114,42 +114,40 @@
             hide-details
             density="compact"
           />
-          <ESelect
-            v-model="poolStage"
-            :items="poolStageItems"
-            :label="t('grossanlass.beschaffung.bedarf.filterStage')"
-            hide-details
-            density="compact"
-          />
         </div>
 
         <div v-if="sourceTab === 'material' && visibleSuggestions.length > 0" class="suggestions">
           <h4 class="suggestions-title">{{ t('grossanlass.beschaffung.bedarf.suggestionsTitle') }}</h4>
           <p class="suggestions-hint">{{ t('grossanlass.beschaffung.bedarf.suggestionsHint') }}</p>
-          <div
-            v-for="suggestion in visibleSuggestions"
-            :key="suggestion.key"
-            class="suggestion-card"
-          >
-            <div class="suggestion-card__head">
-              <strong>{{ suggestion.suggested_label }}</strong>
-              <span>{{
-                t('grossanlass.beschaffung.bedarf.suggestionMeta', {
-                  count: suggestion.wish_count,
-                  sum: suggestion.quantity_sum,
-                })
-              }}</span>
+          <template v-for="tier in suggestionTiers" :key="tier.match">
+            <h5 v-if="tier.items.length" class="suggestions-tier" :data-testid="`suggestions-${tier.match}`">
+              {{ t(`grossanlass.beschaffung.bedarf.suggestionTier.${tier.match}`) }}
+            </h5>
+            <div
+              v-for="suggestion in tier.items"
+              :key="suggestion.key"
+              class="suggestion-card"
+            >
+              <div class="suggestion-card__head">
+                <strong>{{ suggestion.suggested_label }}</strong>
+                <span>{{
+                  t('grossanlass.beschaffung.bedarf.suggestionMeta', {
+                    count: suggestion.wish_count,
+                    sum: suggestion.quantity_sum,
+                  })
+                }}</span>
+              </div>
+              <ul class="suggestion-card__list">
+                <li v-for="wish in suggestion.wishes" :key="wish.id">
+                  {{ wish.quantity }}× {{ wish.label }}
+                  <span class="suggestion-card__meta">· {{ wish.group_name }}</span>
+                </li>
+              </ul>
+              <EButton variant="secondary" size="small" @click="openBundleFromSuggestion(suggestion)">
+                {{ t('grossanlass.beschaffung.bedarf.suggestionReview') }}
+              </EButton>
             </div>
-            <ul class="suggestion-card__list">
-              <li v-for="wish in suggestion.wishes" :key="wish.id">
-                {{ wish.quantity }}× {{ wish.label }}
-                <span class="suggestion-card__meta">· {{ wish.group_name }}</span>
-              </li>
-            </ul>
-            <EButton variant="secondary" size="small" @click="openBundleFromSuggestion(suggestion)">
-              {{ t('grossanlass.beschaffung.bedarf.suggestionReview') }}
-            </EButton>
-          </div>
+          </template>
         </div>
 
         <EEmptyState
@@ -262,7 +260,6 @@
               <div class="pool-row__body">
                 <div class="pool-row__main">
                   <strong>{{ wish.quantity }}× {{ wish.label }}</strong>
-                  <span class="kind-tag kind-tag--stage">{{ stageLabel(wish.last_stage) }}</span>
                   <span
                     class="kind-tag"
                     :class="wish.procurement_responsibility === 'central' ? 'kind-tag--stage' : 'kind-tag--enough'"
@@ -509,6 +506,7 @@
             </div>
             <div class="line-card__meta">
               {{ line.group_name }} · {{ line.location }}
+              <span v-if="line.organizer" class="category-chip" data-testid="line-organizer">{{ t('grossanlass.beschaffung.bedarf.organizedBy', { name: line.organizer.user_name || line.organizer.group_name }) }}</span>
               <span v-if="categoryPath(line)" class="category-chip">{{ categoryPath(line) }}</span>
             </div>
             <div class="supply-mode">
@@ -953,7 +951,6 @@ const UNCATEGORIZED_FILTER = '__uncategorized'
 const poolRoundId = ref('all')
 const poolGroupId = ref('all')
 const poolKind = ref('all')
-const poolStage = ref('all')
 const poolSearch = ref('')
 const selectionOnly = ref(false)
 
@@ -1036,8 +1033,9 @@ const filteredPool = computed(() =>
     if (!matchesPoolSearch(wish.label, wish.notes, wish.group_name, wish.round_name, wishCategoryPath(wish))) return false
     if (poolRoundId.value !== FILTER_ALL && wish.round_id !== poolRoundId.value) return false
     if (poolGroupId.value !== FILTER_ALL && wish.group_id !== poolGroupId.value) return false
-    if (poolKind.value !== FILTER_ALL && wish.wish_kind !== poolKind.value) return false
-    if (poolStage.value !== FILTER_ALL && (wish.last_stage || 'grob') !== poolStage.value) return false
+    if (poolKind.value === 'other') {
+      if (wish.wish_kind === 'material' || wish.wish_kind === 'fahrzeug') return false
+    } else if (poolKind.value !== FILTER_ALL && wish.wish_kind !== poolKind.value) return false
     return true
   }),
 )
@@ -1047,7 +1045,6 @@ const openVehicleNeeds = computed(() => vehicleNeeds.value.filter((row) => !row.
 const filteredVehicleNeeds = computed(() => {
   if (selectionOnly.value) return openVehicleNeeds.value.filter((row) => selectedVehicleIds.value.includes(row.id))
   if (poolKind.value !== FILTER_ALL && poolKind.value !== 'fahrzeug') return []
-  if (poolStage.value !== FILTER_ALL) return []
   if (poolRoundId.value !== FILTER_ALL) return []
   return openVehicleNeeds.value.filter((row) => {
     if (poolGroupId.value !== FILTER_ALL && row.group_id !== poolGroupId.value) return false
@@ -1071,6 +1068,13 @@ const visibleSuggestions = computed(() =>
       }
     })
     .filter((suggestion) => suggestion.wishes.length >= 2),
+)
+
+const suggestionTiers = computed(() =>
+  (['equal', 'similar'] as const).map((match) => ({
+    match,
+    items: visibleSuggestions.value.filter((suggestion) => (suggestion.match ?? 'similar') === match),
+  })),
 )
 
 const poolRoundItems = computed(() => {
@@ -1103,13 +1107,7 @@ const poolKindItems = computed(() => [
   { title: t('grossanlass.beschaffung.bedarf.filterKindAll'), value: FILTER_ALL },
   { title: t('grossanlass.wishes.kindMaterial'), value: 'material' },
   { title: t('grossanlass.wishes.kindFahrzeug'), value: 'fahrzeug' },
-  { title: t('grossanlass.wishes.kindBeides'), value: 'beides' },
-])
-
-const poolStageItems = computed(() => [
-  { title: t('grossanlass.beschaffung.bedarf.filterStageAll'), value: FILTER_ALL },
-  { title: t('grossanlass.planung.wishForms.stageGrob'), value: 'grob' },
-  { title: t('grossanlass.planung.wishForms.stageFein'), value: 'fein' },
+  { title: t('grossanlass.beschaffung.bedarf.filterKindOther'), value: 'other' },
 ])
 
 const selectedPool = computed(() => pool.value.filter((wish) => selectedWishIds.value.includes(wish.id)))
@@ -1280,12 +1278,6 @@ function toggleLineSources(lineId: string) {
   } else {
     expandedLineIds.value = [...expandedLineIds.value, lineId]
   }
-}
-
-function stageLabel(stage: string | null | undefined): string {
-  return stage === 'fein'
-    ? t('grossanlass.planung.wishForms.stageFein')
-    : t('grossanlass.planung.wishForms.stageGrob')
 }
 
 function enoughBadge(wish: GrossanlassProcurementPoolWish): string {

@@ -28,6 +28,7 @@
             <div class="row__title">
               <strong>{{ need.task_title ?? t('grossanlass.helferpool.needs.projectNeed') }}</strong>
               <v-chip v-if="need.label" size="x-small" variant="tonal" color="primary">{{ need.label }}</v-chip>
+              <v-chip v-if="need.desk_shift" size="x-small" variant="tonal" color="info" prepend-icon="mdi-desk">{{ t('grossanlass.helferpool.needs.deskShift') }}</v-chip>
               <v-chip size="x-small" variant="flat" :color="NEED_STATE_COLOR[needState(need)]">{{ t(`grossanlass.helferpool.needs.state.${needState(need)}`) }}</v-chip>
             </div>
             <p class="row__when">
@@ -46,6 +47,9 @@
           <div class="row__side">
             <strong class="row__count">{{ t('grossanlass.helferpool.needs.count', { assigned: need.assigned_count, required: need.required_count }) }}</strong>
             <span class="row__fillpct">{{ percent(need.coverage?.fill_ratio ?? null) }}</span>
+            <EButton v-if="canSetDeskShift" size="small" variant="text" data-testid="ga-desk-shift-toggle" @click="emit('toggle-desk', need)">
+              {{ need.desk_shift ? t('grossanlass.helferpool.needs.deskShiftOff') : t('grossanlass.helferpool.needs.deskShiftOn') }}
+            </EButton>
             <div v-if="canManage" class="row__buttons">
               <EButton size="small" variant="primary" :disabled="!need.dated" @click="emit('assign', need)">{{ t('grossanlass.helferpool.assign.button') }}</EButton>
               <EButton size="small" variant="text" @click="toggle(need)">
@@ -63,6 +67,7 @@
                   <span>
                     <strong>{{ entry.helper_name }}</strong>
                     <small>{{ windowLabel(entry.starts_at, entry.ends_at, locale) }}</small>
+                    <v-chip v-if="entry.status === 'conflict'" size="x-small" variant="flat" color="error" prepend-icon="mdi-alert-outline" :title="t('grossanlass.helferpool.api.conflict.' + (entry.conflict?.detail ?? 'shift_changed'), { name: entry.helper_name, when: windowLabel(entry.starts_at, entry.ends_at, locale) })" data-testid="ga-assignment-conflict">{{ t('grossanlass.helferpool.assignmentConflict') }}</v-chip>
                     <v-chip v-if="entry.override_reason" size="x-small" variant="tonal" color="warning" :title="entry.override_reason">{{ t('grossanlass.helferpool.override') }}</v-chip>
                   </span>
                   <span class="assigned__buttons">
@@ -96,12 +101,14 @@ const props = defineProps<{
   groups: GaStaffingGroupRow[]
   groupNames: Record<string, string>
   canManage: boolean
+  canSetDeskShift?: boolean
   details: Record<string, GaStaffingNeedDetail>
 }>()
 const emit = defineEmits<{
   assign: [need: GaStaffingNeedRow]
   edit: [need: GaStaffingNeedRow, assignment: GaNeedAssignment]
   cancel: [assignmentId: string]
+  'toggle-desk': [need: GaStaffingNeedRow]
   'load-detail': [needId: string]
 }>()
 const { t, locale } = useI18n()

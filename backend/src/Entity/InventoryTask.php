@@ -29,10 +29,10 @@ class InventoryTask
     ];
 
     #[ORM\Id]
-    #[ORM\Column(type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(type: 'string', length: 25)]
     private string $id;
 
-    #[ORM\Column(name: 'department_id', type: 'string', length: 12, columnDefinition: 'CHARACTER(12) NOT NULL')]
+    #[ORM\Column(name: 'department_id', type: 'string', length: 25)]
     private string $departmentId;
 
     #[ORM\ManyToOne(targetEntity: Department::class)]
@@ -49,14 +49,14 @@ class InventoryTask
     #[ORM\Column(name: 'lines_json', type: 'json')]
     private array $linesJson = ['lines' => []];
 
-    #[ORM\Column(name: 'workshop_ticket_id', type: 'string', length: 13, nullable: true, columnDefinition: 'CHARACTER(13) NULL')]
+    #[ORM\Column(name: 'workshop_ticket_id', type: 'string', length: 25, nullable: true)]
     private ?string $workshopTicketId = null;
 
     #[ORM\ManyToOne(targetEntity: WorkshopTicket::class)]
     #[ORM\JoinColumn(name: 'workshop_ticket_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
     private ?WorkshopTicket $workshopTicket = null;
 
-    #[ORM\Column(name: 'created_by_user_id', type: 'string', length: 12, nullable: true, columnDefinition: 'CHARACTER(12) NULL')]
+    #[ORM\Column(name: 'created_by_user_id', type: 'string', length: 25, nullable: true)]
     private ?string $createdByUserId = null;
 
     #[ORM\Column(name: 'created_at', type: 'datetime')]

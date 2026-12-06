@@ -1,0 +1,158 @@
+# 02 Public Codes und QR
+
+Öffentliche Kurzcodes für QR-Etiketten, ihre Erzeugung, Auflösung und Lebensdauer. Gedruckte Codes sind langlebige Adressen: Stabilität bestehender Kennungen und Routen hat Vorrang. ID-Verfahren allgemein: [03](./03_ID-Generator.md).
+
+## Verantwortung und Grenzen
+
+- `IMPLEMENTIERT` (Neuaufbau Task 7) Zentrales QR-System: Tabelle `public_code` (`Service/Public/PublicCodeService.php`) für alle Typen (Material, Charge, Aktivität, Werkstatt, Lagerort/Regal/Fach, GA-Ort, GA-Pack, GA-Benutzerkarte) und eine Auflösung für alle Kanäle: `GET /api/qr/{code}` (`Controller/QrResolveController.php`, `Service/Public/QrResolver.php`). Die früheren Wege (`/api/public/lookup/*`, `/api/storage-qr/lookup/*`, GA-Resolver, Frontend-Routen `/i/…`, `/open-from-qr`) entfallen.
+- `IMPLEMENTIERT` (Neuaufbau Task 4) GA-Orte, GA-Packs und GA-Benutzerkarten tragen keine eigene Codespalte mehr; ihre Codes liegen in `public_code` (Typen `ga_place`, `ga_pack`, `ga_user_card`, `PublicCode::TYPE_GA_*`). Die GA-Services holen Codes über `PublicCodeService::ensureCode/codeFor/activeEntryForCode`. Die Benutzerkarte hat einen zusammengesetzten Schlüssel (Department + Benutzer): `entity_id` ist die Benutzer-ID, das Department gehört zur Suche. Die GA-Lookup-Routen bleiben bis Task 7 bestehen.
+- `IMPLEMENTIERT` (Neuaufbau Task 4) Tabelle `public_code`: `public_code` 18 Zeichen; `status` (`active`, `revoked`, `inactive`) ersetzt `is_active`; `redirect_to_code` für die Weiterleitung einer überführten Charge; Teil-Unique `uq_public_code_active_per_entity` über (`entity_type`, `entity_id`, `department_id`) für aktive Einträge. `PublicCodeService::createEntry` erzeugt Codes nur noch mit `PublicCodeFormat::generate()`; `IdGenerator::generatePublicCode` entfällt. Demo-Codes: `DemoStableCodes::code()` (reproduzierbar, gültiges Format; Seeds geben sie über `PublicCodeService::assignStableCode` und räumen dabei den Code gelöschter Seed-Objekte frei). Lebenszyklus und Auflösung folgen in Task 7.
+- `IMPLEMENTIERT` (Neuaufbau Task 2) Neues Code-Format: `Service/Public/PublicCodeFormat.php` (Erzeugung, Normalisierung, Prüfzeichen, fehlerhafter Block, Druckbild, Kandidaten bei einem falschen Zeichen) und `frontend/src/utils/publicCodeFormat.ts` (gleiche Prüflogik ohne Erzeugung). Prüfverfahren je Block: Σ (Position 1–9 × Zeichenwert) ≡ 0 mod 31; ergibt sich der Prüfwert 30, wird der Block neu gewürfelt (≈ 39,2 Bit Zufall je Block). Normalisierung: Leerzeichen und Bindestriche entfernt, Gross-/Kleinschreibung egal, Code = letzte 18 Zeichen am Ende der Eingabe.
+- `IMPLEMENTIERT` Nicht Teil dieses Mechanismus: Infoscreen-Adresse `app…/display/{publicId}` (`department_display_screen.public_id`, PIN + Geräte-Cookie) und das Geräte-Pairing (`DisplayPairingRequest`); siehe Infoscreen-Engine (folgt).
+- `IMPLEMENTIERT` `print_task_item.public_code` und `public_found_item_message.public_code` speichern nur eine Kopie des gescannten bzw. gedruckten Codes, keine eigenen Codes.
+
+## Code-Typen und URLs
+
+Gedruckte URL für alle Typen: `{APP_PUBLIC_QR_URL}/{CODE}` (18 Zeichen, ohne Bindestrich; Druckbild `XXXXXXXXX-XXXXXXXXX`). Der Typ steht nur in der Tabelle; auf dem Etikett steht er als Klartext neben dem QR.
+
+| Typ (`entity_type`) | Objekt | Extern (ohne Anmeldung oder ohne Zugriff aufs Department) | Intern (Zugriff aufs Department) |
+| --- | --- | --- | --- |
+| `batch` | Charge (das Etikett von Material) | Name, Department, Kontaktformular | Verweise `batch_id`, `material_id` plus dieselben Angaben |
+| `material` | Material allein (kein Etikett mehr) | wie Charge | `material_id` plus Angaben |
+| `activity` | Aktivität | Kurzinfo, Department, Kontakt | `activity_id` plus Angaben |
+| `workshop` | Werkstatt-Ticket | Kurzstatus, Kontakt | `workshop_ticket_id` plus Angaben |
+| `storage_address`, `storage_rack`, `storage_slot` | Lagerort, Regal, Fach | nur «bitte anmelden» (`login_required`, keine Angaben) | `entity_id`, `name`, `label`, Ort/Regal |
+| `ga_place` | GA-Ort | Name des Orts und des Anlasses | `place_id`, `name` |
+| `ga_pack` | GA-Pack | «Material des Grossanlasses X, bitte anmelden» (`login_required`, nur Anlassname) | `pack_id`, `einsatz_id` |
+| `ga_user_card` | GA-Benutzerkarte | «Ausweis des Grossanlasses X», ohne Personendaten (Feindefinition folgt) | `user_id` (Schlüssel: Department + Benutzer) |
+
+- `IMPLEMENTIERT` Frontend: eine Route `/:code` (`views/public/QrResolveView.vue`, Muster `QR_CODE_ROUTE_PATTERN`) für alle Typen; sie zeigt je Typ die externe Seite (`PublicMaterialView`, `PublicActivityView`, `PublicWorkshopView` erhalten die aufgelöste Antwort als Prop) oder eine Infokarte, öffnet bei interner Ansicht die Seite des Objekts (Material, Aktivität, Werkstatt-Ticket) und zeigt bei Tippfehlern den fehlerhaften Block, Vorschläge (nur angemeldet) und ein Eingabefeld. Auf dem QR-Host bleibt `/{CODE}` dort (`applyQrHostRedirects`); der Pfad ist ohne Anmeldung erreichbar (`isPublicAnonymousPath`).
+- `IMPLEMENTIERT` Basis-URL für gedruckte Codes: Env `APP_PUBLIC_QR_URL` (`PublicCodeService::buildQrUrl`), im Frontend `VITE_QR_PUBLIC_HOST` (`utils/publicQrUrl.ts`).
+
+## Ablauf
+
+### Erzeugung
+
+1. Ein Code entsteht bei Bedarf über `ensure…PublicCode()` (Material, Charge, Aktivität, Werkstatt, Lager) — z. B. beim Anlegen, Import oder QR-Druck.
+2. `ensure…` ist idempotent: existiert ein aktiver Code für dieselbe Entity, wird er zurückgegeben (`findActivePublicCodeForEntity`). Ein Code wird nie neu gewürfelt, solange der alte aktiv ist.
+3. Neuer Eintrag: ID mit Präfix `pc` (`generate12UniqueWithPrefix`), Code über `IdGenerator::generateUniquePublicCode` (bis 20 Versuche mit DB-Prüfung), `is_public`/`is_active` gesetzt, `version` 1.
+4. Charge ohne Seriennummer bei serialisiertem Material erhält keinen Batch-Code (Kommentar an `ensureBatchPublicCode`).
+5. GA-Codes entstehen beim Anlegen von Ort, Pack und Benutzerkarte über `GrossanlassIdGenerator::unique(…, 'publicCode')` (bis 10 Versuche).
+
+### Auflösung (zentral)
+
+`GET /api/qr/{code}` (öffentlich erreichbar; ist ein Benutzer angemeldet, gilt er):
+
+1. Ratenbegrenzung je IP-Adresse (`framework.rate_limiter.qr_resolve`, gleitendes Fenster, 60 Abfragen pro Minute) → sonst 429 mit `Retry-After`.
+2. Normalisieren (`PublicCodeFormat::normalize`: Gross-/Kleinschreibung, Bindestrich, URL, Tastaturlayout) und Prüfzeichen prüfen → bei Fehler `state: invalid` (422) mit `faulty_block`; angemeldete Benutzer erhalten `suggestions`: bestehende, aktive Codes mit einem falschen Zeichen, **nur aus Departments, in denen der Benutzer Mitglied ist** (ohne Anmeldung kein Vorschlag).
+3. Eintrag suchen → unbekannt: `state: unknown` (404).
+4. Weiterleitung (`redirect_to_code`, höchstens 5 Schritte; Schleife = «nicht mehr aktiv») → die Antwort nennt den neuen Code und `redirected_from`.
+5. Lebenszyklus: `revoked` oder abgelaufen → «Dieser Code ist nicht mehr gültig.» (410); `inactive` oder Ziel gelöscht → «Dieser Code ist nicht mehr aktiv.» (410). Nie wird ein anderes Objekt gezeigt.
+6. Ansicht: Zugriff aufs Department (`DepartmentAccessGuard::canAccess`, also Mitglied oder zuständige Verwaltung) → `view: internal`; sonst je Typ `external` oder `login_required` (Tabelle oben).
+7. Scan zählen (`scan_count`, `last_scanned_at`) bei jeder erfolgreichen Auflösung.
+
+Antwort: `{state, code, message?, type?, view?, department?, data?, redirected_from?, faulty_block?, suggestions?}`. Scan-Abläufe im Department (Pack-Session, Einlagern, Geräte-Hub, GA-Helfer-Scan) lösen über `composables/qrScanTarget.ts` auf: Codes fremder Departments oder ohne Zugriff zählen wie «nicht gefunden».
+
+### Lebenszyklus
+
+- `IMPLEMENTIERT` Beschädigtes Etikett: gleicher Code wird neu gedruckt (kein Eingriff in die Tabelle).
+- `IMPLEMENTIERT` Etikett verloren oder missbraucht: `PublicCodeService::revokeAndReissue()` setzt den alten Code auf `revoked` (`revoked_at`) und legt für das Objekt einen neuen Code an. Eine Oberfläche dafür gibt es noch nicht.
+- `IMPLEMENTIERT` Objekt gelöscht oder ausgemustert: `retireCodesForEntity()` setzt auf `inactive`; der Code bleibt reserviert und wird nie neu vergeben. Aufrufer heute: Löschen von Lagerorten; bei anderen Typen genügt, dass die Auflösung ein fehlendes Ziel als «nicht mehr aktiv» zeigt.
+- `IMPLEMENTIERT` Charge in andere Charge überführt: `redirectBatchCode(from, to)` setzt den alten Code auf `inactive` mit `redirect_to_code` auf den Code der neuen Charge. Aufrufer: noch keiner (die frühere Funktion `reassignBatchPublicCode` hatte auch keinen).
+- `IMPLEMENTIERT` Scan-Zählung: `scan_count`, `last_scanned_at`.
+
+## Shop für den Weiterverkauf (shop.ematchef.ch)
+
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) Der Weiterverkauf läuft auf einer **eigenen Subdomain** `shop.ematchef.ch`, nicht auf `qr.ematchef.ch`. `qr.` bleibt reiner Auflöser (Code rein, Seite oder Weiterleitung raus). Der Shop ist Teil derselben Codebasis, die Seiten werden nach Host getrennt.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) `qr.ematchef.ch/{CODE}` leitet **nicht** in den Shop weiter. Der QR auf dem Material zeigt wie bisher die **QR-Aktion** der externen Ansicht: «Das Material gehört X, Kontakt zum `mw`». Der Shop ist ein eigener Ort für Käufer und wird über seine Adresse erreicht.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) Der Code in der Shop-Adresse ist ein normaler **Public Code** (neuer Typ `offer`); er wird intern auf die richtige interne ID aufgelöst. Ein Angebot kann mehrere Chargen umfassen und hat darum einen eigenen Code. Scannt jemand diesen Code bei `qr.ematchef.ch/{CODE}`, erscheint dieselbe QR-Aktion (gehört X, Kontakt zum `mw`).
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) Adressschema: `shop.ematchef.ch/{shop-name}/{angebotsname}-{public-code}`, z. B. `shop.ematchef.ch/pff27/holzlatten-<CODE>`. Massgebend für die Auflösung im Shop ist **allein ein Public Code** (welcher, siehe oben). `{shop-name}` (der in der Datenbank am Anlass gespeicherte Anzeigename des Shops, frei wählbar und änderbar) und `{angebotsname}` sind reine Anzeige; stimmen sie nicht, leitet der Server auf die richtige Adresse weiter. Alte Namen bleiben als Weiterleitung gültig. Trennzeichen im Namen: Bindestrich (bestätigt).
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) Der Shop ist **öffentlich**. Jeder Anlass bestimmt selbst ein **Zeitfenster**, bis wann seine Angebote offen stehen. Nach Ablauf zeigt die Angebotsseite «Das Angebotsfenster ist geschlossen» (Entscheid PO, 2026-10-27). Ob einzelne Angebote ein anderes Ende haben dürfen, ist offen.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) Der Auflöser kennt den Anmeldestand (`GET /api/qr/{code}`); Angebote mit eingeschränkter Sichtbarkeit (nur eMatChef-Abteilungen) prüft der Server bei jeder Anfrage, nicht anhand der URL, und antwortet ohne Berechtigung wie bei «gibt es nicht».
+- `IMPLEMENTIERT` (Stand 2026-10-30, ungeprüft durch PO) Typ `offer` im Register: `PublicCode::TYPE_OFFER`, Zuordnung zur Tabelle `department_grossanlass_offer`, Auflösung im `QrResolver`. Externe Ansicht: Anlassname, Zustand `open` mit Angebotstitel und Preis CHF oder Zustand `closed` ausserhalb des Angebotsfensters (Angebotsstatus `closed`, `available_until`, Shop-Fenster am Anlass), ohne Personen- und Kontaktdaten; Entwurf oder nicht öffentliche Angebote verhalten sich wie «nicht mehr aktiv». Interne Ansicht: `offer_id` und `department_id`. Das Ausstellen des Codes am Angebot (`ensureCode`) und der Druck-Typ bleiben beim Shop (Chat B).
+- `IMPLEMENTIERT` (2026-10-30) Shop-Routen im Frontend (`/shop/{shop-name}/{angebotsname}-{code}`, Auflösung allein über den Code, Weiterleitung auf die aktuelle Adresse; deshalb keine Weiterleitungstabelle für alte Namen) und Druck des Angebots-QR über den Druckkorb. `GEPLANT`: Domain und Zertifikat. Fachliches zum Verkauf: `04_grossanlass/10` (folgt). Wie der Shop den Anmeldestand erhält, ist bei der Umsetzungsplanung zu klären (technisch, nicht fachlich).
+
+## Verwendung im Department
+
+Etiketten für Material/Charge, Aktivitäts- und Werkstatt-QR, Lager-QR (Druckkorb, PDF über `StorageQrService` und `/api/storage-qr/pdf|queue-print`), Fundmeldungen über die öffentliche Seite (`PublicFoundItemContactService`), Import-Pfade (`MaterialImportService`, `SupplierImportService`, `SupplierTemplateImportService`), Material-QR-Export (`MaterialQrExportCollector`).
+
+## Erweiterung im Grossanlass
+
+- `IMPLEMENTIERT` Wiederverwendet: Aktivitäts-Code des GA (`GrossanlassDepartmentCreateService`, `GrossanlassPlanungService`); zentraler Lookup-Controller und Frontend-Routing.
+- `IMPLEMENTIERT` Eigenständig: GA-Orte (`/i/ga`, Alias `/i/p` für bereits gedruckte Schilder), Packs (`/i/k`), Benutzerkarten (`/i/c`); Ort-Scan-Seite (`views/public/PublicGrossanlassPlaceView.vue`), Pack-Seite (`PublicGrossanlassPackView.vue`).
+- `IMPLEMENTIERT` Infoscreens zeigen Codes an: Department-Display den Aktivitäts-Code (`DepartmentDisplayDataService`), GA-Live-Daten Pack-Codes (`DisplayLiveDataService`).
+
+## Invarianten
+
+Ab dem neuen QR-Format (Neuaufbau). Die früheren Invarianten «keine Änderung an bestehenden QR-Formaten oder Routen» und «Alias `/i/p/` muss erhalten bleiben» sind durch den Entscheid PO vom 2026-10-25 überholt (nur Test- und Demo-Etiketten gedruckt, Format wird neu festgelegt; siehe [Entscheidungen](#entscheidungen-und-geplantes)). Sie gelten für das heutige Format bis zum Neuaufbau.
+
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-25) Gedruckte Codes des neuen Formats bleiben dauerhaft gültig; Codes werden nie neu vergeben (Lebenszyklus).
+- Ein aktiver Code einer Entity wird nie ersetzt; neue Codes nur bei Widerruf.
+- Codes sind global eindeutig in der zentralen Tabelle (auch GA-Orte, -Packs, -Benutzerkarten).
+- In QR-URLs stehen nur öffentliche Codes, nie interne IDs.
+- Interne Typen (Lagerort, Regal, Fach) zeigen ohne Anmeldung nur «bitte anmelden»; interne Daten nur angemeldet und mit Recht im eigenen Department.
+
+## Fehlerfälle
+
+| Fall | Ergebnis |
+| --- | --- |
+| Eingabe ohne 18-stelligen Code | 422, `state: invalid` |
+| Prüfzeichen falsch | 422, `state: invalid`, `faulty_block` (1 oder 2); Vorschläge nur angemeldet und nur aus eigenen Departments |
+| Code gültig, aber nicht vergeben | 404, `state: unknown` |
+| Code widerrufen oder abgelaufen | 410, «nicht mehr gültig» |
+| Code ausser Betrieb oder Ziel gelöscht | 410, «nicht mehr aktiv» |
+| Zu viele Abfragen | 429, `Retry-After` |
+| Lager-/Pack-Code ohne Anmeldung | 200, `view: login_required`, keine Objektangaben |
+
+## Tests
+
+Am 2026-10-26 ausgeführt, grün: `tests/Service/Public/PublicCodeFormatTest.php` und `frontend/src/utils/publicCodeFormat.spec.ts` (gleiche Testvektoren inkl. URL mit US-Layout; alle Einzelfehler und Nachbarvertauschungen für 200 bzw. 50 Stichproben-Codes erkannt, fehlerhafter Block korrekt).
+
+Am 2026-10-27 ausgeführt, grün: `tests/Integration/QrResolverIntegrationTest.php` (Format, Prüfzeichen, Vorschläge nur aus eigenen Departments, unbekannt, widerrufen, nicht mehr aktiv, Weiterleitung inkl. Schleife, extern/intern je Typ, Lager nur «bitte anmelden», GA-Ort/-Pack/-Karte ohne Personendaten, Scan-Zählung), `tests/Controller/QrResolveControllerTest.php` (Statuscodes, Ratenbegrenzung je IP, `Retry-After`), `tests/Service/Print/MaterialQrPdfServiceTest.php` (Stufe H, Code im Druckbild, Typ als Klartext, ein QR je Etikett), `tests/Wiring/ControllersAreRegisteredTest.php`; Frontend `utils/scanParser.spec.ts`, `utils/qrRoute.spec.ts`, `composables/qrScanTarget.spec.ts`. Zusätzlich von Hand gegen die Entwicklungsdatenbank `mvdb_neu`: anonym, angemeldet, Tippfehler mit Vorschlag.
+
+Lücken: Das Frontend-Rendering von `QrResolveView` (alle Zustände) ist nicht automatisch getestet; die Ratenbegrenzung läuft ohne `symfony/lock` (`lock_factory: null`), bei Gleichzeitigkeit sind wenige Abfragen mehr möglich; keine Oberfläche für «Code widerrufen und neu vergeben» und kein Aufrufer für die Weiterleitung überführter Chargen.
+
+## Entscheidungen und Geplantes
+
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-25) Stand 2026-10-25 sind nur Test- und Demo-Etiketten gedruckt; es gibt keine echten Etiketten im Einsatz. Das QR-Format wird beim Neuaufbau neu und einheitlich festgelegt; Demo-Codes entstehen reproduzierbar aus den Seeds neu. Die Regel «gedruckte Codes bleiben gültig» gilt ab dem neuen Format.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-25) Code-Format für alle QR-Typen gleich: 18 Zeichen aus dem Alphabet `0123456789ABCDEFGHJKMNPQRSTVWX` (30 Zeichen: Crockford-Base32 ohne `I`, `L`, `O`, `U`, zusätzlich ohne `Y` und `Z` gegen Vertauschung bei falschem Tastaturlayout), ≈ 88 Bit Zufall; gedruckt in Grossbuchstaben, Eingabe unabhängig von Gross-/Kleinschreibung.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-25) Variante «nur der Code»: gedruckte URL `https://qr.ematchef.ch/{CODE}` für alle Typen; Objekttyp nur in der zentralen Tabelle; eine zentrale Auflösung für alle Kanäle (Handykamera, App-Scanner, `devices.`-Hub, Handeingabe), Vorschlag `GET /api/qr/{code}`; externe bzw. interne Ansicht je nach Anmeldung und Recht; Aktionen je nach Kontext (Pack-Session, Fahrauftrag, Einlagern). Auch GA-Orte, Packs und Benutzerkarten liegen in der zentralen Tabelle. Material-Etiketten tragen einen Code (Charge); der Typ wird als Klartext neben den QR gedruckt.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-25) Handscanner (Pistole, Tastatur-Wedge) werden auf Schweizer Tastaturlayout eingestellt.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-25) Die externe Ansicht der GA-Benutzerkarte wird in der GA-Feindefinition festgelegt.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-25) Externe Ansicht (ohne Anmeldung) je Typ:
+
+| Typ | Extern |
+| --- | --- |
+| Material / Charge | Name, Department, Kontaktformular |
+| Aktivität | Kurzinfo, Department, Kontakt |
+| Werkstatt-Ticket | Kurzstatus, Kontakt |
+| Lagerort, Regal, Fach | nur «bitte anmelden» |
+| GA-Ort | Name des Orts und des Anlasses, ohne Aufgaben oder Material |
+| GA-Pack | nur «Material des Grossanlasses X, bitte anmelden» |
+| GA-Benutzerkarte | folgt in der GA-Feindefinition |
+
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-25) Die öffentliche Auflösung erhält eine Ratenbegrenzung je IP-Adresse (Vorschlag 60 Abfragen pro Minute; Wert in der Umsetzung festlegen).
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-25) Code mit Prüfzeichen: 18 Zeichen = zwei Blöcke à 9 Zeichen, je 8 Zufallszeichen + 1 Prüfzeichen (≈ 78,5 Bit Zufall). Druckbild mit Bindestrich zwischen den Blöcken (`XXXXXXXXX-XXXXXXXXX`), in der URL ohne Bindestrich. Scanner und Handeingabe prüfen die Prüfzeichen und lehnen ungültige Codes ab; der fehlerhafte Block wird erkannt.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-25) Korrekturvorschlag («Meinten Sie …?») bei einem einzelnen falschen Zeichen nur unter existierenden Codes, die zu einem Department des angemeldeten Benutzers gehören; ohne Anmeldung kein Vorschlag.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-25) Alle QR-Etiketten werden mit Fehlerkorrekturstufe H (bis ca. 30 % Beschädigung) gedruckt. Ist: `Service/Print/MaterialQrPdfService.php` verwendet Stufe M (ca. 15 %).
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-25) Lebenszyklus eines Codes:
+
+| Fall | Verhalten |
+| --- | --- |
+| Etikett beschädigt, Nachdruck | gleicher Code wird neu gedruckt |
+| Etikett verloren oder missbraucht | Code widerrufen, neuer Code für das Objekt; alter Code zeigt «nicht mehr gültig», nie ein anderes Objekt |
+| Objekt gelöscht oder ausgemustert | Code bleibt reserviert, wird nie neu vergeben, zeigt «nicht mehr aktiv» |
+| Charge in andere Charge überführt | alter Code leitet auf die neue Charge weiter |
+| Scan-Zählung | Anzahl und letzter Scan je Code (wie heute) |
+- Hinweis zur Umsetzung: Das Prüfverfahren je Block (gewichtete Summe modulo einer Primzahl über dem 30-Zeichen-Alphabet) wird so gewählt, dass jeder Einzelfehler und jede Vertauschung benachbarter Zeichen erkannt wird; Nachweis per Test über alle Einzelfehler.
+- Hinweis zur Umsetzung: Bei falschem Tastaturlayout verändern sich auch `:` und `/` der URL; der Parser soll deshalb den 18-stelligen Code am Ende der Eingabe erkennen, unabhängig vom Rest der URL.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-25) QR ist ein zentrales Kernsystem: möglichst einheitlich unter `qr.ematchef.ch`, fachlich nach Objekttypen getrennt, mit interner und externer Scanansicht. Neue Kennungen dürfen länger werden; bestehende gedruckte Codes bleiben gültig. Zielbild, Umsetzung offen (eigenes Architekturthema).
+
+- `ENTSCHIEDEN` (frühere Festlegung, `docs/qr/link-schema.md`, Status «Umgesetzt», und `docs/work/qr-url-umbau-plan.md` «Entscheidung») Immer öffentliche Codes in URLs; Material-Etikett immer mit Charge (`/i/m/…/b/…`); `qr.ematchef.ch` nur für öffentliche Kurzseiten; alte Etiketten nur mit `/i/b/{code}` werden nicht mehr unterstützt; Lager-QR nur auf `app.`; Infoscreen über `app…/display/{publicId}`.
+- `GEPLANT` (Konzept `docs/qr/link-schema.md`, nicht bestätigt) Auflösung durch Geräte-Scanner unter `devices.ematchef.ch`.
+
+## Offen
+
+- Erledigt durch Entscheide vom 2026-10-25 (Zielbild, noch nicht umgesetzt): GA-Codes kommen in die zentrale Tabelle; Lager-Etiketten laufen über `qr.ematchef.ch` mit interner Ansicht nach Anmeldung; Ratenbegrenzung für die öffentliche Auflösung; Weiterleitung beim Überführen einer Charge (heute ungenutzte Funktion `reassignBatchPublicCode()`).
+- `UNKLAR` **Prüfauftrag bis zur Umsetzung (Organisationsphase):** `GET /api/public/lookup/c/{code}` liefert heute ohne Login Anzeigename, Ressort, Rolle, `may_drive` und Fahrklassen einer Person; die künftige externe Ansicht der Benutzerkarte folgt in der GA-Feindefinition.
+- `UNKLAR` Umsetzungsplan für das neue QR-System (zentrale Auflösung, Prüfzeichen, Etiketten, Seeds/`DemoStableCodes`, Parser für `devices.`) – zusammen mit dem Neuaufbau (IDs, Rollen, Ausgangsschema) zu planen.

@@ -186,6 +186,11 @@ final class GrossanlassCommitmentFromInquiryTest extends TestCase
     {
         $em = $this->createMock(EntityManagerInterface::class);
         $em->method('persist')->willReturnCallback(function (object $entity): void {
+            if ($entity instanceof \App\Entity\DepartmentGrossanlassCommitment) {
+                $entity->setId('gch2027' . str_pad((string) count($this->persisted), 13, '0', STR_PAD_LEFT)); // Anlassjahr braucht die GA-Konfiguration; hier nicht Gegenstand
+            } else {
+                \App\Tests\Support\IdAssigningPersist::assign($entity);
+            }
             $this->persisted[] = $entity;
         });
         $em->method('getRepository')->willReturnCallback(function (string $class) use ($inquiry) {

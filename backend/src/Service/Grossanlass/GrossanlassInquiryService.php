@@ -10,7 +10,6 @@ use App\Entity\DepartmentGrossanlassGmailAccount;
 use App\Entity\DepartmentGrossanlassInquiry;
 use App\Entity\User;
 use App\Service\Grossanlass\Mailbox\GrossanlassMailboxRegistry;
-use App\Util\GrossanlassIdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 
 class GrossanlassInquiryService
@@ -32,7 +31,10 @@ class GrossanlassInquiryService
      */
     public function list(Department $department, User $user): array
     {
-        $this->assertMailbox($department, $user);
+        $this->access->assertGrossanlassDepartment($department);
+        if (!$this->access->canSeeCompanyContacts($user, $department)) {
+            throw new \RuntimeException('Keine Berechtigung für Anfragen');
+        }
         if ($this->access->canTakeInquiry($user, $department)) {
             try {
                 $this->collector->importPendingTips($department, $user);
@@ -54,12 +56,70 @@ class GrossanlassInquiryService
             ->getQuery()
             ->getResult();
 
+        // Hinweis, wenn dieselbe Firma (gleiche E-Mail) schon angeschrieben wurde: Doppelanfragen vermeiden.
+        $contacted = [];
+        foreach ($rows as $row) {
+            if ($row instanceof DepartmentGrossanlassInquiry && $row->getEmail() !== ''
+                && in_array($row->getStatus(), [
+                    DepartmentGrossanlassInquiry::STATUS_GESENDET,
+                    DepartmentGrossanlassInquiry::STATUS_ANTWORT,
+                    DepartmentGrossanlassInquiry::STATUS_ZUSAGE,
+                ], true)) {
+                $contacted[mb_strtolower(trim($row->getEmail()))][] = $row->getId();
+            }
+        }
+
         $out = [];
         foreach ($rows as $row) {
             if ($row instanceof DepartmentGrossanlassInquiry) {
-                $out[] = $this->serialize($row);
+                $data = $this->serialize($row);
+                $others = array_values(array_diff($contacted[mb_strtolower(trim($row->getEmail()))] ?? [], [$row->getId()]));
+                $data['already_in_contact'] = $row->getEmail() !== '' && $others !== []
+                    && in_array($row->getStatus(), [DepartmentGrossanlassInquiry::STATUS_VORSCHLAG, DepartmentGrossanlassInquiry::STATUS_ENTWURF], true);
+                $data['contact_inquiry_ids'] = $data['already_in_contact'] ? $others : [];
+                $out[] = $data;
             }
         }
+
+        return $out;
+    }
+
+    /**
+     * Vorschlag, welche Firmen für eine Bedarfsposition anzufragen sind: Firmen, deren Kategorien zur Kategorie der Position
+     * passen (die Kategorie selbst oder eine übergeordnete). Schon für diese Position Angefragte stehen am Ende.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function suggestForLine(Department $department, User $user, string $lineId): array
+    {
+        $this->access->assertGrossanlassDepartment($department);
+        if (!$this->access->canSeeCompanyContacts($user, $department)) {
+            throw new \RuntimeException('Keine Berechtigung für Anfragen');
+        }
+        $line = $this->entityManager->getRepository(\App\Entity\ActivityGrossanlassProcurementLine::class)->find($lineId);
+        if (!$line instanceof \App\Entity\ActivityGrossanlassProcurementLine || $line->getDepartmentId() !== $department->getId()) {
+            throw new \InvalidArgumentException('Position nicht gefunden');
+        }
+        // Kategorie der Position und alle ihre Eltern.
+        $accepted = [];
+        $category = $line->getCategory();
+        while ($category !== null && !isset($accepted[$category->getId()])) {
+            $accepted[$category->getId()] = true;
+            $category = $category->getParent();
+        }
+        if ($accepted === []) {
+            return [];
+        }
+
+        $out = [];
+        foreach ($this->entityManager->getRepository(DepartmentGrossanlassInquiry::class)->findBy(['departmentId' => $department->getId()]) as $inquiry) {
+            if (!$inquiry instanceof DepartmentGrossanlassInquiry || array_intersect_key($accepted, array_flip($inquiry->getCategoryIds())) === []) {
+                continue;
+            }
+            $asked = in_array($lineId, $inquiry->getLineIds(), true);
+            $out[] = ['asked' => $asked, 'inquiry' => $this->serialize($inquiry)];
+        }
+        usort($out, static fn (array $a, array $b): int => [$a['asked'], $a['inquiry']['name']] <=> [$b['asked'], $b['inquiry']['name']]);
 
         return $out;
     }
@@ -953,11 +1013,6 @@ class GrossanlassInquiryService
     private function newInquiry(Department $department): DepartmentGrossanlassInquiry
     {
         $inquiry = new DepartmentGrossanlassInquiry();
-        $inquiry->setId(GrossanlassIdGenerator::unique(
-            $this->entityManager,
-            GrossanlassIdGenerator::INQUIRY,
-            DepartmentGrossanlassInquiry::class,
-        ));
         $inquiry->setDepartment($department);
 
         return $inquiry;
@@ -1197,7 +1252,8 @@ class GrossanlassInquiryService
     private function gmailOpenUrl(DepartmentGrossanlassInquiry $inquiry): ?string
     {
         $account = $this->entityManager->getRepository(DepartmentGrossanlassGmailAccount::class)
-            ->find($inquiry->getDepartmentId());
+            ->findOneBy(['departmentId' => $inquiry->getDepartmentId(), 'userId' => $inquiry->getMailboxUserId()])
+            ?? $this->entityManager->getRepository(DepartmentGrossanlassGmailAccount::class)->findOneBy(['departmentId' => $inquiry->getDepartmentId()]);
         $providerId = $account instanceof DepartmentGrossanlassGmailAccount ? $account->getProvider() : 'gmail';
 
         return $this->mailboxes->get($providerId)->openUrl(

@@ -9,16 +9,6 @@ use PHPUnit\Framework\TestCase;
 
 class GrossanlassPlaceCodesTest extends TestCase
 {
-    public function testQrPathIsNamespacedUnderGa(): void
-    {
-        self::assertSame('/i/ga/ga1a2b3c4d', GrossanlassPlaceCodes::qrPath('ga1a2b3c4d'));
-        self::assertSame('/i/p/pl1a2b3c4d', GrossanlassPlaceCodes::qrPath('pl1a2b3c4d', true));
-        self::assertSame(
-            'https://qr.example/i/ga/ga1a2b3c4d',
-            GrossanlassPlaceCodes::qrUrl('https://qr.example/', 'ga1a2b3c4d'),
-        );
-    }
-
     public function testInferKindPrefersUnterlagerThenRequestThenBauprojekt(): void
     {
         self::assertSame(
@@ -26,8 +16,8 @@ class GrossanlassPlaceCodesTest extends TestCase
             GrossanlassPlaceCodes::inferKind('poi', 'ul1', false),
         );
         self::assertSame(
-            GrossanlassPlaceCodes::KIND_MATPLATZ,
-            GrossanlassPlaceCodes::inferKind('matplatz', null, true),
+            GrossanlassPlaceCodes::KIND_LAGERPLATZ,
+            GrossanlassPlaceCodes::inferKind('lagerplatz', null, true),
         );
         self::assertSame(
             GrossanlassPlaceCodes::KIND_BAUPROJEKT,
@@ -41,7 +31,7 @@ class GrossanlassPlaceCodesTest extends TestCase
             GrossanlassPlaceCodes::KIND_ANFAHRT,
             GrossanlassPlaceCodes::normalizeKind('anfahrt'),
         );
-        self::assertFalse(GrossanlassPlaceCodes::isCreateKind(GrossanlassPlaceCodes::KIND_MATPLATZ));
+        self::assertFalse(GrossanlassPlaceCodes::isCreateKind(GrossanlassPlaceCodes::KIND_LAGERPLATZ));
         self::assertTrue(GrossanlassPlaceCodes::isCreateKind(GrossanlassPlaceCodes::KIND_ANFAHRT));
         self::assertTrue(GrossanlassPlaceCodes::isKind(GrossanlassPlaceCodes::KIND_AREA));
         self::assertFalse(GrossanlassPlaceCodes::isCreateKind(GrossanlassPlaceCodes::KIND_AREA));

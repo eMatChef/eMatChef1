@@ -1,4 +1,5 @@
 import { isAppOrigin } from '@/utils/appLoginUrl'
+import { isQrCodePath } from '@/utils/qrRoute'
 import { isDevicesHost } from '@/utils/devicesHost'
 import { isDisplayHost } from '@/utils/displayHost'
 import { sanitizeLoginRedirectPath } from '@/utils/appHomeRedirect'
@@ -37,21 +38,9 @@ export function shouldProbeUserSession(pathname?: string): boolean {
   return true
 }
 
-/** Öffentliche QR-Infos ohne Login (z. B. /i/m/…/b/…, /i/a/…, /i/w/…, /i/c/…, /display/…). */
+/** Öffentliche QR-Auflösung ohne Login (`/{CODE}`) und Infoscreens (`/display/…`). */
 export function isPublicAnonymousPath(pathname: string): boolean {
-  if (pathname === '/open-from-qr') return true
-  if (isDisplayKioskPath(pathname)) return true
-  const parts = pathname.split('/').filter(Boolean)
-  if (parts[0] !== 'i') return false
-  if (parts[1] === 'b' && parts[2]) return true
-  if (parts[1] === 'm' && parts[2] && parts[3] === 'b' && parts[4]) return true
-  if (parts[1] === 'm' && parts[2] && parts.length === 3) return true
-  if (parts[1] === 'a' && parts[2]) return true
-  if (parts[1] === 'w' && parts[2]) return true
-  if (parts[1] === 'c' && parts[2]) return true
-  if (parts[1] === 'p' && parts[2]) return true
-  if (parts[1] === 'k' && parts[2]) return true
-  return false
+  return isDisplayKioskPath(pathname) || isQrCodePath(pathname)
 }
 
 /** Marketing-Startseite & öffentliche Inhalte auf der Hauptdomain (ematchef.ch). */

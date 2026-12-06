@@ -16,7 +16,6 @@ use App\Entity\DepartmentCalendarPeriod;
 use App\Entity\DepartmentGrossanlassCommitment;
 use App\Entity\Group;
 use App\Entity\User;
-use App\Util\GrossanlassIdGenerator;
 use App\Service\GroupHierarchyService;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -250,7 +249,6 @@ class GrossanlassWishService
                 'enough_on_hand_detail' => null,
                 'enough_on_hand_ref_id' => null,
                 'status' => ActivityGrossanlassWishLine::STATUS_REQUESTED,
-                'last_stage' => GrossanlassMaterialStage::GROB,
                 'created_by_user_id' => $line->getCreatedByUserId(),
                 'created_by_name' => $name,
                 'created_by' => [
@@ -451,6 +449,7 @@ class GrossanlassWishService
         if (array_key_exists('self_organized', $data)) {
             $line->setSelfOrganized(filter_var($data['self_organized'], FILTER_VALIDATE_BOOLEAN));
         }
+        $this->applyOrganizer($department, $line, $data);
         if (array_key_exists('procurement_responsibility', $data)) {
             $responsibility = $data['procurement_responsibility'];
             $line->setProcurementResponsibility($responsibility === null || $responsibility === '' ? null : (string) $responsibility);
@@ -473,11 +472,6 @@ class GrossanlassWishService
             throw new \InvalidArgumentException('Wünsche nur in offenen Runden möglich');
         }
 
-        $refineId = trim((string) ($data['refine_wish_id'] ?? ''));
-        if ($refineId !== '') {
-            return $this->refineExistingWish($department, $user, $round, $refineId, $data);
-        }
-
         $form = $this->formService->findOrCreateFormForRound($round);
         $parsed = $this->parsePayloadAgainstForm($department, $user, $data, $form, $defaultGroup);
 
@@ -486,7 +480,6 @@ class GrossanlassWishService
         }
 
         $response = new ActivityGrossanlassWishResponse();
-        $response->setId(GrossanlassIdGenerator::unique($this->entityManager, GrossanlassIdGenerator::WISH_RESPONSE, ActivityGrossanlassWishResponse::class));
         $response->setRound($round);
         $response->setForm($form);
         $response->setGroup($parsed['group']);
@@ -494,7 +487,6 @@ class GrossanlassWishService
         $response->setStatus(ActivityGrossanlassWishResponse::STATUS_REQUESTED);
 
         $line = new ActivityGrossanlassWishLine();
-        $line->setId(GrossanlassIdGenerator::unique($this->entityManager, GrossanlassIdGenerator::WISH_LINE, ActivityGrossanlassWishLine::class));
         $line->setRound($round);
         $line->setGroup($parsed['group']);
         $line->setWishKind($parsed['wish_kind']);
@@ -509,124 +501,18 @@ class GrossanlassWishService
         if (array_key_exists('self_organized', $data)) {
             $line->setSelfOrganized(filter_var($data['self_organized'], FILTER_VALIDATE_BOOLEAN));
         }
+        $this->applyOrganizer($department, $line, $data);
         if (array_key_exists('procurement_responsibility', $data)) {
             $responsibility = $data['procurement_responsibility'];
             $line->setProcurementResponsibility($responsibility === null || $responsibility === '' ? null : (string) $responsibility);
         }
         $line->setCreatedByUser($user);
         $line->setStatus(ActivityGrossanlassWishLine::STATUS_REQUESTED);
-        $line->setLastStage(
-            GrossanlassMaterialStage::isFein($round->getMaterialStage())
-                ? GrossanlassMaterialStage::FEIN
-                : GrossanlassMaterialStage::GROB
-        );
         $line->setResponse($response);
 
         $this->entityManager->persist($response);
         $this->entityManager->persist($line);
         $this->persistCustomValues($response, $parsed['custom_values']);
-
-        $this->entityManager->flush();
-
-        return $this->toArray($line, $parsed['custom_values']);
-    }
-
-    /**
-     * @return list<array<string, mixed>>
-     */
-    public function listRefineCandidates(Department $department, User $user, string $feinRoundId): array
-    {
-        $round = $this->roundService->findRoundForDepartment($department, $feinRoundId);
-        if ($round->getFormPurpose() !== ActivityGrossanlassRound::PURPOSE_MATERIAL_WISH
-            || !GrossanlassMaterialStage::isFein($round->getMaterialStage())
-        ) {
-            return [];
-        }
-
-        $qb = $this->entityManager->getRepository(ActivityGrossanlassWishLine::class)
-            ->createQueryBuilder('w')
-            ->innerJoin('w.round', 'r')
-            ->innerJoin('r.activity', 'a')
-            ->innerJoin('w.group', 'g')
-            ->where('a.departmentId = :departmentId')
-            ->andWhere('r.formPurpose = :purpose')
-            ->andWhere('r.id != :feinRoundId')
-            ->setParameter('departmentId', $department->getId())
-            ->setParameter('purpose', ActivityGrossanlassRound::PURPOSE_MATERIAL_WISH)
-            ->setParameter('feinRoundId', $round->getId())
-            ->orderBy('w.createdAt', 'DESC');
-
-        $visible = $this->resolveVisibleGroupIds($department, $user);
-        if ($visible !== null) {
-            if ($visible === []) {
-                return [];
-            }
-            $qb->andWhere('w.groupId IN (:groupIds)')->setParameter('groupIds', $visible);
-        }
-
-        $lines = $qb->getQuery()->getResult();
-
-        return array_map(fn (ActivityGrossanlassWishLine $w) => $this->toArray($w), $lines);
-    }
-
-    /**
-     * @param array<string, mixed> $data
-     *
-     * @return array<string, mixed>
-     */
-    private function refineExistingWish(
-        Department $department,
-        User $user,
-        ActivityGrossanlassRound $feinRound,
-        string $wishId,
-        array $data,
-    ): array {
-        if ($feinRound->getFormPurpose() !== ActivityGrossanlassRound::PURPOSE_MATERIAL_WISH
-            || !GrossanlassMaterialStage::isFein($feinRound->getMaterialStage())
-        ) {
-            throw new \InvalidArgumentException('Verfeinern nur in einem offenen Fein-Materialformular');
-        }
-
-        $line = $this->entityManager->getRepository(ActivityGrossanlassWishLine::class)->find($wishId);
-        if ($line === null || $line->getRound()->getActivity()->getDepartmentId() !== $department->getId()) {
-            throw new \InvalidArgumentException('Wunsch nicht gefunden');
-        }
-        if ($line->getRound()->getFormPurpose() !== ActivityGrossanlassRound::PURPOSE_MATERIAL_WISH) {
-            throw new \InvalidArgumentException('Nur Materialwünsche lassen sich verfeinern');
-        }
-        if ($line->getRoundId() === $feinRound->getId()) {
-            throw new \InvalidArgumentException('Neuer Fein-Wunsch braucht keine refine_wish_id');
-        }
-
-        $this->assertCanEditWish($department, $user, $line, false);
-
-        $form = $this->formService->findOrCreateFormForRound($feinRound);
-        $merged = $this->mergeWishDataForUpdate($line, $data);
-        $parsed = $this->parsePayloadAgainstForm($department, $user, $merged, $form, $line->getGroup());
-
-        if (!$this->canWriteWishForGroup($department, $user, $parsed['group'])) {
-            throw new \RuntimeException('Keine Berechtigung');
-        }
-
-        $line->setGroup($parsed['group']);
-        $line->setWishKind($parsed['wish_kind']);
-        $line->setLabel($parsed['label']);
-        $line->setQuantity($parsed['quantity']);
-        $line->setLocation($parsed['location']);
-        $line->setValidFrom($parsed['valid_from']);
-        $line->setValidTo($parsed['valid_to']);
-        $line->setTimeframeNotes($parsed['timeframe_notes']);
-        $line->setNotes($parsed['notes']);
-        $this->applyEnoughOnHandFromClient($line, $department, $user, $data);
-        $line->setLastStage(GrossanlassMaterialStage::FEIN);
-        $line->touchUpdatedAt();
-
-        $response = $line->getResponse();
-        if ($response !== null) {
-            $response->setGroup($parsed['group']);
-            $response->touchUpdatedAt($user);
-            $this->replaceCustomValues($response, $parsed['custom_values']);
-        }
 
         $this->entityManager->flush();
 
@@ -663,17 +549,11 @@ class GrossanlassWishService
         $line->setNotes($parsed['notes']);
         $this->applyPickup($line, $data);
         $this->applyEnoughOnHandFromClient($line, $department, $user, $data);
-        if (GrossanlassMaterialStage::isFein($line->getRound()->getMaterialStage())
-            || GrossanlassMaterialStage::isFein((string) ($data['last_stage'] ?? ''))
-        ) {
-            $line->setLastStage(GrossanlassMaterialStage::FEIN);
-        }
         $line->touchUpdatedAt();
 
         $response = $line->getResponse();
         if ($response === null) {
             $response = new ActivityGrossanlassWishResponse();
-            $response->setId(GrossanlassIdGenerator::unique($this->entityManager, GrossanlassIdGenerator::WISH_RESPONSE, ActivityGrossanlassWishResponse::class));
             $response->setRound($line->getRound());
             $response->setForm($form);
             $response->setCreatedByUser($line->getCreatedByUser());
@@ -1022,7 +902,6 @@ class GrossanlassWishService
                 continue;
             }
             $value = new ActivityGrossanlassWishResponseValue();
-            $value->setId(GrossanlassIdGenerator::unique($this->entityManager, GrossanlassIdGenerator::WISH_VALUE, ActivityGrossanlassWishResponseValue::class));
             $value->setResponse($response);
             $value->setField($field);
             $this->applyValueToEntity($value, $field, $raw);
@@ -1062,11 +941,6 @@ class GrossanlassWishService
             $value = $byField[$fieldId] ?? null;
             if ($value === null) {
                 $value = new ActivityGrossanlassWishResponseValue();
-                $value->setId(GrossanlassIdGenerator::unique(
-                    $this->entityManager,
-                    GrossanlassIdGenerator::WISH_VALUE,
-                    ActivityGrossanlassWishResponseValue::class,
-                ));
                 $value->setResponse($response);
                 $value->setField($field);
                 $this->entityManager->persist($value);
@@ -2063,10 +1937,11 @@ class GrossanlassWishService
             'return_needed' => $line->isReturnNeeded(),
             'quantity_unit' => $line->getQuantityUnit(),
             'self_organized' => $line->isSelfOrganized(),
+            'organizer_group_id' => $line->getOrganizerGroupId(),
+            'organizer_user_id' => $line->getOrganizerUserId(),
             'procurement_responsibility' => $line->getProcurementResponsibility(),
             ...$line->enoughOnHandPayload(),
             'status' => $line->getStatus(),
-            'last_stage' => $line->getLastStage(),
             'created_by_user_id' => $line->getCreatedByUserId(),
             'created_by_name' => $profile ? $profile->getDisplayName() : 'Unbekannt',
             'created_by' => $profile ? [
@@ -2082,6 +1957,51 @@ class GrossanlassWishService
             'updated_at' => $line->getUpdatedAt()->format(\DateTimeInterface::ATOM),
             'custom_values' => $customValues,
         ];
+    }
+
+    /**
+     * Organisator: Ressort oder Bereich ist zwingend (selbst Organisiertes: Standard ist das eigene Ressort),
+     * eine Person darf zusätzlich bestimmt werden und muss Mitglied sein.
+     *
+     * @param array<string, mixed> $data
+     */
+    private function applyOrganizer(Department $department, ActivityGrossanlassWishLine $line, array $data): void
+    {
+        $group = $line->getOrganizerGroup();
+        if (array_key_exists('organizer_group_id', $data)) {
+            $raw = $data['organizer_group_id'];
+            $group = null;
+            if ($raw !== null && $raw !== '') {
+                $found = \is_string($raw) ? $this->entityManager->find(Group::class, trim($raw)) : null;
+                if (!$found instanceof Group || $found->getDepartmentId() !== $department->getId()) {
+                    throw new \InvalidArgumentException('Organisator-Ressort nicht gefunden');
+                }
+                $group = $found;
+            }
+        }
+        if ($group === null && $line->isSelfOrganized()) {
+            $group = $line->getGroup();
+        }
+        $user = $line->getOrganizerUser();
+        if (array_key_exists('organizer_user_id', $data)) {
+            $raw = $data['organizer_user_id'];
+            $user = null;
+            if ($raw !== null && $raw !== '') {
+                $found = \is_string($raw) ? $this->entityManager->find(User::class, trim($raw)) : null;
+                $isMember = $found instanceof User && $this->entityManager->getRepository(\App\Entity\Membership::class)->findOneBy([
+                    'userId' => $found->getId(),
+                    'departmentId' => $department->getId(),
+                ]) !== null;
+                if (!$isMember) {
+                    throw new \InvalidArgumentException('Organisator muss Mitglied des Anlasses sein');
+                }
+                $user = $found;
+            }
+        }
+        if ($user !== null && $group === null) {
+            throw new \InvalidArgumentException('Eine Person braucht ein Ressort oder einen Bereich als Organisator');
+        }
+        $line->setOrganizer($group, $user);
     }
 
     /**

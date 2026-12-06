@@ -13,7 +13,6 @@ use App\Entity\MaterialBatch;
 use App\Entity\MaterialItem;
 use App\Entity\OnboardingSandboxState;
 use App\Entity\User;
-use App\Util\IdGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -280,7 +279,6 @@ class OnboardingSandboxService
         }
 
         $state = new OnboardingSandboxState();
-        $state->setId(IdGenerator::generateUnique($this->em, OnboardingSandboxState::class));
         $state->setDepartment($department);
         $state->setUser($user);
         $this->em->persist($state);
@@ -301,7 +299,6 @@ class OnboardingSandboxService
         }
 
         $venue = new Address();
-        $venue->setId(IdGenerator::generateUnique($this->em, Address::class));
         $venue->setScope(Address::SCOPE_DEPARTMENT);
         $venue->setDepartment($department);
         $venue->setType(Address::TYPE_EVENT);
@@ -334,7 +331,6 @@ class OnboardingSandboxService
         }
 
         $material = new MaterialItem();
-        $material->setId(IdGenerator::generateUnique($this->em, MaterialItem::class));
         $material->setDepartment($department);
         $material->setName($name);
         $material->setTrackingType('bulk');
@@ -346,7 +342,6 @@ class OnboardingSandboxService
         $this->em->persist($material);
 
         $batch = new MaterialBatch();
-        $batch->setId(IdGenerator::generate13('ba'));
         $batch->setMaterialItem($material);
         $batch->setAcquiredOn(new \DateTime('today'));
         $batch->setQty(self::KIT_STOCK_QTY);
@@ -375,7 +370,6 @@ class OnboardingSandboxService
         }
 
         $batch = new MaterialBatch();
-        $batch->setId(IdGenerator::generate13('ba'));
         $batch->setMaterialItem($material);
         $batch->setAcquiredOn(new \DateTime('today'));
         $batch->setQty(self::KIT_STOCK_QTY - $total);
@@ -398,7 +392,6 @@ class OnboardingSandboxService
         }
 
         $vehicle = new DepartmentVehicle();
-        $vehicle->setId(IdGenerator::generateUnique($this->em, DepartmentVehicle::class));
         $vehicle->setDepartment($department);
         $vehicle->setName(self::VEHICLE_NAME);
         $vehicle->setPlate('ONB-DEMO');
@@ -434,7 +427,6 @@ class OnboardingSandboxService
         }
         if (!$activity instanceof Activity || $activity->isDeleted()) {
             $activity = new Activity();
-            $activity->setId(IdGenerator::generateUnique($this->em, Activity::class));
             $activity->setDepartment($department);
             $activity->setName(self::ACTIVITY_NAME);
             $activity->setType('activity');
@@ -479,7 +471,6 @@ class OnboardingSandboxService
         }
         if (!$camp instanceof Activity || $camp->isDeleted()) {
             $camp = new Activity();
-            $camp->setId(IdGenerator::generateUnique($this->em, Activity::class));
             $camp->setDepartment($department);
             $camp->setName(self::CAMP_NAME);
             $camp->setType('camp');
@@ -537,7 +528,6 @@ class OnboardingSandboxService
                 continue;
             }
             $line = new ActivityItem();
-            $line->setId(IdGenerator::generate13('ai'));
             $line->setActivity($activity);
             $line->setMaterialItem($material);
             $line->setQuantity($qty);
@@ -558,7 +548,6 @@ class OnboardingSandboxService
         }
 
         $av = new ActivityVehicle();
-        $av->setId(IdGenerator::generate13('av'));
         $av->setActivity($camp);
         $av->setVehicle($vehicle);
         $this->em->persist($av);
@@ -618,7 +607,6 @@ class OnboardingSandboxService
             }
             $qty = max(1, $ai->getQuantity());
             $pack = new ActivityPackItem();
-            $pack->setId(IdGenerator::generate13('pk'));
             $pack->setActivity($activity);
             $pack->setMaterialItem($material);
             $pack->setQuantityOrdered($qty);
