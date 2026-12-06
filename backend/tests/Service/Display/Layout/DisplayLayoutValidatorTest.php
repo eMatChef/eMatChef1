@@ -65,7 +65,8 @@ final class DisplayLayoutValidatorTest extends TestCase
     public function testGaTemplatesAreNotOfferedInDepartmentContext(): void
     {
         $ids = array_column($this->templates->forContext('department'), 'id');
-        self::assertSame([DisplayLayoutTemplateCatalog::BLANK], $ids);
+        self::assertSame([DisplayLayoutTemplateCatalog::BLANK, DisplayLayoutTemplateCatalog::CLASSIC, 'dep_activities', 'dep_workshop'], $ids);
+        self::assertSame([], array_filter($ids, static fn (string $id) => str_starts_with($id, 'ga_')));
     }
 
     public function testTemplateCopiesShareNothingWithTheCatalog(): void
