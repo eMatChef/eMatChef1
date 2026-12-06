@@ -14,8 +14,8 @@
     />
 
     <div v-else class="settings-form">
-      <section class="settings-section">
-        <div class="section-header">
+      <details class="settings-section" data-testid="fcal-integration">
+        <summary class="section-header">
           <div class="section-icon">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
               <rect x="3" y="4" width="18" height="18" rx="2" />
@@ -31,8 +31,11 @@
                 >{{ t('settings.integrations.apiDocumentation') }}</a
               >{{ t('settings.integrations.dot') }}
             </p>
+            <span class="accordion-status" :class="status?.fcalApiKeyConfigured ? 'is-ok' : 'is-off'">
+              {{ status?.fcalApiKeyConfigured ? t('settings.integrations.keyStored') : t('settings.integrations.keyMissing') }}
+            </span>
           </div>
-        </div>
+        </summary>
         <div class="setting-fields">
           <div class="field-group field-group--wide">
             <ETextField
@@ -61,17 +64,19 @@
             </EButton>
           </div>
         </div>
-      </section>
-
-      <div class="save-bar">
-        <div v-if="dirty" class="unsaved-hint">{{ t('settings.integrations.unsavedChanges') }}</div>
-        <div class="save-actions">
-          <EButton variant="secondary" :disabled="!dirty || isSaving" @click="resetInput">{{ t('settings.integrations.reset') }}</EButton>
-          <EButton variant="primary" :loading="isSaving" :disabled="!dirty || isSaving" @click="save">
-            {{ isSaving ? t('settings.integrations.saving') : t('common.save') }}
-          </EButton>
+        <div class="save-bar">
+          <div v-if="dirty" class="unsaved-hint">{{ t('settings.integrations.unsavedChanges') }}</div>
+          <div class="save-actions">
+            <EButton variant="secondary" :disabled="!dirty || isSaving" @click="resetInput">{{ t('settings.integrations.reset') }}</EButton>
+            <EButton variant="primary" :loading="isSaving" :disabled="!dirty || isSaving" @click="save">
+              {{ isSaving ? t('settings.integrations.saving') : t('common.save') }}
+            </EButton>
+          </div>
         </div>
-      </div>
+      </details>
+
+      <LoginProviderSection provider="midata" />
+      <LoginProviderSection provider="google" />
     </div>
   </div>
 </template>
@@ -82,6 +87,7 @@ import { useI18n } from 'vue-i18n'
 import { getFcalIntegration, saveFcalIntegration, type FcalIntegrationStatus } from '@/api/adminIntegrations'
 import { useToast } from '@/composables/useToast'
 import ELoadingState from '@/components/layout/ELoadingState.vue'
+import LoginProviderSection from '@/components/settings/LoginProviderSection.vue'
 import { EButton, ETextField } from '@/components/form/base'
 
 const toast = useToast()
@@ -274,5 +280,54 @@ onMounted(() => {
 .save-actions {
   display: flex;
   gap: 10px;
+}
+/* Akkordeon: Abschnitte standardmässig geschlossen (native details/summary) */
+.settings-section > summary.section-header {
+  cursor: pointer;
+  list-style: none;
+  margin-bottom: 0;
+}
+
+.settings-section > summary.section-header::-webkit-details-marker {
+  display: none;
+}
+
+.settings-section > summary.section-header::after {
+  content: '';
+  margin-left: auto;
+  align-self: center;
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid #6b7280;
+  border-bottom: 2px solid #6b7280;
+  transform: rotate(-45deg);
+  transition: transform 0.15s;
+}
+
+.settings-section > summary.section-header:focus-visible {
+  outline: 2px solid #4338ca;
+  outline-offset: 4px;
+  border-radius: 8px;
+}
+
+details.settings-section[open] > summary.section-header {
+  margin-bottom: 20px;
+}
+
+details.settings-section[open] > summary.section-header::after {
+  transform: rotate(45deg);
+}
+
+.accordion-status {
+  display: inline-block;
+  margin-top: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #6b7280;
+}
+
+.accordion-status.is-ok {
+  color: #15803d;
 }
 </style>

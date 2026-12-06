@@ -96,6 +96,16 @@ final class GoogleOAuthController extends AbstractController
         return $response;
     }
 
+    /** Öffentlich: Zeigt dem Login-UI, ob der Google-Knopf angeboten wird (keine Konfigurationsdetails). */
+    #[Route('/google/status', name: 'google_status', methods: ['GET'])]
+    public function status(): JsonResponse
+    {
+        $response = new JsonResponse(['configured' => $this->googleOAuthClient->isConfigured()]);
+        $response->headers->set('Cache-Control', 'no-store');
+
+        return $response;
+    }
+
     #[Route('/google/callback', name: 'google_callback', methods: ['GET'])]
     public function callback(Request $request): Response
     {

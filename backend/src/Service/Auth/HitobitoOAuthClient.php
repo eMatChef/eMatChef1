@@ -17,15 +17,17 @@ final class HitobitoOAuthClient
      */
     public const PROMPT_LOGIN = 'login';
 
-    private readonly string $issuer;
-    private readonly string $clientId;
-    private readonly string $clientSecret;
-    private readonly string $redirectUri;
     private readonly string $frontendBaseUrl;
+    private readonly OAuthProviderConfig $envConfig;
 
     /** @var array<string, mixed>|null */
     private ?array $discoveryDocument = null;
+    private ?string $discoveryIssuer = null;
 
+    /**
+     * Die skalaren Parameter sind der Fallback ohne MiDataOAuthSettings (Tests). Im Container liefert
+     * MiDataOAuthSettings die wirksame Konfiguration (Superadmin-Einstellung, sonst Umgebungsvariablen).
+     */
     public function __construct(
         private readonly HttpClientInterface $httpClient,
         #[Autowire('%env(APP_FRONTEND_URL)%')]
@@ -35,26 +37,55 @@ final class HitobitoOAuthClient
         #[Autowire('%env(MIDATA_OAUTH_CLIENT_ID)%')]
         string $clientId = '',
         #[Autowire('%env(MIDATA_OAUTH_CLIENT_SECRET)%')]
+        #[\SensitiveParameter]
         string $clientSecret = '',
         #[Autowire('%env(MIDATA_OAUTH_REDIRECT_URI)%')]
         string $redirectUri = '',
+        private readonly ?MiDataOAuthSettings $settings = null,
     ) {
         $this->frontendBaseUrl = rtrim(trim($frontendBaseUrl), '/');
-        $this->issuer = rtrim(trim($issuer), '/');
-        $this->clientId = trim($clientId);
-        $this->clientSecret = trim($clientSecret);
-        $configuredRedirect = trim($redirectUri);
-        $this->redirectUri = $configuredRedirect !== ''
-            ? $configuredRedirect
-            : $this->frontendBaseUrl . '/api/auth/midata/callback';
+        $this->envConfig = new OAuthProviderConfig(
+            MiDataOAuthSettings::SOURCE_ENV,
+            true,
+            MiDataOAuthSettings::normalizeUrl($issuer),
+            trim($clientId),
+            trim($clientSecret),
+            trim($redirectUri),
+        );
+    }
+
+    public function config(): OAuthProviderConfig
+    {
+        return $this->settings?->effective() ?? $this->envConfig;
     }
 
     public function isConfigured(): bool
     {
+        $config = $this->config();
+
         return $this->frontendBaseUrl !== ''
-            && $this->isHttpsUrl($this->issuer)
-            && $this->clientId !== ''
-            && $this->clientSecret !== '';
+            && $config->enabled
+            && $this->isHttpsUrl($config->issuer)
+            && $config->clientId !== ''
+            && $config->clientSecret !== '';
+    }
+
+    /** Wirksame Redirect-URI: konfiguriert oder APP_FRONTEND_URL + /api/auth/midata/callback. */
+    public function redirectUri(): string
+    {
+        $configured = $this->config()->redirectUri;
+
+        return $configured !== '' ? $configured : $this->frontendBaseUrl . '/api/auth/midata/callback';
+    }
+
+    private function issuer(): string
+    {
+        return $this->config()->issuer;
+    }
+
+    private function clientId(): string
+    {
+        return $this->config()->clientId;
     }
 
     public function getFrontendBaseUrl(): string
@@ -79,8 +110,8 @@ final class HitobitoOAuthClient
         $challenge = rtrim(strtr(base64_encode(hash('sha256', $state['codeVerifier'], true)), '+/', '-_'), '=');
 
         $query = [
-            'client_id' => $this->clientId,
-            'redirect_uri' => $this->redirectUri,
+            'client_id' => $this->clientId(),
+            'redirect_uri' => $this->redirectUri(),
             'response_type' => 'code',
             'scope' => implode(' ', self::SCOPES),
             'state' => $state['token'],
@@ -109,9 +140,9 @@ final class HitobitoOAuthClient
             $tokenResponse = $this->httpClient->request('POST', $this->requiredEndpoint($discovery, 'token_endpoint'), [
                 'body' => [
                     'code' => $code,
-                    'client_id' => $this->clientId,
-                    'client_secret' => $this->clientSecret,
-                    'redirect_uri' => $this->redirectUri,
+                    'client_id' => $this->clientId(),
+                    'client_secret' => $this->config()->clientSecret,
+                    'redirect_uri' => $this->redirectUri(),
                     'grant_type' => 'authorization_code',
                     'code_verifier' => $codeVerifier,
                 ],
@@ -125,7 +156,13 @@ final class HitobitoOAuthClient
         $accessToken = $tokenData['access_token'] ?? null;
         $idToken = $tokenData['id_token'] ?? null;
         if (!is_string($accessToken) || $accessToken === '' || !is_string($idToken) || $idToken === '') {
-            throw new MiDataOAuthException('failed', 'MiData token response is missing required tokens');
+            // OAuth-Fehlercode (z. B. invalid_client = Client-ID/Secret falsch, invalid_grant = Redirect-URI/Code) nur als Code loggen.
+            $oauthError = is_string($tokenData['error'] ?? null) ? preg_replace('/[^a-z_]/', '', $tokenData['error']) : null;
+            throw new MiDataOAuthException('failed', sprintf(
+                'MiData token response is missing required tokens (HTTP %d%s)',
+                $tokenResponse->getStatusCode(),
+                $oauthError !== null && $oauthError !== '' ? ', error ' . $oauthError : '',
+            ));
         }
 
         $idClaims = $this->verifyIdToken(
@@ -203,62 +240,133 @@ final class HitobitoOAuthClient
     }
 
     /**
+     * Verbindungstest für das Superadmin-UI: lädt das Discovery-Dokument und prüft jede Anforderung einzeln.
+     * Gibt keine Secrets zurück und ändert nichts.
+     *
+     * @return array{ok: bool, issuer: string, redirect_uri: string, checks: list<array{key: string, ok: bool, detail: string}>}
+     */
+    public function diagnose(): array
+    {
+        $config = $this->config();
+        $checks = [
+            ['key' => 'enabled', 'ok' => $config->enabled, 'detail' => $config->enabled ? '' : 'MiData-Login ist ausgeschaltet.'],
+            ['key' => 'issuer', 'ok' => $this->isHttpsUrl($config->issuer), 'detail' => $config->issuer],
+            ['key' => 'client_id', 'ok' => $config->clientId !== '', 'detail' => ''],
+            ['key' => 'client_secret', 'ok' => $config->clientSecret !== '', 'detail' => $config->secretUnreadable ? 'Secret nicht lesbar (APP_SECRET geändert?), bitte neu eingeben.' : ''],
+            ['key' => 'frontend_url', 'ok' => $this->frontendBaseUrl !== '', 'detail' => $this->frontendBaseUrl],
+        ];
+        if ($this->isHttpsUrl($config->issuer)) {
+            try {
+                $document = $this->fetchDiscoveryDocument($config->issuer);
+                $checks[] = ['key' => 'discovery', 'ok' => true, 'detail' => $config->issuer . '/.well-known/openid-configuration'];
+                foreach ($this->discoveryProblems($document, $config->issuer) as $key => $problem) {
+                    $checks[] = ['key' => $key, 'ok' => $problem === null, 'detail' => $problem ?? ''];
+                }
+            } catch (MiDataOAuthException $exception) {
+                $checks[] = ['key' => 'discovery', 'ok' => false, 'detail' => $exception->getMessage()];
+            }
+        }
+
+        return [
+            'ok' => array_reduce($checks, static fn (bool $carry, array $check): bool => $carry && $check['ok'], true),
+            'issuer' => $config->issuer,
+            'redirect_uri' => $this->redirectUri(),
+            'checks' => $checks,
+        ];
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private function getDiscoveryDocument(): array
     {
-        if ($this->discoveryDocument !== null) {
+        $issuer = $this->issuer();
+        if ($this->discoveryDocument !== null && $this->discoveryIssuer === $issuer) {
             return $this->discoveryDocument;
         }
 
+        $document = $this->fetchDiscoveryDocument($issuer);
+        foreach ($this->discoveryProblems($document, $issuer) as $problem) {
+            if ($problem !== null) {
+                throw new MiDataOAuthException('failed', 'MiData OIDC discovery: ' . $problem);
+            }
+        }
+        $this->discoveryIssuer = $issuer;
+
+        return $this->discoveryDocument = $document;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function fetchDiscoveryDocument(string $issuer): array
+    {
         try {
-            $response = $this->httpClient->request('GET', $this->issuer . '/.well-known/openid-configuration', [
+            $response = $this->httpClient->request('GET', $issuer . '/.well-known/openid-configuration', [
                 'max_redirects' => 0,
+                'timeout' => 10,
             ]);
+            $status = $response->getStatusCode();
+            if ($status !== 200) {
+                throw new MiDataOAuthException('failed', sprintf('MiData OIDC discovery failed (HTTP %d)', $status));
+            }
             $document = $response->toArray(false);
+        } catch (MiDataOAuthException $exception) {
+            throw $exception;
         } catch (\Throwable $exception) {
-            throw new MiDataOAuthException('failed', 'MiData OIDC discovery failed', previous: $exception);
+            throw new MiDataOAuthException('failed', 'MiData OIDC discovery failed: ' . $exception->getMessage(), previous: $exception);
         }
 
-        if (
-            !is_array($document)
-            || !is_string($document['issuer'] ?? null)
-            || rtrim($document['issuer'], '/') !== $this->issuer
-        ) {
-            throw new MiDataOAuthException('failed', 'MiData OIDC discovery issuer is invalid');
-        }
+        return $document;
+    }
+
+    /**
+     * Prüft das Discovery-Dokument; null = in Ordnung, sonst eine lesbare Meldung (ohne Secrets).
+     *
+     * @param array<string, mixed> $document
+     * @return array<string, string|null>
+     */
+    private function discoveryProblems(array $document, string $issuer): array
+    {
+        $problems = [];
+        $documentIssuer = $document['issuer'] ?? null;
+        $problems['discovery_issuer'] = is_string($documentIssuer) && rtrim($documentIssuer, '/') === $issuer
+            ? null
+            : sprintf('issuer im Discovery-Dokument (%s) passt nicht zur konfigurierten Issuer-URL (%s)', is_string($documentIssuer) ? $documentIssuer : '-', $issuer);
+        $badEndpoints = [];
         foreach (['authorization_endpoint', 'token_endpoint', 'userinfo_endpoint', 'jwks_uri'] as $endpointName) {
             $endpoint = $document[$endpointName] ?? null;
             if (!is_string($endpoint) || !$this->isProviderUrl($endpoint)) {
-                throw new MiDataOAuthException('failed', 'MiData OIDC discovery endpoint is invalid');
+                $badEndpoints[] = $endpointName;
             }
         }
+        $problems['endpoints'] = $badEndpoints === [] ? null : 'fehlende oder fremde Endpoints: ' . implode(', ', $badEndpoints);
         $supportedScopes = $document['scopes_supported'] ?? [];
-        if (!is_array($supportedScopes) || array_diff(self::SCOPES, $supportedScopes) !== []) {
-            throw new MiDataOAuthException('failed', 'MiData OIDC discovery does not support required scopes');
-        }
-        $supportedAlgorithms = $document['id_token_signing_alg_values_supported'] ?? [];
-        if (!is_array($supportedAlgorithms) || !in_array('RS256', $supportedAlgorithms, true)) {
-            throw new MiDataOAuthException('failed', 'MiData OIDC discovery does not support RS256 ID tokens');
-        }
-        $supportedResponseTypes = $document['response_types_supported'] ?? [];
-        if (!is_array($supportedResponseTypes) || !in_array('code', $supportedResponseTypes, true)) {
-            throw new MiDataOAuthException('failed', 'MiData OIDC discovery does not support authorization code flow');
-        }
-        $supportedGrantTypes = $document['grant_types_supported'] ?? [];
-        if (!is_array($supportedGrantTypes) || !in_array('authorization_code', $supportedGrantTypes, true)) {
-            throw new MiDataOAuthException('failed', 'MiData OIDC discovery does not support authorization code grant');
-        }
-        $supportedChallengeMethods = $document['code_challenge_methods_supported'] ?? [];
-        if (!is_array($supportedChallengeMethods) || !in_array('S256', $supportedChallengeMethods, true)) {
-            throw new MiDataOAuthException('failed', 'MiData OIDC discovery does not support PKCE S256');
-        }
-        $tokenAuthMethods = $document['token_endpoint_auth_methods_supported'] ?? [];
-        if (!is_array($tokenAuthMethods) || !in_array('client_secret_post', $tokenAuthMethods, true)) {
-            throw new MiDataOAuthException('failed', 'MiData OIDC discovery does not support client_secret_post');
-        }
+        $missingScopes = is_array($supportedScopes) ? array_values(array_diff(self::SCOPES, $supportedScopes)) : self::SCOPES;
+        $problems['scopes'] = $missingScopes === [] ? null : 'Scopes nicht angeboten: ' . implode(', ', $missingScopes);
+        $problems['signing_alg'] = $this->listContains($document, 'id_token_signing_alg_values_supported', 'RS256') ? null : 'RS256 für ID-Tokens nicht angeboten';
+        $problems['response_type'] = $this->listContains($document, 'response_types_supported', 'code') ? null : 'response_type code nicht angeboten';
+        $problems['grant_type'] = $this->listContains($document, 'grant_types_supported', 'authorization_code') ? null : 'grant_type authorization_code nicht angeboten';
+        $problems['pkce'] = $this->listContains($document, 'code_challenge_methods_supported', 'S256') ? null : 'PKCE S256 nicht angeboten';
+        $problems['token_auth'] = $this->listContains($document, 'token_endpoint_auth_methods_supported', 'client_secret_post') ? null : 'client_secret_post nicht angeboten';
 
-        return $this->discoveryDocument = $document;
+        return $problems;
+    }
+
+    /**
+     * Fehlt grant_types_supported, gilt der OIDC-Standardwert (authorization_code, implicit; Discovery 1.0, Abschnitt 3).
+     * Alle anderen Listen müssen den Wert explizit enthalten.
+     *
+     * @param array<string, mixed> $document
+     */
+    private function listContains(array $document, string $key, string $value): bool
+    {
+        if (!array_key_exists($key, $document)) {
+            return $key === 'grant_types_supported' && $value === 'authorization_code';
+        }
+        $list = $document[$key];
+
+        return is_array($list) && in_array($value, $list, true);
     }
 
     /**
@@ -345,9 +453,9 @@ final class HitobitoOAuthClient
         if (
             ($claims['iss'] ?? null) !== $issuer
             || !is_array($audiences)
-            || !in_array($this->clientId, $audiences, true)
+            || !in_array($this->clientId(), $audiences, true)
             || ($hasMultipleAudiences && !is_string($claims['azp'] ?? null))
-            || (isset($claims['azp']) && $claims['azp'] !== $this->clientId)
+            || (isset($claims['azp']) && $claims['azp'] !== $this->clientId())
             || !is_numeric($claims['exp'] ?? null)
             || (int) $claims['exp'] <= $now
             || !is_numeric($claims['iat'] ?? null)
@@ -465,7 +573,7 @@ final class HitobitoOAuthClient
         }
 
         $urlHost = parse_url($url, PHP_URL_HOST);
-        $issuerHost = parse_url($this->issuer, PHP_URL_HOST);
+        $issuerHost = parse_url($this->issuer(), PHP_URL_HOST);
 
         return is_string($urlHost)
             && is_string($issuerHost)

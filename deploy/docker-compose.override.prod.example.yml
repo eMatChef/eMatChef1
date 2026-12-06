@@ -64,3 +64,9 @@ services:
       # Cloudflare Turnstile (nur Registrierung /api/auth/register): Secret in .env, nie committen
       TURNSTILE_SECRET_KEY: "${TURNSTILE_SECRET_KEY:-}"
       TURNSTILE_SKIP_VERIFY: "${TURNSTILE_SKIP_VERIFY:-0}"
+      # MiData-Login (OIDC): empfohlen in der App unter Superadmin → Integrationen → MiData (DB, Secret verschlüsselt,
+      # Änderung nur mit 2FA). Diese Variablen gelten nur, solange dort nichts gespeichert ist.
+      MIDATA_OAUTH_ISSUER: "${MIDATA_OAUTH_ISSUER:-https://db.scout.ch}"
+      MIDATA_OAUTH_CLIENT_ID: "${MIDATA_OAUTH_CLIENT_ID:-}"
+      MIDATA_OAUTH_CLIENT_SECRET: "${MIDATA_OAUTH_CLIENT_SECRET:-}"
+      MIDATA_OAUTH_REDIRECT_URI: "${MIDATA_OAUTH_REDIRECT_URI:-}"

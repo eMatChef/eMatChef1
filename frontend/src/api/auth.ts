@@ -240,6 +240,18 @@ export function googleAuthStartUrl(redirectPath?: string | null): string {
   return absoluteApiUrl(`/api/auth/google${query ? `?${query}` : ''}`)
 }
 
+/** Ob der MiData-Login auf diesem Server konfiguriert ist (öffentlich, ohne Details). */
+export async function getMiDataLoginStatus(): Promise<boolean> {
+  const { data } = await apiClient.get<{ configured?: boolean }>('/api/auth/midata/status')
+  return Boolean(data?.configured)
+}
+
+/** Ob der Google-Login auf diesem Server konfiguriert ist (öffentlich, ohne Details). */
+export async function getGoogleLoginStatus(): Promise<boolean> {
+  const { data } = await apiClient.get<{ configured?: boolean }>('/api/auth/google/status')
+  return Boolean(data?.configured)
+}
+
 export function midataAuthStartUrl(redirectPath?: string | null): string {
   const params = new URLSearchParams()
   if (redirectPath && redirectPath.startsWith('/') && !redirectPath.startsWith('//')) {

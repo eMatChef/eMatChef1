@@ -30,6 +30,7 @@ final class HitobitoApiClient implements HitobitoGroupLookup, HitobitoRoleLookup
         private readonly HttpClientInterface $httpClient,
         private readonly array $providerIssuers,
         private readonly LoggerInterface $logger,
+        private readonly ?MiDataOAuthSettings $settings = null,
     ) {}
 
     public function getGroup(string $provider, string $accessToken, string $groupId): ?HitobitoGroup
@@ -286,6 +287,11 @@ final class HitobitoApiClient implements HitobitoGroupLookup, HitobitoRoleLookup
     private function providerBaseUrl(string $provider): string
     {
         $issuer = $this->providerIssuers[$provider] ?? null;
+        if ($provider === MiDataOAuthSettings::PROVIDER && $this->settings !== null) {
+            // Gleiche Instanz wie beim Login (Superadmin-Einstellung oder MIDATA_OAUTH_ISSUER).
+            $configured = $this->settings->effective()->issuer;
+            $issuer = $configured !== '' ? $configured : $issuer;
+        }
         if (!is_string($issuer) || filter_var($issuer, FILTER_VALIDATE_URL) === false) {
             throw new HitobitoApiException('unknown_provider', 'Hitobito API provider is not configured');
         }

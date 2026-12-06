@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service\Grossanlass;
 
 use App\Service\Auth\GoogleOAuthException;
+use App\Service\Auth\GoogleOAuthSettings;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
@@ -23,8 +24,8 @@ final class GmailOAuthClient
         'https://www.googleapis.com/auth/gmail.modify',
     ];
 
-    private readonly string $clientId;
-    private readonly string $clientSecret;
+    private readonly string $envClientId;
+    private readonly string $envClientSecret;
     private readonly string $redirectUri;
     private readonly string $frontendBaseUrl;
 
@@ -40,10 +41,11 @@ final class GmailOAuthClient
         string $gmailRedirectUri = '',
         #[Autowire('%env(GOOGLE_OAUTH_REDIRECT_URI)%')]
         string $loginRedirectUri = '',
+        private readonly ?GoogleOAuthSettings $settings = null,
     ) {
         $this->frontendBaseUrl = rtrim(trim($frontendBaseUrl), '/');
-        $this->clientId = trim($clientId);
-        $this->clientSecret = trim($clientSecret);
+        $this->envClientId = trim($clientId);
+        $this->envClientSecret = trim($clientSecret);
         $configured = trim($gmailRedirectUri);
         $this->redirectUri = $configured !== ''
             ? $configured
@@ -68,9 +70,23 @@ final class GmailOAuthClient
         return $this->frontendBaseUrl . '/api/auth/google/gmail/callback';
     }
 
+    /**
+     * Gleicher Google-Client wie der Login (Superadmin-Einstellung, sonst GOOGLE_OAUTH_*). Der Ein/Aus-Schalter des
+     * Logins gilt hier bewusst nicht: Gmail bleibt verbunden, auch wenn der Google-Login ausgeschaltet ist.
+     */
+    private function clientId(): string
+    {
+        return $this->settings !== null ? $this->settings->effective()->clientId : $this->envClientId;
+    }
+
+    private function clientSecret(): string
+    {
+        return $this->settings !== null ? $this->settings->effective()->clientSecret : $this->envClientSecret;
+    }
+
     public function isConfigured(): bool
     {
-        return $this->clientId !== '' && $this->clientSecret !== '' && $this->frontendBaseUrl !== '';
+        return $this->clientId() !== '' && $this->clientSecret() !== '' && $this->frontendBaseUrl !== '';
     }
 
     public function getFrontendBaseUrl(): string
@@ -90,7 +106,7 @@ final class GmailOAuthClient
         }
 
         return self::AUTH_URL . '?' . http_build_query([
-            'client_id' => $this->clientId,
+            'client_id' => $this->clientId(),
             'redirect_uri' => $this->redirectUri,
             'response_type' => 'code',
             'scope' => implode(' ', self::SCOPES),
@@ -108,8 +124,8 @@ final class GmailOAuthClient
     {
         $tokenData = $this->requestToken([
             'code' => $code,
-            'client_id' => $this->clientId,
-            'client_secret' => $this->clientSecret,
+            'client_id' => $this->clientId(),
+            'client_secret' => $this->clientSecret(),
             'redirect_uri' => $this->redirectUri,
             'grant_type' => 'authorization_code',
         ]);
@@ -136,8 +152,8 @@ final class GmailOAuthClient
     {
         $tokenData = $this->requestToken([
             'refresh_token' => $refreshToken,
-            'client_id' => $this->clientId,
-            'client_secret' => $this->clientSecret,
+            'client_id' => $this->clientId(),
+            'client_secret' => $this->clientSecret(),
             'grant_type' => 'refresh_token',
         ]);
         $accessToken = $tokenData['access_token'] ?? null;
