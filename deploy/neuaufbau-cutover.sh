@@ -52,6 +52,16 @@ if [[ "$DRY_RUN" -eq 0 ]]; then
 fi
 
 dc() { docker compose -p "$COMPOSE_PROJECT" "$@"; }
+
+# Demo-Befehle verlangen EMATCHEF_ENV_NAME im Backend (DemoEnvironmentGuard); vorher prüfen statt nach dem Leeren scheitern.
+if [[ "$SEED" == "demo" && "$DRY_RUN" -eq 0 ]]; then
+  ENV_NAME="$(dc config --format json 2>/dev/null | python3 -c 'import json,sys; print((json.load(sys.stdin)["services"]["backend"].get("environment") or {}).get("EMATCHEF_ENV_NAME",""))' 2>/dev/null || true)"
+  if [[ "$ENV_NAME" != "develop" && "$ENV_NAME" != "staging" && "$ENV_NAME" != "local" ]]; then
+    echo "EMATCHEF_ENV_NAME ist im Backend nicht develop/staging/local (gefunden: '${ENV_NAME}')." >&2
+    echo "In docker-compose.override.yml beim Backend unter environment: ergänzen (siehe deploy/docker-compose.override.*.example.yml). Abbruch, DB unverändert." >&2
+    exit 1
+  fi
+fi
 psql_db() { dc exec -T db psql -v ON_ERROR_STOP=1 -U "$DB_USER" -d "$1" -tA -c "$2"; }
 
 echo "==> Projekt ${COMPOSE_PROJECT}, DB ${DB_NAME}"
@@ -131,8 +141,13 @@ for i in $(seq 1 180); do
   fi
 done
 
-# 5. Startdaten
+# Der Cache in var/cache/prod stammt noch vom alten Code (CD hat am Schema-Check abgebrochen): neu aufbauen.
 console() { dc exec -T backend php bin/console "$@"; }
+echo "==> Symfony-Cache neu aufbauen"
+dc exec -T -u 0 backend rm -rf var/cache/prod
+console cache:warmup --env=prod
+
+# 5. Startdaten
 if [[ "$SEED" == "demo" ]]; then
   echo "==> Demo-Szenarien"
   console app:demo:sync --all
