@@ -1,22 +1,26 @@
-# Smoke-E2E gegen die laufende Develop-/Prod-App (siehe docs/E2E.md).
+# Smoke-E2E gegen die laufende Develop-App (siehe docs/E2E.md), sobald ein Push-Deploy auf develop fertig ist.
+# Prüft den Live-Server, nicht PR-Code; darum nicht mehr bei jedem PR. Release-PRs nach staging/prod prüft ci.yml.
 # Noch nicht Teil von «CI ok» — erst stabilisieren.
 
 name: E2E Smoke
 
 on:
-  pull_request:
-    branches: [develop, prod]
-  push:
-    branches: [develop, prod]
+  workflow_run:
+    workflows: ["CD Develop"]
+    types: [completed]
   workflow_dispatch:
 
 concurrency:
-  group: e2e-smoke-${{ github.event.pull_request.number || github.ref }}
+  group: e2e-smoke
   cancel-in-progress: true
 
 jobs:
   smoke:
     name: Playwright smoke
+    # Nur nach erfolgreichem Deploy durch einen Push (nicht nach dem stündlichen Nachzieher).
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     # Vorerst soft: Secrets/Flakes sollen Merges nicht blockieren

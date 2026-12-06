@@ -5,8 +5,8 @@ on:
     branches:
       - staging
   schedule:
-    # Nachzieher: alle 30 Min, falls Push-CD ausfiel oder Server hinterherhinkt
-    - cron: "*/30 * * * *"
+    # Nachzieher: stündlich, falls Push-CD ausfiel oder Server hinterherhinkt
+    - cron: "17 * * * *"
   workflow_dispatch:
 
 concurrency:
