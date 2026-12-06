@@ -722,6 +722,16 @@ onMounted(loadOrganisations)
 onMounted(() => {
   void initTurnstile()
 })
+/** Ruft den Handler auf, dessen Schlüssel genau dem Wert aus der URL entspricht; kein Zugriff per Property-Namen. */
+function runResultHandler(handlers: Record<string, () => void>, result: string): void {
+  for (const [key, handler] of Object.entries(handlers)) {
+    if (key === result) {
+      handler()
+      return
+    }
+  }
+}
+
 onMounted(() => {
   const incomingCode = route.query.join_code
   if (typeof incomingCode === 'string' && incomingCode.trim().length > 0) {
@@ -763,7 +773,7 @@ onMounted(() => {
       error.value = t('pendingAssignment.midataJoinFailed')
     },
   }
-  new Map(Object.entries(joinResultMessages)).get(midataJoinResult)?.()
+  runResultHandler(joinResultMessages, midataJoinResult)
 
   const midataOnboardingResult =
     typeof route.query.midata_onboarding_result === 'string' ? route.query.midata_onboarding_result : ''
@@ -790,7 +800,7 @@ onMounted(() => {
       error.value = t('pendingAssignment.midataOnboardingFailed')
     },
   }
-  new Map(Object.entries(onboardingResultMessages)).get(midataOnboardingResult)?.()
+  runResultHandler(onboardingResultMessages, midataOnboardingResult)
 
   const incomingRole = route.query.invite_role
   if (typeof incomingRole === 'string' && incomingRole.trim().length > 0) {
