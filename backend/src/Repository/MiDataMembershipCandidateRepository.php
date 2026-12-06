@@ -40,4 +40,19 @@ class MiDataMembershipCandidateRepository extends ServiceEntityRepository
             ->getQuery()
             ->getResult();
     }
+
+    /**
+     * @return list<MiDataMembershipCandidate>
+     */
+    public function findReservedForExternalGroup(string $provider, string $externalGroupId): array
+    {
+        return $this->createQueryBuilder('c')
+            ->where('c.provider = :provider')
+            ->andWhere('c.externalGroupId = :groupId')
+            ->andWhere('c.reservedAt IS NOT NULL')
+            ->setParameter('provider', $provider)
+            ->setParameter('groupId', $externalGroupId)
+            ->getQuery()
+            ->getResult();
+    }
 }

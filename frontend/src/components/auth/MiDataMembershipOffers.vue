@@ -20,38 +20,58 @@
         {{
           offer.department_exists
             ? t('pendingAssignment.midataOnboardingExistingHint')
-            : t('pendingAssignment.midataOnboardingRedirectHint')
+            : t('pendingAssignment.midataOnboardingAdminHint')
         }}
       </p>
       <EButton variant="primary" :disabled="starting" @click="start('offer', offer.id)">
         {{
           offer.department_exists
             ? t('pendingAssignment.midataOnboardingJoin')
-            : t('pendingAssignment.midataOnboardingSetup')
+            : t('pendingAssignment.midataOnboardingRequestAdmin')
         }}
       </EButton>
     </div>
 
-    <div v-if="searchRequired" class="midata-offers__search">
+    <div v-if="searchRequired || candidates.length > 0" class="midata-offers__search">
       <p v-if="offers.length > 0" class="midata-offers__subtitle">{{ t('layout.profileModal.midataSection') }}</p>
-      <ESearchField
-        v-model="query"
-        :label="t('pendingAssignment.midataSearchLabel')"
-        @clear="clearSearch"
-      />
-      <p class="midata-offers__hint">{{ t('pendingAssignment.midataSearchHint') }}</p>
+      <template v-if="searchRequired">
+        <ESearchField
+          v-model="query"
+          :label="t('pendingAssignment.midataSearchLabel')"
+          @clear="clearSearch"
+        />
+        <p class="midata-offers__hint">{{ t('pendingAssignment.midataSearchHint') }}</p>
+      </template>
+      <label class="midata-offers__filter">
+        <input v-model="existingOnly" type="checkbox" />
+        {{ t('pendingAssignment.midataExistingOnly') }}
+      </label>
       <ELoadingState v-if="searching" variant="inline" :message="t('pendingAssignment.searchLoading')" />
-      <div v-for="candidate in results" :key="candidate.id" class="midata-offers__hit">
+      <div v-for="candidate in visibleCandidates" :key="candidate.id" class="midata-offers__hit">
         <div>
           <p class="midata-offers__name">{{ candidate.department_name }}</p>
-          <p class="midata-offers__role">{{ roleLabel(candidate.role) }}</p>
+          <p class="midata-offers__role">
+            {{ roleLabel(candidate.role) }} ·
+            <span :class="candidate.department_exists ? 'midata-offers__exists' : 'midata-offers__missing'">
+              {{
+                candidate.department_exists
+                  ? t('pendingAssignment.midataDepartmentExists')
+                  : t('pendingAssignment.midataDepartmentMissing')
+              }}
+            </span>
+          </p>
         </div>
         <EButton variant="secondary" :disabled="starting" @click="start('candidate', candidate.id)">
-          {{ t('pendingAssignment.midataSearchSelect') }}
+          {{ candidateAction(candidate) }}
         </EButton>
       </div>
       <p v-if="showNoResults" class="midata-offers__hint">{{ t('pendingAssignment.midataSearchEmpty') }}</p>
+      <p class="midata-offers__hint">{{ t('pendingAssignment.midataCandidateHint') }}</p>
     </div>
+
+    <p v-if="reservations.length > 0" class="midata-offers__hint">
+      {{ t('pendingAssignment.midataReservations', { names: reservations.join(', ') }) }}
+    </p>
   </div>
 </template>
 
@@ -76,6 +96,9 @@ const emit = defineEmits<{ availability: [available: boolean] }>()
 const { t } = useI18n()
 const offers = ref<MiDataDepartmentOnboardingOffer[]>([])
 const searchRequired = ref(false)
+const candidates = ref<MiDataMembershipCandidate[]>([])
+const reservations = ref<string[]>([])
+const existingOnly = ref(false)
 const query = ref('')
 const results = ref<MiDataMembershipCandidate[]>([])
 const searching = ref(false)
@@ -83,7 +106,16 @@ const searched = ref(false)
 const starting = ref(false)
 let searchTimer: ReturnType<typeof setTimeout> | null = null
 
-const hasContent = computed(() => offers.value.length > 0 || searchRequired.value)
+const hasContent = computed(
+  () =>
+    offers.value.length > 0 || searchRequired.value || candidates.value.length > 0 || reservations.value.length > 0,
+)
+/** Ohne Suchmodus die direkt geladenen Zugehörigkeiten, sonst die Suchtreffer; beide nach Filter. */
+const visibleCandidates = computed(() =>
+  (searchRequired.value ? results.value : candidates.value).filter(
+    (candidate) => !existingOnly.value || candidate.department_exists,
+  ),
+)
 const showNoResults = computed(
   () => searched.value && !searching.value && query.value.trim().length >= 2 && results.value.length === 0,
 )
@@ -93,18 +125,34 @@ async function load() {
     const status = await getMiDataDepartmentOnboardingOffers()
     offers.value = status.offers
     searchRequired.value = status.search_required
+    candidates.value = status.candidates ?? []
+    reservations.value = status.reservations ?? []
   } catch (e) {
     console.error(e)
     offers.value = []
     searchRequired.value = false
+    candidates.value = []
+    reservations.value = []
   }
   emit('availability', hasContent.value)
 }
 
 function roleLabel(role: MiDataMembershipRole): string {
+  if (role === 'mitglied') return t('pendingAssignment.midataOnboardingRoleMember')
   return role === 'abteilungsleitung'
     ? t('pendingAssignment.midataOnboardingRoleAbteilungsleitung')
     : t('pendingAssignment.midataOnboardingRoleMaterialwart')
+}
+
+function candidateAction(candidate: MiDataMembershipCandidate): string {
+  if (candidate.role !== 'mitglied') {
+    return candidate.department_exists
+      ? t('pendingAssignment.midataOnboardingJoin')
+      : t('pendingAssignment.midataOnboardingRequestAdmin')
+  }
+  return candidate.department_exists
+    ? t('pendingAssignment.midataMemberRequest')
+    : t('pendingAssignment.midataMemberReserve')
 }
 
 function clearSearch() {
@@ -118,18 +166,16 @@ function start(kind: 'offer' | 'candidate', id: string) {
   window.location.assign(midataOnboardingStartUrl(kind, id))
 }
 
-watch(query, (value) => {
+watch(existingOnly, () => {
+  if (searchRequired.value && query.value.trim().length >= 2) runSearch(query.value.trim())
+})
+
+function runSearch(q: string) {
   if (searchTimer) clearTimeout(searchTimer)
-  const q = value.trim()
-  if (q.length < 2) {
-    results.value = []
-    searched.value = false
-    return
-  }
   searchTimer = setTimeout(async () => {
     searching.value = true
     try {
-      results.value = await searchMiDataMembershipCandidates(q)
+      results.value = await searchMiDataMembershipCandidates(q, existingOnly.value)
     } catch (e) {
       console.error(e)
       results.value = []
@@ -138,6 +184,17 @@ watch(query, (value) => {
       searched.value = true
     }
   }, 250)
+}
+
+watch(query, (value) => {
+  if (searchTimer) clearTimeout(searchTimer)
+  const q = value.trim()
+  if (q.length < 2) {
+    results.value = []
+    searched.value = false
+    return
+  }
+  runSearch(q)
 })
 
 onMounted(load)
@@ -213,6 +270,22 @@ onUnmounted(() => {
 
 .midata-offers__search {
   margin-top: 16px;
+}
+
+.midata-offers__filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 12px;
+  font-size: 14px;
+}
+
+.midata-offers__exists {
+  color: rgb(var(--v-theme-success));
+}
+
+.midata-offers__missing {
+  color: rgba(var(--v-theme-on-surface), 0.6);
 }
 
 .midata-offers__subtitle {

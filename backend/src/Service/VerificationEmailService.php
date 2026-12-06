@@ -257,9 +257,10 @@ class VerificationEmailService
         ?string $message,
         string $reviewUrl,
         ?string $recipientLocale = null,
+        string $templateKey = 'join_request.manager_notify',
     ): void {
         $locale = $this->mailTemplateContent->normalizeLocaleParam(trim((string) ($recipientLocale ?? '')));
-        $tpl = $this->mailTemplateContent->getTemplate('join_request.manager_notify', $locale);
+        $tpl = $this->mailTemplateContent->getTemplate($templateKey, $locale);
         if ($tpl === null) {
             throw $this->vex('tpl_join_mgr', $locale);
         }
@@ -312,7 +313,7 @@ class VerificationEmailService
                 'footer_note' => (string) ($htmlCfg['footer_note'] ?? ''),
             ], ['lead_html', 'message_html'], $locale));
 
-        $this->mailer->send(MailLogKind::stamp($email, 'join_request.manager_notify'));
+        $this->mailer->send(MailLogKind::stamp($email, $templateKey));
     }
 
     public function sendAdminJoinRequestManagerNotification(

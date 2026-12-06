@@ -164,6 +164,7 @@
             <div class="pending-item-main">
               <span class="pending-email">{{ jr.name }}</span>
               <span v-if="jr.email" class="pending-user-name">{{ jr.email }}</span>
+              <span v-if="jr.midata_verified" class="pending-midata-badge">{{ t('settings.departmentUsers.pendingJoinMidataVerified') }}</span>
               <p v-if="jr.message" class="pending-join-message">{{ t('settings.departmentUsers.pendingJoinMessage', { text: jr.message }) }}</p>
             </div>
             <div class="pending-join-actions">
@@ -1919,6 +1920,16 @@ onUnmounted(() => {
   margin: 0;
   color: #64748b;
   font-size: 13px;
+}
+
+.pending-midata-badge {
+  align-self: flex-start;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #166534;
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .pending-error {

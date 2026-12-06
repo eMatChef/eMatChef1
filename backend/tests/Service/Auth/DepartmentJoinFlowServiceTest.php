@@ -13,11 +13,13 @@ use App\Service\AuditLogger;
 use App\Service\Auth\DepartmentJoinFlowService;
 use App\Service\Auth\DepartmentJoinOutcomeStatus;
 use App\Service\Auth\HitobitoOAuthSession;
+use App\Service\Auth\HitobitoRole;
 use App\Service\Auth\MiDataDepartmentMembershipVerifier;
 use App\Service\Auth\MiDataDepartmentVerificationResult;
 use App\Service\Auth\MiDataDepartmentVerificationStatus;
 use App\Service\Auth\MiDataGroupMembershipSynchronizer;
 use App\Service\Auth\MiDataGroupMembershipSyncResult;
+use App\Service\Auth\MiDataSupportedRoleCatalog;
 use App\Service\JoinRequestNotifier;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\EntityRepository;
@@ -27,9 +29,44 @@ use Psr\Log\LoggerInterface;
 
 final class DepartmentJoinFlowServiceTest extends TestCase
 {
-    public function testConfirmedJoinCreatesUserMembershipAndReviewerlessApprovedRequest(): void
+    public function testConfirmedOrdinaryMemberNeedsTheApprovalOfTheManagers(): void
     {
         $fixture = $this->flowFixture(MiDataDepartmentVerificationStatus::CONFIRMED);
+        $fixture['groupMembershipSynchronizer']->expects(self::never())->method('sync');
+        $fixture['entityManager']->expects(self::once())->method('persist')
+            ->willReturnCallback(static function (object $entity) use (&$fixture): void {
+                $fixture['persisted'][] = $entity;
+            });
+        $fixture['auditLogger']->expects(self::never())->method('log');
+        $fixture['notifier']->expects(self::once())->method('notifyJoinRequestCreated');
+        $fixture['notifier']->expects(self::never())->method('notifyMiDataManagerJoined');
+
+        $result = $fixture['service']->submitJoinCode($fixture['user'], 'department-1', $this->oauthSession());
+
+        self::assertSame(DepartmentJoinOutcomeStatus::REQUEST_CREATED, $result->status);
+        self::assertCount(1, $fixture['persisted']);
+        $request = $fixture['persisted'][0];
+        self::assertInstanceOf(JoinRequest::class, $request);
+        self::assertSame('pending', $request->getStatus());
+        self::assertTrue($request->isMidataVerified());
+    }
+
+    public function testConfirmedOrdinaryMemberMarksAnExistingPendingRequestAsMiDataVerified(): void
+    {
+        $pending = (new JoinRequest())->setId('request-123456')->setUser($this->user())->setDepartment($this->department());
+        $fixture = $this->flowFixture(MiDataDepartmentVerificationStatus::CONFIRMED, null, $pending);
+        $fixture['entityManager']->expects(self::never())->method('persist');
+
+        $result = $fixture['service']->submitJoinCode($fixture['user'], 'department-1', $this->oauthSession());
+
+        self::assertSame(DepartmentJoinOutcomeStatus::REQUEST_ALREADY_PENDING, $result->status);
+        self::assertSame('pending', $pending->getStatus());
+        self::assertTrue($pending->isMidataVerified());
+    }
+
+    public function testConfirmedMaterialwartJoinsDirectlyAndNotifiesTheManagers(): void
+    {
+        $fixture = $this->flowFixture(MiDataDepartmentVerificationStatus::CONFIRMED, materialwart: true);
         $fixture['groupMembershipSynchronizer']->expects(self::once())
             ->method('sync')
             ->with($fixture['user'], $fixture['department'], $fixture['verification'])
@@ -41,6 +78,8 @@ final class DepartmentJoinFlowServiceTest extends TestCase
         $fixture['entityManager']->expects(self::once())->method('flush');
         $fixture['auditLogger']->expects(self::once())->method('log');
         $fixture['notifier']->expects(self::never())->method('notifyJoinRequestCreated');
+        $fixture['notifier']->expects(self::once())->method('notifyMiDataManagerJoined')
+            ->with($fixture['user'], $fixture['department']);
 
         $result = $fixture['service']->submitJoinCode(
             $fixture['user'],
@@ -52,7 +91,7 @@ final class DepartmentJoinFlowServiceTest extends TestCase
         $membership = $fixture['persisted'][0];
         $request = $fixture['persisted'][1];
         self::assertInstanceOf(Membership::class, $membership);
-        self::assertSame('dep-u', $membership->getRole());
+        self::assertSame('dep-mw', $membership->getRole());
         self::assertTrue($membership->getIsPrimary());
         self::assertInstanceOf(JoinRequest::class, $request);
         self::assertSame('approved', $request->getStatus());
@@ -207,7 +246,7 @@ final class DepartmentJoinFlowServiceTest extends TestCase
             ->setId('request-123456')
             ->setUser($this->user())
             ->setDepartment($this->department());
-        $fixture = $this->flowFixture(MiDataDepartmentVerificationStatus::CONFIRMED, null, $pending);
+        $fixture = $this->flowFixture(MiDataDepartmentVerificationStatus::CONFIRMED, null, $pending, materialwart: true);
         $fixture['entityManager']->expects(self::once())->method('persist')
             ->willReturnCallback(static function (object $entity) use (&$fixture): void {
                 $fixture['persisted'][] = $entity;
@@ -260,6 +299,7 @@ final class DepartmentJoinFlowServiceTest extends TestCase
         ?Membership $membership = null,
         ?JoinRequest $pendingRequest = null,
         ?JoinRequest $approvedRequest = null,
+        bool $materialwart = false,
     ): array {
         $user = $this->user();
         $department = $this->department();
@@ -291,7 +331,10 @@ final class DepartmentJoinFlowServiceTest extends TestCase
             static fn (string $entityClass): EntityRepository => $repositories[$entityClass],
         );
         $verifier = $this->createMock(MiDataDepartmentMembershipVerifier::class);
-        $verification = new MiDataDepartmentVerificationResult($verificationStatus);
+        $role = new HitobitoRole('person-1', 'ext-51', MiDataSupportedRoleCatalog::MATERIALWART, null, null);
+        $verification = $materialwart
+            ? new MiDataDepartmentVerificationResult($verificationStatus, $role, [$role], 'ext-51', 'person-1')
+            : new MiDataDepartmentVerificationResult($verificationStatus);
         $verifier->method('verify')->willReturn($verification);
         $groupMembershipSynchronizer = $this->createMock(MiDataGroupMembershipSynchronizer::class);
         $groupMembershipSynchronizer->method('sync')->willReturn(new MiDataGroupMembershipSyncResult());

@@ -38,6 +38,9 @@
           <span v-else class="request-kind-badge request-kind-badge--admin">
             {{ t('supportRequests.kindAdminRequest') }}
           </span>
+          <span v-if="req.midata_verified" class="request-kind-badge request-kind-badge--midata">
+            {{ t('supportRequests.midataVerified') }}
+          </span>
           <div class="title">
             {{ isUnassignedUser(req) ? t('supportRequests.unassignedUserTitle') : req.requested_department_name }}
           </div>
@@ -101,6 +104,14 @@
             </template>
           </template>
           <template v-else>
+            <button
+              v-if="req.midata_verified && canHandleUnassignedUsers"
+              class="btn btn-success btn-sm"
+              :disabled="loading"
+              @click="approveFromMiData(req)"
+            >
+              {{ t('supportRequests.approveFromMiData') }}
+            </button>
             <template v-if="canAssignSupportRequests">
               <button
                 class="btn btn-success btn-sm"
@@ -355,6 +366,7 @@ import {
   filterOrganisationsForUserPickers,
 } from '@/utils/organisationUserPicker'
 import {
+  approveMiDataAdminJoinRequest,
   assignAdminJoinRequest,
   assignUnassignedUser,
   decideAdminJoinRequest,
@@ -513,6 +525,31 @@ async function decideAdmin(id: string) {
     await loadRequests()
   } catch (err: any) {
     error.value = err?.response?.data?.error || t('supportRequests.errors.decideFailed')
+  } finally {
+    loading.value = false
+  }
+}
+
+async function approveFromMiData(req: PendingAdminJoinRequest) {
+  if (!req.id) return
+  const confirmed = await confirm.confirm({
+    title: t('supportRequests.approveFromMiData'),
+    message: t('supportRequests.approveFromMiDataConfirm', { name: req.requested_department_name, user: req.name }),
+    confirmText: t('supportRequests.approveFromMiData'),
+    cancelText: t('common.cancel'),
+  })
+  if (!confirmed) return
+  loading.value = true
+  error.value = null
+  try {
+    const result = await approveMiDataAdminJoinRequest(req.id)
+    toast.success(t('supportRequests.toastMiDataApproved', { name: result.assigned_department_name }))
+    await loadRequests()
+  } catch (err) {
+    const apiError = (err as { response?: { data?: { error?: string } } })?.response?.data?.error
+    const msg = apiError || t('supportRequests.errors.decideFailed')
+    error.value = msg
+    toast.error(msg)
   } finally {
     loading.value = false
   }
@@ -841,6 +878,11 @@ watch(activeTab, loadRequests)
 .request-kind-badge--admin {
   background: #fef3c7;
   color: #92400e;
+}
+
+.request-kind-badge--midata {
+  background: #dcfce7;
+  color: #166534;
 }
 
 .request-kind-badge--unassigned {

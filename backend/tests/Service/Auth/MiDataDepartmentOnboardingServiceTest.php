@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Service\Auth;
 
+use App\Entity\AdminJoinRequest;
 use App\Entity\Department;
 use App\Entity\ExternalIdentity;
 use App\Entity\ExternalStructureIdentity;
@@ -16,7 +17,14 @@ use App\Repository\ExternalIdentityRepository;
 use App\Repository\ExternalStructureIdentityRepository;
 use App\Repository\MiDataDepartmentOnboardingRepository;
 use App\Repository\MiDataMembershipCandidateRepository;
+use App\Service\Auth\DepartmentJoinFlowService;
+use App\Service\Auth\DepartmentJoinOutcome;
+use App\Service\Auth\DepartmentJoinOutcomeStatus;
 use App\Service\Auth\HitobitoApiException;
+use App\Service\Auth\HitobitoGroupLookup;
+use App\Service\Auth\MiDataDepartmentMembershipVerifier;
+use App\Service\Auth\MiDataDepartmentVerificationResult;
+use App\Service\Auth\MiDataDepartmentVerificationStatus;
 use App\Service\Auth\HitobitoGroup;
 use App\Service\Auth\HitobitoOAuthSession;
 use App\Service\Auth\HitobitoRole;
@@ -30,6 +38,7 @@ use App\Service\Auth\MiDataMaterialwartVerifier;
 use App\Service\Auth\MiDataOAuthUserInfo;
 use App\Service\Auth\MiDataStructureConflictException;
 use App\Service\Auth\MiDataSupportedRoleCatalog;
+use App\Service\JoinRequestNotifier;
 use App\Service\Support\UnassignedUserSupportQueue;
 use Doctrine\DBAL\Driver\Exception as DriverException;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
@@ -51,6 +60,10 @@ final class MiDataDepartmentOnboardingServiceTest extends TestCase
     private MiDataMaterialwartVerifier&MockObject $verifier;
     private MiDataDepartmentStructureProvisioner&MockObject $provisioner;
     private UnassignedUserSupportQueue&MockObject $supportQueue;
+    private DepartmentJoinFlowService&MockObject $joinFlow;
+    private MiDataDepartmentMembershipVerifier&MockObject $membershipVerifier;
+    private HitobitoGroupLookup&MockObject $groupLookup;
+    private JoinRequestNotifier&MockObject $notifier;
     /** @var array<string, MiDataMembershipCandidate> keyed by ID */
     private array $candidates = [];
     /** @var array<string, string> external group ID => internal department ID */
@@ -129,6 +142,10 @@ final class MiDataDepartmentOnboardingServiceTest extends TestCase
         });
         $this->provisioner = $this->createMock(MiDataDepartmentStructureProvisioner::class);
         $this->supportQueue = $this->createMock(UnassignedUserSupportQueue::class);
+        $this->joinFlow = $this->createMock(DepartmentJoinFlowService::class);
+        $this->membershipVerifier = $this->createMock(MiDataDepartmentMembershipVerifier::class);
+        $this->groupLookup = $this->createMock(HitobitoGroupLookup::class);
+        $this->notifier = $this->createMock(JoinRequestNotifier::class);
     }
 
     public function testOneMaterialwartAbteilungReceivesOneScopedOffer(): void
@@ -159,6 +176,7 @@ final class MiDataDepartmentOnboardingServiceTest extends TestCase
 
     public function testUnassignedUserWithOneVerifiedMaterialwartIsAssignedDirectly(): void
     {
+        $this->mappedDepartments['51'] = 'dep000000051';
         $this->givenMappedBund();
         $this->givenIdentity('1131');
         $this->givenVerifierConfirmsEveryGroup();
@@ -261,7 +279,7 @@ final class MiDataDepartmentOnboardingServiceTest extends TestCase
             (new \ReflectionClass(MiDataMembershipCandidate::class))->getProperties(),
         );
         self::assertSame(
-            ['id', 'userId', 'user', 'provider', 'externalGroupId', 'externalRoleClass', 'displayName', 'expiresAt', 'createdAt', 'updatedAt'],
+            ['id', 'userId', 'user', 'provider', 'externalGroupId', 'externalRoleClass', 'displayName', 'expiresAt', 'reservedAt', 'createdAt', 'updatedAt'],
             $properties,
             'no tokens, payloads, e-mail or unverified hierarchy',
         );
@@ -377,6 +395,7 @@ final class MiDataDepartmentOnboardingServiceTest extends TestCase
 
     public function testSelectedCandidateIsVerifiedFreshlyAndSetUpDirectly(): void
     {
+        $this->mappedDepartments['51'] = 'dep000000051';
         $this->givenMappedBund();
         $this->givenIdentity('1131');
         $candidate = $this->candidate('cand00000051', 'Schneckenberg', groupId: '51');
@@ -406,7 +425,6 @@ final class MiDataDepartmentOnboardingServiceTest extends TestCase
     {
         yield 'foreign candidate' => ['cand0foreign'];
         yield 'manipulated id' => ['manipulated1'];
-        yield 'technical role changed' => ['cand0badrole'];
     }
 
     #[DataProvider('unusableCandidateIds')]
@@ -506,6 +524,7 @@ final class MiDataDepartmentOnboardingServiceTest extends TestCase
 
     public function testCompletionCreatesTheStructureForTheStoredExternalGroup(): void
     {
+        $this->mappedDepartments['51'] = 'dep000000051';
         $offer = $this->offer();
         $this->givenOffer($offer);
         $this->givenIdentity('1131');
@@ -526,6 +545,7 @@ final class MiDataDepartmentOnboardingServiceTest extends TestCase
 
     public function testCompletionForAnExistingAbteilungJoinsOrKeepsTheMembership(): void
     {
+        $this->mappedDepartments['51'] = 'dep000000051';
         $this->givenOffer($this->offer());
         $this->givenIdentity('1131');
         $department = (new Department())->setId('dep000000051');
@@ -542,6 +562,7 @@ final class MiDataDepartmentOnboardingServiceTest extends TestCase
 
     public function testSuccessfulCompletionClosesTheLegacyAutomaticSupportRequest(): void
     {
+        $this->mappedDepartments['51'] = 'dep000000051';
         $this->givenOffer($this->offer());
         $this->givenIdentity('1131');
         $department = (new Department())->setId('dep000000051');
@@ -555,6 +576,7 @@ final class MiDataDepartmentOnboardingServiceTest extends TestCase
 
     public function testFailingSupportCleanupDoesNotFailTheOnboarding(): void
     {
+        $this->mappedDepartments['51'] = 'dep000000051';
         $this->givenOffer($this->offer());
         $this->givenIdentity('1131');
         $department = (new Department())->setId('dep000000051');
@@ -612,6 +634,7 @@ final class MiDataDepartmentOnboardingServiceTest extends TestCase
 
     public function testConflictsAreReported(): void
     {
+        $this->mappedDepartments['51'] = 'dep000000051';
         $this->givenOffer($this->offer());
         $this->givenIdentity('1131');
         $this->verifier->method('verify')->willReturn($this->confirmed('51'));
@@ -641,8 +664,9 @@ final class MiDataDepartmentOnboardingServiceTest extends TestCase
             $byGroup[$candidate->getExternalGroupId()] = $candidate->getExternalRoleClass();
         }
         self::assertSame(MiDataSupportedRoleCatalog::MATERIALWART, $byGroup['1641']);
-        self::assertArrayNotHasKey('1642', $byGroup, 'Stellvertretung is not supported');
-        self::assertCount(11, $byGroup);
+        self::assertSame('Group::Abteilung::AbteilungsleitungStv', $byGroup['1642'], 'Stellvertretung is only an ordinary member');
+        self::assertFalse(MiDataSupportedRoleCatalog::isSupported($byGroup['1642']));
+        self::assertCount(12, $byGroup);
     }
 
     public function testManyDcRolesUseSearchModeButMwIsStillVerifiedDirectly(): void
@@ -683,11 +707,15 @@ final class MiDataDepartmentOnboardingServiceTest extends TestCase
 
         $this->service()->offerFromOAuthCallback($this->user, $this->session(roles: [$role]));
 
-        self::assertSame([], $this->candidates);
+        self::assertCount(1, $this->candidates);
+        $candidate = array_values($this->candidates)[0];
+        self::assertSame('Group::Abteilung::Coach', $candidate->getExternalRoleClass(), 'only an ordinary member, never mw/dc');
+        self::assertSame([], $this->offers());
     }
 
     public function testSelectedDcCandidateRequiresThatRoleFreshlyAndSetsUpDc(): void
     {
+        $this->mappedDepartments['52'] = 'dep000000052';
         $this->givenMappedBund();
         $this->givenIdentity('1131');
         $this->candidate('cand00000052', 'Pfadi Dc', groupId: '52', roleClass: MiDataSupportedRoleCatalog::ABTEILUNGSLEITUNG);
@@ -724,6 +752,197 @@ final class MiDataDepartmentOnboardingServiceTest extends TestCase
         self::assertSame('geneve', MiDataDepartmentOnboardingService::normalizeForSearch('Genève'));
     }
 
+    public function testUnassignedMaterialwartOfAMissingAbteilungIsNotAssignedOrRequestedAutomatically(): void
+    {
+        $this->givenMappedBund();
+        $this->givenIdentity('1131');
+        $this->givenVerifierConfirmsEveryGroup();
+        $this->provisioner->expects(self::never())->method('provision');
+        $this->notifier->expects(self::never())->method('notifyAdminJoinRequestCreated');
+
+        $this->service()->offerFromOAuthCallback($this->user, $this->session(roles: [$this->userInfoRole('51')]));
+
+        self::assertCount(1, $this->offers(), 'the user decides about the request to the admins');
+    }
+
+    public function testMaterialwartOfAMissingAbteilungRequestsTheAdminsWithEvidence(): void
+    {
+        $this->givenMappedBund();
+        $this->givenIdentity('1131');
+        $offer = $this->offer();
+        $this->givenOffer($offer);
+        $this->verifier->method('verify')->willReturn($this->confirmed('51'));
+        $this->provisioner->expects(self::never())->method('provision');
+        $this->notifier->expects(self::once())->method('notifyAdminJoinRequestCreated');
+
+        $outcome = $this->service()->completeFromOAuthCallback($this->user, 'offer0000001', $this->session());
+
+        self::assertSame(MiDataDepartmentOnboardingOutcomeStatus::ADMIN_REQUESTED, $outcome->status);
+        $requests = array_values(array_filter($this->persisted, static fn (object $entity): bool => $entity instanceof AdminJoinRequest));
+        self::assertCount(1, $requests);
+        $request = $requests[0];
+        self::assertSame('Abteilung 51', $request->getRequestedDepartmentName());
+        self::assertSame('org000000001', $request->getRequestedOrganisationId());
+        self::assertSame('Pfadi Luzern › Corps Musegg', $request->getRequestedAffiliation());
+        self::assertSame('Corps Musegg', $request->getRequestedParentDepartmentName());
+        self::assertStringContainsString('MiData-Nachweis: Materialwart der Abteilung «Abteilung 51»', (string) $request->getMessage());
+        self::assertSame($offer, $request->getMidataOnboarding());
+        self::assertNotNull($offer->getCompletedAt(), 'hidden from the offers while the admin decides');
+        self::assertSame('51', $offer->getStructureSnapshot()['department']['id'] ?? null);
+    }
+
+    public function testAdminApprovalCreatesTheStructureFromTheEvidenceAndReleasesReservations(): void
+    {
+        $offer = $this->offer();
+        $offer->setStructureSnapshot($this->snapshotOf($this->confirmed('51')));
+        $request = (new AdminJoinRequest())->setUser($this->user)->setMidataOnboarding($offer);
+        $department = (new Department())->setId('dep000000051');
+        $this->verifier->expects(self::never())->method('verify');
+        $this->provisioner->expects(self::once())->method('provision')
+            ->willReturnCallback(function (User $user, MiDataMaterialwartVerification $verification, ?MiDataDepartmentOnboarding $given) use ($offer, $department): MiDataDepartmentProvisioningResult {
+                self::assertSame($this->user, $user);
+                self::assertSame($offer, $given);
+                self::assertTrue($verification->isConfirmed());
+                self::assertSame('51', $verification->department?->id);
+                self::assertSame(['50'], array_map(static fn (HitobitoGroup $group): string => $group->id, $verification->regions));
+                self::assertSame('49', $verification->kantonalverband?->id);
+                self::assertSame(MiDataSupportedRoleCatalog::MATERIALWART, $verification->role?->type);
+
+                return new MiDataDepartmentProvisioningResult($department, true, ['51'], true);
+            });
+        $reservedUser = (new User())->setId('user00000003');
+        $reservation = (new MiDataMembershipCandidate())->setId('reserved0001')->setUser($reservedUser)->setExternalGroupId('51')
+            ->setReservedAt(new \DateTime());
+        $this->candidateRepository->method('findReservedForExternalGroup')->with('midata', '51')->willReturn([$reservation]);
+        $this->joinFlow->expects(self::once())->method('createMiDataVerifiedRequest')->with($reservedUser, $department);
+
+        $outcome = $this->service()->approveAdminRequest($request);
+
+        self::assertSame(MiDataDepartmentOnboardingOutcomeStatus::CREATED, $outcome->status);
+        self::assertSame($department, $outcome->department);
+        self::assertContains($reservation, $this->removed);
+    }
+
+    public function testAdminApprovalWithoutEvidenceIsDenied(): void
+    {
+        $request = (new AdminJoinRequest())->setUser($this->user)->setMidataOnboarding($this->offer());
+        $this->provisioner->expects(self::never())->method('provision');
+
+        self::assertSame('evidence_missing', $this->service()->approveAdminRequest($request)->reason);
+    }
+
+    public function testMaterialwartJoiningAnExistingAbteilungNotifiesItsManagers(): void
+    {
+        $this->mappedDepartments['51'] = 'dep000000051';
+        $this->givenOffer($this->offer());
+        $this->givenIdentity('1131');
+        $department = (new Department())->setId('dep000000051');
+        $this->verifier->method('verify')->willReturn($this->confirmed('51'));
+        $this->provisioner->method('provision')->willReturn(new MiDataDepartmentProvisioningResult($department, false, [], true));
+        $this->notifier->expects(self::once())->method('notifyMiDataManagerJoined')->with($this->user, $department);
+
+        $outcome = $this->service()->completeFromOAuthCallback($this->user, 'offer0000001', $this->session());
+
+        self::assertSame(MiDataDepartmentOnboardingOutcomeStatus::JOINED, $outcome->status);
+    }
+
+    public function testOrdinaryMemberOfAnExistingAbteilungAsksItsManagers(): void
+    {
+        $this->mappedDepartments['51'] = 'dep000000051';
+        $this->givenIdentity('1131');
+        $candidate = $this->candidate('cand00000051', 'Pfadi 51', groupId: '51', roleClass: 'Group::Pfadi::Mitleitung');
+        $this->verifier->expects(self::never())->method('verify');
+        $this->provisioner->expects(self::never())->method('provision');
+        $this->joinFlow->expects(self::once())->method('submitForDepartment')
+            ->willReturnCallback(fn (User $user, Department $department): DepartmentJoinOutcome => new DepartmentJoinOutcome(
+                DepartmentJoinOutcomeStatus::REQUEST_CREATED,
+                $department,
+            ));
+
+        $outcome = $this->service()->completeCandidateFromOAuthCallback($this->user, (string) $candidate->getId(), $this->session());
+
+        self::assertSame(MiDataDepartmentOnboardingOutcomeStatus::REQUEST_SENT, $outcome->status);
+        self::assertSame('dep000000051', $outcome->department?->getId());
+    }
+
+    public function testOrdinaryMemberOfAMissingAbteilungIsReservedAfterVerification(): void
+    {
+        $this->givenIdentity('1131');
+        $candidate = $this->candidate('cand00000051', 'Pfadi 51', groupId: '51', roleClass: 'Group::Pfadi::Mitleitung');
+        $this->membershipVerifier->expects(self::once())->method('verifyExternalGroup')->with('1131', '51')
+            ->willReturn(new MiDataDepartmentVerificationResult(MiDataDepartmentVerificationStatus::CONFIRMED));
+        $this->joinFlow->expects(self::never())->method('submitForDepartment');
+
+        $service = $this->service();
+        $outcome = $service->completeCandidateFromOAuthCallback($this->user, (string) $candidate->getId(), $this->session());
+
+        self::assertSame(MiDataDepartmentOnboardingOutcomeStatus::RESERVED, $outcome->status);
+        self::assertNotNull($candidate->getReservedAt());
+        self::assertFalse($candidate->isExpired(new \DateTime('+6 months')));
+        self::assertSame([$candidate], $service->listReservations($this->user));
+        self::assertSame([], $service->listDirectCandidates($this->user), 'a reservation is not offered again');
+
+        $service->offerFromOAuthCallback($this->user, $this->session(roles: [$this->userInfoRole('51', 'Group::Abteilung::Coach', 'Pfadi 51')]));
+        self::assertSame($candidate, $this->candidates['cand00000051'] ?? null, 'a later login keeps the reservation');
+        self::assertNotNull($candidate->getReservedAt());
+    }
+
+    public function testUnconfirmedOrdinaryMembershipIsNotReserved(): void
+    {
+        $this->givenIdentity('1131');
+        $candidate = $this->candidate('cand00000051', 'Pfadi 51', groupId: '51', roleClass: 'Group::Pfadi::Mitleitung');
+        $this->membershipVerifier->method('verifyExternalGroup')
+            ->willReturn(new MiDataDepartmentVerificationResult(MiDataDepartmentVerificationStatus::NOT_CONFIRMED));
+
+        $outcome = $this->service()->completeCandidateFromOAuthCallback($this->user, (string) $candidate->getId(), $this->session());
+
+        self::assertSame('membership_not_confirmed', $outcome->reason);
+        self::assertNull($candidate->getReservedAt());
+    }
+
+    public function testRoleInAStufeNominatesItsAbteilungAsMemberCandidate(): void
+    {
+        $this->groupLookup->method('getGroup')->willReturnCallback(static fn (string $provider, string $token, string $groupId): ?HitobitoGroup => match ($groupId) {
+            '77' => new HitobitoGroup('77', '51', 'Group::Pfadi', 'Trupp Falken', '51'),
+            '51' => new HitobitoGroup('51', '50', 'Group::Abteilung', 'Pfadi Schneckenberg', '51'),
+            '50' => new HitobitoGroup('50', '49', 'Group::Region', 'Corps Musegg', '50'),
+            default => null,
+        });
+
+        $this->service()->offerFromOAuthCallback($this->user, $this->session(roles: [
+            $this->userInfoRole('77', 'Group::Pfadi::Einheitsleitung', 'Trupp Falken'),
+            $this->userInfoRole('50', 'Group::Region::Mitarbeiter', 'Corps Musegg'),
+        ]));
+
+        self::assertCount(1, $this->candidates, 'a role in a Region is no Abteilung membership');
+        $candidate = array_values($this->candidates)[0];
+        self::assertSame('51', $candidate->getExternalGroupId());
+        self::assertSame('Pfadi Schneckenberg', $candidate->getDisplayName());
+    }
+
+    public function testCandidatesCanBeLimitedToExistingAbteilungen(): void
+    {
+        $this->mappedDepartments['0051'] = 'dep000000051';
+        $this->candidate('cand00000051', 'Pfadi Bern');
+        $this->candidate('cand00000052', 'Pfadi Biel');
+
+        $service = $this->service();
+        self::assertCount(2, $service->searchCandidates($this->user, 'pfadi'));
+        $existing = $service->searchCandidates($this->user, 'pfadi', true);
+        self::assertSame(['cand00000051'], array_map(static fn (MiDataMembershipCandidate $candidate): ?string => $candidate->getId(), $existing));
+        self::assertCount(2, $service->listDirectCandidates($this->user));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function snapshotOf(MiDataMaterialwartVerification $verification): array
+    {
+        $method = new \ReflectionMethod(MiDataDepartmentOnboardingService::class, 'snapshot');
+
+        return $method->invoke(null, $verification);
+    }
+
     private function service(): MiDataDepartmentOnboardingService
     {
         return new MiDataDepartmentOnboardingService(
@@ -736,6 +955,10 @@ final class MiDataDepartmentOnboardingServiceTest extends TestCase
             $this->provisioner,
             $this->supportQueue,
             $this->createMock(LoggerInterface::class),
+            $this->joinFlow,
+            $this->membershipVerifier,
+            $this->groupLookup,
+            $this->notifier,
         );
     }
 

@@ -18,6 +18,12 @@ Organisation, Department-Baum, Primär-Department, Beitritt. Gilt, wie es ist; k
 - `IMPLEMENTIERT` Mitglieder hinzufügen, ändern, entfernen und Passwort-Reset auslösen: `DepartmentController` (`/api/departments/{id}/members`); Rechte `members.manage` ([02](./02_Mitglieder-und-Rollen.md)).
 - `IMPLEMENTIERT` Einladungen per Code (`/api/join-requests/invite`, neu erzeugen), Einladungen an Personen (annehmen/ablehnen), Meldungen dazu.
 - `IMPLEMENTIERT` Admin-Anfragen und nicht zugeordnete Benutzer (`/admin-request`, `/unassigned-users/{id}/assign|dismiss`).
+- `IMPLEMENTIERT` MiData-Beitritt nach Rolle (`MiDataDepartmentOnboardingService`, `DepartmentJoinFlowService`):
+  - Materialwart oder Abteilungsleitung in MiData, Abteilung existiert: direkter Beitritt als `mw`/`dc`, die bestehenden `mw`/`dc` erhalten eine E-Mail.
+  - Materialwart oder Abteilungsleitung, Abteilung fehlt: keine automatische Anlage, sondern Admin-Anfrage mit MiData-Nachweis; ein globaler Admin legt die Struktur aus dem geprüften Nachweis an (`/admin-request/{id}/midata-approve`).
+  - Normales Mitglied, Abteilung existiert: Beitrittsanfrage mit Vermerk «von MiData bestätigt», Freigabe durch `mw` oder `dc`.
+  - Normales Mitglied, Abteilung fehlt: Vormerkung; sobald die Abteilung über eine MiData-Admin-Anfrage angelegt wird, entsteht die Beitrittsanfrage automatisch.
+  - Die Liste der eigenen MiData-Abteilungen zeigt, ob es die Abteilung in eMatChef schon gibt, mit Filter «nur bestehende».
 - `IMPLEMENTIERT` Department-Zurücksetzen (`reset-db`, `reset-activities`) für Entwicklung und Demo.
 
 ## Ist
