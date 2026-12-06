@@ -123,6 +123,10 @@ jobs:
           php-version: "8.4"
           tools: composer:v2
 
+      # PDF-Werkzeuge wie im Backend-Image (backend/Dockerfile): PdfRendererTest prüft das Wasserzeichen mit pdftk.
+      - name: Install PDF tools
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends pdftk-java poppler-utils
+
       - name: Validate composer files
         run: composer validate --strict --no-interaction
 
