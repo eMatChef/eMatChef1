@@ -10,9 +10,6 @@ use Symfony\Component\Filesystem\Filesystem;
 /**
  * Wiring-Tests booten einen Kernel mit eigenem, frischem Cache-Verzeichnis. Ein gemeinsames `var/cache/test`
  * mit `debug=false` bleibt sonst veraltet, wenn neue Services/Commands hinzukommen (stale Container).
- * Das Verzeichnis ist frisch pro PHPUnit-Prozess (nicht pro Test): Der Container wird je Kombination aus
- * öffentlichen Services und DATABASE_URL nur einmal kompiliert, jeder Aufruf bootet aber einen neuen Kernel mit
- * neuem Container (kein geteilter Service-Zustand zwischen Tests). Spart je Integrationstest einige Sekunden.
  * Es wird keine DB-Verbindung aufgebaut und kein Service instanziiert; der Container wird nur kompiliert
  * und die Tag-Zuordnung als Parameter ausgelesen.
  */
@@ -25,6 +22,7 @@ final class FreshKernel
      */
     public static function run(callable $assertions, ?string $databaseUrl = null, array $publicServices = []): void
     {
+        $dir = sys_get_temp_dir() . '/ematchef-wiring-' . bin2hex(random_bytes(6));
         // Platzhalter nur für Variablen, die der Container beim Instanziieren auflöst; es wird nichts verbunden.
         foreach ([
             'DATABASE_URL' => 'postgresql://wiring:wiring@127.0.0.1:5432/wiring?serverVersion=16',
@@ -40,7 +38,6 @@ final class FreshKernel
             }
         }
 
-        $dir = self::cacheDir([$publicServices, $_ENV['DATABASE_URL']]);
         $kernel = new class('test', false, $dir, $publicServices) extends Kernel {
             /** @param list<string> $publicServices */
             public function __construct(string $environment, bool $debug, private string $dir, private array $publicServices = [])
@@ -84,29 +81,12 @@ final class FreshKernel
             $assertions($kernel);
         } finally {
             $kernel->shutdown();
+            (new Filesystem())->remove($dir);
             if (is_dir($uploads)) {
                 foreach (array_diff((array) scandir($uploads), ['.', '..'], $existing) as $created) {
                     (new Filesystem())->remove($uploads . '/' . $created);
                 }
             }
         }
-    }
-
-    /**
-     * Cache-Verzeichnis je Konfiguration, frisch pro Prozess und beim Prozessende entfernt.
-     *
-     * @param array<mixed> $key
-     */
-    private static function cacheDir(array $key): string
-    {
-        static $dirs = [];
-        $hash = md5(serialize($key));
-        if (!isset($dirs[$hash])) {
-            $dir = sys_get_temp_dir() . '/ematchef-wiring-' . bin2hex(random_bytes(6));
-            register_shutdown_function(static fn () => (new Filesystem())->remove($dir));
-            $dirs[$hash] = $dir;
-        }
-
-        return $dirs[$hash];
     }
 }
