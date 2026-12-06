@@ -10,6 +10,7 @@ use App\Service\Auth\CurrentAuthSession;
 use App\Service\Auth\GoogleOAuthClient;
 use App\Service\Auth\GoogleOAuthSettings;
 use App\Service\Auth\HitobitoOAuthClient;
+use App\Service\Auth\MiDataBundOrganisationMapping;
 use App\Service\Auth\MiDataOAuthSettings;
 use App\Service\Auth\OAuthProviderSettings;
 use Doctrine\ORM\EntityManagerInterface;
@@ -40,6 +41,7 @@ final class LoginProviderAdminController extends AbstractController
         private readonly GoogleOAuthClient $googleClient,
         private readonly CurrentAuthSession $currentSession,
         private readonly EntityManagerInterface $entityManager,
+        private readonly MiDataBundOrganisationMapping $bundOrganisation,
     ) {}
 
     #[Route('', name: 'get', methods: ['GET'])]
@@ -49,7 +51,8 @@ final class LoginProviderAdminController extends AbstractController
     }
 
     /**
-     * Body: {"enabled": bool, "issuer": string, "client_id": string, "client_secret"?: string|null, "redirect_uri": string}
+     * Body: {"enabled": bool, "issuer": string, "client_id": string, "client_secret"?: string|null, "redirect_uri": string,
+     * "bund_organisation_id"?: string} (nur MiData)
      * client_secret fehlt oder null = bisheriges Secret behalten; "" = Secret entfernen.
      */
     #[Route('', name: 'put', methods: ['PUT'])]
@@ -72,7 +75,15 @@ final class LoginProviderAdminController extends AbstractController
             return $this->noStore(new JsonResponse(['error' => 'client_secret muss ein Text sein'], 400));
         }
 
+        $bundOrganisationId = $data['bund_organisation_id'] ?? null;
+        if ($bundOrganisationId !== null && (!\is_string($bundOrganisationId) || $provider !== 'midata')) {
+            return $this->noStore(new JsonResponse(['error' => 'bund_organisation_id ist nur für MiData als Text erlaubt'], 400));
+        }
+
         try {
+            if (\is_string($bundOrganisationId) && $bundOrganisationId !== '') {
+                $this->bundOrganisation->assign($bundOrganisationId);
+            }
             $this->settings($provider)->save(
                 (bool) ($data['enabled'] ?? false),
                 \is_string($data['issuer'] ?? null) ? $data['issuer'] : '',
@@ -150,7 +161,9 @@ final class LoginProviderAdminController extends AbstractController
         $isGoogle = $provider === GoogleOAuthSettings::PROVIDER;
         $knownIssuers = $settings->knownIssuers();
 
-        return $this->noStore(new JsonResponse($settings->effective()->toPublicArray() + [
+        $bund = $isGoogle ? [] : ['bund_organisation_id' => $this->bundOrganisation->organisation()?->getId()];
+
+        return $this->noStore(new JsonResponse($bund + $settings->effective()->toPublicArray() + [
             'provider' => $settings->provider(),
             'uses_issuer' => $settings->usesIssuer(),
             'configured' => $isGoogle ? $this->googleClient->isConfigured() : $this->midataClient->isConfigured(),

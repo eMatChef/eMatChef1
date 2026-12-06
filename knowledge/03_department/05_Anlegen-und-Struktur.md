@@ -24,6 +24,7 @@ Organisation, Department-Baum, Primär-Department, Beitritt. Gilt, wie es ist; k
   - Normales Mitglied, Abteilung existiert: Beitrittsanfrage mit Vermerk «von MiData bestätigt», Freigabe durch `mw` oder `dc`.
   - Normales Mitglied, Abteilung fehlt: Vormerkung; sobald die Abteilung aus MiData eingerichtet wird, entsteht die Beitrittsanfrage automatisch.
   - Die Liste der eigenen MiData-Abteilungen zeigt, ob es die Abteilung in eMatChef schon gibt, mit Filter «nur bestehende».
+  - Voraussetzung: Der Superadmin wählt in der MiData-Login-Konfiguration die «Organisation für MiData (Bund)» (Zuordnung `midata`/Gruppe 1). Sobald Abteilungen aus MiData eingerichtet sind, ist sie nicht mehr änderbar.
 - `IMPLEMENTIERT` Department-Zurücksetzen (`reset-db`, `reset-activities`) für Entwicklung und Demo.
 
 ## Ist

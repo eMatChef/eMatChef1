@@ -91,6 +91,20 @@
             <code>{{ status.effectiveRedirectUri }}</code>
           </span>
         </div>
+
+        <div v-if="provider === 'midata'" class="field-group field-group--wide">
+          <ESelect
+            v-model="form.bundOrganisationId"
+            :items="organisationItems"
+            :label="t('settings.integrations.midata.bundOrganisation')"
+            :hint="t('settings.integrations.midata.bundOrganisationHint')"
+            persistent-hint
+            data-testid="midata-bund-organisation"
+          />
+          <span v-if="!status.bundOrganisationId" class="field-hint is-error">
+            {{ t('settings.integrations.midata.bundOrganisationMissing') }}
+          </span>
+        </div>
       </div>
 
       <div class="midata-test">
@@ -146,7 +160,8 @@ import {
 } from '@/api/adminIntegrations'
 import { useToast } from '@/composables/useToast'
 import ELoadingState from '@/components/layout/ELoadingState.vue'
-import { EButton, ESwitch, ETextField } from '@/components/form/base'
+import { EButton, ESelect, ESwitch, ETextField } from '@/components/form/base'
+import { getOrganisations, type Organisation } from '@/api/organisations'
 
 const props = withDefaults(defineProps<{ provider?: LoginProviderKey }>(), { provider: 'midata' })
 const provider = computed(() => props.provider)
@@ -162,7 +177,9 @@ const isTesting = ref(false)
 const status = ref<MiDataIntegrationStatus | null>(null)
 const testResult = ref<MiDataConnectionTest | null>(null)
 const secretInput = ref('')
-const form = reactive({ enabled: false, issuer: '', clientId: '', redirectUri: '' })
+const form = reactive({ enabled: false, issuer: '', clientId: '', redirectUri: '', bundOrganisationId: '' })
+const organisations = ref<Organisation[]>([])
+const organisationItems = computed(() => organisations.value.map((o) => ({ title: o.name, value: o.id })))
 
 const dirty = computed(() => {
   const current = status.value
@@ -172,7 +189,8 @@ const dirty = computed(() => {
     form.enabled !== current.enabled ||
     form.issuer.trim() !== current.issuer ||
     form.clientId.trim() !== current.clientId ||
-    form.redirectUri.trim() !== current.redirectUri
+    form.redirectUri.trim() !== current.redirectUri ||
+    form.bundOrganisationId !== (current.bundOrganisationId ?? '')
   )
 })
 
@@ -182,6 +200,7 @@ function applyStatus(next: MiDataIntegrationStatus) {
   form.issuer = next.issuer
   form.clientId = next.clientId
   form.redirectUri = next.redirectUri
+  form.bundOrganisationId = next.bundOrganisationId ?? ''
   secretInput.value = ''
 }
 
@@ -205,7 +224,12 @@ function errorMessage(error: unknown): string | null {
 async function load() {
   isLoading.value = true
   try {
-    applyStatus(await getMiDataIntegration(props.provider))
+    const [next, orgs] = await Promise.all([
+      getMiDataIntegration(props.provider),
+      props.provider === 'midata' ? getOrganisations() : Promise.resolve([]),
+    ])
+    organisations.value = orgs
+    applyStatus(next)
   } catch (e) {
     console.error(e)
     toast.error(t('settings.integrations.toastLoadError'))
@@ -224,6 +248,7 @@ async function save() {
         clientId: form.clientId,
         clientSecret: secretInput.value !== '' ? secretInput.value : undefined,
         redirectUri: form.redirectUri,
+        bundOrganisationId: form.bundOrganisationId || undefined,
       }, props.provider)
     )
     testResult.value = null

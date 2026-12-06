@@ -109,6 +109,8 @@ export interface MiDataIntegrationStatus {
   updatedAt: string | null
   updatedBy: string | null
   knownIssuers: { url: string; label: string }[]
+  /** Nur MiData: eMatChef-Organisation des MiData-Bunds (PBS); ohne sie wird keine Abteilung aus MiData eingerichtet. */
+  bundOrganisationId: string | null
 }
 
 export interface MiDataIntegrationInput {
@@ -118,6 +120,8 @@ export interface MiDataIntegrationInput {
   /** undefined = bisheriges Secret behalten, '' = entfernen */
   clientSecret?: string
   redirectUri: string
+  /** Nur MiData; undefined = unverändert */
+  bundOrganisationId?: string
 }
 
 export interface MiDataConnectionTest {
@@ -142,6 +146,7 @@ interface MiDataIntegrationResponse {
   updated_at: string | null
   updated_by: string | null
   known_issuers?: { url: string; label: string }[]
+  bund_organisation_id?: string | null
 }
 
 function mapMiData(data: MiDataIntegrationResponse, provider: LoginProviderKey): MiDataIntegrationStatus {
@@ -160,6 +165,7 @@ function mapMiData(data: MiDataIntegrationResponse, provider: LoginProviderKey):
     updatedAt: data.updated_at ?? null,
     updatedBy: data.updated_by ?? null,
     knownIssuers: data.known_issuers ?? [],
+    bundOrganisationId: data.bund_organisation_id ?? null,
   }
 }
 
@@ -182,6 +188,9 @@ export async function saveMiDataIntegration(
   }
   if (input.clientSecret !== undefined) {
     body.client_secret = input.clientSecret
+  }
+  if (input.bundOrganisationId) {
+    body.bund_organisation_id = input.bundOrganisationId
   }
   const { data } = await apiClient.put<MiDataIntegrationResponse>(`/api/admin/integrations/${provider}`, body)
   return mapMiData(data, provider)

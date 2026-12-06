@@ -12,6 +12,7 @@ use App\Service\Auth\CurrentAuthSession;
 use App\Service\Auth\GoogleOAuthClient;
 use App\Service\Auth\GoogleOAuthSettings;
 use App\Service\Auth\HitobitoOAuthClient;
+use App\Service\Auth\MiDataBundOrganisationMapping;
 use App\Service\Auth\OAuthProviderConfig;
 use App\Service\Auth\MiDataOAuthSettings;
 use Doctrine\ORM\EntityManagerInterface;
@@ -28,6 +29,7 @@ final class LoginProviderAdminControllerTest extends TestCase
     private CurrentAuthSession $currentSession;
     private MiDataOAuthSettings $settings;
     private GoogleOAuthSettings $googleSettings;
+    private MiDataBundOrganisationMapping $bundOrganisation;
 
     protected function setUp(): void
     {
@@ -42,6 +44,7 @@ final class LoginProviderAdminControllerTest extends TestCase
             'test-secret',
             '',
         ));
+        $this->bundOrganisation = $this->createMock(MiDataBundOrganisationMapping::class);
         $this->googleSettings = $this->createMock(GoogleOAuthSettings::class);
         $this->googleSettings->method('provider')->willReturn('google');
         $this->googleSettings->method('usesIssuer')->willReturn(false);
@@ -138,9 +141,42 @@ final class LoginProviderAdminControllerTest extends TestCase
         self::assertTrue(json_decode((string) $response->getContent(), true)['configured']);
     }
 
-    private function putRequest(): Request
+    public function testMiDataSaveAssignsTheBundOrganisation(): void
     {
-        return new Request(content: (string) json_encode([
+        $this->currentSession->setAuthenticated((new UserSession($this->user, AuthMethod::PASSWORD))->markStepUp());
+        $this->bundOrganisation->expects(self::once())->method('assign')->with('org-pbs');
+        $this->settings->expects(self::once())->method('save');
+
+        $response = $this->controller()->put('midata', $this->putRequest(['bund_organisation_id' => 'org-pbs']));
+
+        self::assertSame(200, $response->getStatusCode(), (string) $response->getContent());
+    }
+
+    public function testRejectedBundOrganisationSavesNothingAndKeepsTheStepUp(): void
+    {
+        $session = (new UserSession($this->user, AuthMethod::PASSWORD))->markStepUp();
+        $this->currentSession->setAuthenticated($session);
+        $this->bundOrganisation->method('assign')->willThrowException(new \InvalidArgumentException('schon Abteilungen'));
+        $this->settings->expects(self::never())->method('save');
+
+        $response = $this->controller()->put('midata', $this->putRequest(['bund_organisation_id' => 'org-other']));
+
+        self::assertSame(422, $response->getStatusCode());
+        self::assertNotNull($session->getStepUpAt());
+    }
+
+    public function testGoogleRejectsABundOrganisation(): void
+    {
+        $this->currentSession->setAuthenticated((new UserSession($this->user, AuthMethod::PASSWORD))->markStepUp());
+        $this->bundOrganisation->expects(self::never())->method('assign');
+
+        self::assertSame(400, $this->controller()->put('google', $this->putRequest(['bund_organisation_id' => 'org-pbs']))->getStatusCode());
+    }
+
+    /** @param array<string, mixed> $extra */
+    private function putRequest(array $extra = []): Request
+    {
+        return new Request(content: (string) json_encode($extra + [
             'enabled' => true,
             'issuer' => 'https://pbs.puzzle.ch',
             'client_id' => 'test-client',
@@ -158,6 +194,7 @@ final class LoginProviderAdminControllerTest extends TestCase
             new GoogleOAuthClient(new MockHttpClient(), 'https://app.ematchef.test', settings: $this->googleSettings),
             $this->currentSession,
             $this->createMock(EntityManagerInterface::class),
+            $this->bundOrganisation,
         );
         $tokenStorage = new TokenStorage();
         $tokenStorage->setToken(new UsernamePasswordToken($this->user, 'api', ['ROLE_USER', 'ROLE_SUPERADMIN']));

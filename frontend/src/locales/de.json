@@ -6705,6 +6705,9 @@
         "testSaveFirst": "Zuerst speichern, dann testen.",
         "testFailed": "Verbindungstest fehlgeschlagen",
         "stepUpHint": "Jede Änderung muss mit dem zweiten Faktor (Authenticator-App) bestätigt werden.",
+        "bundOrganisation": "Organisation für MiData (Bund)",
+        "bundOrganisationHint": "In diese Organisation werden Abteilungen aus MiData eingerichtet (PBS). Nach der ersten Abteilung nicht mehr änderbar.",
+        "bundOrganisationMissing": "Noch keine Organisation gewählt: Abteilungen aus MiData können erst danach eingerichtet werden.",
         "useEnv": "Gespeicherte Konfiguration löschen",
         "confirmUseEnv": "Gespeicherte MiData-Konfiguration löschen? Danach gelten wieder die Server-Umgebungsvariablen.",
         "checks": {
