@@ -763,7 +763,7 @@ onMounted(() => {
       error.value = t('pendingAssignment.midataJoinFailed')
     },
   }
-  if (Object.prototype.hasOwnProperty.call(joinResultMessages, midataJoinResult)) joinResultMessages[midataJoinResult]()
+  new Map(Object.entries(joinResultMessages)).get(midataJoinResult)?.()
 
   const midataOnboardingResult =
     typeof route.query.midata_onboarding_result === 'string' ? route.query.midata_onboarding_result : ''
@@ -790,7 +790,7 @@ onMounted(() => {
       error.value = t('pendingAssignment.midataOnboardingFailed')
     },
   }
-  if (Object.prototype.hasOwnProperty.call(onboardingResultMessages, midataOnboardingResult)) onboardingResultMessages[midataOnboardingResult]()
+  new Map(Object.entries(onboardingResultMessages)).get(midataOnboardingResult)?.()
 
   const incomingRole = route.query.invite_role
   if (typeof incomingRole === 'string' && incomingRole.trim().length > 0) {
