@@ -27,6 +27,12 @@ Issue #329. Gilt für die einmalige Umstellung von Dev, Staging und Prod auf die
 
 Lokal betrifft das jede DB, die noch das alte Schema hat (z. B. die alte `mvdb`): Der Backend-Container startet dann nicht, statt sie anzufassen. Lokal auf eine DB mit neuem Schema zeigen (z. B. `mvdb_neu`) oder sie mit dem Skript umstellen.
 
+## Erfahrungen vom Cutover auf Dev (2026-12-06)
+
+- Auf dem Server fehlte `EMATCHEF_ENV_NAME: "develop"` in `docker-compose.override.yml`; ohne diese Variable sind die Demo-Befehle gesperrt. Das Skript prüft das jetzt vor dem Leeren. Für Staging `EMATCHEF_ENV_NAME: "staging"` vorher ergänzen.
+- Der Symfony-Cache `var/cache/prod` stammte noch vom alten Code, weil CD am Schema-Check abgebrochen hatte. Das Skript baut ihn jetzt nach der Basismigration neu auf.
+- Ergebnis Dev: Basismigration angewendet, vier Demo-Szenarien synchron, `app:integrity:check` «Integrität OK».
+
 ## Ablauf je Umgebung (Option A)
 
 Skript: `deploy/neuaufbau-cutover.sh`, auf dem Server im Deploy-Verzeichnis.
