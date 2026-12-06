@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   buildFixedDateCalendarRing,
   buildOrgCalendarRings,
@@ -94,6 +94,10 @@ describe('enrichEinsatzFromGroups', () => {
 })
 
 describe('buildOrgCalendarRings', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
   it('makes one ressort accordion and a bauprojekt category', () => {
     const rings = buildOrgCalendarRings(
       [hose],
@@ -138,6 +142,9 @@ describe('buildOrgCalendarRings', () => {
   })
 
   it('shows optional Nutzungszeit on a Bereich row', () => {
+    // The usage window lies in the future of this fixed clock, independent of the real date.
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date(2026, 9, 15, 12, 0, 0))
     const rings = buildOrgCalendarRings(
       [hose],
       [],
