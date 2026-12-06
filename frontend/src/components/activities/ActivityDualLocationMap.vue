@@ -289,7 +289,9 @@ function wmtsUrl(layerId: string, format: 'jpeg' | 'png' = 'jpeg'): string {
 
 /** Passive Karten (Infoscreen) zeigen die Quellenangabe als Text ohne Links. */
 function attribution(html: string): string {
-  return props.interactive || props.overlayEditable ? html : html.replace(/<[^>]+>/g, '')
+  if (props.interactive || props.overlayEditable) return html
+  const text = new DOMParser().parseFromString(html, 'text/html').body.textContent ?? ''
+  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 }
 
 function createTileLayer(layer: MapBaseLayer): L.Layer {

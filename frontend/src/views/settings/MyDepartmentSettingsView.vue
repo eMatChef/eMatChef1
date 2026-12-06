@@ -886,7 +886,7 @@ async function resetDepartmentActivitiesAction() {
   try {
     const result = await apiResetDepartmentActivities(selectedDepartmentId.value)
     toast.success(result.message || t('settings.myDepartment.activitiesReset.toastSuccess'))
-    window.location.href = `/${selectedDepartmentId.value}/dep/activities`
+    window.location.href = `/${encodeURIComponent(selectedDepartmentId.value)}/dep/activities`
   } catch (err: any) {
     toast.error(err.response?.data?.error || t('settings.myDepartment.activitiesReset.toastError'))
   } finally {
@@ -920,7 +920,7 @@ async function resetDepartmentDb() {
     }
     toast.success(result.message || t('settings.myDepartment.dbReset.toastSuccess'))
     // Zur Dashboard weiterleiten, damit Onboarding beim nächsten Laden erscheint
-    window.location.href = `/${departmentId}`
+    window.location.href = `/${encodeURIComponent(departmentId)}`
   } catch (err: any) {
     toast.error(err.response?.data?.error || t('settings.myDepartment.dbReset.toastError'))
   } finally {
