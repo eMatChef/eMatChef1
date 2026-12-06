@@ -7,6 +7,7 @@ namespace App\Tests\Service\Auth;
 use App\Entity\OAuthProviderSetting;
 use App\Entity\User;
 use App\Service\AuditLogger;
+use App\Service\Auth\GoogleOAuthSettings;
 use App\Service\Auth\MiDataOAuthSettings;
 use App\Service\Crypto\SecretBox;
 use Doctrine\ORM\EntityManagerInterface;
@@ -151,6 +152,28 @@ final class MiDataOAuthSettingsTest extends TestCase
         $this->expectException(\InvalidArgumentException::class);
 
         $this->settings()->save(false, $issuer, 'client', null, $redirect, $this->actor());
+    }
+
+    public function testGoogleNeedsNoIssuerAndAllowsLoopbackRedirect(): void
+    {
+        $entityManager = $this->createMock(EntityManagerInterface::class);
+        $entityManager->method('find')->willReturnCallback(fn (): ?OAuthProviderSetting => $this->stored);
+        $entityManager->method('persist')->willReturnCallback(function (object $entity): void {
+            if ($entity instanceof OAuthProviderSetting) {
+                $this->stored = $entity;
+            }
+        });
+        $google = new GoogleOAuthSettings($entityManager, $this->secretBox, $this->createMock(AuditLogger::class), new NullLogger(), 'env-google', 'env-google-secret', '');
+
+        self::assertSame('env-google', $google->effective()->clientId);
+        self::assertSame('', $google->effective()->issuer);
+
+        $config = $google->save(true, 'https://ignored.example', 'google-client', 'google-secret', 'http://127.0.0.1:8081/api/auth/google/callback', $this->actor());
+
+        self::assertSame('google', $this->stored?->getProvider());
+        self::assertSame('', $config->issuer);
+        self::assertSame('google-client', $config->clientId);
+        self::assertSame('http://127.0.0.1:8081/api/auth/google/callback', $config->redirectUri);
     }
 
     private function settings(): MiDataOAuthSettings

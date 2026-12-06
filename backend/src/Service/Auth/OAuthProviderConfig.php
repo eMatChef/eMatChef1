@@ -7,10 +7,10 @@ namespace App\Service\Auth;
 use App\Entity\User;
 
 /**
- * Wirksame MiData-OIDC-Konfiguration (siehe MiDataOAuthSettings). Enthält das Secret im Klartext:
+ * Wirksame OAuth-Konfiguration eines Anbieters (siehe OAuthProviderSettings). Enthält das Secret im Klartext:
  * nie serialisieren, nie loggen. Für Ausgaben nur toPublicArray() verwenden.
  */
-final class MiDataOAuthConfig
+final class OAuthProviderConfig
 {
     public function __construct(
         public readonly string $source,

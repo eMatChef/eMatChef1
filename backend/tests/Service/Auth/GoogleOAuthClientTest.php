@@ -5,7 +5,11 @@ declare(strict_types=1);
 namespace App\Tests\Service\Auth;
 
 use App\Service\Auth\GoogleOAuthClient;
+use App\Service\Auth\GoogleOAuthSettings;
+use App\Service\Auth\OAuthProviderConfig;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\Response\MockResponse;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 final class GoogleOAuthClientTest extends TestCase
@@ -77,5 +81,57 @@ final class GoogleOAuthClientTest extends TestCase
         $http = $this->createMock(HttpClientInterface::class);
         $client = new GoogleOAuthClient($http, 'https://app.ematchef.test', '', '', '');
         self::assertFalse($client->isConfigured());
+    }
+
+    public function testStoredSettingsReplaceEnvironmentValues(): void
+    {
+        $client = new GoogleOAuthClient(new MockHttpClient(), 'https://app.ematchef.test', 'env-id', 'env-secret', '', $this->settings(true));
+
+        parse_str((string) parse_url($client->buildAuthorizationUrl('state-1'), PHP_URL_QUERY), $q);
+
+        self::assertSame('stored-id', $q['client_id']);
+        self::assertSame('https://dev.ematchef.ch/api/auth/google/callback', $q['redirect_uri']);
+    }
+
+    public function testDisabledStoredSettingsMeanNotConfigured(): void
+    {
+        $client = new GoogleOAuthClient(new MockHttpClient(), 'https://app.ematchef.test', 'env-id', 'env-secret', '', $this->settings(false));
+
+        self::assertFalse($client->isConfigured());
+    }
+
+    public function testDiagnoseRecognisesKnownClient(): void
+    {
+        $http = new MockHttpClient([new MockResponse('{"error":"invalid_grant"}', ['http_code' => 400])]);
+        $result = (new GoogleOAuthClient($http, 'https://app.ematchef.test', 'id', 'secret', ''))->diagnose();
+
+        self::assertTrue($result['ok'], (string) json_encode($result['checks']));
+        self::assertStringNotContainsString('secret', (string) json_encode(array_column($result['checks'], 'detail')));
+    }
+
+    public function testDiagnoseReportsWrongCredentials(): void
+    {
+        $http = new MockHttpClient([new MockResponse('{"error":"invalid_client"}', ['http_code' => 401])]);
+        $result = (new GoogleOAuthClient($http, 'https://app.ematchef.test', 'id', 'secret', ''))->diagnose();
+
+        $checks = array_column($result['checks'], null, 'key');
+        self::assertFalse($result['ok']);
+        self::assertFalse($checks['client_credentials']['ok']);
+        self::assertStringContainsString('invalid_client', $checks['client_credentials']['detail']);
+    }
+
+    private function settings(bool $enabled): GoogleOAuthSettings
+    {
+        $settings = $this->createMock(GoogleOAuthSettings::class);
+        $settings->method('effective')->willReturn(new OAuthProviderConfig(
+            GoogleOAuthSettings::SOURCE_DATABASE,
+            $enabled,
+            '',
+            'stored-id',
+            'stored-secret',
+            'https://dev.ematchef.ch/api/auth/google/callback',
+        ));
+
+        return $settings;
     }
 }

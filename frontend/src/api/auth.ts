@@ -246,6 +246,12 @@ export async function getMiDataLoginStatus(): Promise<boolean> {
   return Boolean(data?.configured)
 }
 
+/** Ob der Google-Login auf diesem Server konfiguriert ist (öffentlich, ohne Details). */
+export async function getGoogleLoginStatus(): Promise<boolean> {
+  const { data } = await apiClient.get<{ configured?: boolean }>('/api/auth/google/status')
+  return Boolean(data?.configured)
+}
+
 export function midataAuthStartUrl(redirectPath?: string | null): string {
   const params = new URLSearchParams()
   if (redirectPath && redirectPath.startsWith('/') && !redirectPath.startsWith('//')) {

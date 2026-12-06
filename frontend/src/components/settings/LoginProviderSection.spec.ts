@@ -32,9 +32,11 @@ vi.mock('@/components/form/base', () => ({
   },
 }))
 
-import MiDataIntegrationSection from './MiDataIntegrationSection.vue'
+import LoginProviderSection from './LoginProviderSection.vue'
 
 const stored = {
+  provider: 'midata',
+  usesIssuer: true,
   source: 'database',
   enabled: true,
   issuer: 'https://pbs.puzzle.ch',
@@ -57,10 +59,10 @@ beforeEach(() => {
   api.saveMiDataIntegration.mockImplementation(async (input) => ({ ...stored, ...input }))
 })
 
-async function mount() {
+async function mount(provider: 'midata' | 'google' = 'midata') {
   const el = document.createElement('div')
   const i18n = createI18n({ legacy: false, locale: 'de', fallbackLocale: 'de', messages: { de } as never })
-  const app = createApp(MiDataIntegrationSection).use(i18n)
+  const app = createApp(LoginProviderSection, { provider }).use(i18n)
   apps.push(app)
   app.mount(el)
   await new Promise((r) => setTimeout(r, 0))
@@ -76,7 +78,7 @@ function button(el: HTMLElement, text: string): HTMLButtonElement {
   return Array.from(el.querySelectorAll('button')).find((b) => b.textContent?.includes(text)) as HTMLButtonElement
 }
 
-describe('MiDataIntegrationSection', () => {
+describe('LoginProviderSection', () => {
   it('shows the stored values but never a secret, and the effective redirect URI', async () => {
     const el = await mount()
     expect(input(el, 'midata-issuer').value).toBe('https://pbs.puzzle.ch')
@@ -96,7 +98,8 @@ describe('MiDataIntegrationSection', () => {
     button(el, 'Speichern').click()
     await nextTick()
     expect(api.saveMiDataIntegration).toHaveBeenCalledWith(
-      expect.objectContaining({ clientId: 'new-uid', clientSecret: undefined, issuer: 'https://pbs.puzzle.ch' })
+      expect.objectContaining({ clientId: 'new-uid', clientSecret: undefined, issuer: 'https://pbs.puzzle.ch' }),
+      'midata'
     )
   })
 
@@ -109,8 +112,30 @@ describe('MiDataIntegrationSection', () => {
     button(el, 'Speichern').click()
     await new Promise((r) => setTimeout(r, 0))
     await nextTick()
-    expect(api.saveMiDataIntegration).toHaveBeenCalledWith(expect.objectContaining({ clientSecret: 'neues-geheimnis' }))
+    expect(api.saveMiDataIntegration).toHaveBeenCalledWith(expect.objectContaining({ clientSecret: 'neues-geheimnis' }), 'midata')
     expect(input(el, 'midata-client-secret').value).toBe('')
+  })
+
+  it('shows Google without issuer and saves to the google provider', async () => {
+    api.getMiDataIntegration.mockResolvedValue({
+      ...stored,
+      provider: 'google',
+      usesIssuer: false,
+      issuer: '',
+      clientId: 'google-client',
+      effectiveRedirectUri: 'https://dev.ematchef.ch/api/auth/google/callback',
+    })
+    const el = await mount('google')
+    expect(api.getMiDataIntegration).toHaveBeenCalledWith('google')
+    expect(el.querySelector('#google-issuer')).toBeNull()
+    expect(el.textContent).toContain('Google-Login')
+    const secret = input(el, 'google-client-secret')
+    secret.value = 'g-secret'
+    secret.dispatchEvent(new Event('input'))
+    await nextTick()
+    button(el, 'Speichern').click()
+    await nextTick()
+    expect(api.saveMiDataIntegration).toHaveBeenCalledWith(expect.objectContaining({ clientSecret: 'g-secret' }), 'google')
   })
 
   it('lists the connection test checks', async () => {

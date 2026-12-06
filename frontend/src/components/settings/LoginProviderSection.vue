@@ -1,5 +1,5 @@
 <template>
-  <section class="settings-section midata-section" data-testid="midata-integration">
+  <section class="settings-section midata-section" :data-testid="`${provider}-integration`">
     <div class="section-header">
       <div class="section-icon">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
@@ -9,8 +9,8 @@
         </svg>
       </div>
       <div>
-        <h3>{{ t('settings.integrations.midata.title') }}</h3>
-        <p>{{ t('settings.integrations.midata.description') }}</p>
+        <h3>{{ t(`settings.integrations.${textKey}.title`) }}</h3>
+        <p>{{ t(`settings.integrations.${textKey}.description`) }}</p>
       </div>
     </div>
 
@@ -18,9 +18,9 @@
 
     <template v-else-if="status">
       <div class="midata-status" :class="status.configured ? 'is-ok' : 'is-off'">
-        <strong>{{ status.configured ? t('settings.integrations.midata.statusActive') : t('settings.integrations.midata.statusInactive') }}</strong>
+        <strong>{{ status.configured ? t(`settings.integrations.${textKey}.statusActive`) : t(`settings.integrations.${textKey}.statusInactive`) }}</strong>
         <span>
-          {{ status.source === 'database' ? t('settings.integrations.midata.sourceDatabase') : t('settings.integrations.midata.sourceEnv') }}
+          {{ status.source === 'database' ? t('settings.integrations.midata.sourceDatabase') : t(`settings.integrations.${textKey}.sourceEnv`) }}
         </span>
         <span v-if="status.updatedAt" class="field-hint">
           {{ t('settings.integrations.midata.updated', { at: formatDate(status.updatedAt), by: status.updatedBy || '–' }) }}
@@ -28,11 +28,11 @@
       </div>
 
       <div class="setting-fields">
-        <ESwitch v-model="form.enabled" :label="t('settings.integrations.midata.enabled')" hide-details />
+        <ESwitch v-model="form.enabled" :label="t(`settings.integrations.${textKey}.enabled`)" hide-details />
 
-        <div class="field-group field-group--wide">
+        <div v-if="status.usesIssuer" class="field-group field-group--wide">
           <ETextField
-            id="midata-issuer"
+            :id="`${provider}-issuer`"
             v-model="form.issuer"
             :label="t('settings.integrations.midata.issuer')"
             placeholder="https://db.scout.ch"
@@ -49,9 +49,9 @@
 
         <div class="field-group field-group--wide">
           <ETextField
-            id="midata-client-id"
+            :id="`${provider}-client-id`"
             v-model="form.clientId"
-            :label="t('settings.integrations.midata.clientId')"
+            :label="t(`settings.integrations.${textKey}.clientId`)"
             autocomplete="off"
             hide-details="auto"
           />
@@ -59,7 +59,7 @@
 
         <div class="field-group field-group--wide">
           <ETextField
-            id="midata-client-secret"
+            :id="`${provider}-client-secret`"
             v-model="secretInput"
             :label="t('settings.integrations.midata.clientSecret')"
             type="password"
@@ -76,7 +76,7 @@
 
         <div class="field-group field-group--wide">
           <ETextField
-            id="midata-redirect-uri"
+            :id="`${provider}-redirect-uri`"
             v-model="form.redirectUri"
             :label="t('settings.integrations.midata.redirectUri')"
             :placeholder="status.effectiveRedirectUri"
@@ -84,7 +84,7 @@
             hide-details="auto"
           />
           <span class="field-hint">
-            {{ t('settings.integrations.midata.redirectHint') }}
+            {{ t(`settings.integrations.${textKey}.redirectHint`) }}
             <code>{{ status.effectiveRedirectUri }}</code>
           </span>
         </div>
@@ -95,7 +95,7 @@
           {{ t('settings.integrations.midata.test') }}
         </EButton>
         <span v-if="dirty" class="field-hint">{{ t('settings.integrations.midata.testSaveFirst') }}</span>
-        <ul v-if="testResult" class="midata-checks" data-testid="midata-checks">
+        <ul v-if="testResult" class="midata-checks" :data-testid="`${provider}-checks`">
           <li v-for="check in testResult.checks" :key="check.key" :class="check.ok ? 'is-ok' : 'is-error'">
             <span>{{ check.ok ? '✓' : '✗' }}</span>
             <span>{{ checkLabel(check.key) }}</span>
@@ -131,6 +131,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
+import type { LoginProviderKey } from '@/api/adminIntegrations'
 import { useI18n } from 'vue-i18n'
 import {
   deleteMiDataIntegration,
@@ -143,6 +144,11 @@ import {
 import { useToast } from '@/composables/useToast'
 import ELoadingState from '@/components/layout/ELoadingState.vue'
 import { EButton, ESwitch, ETextField } from '@/components/form/base'
+
+const props = withDefaults(defineProps<{ provider?: LoginProviderKey }>(), { provider: 'midata' })
+const provider = computed(() => props.provider)
+/** Texte: gemeinsame unter «midata», anbieterspezifische unter «google» bzw. «midata». */
+const textKey = computed(() => (props.provider === 'google' ? 'google' : 'midata'))
 
 const { t, te, locale } = useI18n()
 const toast = useToast()
@@ -183,6 +189,8 @@ function formatDate(value: string): string {
 
 function checkLabel(key: string): string {
   const path = `settings.integrations.midata.checks.${key}`
+  const own = `settings.integrations.${textKey.value}.checks.${key}`
+  if (te(own)) return t(own)
   return te(path) ? t(path) : key
 }
 
@@ -194,7 +202,7 @@ function errorMessage(error: unknown): string | null {
 async function load() {
   isLoading.value = true
   try {
-    applyStatus(await getMiDataIntegration())
+    applyStatus(await getMiDataIntegration(props.provider))
   } catch (e) {
     console.error(e)
     toast.error(t('settings.integrations.toastLoadError'))
@@ -213,7 +221,7 @@ async function save() {
         clientId: form.clientId,
         clientSecret: secretInput.value !== '' ? secretInput.value : undefined,
         redirectUri: form.redirectUri,
-      })
+      }, props.provider)
     )
     testResult.value = null
     toast.success(t('settings.integrations.toastSaved'))
@@ -226,10 +234,10 @@ async function save() {
 }
 
 async function removeStored() {
-  if (!confirm(t('settings.integrations.midata.confirmUseEnv'))) return
+  if (!confirm(t(`settings.integrations.${textKey.value}.confirmUseEnv`))) return
   isSaving.value = true
   try {
-    applyStatus(await deleteMiDataIntegration())
+    applyStatus(await deleteMiDataIntegration(props.provider))
     testResult.value = null
     toast.success(t('settings.integrations.toastSaved'))
   } catch (e) {
@@ -243,7 +251,7 @@ async function removeStored() {
 async function runTest() {
   isTesting.value = true
   try {
-    testResult.value = await testMiDataIntegration()
+    testResult.value = await testMiDataIntegration(props.provider)
   } catch (e) {
     console.error(e)
     toast.error(t('settings.integrations.midata.testFailed'))

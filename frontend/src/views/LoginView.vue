@@ -185,15 +185,19 @@
             <button
               type="button"
               class="external-provider-card external-provider-card--google"
-              :disabled="isLoading"
-              :aria-label="t('login.socialGoogle')"
-              :title="t('login.socialGoogle')"
+              :class="{ 'external-provider-card--disabled': googleConfigured === false }"
+              :disabled="isLoading || googleConfigured === false"
+              :aria-label="googleConfigured === false ? t('login.providerUnavailable') : t('login.socialGoogle')"
+              :title="googleConfigured === false ? t('login.providerUnavailable') : t('login.socialGoogle')"
               @click="onSocialLogin"
             >
               <span class="external-provider-card__logo">
                 <v-icon icon="mdi-google" size="30" />
               </span>
               <span class="external-provider-card__label">Google</span>
+              <span v-if="googleConfigured === false" class="external-provider-card__status">
+                {{ t('login.providerUnavailable') }}
+              </span>
             </button>
           </div>
 
@@ -487,6 +491,7 @@ import {
   googleAuthStartUrl,
   midataAuthStartUrl,
   getMiDataLoginStatus,
+  getGoogleLoginStatus,
   register as apiRegister,
   requestPasswordReset,
   resendVerification,
@@ -910,6 +915,7 @@ function onSocialLogin() {
 
 /** MiData nur anbieten, wenn der Server konfiguriert ist; bei unbekanntem Status (Netzwerkfehler) bleibt der Knopf aktiv. */
 const midataConfigured = ref<boolean | null>(null)
+const googleConfigured = ref<boolean | null>(null)
 const loginProviders = computed(() =>
   externalLoginProviders.map((provider) => {
     const unavailable = provider.key === 'midata' && provider.enabled && midataConfigured.value === false
@@ -923,11 +929,9 @@ function providerTitle(provider: { label: string; organisation: string; enabled:
 }
 
 async function loadMiDataStatus() {
-  try {
-    midataConfigured.value = await getMiDataLoginStatus()
-  } catch {
-    midataConfigured.value = null
-  }
+  const [midata, google] = await Promise.allSettled([getMiDataLoginStatus(), getGoogleLoginStatus()])
+  midataConfigured.value = midata.status === 'fulfilled' ? midata.value : null
+  googleConfigured.value = google.status === 'fulfilled' ? google.value : null
 }
 
 function onExternalProviderLogin(provider: ExternalLoginProviderKey) {

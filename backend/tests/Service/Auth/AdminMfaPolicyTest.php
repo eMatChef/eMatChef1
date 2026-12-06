@@ -38,6 +38,7 @@ final class AdminMfaPolicyTest extends TestCase
         yield 'integration read is admin level' => ['GET', '/api/admin/integrations/fcal', '', AdminMfaPolicy::LEVEL_ADMIN];
         yield 'midata config change needs step-up' => ['PUT', '/api/admin/integrations/midata', '{}', AdminMfaPolicy::LEVEL_STEP_UP];
         yield 'midata config delete needs step-up' => ['DELETE', '/api/admin/integrations/midata', '', AdminMfaPolicy::LEVEL_STEP_UP];
+        yield 'google config change needs step-up' => ['PUT', '/api/admin/integrations/google', '{}', AdminMfaPolicy::LEVEL_STEP_UP];
         yield 'midata connection test is admin level' => ['GET', '/api/admin/integrations/midata/test', '', AdminMfaPolicy::LEVEL_ADMIN];
         yield 'revoke other sessions needs self step-up' => ['POST', '/api/profiles/p1/security/sessions/revoke-others', '', AdminMfaPolicy::LEVEL_SELF_STEP_UP];
         yield 'listing sessions is a normal function' => ['GET', '/api/profiles/p1/security/sessions', '', null];

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Service\Auth;
 
 use App\Service\Auth\HitobitoOAuthClient;
-use App\Service\Auth\MiDataOAuthConfig;
+use App\Service\Auth\OAuthProviderConfig;
 use App\Service\Auth\MiDataOAuthSettings;
 use App\Service\Auth\MiDataOAuthException;
 use PHPUnit\Framework\TestCase;
@@ -268,7 +268,7 @@ final class HitobitoOAuthClientTest extends TestCase
     public function testStoredSettingsReplaceEnvironmentValues(): void
     {
         $settings = $this->createMock(MiDataOAuthSettings::class);
-        $settings->method('effective')->willReturn(new MiDataOAuthConfig(
+        $settings->method('effective')->willReturn(new OAuthProviderConfig(
             MiDataOAuthSettings::SOURCE_DATABASE,
             true,
             'https://pbs.puzzle.ch',
@@ -298,7 +298,7 @@ final class HitobitoOAuthClientTest extends TestCase
     public function testDisabledStoredSettingsMeanNotConfigured(): void
     {
         $settings = $this->createMock(MiDataOAuthSettings::class);
-        $settings->method('effective')->willReturn(new MiDataOAuthConfig(
+        $settings->method('effective')->willReturn(new OAuthProviderConfig(
             MiDataOAuthSettings::SOURCE_DATABASE,
             false,
             'https://pbs.puzzle.ch',

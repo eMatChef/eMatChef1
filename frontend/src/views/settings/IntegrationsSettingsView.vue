@@ -73,7 +73,8 @@
         </div>
       </div>
 
-      <MiDataIntegrationSection />
+      <LoginProviderSection provider="midata" />
+      <LoginProviderSection provider="google" />
     </div>
   </div>
 </template>
@@ -84,7 +85,7 @@ import { useI18n } from 'vue-i18n'
 import { getFcalIntegration, saveFcalIntegration, type FcalIntegrationStatus } from '@/api/adminIntegrations'
 import { useToast } from '@/composables/useToast'
 import ELoadingState from '@/components/layout/ELoadingState.vue'
-import MiDataIntegrationSection from '@/components/settings/MiDataIntegrationSection.vue'
+import LoginProviderSection from '@/components/settings/LoginProviderSection.vue'
 import { EButton, ETextField } from '@/components/form/base'
 
 const toast = useToast()

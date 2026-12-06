@@ -90,8 +90,13 @@ export async function saveFcalIntegration(
   }
 }
 
+export type LoginProviderKey = 'midata' | 'google'
+
 export interface MiDataIntegrationStatus {
-  /** database = vom Superadmin gespeichert, env = MIDATA_OAUTH_*-Umgebungsvariablen */
+  provider: LoginProviderKey
+  /** false bei Google: keine Issuer-URL */
+  usesIssuer: boolean
+  /** database = vom Superadmin gespeichert, env = Umgebungsvariablen (MIDATA_OAUTH_* bzw. GOOGLE_OAUTH_*) */
   source: 'database' | 'env'
   enabled: boolean
   issuer: string
@@ -123,6 +128,8 @@ export interface MiDataConnectionTest {
 }
 
 interface MiDataIntegrationResponse {
+  provider?: LoginProviderKey
+  uses_issuer?: boolean
   source: 'database' | 'env'
   enabled: boolean
   issuer: string
@@ -137,8 +144,10 @@ interface MiDataIntegrationResponse {
   known_issuers?: { url: string; label: string }[]
 }
 
-function mapMiData(data: MiDataIntegrationResponse): MiDataIntegrationStatus {
+function mapMiData(data: MiDataIntegrationResponse, provider: LoginProviderKey): MiDataIntegrationStatus {
   return {
+    provider: data.provider ?? provider,
+    usesIssuer: data.uses_issuer ?? provider === 'midata',
     source: data.source,
     enabled: Boolean(data.enabled),
     issuer: data.issuer || '',
@@ -155,13 +164,16 @@ function mapMiData(data: MiDataIntegrationResponse): MiDataIntegrationStatus {
 }
 
 /** Nur Superadmin. */
-export async function getMiDataIntegration(): Promise<MiDataIntegrationStatus> {
-  const { data } = await apiClient.get<MiDataIntegrationResponse>('/api/admin/integrations/midata')
-  return mapMiData(data)
+export async function getMiDataIntegration(provider: LoginProviderKey = 'midata'): Promise<MiDataIntegrationStatus> {
+  const { data } = await apiClient.get<MiDataIntegrationResponse>(`/api/admin/integrations/${provider}`)
+  return mapMiData(data, provider)
 }
 
 /** Nur Superadmin; verlangt bei jeder Änderung den zweiten Faktor (Step-up-Dialog über apiClient). */
-export async function saveMiDataIntegration(input: MiDataIntegrationInput): Promise<MiDataIntegrationStatus> {
+export async function saveMiDataIntegration(
+  input: MiDataIntegrationInput,
+  provider: LoginProviderKey = 'midata'
+): Promise<MiDataIntegrationStatus> {
   const body: Record<string, unknown> = {
     enabled: input.enabled,
     issuer: input.issuer.trim(),
@@ -171,22 +183,22 @@ export async function saveMiDataIntegration(input: MiDataIntegrationInput): Prom
   if (input.clientSecret !== undefined) {
     body.client_secret = input.clientSecret
   }
-  const { data } = await apiClient.put<MiDataIntegrationResponse>('/api/admin/integrations/midata', body)
-  return mapMiData(data)
+  const { data } = await apiClient.put<MiDataIntegrationResponse>(`/api/admin/integrations/${provider}`, body)
+  return mapMiData(data, provider)
 }
 
 /** Gespeicherte Konfiguration löschen: danach gelten die Umgebungsvariablen. */
-export async function deleteMiDataIntegration(): Promise<MiDataIntegrationStatus> {
-  const { data } = await apiClient.delete<MiDataIntegrationResponse>('/api/admin/integrations/midata')
-  return mapMiData(data)
+export async function deleteMiDataIntegration(provider: LoginProviderKey = 'midata'): Promise<MiDataIntegrationStatus> {
+  const { data } = await apiClient.delete<MiDataIntegrationResponse>(`/api/admin/integrations/${provider}`)
+  return mapMiData(data, provider)
 }
 
-export async function testMiDataIntegration(): Promise<MiDataConnectionTest> {
+export async function testMiDataIntegration(provider: LoginProviderKey = 'midata'): Promise<MiDataConnectionTest> {
   const { data } = await apiClient.get<{
     ok: boolean
     issuer: string
     redirect_uri: string
     checks: { key: string; ok: boolean; detail: string }[]
-  }>('/api/admin/integrations/midata/test')
+  }>(`/api/admin/integrations/${provider}/test`)
   return { ok: data.ok, issuer: data.issuer, redirectUri: data.redirect_uri, checks: data.checks ?? [] }
 }

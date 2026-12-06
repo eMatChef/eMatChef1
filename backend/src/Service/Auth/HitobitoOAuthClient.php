@@ -18,7 +18,7 @@ final class HitobitoOAuthClient
     public const PROMPT_LOGIN = 'login';
 
     private readonly string $frontendBaseUrl;
-    private readonly MiDataOAuthConfig $envConfig;
+    private readonly OAuthProviderConfig $envConfig;
 
     /** @var array<string, mixed>|null */
     private ?array $discoveryDocument = null;
@@ -44,7 +44,7 @@ final class HitobitoOAuthClient
         private readonly ?MiDataOAuthSettings $settings = null,
     ) {
         $this->frontendBaseUrl = rtrim(trim($frontendBaseUrl), '/');
-        $this->envConfig = new MiDataOAuthConfig(
+        $this->envConfig = new OAuthProviderConfig(
             MiDataOAuthSettings::SOURCE_ENV,
             true,
             MiDataOAuthSettings::normalizeUrl($issuer),
@@ -54,7 +54,7 @@ final class HitobitoOAuthClient
         );
     }
 
-    public function config(): MiDataOAuthConfig
+    public function config(): OAuthProviderConfig
     {
         return $this->settings?->effective() ?? $this->envConfig;
     }

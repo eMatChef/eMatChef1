@@ -6723,6 +6723,20 @@
           "pkce": "PKCE (S256)",
           "token_auth": "Client-Authentifizierung client_secret_post"
         }
+      },
+      "google": {
+        "title": "Google-Login",
+        "description": "Anmeldung mit dem Google-Konto. Derselbe OAuth-Client wird auch für die Gmail-Anbindung der Grossanlässe verwendet (Google Cloud Console → APIs & Dienste → Anmeldedaten).",
+        "statusActive": "Google-Login ist aktiv",
+        "statusInactive": "Google-Login ist nicht aktiv",
+        "sourceEnv": "Konfiguration aus den Server-Umgebungsvariablen (GOOGLE_OAUTH_*)",
+        "enabled": "Google-Login einschalten",
+        "clientId": "Client-ID",
+        "redirectHint": "Leer lassen für den Standard. In der Google Cloud Console muss genau diese URI als autorisierte Weiterleitungs-URI eingetragen sein:",
+        "confirmUseEnv": "Gespeicherte Google-Konfiguration löschen? Danach gelten wieder die Server-Umgebungsvariablen.",
+        "checks": {
+          "client_credentials": "Google kennt Client-ID und Secret"
+        }
       }
     },
     "permissions": {

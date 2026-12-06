@@ -7,8 +7,11 @@ namespace App\Controller;
 use App\Entity\User;
 use App\Service\Auth\AdminMfaGuard;
 use App\Service\Auth\CurrentAuthSession;
+use App\Service\Auth\GoogleOAuthClient;
+use App\Service\Auth\GoogleOAuthSettings;
 use App\Service\Auth\HitobitoOAuthClient;
 use App\Service\Auth\MiDataOAuthSettings;
+use App\Service\Auth\OAuthProviderSettings;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -17,30 +20,32 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
- * MiData-Login (OIDC) durch den Superadmin konfigurieren.
+ * Login-Anbieter (MiData, Google) durch den Superadmin konfigurieren.
  *
  * Ändern (PUT/DELETE) verlangt bei jeder Änderung den zweiten Faktor neu: Die zentrale Sperre (AdminMfaPolicy,
  * /api/admin/integrations/*) prüft Superadmin, TOTP und MFA-Sitzung; hier gilt zusätzlich, dass der Step-up höchstens
  * STEP_UP_SECONDS alt ist, und er wird nach der Änderung verbraucht. Das Client-Secret wird nie zurückgegeben.
  */
-#[Route('/api/admin/integrations/midata', name: 'api_admin_integrations_midata_')]
+#[Route('/api/admin/integrations/{provider}', name: 'api_admin_integrations_login_provider_', requirements: ['provider' => 'midata|google'])]
 #[IsGranted('ROLE_SUPERADMIN')]
-final class MiDataIntegrationAdminController extends AbstractController
+final class LoginProviderAdminController extends AbstractController
 {
     /** Step-up muss unmittelbar vor der Änderung erfolgt sein (nicht nur innerhalb der allgemeinen 10 Minuten). */
     public const STEP_UP_SECONDS = 120;
 
     public function __construct(
-        private readonly MiDataOAuthSettings $settings,
-        private readonly HitobitoOAuthClient $oauthClient,
+        private readonly MiDataOAuthSettings $midataSettings,
+        private readonly HitobitoOAuthClient $midataClient,
+        private readonly GoogleOAuthSettings $googleSettings,
+        private readonly GoogleOAuthClient $googleClient,
         private readonly CurrentAuthSession $currentSession,
         private readonly EntityManagerInterface $entityManager,
     ) {}
 
     #[Route('', name: 'get', methods: ['GET'])]
-    public function get(): JsonResponse
+    public function get(string $provider): JsonResponse
     {
-        return $this->respond();
+        return $this->respond($provider);
     }
 
     /**
@@ -48,7 +53,7 @@ final class MiDataIntegrationAdminController extends AbstractController
      * client_secret fehlt oder null = bisheriges Secret behalten; "" = Secret entfernen.
      */
     #[Route('', name: 'put', methods: ['PUT'])]
-    public function put(Request $request): JsonResponse
+    public function put(string $provider, Request $request): JsonResponse
     {
         $user = $this->getUser();
         if (!$user instanceof User) {
@@ -68,7 +73,7 @@ final class MiDataIntegrationAdminController extends AbstractController
         }
 
         try {
-            $this->settings->save(
+            $this->settings($provider)->save(
                 (bool) ($data['enabled'] ?? false),
                 \is_string($data['issuer'] ?? null) ? $data['issuer'] : '',
                 \is_string($data['client_id'] ?? null) ? $data['client_id'] : '',
@@ -81,12 +86,12 @@ final class MiDataIntegrationAdminController extends AbstractController
         }
         $this->consumeStepUp();
 
-        return $this->respond();
+        return $this->respond($provider);
     }
 
     /** Gespeicherte Konfiguration löschen: danach gelten wieder die MIDATA_OAUTH_*-Umgebungsvariablen. */
     #[Route('', name: 'delete', methods: ['DELETE'])]
-    public function delete(): JsonResponse
+    public function delete(string $provider): JsonResponse
     {
         $user = $this->getUser();
         if (!$user instanceof User) {
@@ -96,17 +101,24 @@ final class MiDataIntegrationAdminController extends AbstractController
         if ($stepUpDenied !== null) {
             return $stepUpDenied;
         }
-        $this->settings->deleteStored($user);
+        $this->settings($provider)->deleteStored($user);
         $this->consumeStepUp();
 
-        return $this->respond();
+        return $this->respond($provider);
     }
 
     /** Verbindungstest gegen die wirksame Konfiguration (nur lesend, ohne Step-up). */
     #[Route('/test', name: 'test', methods: ['GET'])]
-    public function test(): JsonResponse
+    public function test(string $provider): JsonResponse
     {
-        return $this->noStore(new JsonResponse($this->oauthClient->diagnose()));
+        return $this->noStore(new JsonResponse($provider === GoogleOAuthSettings::PROVIDER
+            ? $this->googleClient->diagnose()
+            : $this->midataClient->diagnose()));
+    }
+
+    private function settings(string $provider): OAuthProviderSettings
+    {
+        return $provider === GoogleOAuthSettings::PROVIDER ? $this->googleSettings : $this->midataSettings;
     }
 
     private function requireFreshStepUp(): ?JsonResponse
@@ -132,17 +144,21 @@ final class MiDataIntegrationAdminController extends AbstractController
         }
     }
 
-    private function respond(): JsonResponse
+    private function respond(string $provider): JsonResponse
     {
-        $config = $this->settings->effective();
+        $settings = $this->settings($provider);
+        $isGoogle = $provider === GoogleOAuthSettings::PROVIDER;
+        $knownIssuers = $settings->knownIssuers();
 
-        return $this->noStore(new JsonResponse($config->toPublicArray() + [
-            'configured' => $this->oauthClient->isConfigured(),
-            'effective_redirect_uri' => $this->oauthClient->redirectUri(),
+        return $this->noStore(new JsonResponse($settings->effective()->toPublicArray() + [
+            'provider' => $settings->provider(),
+            'uses_issuer' => $settings->usesIssuer(),
+            'configured' => $isGoogle ? $this->googleClient->isConfigured() : $this->midataClient->isConfigured(),
+            'effective_redirect_uri' => $isGoogle ? $this->googleClient->getRedirectUri() : $this->midataClient->redirectUri(),
             'known_issuers' => array_map(
                 static fn (string $url, string $label): array => ['url' => $url, 'label' => $label],
-                array_keys(MiDataOAuthSettings::KNOWN_ISSUERS),
-                array_values(MiDataOAuthSettings::KNOWN_ISSUERS),
+                array_keys($knownIssuers),
+                array_values($knownIssuers),
             ),
         ]));
     }

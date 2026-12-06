@@ -13,11 +13,13 @@ final class GoogleOAuthClient
     private const TOKEN_URL = 'https://oauth2.googleapis.com/token';
     private const USERINFO_URL = 'https://openidconnect.googleapis.com/v1/userinfo';
 
-    private readonly string $clientId;
-    private readonly string $clientSecret;
-    private readonly string $redirectUri;
     private readonly string $frontendBaseUrl;
+    private readonly OAuthProviderConfig $envConfig;
 
+    /**
+     * Die skalaren Parameter sind der Fallback ohne GoogleOAuthSettings (Tests). Im Container liefert
+     * GoogleOAuthSettings die wirksame Konfiguration (Superadmin-Einstellung, sonst GOOGLE_OAUTH_*).
+     */
     public function __construct(
         private readonly HttpClientInterface $httpClient,
         #[Autowire('%env(APP_FRONTEND_URL)%')]
@@ -25,22 +27,80 @@ final class GoogleOAuthClient
         #[Autowire('%env(GOOGLE_OAUTH_CLIENT_ID)%')]
         string $clientId = '',
         #[Autowire('%env(GOOGLE_OAUTH_CLIENT_SECRET)%')]
+        #[\SensitiveParameter]
         string $clientSecret = '',
         #[Autowire('%env(GOOGLE_OAUTH_REDIRECT_URI)%')]
         string $redirectUri = '',
+        private readonly ?GoogleOAuthSettings $settings = null,
     ) {
         $this->frontendBaseUrl = rtrim(trim($frontendBaseUrl), '/');
-        $this->clientId = trim($clientId);
-        $this->clientSecret = trim($clientSecret);
-        $configuredRedirect = trim($redirectUri);
-        $this->redirectUri = $configuredRedirect !== ''
-            ? $configuredRedirect
-            : $this->frontendBaseUrl . '/api/auth/google/callback';
+        $this->envConfig = new OAuthProviderConfig(
+            OAuthProviderSettings::SOURCE_ENV,
+            true,
+            '',
+            trim($clientId),
+            trim($clientSecret),
+            trim($redirectUri),
+        );
+    }
+
+    public function config(): OAuthProviderConfig
+    {
+        return $this->settings?->effective() ?? $this->envConfig;
     }
 
     public function isConfigured(): bool
     {
-        return $this->clientId !== '' && $this->clientSecret !== '' && $this->frontendBaseUrl !== '';
+        $config = $this->config();
+
+        return $config->enabled && $config->clientId !== '' && $config->clientSecret !== '' && $this->frontendBaseUrl !== '';
+    }
+
+    /**
+     * Verbindungstest für das Superadmin-UI. Google bietet ohne Benutzer-Login keinen Credential-Check; geprüft werden
+     * Vollständigkeit, Redirect-URI und ob Google den Client kennt (Token-Endpoint mit ungültigem Code:
+     * invalid_grant = Client bekannt, invalid_client = Client-ID/Secret falsch).
+     *
+     * @return array{ok: bool, issuer: string, redirect_uri: string, checks: list<array{key: string, ok: bool, detail: string}>}
+     */
+    public function diagnose(): array
+    {
+        $config = $this->config();
+        $checks = [
+            ['key' => 'enabled', 'ok' => $config->enabled, 'detail' => $config->enabled ? '' : 'Google-Login ist ausgeschaltet.'],
+            ['key' => 'client_id', 'ok' => $config->clientId !== '', 'detail' => ''],
+            ['key' => 'client_secret', 'ok' => $config->clientSecret !== '', 'detail' => $config->secretUnreadable ? 'Secret nicht lesbar (APP_SECRET geändert?), bitte neu eingeben.' : ''],
+            ['key' => 'frontend_url', 'ok' => $this->frontendBaseUrl !== '', 'detail' => $this->frontendBaseUrl],
+        ];
+        if ($config->clientId !== '' && $config->clientSecret !== '') {
+            try {
+                $response = $this->httpClient->request('POST', self::TOKEN_URL, [
+                    'body' => [
+                        'code' => 'ematchef-connection-test',
+                        'client_id' => $config->clientId,
+                        'client_secret' => $config->clientSecret,
+                        'redirect_uri' => $this->getRedirectUri(),
+                        'grant_type' => 'authorization_code',
+                    ],
+                    'timeout' => 10,
+                ]);
+                $data = $response->toArray(false);
+                $error = \is_string($data['error'] ?? null) ? $data['error'] : '';
+                $known = $error === 'invalid_grant';
+                $checks[] = ['key' => 'client_credentials', 'ok' => $known, 'detail' => $known ? '' : ($error === 'invalid_client'
+                    ? 'Google kennt Client-ID/Secret nicht (invalid_client).'
+                    : sprintf('Unerwartete Antwort von Google (HTTP %d%s).', $response->getStatusCode(), $error !== '' ? ', ' . preg_replace('/[^a-z_]/', '', $error) : ''))];
+            } catch (\Throwable $exception) {
+                $checks[] = ['key' => 'client_credentials', 'ok' => false, 'detail' => 'Google nicht erreichbar: ' . $exception->getMessage()];
+            }
+        }
+
+        return [
+            'ok' => array_reduce($checks, static fn (bool $carry, array $check): bool => $carry && $check['ok'], true),
+            'issuer' => '',
+            'redirect_uri' => $this->getRedirectUri(),
+            'checks' => $checks,
+        ];
     }
 
     public function getFrontendBaseUrl(): string
@@ -50,7 +110,9 @@ final class GoogleOAuthClient
 
     public function getRedirectUri(): string
     {
-        return $this->redirectUri;
+        $configured = $this->config()->redirectUri;
+
+        return $configured !== '' ? $configured : $this->frontendBaseUrl . '/api/auth/google/callback';
     }
 
     public function buildAuthorizationUrl(string $state, ?string $nonce = null, ?string $codeVerifier = null): string
@@ -60,8 +122,8 @@ final class GoogleOAuthClient
         }
 
         $query = [
-            'client_id' => $this->clientId,
-            'redirect_uri' => $this->redirectUri,
+            'client_id' => $this->config()->clientId,
+            'redirect_uri' => $this->getRedirectUri(),
             'response_type' => 'code',
             'scope' => 'openid email profile',
             'state' => $state,
@@ -95,9 +157,9 @@ final class GoogleOAuthClient
         try {
             $body = [
                 'code' => $code,
-                'client_id' => $this->clientId,
-                'client_secret' => $this->clientSecret,
-                'redirect_uri' => $this->redirectUri,
+                'client_id' => $this->config()->clientId,
+                'client_secret' => $this->config()->clientSecret,
+                'redirect_uri' => $this->getRedirectUri(),
                 'grant_type' => 'authorization_code',
             ];
             if ($codeVerifier !== null && $codeVerifier !== '') {
