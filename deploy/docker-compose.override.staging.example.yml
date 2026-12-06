@@ -43,3 +43,9 @@ services:
       MAILER_DSN: "${MAILER_DSN:-null://null}"
       MAILER_FROM: "${MAILER_FROM:-noreply@ematchef.ch}"
       MAILER_BRAND_LOGO_URL: "${MAILER_BRAND_LOGO_URL:-}"
+      # MiData-Login (OIDC): empfohlen in der App unter Superadmin → Integrationen → MiData (DB, Secret verschlüsselt,
+      # Änderung nur mit 2FA). Diese Variablen gelten nur, solange dort nichts gespeichert ist.
+      MIDATA_OAUTH_ISSUER: "${MIDATA_OAUTH_ISSUER:-https://pbs.puzzle.ch}"
+      MIDATA_OAUTH_CLIENT_ID: "${MIDATA_OAUTH_CLIENT_ID:-}"
+      MIDATA_OAUTH_CLIENT_SECRET: "${MIDATA_OAUTH_CLIENT_SECRET:-}"
+      MIDATA_OAUTH_REDIRECT_URI: "${MIDATA_OAUTH_REDIRECT_URI:-}"

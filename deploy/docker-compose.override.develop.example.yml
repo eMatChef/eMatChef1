@@ -51,3 +51,9 @@ services:
       GOOGLE_OAUTH_CLIENT_SECRET: ${GOOGLE_OAUTH_CLIENT_SECRET}
       GOOGLE_OAUTH_REDIRECT_URI: ${GOOGLE_OAUTH_REDIRECT_URI}
       GOOGLE_GMAIL_REDIRECT_URI: ${GOOGLE_GMAIL_REDIRECT_URI}
+      # MiData-Login (OIDC): empfohlen in der App unter Superadmin → Integrationen → MiData (DB, Secret verschlüsselt,
+      # Änderung nur mit 2FA). Diese Variablen gelten nur, solange dort nichts gespeichert ist.
+      MIDATA_OAUTH_ISSUER: "${MIDATA_OAUTH_ISSUER:-https://pbs.puzzle.ch}"
+      MIDATA_OAUTH_CLIENT_ID: "${MIDATA_OAUTH_CLIENT_ID:-}"
+      MIDATA_OAUTH_CLIENT_SECRET: "${MIDATA_OAUTH_CLIENT_SECRET:-}"
+      MIDATA_OAUTH_REDIRECT_URI: "${MIDATA_OAUTH_REDIRECT_URI:-}"

@@ -68,6 +68,16 @@ final class MiDataOAuthController extends AbstractController
         return $this->startFlow($request, null);
     }
 
+    /** Öffentlich: Zeigt dem Login-UI, ob der MiData-Knopf angeboten wird (keine Konfigurationsdetails). */
+    #[Route('/midata/status', name: 'midata_status', methods: ['GET'])]
+    public function status(): JsonResponse
+    {
+        $response = new JsonResponse(['configured' => $this->oauthClient->isConfigured()]);
+        $response->headers->set('Cache-Control', 'no-store');
+
+        return $response;
+    }
+
     #[Route('/midata/callback', name: 'midata_callback', methods: ['GET'])]
     public function callback(Request $request): Response
     {
@@ -188,6 +198,8 @@ final class MiDataOAuthController extends AbstractController
                 }
             }
         } catch (MiDataOAuthException $exception) {
+            $this->logOAuthFailure('MiData OAuth callback rejected', $exception);
+
             return $this->finishWithClearedState('error', $exception->reason, $verifiedState['redirect']);
         } catch (\Throwable $exception) {
             $this->logger->error('MiData OAuth callback failed', ['exception' => $exception]);
@@ -309,6 +321,25 @@ final class MiDataOAuthController extends AbstractController
         return $response;
     }
 
+    /**
+     * Grund ins Log schreiben, damit ein fehlgeschlagener Login nachvollziehbar ist. Die Meldungen von
+     * HitobitoOAuthClient enthalten keine Tokens, Codes oder Secrets.
+     */
+    private function logOAuthFailure(string $message, MiDataOAuthException $exception): void
+    {
+        $context = ['reason' => $exception->reason, 'detail' => $exception->getMessage()];
+        $previous = $exception->getPrevious();
+        if ($previous !== null) {
+            $context['cause'] = $previous::class . ': ' . $previous->getMessage();
+        }
+        // «failed»/«not_configured» sind Betriebsfehler; übrige Gründe (z. B. additional_account) sind erwartete Ergebnisse.
+        if (\in_array($exception->reason, ['failed', 'not_configured'], true)) {
+            $this->logger->error($message, $context);
+        } else {
+            $this->logger->info($message, $context);
+        }
+    }
+
     private function hasMiDataIdentity(User $user): bool
     {
         foreach ($user->getExternalIdentities() as $identity) {
@@ -332,6 +363,8 @@ final class MiDataOAuthController extends AbstractController
             $session = $this->oauthClient->fetchUserInfo($code, $verified['code_verifier'], $verified['nonce']);
             $this->accountService->resolveOrCreate($session->userInfo, $user);
         } catch (MiDataOAuthException $exception) {
+            $this->logOAuthFailure('MiData profile link rejected', $exception);
+
             return $this->profileLinkResult($verified, $boundSession->getId(), 'error', $exception->reason);
         } catch (\Throwable $exception) {
             $this->logger->error('MiData profile link failed', ['exception' => $exception]);

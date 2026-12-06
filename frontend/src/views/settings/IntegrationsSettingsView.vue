@@ -72,6 +72,8 @@
           </EButton>
         </div>
       </div>
+
+      <MiDataIntegrationSection />
     </div>
   </div>
 </template>
@@ -82,6 +84,7 @@ import { useI18n } from 'vue-i18n'
 import { getFcalIntegration, saveFcalIntegration, type FcalIntegrationStatus } from '@/api/adminIntegrations'
 import { useToast } from '@/composables/useToast'
 import ELoadingState from '@/components/layout/ELoadingState.vue'
+import MiDataIntegrationSection from '@/components/settings/MiDataIntegrationSection.vue'
 import { EButton, ETextField } from '@/components/form/base'
 
 const toast = useToast()

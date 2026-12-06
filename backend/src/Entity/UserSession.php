@@ -118,6 +118,17 @@ class UserSession
         return $this;
     }
 
+    /**
+     * Step-up für genau eine Aktion verbrauchen: die nächste Step-up-pflichtige Aktion fragt den zweiten Faktor neu ab.
+     * mfaVerifiedAt bleibt (die Sitzung bleibt MFA-verifiziert).
+     */
+    public function consumeStepUp(): self
+    {
+        $this->stepUpAt = null;
+
+        return $this;
+    }
+
     /** Sitzung ist kürzlich durch eine echte Anmeldung entstanden (nicht Legacy-Übernahme per Refresh). */
     public function hasRecentLogin(int $seconds, ?\DateTime $now = null): bool
     {

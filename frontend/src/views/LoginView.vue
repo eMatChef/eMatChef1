@@ -163,14 +163,14 @@
 
           <div class="external-provider-grid">
             <button
-              v-for="provider in externalLoginProviders"
+              v-for="provider in loginProviders"
               :key="provider.key"
               type="button"
               class="external-provider-card"
               :class="[`external-provider-card--${provider.key}`, { 'external-provider-card--disabled': !provider.enabled }]"
               :disabled="isLoading || !provider.enabled"
-              :aria-label="provider.enabled ? `${provider.label} · ${provider.organisation}` : t('login.socialSoon', { provider: provider.label })"
-              :title="provider.enabled ? `${provider.label} · ${provider.organisation}` : t('login.socialSoon', { provider: provider.label })"
+              :aria-label="providerTitle(provider)"
+              :title="providerTitle(provider)"
               @click="onExternalProviderLogin(provider.key)"
             >
               <span class="external-provider-card__logo">
@@ -179,7 +179,7 @@
               <span class="external-provider-card__label">{{ provider.label }}</span>
               <span class="external-provider-card__organisation">{{ provider.organisation }}</span>
               <span v-if="!provider.enabled" class="external-provider-card__status">
-                {{ t('login.socialSoon', { provider: provider.label }) }}
+                {{ provider.unavailable ? t('login.providerUnavailable') : t('login.socialSoon', { provider: provider.label }) }}
               </span>
             </button>
             <button
@@ -486,6 +486,7 @@ import {
   confirmPasswordReset,
   googleAuthStartUrl,
   midataAuthStartUrl,
+  getMiDataLoginStatus,
   register as apiRegister,
   requestPasswordReset,
   resendVerification,
@@ -855,6 +856,7 @@ function applyDemoLoginPrefill() {
 }
 
 onMounted(() => {
+  void loadMiDataStatus()
   applyRegisterPrefillFromQuery()
   applyForgotPrefillFromQuery()
   applyDemoLoginPrefill()
@@ -904,6 +906,28 @@ function onSocialLogin() {
     inviteRedirect.value || parseInternalRedirectPath(route.query.redirect) || getStoredInviteRedirect()
   isRedirecting.value = true
   window.location.assign(googleAuthStartUrl(redirect))
+}
+
+/** MiData nur anbieten, wenn der Server konfiguriert ist; bei unbekanntem Status (Netzwerkfehler) bleibt der Knopf aktiv. */
+const midataConfigured = ref<boolean | null>(null)
+const loginProviders = computed(() =>
+  externalLoginProviders.map((provider) => {
+    const unavailable = provider.key === 'midata' && provider.enabled && midataConfigured.value === false
+    return { ...provider, enabled: provider.enabled && !unavailable, unavailable }
+  })
+)
+
+function providerTitle(provider: { label: string; organisation: string; enabled: boolean; unavailable: boolean }): string {
+  if (provider.enabled) return `${provider.label} · ${provider.organisation}`
+  return provider.unavailable ? t('login.providerUnavailable') : t('login.socialSoon', { provider: provider.label })
+}
+
+async function loadMiDataStatus() {
+  try {
+    midataConfigured.value = await getMiDataLoginStatus()
+  } catch {
+    midataConfigured.value = null
+  }
 }
 
 function onExternalProviderLogin(provider: ExternalLoginProviderKey) {

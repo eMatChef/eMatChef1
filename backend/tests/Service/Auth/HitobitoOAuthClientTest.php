@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\Service\Auth;
 
 use App\Service\Auth\HitobitoOAuthClient;
+use App\Service\Auth\MiDataOAuthConfig;
+use App\Service\Auth\MiDataOAuthSettings;
 use App\Service\Auth\MiDataOAuthException;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
@@ -209,6 +211,104 @@ final class HitobitoOAuthClientTest extends TestCase
         } catch (MiDataOAuthException $exception) {
             self::assertSame('failed', $exception->reason);
         }
+    }
+
+    public function testDiagnoseReportsEachDiscoveryProblem(): void
+    {
+        $document = $this->discoveryDocument();
+        $document['scopes_supported'] = ['openid', 'email', 'with_roles'];
+        unset($document['code_challenge_methods_supported']);
+        $result = $this->client(new MockHttpClient([new MockResponse($this->json($document))]))->diagnose();
+
+        $checks = array_column($result['checks'], null, 'key');
+        self::assertFalse($result['ok']);
+        self::assertTrue($checks['discovery']['ok']);
+        self::assertTrue($checks['discovery_issuer']['ok']);
+        self::assertFalse($checks['scopes']['ok']);
+        self::assertStringContainsString('groups', $checks['scopes']['detail']);
+        self::assertStringContainsString('people', $checks['scopes']['detail']);
+        self::assertFalse($checks['pkce']['ok']);
+        self::assertTrue($checks['token_auth']['ok']);
+        self::assertSame('https://app.ematchef.test/api/auth/midata/callback', $result['redirect_uri']);
+        self::assertStringNotContainsString('midata-secret', (string) json_encode($result));
+    }
+
+    public function testDiagnoseIsOkForValidDiscovery(): void
+    {
+        $result = $this->client(new MockHttpClient([new MockResponse($this->json($this->discoveryDocument()))]))->diagnose();
+
+        self::assertTrue($result['ok'], (string) json_encode($result['checks']));
+    }
+
+    public function testDiagnoseReportsUnreachableProvider(): void
+    {
+        $result = $this->client(new MockHttpClient([new MockResponse('nope', ['http_code' => 404])]))->diagnose();
+
+        $checks = array_column($result['checks'], null, 'key');
+        self::assertFalse($result['ok']);
+        self::assertFalse($checks['discovery']['ok']);
+        self::assertStringContainsString('404', $checks['discovery']['detail']);
+    }
+
+    public function testDiscoveryProblemIsNamedInTheException(): void
+    {
+        $document = $this->discoveryDocument();
+        $document['issuer'] = 'https://pbs.puzzle.ch';
+
+        try {
+            $this->client(new MockHttpClient([new MockResponse($this->json($document))]))
+                ->buildAuthorizationUrl(['token' => 's', 'nonce' => 'n', 'codeVerifier' => 'v']);
+            self::fail('Expected MiDataOAuthException');
+        } catch (MiDataOAuthException $exception) {
+            self::assertSame('failed', $exception->reason);
+            self::assertStringContainsString('pbs.puzzle.ch', $exception->getMessage());
+        }
+    }
+
+    public function testStoredSettingsReplaceEnvironmentValues(): void
+    {
+        $settings = $this->createMock(MiDataOAuthSettings::class);
+        $settings->method('effective')->willReturn(new MiDataOAuthConfig(
+            MiDataOAuthSettings::SOURCE_DATABASE,
+            true,
+            'https://pbs.puzzle.ch',
+            'test-client',
+            'test-secret',
+            'https://dev.ematchef.ch/api/auth/midata/callback',
+        ));
+        $document = $this->discoveryDocument();
+        $document = json_decode(str_replace('db.scout.ch', 'pbs.puzzle.ch', $this->json($document)), true);
+        $requested = [];
+        $http = new MockHttpClient(function (string $method, string $url) use (&$requested, $document): MockResponse {
+            $requested[] = $url;
+
+            return new MockResponse($this->json($document));
+        });
+        $client = new HitobitoOAuthClient($http, 'https://app.ematchef.test', 'https://db.scout.ch', 'env-client', 'env-secret', '', $settings);
+
+        $url = $client->buildAuthorizationUrl(['token' => 's', 'nonce' => 'n', 'codeVerifier' => 'v']);
+
+        parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
+        self::assertSame('https://pbs.puzzle.ch/.well-known/openid-configuration', $requested[0]);
+        self::assertSame('https://pbs.puzzle.ch/oauth/authorize', strtok($url, '?'));
+        self::assertSame('test-client', $query['client_id']);
+        self::assertSame('https://dev.ematchef.ch/api/auth/midata/callback', $query['redirect_uri']);
+    }
+
+    public function testDisabledStoredSettingsMeanNotConfigured(): void
+    {
+        $settings = $this->createMock(MiDataOAuthSettings::class);
+        $settings->method('effective')->willReturn(new MiDataOAuthConfig(
+            MiDataOAuthSettings::SOURCE_DATABASE,
+            false,
+            'https://pbs.puzzle.ch',
+            'test-client',
+            'test-secret',
+            '',
+        ));
+        $client = new HitobitoOAuthClient(new MockHttpClient(), 'https://app.ematchef.test', 'https://db.scout.ch', 'env-client', 'env-secret', '', $settings);
+
+        self::assertFalse($client->isConfigured());
     }
 
     private function client(MockHttpClient $http): HitobitoOAuthClient
