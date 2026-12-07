@@ -191,7 +191,7 @@ class DemoDepartmentActivitySeedService
         return $s === null ? null : new \DateTime($s);
     }
 
-    private function userFor(string $account): ?User
+    public function userFor(string $account): ?User
     {
         $profile = $this->entityManager->getRepository(Profile::class)->findOneBy(['email' => DemoAccounts::email($account)]);
         $user = $profile instanceof Profile ? $this->entityManager->getRepository(User::class)->findOneBy(['profileId' => $profile->getId()]) : null;

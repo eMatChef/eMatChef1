@@ -15,7 +15,7 @@ const pages = readFileSync(join(root, 'frontend/src/config/helpPages.ts'), 'utf8
 const deptTopics = [...pages.matchAll(/DEPARTMENT_HELP_TOPICS = \[([^\]]*)\]/g)][0][1].match(/'([A-Za-z]+)'/g).map((s) => s.slice(1, -1))
 const gaTopics = [...gaHelp.matchAll(/id: '([A-Za-z]+)',\s*group: '([a-z]+)'/g)].map((m) => ({ id: m[1], group: m[2] }))
 
-const shot = (area, id) => (existsSync(join(docs, 'public/hilfe', area, `${id}.png`)) ? `\n![${id}](/hilfe/${area}/${id}.png)\n` : '\n> Screenshot folgt (entsteht am Schluss mit den Demo-Daten).\n')
+const shot = (area, id, title) => (existsSync(join(docs, 'public/hilfe', area, `${id}.png`)) ? `\n![Seite «${title}» mit Demo-Daten](/hilfe/${area}/${id}.png)\n` : '\n> Screenshot folgt (entsteht am Schluss mit den Demo-Daten).\n')
 const write = (file, text) => {
   mkdirSync(dirname(file), { recursive: true })
   writeFileSync(file, text)
@@ -26,7 +26,7 @@ const sidebar = { department: [], grossanlass: [] }
 
 for (const id of deptTopics) {
   const t = de.help.quick.topics[id]
-  write(join(docs, 'de/hilfe/department', `${id}.md`), `---\ntitle: ${esc(t.title)}\ndescription: ${esc(t.summary)}\n---\n\n# ${t.title}\n\n${t.summary}\n\n## Das Wichtigste\n\n- ${t.p1}\n- ${t.p2}\n- ${t.p3}\n${shot('department', id)}`)
+  write(join(docs, 'de/hilfe/department', `${id}.md`), `---\ntitle: ${esc(t.title)}\ndescription: ${esc(t.summary)}\n---\n\n# ${t.title}\n\n${t.summary}\n\n## Das Wichtigste\n\n- ${t.p1}\n- ${t.p2}\n- ${t.p3}\n${shot('department', id, t.title)}`)
   sidebar.department.push({ text: t.title, link: `/de/hilfe/department/${id}` })
 }
 
@@ -34,7 +34,7 @@ for (const { id } of gaTopics) {
   const t = de.grossanlass.help.topics[id]
   if (!t) continue
   const faq = Object.values(t.faq || {}).map((f) => `### ${f.q}\n\n${f.a}\n`).join('\n')
-  write(join(docs, 'de/hilfe/grossanlass', `${id}.md`), `---\ntitle: ${esc(t.title)}\ndescription: ${esc(t.summary)}\n---\n\n# ${t.title}\n\n${t.summary}\n${shot('grossanlass', id)}${faq ? `\n## Häufige Fragen\n\n${faq}` : ''}`)
+  write(join(docs, 'de/hilfe/grossanlass', `${id}.md`), `---\ntitle: ${esc(t.title)}\ndescription: ${esc(t.summary)}\n---\n\n# ${t.title}\n\n${t.summary}\n${shot('grossanlass', id, t.title)}${faq ? `\n## Häufige Fragen\n\n${faq}` : ''}`)
   sidebar.grossanlass.push({ text: t.title, link: `/de/hilfe/grossanlass/${id}` })
 }
 

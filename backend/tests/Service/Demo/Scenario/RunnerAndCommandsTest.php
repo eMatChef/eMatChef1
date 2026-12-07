@@ -40,22 +40,14 @@ final class RunnerAndCommandsTest extends ScenarioTestCase
         return new DemoScenarioRunner($em, $identity, $this->createMock(DemoSeedLedger::class));
     }
 
-    public function testOnlySetupAndEventSupportReset(): void
+    public function testCatalogScenariosSupportReset(): void
     {
         $seeder = $this->createMock(\App\Service\Demo\Organisation\DemoOrganisationSeeder::class);
         $origin = (new \ReflectionClass(\App\Service\Grossanlass\GrossanlassClockOriginResolver::class))->newInstanceWithoutConstructor();
         $resetter = (new \ReflectionClass(\App\Service\Demo\Reset\DemoSetupResetter::class))->newInstanceWithoutConstructor();
-        foreach ([
-            new \App\Service\Demo\Scenario\MaterialverwaltungScenario($seeder, (new \ReflectionClass(\App\Service\Demo\Scenario\DemoScenarioIdentity::class))->newInstanceWithoutConstructor(), new \App\Service\Demo\Organisation\DemoOrganisationCatalog(), (new \ReflectionClass(\App\Service\Clock\BusinessClock::class))->newInstanceWithoutConstructor(), (new \ReflectionClass(\App\Service\Bootstrap\DemoDepartmentActivitySeedService::class))->newInstanceWithoutConstructor(), (new \ReflectionClass(\App\Service\Bootstrap\DemoDepartmentDisplaySeedService::class))->newInstanceWithoutConstructor()),
-        ] as $scenario) {
-            self::assertFalse($scenario->supportsReset(), $scenario->key());
-            try {
-                $this->runner(true, $scenario->key(), $this->department('d', true, $scenario->expectsGrossanlass(), $scenario->key()))->reset($scenario);
-                self::fail('Reset darf nicht laufen');
-            } catch (DemoScenarioException $e) {
-                self::assertStringContainsString('noch nicht verfügbar', $e->getMessage());
-            }
-        }
+        // Materialverwaltung: Reset nur der Zeitleiste (Ausgabe/Rücknahme rückgängig), per Konsole bzw. Rückwärtssprung der Uhr; nicht in der Oberfläche.
+        self::assertTrue((new \App\Service\Demo\Scenario\MaterialverwaltungScenario($seeder, (new \ReflectionClass(\App\Service\Demo\Scenario\DemoScenarioIdentity::class))->newInstanceWithoutConstructor(), new \App\Service\Demo\Organisation\DemoOrganisationCatalog(), (new \ReflectionClass(\App\Service\Clock\BusinessClock::class))->newInstanceWithoutConstructor(), (new \ReflectionClass(\App\Service\Bootstrap\DemoDepartmentActivitySeedService::class))->newInstanceWithoutConstructor(), (new \ReflectionClass(\App\Service\Bootstrap\DemoDepartmentDisplaySeedService::class))->newInstanceWithoutConstructor(), (new \ReflectionClass(\App\Service\Bootstrap\DemoDepartmentInventorySeedService::class))->newInstanceWithoutConstructor(), (new \ReflectionClass(\App\Service\Demo\Scenario\DemoTimelinePlayer::class))->newInstanceWithoutConstructor(), (new \ReflectionClass(\App\Service\Demo\Scenario\Action\DepartmentActivityMaterialAction::class))->newInstanceWithoutConstructor()))->supportsReset());
+        self::assertNotContains(\App\Service\Demo\Scenario\DemoScenarioKey::MATERIALVERWALTUNG, \App\Service\Demo\Reset\DemoResetService::SUPPORTED);
         // Freigegeben: «Grossanlass Camp» (nur Gruppen ausserhalb des Katalogs, siehe DemoCampResetter), «Grossanlass Einrichtung» (Ablauf siehe DemoSetupResetIntegrationTest) und «Grossanlass Event» (nur der
         // sichere Reset ohne Löschung, per Konsole; die Oberfläche bietet ihn nicht an, siehe DemoResetService::SUPPORTED).
         self::assertTrue(new \App\Service\Demo\Scenario\GrossanlassCampScenario($seeder, $origin, (new \ReflectionClass(\App\Service\Demo\Scenario\DemoScenarioIdentity::class))->newInstanceWithoutConstructor(), new \App\Service\Demo\Organisation\DemoOrganisationCatalog(), (new \ReflectionClass(\App\Service\Clock\BusinessClock::class))->newInstanceWithoutConstructor(), (new \ReflectionClass(\App\Service\Demo\Reset\DemoCampResetter::class))->newInstanceWithoutConstructor(), (new \ReflectionClass(\App\Service\Demo\Scenario\DemoTimelinePlayer::class))->newInstanceWithoutConstructor())->supportsReset());
