@@ -1,6 +1,6 @@
 # 12 Umsetzungsstand und Plan
 
-Einziger Arbeitsvorrat des Grossanlasses (GA). Er sammelt alle Abweichungen zwischen dem Code und den Entscheiden in `04_grossanlass/` und ordnet sie nach Termin. Stand: 2026-10-27. Allgemeine Architektur-Tasks (Neuaufbau, Karte, Materialumbau, Hilfe): [06_development/03](../06_development/03_Architektur-Arbeitsvorrat.md). Die Rechtematrix (Task 5) ist teilweise umgesetzt (Stand E2 im [Umsetzungsplan](../06_development/02_Umsetzungsplan-Neuaufbau.md#task-e2-ga-rechtematrix)): A5 und A6 (Aufträge, Aufgaben), A16 (Fahrt freigeben, Fahrausweis, Schicht Materialbüro) und die Freigabe-Bedingung aus A2 (`mw` oder `dc`).
+Einziger Arbeitsvorrat des Grossanlasses (GA). Er sammelt alle Abweichungen zwischen dem Code und den Entscheiden in `04_grossanlass/` und ordnet sie nach Termin. Stand: 2026-12-07 (nachgeführt gegen `develop` nach dem Merge des Neuaufbaus, PR #378). Allgemeine Architektur-Tasks (Neuaufbau, Karte, Materialumbau, Hilfe): [06_development/03](../06_development/03_Architektur-Arbeitsvorrat.md). Die Rechtematrix (Task 5) ist teilweise umgesetzt (Stand E2 im [Umsetzungsplan](../06_development/02_Umsetzungsplan-Neuaufbau.md#task-e2-ga-rechtematrix)): A5 und A6 (Aufträge, Aufgaben), A16 (Fahrt freigeben, Fahrausweis, Schicht Materialbüro) und die Freigabe-Bedingung aus A2 (`mw` oder `dc`).
 
 ## Termine
 
@@ -8,6 +8,7 @@ Einziger Arbeitsvorrat des Grossanlasses (GA). Er sammelt alle Abweichungen zwis
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) Gruppe **B**: bis **Februar 2027** (Infoscreen, Leitstand, Shop, Gäste, Abschluss).
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-25) Gruppe **C**: ab **Herbst 2027** (physische Bewegungen, Vorkasse).
 - Gruppe **D**: später, ohne Termin (Erweiterungen).
+- Stand 2026-12-07: Der Termin der Gruppe A (2026-11-08) ist vorbei. Der Neuaufbau (A0) ist seit Anfang Dezember auf `develop`; offen aus A sind die Reste von A3, A7, A10, A12, A15, A19 und A20 (siehe Tabelle).
 
 ## Reihenfolge der Umsetzung (Vorschlag, damit keine Datei doppelt angefasst wird)
 
@@ -43,20 +44,20 @@ Grundsatz: Erst entscheiden, dann bauen; jede Datei wird in **einem** Durchgang 
 | Wareneingang, Lager | [06](./06_Wareneingang-und-Lager.md) | Wareneingang umgesetzt, Zustand/Engpass fehlen |
 | Packen, Ausgabe, Rücknahme | [07](./07_Packen-Ausgabe-Ruecknahme.md) | Packen umgesetzt; Ausgabe Prototyp; Rücknahme teilweise |
 | Transporte, Disposition | [08](./08_Transporte-und-Disposition.md) | umgesetzt, Rechte `lw`/`clw` fehlen |
-| Infoscreen, Displays | [09](./09_Infoscreen-und-Displays.md) | Engine umgesetzt; GA-Seite Prototyp |
+| Infoscreen, Displays | [09](./09_Infoscreen-und-Displays.md) | Engine umgesetzt (Basis Department); GA-Seite Prototyp |
 | Rückbau, Weiterverkauf | [10](./10_Rueckbau-und-Weiterverkauf.md) | Prototyp; Datenmodell teilweise |
 | Gäste, Werkstatt, Übersicht | [11](./11_Gaeste-Werkstatt-Uebersicht.md) | Werkstatt und Übersicht umgesetzt (GA-eigene Fälle); Gäste Prototyp |
-| Abschluss, Archivierung | [13](./13_Abschluss-und-Archivierung.md) | nicht vorhanden |
+| Abschluss, Archivierung | [13](./13_Abschluss-und-Archivierung.md) | umgesetzt bis auf Teile von B4 (siehe unten); PDF-Berichte mit Ablage |
 
 ## A: bis 2026-11-08 (Organisationsphase)
 
 | Nr | Thema | Von (Ist) nach (Soll) | Quelle |
 | --- | --- | --- | --- |
-| A0 | Neuaufbau (Rollen `dep-`/`ga-`, IDs, QR, Schema, URL `/dep/`) | Voraussetzung für alle Daten | Arbeitsvorrat Tasks 1, 10 |
+| A0 | Neuaufbau (Rollen `dep-`/`ga-`, IDs, QR, Schema, URL `/dep/`) | Voraussetzung für alle Daten (umgesetzt, auf `develop` seit PR #378) | Arbeitsvorrat Tasks 1, 10 |
 | A1 | Anlegen | Ende wird Pflicht; erster `ga-mw` **oder** `ga-dc` Pflicht (umgesetzt 2026-10-28) | [01](./01_Grundstruktur-und-Berechtigungen.md) |
 | A2 | Freigabe der Einrichtung | Ende Pflicht; `mw` **oder** `dc` genügt; Ressort **oder** Bereich mit Leitung (umgesetzt 2026-10-28) | [01](./01_Grundstruktur-und-Berechtigungen.md) |
-| A3 | Rollenchef je GA-Rolle | neu, gegen Aussperrung geschützt, beim Anlegen automatisch für `dc`/`lw`/`mw` | [01](./01_Grundstruktur-und-Berechtigungen.md) |
-| A4 | Rolle `ga-archiveviewer` | neu im Rollenkatalog | [13](./13_Abschluss-und-Archivierung.md) |
+| A3 | Rollenchef je GA-Rolle | neu, gegen Aussperrung geschützt, beim Anlegen automatisch für `dc`/`lw`/`mw` (teilweise, Stand 2026-12-07: Feld `Membership::isRoleChief`, Schutz beim Entfernen und Rechte im Abschluss vorhanden; der Code setzt das Feld nirgends, weder beim Anlegen noch über eine Oberfläche) | [01](./01_Grundstruktur-und-Berechtigungen.md) |
+| A4 | Rolle `ga-archiveviewer` | neu im Rollenkatalog (umgesetzt: `MembershipRoleCatalog::ARCHIVE_VIEWER`, `GrossanlassArchiveGateSubscriber`) | [13](./13_Abschluss-und-Archivierung.md) |
 | A5 | Planung bearbeiten | `dc` darf (umgesetzt 2026-10-28) | [02](./02_Planung-und-Fragerunden.md) |
 | A6 | Aufträge und Aufgaben anlegen | jede Rolle ausser `ga-h`; `ga-b` nur im zugewiesenen Auftrag (umgesetzt 2026-10-28) | [02](./02_Planung-und-Fragerunden.md), [03](./03_Aufgaben-Auftraege-Bauprojekt.md) |
 | A7 | Organisator am Material | Ressort/Bereich zwingend, Person optional; selbst Organisiertes in der Beschaffung anzeigen (Backend umgesetzt 2026-10-28; Formular «selbst organisiert» und Anzeige in der Bedarfsliste 2026-10-29; Personenwahl im Formular offen) | [02](./02_Planung-und-Fragerunden.md) |
@@ -71,7 +72,7 @@ Grundsatz: Erst entscheiden, dann bauen; jede Datei wird in **einem** Durchgang 
 | A16 | Disposition | `lw`/`clw` geben Fahrt frei (bei einem Ressort auch `mw`); «Fahrzeug gesichert» als Bedingung (umgesetzt 2026-10-29: Fahrzeugfahrten über den Fahrzeugbedarf, Materialfahrten über das Fahrzeug der Tour); Chauffeur mit Einmalzugang; Fahrausweis prüfen durch `mw`/`cmw`/`lw`/`clw`/`dc`/`hv`/`subhv` und Helferdesk | [08](./08_Transporte-und-Disposition.md) |
 | A17 | Hilfe | Seitenspezifisch für alle GA-Seiten (Stand 2026-10-29: alle GA-Seiten haben ein Thema (8 neue Kapitel: Planungsübersicht, Aufgaben, Einsätze, Disposition, Fahrzeuge, Material im Anlass, Werkstatt, Anzeigen); offen sind 4 Hilfeseiten des Departments (`helpPages.spec.ts`); Verzeichnis aller 161 Routen in `config/helpPages.ts`); Seiten der Phase 1 zuerst; Hilfe bei jeder Änderung mitführen (Schnellhilfe + Docs-Seite, `scripts/gen-help-docs.mjs`) | Arbeitsvorrat Task 12 |
 | A18 | Seeds | vier feste Seeds (Event, Camp, offene Einrichtung, Department); Dev: Uhr verschiebbar | Arbeitsvorrat Task 13 |
-| A19 | Prüfaufträge | Rollenprüfung jeder schreibenden GA-Aktion (Produktionsblocker; teilweise 2026-10-29: Wächtertest für Mitglieder-Erfolge, Matrix je Modul schrittweise: alle Rollenprüfungen (`GrossanlassAccessRolesTest::testRoleMatrixOfAllGaRoles`, 14 Rollen × 23 Prüfungen) sowie Einrichtung, Planung, Shop und Abschluss als Aktionen mit gültigen Argumenten (`GrossanlassSetupIntegrationTest::testRoleMatrix…`) geprüft; dazu Aktionen von Disposition, Beschaffung, Zusagen, Helferpool, Lager (Bewegungen, Orte, Werkstatt) und Gruppenrechte der Ressorts (`GrossanlassStaffingIntegrationTest::testRoleMatrixWithGroupRights`, 14 Rollen × 3 Lagen × 11 Prüfungen); Matrix je Modul damit durchgängig, siehe Frage 25); `doctrine:schema:validate` (Index `activity_grossanlass_round_form`); Ratenbegrenzung der öffentlichen Auflösung | [01](./01_Grundstruktur-und-Berechtigungen.md), `OFFENE-PUNKTE.md` |
+| A19 | Prüfaufträge | Rollenprüfung jeder schreibenden GA-Aktion (Produktionsblocker; teilweise 2026-10-29: Wächtertest für Mitglieder-Erfolge, Matrix je Modul schrittweise: alle Rollenprüfungen (`GrossanlassAccessRolesTest::testRoleMatrixOfAllGaRoles`, 14 Rollen × 23 Prüfungen) sowie Einrichtung, Planung, Shop und Abschluss als Aktionen mit gültigen Argumenten (`GrossanlassSetupIntegrationTest::testRoleMatrix…`) geprüft; dazu Aktionen von Disposition, Beschaffung, Zusagen, Helferpool, Lager (Bewegungen, Orte, Werkstatt) und Gruppenrechte der Ressorts (`GrossanlassStaffingIntegrationTest::testRoleMatrixWithGroupRights`, 14 Rollen × 3 Lagen × 11 Prüfungen); Matrix je Modul damit durchgängig, siehe Frage 25); `doctrine:schema:validate` (Index `activity_grossanlass_round_form` erledigt, Stand 2026-12-07 siehe `docs/grossanlass/OFFENE-PUNKTE.md`); Ratenbegrenzung der öffentlichen Auflösung | [01](./01_Grundstruktur-und-Berechtigungen.md), `OFFENE-PUNKTE.md` |
 | A20 | Mail | Produktivbetrieb Gmail prüfen (Konto, Tokens, OAuth-Client); Outlook offen | [05](./05_Materialbedarf-und-Beschaffung.md) |
 
 ## B: bis Februar 2027
@@ -83,7 +84,7 @@ Grundsatz: Erst entscheiden, dann bauen; jede Datei wird in **einem** Durchgang 
 | B3 | Shop `shop.ematchef.ch` (Backend und Oberflächen umgesetzt 2026-10-29; Übergabe und Erlös sowie Vorschau ebenfalls; Public Code `offer` ausgestellt 2026-10-30, Webserver offen) | Angebote, Public Code Typ `offer`, Shop-Name am Anlass, Zeitfenster, Vorschau, Reservierung (7 Tage), Materialübernahme; Gast-Verkauf geht darin auf | [10](./10_Rueckbau-und-Weiterverkauf.md), Arbeitsvorrat Task 15 |
 | B4 | Abschluss und Archivierung (teilweise umgesetzt 2026-10-29, inkl. Prüfpunkt Verkäufe und Beenden der Shop-Angebote, siehe 13) | Prüfliste, Freigabe durch `mw`+`dc`+Rollenchef `lw`, Restbestand an Organisation, Archiv, Zugänge beenden, PDF-Export | [13](./13_Abschluss-und-Archivierung.md) |
 | B5 | Gäste | Einladung, Annahme, Gast-Freigabe, Abteilungsmaterial | [11](./11_Gaeste-Werkstatt-Uebersicht.md) |
-| B6 | Export | aktueller Stand jedes Moduls (CSV für Material, Aufgaben, Beschaffung, Wünsche, Kosten, Materialbewegungen, Orte, Touren, Firmenkontakte und Helfer umgesetzt 2026-10-29; Gäste offen; PDF-Berichte umgesetzt 2026-10-30) | Arbeitsvorrat Task 14 |
+| B6 | Export | aktueller Stand jedes Moduls (CSV für Material, Aufgaben, Beschaffung, Wünsche, Kosten, Materialbewegungen, Orte, Touren, Firmenkontakte und Helfer umgesetzt 2026-10-29; Gäste offen; PDF-Berichte umgesetzt 2026-10-30, jede Version wird abgelegt, Zwischenstände mit Wasserzeichen) | Arbeitsvorrat Task 14 |
 
 ## C: ab Herbst 2027
 
