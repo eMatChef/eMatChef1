@@ -79,6 +79,19 @@ final class DemoDepartmentActivitiesIntegrationTest extends TestCase
 
                 self::assertSame(2, (int) $conn->fetchOne('SELECT count(*) FROM department_display_layout_revision r JOIN department_display_screen s ON s.id = r.screen_id WHERE s.department_id = ?', [$dept]));
 
+                // Inventar: Material samt Bestand, Kombos, Lager und Reservationen an den Planungs-Zuständen
+                $inv = json_decode((string) file_get_contents(dirname(__DIR__, 2) . '/data/seeds/dev-demo/department-inventory.json'), true);
+                self::assertSame(\count($inv['materials']) + \count($inv['combos']), (int) $conn->fetchOne('SELECT count(*) FROM material_item WHERE department_id = ?', [$dept]));
+                self::assertSame(2, (int) $conn->fetchOne("SELECT count(*) FROM material_item WHERE department_id = ? AND material_type = 'virtual_combo'", [$dept]));
+                self::assertSame(\count(array_filter($inv['materials'], static fn (array $m): bool => $m['food'] ?? false)), (int) $conn->fetchOne('SELECT count(*) FROM material_item WHERE department_id = ? AND is_food = true', [$dept]));
+                self::assertSame(8, (int) $conn->fetchOne("SELECT count(*) FROM material_batch b JOIN material_item m ON m.id = b.material_item_id WHERE m.department_id = ? AND m.name = 'Spatz-Zelt 4 Personen' AND b.serial_number IS NOT NULL AND b.slot_id IS NOT NULL", [$dept]));
+                self::assertSame(2, (int) $conn->fetchOne("SELECT count(*) FROM material_batch b JOIN material_item m ON m.id = b.material_item_id WHERE m.department_id = ? AND b.status = 'defect'", [$dept]));
+                self::assertSame(\count($inv['reservations']['camp']), (int) $conn->fetchOne("SELECT count(*) FROM activity_item i JOIN activity a ON a.id = i.activity_id WHERE a.department_id = ? AND a.type = 'camp' AND a.status = 'approved' AND i.status = 'confirmed'", [$dept]));
+                self::assertSame(0, (int) $conn->fetchOne("SELECT count(*) FROM activity_item i JOIN activity a ON a.id = i.activity_id WHERE a.department_id = ? AND a.status NOT IN ('draft','submitted','approved')", [$dept]));
+                self::assertSame(\count($inv['reservations']['camp']), (int) $conn->fetchOne("SELECT item_count FROM activity WHERE department_id = ? AND type = 'camp' AND status = 'draft'", [$dept]));
+                $materialCode = (string) $conn->fetchOne("SELECT pc.public_code FROM public_code pc JOIN material_item m ON m.id = pc.entity_id WHERE pc.entity_type = 'material' AND m.name = 'Kühlbox 50 l' AND m.department_id = ?", [$dept]);
+                self::assertSame(DemoStableCodes::code('materialverwaltung', 'materialverwaltung:inventar:material:kuehlbox'), $materialCode);
+
                 // Wiederholter Sync: nichts Neues, keine Meldungen; verify sauber
                 $before = (int) $conn->fetchOne('SELECT count(*) FROM demo_seed_record');
                 $again = $runner->sync($scenario);

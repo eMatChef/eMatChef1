@@ -404,6 +404,8 @@ class PublicCodeService
             self::ENTITY_STORAGE_ADDRESS => 'address',
             self::ENTITY_STORAGE_RACK => 'storage_rack',
             self::ENTITY_STORAGE_SLOT => 'storage_slot',
+            self::ENTITY_MATERIAL => 'material_item',
+            self::ENTITY_BATCH => 'material_batch',
         ];
         $connection = $this->entityManager->getConnection();
         if ($code->getEntityType() === PublicCode::TYPE_GA_USER_CARD) {

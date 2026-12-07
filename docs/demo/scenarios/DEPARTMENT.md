@@ -14,9 +14,9 @@ Ein realistisches Demo-Department zeigt die normale Materialverwaltung von Anfan
 | --- | --- | --- |
 | Benutzer, Rollen, Gruppen | Materialwart, Leitung, Stufenleitende, Mitglieder; Gruppen/Stufen | **IST** (Rollen-User via `app:create-role-users`; Demo-Konten in `demo-accounts.json`) |
 | Materiallager und Artikel | Lagerorte (Gestelle, Fächer), Artikel mit Chargen, Kombos, Vorlagen | **IST** (`StorageRack`, `StorageSlot`, `MaterialBatch`, [Kombos](../../material/combos/README.md), [Vorlagen](../../material/templates/README.md)) |
-| Bestände, Lagerbewegungen | Anfangsbestand, Zu-/Abgänge, Einkäufe | **IST** (Funktion), Seed **SOLL** |
+| Bestände, Lagerbewegungen | Anfangsbestand, Zu-/Abgänge, Einkäufe | **IST** (Funktion); Seed: Anfangsbestand **IST** (Katalog `department-inventory.json`: Lagerort, 5 Regale, 47 Artikel inkl. Verbrauchsmaterial, Esswaren, Seriennummern, 2 defekte Einheiten, 4 Kombos), Bewegungen **SOLL** |
 | Ausgaben und Rückgaben | Ausgabe an Aktivitäten, Teil- und Vollrückgabe, Fehlmengen, Verbrauch | **IST** ([../../activities/](../../activities/README.md)) |
-| Aktivitäten | Anlässe in allen Status (`draft` … Rückgabe), Packliste/Pack-Journey, J+S-Material | **IST** ([status.md](../../activities/status.md), [js-material](../../activities/js-material/README.md)) |
+| Aktivitäten | Anlässe in allen Status (`draft` … Rückgabe), Packliste/Pack-Journey, J+S-Material | Seed: je Typ und Status eine Aktivität, Materialzeilen nur in Entwurf/Eingereicht/Genehmigt; **IST** ([status.md](../../activities/status.md), [js-material](../../activities/js-material/README.md)) |
 | Inventur | Inventuraufgaben, Abweichungen | **IST/TEILWEISE** (`InventoryTask`; Geräte-Inventur laut [devices](../../devices/README.md) später) |
 | Wartungen und Reparaturen | Werkstatt-Tickets mit Phasen, Lieferanten-Reparatur | **IST** ([workshop](../../workshop/README.md), [supplier-portal](../../supplier/supplier-portal.md)) |
 | Weitere Department-Funktionen | Buchhaltung, Nachrichten, Geräte, Medien, öffentliche Seiten | **IST** ([accounting.md](../../accounting.md), [nachrichtenzentrale.md](../../nachrichtenzentrale.md)); Umfang pro Funktion **OFFEN** |
