@@ -112,5 +112,31 @@
     "external": [["blache", 10], ["zeltstange", 20], ["hering", 40], ["beil", 2], ["saege", 2]],
     "camp": [["spatz", 2], ["kochkessel", 1], ["pfanne", 2], ["gaskocher", 1], ["wasserkanister", 4], ["kuehlbox", 1], ["penne", 3], ["reis", 2], ["gaskartusche", 4]],
     "event": [["stromverteiler", 1], ["kabelrolle", 2], ["scheinwerfer", 2], ["sarasani", 1], ["funkgeraet", 4], ["abfallsack", 20]]
-  }
+  },
+  "_partnerComment": "partner: Material eines zweiten Departments (Schlüssel aus organisations.json departments) für das gemeinsame Lager. jointActivities: Aktivitäten mit Material aus beiden Departments (Material «sued:<key>» = Partner, mit Partner-Department als Einreicher) bzw. einer Gruppe; Status genehmigt. Ausgabe und Rücknahme laufen über die Zeitleiste (organisations.json materialverwaltung.timeline, nur lokal/dev).",
+  "partner": {
+    "department": "abteilung-sued",
+    "prefix": "sued",
+    "group": { "key": "pfadistufe", "name": "Pfadistufe Süd" },
+    "storage": { "name": "Materialraum Abteilung Süd", "street": "Südhang", "streetNumber": "12", "postalCode": "6010", "city": "Kriens", "canton": "LU", "latitude": 47.0331, "longitude": 8.2785 },
+    "category": { "key": "lager", "name": "Lagermaterial" },
+    "materials": [
+      { "key": "gruppenzelt", "name": "Gruppenzelt 8 Personen (Süd)", "qty": 3, "unitPrice": 680 },
+      { "key": "feldkueche", "name": "Feldküche mit Gasbrenner (Süd)", "qty": 1, "unitPrice": 1250 },
+      { "key": "kuechenblache", "name": "Küchenblache 6 x 8 m (Süd)", "qty": 2, "unitPrice": 190 },
+      { "key": "festbank", "name": "Festbankgarnitur (Süd)", "qty": 6, "unitPrice": 230 }
+    ]
+  },
+  "jointActivities": [
+    {
+      "key": "pfingstlager", "name": "Pfingstlager mit Abteilung Süd", "type": "camp", "partner": true,
+      "start": "2027-05-14 16:00:00", "end": "2027-05-17 15:00:00",
+      "items": [["kochkessel", 2], ["pfanne", 3], ["wasserkanister", 4], ["blache", 6], ["zeltstange", 12], ["hering", 40], ["seil", 2], ["sued:gruppenzelt", 3], ["sued:feldkueche", 1], ["sued:kuechenblache", 2], ["sued:festbank", 4]]
+    },
+    {
+      "key": "woelfe-waldtag", "name": "Wölfe: Waldtag", "type": "activity", "group": "woelfe", "responsible": "leader1",
+      "start": "2027-05-22 09:00:00", "end": "2027-05-22 17:00:00",
+      "items": [["fussball", 2], ["leibchen", 16], ["seil", 1], ["stirnlampe", 4]]
+    }
+  ]
 }

@@ -88,6 +88,20 @@ class DemoEnvironmentGuard
         return null;
     }
 
+    /**
+     * Zeitreise mit Materialbewegungen im Demo-Department (Ausgabe/Rücknahme samt Zurückspulen): nur lokal und auf Develop,
+     * nie auf Staging oder Production. Betrifft nur die Seed-Aktivitäten der Zeitleiste.
+     */
+    public function timeTravelDenial(): ?string
+    {
+        $denial = $this->additiveDenial();
+        if ($denial !== null) {
+            return $denial;
+        }
+
+        return \in_array($this->environmentName(), [self::ENV_LOCAL, self::ENV_DEVELOP], true) ? null : 'Zeitreise mit Materialbewegungen gibt es nur lokal und auf Develop.';
+    }
+
     /** Grund der Ablehnung für löschende Demo-Befehle oder null, wenn erlaubt. */
     public function destructiveDenial(): ?string
     {
