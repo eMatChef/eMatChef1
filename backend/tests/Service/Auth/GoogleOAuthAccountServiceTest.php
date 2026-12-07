@@ -18,7 +18,6 @@ use App\Service\Auth\GoogleOAuthUserInfo;
 use App\Service\UserEmailAliasService;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\TestCase;
-use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 final class GoogleOAuthAccountServiceTest extends TestCase
 {
@@ -106,7 +105,6 @@ final class GoogleOAuthAccountServiceTest extends TestCase
             $entityManager,
             $userRepository,
             $profileRepository,
-            $this->createMock(UserPasswordHasherInterface::class),
             new LanguageConfig(['de', 'en'], 'de'),
             $this->createMock(AuditLogger::class),
             $this->createMock(UserEmailAliasService::class),
@@ -157,7 +155,6 @@ final class GoogleOAuthAccountServiceTest extends TestCase
             $entityManager,
             $userRepository,
             $profileRepository,
-            $this->createMock(UserPasswordHasherInterface::class),
             new LanguageConfig(['de', 'en'], 'de'),
             $this->createMock(AuditLogger::class),
             $this->createMock(UserEmailAliasService::class),
@@ -227,7 +224,6 @@ final class GoogleOAuthAccountServiceTest extends TestCase
             $entityManager,
             $userRepository,
             $profileRepository,
-            $this->createMock(UserPasswordHasherInterface::class),
             new LanguageConfig(['de', 'en'], 'de'),
             $this->createMock(AuditLogger::class),
             $this->createMock(UserEmailAliasService::class),
@@ -311,7 +307,6 @@ final class GoogleOAuthAccountServiceTest extends TestCase
             $entityManager,
             $userRepository,
             $profileRepository,
-            $this->createMock(UserPasswordHasherInterface::class),
             new LanguageConfig(['de', 'en'], 'de'),
             $this->createMock(AuditLogger::class),
             $this->createMock(UserEmailAliasService::class),

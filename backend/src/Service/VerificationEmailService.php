@@ -394,7 +394,8 @@ class VerificationEmailService
         $this->mailer->send(MailLogKind::stamp($email, $templateKey));
     }
 
-    public function sendPasswordResetCode(User $user, string $code, \DateTime $expiresAt): void
+    /** @param ?string $toEmail Login-Adresse, die den Code anforderte (Standard: Hauptadresse) */
+    public function sendPasswordResetCode(User $user, string $code, \DateTime $expiresAt, ?string $toEmail = null): void
     {
         $profile = $user->getProfile();
         if (!$profile) {
@@ -405,7 +406,7 @@ class VerificationEmailService
         $expiresText = $this->formatMailExpiresAt($expiresAt, $locale);
         $resetUrl = rtrim($this->frontendBaseUrl, '/') . '/login?' . http_build_query([
             'forgot' => '1',
-            'email' => $profile->getEmail(),
+            'email' => $toEmail ?? $profile->getEmail(),
         ]);
 
         $tpl = $this->mailTemplateContent->getTemplate('auth.password_reset_code', $locale);
@@ -425,7 +426,7 @@ class VerificationEmailService
 
         $email = (new Email())
             ->from($this->mailOutboundSettings->getFromAddressObject())
-            ->to($profile->getEmail())
+            ->to($toEmail ?? $profile->getEmail())
             ->subject($subject)
             ->text($textBody)
             ->html($this->renderFramedMail('password_reset_code.html', [
