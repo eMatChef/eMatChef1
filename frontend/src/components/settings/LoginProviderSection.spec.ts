@@ -15,6 +15,14 @@ const organisationsApi = vi.hoisted(() => ({ getOrganisations: vi.fn() }))
 vi.mock('@/api/organisations', () => organisationsApi)
 vi.mock('@/composables/useToast', () => ({ useToast: () => ({ success: vi.fn(), error: vi.fn() }) }))
 vi.mock('@/components/layout/ELoadingState.vue', () => ({ default: { template: '<div />' } }))
+vi.mock('@/components/OrganisationModal.vue', () => ({
+  default: {
+    props: ['isOpen'],
+    emits: ['saved', 'close'],
+    template:
+      '<button v-if="isOpen" data-testid="org-modal-save" @click="$emit(\'saved\', { id: \'org-neu\', name: \'Neue Org\' })">anlegen</button>',
+  },
+}))
 vi.mock('@/components/form/base', () => ({
   ESwitch: {
     props: ['modelValue', 'label'],
@@ -170,6 +178,17 @@ describe('LoginProviderSection', () => {
     await nextTick()
     expect(api.saveMiDataIntegration).toHaveBeenCalledWith(expect.objectContaining({ bundOrganisationId: 'org-pbs' }), 'midata')
     expect(el.textContent).not.toContain('Noch keine Organisation gewählt')
+  })
+
+  it('creates a new organisation from the plus button and selects it', async () => {
+    const el = await mount()
+    ;(el.querySelector('[data-testid="midata-bund-organisation-create"]') as HTMLButtonElement).click()
+    await nextTick()
+    ;(el.querySelector('[data-testid="org-modal-save"]') as HTMLButtonElement).click()
+    await nextTick()
+    const select = el.querySelector('[data-testid="midata-bund-organisation"]') as HTMLSelectElement
+    expect(select.value).toBe('org-neu')
+    expect(select.textContent).toContain('Neue Org')
   })
 
   it('lists the connection test checks', async () => {

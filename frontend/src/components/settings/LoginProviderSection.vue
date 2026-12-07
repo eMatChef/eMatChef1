@@ -93,14 +93,26 @@
         </div>
 
         <div v-if="provider === 'midata'" class="field-group field-group--wide">
-          <ESelect
-            v-model="form.bundOrganisationId"
-            :items="organisationItems"
-            :label="t('settings.integrations.midata.bundOrganisation')"
-            :hint="t('settings.integrations.midata.bundOrganisationHint')"
-            persistent-hint
-            data-testid="midata-bund-organisation"
-          />
+          <div class="select-with-add">
+            <ESelect
+              v-model="form.bundOrganisationId"
+              :items="organisationItems"
+              :label="t('settings.integrations.midata.bundOrganisation')"
+              :hint="t('settings.integrations.midata.bundOrganisationHint')"
+              persistent-hint
+              data-testid="midata-bund-organisation"
+            />
+            <EButton
+              variant="secondary"
+              size="small"
+              :aria-label="t('settings.integrations.midata.bundOrganisationCreate')"
+              :title="t('settings.integrations.midata.bundOrganisationCreate')"
+              data-testid="midata-bund-organisation-create"
+              @click="isOrganisationModalOpen = true"
+            >
+              +
+            </EButton>
+          </div>
           <span v-if="!status.bundOrganisationId" class="field-hint is-error">
             {{ t('settings.integrations.midata.bundOrganisationMissing') }}
           </span>
@@ -143,6 +155,12 @@
         </div>
       </div>
     </template>
+    <OrganisationModal
+      v-if="provider === 'midata'"
+      :is-open="isOrganisationModalOpen"
+      @close="isOrganisationModalOpen = false"
+      @saved="onOrganisationCreated"
+    />
   </details>
 </template>
 
@@ -162,6 +180,7 @@ import { useToast } from '@/composables/useToast'
 import ELoadingState from '@/components/layout/ELoadingState.vue'
 import { EButton, ESelect, ESwitch, ETextField } from '@/components/form/base'
 import { getOrganisations, type Organisation } from '@/api/organisations'
+import OrganisationModal from '@/components/OrganisationModal.vue'
 
 const props = withDefaults(defineProps<{ provider?: LoginProviderKey }>(), { provider: 'midata' })
 const provider = computed(() => props.provider)
@@ -179,6 +198,7 @@ const testResult = ref<MiDataConnectionTest | null>(null)
 const secretInput = ref('')
 const form = reactive({ enabled: false, issuer: '', clientId: '', redirectUri: '', bundOrganisationId: '' })
 const organisations = ref<Organisation[]>([])
+const isOrganisationModalOpen = ref(false)
 const organisationItems = computed(() => organisations.value.map((o) => ({ title: o.name, value: o.id })))
 
 const dirty = computed(() => {
@@ -202,6 +222,12 @@ function applyStatus(next: MiDataIntegrationStatus) {
   form.redirectUri = next.redirectUri
   form.bundOrganisationId = next.bundOrganisationId ?? ''
   secretInput.value = ''
+}
+
+/** Neue Organisation direkt auswählen; gespeichert wird die Zuordnung erst mit «Speichern». */
+function onOrganisationCreated(organisation: Organisation) {
+  organisations.value = [...organisations.value, organisation]
+  form.bundOrganisationId = organisation.id
 }
 
 function formatDate(value: string): string {
@@ -342,6 +368,16 @@ onMounted(() => {
 
 .field-group--wide {
   max-width: 520px;
+}
+
+.select-with-add {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.select-with-add > :first-child {
+  flex: 1;
 }
 
 .field-hint {
