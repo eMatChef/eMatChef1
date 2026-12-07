@@ -14,14 +14,18 @@ use Symfony\Component\HttpFoundation\Request;
  * - LEVEL_STEP_UP: zusätzlich frische MFA-Bestätigung (StepUpService::FRESHNESS_SECONDS).
  * - LEVEL_SELF_STEP_UP: Step-up am eigenen Konto für jeden User mit aktivem TOTP.
  *
- * Die Regeln gelten nur für globale Admins; alle anderen Benutzer und alle nicht aufgeführten Routen bleiben
- * unberührt. Rollen- und Scope-Prüfungen bleiben in den Controllern/AdminCapabilityChecker.
+ * Die Regeln gelten nur für globale Admins; alle anderen Benutzer bleiben unberührt. Für globale Admins gilt jede
+ * übrige /api/-Route als LEVEL_SETUP («Sicherheit geht vor»): ohne eingerichtetes TOTP ist ausser SETUP_ALLOWED
+ * nichts erreichbar. Den Code selbst fragen nur Admin- und Step-up-Regeln ab, nicht schon das Laden normaler Seiten. Rollen- und Scope-Prüfungen bleiben in den Controllern/AdminCapabilityChecker.
  * Die erste passende Regel gilt, Step-up-Regeln stehen deshalb vor den Admin-Regeln.
  */
 final class AdminMfaPolicy
 {
     public const LEVEL_ADMIN = 'admin';
     public const LEVEL_STEP_UP = 'step_up';
+
+    /** Globale Admins brauchen eingerichtetes TOTP; ein Code für diese Sitzung wird nicht verlangt. */
+    public const LEVEL_SETUP = 'setup';
 
     /**
      * Sicherheitskritische Aktion am eigenen Konto: frisches Step-up für jeden User mit aktivem TOTP
@@ -68,6 +72,19 @@ final class AdminMfaPolicy
         ['methods' => ['PATCH'], 'pattern' => '#^/api/join-requests/admin-request/[^/]+(/assign)?$#', 'level' => self::LEVEL_ADMIN],
     ];
 
+    /**
+     * Für Admins ohne eingerichtetes TOTP erreichbar: Anmeldung/Abmeldung/Step-up, TOTP-Einrichtung,
+     * eigene Konto-/Profildaten (App-Start) und öffentliche Endpunkte.
+     *
+     * @var list<array{methods: list<string>|null, pattern: string}>
+     */
+    private const SETUP_ALLOWED = [
+        ['methods' => null, 'pattern' => '#^/api/auth/#'],
+        ['methods' => null, 'pattern' => '#^/api/profiles/[^/]+/security/totp(/|$)#'],
+        ['methods' => ['GET'], 'pattern' => '#^/api/(users|profiles)/[^/]+$#'],
+        ['methods' => null, 'pattern' => '#^/api/public(/|$)#'],
+    ];
+
     /** @return self::LEVEL_*|null */
     public function levelFor(Request $request): ?string
     {
@@ -89,7 +106,16 @@ final class AdminMfaPolicy
             return $rule['level'];
         }
 
-        return null;
+        if (!str_starts_with($path, '/api/')) {
+            return null;
+        }
+        foreach (self::SETUP_ALLOWED as $rule) {
+            if (($rule['methods'] === null || \in_array($method, $rule['methods'], true)) && preg_match($rule['pattern'], $path) === 1) {
+                return null;
+            }
+        }
+
+        return self::LEVEL_SETUP;
     }
 
     /**

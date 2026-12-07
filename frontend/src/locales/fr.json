@@ -445,7 +445,7 @@
       "managementHintSubDepartment": "Sous-chef d’organisation · gestion du département",
       "logout": "Se déconnecter"
     },
-    "totpRequiredNotice": "L'authentification à deux facteurs est obligatoire pour ton rôle d'administrateur. Configure-la sous Profil → Sécurité, sinon les fonctions d'administration restent bloquées.",
+    "totpGateTitle": "Configurer l'authentification à deux facteurs",
     "stepUp": {
       "title": "Confirmation de sécurité",
       "totpHint": "Cette action nécessite une nouvelle confirmation. Saisis le code à 6 chiffres de ton application d'authentification.",
@@ -605,7 +605,7 @@
         "active": "Active",
         "inactive": "Non active",
         "requiredBadge": "Obligatoire",
-        "adminBlocked": "L'authentification à deux facteurs est obligatoire pour ton rôle d'administrateur. Les fonctions d'administration restent bloquées tant qu'elle n'est pas configurée.",
+        "adminBlocked": "L'authentification à deux facteurs est obligatoire pour ton rôle d'administrateur. L'application reste bloquée tant que tu ne l'as pas configurée.",
         "requiredHint": "L'authentification à deux facteurs est obligatoire pour ton rôle d'administrateur et ne peut pas être désactivée.",
         "locked": "Trop de tentatives échouées. Réessaie dans quelques minutes.",
         "scanHint": "Scanne le code QR avec ton application d'authentification ou saisis la clé manuellement. Saisis ensuite le code à 6 chiffres affiché.",

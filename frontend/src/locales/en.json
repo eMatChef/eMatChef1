@@ -3291,7 +3291,7 @@
       "versionTitle": "App version",
       "versionAria": "App version {version}"
     },
-    "totpRequiredNotice": "Two-factor authentication is required for your admin role. Set it up under Profile → Security, otherwise administrative functions stay locked.",
+    "totpGateTitle": "Set up two-factor authentication",
     "stepUp": {
       "title": "Security confirmation",
       "totpHint": "This action needs a fresh confirmation. Enter the 6-digit code from your authenticator app.",
@@ -3478,7 +3478,7 @@
         "active": "Active",
         "inactive": "Not active",
         "requiredBadge": "Required",
-        "adminBlocked": "Two-factor authentication is required for your admin role. Administrative functions stay locked until you have set it up.",
+        "adminBlocked": "Two-factor authentication is required for your admin role. The app stays locked until you have set it up.",
         "requiredHint": "Two-factor authentication is required for your admin role and cannot be disabled.",
         "locked": "Too many failed attempts. Please try again in a few minutes.",
         "scanHint": "Scan the QR code with your authenticator app or enter the setup key manually. Then enter the 6-digit code it shows.",
