@@ -67,6 +67,14 @@ class AdminJoinRequest
     #[ORM\JoinColumn(name: 'assigned_department_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
     private ?Department $assignedDepartment = null;
 
+    #[ORM\Column(name: 'midata_onboarding_id', type: 'string', length: 25, nullable: true)]
+    private ?string $midataOnboardingId = null;
+
+    /** Verified MiData Materialwart/Abteilungsleitung request for an Abteilung that does not exist yet. */
+    #[ORM\ManyToOne(targetEntity: MiDataDepartmentOnboarding::class)]
+    #[ORM\JoinColumn(name: 'midata_onboarding_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
+    private ?MiDataDepartmentOnboarding $midataOnboarding = null;
+
     public function __construct()
     {
         $this->createdAt = new \DateTime();
@@ -229,6 +237,24 @@ class AdminJoinRequest
     {
         $this->assignedDepartment = $assignedDepartment;
         $this->assignedDepartmentId = $assignedDepartment?->getId();
+        return $this;
+    }
+
+    public function getMidataOnboardingId(): ?string
+    {
+        return $this->midataOnboardingId;
+    }
+
+    public function getMidataOnboarding(): ?MiDataDepartmentOnboarding
+    {
+        return $this->midataOnboarding;
+    }
+
+    public function setMidataOnboarding(?MiDataDepartmentOnboarding $midataOnboarding): self
+    {
+        $this->midataOnboarding = $midataOnboarding;
+        $this->midataOnboardingId = $midataOnboarding?->getId();
+
         return $this;
     }
 }

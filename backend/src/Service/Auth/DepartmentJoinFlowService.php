@@ -68,6 +68,7 @@ final class DepartmentJoinFlowService
         User $user,
         Department $department,
         ?string $message = null,
+        bool $midataVerified = false,
     ): DepartmentJoinOutcome {
         if ($this->findMembership($user, $department) !== null) {
             return new DepartmentJoinOutcome(DepartmentJoinOutcomeStatus::ALREADY_MEMBER, $department);
@@ -83,6 +84,7 @@ final class DepartmentJoinFlowService
         }
 
         $request = $this->newJoinRequest($user, $department, $message, 'pending');
+        $request->setMidataVerified($midataVerified);
         $this->entityManager->persist($request);
         $this->entityManager->flush();
         $this->notifyRequestCreated($request);
@@ -127,12 +129,17 @@ final class DepartmentJoinFlowService
             return $this->createManualRequest($user, $department, $message);
         }
 
+        $role = $this->verifiedMembershipRole($verification);
+        if ($existingMembership === null && $role === 'dep-u') {
+            // A confirmed ordinary member still needs the approval of the department's mw or dc.
+            return $this->createMiDataVerifiedRequest($user, $department, $message);
+        }
+
         $membership = $existingMembership;
         if ($membership === null) {
             $membership = new Membership();
             $membership->setUser($user);
             $membership->setDepartment($department);
-            $role = $this->verifiedMembershipRole($verification);
             $membership->setRole($role);
             $membership->setIsPrimary($this->entityManager->getRepository(Membership::class)->count(['userId' => $user->getId()]) === 0);
             $this->auditLogger->log(
@@ -179,6 +186,10 @@ final class DepartmentJoinFlowService
             $groupMembershipSync = new MiDataGroupMembershipSyncResult(errors: ['synchronization_failed']);
         }
 
+        if ($existingMembership === null) {
+            $this->notifyManagerJoined($user, $department);
+        }
+
         return new DepartmentJoinOutcome(
             $existingMembership === null
                 ? DepartmentJoinOutcomeStatus::MEMBERSHIP_CONFIRMED
@@ -187,6 +198,20 @@ final class DepartmentJoinFlowService
             $request,
             $groupMembershipSync,
         );
+    }
+
+    /**
+     * Pending request marked as confirmed by MiData; an existing pending request is marked as well.
+     */
+    public function createMiDataVerifiedRequest(User $user, Department $department, ?string $message = null): DepartmentJoinOutcome
+    {
+        $outcome = $this->createManualRequest($user, $department, $message, true);
+        if ($outcome->joinRequest !== null && !$outcome->joinRequest->isMidataVerified()) {
+            $outcome->joinRequest->setMidataVerified(true);
+            $this->entityManager->flush();
+        }
+
+        return $outcome;
     }
 
     /**
@@ -265,6 +290,18 @@ final class DepartmentJoinFlowService
         $request->setStatus($status);
 
         return $request;
+    }
+
+    private function notifyManagerJoined(User $user, Department $department): void
+    {
+        try {
+            $this->notifications->notifyMiDataManagerJoined($user, $department);
+        } catch (\Throwable $exception) {
+            $this->logger->warning('MiData-Beitrittsbenachrichtigung fehlgeschlagen', [
+                'department_id' => $department->getId(),
+                'exception' => $exception,
+            ]);
+        }
     }
 
     private function notifyRequestCreated(JoinRequest $request): void

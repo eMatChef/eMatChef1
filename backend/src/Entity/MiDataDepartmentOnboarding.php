@@ -61,6 +61,14 @@ class MiDataDepartmentOnboarding
     #[ORM\Column(name: 'completed_at', type: 'datetime', nullable: true)]
     private ?\DateTime $completedAt = null;
 
+    /**
+     * Verified MiData structure kept while an admin decides about a missing Abteilung.
+     *
+     * @var array<string, mixed>|null
+     */
+    #[ORM\Column(name: 'structure_snapshot', type: 'json', nullable: true)]
+    private ?array $structureSnapshot = null;
+
     #[ORM\Column(name: 'created_at', type: 'datetime')]
     private \DateTime $createdAt;
 
@@ -213,6 +221,24 @@ class MiDataDepartmentOnboarding
     public function setCompletedAt(?\DateTime $completedAt): self
     {
         $this->completedAt = $completedAt;
+
+        return $this;
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    public function getStructureSnapshot(): ?array
+    {
+        return $this->structureSnapshot;
+    }
+
+    /**
+     * @param array<string, mixed>|null $structureSnapshot
+     */
+    public function setStructureSnapshot(?array $structureSnapshot): self
+    {
+        $this->structureSnapshot = $structureSnapshot;
 
         return $this;
     }

@@ -8,13 +8,14 @@ namespace App\Service\Auth;
  * The only MiData/PBS roles that may lead to a privileged eMatChef membership.
  *
  * Keyed by the exact technical Hitobito role class; localized role names are never used. A lower priority
- * value wins when one Abteilung has several supported roles. Group::Abteilung::AbteilungsleitungStv is
- * deliberately not supported.
+ * value wins when one Abteilung has several supported roles. The Stellvertretung of the Abteilungsleitung also
+ * becomes dc (no separate deputy role in departments).
  */
 final class MiDataSupportedRoleCatalog
 {
     public const MATERIALWART = 'Group::Abteilung::Materialwart';
     public const ABTEILUNGSLEITUNG = 'Group::Abteilung::Abteilungsleitung';
+    public const ABTEILUNGSLEITUNG_STV = 'Group::Abteilung::AbteilungsleitungStv';
 
     /**
      * @var array<string, array{group_type: string, membership_role: string, label: string, priority: int}>
@@ -31,6 +32,12 @@ final class MiDataSupportedRoleCatalog
             'membership_role' => 'dep-dc',
             'label' => 'abteilungsleitung',
             'priority' => 1,
+        ],
+        self::ABTEILUNGSLEITUNG_STV => [
+            'group_type' => 'Group::Abteilung',
+            'membership_role' => 'dep-dc',
+            'label' => 'abteilungsleitung',
+            'priority' => 2,
         ],
     ];
 

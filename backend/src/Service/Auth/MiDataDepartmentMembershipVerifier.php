@@ -54,21 +54,33 @@ class MiDataDepartmentMembershipVerifier
             return new MiDataDepartmentVerificationResult(MiDataDepartmentVerificationStatus::UNAVAILABLE);
         }
 
+        return $this->verifyExternalGroup($identity->getExternalUserId(), $mappings[0]->getExternalGroupId(), $session);
+    }
+
+    /**
+     * Any active role of the person in the MiData Abteilung or one of its sub-groups confirms the membership. Also
+     * used for an Abteilung that has no eMatChef department yet; the caller checks identity and session first.
+     */
+    public function verifyExternalGroup(
+        string $externalPersonId,
+        string $externalGroupId,
+        HitobitoOAuthSession $session,
+    ): MiDataDepartmentVerificationResult {
         $skippedFailure = null;
         try {
-            $roles = $this->roleLookup->getRolesForPerson('midata', $session->accessToken, $identity->getExternalUserId());
+            $roles = $this->roleLookup->getRolesForPerson('midata', $session->accessToken, $externalPersonId);
             $today = new \DateTimeImmutable('today');
             $verifiedRoles = [];
             foreach ($roles as $role) {
-                if ($role->personId !== $identity->getExternalUserId() || !$role->isActiveOn($today)) {
+                if ($role->personId !== $externalPersonId || !$role->isActiveOn($today)) {
                     continue;
                 }
                 try {
-                    $isInDepartment = $role->groupId === $mappings[0]->getExternalGroupId()
+                    $isInDepartment = $role->groupId === $externalGroupId
                         || $this->parentChainResolver->isDescendantOrSelfForVerification(
                             'midata',
                             $role->groupId,
-                            $mappings[0]->getExternalGroupId(),
+                            $externalGroupId,
                             $session->accessToken,
                         );
                 } catch (HitobitoApiException $exception) {
@@ -97,8 +109,8 @@ class MiDataDepartmentMembershipVerifier
                     MiDataDepartmentVerificationStatus::CONFIRMED,
                     $verifiedRoles[0],
                     $verifiedRoles,
-                    $mappings[0]->getExternalGroupId(),
-                    $identity->getExternalUserId(),
+                    $externalGroupId,
+                    $externalPersonId,
                 );
             }
             if ($skippedFailure !== null) {

@@ -48,6 +48,10 @@ class MiDataMembershipCandidate
     #[ORM\Column(name: 'expires_at', type: 'datetime')]
     private \DateTime $expiresAt;
 
+    /** Set when a member asked to join an Abteilung that does not exist in eMatChef yet (kept until it exists). */
+    #[ORM\Column(name: 'reserved_at', type: 'datetime', nullable: true)]
+    private ?\DateTime $reservedAt = null;
+
     #[ORM\Column(name: 'created_at', type: 'datetime')]
     private \DateTime $createdAt;
 
@@ -154,6 +158,18 @@ class MiDataMembershipCandidate
     public function isExpired(\DateTimeInterface $now): bool
     {
         return $this->expiresAt <= $now;
+    }
+
+    public function getReservedAt(): ?\DateTime
+    {
+        return $this->reservedAt;
+    }
+
+    public function setReservedAt(?\DateTime $reservedAt): self
+    {
+        $this->reservedAt = $reservedAt;
+
+        return $this;
     }
 
     public function getCreatedAt(): \DateTime

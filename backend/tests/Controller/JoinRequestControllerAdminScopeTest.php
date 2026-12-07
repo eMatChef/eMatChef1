@@ -5,6 +5,10 @@ declare(strict_types=1);
 namespace App\Tests\Controller;
 
 use App\Entity\Membership;
+use App\Entity\MiDataDepartmentOnboarding;
+use App\Service\Auth\MiDataDepartmentOnboardingOutcome;
+use App\Service\Auth\MiDataDepartmentOnboardingOutcomeStatus;
+use App\Service\Auth\MiDataDepartmentOnboardingService;
 use Doctrine\ORM\QueryBuilder;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -205,5 +209,44 @@ final class JoinRequestControllerAdminScopeTest extends TestCase
         self::assertStringContainsString('ajr.requestedParentDepartmentId IN (:managerScopeDepartmentIds)', $dql);
         self::assertSame('orga00000001', $queryBuilder->getParameter('managerScopeOrganisationId')?->getValue());
         self::assertSame(['dept0000000d', 'dept0000000c'], $queryBuilder->getParameter('managerScopeDepartmentIds')?->getValue());
+    }
+
+    public function testDepartmentManagersCannotApproveMiDataRequests(): void
+    {
+        $this->actorRole('dep-mw');
+        $this->adminRequest('ajr000000001', 'orga00000001', 'dept0000000d')
+            ->setMidataOnboarding((new MiDataDepartmentOnboarding())->setId('onb000000001'));
+        $onboarding = $this->createMock(MiDataDepartmentOnboardingService::class);
+        $onboarding->expects(self::never())->method('approveAdminRequest');
+        $this->controllerOverrides['miDataDepartmentOnboarding'] = $onboarding;
+
+        self::assertSame(403, $this->controller()->approveMiDataAdminRequest('ajr000000001')->getStatusCode());
+    }
+
+    public function testOnlyMiDataRequestsCanBeApprovedFromMiData(): void
+    {
+        $this->globalAdmin = true;
+        $this->superAdmin = true;
+        $this->adminRequest('ajr000000001', 'orga00000001', null);
+
+        self::assertSame(404, $this->controller()->approveMiDataAdminRequest('ajr000000001')->getStatusCode());
+    }
+
+    public function testGlobalAdminApprovesAMiDataRequest(): void
+    {
+        $this->globalAdmin = true;
+        $this->superAdmin = true;
+        $request = $this->adminRequest('ajr000000001', 'orga00000001', null)
+            ->setMidataOnboarding((new MiDataDepartmentOnboarding())->setId('onb000000001'));
+        $onboarding = $this->createMock(MiDataDepartmentOnboardingService::class);
+        $onboarding->expects(self::once())->method('approveAdminRequest')->with($request)
+            ->willReturn(new MiDataDepartmentOnboardingOutcome(MiDataDepartmentOnboardingOutcomeStatus::CREATED, $this->sibling));
+        $this->controllerOverrides['miDataDepartmentOnboarding'] = $onboarding;
+
+        $response = $this->controller()->approveMiDataAdminRequest('ajr000000001');
+
+        self::assertSame(200, $response->getStatusCode());
+        self::assertSame('assigned', $request->getStatus());
+        self::assertSame($this->sibling, $request->getAssignedDepartment());
     }
 }

@@ -35,6 +35,8 @@ export interface PendingJoinRequest {
   name: string
   email?: string | null
   message?: string | null
+  /** MiData hat die Mitgliedschaft in dieser Abteilung bestätigt */
+  midata_verified?: boolean
   created_at: string
 }
 
@@ -175,6 +177,8 @@ export interface PendingAdminJoinRequest {
   assigned_department_name?: string | null
   requested_organisation_id?: string | null
   requested_parent_department_name?: string | null
+  /** Admin-Anfrage mit MiData-Nachweis (MW/AL einer fehlenden Abteilung) bzw. MiData-bestätigte Join-Anfrage */
+  midata_verified?: boolean
 }
 
 export interface PendingDepartmentActivityInvite {
@@ -232,8 +236,8 @@ export async function getMyJoinRequests(): Promise<MyJoinRequest[]> {
   return data
 }
 
-/** Fachliche MiData-Rolle (Materialwart → mw, Abteilungsleitung → dc); keine technische Rollenklasse. */
-export type MiDataMembershipRole = 'materialwart' | 'abteilungsleitung'
+/** Fachliche MiData-Rolle (Materialwart → mw, Abteilungsleitung → dc, sonst Mitglied); keine technische Rollenklasse. */
+export type MiDataMembershipRole = 'materialwart' | 'abteilungsleitung' | 'mitglied'
 
 /** MiData-bestätigte, noch einzurichtende Abteilung (nur Anzeige; Autorisierung erfolgt serverseitig). */
 export interface MiDataDepartmentOnboardingOffer {
@@ -251,13 +255,19 @@ export interface MiDataDepartmentOnboardingOffer {
 export interface MiDataDepartmentOnboardingStatus {
   offers: MiDataDepartmentOnboardingOffer[]
   search_required: boolean
+  /** Ungeprüfte eigene Zugehörigkeiten, wenn keine Suche nötig ist */
+  candidates?: MiDataMembershipCandidate[]
+  /** Abteilungen, für die man vorgemerkt ist, bis es sie in eMatChef gibt */
+  reservations?: string[]
 }
 
-/** Ungeprüfter Suchtreffer aus den eigenen MiData-Zugehörigkeiten; autorisiert nichts. */
+/** Ungeprüfter Treffer aus den eigenen MiData-Zugehörigkeiten; autorisiert nichts. */
 export interface MiDataMembershipCandidate {
   id: string
   department_name: string
   role: MiDataMembershipRole
+  /** Die Abteilung gibt es in eMatChef schon */
+  department_exists: boolean
 }
 
 export async function getMiDataDepartmentOnboardingOffers(): Promise<MiDataDepartmentOnboardingStatus> {
@@ -265,9 +275,12 @@ export async function getMiDataDepartmentOnboardingOffers(): Promise<MiDataDepar
   return data
 }
 
-export async function searchMiDataMembershipCandidates(query: string): Promise<MiDataMembershipCandidate[]> {
+export async function searchMiDataMembershipCandidates(
+  query: string,
+  existingOnly = false
+): Promise<MiDataMembershipCandidate[]> {
   const { data } = await apiClient.get<MiDataMembershipCandidate[]>('/api/join-requests/midata-onboarding/candidates', {
-    params: { q: query }
+    params: existingOnly ? { q: query, existing: 1 } : { q: query }
   })
   return data
 }
@@ -422,6 +435,14 @@ export async function decideAdminJoinRequest(
   await apiClient.patch(`/api/join-requests/admin-request/${id}`, { status }, {
     params: { department_id: departmentId }
   })
+}
+
+/** Globaler Admin legt eine fehlende Abteilung aus dem MiData-Nachweis an; der Antragsteller wird MW/AL. */
+export async function approveMiDataAdminJoinRequest(id: string): Promise<{ assigned_department_name: string }> {
+  const { data } = await apiClient.patch<{ assigned_department_name: string }>(
+    `/api/join-requests/admin-request/${id}/midata-approve`
+  )
+  return data
 }
 
 export interface AssignAdminJoinRequestResponse {

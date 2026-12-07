@@ -47,6 +47,10 @@ class JoinRequest
     #[ORM\JoinColumn(name: 'reviewed_by', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
     private ?User $reviewedBy = null;
 
+    /** MiData confirmed the requester's membership in this Abteilung when the request was created. */
+    #[ORM\Column(name: 'midata_verified', type: 'boolean', options: ['default' => false])]
+    private bool $midataVerified = false;
+
     public function __construct()
     {
         $this->createdAt = new \DateTime();
@@ -107,6 +111,18 @@ class JoinRequest
     {
         $this->status = $status;
         $this->updatedAt = new \DateTime();
+        return $this;
+    }
+
+    public function isMidataVerified(): bool
+    {
+        return $this->midataVerified;
+    }
+
+    public function setMidataVerified(bool $midataVerified): self
+    {
+        $this->midataVerified = $midataVerified;
+
         return $this;
     }
 

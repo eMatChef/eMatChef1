@@ -88,10 +88,20 @@
       "description": "Wird an Materialchef/Departmentchef gesendet, wenn jemand per Suche einer bestehenden Abteilung beitreten moechte.",
       "body_preview": "Neue Join-Anfrage von {{requester_name}} fuer {{department_name}}."
     },
+    "join_request.midata_manager_joined": {
+      "title": "Join-Anfrage - MiData-Materialwart beigetreten",
+      "description": "Geht an MW/DC, wenn ein von MiData bestaetigter Materialwart oder Abteilungsleiter direkt beitritt.",
+      "body_preview": "Hallo {{recipient_name}},\n\n{{requester_name}} ({{requester_email}}) wurde von MiData als Materialwart oder Abteilungsleitung der Abteilung \"{{department_name}}\" ({{organisation_name}}) bestaetigt und ist direkt beigetreten.\n\nBitte pruefe die Mitglieder in eMatChef:\n{{review_url}}\n\nDu erhaeltst diese Mail, weil du Materialchef oder Departmentchef dieser Abteilung bist."
+    },
     "admin_join_request.manager_notify": {
       "title": "Support - Neue Abteilungs-Anfrage",
       "description": "Wird an Org-Admins und ggf. uebergeordnete Abteilungsleitung gesendet, wenn keine passende Abteilung gefunden wurde.",
       "body_preview": "Neuer Antrag von {{requester_name}} fuer Abteilung {{requested_department_name}}."
+    },
+    "admin_join_request.midata_department_created": {
+      "title": "Support - Neue Abteilung aus MiData",
+      "description": "Geht an Org-Admins, wenn ein von MiData bestaetigter Materialwart oder Abteilungsleiter eine fehlende Abteilung einrichtet.",
+      "body_preview": "Hallo {{recipient_name}},\n\n{{requester_name}} ({{requester_email}}) hat die Abteilung \"{{requested_department_name}}\" (Organisation: {{organisation_name}}) mit MiData-Bestaetigung als Materialwart oder Abteilungsleitung eingerichtet.\n{{parent_line}}{{message_line}}\nBitte pruefe die neue Abteilung in eMatChef:\n{{review_url}}"
     },
     "public.found_item_contact": {
       "title": "Oeffentlich - Fund-Hinweis",
@@ -168,6 +178,18 @@
       "footer_note": "Du erhaeltst diese Mail, weil du Materialchef oder Departmentchef dieser Abteilung bist."
     }
   },
+  "join_request.midata_manager_joined": {
+    "subject": "MiData: neuer Materialwart in {{department_name}}",
+    "text_body": "Hallo {{recipient_name}},\n\n{{requester_name}} ({{requester_email}}) wurde von MiData als Materialwart oder Abteilungsleitung der Abteilung \"{{department_name}}\" ({{organisation_name}}) bestaetigt und ist direkt beigetreten.\n\nBitte pruefe die Mitglieder in eMatChef:\n{{review_url}}\n\nDu erhaeltst diese Mail, weil du Materialchef oder Departmentchef dieser Abteilung bist.",
+    "html": {
+      "greeting_word": "Hallo",
+      "banner_title": "Neues Teammitglied aus MiData",
+      "lead_template": "<p style=\"margin:0 0 12px 0;font-size:15px;line-height:1.5;\"><strong>{{requester_name}}</strong> ({{requester_email}}) wurde von MiData als Materialwart oder Abteilungsleitung der Abteilung <strong>{{department_name}}</strong> ({{organisation_name}}) bestaetigt und ist direkt beigetreten.</p>",
+      "cta_label": "Mitglieder ansehen",
+      "link_hint": "Falls der Button nicht funktioniert, nutze diesen Link:",
+      "footer_note": "Du erhaeltst diese Mail, weil du Materialchef oder Departmentchef dieser Abteilung bist."
+    }
+  },
   "admin_join_request.manager_notify": {
     "subject": "Neuer Abteilungs-Antrag: {{requested_department_name}}",
     "text_body": "Hallo {{recipient_name}},\n\n{{requester_name}} ({{requester_email}}) hat einen Antrag fuer eine neue oder unbekannte Abteilung gestellt.\n\nGewuenschte Abteilung: {{requested_department_name}}\nOrganisation: {{organisation_name}}\n{{parent_line}}{{message_line}}\nBitte bearbeite den Antrag in eMatChef:\n{{review_url}}",
@@ -176,6 +198,18 @@
       "banner_title": "Neuer Abteilungs-Antrag",
       "lead_template": "<p style=\"margin:0 0 12px 0;font-size:15px;line-height:1.5;\"><strong>{{requester_name}}</strong> ({{requester_email}}) hat einen Antrag fuer die Abteilung <strong>{{requested_department_name}}</strong> (Organisation: {{organisation_name}}) gestellt.</p>",
       "cta_label": "Antrag bearbeiten",
+      "link_hint": "Falls der Button nicht funktioniert, nutze diesen Link:",
+      "footer_note": "Du erhaeltst diese Mail, weil du Organisationen oder Support-Anfragen verwalten darfst."
+    }
+  },
+  "admin_join_request.midata_department_created": {
+    "subject": "Neue Abteilung aus MiData: {{requested_department_name}}",
+    "text_body": "Hallo {{recipient_name}},\n\n{{requester_name}} ({{requester_email}}) hat die Abteilung \"{{requested_department_name}}\" (Organisation: {{organisation_name}}) mit MiData-Bestaetigung als Materialwart oder Abteilungsleitung eingerichtet.\n{{parent_line}}{{message_line}}\nBitte pruefe die neue Abteilung in eMatChef:\n{{review_url}}",
+    "html": {
+      "greeting_word": "Hallo",
+      "banner_title": "Neue Abteilung aus MiData",
+      "lead_template": "<p style=\"margin:0 0 12px 0;font-size:15px;line-height:1.5;\"><strong>{{requester_name}}</strong> ({{requester_email}}) hat die Abteilung <strong>{{requested_department_name}}</strong> (Organisation: {{organisation_name}}) mit MiData-Bestaetigung eingerichtet.</p>",
+      "cta_label": "Abteilungen ansehen",
       "link_hint": "Falls der Button nicht funktioniert, nutze diesen Link:",
       "footer_note": "Du erhaeltst diese Mail, weil du Organisationen oder Support-Anfragen verwalten darfst."
     }

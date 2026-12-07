@@ -10,6 +10,7 @@ use App\Entity\Group;
 use App\Entity\GroupMembership;
 use App\Entity\JoinRequest;
 use App\Entity\Membership;
+use App\Entity\MiDataMembershipCandidate;
 use App\Entity\Organisation;
 use App\Entity\Profile;
 use App\Entity\User;
@@ -355,6 +356,7 @@ class JoinRequestController extends AbstractController
                 'requested_parent_department_name' => $req->getRequestedParentDepartmentName(),
                 'requested_parent_department_id' => $req->getRequestedParentDepartmentId(),
                 'message' => $req->getMessage(),
+                'midata_verified' => $req->getMidataOnboardingId() !== null,
                 'status' => $req->getStatus(),
                 'assigned_department_id' => $req->getAssignedDepartmentId(),
                 'assigned_department_name' => $req->getAssignedDepartment()?->getName(),
@@ -650,6 +652,63 @@ class JoinRequestController extends AbstractController
         return new JsonResponse($result);
     }
 
+    /**
+     * Global admin approves a MiData request for a missing Abteilung: the structure is created from the evidence that
+     * MiData verified when the request was made, and the requester becomes mw/dc.
+     */
+    #[Route('/admin-request/{id}/midata-approve', name: 'admin_request_midata_approve', methods: ['PATCH'])]
+    #[IsGranted('ROLE_USER')]
+    public function approveMiDataAdminRequest(string $id): JsonResponse
+    {
+        $currentUser = $this->getUser();
+        if (!$currentUser instanceof User) {
+            return new JsonResponse(['error' => 'Nicht authentifiziert'], 403);
+        }
+        if (!$this->hasGlobalAdminRole($currentUser)) {
+            return new JsonResponse(['error' => 'Keine Berechtigung'], 403);
+        }
+
+        $adminRequest = $this->entityManager->getRepository(AdminJoinRequest::class)->find($id);
+        if (!$adminRequest instanceof AdminJoinRequest || $adminRequest->getMidataOnboardingId() === null) {
+            return new JsonResponse(['error' => 'MiData-Anfrage nicht gefunden'], 404);
+        }
+        if ($adminRequest->getStatus() !== 'pending') {
+            return new JsonResponse(['error' => 'Anfrage wurde bereits bearbeitet'], 409);
+        }
+        if (!$this->adminCapabilityChecker->isSuperAdmin($currentUser)) {
+            $managedOrgIds = $this->getManagedOrganisationIds($currentUser);
+            if ($managedOrgIds !== null && !in_array($adminRequest->getRequestedOrganisationId(), $managedOrgIds, true)) {
+                return new JsonResponse(['error' => 'Keine Berechtigung für diese Organisation'], 403);
+            }
+        }
+
+        $outcome = $this->miDataDepartmentOnboarding->approveAdminRequest($adminRequest);
+        $department = $outcome->department;
+        if ($department === null) {
+            return new JsonResponse([
+                'error' => 'Die Abteilung konnte nicht aus MiData angelegt werden',
+                'code' => $outcome->reason ?? $outcome->status->value,
+            ], 409);
+        }
+
+        $adminRequest->setAssignedDepartment($department);
+        $adminRequest->setReviewedBy($currentUser);
+        $adminRequest->setStatus('assigned');
+        $this->logAdminJoinRequestEvent($adminRequest, $currentUser, 'assigned', [
+            'source' => 'midata_onboarding',
+            'target_department_id' => $department->getId(),
+            'target_department_name' => $department->getName(),
+        ]);
+        $this->entityManager->flush();
+
+        return new JsonResponse([
+            'success' => true,
+            'status' => $adminRequest->getStatus(),
+            'assigned_department_id' => $department->getId(),
+            'assigned_department_name' => $department->getName(),
+        ]);
+    }
+
     #[Route('/admin-request/{id}', name: 'admin_request_decide', methods: ['PATCH'])]
     #[IsGranted('ROLE_USER')]
     public function decideAdminRequest(string $id, Request $request): JsonResponse
@@ -840,6 +899,14 @@ class JoinRequestController extends AbstractController
         return new JsonResponse([
             'offers' => $result,
             'search_required' => $this->miDataDepartmentOnboarding->isSearchRequired($currentUser),
+            'candidates' => array_map(
+                fn (MiDataMembershipCandidate $candidate): array => $this->serializeMiDataCandidate($candidate),
+                $this->miDataDepartmentOnboarding->listDirectCandidates($currentUser),
+            ),
+            'reservations' => array_map(
+                static fn (MiDataMembershipCandidate $candidate): string => $candidate->getDisplayName(),
+                $this->miDataDepartmentOnboarding->listReservations($currentUser),
+            ),
         ]);
     }
 
@@ -860,16 +927,23 @@ class JoinRequestController extends AbstractController
             return new JsonResponse([]);
         }
 
-        $result = [];
-        foreach ($this->miDataDepartmentOnboarding->searchCandidates($currentUser, $query) as $candidate) {
-            $result[] = [
-                'id' => $candidate->getId(),
-                'department_name' => $candidate->getDisplayName(),
-                'role' => MiDataSupportedRoleCatalog::label($candidate->getExternalRoleClass()) ?? 'materialwart',
-            ];
-        }
+        return new JsonResponse(array_map(
+            fn (MiDataMembershipCandidate $candidate): array => $this->serializeMiDataCandidate($candidate),
+            $this->miDataDepartmentOnboarding->searchCandidates($currentUser, $query, $request->query->getBoolean('existing')),
+        ));
+    }
 
-        return new JsonResponse($result);
+    /**
+     * @return array{id: ?string, department_name: string, role: string, department_exists: bool}
+     */
+    private function serializeMiDataCandidate(MiDataMembershipCandidate $candidate): array
+    {
+        return [
+            'id' => $candidate->getId(),
+            'department_name' => $candidate->getDisplayName(),
+            'role' => MiDataSupportedRoleCatalog::label($candidate->getExternalRoleClass()) ?? 'mitglied',
+            'department_exists' => $this->miDataDepartmentOnboarding->departmentExists($candidate->getExternalGroupId()),
+        ];
     }
 
     #[Route('/mine', name: 'mine', methods: ['GET'])]
@@ -1666,6 +1740,7 @@ class JoinRequestController extends AbstractController
                 'name' => $profile ? $profile->getDisplayName() : 'Unbekannt',
                 'email' => $profile?->getEmail(),
                 'message' => $jr->getMessage(),
+                'midata_verified' => $jr->isMidataVerified(),
                 'created_at' => $jr->getCreatedAt()->format(\DateTimeInterface::ATOM),
             ];
         }
@@ -1757,6 +1832,7 @@ class JoinRequestController extends AbstractController
             'requested_organisation_id' => $department?->getOrganisationId(),
             'organisation_name' => $organisation?->getName(),
             'message' => $joinRequest->getMessage(),
+            'midata_verified' => $joinRequest->isMidataVerified(),
             'status' => $joinRequest->getStatus(),
             'created_at' => $joinRequest->getCreatedAt()->format(\DateTimeInterface::ATOM),
         ];

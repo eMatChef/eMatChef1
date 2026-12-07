@@ -83,7 +83,7 @@ const props = withDefaults(defineProps<Props>(), {
 
 const emit = defineEmits<{
   'close': []
-  'saved': []
+  'saved': [organisation: Organisation]
 }>()
 
 const { t } = useI18n()
@@ -159,19 +159,20 @@ async function handleSubmit() {
     isSubmitting.value = true
     error.value = null
 
+    let saved: Organisation
     if (isEdit.value && props.organisation && props.organisation.id) {
-      await updateOrganisation(props.organisation.id, {
+      saved = await updateOrganisation(props.organisation.id, {
         name: formData.value.name,
         allowed_languages: formData.value.allowedLanguages.length > 0 ? formData.value.allowedLanguages : null
       })
     } else {
-      await createOrganisation({
+      saved = await createOrganisation({
         name: formData.value.name,
         allowed_languages: formData.value.allowedLanguages.length > 0 ? formData.value.allowedLanguages : null
       })
     }
 
-    emit('saved')
+    emit('saved', saved)
     close()
   } catch (err: any) {
     const msg = err.response?.data?.error || t('components.organisationModal.saveError')

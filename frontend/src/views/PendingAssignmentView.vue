@@ -781,6 +781,15 @@ onMounted(() => {
     created: () => void openMiDataOnboardedDepartment(t('pendingAssignment.midataOnboardingCreated')),
     joined: () => void openMiDataOnboardedDepartment(t('pendingAssignment.midataOnboardingJoined')),
     already_member: () => void openMiDataOnboardedDepartment(t('pendingAssignment.midataOnboardingAlreadyMember')),
+    admin_requested: () => {
+      success.value = t('pendingAssignment.midataAdminRequested')
+    },
+    request_sent: () => {
+      success.value = t('pendingAssignment.midataMemberRequestSent')
+    },
+    reserved: () => {
+      success.value = t('pendingAssignment.midataMemberReserved')
+    },
     denied: () => {
       error.value = t('pendingAssignment.midataOnboardingDenied')
     },

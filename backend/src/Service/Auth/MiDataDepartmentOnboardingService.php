@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Service\Auth;
 
+use App\Entity\AdminJoinRequest;
+use App\Entity\AdminJoinRequestEvent;
 use App\Entity\Department;
 use App\Entity\MiDataDepartmentOnboarding;
 use App\Entity\MiDataMembershipCandidate;
@@ -13,14 +15,18 @@ use App\Repository\ExternalIdentityRepository;
 use App\Repository\ExternalStructureIdentityRepository;
 use App\Repository\MiDataDepartmentOnboardingRepository;
 use App\Repository\MiDataMembershipCandidateRepository;
+use App\Service\JoinRequestNotifier;
 use App\Service\Support\UnassignedUserSupportQueue;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Offers verified MiData Abteilungen (Materialwart → mw, Abteilungsleitung → dc) to set up or join, also when the
- * user already has memberships.
+ * Offers verified MiData Abteilungen (Materialwart → mw, Abteilungsleitung → dc) to set up or join, also when the user
+ * already has memberships. A missing Abteilung is set up from MiData and the organisation admins are informed; only a
+ * structure conflict becomes a request to the admins with the verified evidence.
+ * Ordinary members become candidates too; they ask the department's mw/dc to join, or are reserved until the
+ * Abteilung exists.
  *
  * The OAuth callback stores scoped offers (verified) and, for the search mode, unverified candidates taken from
  * userinfo, one per Abteilung with its best supported role. Setting up an Abteilung always happens in a later OAuth
@@ -33,6 +39,10 @@ final class MiDataDepartmentOnboardingService
     /** Up to this many relevant Abteilungen are verified at login; more switch to the search mode. */
     public const DIRECT_OFFER_LIMIT = 10;
     public const SEARCH_RESULT_LIMIT = 10;
+    /** Group lookups per login to find the Abteilung of an ordinary member's role (sub-groups such as Stufen). */
+    public const MEMBER_GROUP_LOOKUP_LIMIT = 20;
+    public const RESERVATION_TTL = '+1 year';
+    private const ABTEILUNG_GROUP_TYPE = 'Group::Abteilung';
 
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
@@ -44,6 +54,10 @@ final class MiDataDepartmentOnboardingService
         private readonly MiDataDepartmentStructureProvisioner $provisioner,
         private readonly UnassignedUserSupportQueue $supportQueue,
         private readonly LoggerInterface $logger,
+        private readonly DepartmentJoinFlowService $joinFlow,
+        private readonly MiDataDepartmentMembershipVerifier $membershipVerifier,
+        private readonly HitobitoGroupLookup $groupLookup,
+        private readonly JoinRequestNotifier $notifications,
     ) {}
 
     /**
@@ -70,7 +84,7 @@ final class MiDataDepartmentOnboardingService
                 $candidates[$role->groupId] = ['role_class' => $role->type, 'name' => (string) $role->groupName];
             }
         }
-        $this->refreshCandidates($user, $candidates);
+        $this->refreshCandidates($user, $candidates + $this->nominateMemberCandidates($user, $session, $candidates));
 
         // Up to the limit every Abteilung is verified. Beyond it the search mode applies; only a manageable number
         // of top-priority (mw) Abteilungen is still verified directly, never the long tail of dc roles.
@@ -144,7 +158,8 @@ final class MiDataDepartmentOnboardingService
         }
 
         [$onboarding, $verification] = $top[0];
-        $outcome = $this->provisionVerifiedOffer($user, $onboarding, $verification);
+        // A conflict is only logged here; the user can still ask the admins from the offer.
+        $outcome = $this->provisionVerifiedOffer($user, $onboarding, $verification, false);
         $this->logger->info('MiData auto-assignment finished', [
             'user_id' => $user->getId(),
             'status' => $outcome->status->value,
@@ -178,6 +193,47 @@ final class MiDataDepartmentOnboardingService
         return $offers;
     }
 
+    /**
+     * Candidates shown directly when no search is needed: ordinary memberships and supported roles that were not
+     * verified at login; verified offers are listed separately.
+     *
+     * @return list<MiDataMembershipCandidate>
+     */
+    public function listDirectCandidates(User $user): array
+    {
+        if ($this->isSearchRequired($user)) {
+            return [];
+        }
+        $offered = array_map(
+            static fn (MiDataDepartmentOnboarding $offer): string => $offer->getExternalDepartmentGroupId(),
+            $this->listOpenOffers($user),
+        );
+
+        return self::sortCandidates(array_values(array_filter(
+            $this->listOpenCandidates($user),
+            static fn (MiDataMembershipCandidate $candidate): bool => !in_array($candidate->getExternalGroupId(), $offered, true),
+        )));
+    }
+
+    /**
+     * Abteilungen the user is reserved for until they exist in eMatChef.
+     *
+     * @return list<MiDataMembershipCandidate>
+     */
+    public function listReservations(User $user): array
+    {
+        return array_values(array_filter(
+            $this->candidates->findAllForUser($user),
+            static fn (MiDataMembershipCandidate $candidate): bool => $candidate->getReservedAt() !== null,
+        ));
+    }
+
+    public function departmentExists(string $externalGroupId): bool
+    {
+        return $this->structureIdentities->findOneByProviderAndExternalGroupId('midata', $externalGroupId)?->getDepartment()
+            instanceof Department;
+    }
+
     public function isSearchRequired(User $user): bool
     {
         return count($this->listOpenCandidates($user)) > self::DIRECT_OFFER_LIMIT;
@@ -188,7 +244,7 @@ final class MiDataDepartmentOnboardingService
      *
      * @return list<MiDataMembershipCandidate>
      */
-    public function searchCandidates(User $user, string $query): array
+    public function searchCandidates(User $user, string $query, bool $existingOnly = false): array
     {
         $needle = self::normalizeForSearch($query);
         if ($needle === '') {
@@ -197,12 +253,25 @@ final class MiDataDepartmentOnboardingService
 
         $hits = array_values(array_filter(
             $this->listOpenCandidates($user),
-            static fn (MiDataMembershipCandidate $candidate): bool => str_contains(
+            fn (MiDataMembershipCandidate $candidate): bool => str_contains(
                 self::normalizeForSearch($candidate->getDisplayName()),
                 $needle,
-            ),
+            ) && (!$existingOnly || $this->departmentExists($candidate->getExternalGroupId())),
         ));
-        usort($hits, static fn (MiDataMembershipCandidate $a, MiDataMembershipCandidate $b): int => [
+
+        return array_slice(self::sortCandidates($hits), 0, self::SEARCH_RESULT_LIMIT);
+    }
+
+    /**
+     * mw before dc before ordinary members, then by name.
+     *
+     * @param list<MiDataMembershipCandidate> $candidates
+     *
+     * @return list<MiDataMembershipCandidate>
+     */
+    private static function sortCandidates(array $candidates): array
+    {
+        usort($candidates, static fn (MiDataMembershipCandidate $a, MiDataMembershipCandidate $b): int => [
             MiDataSupportedRoleCatalog::priority($a->getExternalRoleClass()),
             self::normalizeForSearch($a->getDisplayName()),
         ] <=> [
@@ -210,7 +279,7 @@ final class MiDataDepartmentOnboardingService
             self::normalizeForSearch($b->getDisplayName()),
         ]);
 
-        return array_slice($hits, 0, self::SEARCH_RESULT_LIMIT);
+        return $candidates;
     }
 
     public function completeFromOAuthCallback(
@@ -260,7 +329,6 @@ final class MiDataDepartmentOnboardingService
             !$candidate instanceof MiDataMembershipCandidate
             || $candidate->getUserId() !== $user->getId()
             || $candidate->getProvider() !== 'midata'
-            || !MiDataSupportedRoleCatalog::isSupported($candidate->getExternalRoleClass())
         ) {
             return $this->denied('candidate_not_found');
         }
@@ -270,6 +338,9 @@ final class MiDataDepartmentOnboardingService
         $personId = $session->userInfo->subject;
         if (!$this->identityMatchesSession($user, $session, $personId)) {
             return $this->denied('identity_mismatch');
+        }
+        if (!MiDataSupportedRoleCatalog::isSupported($candidate->getExternalRoleClass())) {
+            return $this->completeMemberCandidate($user, $candidate, $session, $personId);
         }
 
         // The selected role must still be active; the verified (possibly higher) role then decides the membership.
@@ -286,17 +357,72 @@ final class MiDataDepartmentOnboardingService
             return $failure;
         }
         $blocker = $this->verifiedOfferBlocker($verification);
-        if ($blocker !== null) {
-            return new MiDataDepartmentOnboardingOutcome(MiDataDepartmentOnboardingOutcomeStatus::CONFLICT, reason: $blocker);
-        }
-
         $onboarding = $this->upsertOffer($user, $verification);
         $this->entityManager->flush();
+        if ($blocker !== null) {
+            return $this->requestAdminApproval($user, $onboarding, $verification, $blocker);
+        }
 
         return $this->provisionVerifiedOffer($user, $onboarding, $verification);
     }
 
+    /**
+     * Joins an existing Abteilung (its managers are informed) or sets up a missing one from MiData (the organisation
+     * admins are informed). A structure conflict becomes a request to the admins with the verified evidence.
+     */
     private function provisionVerifiedOffer(
+        User $user,
+        MiDataDepartmentOnboarding $onboarding,
+        MiDataMaterialwartVerification $verification,
+        bool $requestAdminOnConflict = true,
+    ): MiDataDepartmentOnboardingOutcome {
+        $outcome = $this->provision($user, $onboarding, $verification);
+        // A lost race is retried by the user; only a real structure conflict needs an admin.
+        if (
+            $outcome->status === MiDataDepartmentOnboardingOutcomeStatus::CONFLICT
+            && $outcome->reason !== 'concurrent_change'
+            && $requestAdminOnConflict
+        ) {
+            return $this->requestAdminApproval($user, $onboarding, $verification, (string) $outcome->reason);
+        }
+        $department = $outcome->department;
+        if ($department === null) {
+            return $outcome;
+        }
+        try {
+            match ($outcome->status) {
+                MiDataDepartmentOnboardingOutcomeStatus::CREATED => $this->notifications->notifyMiDataDepartmentCreated($user, $department),
+                MiDataDepartmentOnboardingOutcomeStatus::JOINED => $this->notifications->notifyMiDataManagerJoined($user, $department),
+                default => null,
+            };
+        } catch (\Throwable $exception) {
+            $this->logger->warning('MiData onboarding could not send its notification', [
+                'user_id' => $user->getId(),
+                'exception' => $exception,
+            ]);
+        }
+
+        return $outcome;
+    }
+
+    /**
+     * Admin decision on a MiData request that hit a structure conflict: once the admin resolved it (e.g. mapped the
+     * Bund), the structure is created from the evidence verified when the request was made, and members reserved for
+     * this Abteilung are asked for automatically.
+     */
+    public function approveAdminRequest(AdminJoinRequest $request): MiDataDepartmentOnboardingOutcome
+    {
+        $onboarding = $request->getMidataOnboarding();
+        $user = $request->getUser();
+        $verification = $onboarding !== null ? self::verificationFromSnapshot($onboarding->getStructureSnapshot()) : null;
+        if ($onboarding === null || !$user instanceof User || $verification === null || $onboarding->getUserId() !== $user->getId()) {
+            return $this->denied('evidence_missing');
+        }
+
+        return $this->provision($user, $onboarding, $verification);
+    }
+
+    private function provision(
         User $user,
         MiDataDepartmentOnboarding $onboarding,
         MiDataMaterialwartVerification $verification,
@@ -348,7 +474,276 @@ final class MiDataDepartmentOnboardingService
             'created_external_group_ids' => $result->createdExternalGroupIds,
         ]);
 
+        $this->releaseReservations($result->department, $onboarding->getExternalDepartmentGroupId());
+
         return new MiDataDepartmentOnboardingOutcome($status, $result->department);
+    }
+
+    private function requestAdminApproval(
+        User $user,
+        MiDataDepartmentOnboarding $onboarding,
+        MiDataMaterialwartVerification $verification,
+        string $conflict,
+    ): MiDataDepartmentOnboardingOutcome {
+        $requests = $this->entityManager->getRepository(AdminJoinRequest::class);
+        $pending = $onboarding->getId() !== null
+            ? $requests->findOneBy(['midataOnboardingId' => $onboarding->getId(), 'status' => 'pending'])
+            : null;
+        $onboarding->setStructureSnapshot(self::snapshot($verification));
+        // Hidden from the offers while the admin decides; approval provisions from the snapshot.
+        $onboarding->setCompletedAt(new \DateTime());
+        if ($pending instanceof AdminJoinRequest) {
+            $this->entityManager->flush();
+
+            return new MiDataDepartmentOnboardingOutcome(MiDataDepartmentOnboardingOutcomeStatus::ADMIN_REQUESTED);
+        }
+
+        $department = $verification->department;
+        $kantonalverband = $verification->kantonalverband;
+        $parents = array_reverse([$kantonalverband, ...$verification->regions]);
+        $parentNames = array_map(static fn (HitobitoGroup $group): string => $group->name, array_reverse($parents));
+        $roleLabel = MiDataSupportedRoleCatalog::membershipRole($verification->role->type) === 'dep-dc'
+            ? 'Abteilungsleitung'
+            : 'Materialwart';
+
+        $request = new AdminJoinRequest();
+        $request->setUser($user);
+        $request->setRequestedDepartmentName(mb_substr($department->name, 0, 255));
+        $request->setRequestedAffiliation(mb_substr(implode(' › ', $parentNames), 0, 255));
+        try {
+            $request->setRequestedOrganisationId((string) $this->provisioner->findMappedBundOrganisation($verification->bund)->getId());
+        } catch (MiDataStructureConflictException) {
+            $request->setRequestedOrganisationId(null);
+        }
+        foreach ($parents as $parent) {
+            $mapped = $this->structureIdentities->findOneByProviderAndExternalGroupId('midata', $parent->id)?->getDepartment();
+            if ($mapped instanceof Department) {
+                $request->setRequestedParentDepartment($mapped);
+                break;
+            }
+        }
+        $request->setRequestedParentDepartmentName(mb_substr($parents[0]->name, 0, 255));
+        $request->setMessage(sprintf(
+            'MiData-Nachweis: %s der Abteilung «%s» (%s), geprüft am %s. Automatische Einrichtung nicht möglich: %s.',
+            $roleLabel,
+            $department->name,
+            implode(' › ', $parentNames),
+            (new \DateTimeImmutable())->format('d.m.Y'),
+            $conflict,
+        ));
+        $request->setMidataOnboarding($onboarding);
+        $request->setStatus('pending');
+        $this->entityManager->persist($request);
+
+        $event = new AdminJoinRequestEvent();
+        $event->setAdminJoinRequest($request);
+        $event->setUser($user);
+        $event->setAction('created');
+        $event->setPayload(['source' => 'midata_onboarding', 'external_group_id' => $department->id, 'conflict' => $conflict]);
+        $this->entityManager->persist($event);
+        $this->entityManager->flush();
+
+        try {
+            $this->notifications->notifyAdminJoinRequestCreated($request);
+        } catch (\Throwable $exception) {
+            $this->logger->warning('MiData admin request notification failed', [
+                'user_id' => $user->getId(),
+                'exception' => $exception,
+            ]);
+        }
+
+        return new MiDataDepartmentOnboardingOutcome(MiDataDepartmentOnboardingOutcomeStatus::ADMIN_REQUESTED);
+    }
+
+    /**
+     * Ordinary member: a join request confirmed by MiData for an existing Abteilung, otherwise a reservation.
+     */
+    private function completeMemberCandidate(
+        User $user,
+        MiDataMembershipCandidate $candidate,
+        HitobitoOAuthSession $session,
+        string $personId,
+    ): MiDataDepartmentOnboardingOutcome {
+        $department = $this->structureIdentities
+            ->findOneByProviderAndExternalGroupId('midata', $candidate->getExternalGroupId())
+            ?->getDepartment();
+        if ($department instanceof Department) {
+            $outcome = $this->joinFlow->submitForDepartment($user, $department, $session);
+
+            return new MiDataDepartmentOnboardingOutcome(match ($outcome->status) {
+                DepartmentJoinOutcomeStatus::MEMBERSHIP_CONFIRMED => MiDataDepartmentOnboardingOutcomeStatus::JOINED,
+                DepartmentJoinOutcomeStatus::ALREADY_MEMBER => MiDataDepartmentOnboardingOutcomeStatus::ALREADY_MEMBER,
+                DepartmentJoinOutcomeStatus::VERIFICATION_UNAVAILABLE => MiDataDepartmentOnboardingOutcomeStatus::UNAVAILABLE,
+                DepartmentJoinOutcomeStatus::DEPARTMENT_NOT_FOUND => MiDataDepartmentOnboardingOutcomeStatus::DENIED,
+                default => MiDataDepartmentOnboardingOutcomeStatus::REQUEST_SENT,
+            }, $department);
+        }
+
+        $verification = $this->membershipVerifier->verifyExternalGroup($personId, $candidate->getExternalGroupId(), $session);
+        if ($verification->status === MiDataDepartmentVerificationStatus::UNAVAILABLE) {
+            return new MiDataDepartmentOnboardingOutcome(MiDataDepartmentOnboardingOutcomeStatus::UNAVAILABLE);
+        }
+        if ($verification->status !== MiDataDepartmentVerificationStatus::CONFIRMED) {
+            return $this->denied('membership_not_confirmed');
+        }
+
+        $candidate->setReservedAt(new \DateTime());
+        $candidate->setExpiresAt(new \DateTime(self::RESERVATION_TTL));
+        $this->entityManager->flush();
+
+        return new MiDataDepartmentOnboardingOutcome(MiDataDepartmentOnboardingOutcomeStatus::RESERVED);
+    }
+
+    /**
+     * Turns reservations for a newly available Abteilung into join requests confirmed by MiData.
+     */
+    private function releaseReservations(Department $department, string $externalGroupId): void
+    {
+        foreach ($this->candidates->findReservedForExternalGroup('midata', $externalGroupId) as $reservation) {
+            try {
+                $this->joinFlow->createMiDataVerifiedRequest($reservation->getUser(), $department);
+                $this->entityManager->remove($reservation);
+                $this->entityManager->flush();
+            } catch (\Throwable $exception) {
+                $this->logger->warning('MiData reservation could not become a join request', [
+                    'user_id' => $reservation->getUserId(),
+                    'department_id' => $department->getId(),
+                    'exception' => $exception,
+                ]);
+            }
+        }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function snapshot(MiDataMaterialwartVerification $verification): array
+    {
+        $group = static fn (HitobitoGroup $group): array => [
+            'id' => $group->id,
+            'parent_id' => $group->parentId,
+            'type' => $group->type,
+            'name' => $group->name,
+            'layer_group_id' => $group->layerGroupId,
+        ];
+        $role = $verification->role;
+
+        return [
+            'person_id' => $verification->externalPersonId,
+            'role' => [
+                'person_id' => $role->personId,
+                'group_id' => $role->groupId,
+                'type' => $role->type,
+                'start_on' => $role->startOn?->format('Y-m-d'),
+                'end_on' => $role->endOn?->format('Y-m-d'),
+            ],
+            'department' => $group($verification->department),
+            'regions' => array_map($group, $verification->regions),
+            'kantonalverband' => $group($verification->kantonalverband),
+            'bund' => $group($verification->bund),
+            'verified_at' => (new \DateTimeImmutable())->format(\DateTimeInterface::ATOM),
+        ];
+    }
+
+    /**
+     * @param array<string, mixed>|null $snapshot
+     */
+    private static function verificationFromSnapshot(?array $snapshot): ?MiDataMaterialwartVerification
+    {
+        try {
+            $group = static fn (array $data): HitobitoGroup => new HitobitoGroup(
+                (string) $data['id'],
+                isset($data['parent_id']) ? (string) $data['parent_id'] : null,
+                (string) $data['type'],
+                (string) $data['name'],
+                isset($data['layer_group_id']) ? (string) $data['layer_group_id'] : null,
+            );
+            $date = static fn (mixed $value): ?\DateTimeImmutable => is_string($value) ? new \DateTimeImmutable($value) : null;
+            $role = $snapshot['role'] ?? null;
+            if (!is_array($snapshot) || !is_array($role) || !MiDataSupportedRoleCatalog::isSupported((string) ($role['type'] ?? ''))) {
+                return null;
+            }
+
+            return new MiDataMaterialwartVerification(
+                MiDataMaterialwartVerificationStatus::CONFIRMED,
+                (string) $snapshot['person_id'],
+                $group($snapshot['department']),
+                array_map($group, $snapshot['regions'] ?? []),
+                $group($snapshot['kantonalverband']),
+                $group($snapshot['bund']),
+                new HitobitoRole((string) $role['person_id'], (string) $role['group_id'], (string) $role['type'], $date($role['start_on'] ?? null), $date($role['end_on'] ?? null)),
+            );
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    /**
+     * Ordinary (unsupported) roles of the person, mapped to their Abteilung. A role directly in an Abteilung names it;
+     * a role in a sub-group (Stufe) is resolved via the group's layer. Abteilungen already nominated or joined are skipped.
+     *
+     * @param array<string, array{role_class: string, name: string}> $nominated
+     *
+     * @return array<string, array{role_class: string, name: string}>
+     */
+    private function nominateMemberCandidates(User $user, HitobitoOAuthSession $session, array $nominated): array
+    {
+        $personId = $session->userInfo->subject;
+        $today = new \DateTimeImmutable('today');
+        $members = [];
+        $layers = [];
+        foreach ($session->userInfo->roles as $role) {
+            if (
+                $role->personId !== $personId
+                || MiDataSupportedRoleCatalog::isSupported($role->type)
+                || !$role->isActiveOn($today)
+            ) {
+                continue;
+            }
+            if (str_starts_with($role->type, self::ABTEILUNG_GROUP_TYPE . '::')) {
+                $groupId = $role->groupId;
+                $name = (string) $role->groupName;
+            } else {
+                if (!array_key_exists($role->groupId, $layers)) {
+                    if (count($layers) >= self::MEMBER_GROUP_LOOKUP_LIMIT) {
+                        continue;
+                    }
+                    $layers[$role->groupId] = $this->findAbteilungLayer($session, $role->groupId);
+                }
+                $layer = $layers[$role->groupId];
+                if ($layer === null) {
+                    continue;
+                }
+                $groupId = $layer->id;
+                $name = $layer->name;
+            }
+            if (
+                isset($nominated[$groupId])
+                || isset($members[$groupId])
+                || $this->isMemberOfMappedDepartment($user, $groupId)
+            ) {
+                continue;
+            }
+            $members[$groupId] = ['role_class' => $role->type, 'name' => $name];
+        }
+
+        return $members;
+    }
+
+    private function findAbteilungLayer(HitobitoOAuthSession $session, string $groupId): ?HitobitoGroup
+    {
+        try {
+            $group = $this->groupLookup->getGroup('midata', $session->accessToken, $groupId);
+            $layerId = $group?->layerGroupId;
+            if ($layerId === null || $layerId === $groupId) {
+                return null;
+            }
+            $layer = $this->groupLookup->getGroup('midata', $session->accessToken, $layerId);
+
+            return $layer?->type === self::ABTEILUNG_GROUP_TYPE ? $layer : null;
+        } catch (HitobitoApiException) {
+            return null;
+        }
     }
 
     private function verificationFailure(MiDataMaterialwartVerification $verification): ?MiDataDepartmentOnboardingOutcome
@@ -421,6 +816,11 @@ final class MiDataDepartmentOnboardingService
     {
         $existingByGroupId = [];
         foreach ($this->candidates->findAllForUser($user) as $candidate) {
+            if ($candidate->getReservedAt() !== null) {
+                // A reservation stays until its Abteilung exists; it is not offered again meanwhile.
+                unset($candidatesByGroupId[$candidate->getExternalGroupId()]);
+                continue;
+            }
             if (!array_key_exists($candidate->getExternalGroupId(), $candidatesByGroupId)) {
                 $this->entityManager->remove($candidate);
                 continue;
@@ -451,7 +851,8 @@ final class MiDataDepartmentOnboardingService
     {
         return array_values(array_filter(
             $this->candidates->findOpenForUser($user, new \DateTime()),
-            fn (MiDataMembershipCandidate $candidate): bool => !$this->isMemberOfMappedDepartment(
+            fn (MiDataMembershipCandidate $candidate): bool => $candidate->getReservedAt() === null
+                && !$this->isMemberOfMappedDepartment(
                 $user,
                 $candidate->getExternalGroupId(),
             ),

@@ -77,4 +77,15 @@ class ExternalStructureIdentityRepository extends ServiceEntityRepository
             ->getQuery()
             ->getSingleScalarResult();
     }
+
+    public function countDepartmentMappings(string $provider): int
+    {
+        return (int) $this->createQueryBuilder('m')
+            ->select('COUNT(m.id)')
+            ->andWhere('m.provider = :provider')
+            ->andWhere('m.department IS NOT NULL')
+            ->setParameter('provider', $provider)
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
 }

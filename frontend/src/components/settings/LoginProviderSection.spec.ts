@@ -11,8 +11,18 @@ const api = vi.hoisted(() => ({
   testMiDataIntegration: vi.fn(),
 }))
 vi.mock('@/api/adminIntegrations', () => api)
+const organisationsApi = vi.hoisted(() => ({ getOrganisations: vi.fn() }))
+vi.mock('@/api/organisations', () => organisationsApi)
 vi.mock('@/composables/useToast', () => ({ useToast: () => ({ success: vi.fn(), error: vi.fn() }) }))
 vi.mock('@/components/layout/ELoadingState.vue', () => ({ default: { template: '<div />' } }))
+vi.mock('@/components/OrganisationModal.vue', () => ({
+  default: {
+    props: ['isOpen'],
+    emits: ['saved', 'close'],
+    template:
+      '<button v-if="isOpen" data-testid="org-modal-save" @click="$emit(\'saved\', { id: \'org-neu\', name: \'Neue Org\' })">anlegen</button>',
+  },
+}))
 vi.mock('@/components/form/base', () => ({
   ESwitch: {
     props: ['modelValue', 'label'],
@@ -24,6 +34,13 @@ vi.mock('@/components/form/base', () => ({
     props: ['modelValue', 'type', 'label', 'id'],
     emits: ['update:modelValue'],
     template: '<input :id="id" :type="type" :aria-label="label" :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)" />',
+  },
+  ESelect: {
+    inheritAttrs: false,
+    props: ['modelValue', 'items', 'label'],
+    emits: ['update:modelValue'],
+    template:
+      '<select v-bind="$attrs" :aria-label="label" :value="modelValue" @change="$emit(\'update:modelValue\', $event.target.value)"><option value=""></option><option v-for="i in items" :key="i.value" :value="i.value">{{ i.title }}</option></select>',
   },
   EButton: {
     inheritAttrs: false,
@@ -49,6 +66,7 @@ const stored = {
   updatedAt: null,
   updatedBy: null,
   knownIssuers: [{ url: 'https://pbs.puzzle.ch', label: 'MiData Testinstanz (Puzzle)' }],
+  bundOrganisationId: null,
 }
 
 const apps: ReturnType<typeof createApp>[] = []
@@ -56,6 +74,7 @@ afterEach(() => apps.splice(0).forEach((app) => app.unmount()))
 beforeEach(() => {
   vi.clearAllMocks()
   api.getMiDataIntegration.mockResolvedValue({ ...stored })
+  organisationsApi.getOrganisations.mockResolvedValue([{ id: 'org-pbs', name: 'Pfadibewegung Schweiz' }])
   api.saveMiDataIntegration.mockImplementation(async (input) => ({ ...stored, ...input }))
 })
 
@@ -134,6 +153,8 @@ describe('LoginProviderSection', () => {
     })
     const el = await mount('google')
     expect(api.getMiDataIntegration).toHaveBeenCalledWith('google')
+    expect(el.querySelector('[data-testid="midata-bund-organisation"]')).toBeNull()
+    expect(organisationsApi.getOrganisations).not.toHaveBeenCalled()
     expect(el.querySelector('#google-issuer')).toBeNull()
     expect(el.textContent).toContain('Google-Login')
     const secret = input(el, 'google-client-secret')
@@ -143,6 +164,31 @@ describe('LoginProviderSection', () => {
     button(el, 'Speichern').click()
     await nextTick()
     expect(api.saveMiDataIntegration).toHaveBeenCalledWith(expect.objectContaining({ clientSecret: 'g-secret' }), 'google')
+  })
+
+  it('asks for the MiData Bund organisation and saves it', async () => {
+    const el = await mount()
+    expect(el.textContent).toContain('Noch keine Organisation gewählt')
+    const select = el.querySelector('[data-testid="midata-bund-organisation"]') as HTMLSelectElement
+    select.value = 'org-pbs'
+    select.dispatchEvent(new Event('change'))
+    await nextTick()
+    button(el, 'Speichern').click()
+    await new Promise((r) => setTimeout(r, 0))
+    await nextTick()
+    expect(api.saveMiDataIntegration).toHaveBeenCalledWith(expect.objectContaining({ bundOrganisationId: 'org-pbs' }), 'midata')
+    expect(el.textContent).not.toContain('Noch keine Organisation gewählt')
+  })
+
+  it('creates a new organisation from the plus button and selects it', async () => {
+    const el = await mount()
+    ;(el.querySelector('[data-testid="midata-bund-organisation-create"]') as HTMLButtonElement).click()
+    await nextTick()
+    ;(el.querySelector('[data-testid="org-modal-save"]') as HTMLButtonElement).click()
+    await nextTick()
+    const select = el.querySelector('[data-testid="midata-bund-organisation"]') as HTMLSelectElement
+    expect(select.value).toBe('org-neu')
+    expect(select.textContent).toContain('Neue Org')
   })
 
   it('lists the connection test checks', async () => {
