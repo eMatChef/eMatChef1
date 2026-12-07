@@ -159,7 +159,8 @@ final class JoinRequestManagerNotificationService implements JoinRequestNotifier
         }
 
         $recipients = $this->collectSupportAdminRecipients($orgId);
-        if ($parentDept instanceof Department) {
+        // The whole chain above the requested Abteilung (Region, Kanton, …); the depth limit guards against cycles.
+        for ($depth = 0; $parentDept instanceof Department && $depth < 8; $depth++, $parentDept = $parentDept->getParent()) {
             foreach ($this->collectDepartmentManagerRecipients($parentDept) as $email => $recipient) {
                 $recipients[$email] = $recipient;
             }
