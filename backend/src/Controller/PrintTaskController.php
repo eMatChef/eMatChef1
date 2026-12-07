@@ -2,6 +2,8 @@
 
 namespace App\Controller;
 
+use App\Security\Permission\DepartmentPermission;
+use App\Service\Security\DepartmentPermissionChecker;
 use App\Entity\Department;
 use App\Entity\Membership;
 use App\Entity\PrintTaskItem;
@@ -25,6 +27,7 @@ class PrintTaskController extends AbstractController
         private MaterialQrExportCollector $materialQrExportCollector,
         private MaterialQrPdfService $materialQrPdfService,
         private PdfResponseFactory $pdfResponses,
+        private DepartmentPermissionChecker $permissions,
     ) {}
 
     #[Route('', name: 'list', methods: ['GET'])]
@@ -65,7 +68,7 @@ class PrintTaskController extends AbstractController
         if ($urlCheck instanceof JsonResponse) {
             return $urlCheck;
         }
-        $accessCheck = $this->assertDepartmentAccess($departmentId);
+        $accessCheck = $this->assertCanManageMaterial($departmentId);
         if ($accessCheck instanceof JsonResponse) return $accessCheck;
 
         /** @var PrintTaskItem|null $existing */
@@ -111,7 +114,7 @@ class PrintTaskController extends AbstractController
         if ($departmentId === '' || !is_array($items)) {
             return new JsonResponse(['error' => 'department_id und items[] sind erforderlich'], 400);
         }
-        $accessCheck = $this->assertDepartmentAccess($departmentId);
+        $accessCheck = $this->assertCanManageMaterial($departmentId);
         if ($accessCheck instanceof JsonResponse) return $accessCheck;
 
         $created = 0;
@@ -174,7 +177,7 @@ class PrintTaskController extends AbstractController
         /** @var PrintTaskItem|null $item */
         $item = $this->entityManager->getRepository(PrintTaskItem::class)->find($id);
         if (!$item) return new JsonResponse(['error' => 'Eintrag nicht gefunden'], 404);
-        $accessCheck = $this->assertDepartmentAccess($item->getDepartmentId());
+        $accessCheck = $this->assertCanManageMaterial($item->getDepartmentId());
         if ($accessCheck instanceof JsonResponse) return $accessCheck;
 
         $item->setStatus('printed');
@@ -191,7 +194,7 @@ class PrintTaskController extends AbstractController
         /** @var PrintTaskItem|null $item */
         $item = $this->entityManager->getRepository(PrintTaskItem::class)->find($id);
         if (!$item) return new JsonResponse(['error' => 'Eintrag nicht gefunden'], 404);
-        $accessCheck = $this->assertDepartmentAccess($item->getDepartmentId());
+        $accessCheck = $this->assertCanManageMaterial($item->getDepartmentId());
         if ($accessCheck instanceof JsonResponse) return $accessCheck;
 
         $this->entityManager->remove($item);
@@ -215,7 +218,7 @@ class PrintTaskController extends AbstractController
         if ($departmentId === '') {
             return new JsonResponse(['error' => 'department_id ist erforderlich'], 400);
         }
-        $accessCheck = $this->assertDepartmentAccess($departmentId);
+        $accessCheck = $this->assertCanManageMaterial($departmentId);
         if ($accessCheck instanceof JsonResponse) {
             return $accessCheck;
         }
@@ -294,7 +297,7 @@ class PrintTaskController extends AbstractController
         if ($departmentId === '') {
             return new JsonResponse(['error' => 'department_id ist erforderlich'], 400);
         }
-        $accessCheck = $this->assertDepartmentAccess($departmentId);
+        $accessCheck = $this->assertCanManageMaterial($departmentId);
         if ($accessCheck instanceof JsonResponse) return $accessCheck;
 
         $conn = $this->entityManager->getConnection();
@@ -338,6 +341,14 @@ class PrintTaskController extends AbstractController
         }
 
         return true;
+    }
+
+    /** Schreibende Endpunkte: im Department nur MW/DC (Recht `material.manage`). */
+    private function assertCanManageMaterial(string $departmentId): true|JsonResponse
+    {
+        $user = $this->getUser();
+
+        return $this->permissions->deny($user instanceof User ? $user : null, $departmentId, DepartmentPermission::MATERIAL_MANAGE) ?? true;
     }
 
     private function assertDepartmentAccess(string $departmentId): true|JsonResponse
