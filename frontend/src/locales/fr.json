@@ -455,7 +455,10 @@
       "useRecovery": "Utiliser un code de récupération",
       "useTotp": "Utiliser le code de l'application",
       "confirm": "Confirmer",
-      "failed": "Échec de la confirmation."
+      "failed": "Échec de la confirmation.",
+      "usePasskey": "Confirmer avec une clé d’accès",
+      "passkeyOrCode": "Ou saisis un code :",
+      "passkeyFailed": "La clé d’accès n’a pas pu être confirmée."
     },
     "profileModal": {
       "securitySection": "Sécurité",
@@ -524,6 +527,8 @@
         "events": {
           "login_success": "Connexion",
           "totp_enabled": "Authentification à deux facteurs activée",
+          "passkey_added": "Clé d’accès ajoutée",
+          "passkey_removed": "Clé d’accès supprimée",
           "totp_reset": "Authentification à deux facteurs reconfigurée",
           "totp_disabled": "Authentification à deux facteurs désactivée",
           "totp_locked": "Saisie du code temporairement bloquée",
@@ -573,7 +578,8 @@
         "mfaSources": {
           "totp": "code d'authentification",
           "recovery_code": "code de récupération",
-          "trusted_device": "appareil de confiance"
+          "trusted_device": "appareil de confiance",
+          "passkey": "Clé d’accès"
         },
         "providers": {
           "google": "Google",
@@ -598,6 +604,27 @@
         "filterAllTypes": "Tous les événements",
         "filterApply": "Filtrer",
         "filterReset": "Réinitialiser"
+      },
+      "passkeys": {
+        "title": "Clés d’accès (passkeys)",
+        "hint": "Confirme tes connexions avec ton empreinte, ton visage ou une clé de sécurité au lieu d’un code. Une clé d’accès est plus sûre qu’un code, car elle ne fonctionne pas sur de faux sites. L’application d’authentification reste disponible en secours.",
+        "unsupported": "Ce navigateur ne prend pas en charge les clés d’accès.",
+        "needsTotp": "Configure d’abord l’authentification à deux facteurs avec une application d’authentification. Elle reste la solution de secours si tu n’as pas accès à ta clé d’accès.",
+        "loadError": "Les clés d’accès n’ont pas pu être chargées.",
+        "saveError": "La modification n’a pas pu être enregistrée.",
+        "createFailed": "La clé d’accès n’a pas pu être ajoutée.",
+        "add": "Ajouter une clé d’accès",
+        "create": "Créer la clé d’accès",
+        "nameLabel": "Nom, p. ex. portable ou iPhone",
+        "created": "Ajoutée le {date}",
+        "lastUsed": "dernière utilisation le {date}",
+        "neverUsed": "jamais utilisée",
+        "rename": "Renommer",
+        "remove": "Supprimer",
+        "removeTitle": "Supprimer la clé d’accès ?",
+        "removeMessage": "« {name} » ne pourra plus servir à confirmer.",
+        "added": "Clé d’accès ajoutée.",
+        "removed": "Clé d’accès supprimée."
       },
       "totp": {
         "title": "Authentification à deux facteurs",
@@ -806,7 +833,10 @@
       "useRecovery": "Utiliser un code de récupération",
       "useTotp": "Utiliser le code de l'application",
       "cancel": "Annuler",
-      "failed": "Échec de la vérification. Reconnecte-toi."
+      "failed": "Échec de la vérification. Reconnecte-toi.",
+      "usePasskey": "Confirmer avec une clé d’accès",
+      "passkeyOrCode": "Ou saisis le code de ton application d’authentification :",
+      "passkeyFailed": "La clé d’accès a été annulée ou n’a pas été reconnue."
     },
     "validationNameRequired": "Le prenom et le nom sont obligatoires",
     "validationOrganisationRequired": "Veuillez choisir une organisation",

@@ -245,6 +245,7 @@ Lücken: keine Tests für `IdGenerator` (Formate, Längen, Kollisionswiederholun
 | `sim` | inbox message | `InboxMessage` | Entstehung |
 | `smc` | MFA challenge | `MfaChallenge` | nein |
 | `sob` | onboarding sandbox | `OnboardingSandboxState` | nein |
+| `spk` | passkey | `UserPasskey` | nein |
 | `src` | recovery code | `UserRecoveryCode` | nein |
 | `sse` | security alert | `SecurityAlertEvent` | Entstehung |
 | `std` | trusted device | `TrustedDevice` | nein |

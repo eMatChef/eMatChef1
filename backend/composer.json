@@ -20,15 +20,16 @@
         "mikehaertl/php-pdftk": "^0.13",
         "nelmio/cors-bundle": "^2.6",
         "spomky-labs/otphp": "^11.5",
+        "symfony/amazon-mailer": "^8.0",
         "symfony/console": "^6.4",
         "symfony/dotenv": "^6.4",
         "symfony/framework-bundle": "^6.4",
         "symfony/http-client": "^8.0",
         "symfony/mailer": "^8.0",
-        "symfony/amazon-mailer": "^8.0",
         "symfony/rate-limiter": "^8.0",
         "symfony/runtime": "^6.4",
-        "symfony/yaml": "^7.4"
+        "symfony/yaml": "^7.4",
+        "web-auth/webauthn-lib": "^5.2"
     },
     "require-dev": {
         "dg/bypass-finals": "^1.9",

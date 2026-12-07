@@ -298,6 +298,12 @@ Das Entfernen eines Passkeys ist eine sicherheitskritische Aktion und benötigt 
 
 Der Passkey, der als alleiniger Nachweis für die aktuelle Aktion verwendet wird, darf nicht die einzige Grundlage dafür sein, sich selbst als letzten Sicherheitsnachweis zu entfernen.
 
+### Umsetzung (Stand Dezember 2026)
+
+- Passkeys sind ein zweiter Faktor (Login-MFA und Step-up), kein passwortloser Login.
+- Ein Passkey lässt sich nur mit aktivem TOTP hinzufügen; TOTP und Recovery Codes bleiben der Ersatz. Wird TOTP deaktiviert, werden die Passkeys entfernt.
+- Hinzufügen und Entfernen verlangen Step-up (AdminMfaPolicy). Relying Party ist der Host von `APP_FRONTEND_URL`.
+
 ---
 
 ## 11. Recovery Codes

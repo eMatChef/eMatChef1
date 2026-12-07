@@ -339,7 +339,10 @@
       "useRecovery": "Usa un codice di recupero",
       "useTotp": "Usa il codice dell'app",
       "confirm": "Conferma",
-      "failed": "Conferma non riuscita."
+      "failed": "Conferma non riuscita.",
+      "usePasskey": "Conferma con passkey",
+      "passkeyOrCode": "Oppure inserisci un codice:",
+      "passkeyFailed": "Non è stato possibile confermare la passkey."
     },
     "profileModal": {
       "securitySection": "Sicurezza",
@@ -408,6 +411,8 @@
         "events": {
           "login_success": "Accesso",
           "totp_enabled": "Autenticazione a due fattori attivata",
+          "passkey_added": "Passkey aggiunta",
+          "passkey_removed": "Passkey rimossa",
           "totp_reset": "Autenticazione a due fattori riconfigurata",
           "totp_disabled": "Autenticazione a due fattori disattivata",
           "totp_locked": "Inserimento del codice temporaneamente bloccato",
@@ -457,7 +462,8 @@
         "mfaSources": {
           "totp": "codice dell'app di autenticazione",
           "recovery_code": "codice di recupero",
-          "trusted_device": "dispositivo attendibile"
+          "trusted_device": "dispositivo attendibile",
+          "passkey": "Passkey"
         },
         "providers": {
           "google": "Google",
@@ -482,6 +488,27 @@
         "filterAllTypes": "Tutti gli eventi",
         "filterApply": "Filtra",
         "filterReset": "Reimposta"
+      },
+      "passkeys": {
+        "title": "Passkey",
+        "hint": "Conferma gli accessi con impronta digitale, volto o chiave di sicurezza invece che con un codice. Una passkey è più sicura di un codice perché non funziona su siti falsi. L’app di autenticazione resta come riserva.",
+        "unsupported": "Questo browser non supporta le passkey.",
+        "needsTotp": "Configura prima l’autenticazione a due fattori con un’app di autenticazione. Resta la riserva se non puoi usare la tua passkey.",
+        "loadError": "Impossibile caricare le passkey.",
+        "saveError": "Impossibile salvare la modifica.",
+        "createFailed": "Impossibile aggiungere la passkey.",
+        "add": "Aggiungi passkey",
+        "create": "Crea passkey",
+        "nameLabel": "Nome, ad es. portatile o iPhone",
+        "created": "Aggiunta il {date}",
+        "lastUsed": "ultimo uso il {date}",
+        "neverUsed": "mai usata",
+        "rename": "Rinomina",
+        "remove": "Rimuovi",
+        "removeTitle": "Rimuovere la passkey?",
+        "removeMessage": "«{name}» non potrà più essere usata per confermare.",
+        "added": "Passkey aggiunta.",
+        "removed": "Passkey rimossa."
       },
       "totp": {
         "title": "Autenticazione a due fattori",
@@ -690,7 +717,10 @@
       "useRecovery": "Usa un codice di recupero",
       "useTotp": "Usa il codice dell'app",
       "cancel": "Annulla",
-      "failed": "Verifica non riuscita. Accedi di nuovo."
+      "failed": "Verifica non riuscita. Accedi di nuovo.",
+      "usePasskey": "Conferma con passkey",
+      "passkeyOrCode": "Oppure inserisci il codice dell’app di autenticazione:",
+      "passkeyFailed": "La passkey è stata annullata o non riconosciuta."
     },
     "validationNameRequired": "Nome e cognome sono obbligatori",
     "validationOrganisationRequired": "Seleziona un'organizzazione",

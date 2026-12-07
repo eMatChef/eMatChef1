@@ -40,6 +40,12 @@
 
         <form v-if="authStore.pendingMfa" class="login-form" @submit.prevent="handleMfaSubmit">
           <h2 class="login-mfa-title">{{ t('login.mfa.title') }}</h2>
+          <template v-if="mfaPasskeyOptions">
+            <EButton variant="primary" type="button" block :loading="isLoading" data-testid="mfa-passkey" @click="handleMfaPasskey">
+              {{ t('login.mfa.usePasskey') }}
+            </EButton>
+            <p class="login-mfa-hint login-mfa-hint--small">{{ t('login.mfa.passkeyOrCode') }}</p>
+          </template>
           <p class="login-mfa-hint">
             {{ mfaMethod === 'totp' ? t('login.mfa.totpHint') : t('login.mfa.recoveryHint') }}
           </p>
@@ -495,7 +501,9 @@ import {
   register as apiRegister,
   requestPasswordReset,
   resendVerification,
+  fetchMfaPasskeyOptions,
 } from '@/api/auth'
+import { getPasskeyAssertion, passkeysSupported } from '@/utils/passkey'
 import { useAuthStore } from '@/stores/auth'
 import EmcLogoMark from '@/components/brand/EmcLogoMark.vue'
 import { EButton, ECard, ECheckbox, EOtpInput, ESelect, ETextField } from '@/components/form/base'
@@ -1176,6 +1184,43 @@ function setMode(nextMode: 'login' | 'register' | 'forgot') {
 const mfaMethod = ref<'totp' | 'recovery_code'>('totp')
 const mfaCode = ref('')
 const mfaTrustDevice = ref(false)
+
+const mfaPasskeyOptions = ref<Record<string, unknown> | null>(null)
+
+// Passkey-Optionen zur offenen Challenge laden (nur wenn der Browser Passkeys kann und das Konto einen hat).
+watch(
+  () => authStore.pendingMfa?.challenge,
+  async (challenge) => {
+    mfaPasskeyOptions.value = null
+    if (!challenge || !passkeysSupported()) return
+    try {
+      mfaPasskeyOptions.value = await fetchMfaPasskeyOptions(challenge)
+    } catch {
+      mfaPasskeyOptions.value = null
+    }
+  },
+  { immediate: true },
+)
+
+async function handleMfaPasskey() {
+  if (!mfaPasskeyOptions.value) return
+  clearMessages()
+  let credential: Record<string, unknown>
+  try {
+    credential = await getPasskeyAssertion(mfaPasskeyOptions.value)
+  } catch {
+    error.value = t('login.mfa.passkeyFailed')
+    return
+  }
+  const ok = await authStore.completeMfa('passkey', credential, mfaTrustDevice.value)
+  if (!ok) {
+    error.value = authStore.error || t('login.mfa.failed')
+    return
+  }
+  setLocale(authStore.profile?.language || 'de')
+  isRedirecting.value = true
+  await redirectAfterSuccessfulLogin()
+}
 
 function toggleMfaMethod() {
   mfaMethod.value = mfaMethod.value === 'totp' ? 'recovery_code' : 'totp'

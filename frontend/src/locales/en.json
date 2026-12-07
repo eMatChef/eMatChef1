@@ -3301,7 +3301,10 @@
       "useRecovery": "Use a recovery code",
       "useTotp": "Use authenticator code",
       "confirm": "Confirm",
-      "failed": "Confirmation failed."
+      "failed": "Confirmation failed.",
+      "usePasskey": "Confirm with passkey",
+      "passkeyOrCode": "Or enter a code:",
+      "passkeyFailed": "The passkey could not be confirmed."
     },
     "profileModal": {
       "securitySection": "Security",
@@ -3396,6 +3399,8 @@
         "events": {
           "login_success": "Signed in",
           "totp_enabled": "Two-factor authentication enabled",
+          "passkey_added": "Passkey added",
+          "passkey_removed": "Passkey removed",
           "totp_reset": "Two-factor authentication set up again",
           "totp_disabled": "Two-factor authentication disabled",
           "totp_locked": "Code entry temporarily locked",
@@ -3446,7 +3451,8 @@
         "mfaSources": {
           "totp": "authenticator code",
           "recovery_code": "recovery code",
-          "trusted_device": "trusted device"
+          "trusted_device": "trusted device",
+          "passkey": "Passkey"
         },
         "providers": {
           "google": "Google",
@@ -3471,6 +3477,27 @@
         "filterAllTypes": "All events",
         "filterApply": "Filter",
         "filterReset": "Reset"
+      },
+      "passkeys": {
+        "title": "Passkeys",
+        "hint": "Confirm sign-ins with your fingerprint, face or a security key instead of a code. A passkey is safer than a code because it does not work on fake sites. Your authenticator app stays as a fallback.",
+        "unsupported": "This browser does not support passkeys.",
+        "needsTotp": "Set up two-factor authentication with an authenticator app first. It remains the fallback if you cannot use your passkey.",
+        "loadError": "Passkeys could not be loaded.",
+        "saveError": "The change could not be saved.",
+        "createFailed": "The passkey could not be added.",
+        "add": "Add passkey",
+        "create": "Create passkey",
+        "nameLabel": "Name, e.g. laptop or iPhone",
+        "created": "Added on {date}",
+        "lastUsed": "last used on {date}",
+        "neverUsed": "never used",
+        "rename": "Rename",
+        "remove": "Remove",
+        "removeTitle": "Remove passkey?",
+        "removeMessage": "“{name}” can no longer be used for confirmation afterwards.",
+        "added": "Passkey added.",
+        "removed": "Passkey removed."
       },
       "totp": {
         "title": "Two-factor authentication",
@@ -3711,7 +3738,10 @@
       "useRecovery": "Use a recovery code",
       "useTotp": "Use authenticator code",
       "cancel": "Cancel",
-      "failed": "Verification failed. Please sign in again."
+      "failed": "Verification failed. Please sign in again.",
+      "usePasskey": "Confirm with passkey",
+      "passkeyOrCode": "Or enter the code from your authenticator app:",
+      "passkeyFailed": "The passkey was cancelled or not recognised."
     },
     "midataOauthNoEmail": "The MiData account has no usable email address.",
     "midataOauthUnverifiedEmail": "The MiData email address is not verified.",

@@ -302,6 +302,23 @@ final class TotpServiceTest extends TestCase
         self::assertContains('step_up_success', array_column($this->audits, 0));
     }
 
+    public function testStepUpWithPasskey(): void
+    {
+        [$user, $session] = $this->enrolledUserWithSession();
+        $step = $this->stepUpService();
+
+        try {
+            $step->confirm($user, $session, ['ok' => false]);
+            self::fail('ungültiger Passkey');
+        } catch (TotpException $e) {
+            self::assertSame(TotpException::INVALID_CODE, $e->reason);
+        }
+        self::assertNull($session->getStepUpAt());
+
+        $step->confirm($user, $session, ['ok' => true]);
+        self::assertNotNull($session->getStepUpAt());
+    }
+
     public function testStepUpWithRecoveryCodeConsumesItOnceAndKeepsTotp(): void
     {
         [$user, $session, , $recovery] = $this->enrolledUserWithSession();
@@ -394,7 +411,10 @@ final class TotpServiceTest extends TestCase
             $this->audits[] = [$action, $changes];
         });
 
-        return new StepUpService($this->service, $em, $audit);
+        $passkeys = $this->createMock(\App\Service\Auth\PasskeyService::class);
+        $passkeys->method('verifyForSession')->willReturnCallback(static fn (User $u, UserSession $s, array $credential): bool => ($credential['ok'] ?? false) === true);
+
+        return new StepUpService($this->service, $em, $audit, $passkeys);
     }
 
     private function code(string $secret): string
