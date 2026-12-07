@@ -786,10 +786,10 @@ watch(
   async ([tourId, stepId]) => {
     if (tourId !== 'department-details') return
     const step = Number(stepId || 0)
-    if (step < 8) return
+    if (step < 9) return
     if (showRackModal.value) closeRackModal()
     if (showSlotModal.value) closeSlotModal()
-    if (step !== 8) return
+    if (step !== 9) return
 
     await nextTick()
     const firstLocation = groupedFilteredRacks.value[0]

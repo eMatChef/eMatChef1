@@ -64,9 +64,9 @@
               <EButton
                 v-for="cta in activeTour?.completionCtas"
                 :key="cta.labelKey"
-                :variant="cta.action === 'helpTours' ? 'primary' : 'secondary'"
+                :variant="cta.action === 'stay' ? 'secondary' : 'primary'"
                 size="small"
-                @click="finish(cta.action)"
+                @click="finish(cta.action, cta.tourId)"
               >
                 {{ t(cta.labelKey) }}
               </EButton>
