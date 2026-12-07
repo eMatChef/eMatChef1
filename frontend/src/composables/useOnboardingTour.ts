@@ -1141,7 +1141,7 @@ export function useOnboardingTour(options?: { bindTargetSync?: boolean }) {
     abortTour()
   }
 
-  function finish(action: 'stay' | 'helpTours' = 'stay') {
+  function finish(action: 'stay' | 'helpTours' | 'startTour' = 'stay', nextTourId?: OnboardingTourId) {
     const profileId = authStore.profileId
     const departmentId = route.params.departmentId
     if (profileId && typeof departmentId === 'string' && activeTourId.value) {
@@ -1149,6 +1149,10 @@ export function useOnboardingTour(options?: { bindTargetSync?: boolean }) {
     }
     stopObservingTarget()
     setOnboardingSandboxIncludeActive(false)
+    if (action === 'startTour' && nextTourId && typeof departmentId === 'string') {
+      startTour(nextTourId, departmentId)
+      return
+    }
     if (action === 'helpTours' && typeof departmentId === 'string') {
       void router.replace({
         name: 'HelpTours',

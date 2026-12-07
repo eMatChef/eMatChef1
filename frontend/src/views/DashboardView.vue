@@ -352,6 +352,11 @@ import PendingDepartmentInvitesPanel from '@/components/dashboard/PendingDepartm
 import { EButton } from '@/components/form/base'
 import { formatEventPeriodCompact } from '@/utils/formatPeriod'
 import { intlLocaleForUiLanguage } from '@/config/languages'
+import { getStorageOverview } from '@/api/storageLocations'
+import { useOnboardingTour } from '@/composables/useOnboardingTour'
+import { ONBOARDING_TOUR_QUERY } from '@/config/onboardingTours'
+import { useDepartmentOnboardingAccess } from '@/composables/useDepartmentOnboardingAccess'
+import { isOnboardingTourCompleted } from '@/utils/onboardingTourProgress'
 
 const route = useRoute()
 const { t, locale } = useI18n()
@@ -595,11 +600,42 @@ async function load(opts?: { silent?: boolean }) {
   }
 }
 
-onMounted(() => load())
+const { startTour, canStartToursOnViewport } = useOnboardingTour({ bindTargetSync: false })
+const { canUseSetupChecklist } = useDepartmentOnboardingAccess()
+
+/**
+ * Ersteinrichtung: MW/DC eines Departments ohne Regal bekommt die Tour «Department-Details» einmal automatisch.
+ * Danach nur noch über Hilfe → Touren. Ist schon ein Regal da, ist das Department eingerichtet.
+ */
+async function autoStartSetupTourOnce() {
+  const depId = departmentId.value
+  const profileId = authStore.profileId
+  if (!depId || !profileId || !canUseSetupChecklist.value || !canStartToursOnViewport.value) return
+  if (route.query[ONBOARDING_TOUR_QUERY]) return
+  if (isOnboardingTourCompleted(profileId, depId, 'department-details')) return
+  const key = `department_setup_tour_offered_${profileId}_${depId}`
+  try {
+    if (localStorage.getItem(key)) return
+    const overview = await getStorageOverview(depId)
+    if ((overview.racks?.length ?? 0) > 0) return
+    localStorage.setItem(key, '1')
+  } catch {
+    return
+  }
+  if (departmentId.value === depId) startTour('department-details', depId)
+}
+
+onMounted(() => {
+  void load()
+  void autoStartSetupTourOnce()
+})
 onActivated(() => {
   if (departmentId.value) void load({ silent: true })
 })
-watch(departmentId, () => load())
+watch(departmentId, () => {
+  void load()
+  void autoStartSetupTourOnce()
+})
 
 /** Nach Aktivitäts-Anlage (Wizard) oder Rückkehr von Aktivitäten — ohne F5. */
 watch(
