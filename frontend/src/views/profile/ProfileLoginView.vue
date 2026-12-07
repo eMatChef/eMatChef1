@@ -1,5 +1,11 @@
 <template>
-  <ProfileSecurityExternalIdentitiesSection :open="true" class="!mt-0 !border-t-0 !pt-0" />
+  <!-- Anmeldung: Adressen (mit ihren Login-Wegen), verknüpfte Konten, Passwort und 2FA an einem Ort -->
+  <div data-onboarding="profile-login">
+    <ProfileEmailsSection :open="true" />
+    <ProfileSecurityExternalIdentitiesSection :open="true" />
+    <ProfilePasswordSection />
+    <ProfileSecurityTotpSection :open="true" />
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -11,7 +17,10 @@ import { useToast } from '@/composables/useToast'
 import { takeExternalIdentityLinkResult } from '@/api/profileSecurity'
 import { PROFILE_SECURITY_RETURN_PARAM } from '@/utils/oauthReturnParams'
 import { PROFILE_FROM_PARAM, takeRememberedProfileFrom } from '@/utils/profileReturn'
+import ProfileEmailsSection from '@/components/layout/ProfileEmailsSection.vue'
 import ProfileSecurityExternalIdentitiesSection from '@/components/layout/ProfileSecurityExternalIdentitiesSection.vue'
+import ProfilePasswordSection from '@/components/layout/ProfilePasswordSection.vue'
+import ProfileSecurityTotpSection from '@/components/layout/ProfileSecurityTotpSection.vue'
 
 const { t } = useI18n()
 const route = useRoute()

@@ -1537,7 +1537,7 @@ function startNotificationsPolling() {
 
 /**
  * MiData-Link aus Onboarding/Gruppenimport wurde von der Sicherheitsregel abgelehnt (Step-up bzw. neu anmelden nötig).
- * Der Rückweg aus dem Verknüpfen im Profil (profile_security=1) wird auf /profile/identities ausgewertet.
+ * Der Rückweg aus dem Verknüpfen im Profil (profile_security=1) wird auf /profile/login ausgewertet (alte Links auf /profile/identities leiten dorthin).
  */
 async function handleMiDataDeniedReturn() {
   const query = route.query
