@@ -102,6 +102,15 @@ final class DemoDepartmentActivitiesIntegrationTest extends TestCase
                 self::assertSame(\count($inv['printTasks']), (int) $conn->fetchOne("SELECT count(*) FROM print_task_item WHERE department_id = ? AND status = 'pending' AND public_url LIKE '%/' || public_code", [$dept]));
                 self::assertSame(1, (int) $conn->fetchOne("SELECT count(*) FROM public_found_item_message m JOIN public_code pc ON pc.public_code = m.public_code AND pc.entity_type = 'batch' WHERE m.department_id = ? AND m.status = 'open' AND m.serial_line = 'SP-03'", [$dept]));
 
+                // Werkstatt und Buchhaltung
+                self::assertSame(\count($inv['workshop']), (int) $conn->fetchOne('SELECT count(*) FROM workshop_ticket WHERE department_id = ?', [$dept]));
+                self::assertSame(1, (int) $conn->fetchOne("SELECT count(*) FROM workshop_ticket t JOIN material_batch b ON b.id = t.material_batch_id WHERE t.department_id = ? AND b.serial_number = 'SP-07' AND t.status = 'open'", [$dept]));
+                self::assertSame(5, (int) $conn->fetchOne('SELECT count(*) FROM accounting_cost_center WHERE department_id = ?', [$dept]));
+                self::assertSame('5800.00', $conn->fetchOne('SELECT sum(amount_chf) FROM accounting_budget_line WHERE department_id = ? AND calendar_year = 2027', [$dept]));
+                self::assertSame(\count($inv['accounting']['bookings']), (int) $conn->fetchOne('SELECT count(*) FROM accounting_booking WHERE department_id = ?', [$dept]));
+                self::assertSame(2, (int) $conn->fetchOne('SELECT count(*) FROM accounting_booking WHERE department_id = ? AND group_id IS NOT NULL', [$dept]));
+                self::assertSame(1, (int) $conn->fetchOne("SELECT count(*) FROM accounting_booking WHERE department_id = ? AND payment_status = 'open'", [$dept]));
+
                 // Wiederholter Sync: nichts Neues, keine Meldungen; verify sauber
                 $before = (int) $conn->fetchOne('SELECT count(*) FROM demo_seed_record');
                 $again = $runner->sync($scenario);

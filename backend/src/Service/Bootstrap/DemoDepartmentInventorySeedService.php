@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 namespace App\Service\Bootstrap;
 
+use App\Entity\AccountingBooking;
+use App\Entity\AccountingBudgetLine;
+use App\Entity\AccountingCostCenter;
 use App\Entity\Activity;
 use App\Entity\ActivityItem;
 use App\Entity\Address;
 use App\Entity\Category;
 use App\Entity\Department;
+use App\Entity\Group;
 use App\Entity\InventoryTask;
 use App\Entity\MaterialBatch;
 use App\Entity\MaterialComboComponent;
@@ -17,6 +21,9 @@ use App\Entity\PrintTaskItem;
 use App\Entity\PublicFoundItemMessage;
 use App\Entity\StorageRack;
 use App\Entity\StorageSlot;
+use App\Entity\User;
+use App\Entity\WorkshopTicket;
+use App\Service\Accounting\AccountingCostCenterBootstrapService;
 use App\Service\Demo\DemoStableCodes;
 use App\Service\Demo\Organisation\ManagedSeedApplier;
 use App\Service\Demo\Organisation\ManagedSpec;
@@ -29,7 +36,8 @@ use Doctrine\ORM\EntityManagerInterface;
 /**
  * Inventar des normalen Demo-Departments aus `data/seeds/dev-demo/department-inventory.json`: Lagerort, Kontakte (Lieferanten,
  * Treffpunkt, Lagerplatz, Rechnungsadresse), Kategorien, Regale und Fächer, Material mit Ausgangsbestand (Mengen oder
- * Seriennummern, Lieferant an der Charge), Kombos, Aufgaben (Inventuren, Druckkorb, Fundmeldungen) und Reservationen an den Beispiel-Aktivitäten
+ * Seriennummern, Lieferant an der Charge), Kombos, Aufgaben (Inventuren, Druckkorb, Fundmeldungen), Werkstatt-Fälle, Buchhaltung
+ * (Standard-Kostenstellen, Budget, Buchungen) und Reservationen an den Beispiel-Aktivitäten
  * ({@see DemoDepartmentActivitySeedService}) in den Zuständen Entwurf, Eingereicht und Genehmigt. Spätere Zustände bleiben ohne
  * Materialzeilen, weil dort Packaufträge dazugehören würden, die der Seed nicht erfindet.
  *
@@ -50,6 +58,7 @@ class DemoDepartmentInventorySeedService
         private ManagedSeedApplier $applier,
         private PublicCodeService $publicCodes,
         private DemoDepartmentActivitySeedService $activities,
+        private AccountingCostCenterBootstrapService $costCenterBootstrap,
         private string $file = self::FILE,
     ) {
     }
@@ -173,7 +182,105 @@ class DemoDepartmentInventorySeedService
 
         $this->reservations($context, $report, $p, $materials, $version);
         $this->tasks($context, $report, $p, $department, $materials, $batches, $version);
+        $this->workshop($context, $report, $p, $department, $materials, $batches, $version);
+        $this->accounting($context, $report, $p, $department, $materials, $version);
         $this->entityManager->flush();
+    }
+
+    /**
+     * Werkstatt-Fälle an Material bzw. Seriennummer, je ein Fall pro Arbeitsweise und Stand (offen, intern in Arbeit, extern mit
+     * Offerte, Kontrolle, erledigt).
+     *
+     * @param array<string, MaterialItem>       $materials
+     * @param array<string, MaterialBatch|null> $batches
+     */
+    private function workshop(SeedContext $context, SyncReport $report, string $p, Department $department, array $materials, array $batches, string $version): void
+    {
+        foreach ($this->def()['workshop'] as $w) {
+            $material = $materials[$w['material']] ?? null;
+            $batch = isset($w['serial']) ? ($batches[$w['material'] . ':' . strtolower($w['serial'])] ?? null) : null;
+            if (!$material instanceof MaterialItem) {
+                continue;
+            }
+            $user = isset($w['assigned']) ? $this->activities->userFor($w['assigned']) : null;
+            $this->ensure($context, $report, $p . 'werkstatt:' . $w['key'], WorkshopTicket::class, $version,
+                static fn (): WorkshopTicket => (new WorkshopTicket())->setDepartment($department)->setMaterialItem($material)->setMaterialBatch($batch),
+                [
+                    'title' => $w['title'], 'description' => $w['description'], 'type' => $w['type'], 'priority' => $w['priority'], 'status' => $w['status'],
+                    'strategy' => $w['strategy'], 'phase' => $w['phase'] ?? null, 'quantity' => $w['quantity'] ?? null, 'assigned' => $user?->getId(),
+                    'estimated' => isset($w['estimated']) ? number_format((float) $w['estimated'], 2, '.', '') : null,
+                    'actual' => isset($w['actual']) ? number_format((float) $w['actual'], 2, '.', '') : null,
+                    'started' => $w['started'] ?? null, 'completed' => $w['completed'] ?? null, 'resolution' => $w['resolution'] ?? null,
+                ],
+                static fn (WorkshopTicket $e): array => [
+                    'title' => $e->getTitle(), 'description' => $e->getDescription(), 'type' => $e->getType(), 'priority' => $e->getPriority(), 'status' => $e->getStatus(),
+                    'strategy' => $e->getStrategy(), 'phase' => $e->getPhase(), 'quantity' => $e->getAffectedQuantity(), 'assigned' => $e->getAssignedToUserId(),
+                    'estimated' => $e->getEstimatedCost(), 'actual' => $e->getActualCost(), 'started' => $e->getStartedAt()?->format('Y-m-d H:i:s'),
+                    'completed' => $e->getCompletedAt()?->format('Y-m-d H:i:s'), 'resolution' => $e->getResolutionNotes(),
+                ],
+                function (WorkshopTicket $e, array $d): void {
+                    $e->setTitle($d['title'])->setDescription($d['description'])->setType($d['type'])->setPriority($d['priority'])->setStatus($d['status'])
+                        ->setStrategy($d['strategy'])->setPhase($d['phase'])->setAffectedQuantity($d['quantity'])
+                        ->setAssignedToUser($d['assigned'] !== null ? $this->entityManager->find(User::class, $d['assigned']) : null)
+                        ->setEstimatedCost($d['estimated'])->setActualCost($d['actual'])
+                        ->setStartedAt($d['started'] !== null ? new \DateTime($d['started']) : null)
+                        ->setCompletedAt($d['completed'] !== null ? new \DateTime($d['completed']) : null)->setResolutionNotes($d['resolution']);
+                },
+            );
+        }
+    }
+
+    /**
+     * Buchhaltung: Standard-Kostenstellen (wie bei jedem neuen Department), Budget für ein Jahr und Buchungen mit Material- oder
+     * Gruppenbezug, darunter eine offene Lieferantenrechnung.
+     *
+     * @param array<string, MaterialItem> $materials
+     */
+    private function accounting(SeedContext $context, SyncReport $report, string $p, Department $department, array $materials, string $version): void
+    {
+        $def = $this->def()['accounting'];
+        $this->costCenterBootstrap->ensureDefaultCostCenters($this->entityManager, $department);
+        $this->entityManager->flush();
+        $centers = [];
+        foreach (AccountingCostCenterBootstrapService::COST_CENTERS as $key => $cc) {
+            $centers[$key] = $this->entityManager->getRepository(AccountingCostCenter::class)->findOneBy(['department' => $department, 'name' => $cc['name']]);
+        }
+        foreach ($def['budget'] as $ccKey => $amount) {
+            $center = $centers[$ccKey] ?? null;
+            if (!$center instanceof AccountingCostCenter) {
+                continue;
+            }
+            $this->ensure($context, $report, $p . 'budget:' . $def['budgetYear'] . ':' . $ccKey, AccountingBudgetLine::class, $version,
+                static fn (): AccountingBudgetLine => (new AccountingBudgetLine())->setDepartment($department)->setCostCenter($center)->setCalendarYear((int) $def['budgetYear']),
+                ['amount' => number_format((float) $amount, 2, '.', '')],
+                static fn (AccountingBudgetLine $e): array => ['amount' => $e->getAmountChf()],
+                static function (AccountingBudgetLine $e, array $d): void { $e->setAmountChf($d['amount']); },
+            );
+        }
+        foreach ($def['bookings'] as $b) {
+            $center = $centers[$b['costCenter']] ?? null;
+            if (!$center instanceof AccountingCostCenter) {
+                continue;
+            }
+            $groupRecord = isset($b['group']) ? $context->findRecord($context->scenarioKey() . ':group:' . $b['group']) : null;
+            $group = $groupRecord !== null ? $this->entityManager->find(Group::class, $groupRecord->getEntityId()) : null;
+            $material = isset($b['material']) ? ($materials[$b['material']] ?? null) : null;
+            $this->ensure($context, $report, $p . 'buchung:' . $b['key'], AccountingBooking::class, $version,
+                static fn (): AccountingBooking => (new AccountingBooking())->setDepartment($department)->setCostCenter($center)->setGroup($group)->setMaterialItem($material),
+                [
+                    'amount' => number_format((float) $b['amount'], 2, '.', ''), 'at' => $b['at'], 'entry' => $b['entryType'], 'payment' => $b['payment'],
+                    'status' => $b['status'], 'receipt' => $b['receipt'] ?? null, 'notes' => $b['notes'] ?? null,
+                ],
+                static fn (AccountingBooking $e): array => [
+                    'amount' => $e->getAmount(), 'at' => $e->getBookedAt()->format('Y-m-d'), 'entry' => $e->getEntryType(), 'payment' => $e->getPaymentMethod(),
+                    'status' => $e->getPaymentStatus(), 'receipt' => $e->getReceiptLabel(), 'notes' => $e->getNotes(),
+                ],
+                static function (AccountingBooking $e, array $d): void {
+                    $e->setAmount($d['amount'])->setBookedAt(new \DateTimeImmutable($d['at']))->setEntryType($d['entry'])->setPaymentMethod($d['payment'])
+                        ->setPaymentStatus($d['status'])->setReceiptLabel($d['receipt'])->setNotes($d['notes']);
+                },
+            );
+        }
     }
 
     /**
@@ -304,6 +411,15 @@ class DemoDepartmentInventorySeedService
         }
         foreach ($def['foundMessages'] as $f) {
             $plan['fund:' . $f['key']] = PublicFoundItemMessage::class;
+        }
+        foreach ($def['workshop'] as $w) {
+            $plan['werkstatt:' . $w['key']] = WorkshopTicket::class;
+        }
+        foreach ($def['accounting']['budget'] as $ccKey => $_) {
+            $plan['budget:' . $def['accounting']['budgetYear'] . ':' . $ccKey] = AccountingBudgetLine::class;
+        }
+        foreach ($def['accounting']['bookings'] as $b) {
+            $plan['buchung:' . $b['key']] = AccountingBooking::class;
         }
 
         return $plan;
@@ -545,6 +661,18 @@ class DemoDepartmentInventorySeedService
         foreach ([...$def['printTasks'], ...array_column($def['foundMessages'], 'material')] as $part) {
             if (!isset($materialKeys[$part])) {
                 throw new DemoScenarioException(sprintf('Demo-Inventar: Druckauftrag oder Fundmeldung nennt unbekanntes Material «%s».', $part));
+            }
+        }
+        foreach ($def['workshop'] as $w) {
+            if (!isset($materialKeys[$w['material']]) || !\in_array($w['status'], WorkshopTicket::ALL_STATUSES, true) || !\in_array($w['strategy'], WorkshopTicket::ALL_STRATEGIES, true)) {
+                throw new DemoScenarioException(sprintf('Demo-Inventar: Werkstatt-Fall «%s» mit unbekanntem Material, Status oder Vorgehen.', $w['key']));
+            }
+        }
+        foreach ($def['accounting']['bookings'] as $b) {
+            if (!isset(AccountingCostCenterBootstrapService::COST_CENTERS[$b['costCenter']]) || !\in_array($b['entryType'], AccountingBooking::ENTRY_TYPES, true)
+                || !\in_array($b['payment'], AccountingBooking::PAYMENT_METHODS, true) || !\in_array($b['status'], AccountingBooking::PAYMENT_STATUSES, true)
+                || (isset($b['material']) && !isset($materialKeys[$b['material']]))) {
+                throw new DemoScenarioException(sprintf('Demo-Inventar: Buchung «%s» mit unbekannter Kostenstelle, Art, Zahlung oder Material.', $b['key']));
             }
         }
         foreach ($def['inventoryTasks'] as $t) {

@@ -87,6 +87,26 @@
     { "key": "spatz", "material": "spatz", "serial": "SP-03", "status": "open", "at": "2027-02-28 18:40:00", "sender": "Spaziergängerin", "message": "Hallo, bei der Feuerstelle im Wald liegt ein Zeltsack mit eurem QR-Code. Ich habe ihn unter das Vordach gelegt." },
     { "key": "fussball", "material": "fussball", "status": "done", "at": "2027-02-20 10:15:00", "sender": "Hauswart Schulhaus", "message": "Euer Fussball lag nach dem Samstag auf dem Pausenplatz. Ich habe ihn ins Pfadiheim gebracht." }
   ],
+  "workshop": [
+    { "key": "spatz-riss", "material": "spatz", "serial": "SP-07", "type": "repair", "priority": "high", "status": "open", "strategy": "triage", "title": "Riss im Aussenzelt", "description": "Nach dem Herbstlager zurückgekommen: 20 cm Riss an der Eingangsseite, Reissverschluss klemmt." },
+    { "key": "kuehlbox-deckel", "material": "kuehlbox", "serial": "KB-03", "type": "repair", "priority": "normal", "status": "in_progress", "strategy": "internal_repair", "phase": "in_progress", "assigned": "matwart", "started": "2027-02-25 19:00:00", "estimated": 25, "title": "Deckel schliesst nicht", "description": "Scharnier gebrochen, Ersatzteil liegt im Materialraum." },
+    { "key": "blachen-flicken", "material": "blache", "quantity": 3, "type": "repair", "priority": "low", "status": "in_progress", "strategy": "external_repair", "phase": "awaiting_quote", "estimated": 90, "title": "Drei Blachen flicken lassen", "description": "Ösen ausgerissen. Offerte bei Outdoor Lager AG angefragt." },
+    { "key": "apotheke-kontrolle", "material": "apotheke", "serial": "AP-01", "type": "inspection", "priority": "normal", "status": "open", "strategy": "inspection", "phase": "planning", "title": "Jahreskontrolle Apotheke", "description": "Ablaufdaten prüfen, Verbrauchtes ersetzen." },
+    { "key": "gaskocher-brenner", "material": "gaskocher", "serial": "GK-02", "type": "cleaning", "priority": "normal", "status": "completed", "strategy": "internal_repair", "phase": "completed", "assigned": "matwart", "started": "2027-02-10 18:30:00", "completed": "2027-02-12 20:00:00", "estimated": 15, "actual": 12.5, "resolution": "Brenner gereinigt, Dichtung ersetzt, Dichtheit geprüft.", "title": "Brenner verrusst", "description": "Flamme brennt gelb und unruhig." }
+  ],
+  "accounting": {
+    "budgetYear": 2027,
+    "budget": { "general": 500, "material": 3000, "repair": 800, "consumption": 1500 },
+    "bookings": [
+      { "key": "spatz-nachkauf", "costCenter": "material", "material": "spatz", "amount": 840, "at": "2027-01-15", "entryType": "purchase", "payment": "supplier_invoice", "status": "paid", "receipt": "RE-2027-014", "notes": "Zwei Spatz-Zelte als Ersatz" },
+      { "key": "akkubohrer", "costCenter": "material", "material": "akkubohrer", "amount": 189, "at": "2027-01-22", "entryType": "purchase", "payment": "advance_mw", "status": "paid", "receipt": "Quittung Werkzeug Huber" },
+      { "key": "esswaren-lager", "costCenter": "consumption", "group": "pfadis", "amount": 236.4, "at": "2027-02-03", "entryType": "purchase", "payment": "cash_group", "status": "paid", "notes": "Esswaren Winterweekend Pfadis" },
+      { "key": "sirup-woelfe", "costCenter": "consumption", "group": "woelfe", "amount": 18.5, "at": "2027-02-14", "entryType": "other", "payment": "cash_group", "status": "paid", "notes": "Sirup Wölfli-Übung" },
+      { "key": "gaskocher-reparatur", "costCenter": "repair", "material": "gaskocher", "amount": 12.5, "at": "2027-02-12", "entryType": "repair_internal", "payment": "advance_mw", "status": "paid", "notes": "Dichtung Gaskocher GK-02" },
+      { "key": "blachen-offerte", "costCenter": "repair", "material": "blache", "amount": 90, "at": "2027-02-27", "entryType": "repair_external", "payment": "supplier_invoice", "status": "open", "receipt": "Offerte OL-551", "notes": "Blachen flicken (Offerte, noch nicht bezahlt)" },
+      { "key": "kopien", "costCenter": "general", "amount": 42, "at": "2027-01-30", "entryType": "other", "payment": "advance_mw", "status": "paid", "notes": "Kopien Jahresprogramm" }
+    ]
+  },
   "reservations": {
     "activity": [["fussball", 2], ["leibchen", 20], ["seil", 2], ["apotheke", 1], ["sirup", 2]],
     "external": [["blache", 10], ["zeltstange", 20], ["hering", 40], ["beil", 2], ["saege", 2]],
