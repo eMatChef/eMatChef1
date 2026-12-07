@@ -6762,6 +6762,7 @@
       "loadError": "Fehler beim Laden der Organisationen"
     },
     "departments": {
+      "archivedSuffix": "deaktiviert",
       "title": "Departments",
       "description": "Verwalten Sie Departments und deren Zuordnungen",
       "addTitle": "Neues Department hinzufügen",
@@ -8188,6 +8189,22 @@
       "loadErrorFallback": "Fehler beim Laden der Department-Details"
     },
     "departmentModal": {
+      "lifecycleTitle": "Deaktivieren und Löschen",
+      "archivedHint": "Dieses Department ist deaktiviert: Es ist für Mitglieder ausgeblendet und schreibgeschützt.",
+      "archive": "Deaktivieren",
+      "unarchive": "Reaktivieren",
+      "archiveConfirm": "Department «{name}» deaktivieren? Mitglieder sehen es danach nicht mehr und können nichts mehr ändern.",
+      "delete": "Endgültig löschen",
+      "deleteWillRemove": "Mitgelöscht werden: {materials} Materialien, {activities} Aktivitäten, {groups} Gruppen und alle weiteren Daten des Departments.",
+      "deleteBlockedNotArchived": "Zum Löschen zuerst deaktivieren.",
+      "deleteBlockedMembers": "Löschen erst ohne Mitglieder möglich ({n} Mitglieder).",
+      "deleteBlockedSubDepartments": "Löschen erst ohne Unter-Departments möglich ({n}).",
+      "deleteBlockedDeliveries": "Löschen nicht möglich: Es gibt {n} Lieferungen.",
+      "deleteConfirmLabel": "Zur Bestätigung Namen eingeben: {name}",
+      "lifecycleError": "Aktion fehlgeschlagen",
+      "archivedToast": "Department deaktiviert",
+      "unarchivedToast": "Department reaktiviert",
+      "deletedToast": "Department gelöscht",
       "editTitle": "Department bearbeiten",
       "editTitleNamed": "Department bearbeiten — {name}",
       "addTitle": "Neues Department hinzufügen",

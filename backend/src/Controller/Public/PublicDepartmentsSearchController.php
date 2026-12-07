@@ -49,6 +49,7 @@ class PublicDepartmentsSearchController extends AbstractController
             ->innerJoin('d.organisation', 'o')
             ->addSelect('o')
             ->where('d.organisationId IN (:orgIds)')
+            ->andWhere('d.archivedAt IS NULL')
             ->andWhere('LOWER(d.name) LIKE :q OR d.id LIKE :qExact')
             ->setParameter('orgIds', $visibleOrgIds)
             ->setParameter('q', $qLike)

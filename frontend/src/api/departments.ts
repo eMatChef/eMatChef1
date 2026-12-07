@@ -22,6 +22,7 @@ export interface Department {
   parent_id?: string | null
   users: DepartmentUser[]
   is_grossanlass?: boolean
+  is_archived?: boolean
   grossanlass_config?: GrossanlassConfig
 }
 
@@ -263,4 +264,27 @@ export async function getAvailableUsersForDepartment(departmentId: string, query
     params: query ? { q: query } : undefined
   })
   return response.data
+}
+// ========================================
+// Deaktivieren / Löschen (nur Superadmin)
+// ========================================
+
+export interface DepartmentDeleteCheck {
+  archived: boolean
+  can_delete: boolean
+  blockers: Array<'not_archived' | 'members' | 'sub_departments' | 'deliveries'>
+  counts: Record<'members' | 'sub_departments' | 'deliveries' | 'materials' | 'activities' | 'groups', number>
+}
+
+export async function getDepartmentDeleteCheck(id: string): Promise<DepartmentDeleteCheck> {
+  const response = await apiClient.get<DepartmentDeleteCheck>(`/api/departments/${id}/delete-check`)
+  return response.data
+}
+
+export async function setDepartmentArchived(id: string, archived: boolean): Promise<void> {
+  await apiClient.post(`/api/departments/${id}/${archived ? 'archive' : 'unarchive'}`)
+}
+
+export async function deleteDepartment(id: string, confirmName: string): Promise<void> {
+  await apiClient.delete(`/api/departments/${id}`, { data: { confirm_name: confirmName } })
 }

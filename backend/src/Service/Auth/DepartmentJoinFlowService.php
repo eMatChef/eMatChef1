@@ -35,7 +35,7 @@ final class DepartmentJoinFlowService
         ?string $message = null,
     ): DepartmentJoinOutcome {
         $department = $this->resolveDepartment($joinCode);
-        if (!$department instanceof Department) {
+        if (!$department instanceof Department || $department->isArchived()) {
             return new DepartmentJoinOutcome(DepartmentJoinOutcomeStatus::DEPARTMENT_NOT_FOUND);
         }
 
@@ -48,7 +48,7 @@ final class DepartmentJoinFlowService
         HitobitoOAuthSession $session,
     ): DepartmentJoinOutcome {
         $department = $this->resolveDepartment($joinCode);
-        if (!$department instanceof Department) {
+        if (!$department instanceof Department || $department->isArchived()) {
             return new DepartmentJoinOutcome(DepartmentJoinOutcomeStatus::DEPARTMENT_NOT_FOUND);
         }
 
