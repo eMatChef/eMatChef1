@@ -1473,7 +1473,8 @@ async function selectAdminContext(key: string) {
 
 async function selectDepartment(departmentId: string) {
   if (!departmentId || departmentId === authStore.activeDepartmentId) {
-    showUserDropdown.value = false
+    // Tour-Schritt 11/12 braucht das offene Menü; Klick aufs aktive Department darf die Tour nicht abhängen.
+    if (!tourKeepsUserMenuOpen.value) showUserDropdown.value = false
     return
   }
   const canLeave = await confirmLeaveIfDirty(t)
