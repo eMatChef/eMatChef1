@@ -1,5 +1,5 @@
 {
-  "_comment": "Inventar des Demo-Departments (Szenario materialverwaltung): Lagerort, Kategorien, Regale, Material samt Bestand, Kombos und Reservationen an den Beispiel-Aktivitäten. Schlüssel (key) sind stabile Seed-Identitäten und werden nie umbenannt. slot = <regal>/<fach-nr ab 1>. serials = je Einheit eine Seriennummer (serialisiert), sonst qty (Menge). defect = Seriennummern mit Status defekt. reservations gelten je Aktivitätstyp für die Zustände Entwurf, Eingereicht und Genehmigt und nennen nur Einzelmaterial (keine Kombos).",
+  "_comment": "Inventar und Material-Aufgaben des Demo-Departments (Szenario materialverwaltung): Lagerort, Kategorien, Regale, Material samt Bestand, Kombos und Reservationen an den Beispiel-Aktivitäten. Schlüssel (key) sind stabile Seed-Identitäten und werden nie umbenannt. slot = <regal>/<fach-nr ab 1>. serials = je Einheit eine Seriennummer (serialisiert), sonst qty (Menge). defect = Seriennummern mit Status defekt. reservations gelten je Aktivitätstyp für die Zustände Entwurf, Eingereicht und Genehmigt und nennen nur Einzelmaterial (keine Kombos).",
   "storage": { "name": "Materiallager Pfadiheim", "street": "Lagerweg", "streetNumber": "4", "postalCode": "6005", "city": "Luzern", "canton": "LU", "latitude": 47.0412, "longitude": 8.3115 },
   "categories": [
     { "key": "zelte", "name": "Zelte & Blachen" },
@@ -19,9 +19,9 @@
     { "key": "e", "name": "Vorratsschrank", "slots": ["E1", "E2"] }
   ],
   "materials": [
-    { "key": "spatz", "name": "Spatz-Zelt 4 Personen", "category": "zelte", "slot": "a/1", "serials": ["SP-01", "SP-02", "SP-03", "SP-04", "SP-05", "SP-06", "SP-07", "SP-08"], "defect": ["SP-07"], "unitPrice": 420, "description": "Klassisches Pfadi-Zelt mit Innenzelt, inkl. Stangen und Heringe." },
-    { "key": "sarasani", "name": "Gruppenzelt Sarasani", "category": "zelte", "slot": "a/4", "serials": ["SA-01"], "unitPrice": 1850, "description": "Grosses Aufenthaltszelt aus Blachen, Mittelmast 6 m." },
-    { "key": "blache", "name": "Berner Blache", "category": "zelte", "slot": "a/2", "qty": 40, "unitPrice": 38 },
+    { "key": "spatz", "supplier": "outdoor-shop", "name": "Spatz-Zelt 4 Personen", "category": "zelte", "slot": "a/1", "serials": ["SP-01", "SP-02", "SP-03", "SP-04", "SP-05", "SP-06", "SP-07", "SP-08"], "defect": ["SP-07"], "unitPrice": 420, "description": "Klassisches Pfadi-Zelt mit Innenzelt, inkl. Stangen und Heringe." },
+    { "key": "sarasani", "supplier": "outdoor-shop", "name": "Gruppenzelt Sarasani", "category": "zelte", "slot": "a/4", "serials": ["SA-01"], "unitPrice": 1850, "description": "Grosses Aufenthaltszelt aus Blachen, Mittelmast 6 m." },
+    { "key": "blache", "supplier": "outdoor-shop", "name": "Berner Blache", "category": "zelte", "slot": "a/2", "qty": 40, "unitPrice": 38 },
     { "key": "zeltstange", "name": "Zeltstange 1.2 m", "category": "zelte", "slot": "a/3", "qty": 60, "unitPrice": 6 },
     { "key": "hering", "name": "Hering Stahl 25 cm", "category": "zelte", "slot": "a/3", "qty": 200, "unitPrice": 1.2 },
     { "key": "kochkessel", "name": "Kochkessel 30 l", "category": "kueche", "slot": "b/1", "qty": 4, "unitPrice": 95 },
@@ -32,11 +32,11 @@
     { "key": "wasserkanister", "name": "Wasserkanister 20 l", "category": "kueche", "slot": "b/3", "qty": 10, "unitPrice": 18 },
     { "key": "gaskocher", "name": "Gaskocher 2-flammig", "category": "kueche", "slot": "b/4", "serials": ["GK-01", "GK-02", "GK-03"], "unitPrice": 160 },
     { "key": "kuehlbox", "name": "Kühlbox 50 l", "category": "kueche", "slot": "b/4", "serials": ["KB-01", "KB-02", "KB-03"], "defect": ["KB-03"], "unitPrice": 120 },
-    { "key": "beil", "name": "Beil", "category": "werkzeug", "slot": "c/1", "qty": 6, "unitPrice": 35 },
+    { "key": "beil", "supplier": "werkzeug-shop", "name": "Beil", "category": "werkzeug", "slot": "c/1", "qty": 6, "unitPrice": 35 },
     { "key": "saege", "name": "Bügelsäge", "category": "werkzeug", "slot": "c/1", "qty": 4, "unitPrice": 28 },
     { "key": "spaten", "name": "Spaten", "category": "werkzeug", "slot": "c/1", "qty": 6, "unitPrice": 32 },
     { "key": "seil", "name": "Seil 20 m", "category": "werkzeug", "slot": "c/2", "qty": 10, "unitPrice": 25 },
-    { "key": "akkubohrer", "name": "Akku-Bohrschrauber", "category": "werkzeug", "slot": "c/2", "serials": ["AB-01", "AB-02"], "unitPrice": 189 },
+    { "key": "akkubohrer", "supplier": "werkzeug-shop", "name": "Akku-Bohrschrauber", "category": "werkzeug", "slot": "c/2", "serials": ["AB-01", "AB-02"], "unitPrice": 189 },
     { "key": "stromverteiler", "name": "Stromverteiler 230 V", "category": "technik", "slot": "c/3", "serials": ["SV-01", "SV-02"], "unitPrice": 240 },
     { "key": "kabelrolle", "name": "Kabelrolle 25 m", "category": "technik", "slot": "c/3", "qty": 5, "unitPrice": 55 },
     { "key": "scheinwerfer", "name": "LED-Scheinwerfer", "category": "technik", "slot": "c/3", "serials": ["LS-01", "LS-02", "LS-03", "LS-04"], "unitPrice": 75 },
@@ -55,19 +55,37 @@
     { "key": "gaskartusche", "name": "Gaskartusche", "category": "verbrauch", "slot": "b/4", "qty": 24, "consumable": true, "unitPrice": 4.2, "minStock": 12 },
     { "key": "bastelpapier", "name": "Bastelpapier A4 farbig", "category": "verbrauch", "slot": "d/2", "qty": 500, "consumable": true, "packUnit": "Blatt", "unitPrice": 0.05 },
     { "key": "batterie-aa", "name": "Batterie AA", "category": "verbrauch", "slot": "c/2", "qty": 32, "consumable": true, "unitPrice": 0.6, "minStock": 50, "description": "Unter Mindestbestand: erscheint als Nachbestellung." },
-    { "key": "penne", "name": "Teigwaren Penne 5 kg", "category": "esswaren", "slot": "e/1", "qty": 10, "consumable": true, "food": true, "expiry": "2027-11-30", "unitPrice": 9.5 },
-    { "key": "reis", "name": "Reis 5 kg", "category": "esswaren", "slot": "e/1", "qty": 6, "consumable": true, "food": true, "expiry": "2028-02-28", "unitPrice": 11 },
+    { "key": "penne", "supplier": "grosshandel", "name": "Teigwaren Penne 5 kg", "category": "esswaren", "slot": "e/1", "qty": 10, "consumable": true, "food": true, "expiry": "2027-11-30", "unitPrice": 9.5 },
+    { "key": "reis", "supplier": "grosshandel", "name": "Reis 5 kg", "category": "esswaren", "slot": "e/1", "qty": 6, "consumable": true, "food": true, "expiry": "2028-02-28", "unitPrice": 11 },
     { "key": "tomatensauce", "name": "Tomatensauce Dose 800 g", "category": "esswaren", "slot": "e/1", "qty": 24, "consumable": true, "food": true, "expiry": "2027-09-30", "unitPrice": 2.2 },
     { "key": "sirup", "name": "Himbeersirup 1.5 l", "category": "esswaren", "slot": "e/1", "qty": 12, "consumable": true, "food": true, "expiry": "2027-08-31", "unitPrice": 4.8 },
     { "key": "militaerbiskuit", "name": "Militärbiskuit", "category": "esswaren", "slot": "e/1", "qty": 40, "consumable": true, "food": true, "expiry": "2027-06-30", "unitPrice": 1.9 },
     { "key": "bouillon", "name": "Gemüsebouillon 1 kg", "category": "esswaren", "slot": "e/1", "qty": 3, "consumable": true, "food": true, "expiry": "2027-12-31", "unitPrice": 12, "minStock": 4 },
-    { "key": "kaffee", "name": "Kaffee gemahlen 1 kg", "category": "esswaren", "slot": "e/1", "qty": 4, "consumable": true, "food": true, "expiry": "2027-03-10", "unitPrice": 14, "description": "Läuft am 10.3.2027 ab: erscheint in der Ablaufwarnung." }
+    { "key": "kaffee", "supplier": "grosshandel", "name": "Kaffee gemahlen 1 kg", "category": "esswaren", "slot": "e/1", "qty": 4, "consumable": true, "food": true, "expiry": "2027-03-10", "unitPrice": 14, "description": "Läuft am 10.3.2027 ab: erscheint in der Ablaufwarnung." }
   ],
   "combos": [
     { "key": "kuechenkiste", "name": "Küchenkiste Lager", "category": "kueche", "type": "physical_combo", "slot": "b/1", "parts": [["kochkessel", 1], ["pfanne", 2], ["kelle", 2], ["ruestmesser", 6], ["abwaschbecken", 1]], "description": "Gepackte Kiste für eine Lagerküche bis 30 Personen." },
     { "key": "zeltset", "name": "Zeltset Spatz komplett", "category": "zelte", "type": "physical_combo", "slot": "a/1", "parts": [["spatz", 1], ["blache", 2], ["hering", 10]] },
     { "key": "werkzeugset", "name": "Lagerset Werkzeug", "category": "werkzeug", "type": "virtual_combo", "parts": [["beil", 2], ["saege", 2], ["spaten", 2], ["seil", 2]] },
     { "key": "postenlauf", "name": "Postenlauf-Kit", "category": "spiel", "type": "virtual_combo", "parts": [["funkgeraet", 4], ["stirnlampe", 6], ["leibchen", 20]] }
+  ],
+  "contacts": [
+    { "key": "outdoor-shop", "type": "supplier", "name": "Outdoor Lager AG", "company": "Outdoor Lager AG", "firstName": "Petra", "lastName": "Muster", "email": "verkauf@outdoor-lager.demo.ematchef.ch", "phone": "041 000 10 10", "street": "Industriestrasse", "streetNumber": "12", "postalCode": "6010", "city": "Kriens", "canton": "LU", "latitude": 47.0335, "longitude": 8.2797, "info": "Liefert Zelte und Blachen; Reparaturservice für Spatz-Zelte." },
+    { "key": "grosshandel", "type": "supplier", "name": "Grosshandel Zentral", "company": "Grosshandel Zentral GmbH", "firstName": "Marco", "lastName": "Beispiel", "email": "bestellung@grosshandel.demo.ematchef.ch", "phone": "041 000 20 20", "street": "Lagerhausstrasse", "streetNumber": "3", "postalCode": "6030", "city": "Ebikon", "canton": "LU", "latitude": 47.0791, "longitude": 8.3402, "info": "Esswaren und Verbrauchsmaterial, Lieferung jeweils dienstags." },
+    { "key": "werkzeug-shop", "type": "supplier", "name": "Werkzeug Huber", "company": "Werkzeug Huber", "firstName": "Sandra", "lastName": "Huber", "email": "info@werkzeug-huber.demo.ematchef.ch", "phone": "041 000 30 30", "street": "Bahnhofstrasse", "streetNumber": "21", "postalCode": "6020", "city": "Emmenbrücke", "canton": "LU", "latitude": 47.0789, "longitude": 8.2745 },
+    { "key": "pfadiheim", "type": "meeting", "name": "Treffpunkt Pfadiheim", "street": "Lagerweg", "streetNumber": "4", "postalCode": "6005", "city": "Luzern", "canton": "LU", "latitude": 47.0412, "longitude": 8.3115, "info": "Samstagsübungen, Besammlung 14:00." },
+    { "key": "lagerplatz", "type": "event", "name": "Lagerplatz Eigenthal", "street": "Eigenthalstrasse", "streetNumber": "50", "postalCode": "6013", "city": "Eigenthal", "canton": "LU", "latitude": 47.0098, "longitude": 8.2228, "firstName": "Urs", "lastName": "Vermieter", "phone": "041 000 40 40", "info": "Zufahrt bis zum Platz mit Anhänger möglich." },
+    { "key": "kassier", "type": "billing", "name": "Rechnungsadresse Abteilung", "company": "Demo Materialverwaltung", "firstName": "Kassier", "lastName": "Demo", "email": "kasse@demo.ematchef.ch", "street": "Postfach", "streetNumber": "", "postalCode": "6002", "city": "Luzern", "canton": "LU", "latitude": 47.0502, "longitude": 8.3093 }
+  ],
+  "inventoryTasks": [
+    { "key": "regal-a", "title": "Inventur Regal A – Zelte", "rack": "a", "status": "open" },
+    { "key": "kueche", "title": "Inventur Regal B – Küche", "rack": "b", "status": "in_progress", "counted": 4, "deviation": "ruestmesser" },
+    { "key": "vorrat", "title": "Inventur Vorratsschrank", "rack": "e", "status": "completed", "counted": 99 }
+  ],
+  "printTasks": ["stirnlampe", "funkgeraet", "leibchen", "gaskartusche"],
+  "foundMessages": [
+    { "key": "spatz", "material": "spatz", "serial": "SP-03", "status": "open", "at": "2027-02-28 18:40:00", "sender": "Spaziergängerin", "message": "Hallo, bei der Feuerstelle im Wald liegt ein Zeltsack mit eurem QR-Code. Ich habe ihn unter das Vordach gelegt." },
+    { "key": "fussball", "material": "fussball", "status": "done", "at": "2027-02-20 10:15:00", "sender": "Hauswart Schulhaus", "message": "Euer Fussball lag nach dem Samstag auf dem Pausenplatz. Ich habe ihn ins Pfadiheim gebracht." }
   ],
   "reservations": {
     "activity": [["fussball", 2], ["leibchen", 20], ["seil", 2], ["apotheke", 1], ["sirup", 2]],

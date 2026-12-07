@@ -9,9 +9,12 @@ use App\Entity\ActivityItem;
 use App\Entity\Address;
 use App\Entity\Category;
 use App\Entity\Department;
+use App\Entity\InventoryTask;
 use App\Entity\MaterialBatch;
 use App\Entity\MaterialComboComponent;
 use App\Entity\MaterialItem;
+use App\Entity\PrintTaskItem;
+use App\Entity\PublicFoundItemMessage;
 use App\Entity\StorageRack;
 use App\Entity\StorageSlot;
 use App\Service\Demo\DemoStableCodes;
@@ -24,8 +27,9 @@ use App\Service\Public\PublicCodeService;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
- * Inventar des normalen Demo-Departments aus `data/seeds/dev-demo/department-inventory.json`: Lagerort, Kategorien, Regale und
- * Fächer, Material mit Ausgangsbestand (Mengen oder Seriennummern), Kombos und Reservationen an den Beispiel-Aktivitäten
+ * Inventar des normalen Demo-Departments aus `data/seeds/dev-demo/department-inventory.json`: Lagerort, Kontakte (Lieferanten,
+ * Treffpunkt, Lagerplatz, Rechnungsadresse), Kategorien, Regale und Fächer, Material mit Ausgangsbestand (Mengen oder
+ * Seriennummern, Lieferant an der Charge), Kombos, Aufgaben (Inventuren, Druckkorb, Fundmeldungen) und Reservationen an den Beispiel-Aktivitäten
  * ({@see DemoDepartmentActivitySeedService}) in den Zuständen Entwurf, Eingereicht und Genehmigt. Spätere Zustände bleiben ohne
  * Materialzeilen, weil dort Packaufträge dazugehören würden, die der Seed nicht erfindet.
  *
@@ -80,9 +84,13 @@ class DemoDepartmentInventorySeedService
         $sk = $context->scenarioKey();
         $p = $sk . ':inventar:';
 
-        $storage = $this->address($context, $report, $p . 'lager', $department, $def['storage'], $version);
+        $storage = $this->address($context, $report, $p . 'lager', $department, 'storage', true, $def['storage'], $version);
         if ($storage instanceof Address) {
             $this->code(PublicCodeService::ENTITY_STORAGE_ADDRESS, (string) $storage->getId(), $department, $sk, $p . 'lager', false);
+        }
+        $contacts = [];
+        foreach ($def['contacts'] as $c) {
+            $contacts[$c['key']] = $this->address($context, $report, $p . 'kontakt:' . $c['key'], $department, $c['type'], false, $c, $version);
         }
 
         $categories = [];
@@ -131,6 +139,7 @@ class DemoDepartmentInventorySeedService
         }
 
         $materials = [];
+        $batches = [];
         foreach ([...$def['materials'], ...$def['combos']] as $m) {
             $material = $this->material($context, $report, $p, $department, $m, $categories[$m['category']] ?? null, $storage, $version);
             if (!$material instanceof MaterialItem) {
@@ -138,8 +147,9 @@ class DemoDepartmentInventorySeedService
             }
             $materials[$m['key']] = $material;
             $slot = isset($m['slot']) ? ($slots[$m['slot']] ?? null) : null;
+            $supplier = isset($m['supplier']) ? ($contacts[$m['supplier']] ?? null) : null;
             foreach ($this->batchesOf($m) as $suffix => $b) {
-                $this->batch($context, $report, $p . 'bestand:' . $m['key'] . $suffix, $material, $b, $slot, $department, $sk, $version);
+                $batches[$m['key'] . $suffix] = $this->batch($context, $report, $p . 'bestand:' . $m['key'] . $suffix, $material, $b + ['supplier' => $supplier?->getId()], $slot, $department, $sk, $version);
             }
         }
 
@@ -162,7 +172,89 @@ class DemoDepartmentInventorySeedService
         }
 
         $this->reservations($context, $report, $p, $materials, $version);
+        $this->tasks($context, $report, $p, $department, $materials, $batches, $version);
         $this->entityManager->flush();
+    }
+
+    /**
+     * Aufgaben rund ums Material: Inventuren je Regal (offen, angefangen mit einer Abweichung, abgeschlossen), Etiketten im
+     * Druckkorb und Fundmeldungen über den öffentlichen QR-Code.
+     *
+     * @param array<string, MaterialItem>       $materials
+     * @param array<string, MaterialBatch|null> $batches
+     */
+    private function tasks(SeedContext $context, SyncReport $report, string $p, Department $department, array $materials, array $batches, string $version): void
+    {
+        $def = $this->def();
+        foreach ($def['inventoryTasks'] as $t) {
+            $lines = [];
+            foreach ($def['materials'] as $m) {
+                if (!str_starts_with((string) ($m['slot'] ?? ''), $t['rack'] . '/') || !isset($materials[$m['key']])) {
+                    continue;
+                }
+                $expected = 0;
+                foreach ($this->batchesOf($m) as $b) {
+                    $expected += $b['status'] === 'active' ? $b['qty'] : 0;
+                }
+                $line = ['id' => 'line_' . (\count($lines) + 1), 'material_item_id' => (string) $materials[$m['key']]->getId(), 'material_name' => $m['name'], 'expected_qty' => $expected];
+                if (\count($lines) < ($t['counted'] ?? 0)) {
+                    $short = ($t['deviation'] ?? null) === $m['key'];
+                    $line['counted_qty'] = $short ? $expected - 2 : $expected;
+                    if ($short) {
+                        $line['notes'] = 'Zwei Stück fehlen, evtl. noch im Lagerküchen-Material.';
+                    }
+                }
+                $lines[] = $line;
+            }
+            $this->ensure($context, $report, $p . 'inventur:' . $t['key'], InventoryTask::class, $version,
+                static fn (): InventoryTask => (new InventoryTask())->setDepartment($department),
+                ['title' => $t['title'], 'status' => $t['status'], 'lines' => ['lines' => $lines]],
+                static fn (InventoryTask $e): array => ['title' => $e->getTitle(), 'status' => $e->getStatus(), 'lines' => $e->getLinesJson()],
+                static function (InventoryTask $e, array $d): void { $e->setTitle($d['title'])->setStatus($d['status'])->setLinesJson($d['lines']); },
+            );
+        }
+
+        foreach ($def['printTasks'] as $materialKey) {
+            $material = $materials[$materialKey] ?? null;
+            $code = $material instanceof MaterialItem ? $this->publicCodes->codeFor(PublicCodeService::ENTITY_MATERIAL, (string) $material->getId()) : null;
+            if ($code === null) {
+                continue;
+            }
+            $this->ensure($context, $report, $p . 'druck:' . $materialKey, PrintTaskItem::class, $version,
+                static fn (): PrintTaskItem => (new PrintTaskItem())->setDepartmentId((string) $department->getId())
+                    ->setEntityType(PublicCodeService::ENTITY_MATERIAL)->setEntityId((string) $material->getId()),
+                ['label' => $material->getName(), 'code' => $code, 'url' => $this->publicCodes->buildQrUrl($code)],
+                static fn (PrintTaskItem $e): array => ['label' => $e->getLabel(), 'code' => $e->getPublicCode(), 'url' => $e->getPublicUrl()],
+                static function (PrintTaskItem $e, array $d): void { $e->setLabel($d['label'])->setPublicCode($d['code'])->setPublicUrl($d['url']); },
+            );
+        }
+
+        foreach ($def['foundMessages'] as $f) {
+            $material = $materials[$f['material']] ?? null;
+            $batch = isset($f['serial']) ? ($batches[$f['material'] . ':' . strtolower($f['serial'])] ?? null) : null;
+            $code = $batch instanceof MaterialBatch
+                ? $this->publicCodes->codeFor(PublicCodeService::ENTITY_BATCH, (string) $batch->getId())
+                : ($material instanceof MaterialItem ? $this->publicCodes->codeFor(PublicCodeService::ENTITY_MATERIAL, (string) $material->getId()) : null);
+            if (!$material instanceof MaterialItem || $code === null) {
+                continue;
+            }
+            $this->ensure($context, $report, $p . 'fund:' . $f['key'], PublicFoundItemMessage::class, $version,
+                static function () use ($department, $material, $batch, $code, $f): PublicFoundItemMessage {
+                    $e = (new PublicFoundItemMessage())->setDepartment($department)->setEntityType($batch instanceof MaterialBatch ? PublicCodeService::ENTITY_BATCH : PublicCodeService::ENTITY_MATERIAL)
+                        ->setMaterialId((string) $material->getId())->setBatchId($batch?->getId())->setPublicCode($code)
+                        ->setMaterialName($material->getName())->setDepartmentName($department->getName())->setSerialLine($f['serial'] ?? null)
+                        ->setCreatedAt(new \DateTime($f['at']));
+
+                    return $e;
+                },
+                ['message' => $f['message'], 'sender' => $f['sender'], 'status' => $f['status'], 'url' => $this->publicCodes->buildQrUrl($code)],
+                static fn (PublicFoundItemMessage $e): array => ['message' => $e->getMessage(), 'sender' => $e->getSenderName(), 'status' => $e->getStatus(), 'url' => $e->getPublicUrl()],
+                static function (PublicFoundItemMessage $e, array $d): void {
+                    $e->setMessage($d['message'])->setSenderName($d['sender'])->setStatus($d['status'])->setPublicUrl($d['url'])
+                        ->setReadAt($d['status'] === PublicFoundItemMessage::STATUS_OPEN ? null : $e->getCreatedAt());
+                },
+            );
+        }
     }
 
     /**
@@ -174,6 +266,9 @@ class DemoDepartmentInventorySeedService
     {
         $def = $this->def();
         $plan = ['lager' => Address::class];
+        foreach ($def['contacts'] as $c) {
+            $plan['kontakt:' . $c['key']] = Address::class;
+        }
         foreach ($def['categories'] as $c) {
             $plan['kategorie:' . $c['key']] = Category::class;
         }
@@ -200,6 +295,15 @@ class DemoDepartmentInventorySeedService
                     $plan['reservation:' . $ex['type'] . ':' . $ex['status'] . ':' . $materialKey] = ActivityItem::class;
                 }
             }
+        }
+        foreach ($def['inventoryTasks'] as $t) {
+            $plan['inventur:' . $t['key']] = InventoryTask::class;
+        }
+        foreach ($def['printTasks'] as $materialKey) {
+            $plan['druck:' . $materialKey] = PrintTaskItem::class;
+        }
+        foreach ($def['foundMessages'] as $f) {
+            $plan['fund:' . $f['key']] = PublicFoundItemMessage::class;
         }
 
         return $plan;
@@ -274,7 +378,7 @@ class DemoDepartmentInventorySeedService
     }
 
     /** @param array<string, mixed> $b */
-    private function batch(SeedContext $context, SyncReport $report, string $seedKey, MaterialItem $material, array $b, ?StorageSlot $slot, Department $department, string $sk, string $version): void
+    private function batch(SeedContext $context, SyncReport $report, string $seedKey, MaterialItem $material, array $b, ?StorageSlot $slot, Department $department, string $sk, string $version): ?MaterialBatch
     {
         $batch = $this->ensure($context, $report, $seedKey, MaterialBatch::class, $version,
             static fn (): MaterialBatch => (new MaterialBatch())->setMaterialItem($material)->setIsInitial(true)->setBatchType('initial')
@@ -282,18 +386,24 @@ class DemoDepartmentInventorySeedService
             $b + ['slot' => $slot?->getId()],
             static fn (MaterialBatch $e): array => [
                 'qty' => $e->getQty(), 'serial' => $e->getSerialNumber(), 'status' => $e->getStatus(), 'unit_price' => $e->getUnitPrice(),
-                'expiry' => $e->getExpiryDate()?->format('Y-m-d'), 'slot' => $e->getSlotId(),
+                'expiry' => $e->getExpiryDate()?->format('Y-m-d'), 'slot' => $e->getSlotId(), 'supplier' => $e->getSupplierId(),
             ],
             function (MaterialBatch $e, array $d): void {
                 $slot = $d['slot'] !== null ? $this->entityManager->find(StorageSlot::class, $d['slot']) : null;
                 $e->setQty($d['qty'])->setSerialNumber($d['serial'])->setStatus($d['status'])->setUnitPrice($d['unit_price'])
                     ->setExpiryDate($d['expiry'] !== null ? new \DateTime($d['expiry']) : null)
-                    ->setSlot($slot)->setRack($slot?->getRack());
+                    ->setSlot($slot)->setRack($slot?->getRack())
+                    ->setSupplier($d['supplier'] !== null ? $this->entityManager->find(Address::class, $d['supplier']) : null);
             },
         );
-        if ($batch instanceof MaterialBatch && ($material->getTrackingType() !== 'serialized' || $batch->getSerialNumber() !== null)) {
+        if (!$batch instanceof MaterialBatch) {
+            return null;
+        }
+        if ($material->getTrackingType() !== 'serialized' || $batch->getSerialNumber() !== null) {
             $this->code(PublicCodeService::ENTITY_BATCH, (string) $batch->getId(), $department, $sk, $seedKey, true);
         }
+
+        return $batch;
     }
 
     /** @param array<string, object> $materials */
@@ -325,34 +435,53 @@ class DemoDepartmentInventorySeedService
         }
     }
 
-    /** @param array<string, mixed> $def */
-    private function address(SeedContext $context, SyncReport $report, string $seedKey, Department $department, array $def, string $version): ?object
+    /** @param array<string, mixed> $def Adresse aus dem Katalog (Lagerort oder Kontakt) */
+    private function address(SeedContext $context, SyncReport $report, string $seedKey, Department $department, string $type, bool $primary, array $def, string $version): ?Address
     {
-        return $this->ensure($context, $report, $seedKey, Address::class, $version,
-            static function () use ($department): Address {
+        $fields = [
+            'name' => 'name', 'company' => 'company', 'street' => 'street', 'street_number' => 'streetNumber', 'postal_code' => 'postalCode',
+            'city' => 'city', 'canton' => 'canton', 'first_name' => 'firstName', 'last_name' => 'lastName', 'email' => 'email', 'phone' => 'phone',
+            'info' => 'info',
+        ];
+        $desired = array_map(static fn (string $k): ?string => isset($def[$k]) ? (string) $def[$k] : null, $fields)
+            + ['latitude' => (float) $def['latitude'], 'longitude' => (float) $def['longitude']];
+        $address = $this->ensure($context, $report, $seedKey, Address::class, $version,
+            static function () use ($department, $type, $primary): Address {
                 $a = new Address();
                 $a->setScope(Address::SCOPE_DEPARTMENT);
                 $a->setDepartment($department);
-                $a->setType('storage');
+                $a->setType($type);
                 $a->setCountry('Schweiz');
-                $a->setIsPrimary(true);
+                $a->setIsPrimary($primary);
 
                 return $a;
             },
-            [
-                'name' => $def['name'], 'street' => $def['street'], 'street_number' => $def['streetNumber'], 'postal_code' => $def['postalCode'],
-                'city' => $def['city'], 'canton' => $def['canton'], 'latitude' => (float) $def['latitude'], 'longitude' => (float) $def['longitude'],
-            ],
+            $desired,
             static fn (Address $a): array => [
-                'name' => $a->getName(), 'street' => $a->getStreet(), 'street_number' => $a->getStreetNumber(), 'postal_code' => $a->getPostalCode(),
-                'city' => $a->getCity(), 'canton' => $a->getCanton(),
+                'name' => $a->getName(), 'company' => $a->getCompany(), 'street' => $a->getStreet(), 'street_number' => $a->getStreetNumber(),
+                'postal_code' => $a->getPostalCode(), 'city' => $a->getCity(), 'canton' => $a->getCanton(), 'first_name' => $a->getContactFirstName(),
+                'last_name' => $a->getContactLastName(), 'email' => $a->getEmail(), 'phone' => $a->getPhone(), 'info' => $a->getAdditionalInfo(),
                 'latitude' => $a->getLatitude() !== null ? (float) $a->getLatitude() : null, 'longitude' => $a->getLongitude() !== null ? (float) $a->getLongitude() : null,
             ],
             static function (Address $a, array $d): void {
-                $a->setName($d['name'])->setStreet($d['street'])->setStreetNumber($d['street_number'])->setPostalCode($d['postal_code'])
-                    ->setCity($d['city'])->setCanton($d['canton'])->setLatitude($d['latitude'])->setLongitude($d['longitude']);
+                $a->setName($d['name']);
+                $a->setCompany($d['company']);
+                $a->setStreet($d['street']);
+                $a->setStreetNumber($d['street_number']);
+                $a->setPostalCode($d['postal_code']);
+                $a->setCity($d['city']);
+                $a->setCanton($d['canton']);
+                $a->setContactFirstName($d['first_name']);
+                $a->setContactLastName($d['last_name']);
+                $a->setEmail($d['email']);
+                $a->setPhone($d['phone']);
+                $a->setAdditionalInfo($d['info']);
+                $a->setLatitude($d['latitude']);
+                $a->setLongitude($d['longitude']);
             },
         );
+
+        return $address instanceof Address ? $address : null;
     }
 
     /**
@@ -405,6 +534,22 @@ class DemoDepartmentInventorySeedService
                 if (($materialKeys[$part] ?? null) !== 'physical') {
                     throw new DemoScenarioException(sprintf('Demo-Inventar: Kombo «%s» nennt unbekanntes Einzelmaterial «%s».', $combo['key'], $part));
                 }
+            }
+        }
+        $contactKeys = array_column($def['contacts'], 'key');
+        foreach ($def['materials'] as $m) {
+            if (isset($m['supplier']) && !\in_array($m['supplier'], $contactKeys, true)) {
+                throw new DemoScenarioException(sprintf('Demo-Inventar: Material «%s» nennt unbekannten Lieferanten «%s».', $m['key'], $m['supplier']));
+            }
+        }
+        foreach ([...$def['printTasks'], ...array_column($def['foundMessages'], 'material')] as $part) {
+            if (!isset($materialKeys[$part])) {
+                throw new DemoScenarioException(sprintf('Demo-Inventar: Druckauftrag oder Fundmeldung nennt unbekanntes Material «%s».', $part));
+            }
+        }
+        foreach ($def['inventoryTasks'] as $t) {
+            if (!\in_array($t['rack'], array_column($def['racks'], 'key'), true) || !\in_array($t['status'], InventoryTask::ALL_STATUSES, true)) {
+                throw new DemoScenarioException(sprintf('Demo-Inventar: Inventur «%s» mit unbekanntem Regal oder Status.', $t['key']));
             }
         }
         foreach ($def['reservations'] as $type => $lines) {

@@ -17,7 +17,7 @@ Ein realistisches Demo-Department zeigt die normale Materialverwaltung von Anfan
 | Bestände, Lagerbewegungen | Anfangsbestand, Zu-/Abgänge, Einkäufe | **IST** (Funktion); Seed: Anfangsbestand **IST** (Katalog `department-inventory.json`: Lagerort, 5 Regale, 47 Artikel inkl. Verbrauchsmaterial, Esswaren, Seriennummern, 2 defekte Einheiten, 4 Kombos), Bewegungen **SOLL** |
 | Ausgaben und Rückgaben | Ausgabe an Aktivitäten, Teil- und Vollrückgabe, Fehlmengen, Verbrauch | **IST** ([../../activities/](../../activities/README.md)) |
 | Aktivitäten | Anlässe in allen Status (`draft` … Rückgabe), Packliste/Pack-Journey, J+S-Material | Seed: je Typ und Status eine Aktivität, Materialzeilen nur in Entwurf/Eingereicht/Genehmigt; **IST** ([status.md](../../activities/status.md), [js-material](../../activities/js-material/README.md)) |
-| Inventur | Inventuraufgaben, Abweichungen | **IST/TEILWEISE** (`InventoryTask`; Geräte-Inventur laut [devices](../../devices/README.md) später) |
+| Inventur | Inventuraufgaben, Abweichungen | Seed: drei Inventuren (offen, angefangen mit Abweichung, abgeschlossen), Druckkorb, zwei Fundmeldungen, sechs Kontakte inkl. Lieferanten; **IST/TEILWEISE** (`InventoryTask`; Geräte-Inventur laut [devices](../../devices/README.md) später) |
 | Wartungen und Reparaturen | Werkstatt-Tickets mit Phasen, Lieferanten-Reparatur | **IST** ([workshop](../../workshop/README.md), [supplier-portal](../../supplier/supplier-portal.md)) |
 | Weitere Department-Funktionen | Buchhaltung, Nachrichten, Geräte, Medien, öffentliche Seiten | **IST** ([accounting.md](../../accounting.md), [nachrichtenzentrale.md](../../nachrichtenzentrale.md)); Umfang pro Funktion **OFFEN** |
 

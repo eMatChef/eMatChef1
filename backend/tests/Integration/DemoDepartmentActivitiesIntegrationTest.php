@@ -92,6 +92,16 @@ final class DemoDepartmentActivitiesIntegrationTest extends TestCase
                 $materialCode = (string) $conn->fetchOne("SELECT pc.public_code FROM public_code pc JOIN material_item m ON m.id = pc.entity_id WHERE pc.entity_type = 'material' AND m.name = 'Kühlbox 50 l' AND m.department_id = ?", [$dept]);
                 self::assertSame(DemoStableCodes::code('materialverwaltung', 'materialverwaltung:inventar:material:kuehlbox'), $materialCode);
 
+                // Kontakte und Aufgaben
+                self::assertSame(\count($inv['contacts']), (int) $conn->fetchOne("SELECT count(*) FROM address WHERE department_id = ? AND type <> 'storage'", [$dept]));
+                self::assertSame('Outdoor Lager AG', $conn->fetchOne("SELECT a.name FROM material_batch b JOIN address a ON a.id = b.supplier_id WHERE b.serial_number = 'SP-01' AND a.department_id = ?", [$dept]));
+                self::assertEqualsCanonicalizing(['open', 'in_progress', 'completed'], $conn->fetchFirstColumn('SELECT status FROM inventory_task WHERE department_id = ?', [$dept]));
+                $kueche = json_decode((string) $conn->fetchOne("SELECT lines_json FROM inventory_task WHERE department_id = ? AND status = 'in_progress'", [$dept]), true)['lines'];
+                self::assertSame(['expected' => 20, 'counted' => 18], ['expected' => $kueche[3]['expected_qty'], 'counted' => $kueche[3]['counted_qty']]);
+                self::assertArrayNotHasKey('counted_qty', $kueche[4]);
+                self::assertSame(\count($inv['printTasks']), (int) $conn->fetchOne("SELECT count(*) FROM print_task_item WHERE department_id = ? AND status = 'pending' AND public_url LIKE '%/' || public_code", [$dept]));
+                self::assertSame(1, (int) $conn->fetchOne("SELECT count(*) FROM public_found_item_message m JOIN public_code pc ON pc.public_code = m.public_code AND pc.entity_type = 'batch' WHERE m.department_id = ? AND m.status = 'open' AND m.serial_line = 'SP-03'", [$dept]));
+
                 // Wiederholter Sync: nichts Neues, keine Meldungen; verify sauber
                 $before = (int) $conn->fetchOne('SELECT count(*) FROM demo_seed_record');
                 $again = $runner->sync($scenario);
