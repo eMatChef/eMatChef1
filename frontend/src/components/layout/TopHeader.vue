@@ -1446,8 +1446,6 @@ function goAbteilungsmat() {
 function openProfile() {
   showUserDropdown.value = false
   const tourActive = route.query[ONBOARDING_TOUR_QUERY] === 'profile-overview'
-  // Profil-Tour: der Klick schaltet die Tour weiter, die selbst auf /profile navigiert (eigene Navigation würde sie überholen).
-  if (tourActive && !isProfilePath(route.path)) return
   if (!tourActive && !isProfilePath(route.path)) {
     openProfileModal()
     return
@@ -1457,6 +1455,8 @@ function openProfile() {
     const value = route.query[key]
     if (typeof value === 'string') query[key] = value
   }
+  // Profil-Tour: Schritt 12 ist dieser Klick, auf der Profilseite geht es mit Schritt 13 weiter.
+  if (tourActive && query[ONBOARDING_TOUR_STEP_QUERY] === '12') query[ONBOARDING_TOUR_STEP_QUERY] = '13'
   void router.push({ name: 'Profile', query })
 }
 
