@@ -64,6 +64,16 @@ final class AdminMfaGuardTest extends TestCase
         self::assertSame(AdminMfaGuard::MFA_REQUIRED, $this->guard->denialReason($user, null, AdminMfaPolicy::LEVEL_ADMIN), 'Legacy-JWT ohne Sitzung');
     }
 
+    public function testSetupLevelOnlyNeedsTotpNoCodeForThisSession(): void
+    {
+        $user = $this->user(['ROLE_SUPERADMIN']);
+        self::assertNull($this->guard->denialReason($user, $this->session($user), AdminMfaPolicy::LEVEL_SETUP));
+
+        $this->totpEnabled = false;
+        self::assertSame(AdminMfaGuard::MFA_SETUP_REQUIRED, $this->guard->denialReason($user, $this->session($user), AdminMfaPolicy::LEVEL_SETUP));
+        self::assertNull($this->guard->denialReason($this->user([]), null, AdminMfaPolicy::LEVEL_SETUP), 'normale Benutzer');
+    }
+
     public function testMfaVerifiedSessionMayUseAdminFunctionsButNotStepUpActions(): void
     {
         $user = $this->user(['ROLE_SUBORGCHEF']);
@@ -183,7 +193,7 @@ final class AdminMfaGuardTest extends TestCase
         self::assertNull($fresh->getResponse());
     }
 
-    public function testSubscriberAnswers403WithMachineReadableErrorAndLeavesOtherRoutesAlone(): void
+    public function testSubscriberAnswers403WithMachineReadableErrorAndLeavesOnlySetupRoutesOpen(): void
     {
         $user = $this->user(['ROLE_SUPERADMIN']);
         $this->totpEnabled = false;
@@ -196,11 +206,22 @@ final class AdminMfaGuardTest extends TestCase
         self::assertSame(403, $blocked->getResponse()->getStatusCode());
         self::assertSame('mfa_setup_required', json_decode((string) $blocked->getResponse()->getContent(), true)['error']);
 
-        foreach (['/api/profiles/p1/security/totp', '/api/departments/d1/activities', '/api/auth/step-up'] as $path) {
+        // Ohne 2FA ist für Admins auch der normale Rest der App gesperrt («Sicherheit geht vor»).
+        $normal = $this->event('GET', '/api/departments/d1/activities');
+        $subscriber->onRequest($normal);
+        self::assertSame('mfa_setup_required', json_decode((string) $normal->getResponse()?->getContent(), true)['error']);
+
+        foreach (['/api/profiles/p1/security/totp', '/api/auth/step-up', '/api/auth/session', '/api/profiles/p1'] as $path) {
             $allowed = $this->event('GET', $path);
             $subscriber->onRequest($allowed);
             self::assertNull($allowed->getResponse(), $path);
         }
+
+        // Mit eingerichtetem TOTP öffnet sich der normale Teil, ohne Code für diese Sitzung.
+        $this->totpEnabled = true;
+        $open = $this->event('GET', '/api/departments/d1/activities');
+        $subscriber->onRequest($open);
+        self::assertNull($open->getResponse());
     }
 
     public function testSubscriberRequiresStepUpForRoleChangesOnly(): void

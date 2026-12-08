@@ -2,7 +2,6 @@ import { nextTick } from 'vue'
 import { createRouter, createWebHistory } from 'vue-router'
 import type { NavigationGuardNext, RouteLocationNormalized, RouteRecordRaw } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
-import { usePermissionsStore } from '@/stores/permissions'
 import { useDepartmentRoleLabelsStore } from '@/stores/departmentRoleLabels'
 import { usePageHeadStore } from '@/stores/pageHead'
 import { syncDocumentHead } from '@/composables/usePageHead'
@@ -2557,7 +2556,6 @@ router.beforeEach(async (to, from, nextRaw) => {
     return next()
   }
 
-  const permissionsStore = usePermissionsStore()
   const roleLabelsStore = useDepartmentRoleLabelsStore()
   const isSuperAdmin = () => {
     const userRoles = authStore.userRoles || []
@@ -2871,14 +2869,10 @@ router.beforeEach(async (to, from, nextRaw) => {
       authStore.setActiveDepartment(departmentId)
     }
     
-    // Visibility für Department laden
     if (departmentId && departmentId !== 'login') {
-      permissionsStore.loadVisibility(departmentId)
       roleLabelsStore.load(departmentId)
     }
   } else if (authStore.isLoggedIn && authStore.activeDepartmentId) {
-    // Visibility für aktives Department laden
-    permissionsStore.loadVisibility(authStore.activeDepartmentId)
     roleLabelsStore.load(authStore.activeDepartmentId)
   }
 

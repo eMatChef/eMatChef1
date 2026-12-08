@@ -65,6 +65,9 @@ class AdminMfaGuard
         if (!$this->totpService->isEnabled($user)) {
             return self::MFA_SETUP_REQUIRED;
         }
+        if ($level === AdminMfaPolicy::LEVEL_SETUP) {
+            return null;
+        }
         // Sitzungen ohne sid (Legacy) oder ohne MFA-Nachweis, z. B. vor der TOTP-Aktivierung entstanden.
         if ($session === null || $session->getMfaVerifiedAt() === null) {
             return self::MFA_REQUIRED;

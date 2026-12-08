@@ -29,13 +29,13 @@ import '@mdi/font/css/materialdesignicons.css'
 import './styles/views/activities/pack-workflow-modals.css'
 import App from './App.vue'
 import router from './router'
-import { profileEntryQuery } from '@/utils/profileReturn'
 import { syncDocumentHead } from './composables/usePageHead'
 import { createPinia } from 'pinia'
 import { useAuthStore } from './stores/auth'
 import { useToastStore } from './stores/toast'
 import { setSessionExpiredHandler, setApiSuccessRefreshCallback, setAdminMfaHandlers } from './api/apiClient'
 import { useStepUpStore } from './stores/stepUp'
+import { useTotpGateStore } from './stores/totpGate'
 import { shouldProbeUserSession, shouldSkipLoginRedirect, loginRedirectUrl } from './api/unauthorizedRedirect'
 import { applyCrossSubdomainLogoutSync } from './utils/authCrossOrigin'
 import { purgeLegacyAuthSecrets } from './utils/authStorage'
@@ -80,17 +80,11 @@ setSessionExpiredHandler(async () => {
   await redirectToLoginAfterSessionEnd()
 })
 
-// Admin-MFA: Step-up-Dialog bzw. Hinweis auf die TOTP-Einrichtung (Profil → Sicherheit)
+// Admin-MFA: Step-up-Dialog bzw. Sperrbildschirm zur TOTP-Einrichtung
 setAdminMfaHandlers({
   stepUp: () => useStepUpStore().request(),
-  setupRequired: (message) => {
-    useToastStore().warning(message || i18n.global.t('layout.totpRequiredNotice'), 8000)
-    // Zuverlässig auf die Sicherheitsseite, ohne Schleife, wenn sie schon offen ist.
-    const current = router.currentRoute.value
-    if (current.name !== 'ProfileSecurity') {
-      void router.push({ name: 'ProfileSecurity', query: profileEntryQuery(current) })
-    }
-  },
+  // Admin ohne 2FA: Sperrbildschirm mit der Einrichtung (TotpSetupGate) statt Toast und Umleitung.
+  setupRequired: () => void useTotpGateStore().refresh(),
 })
 
 function syncCrossSubdomainLogoutToStore(): boolean {

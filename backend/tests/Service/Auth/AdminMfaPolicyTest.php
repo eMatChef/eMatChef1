@@ -16,12 +16,21 @@ final class AdminMfaPolicyTest extends TestCase
      */
     public static function routes(): iterable
     {
-        yield 'normal department function' => ['GET', '/api/departments/abc/activities', '', null];
-        yield 'normal user profile' => ['PATCH', '/api/profiles/abc', '{"nickname":"x"}', null];
+        // Alles Übrige ist für globale Admins gesperrt, bis TOTP eingerichtet ist (kein Code für normale Seiten).
+        yield 'normal department function' => ['GET', '/api/departments/abc/activities', '', AdminMfaPolicy::LEVEL_SETUP];
+        yield 'profile edit' => ['PATCH', '/api/profiles/abc', '{"nickname":"x"}', AdminMfaPolicy::LEVEL_SETUP];
+        yield 'own profile read for app start' => ['GET', '/api/profiles/abc', '', null];
+        yield 'own user read for app start' => ['GET', '/api/users/abc', '', null];
+        yield 'session probe' => ['GET', '/api/auth/session', '', null];
+        yield 'logout' => ['POST', '/api/auth/logout', '', null];
+        yield 'TOTP status' => ['GET', '/api/profiles/abc/security/totp', '', null];
+        yield 'TOTP confirm' => ['POST', '/api/profiles/abc/security/totp/enroll/confirm', '{"code":"1"}', null];
+        yield 'public endpoint' => ['GET', '/api/public/departments', '', null];
+        yield 'non-api route' => ['GET', '/health', '', null];
         yield 'TOTP setup stays reachable' => ['POST', '/api/profiles/abc/security/totp/enroll', '', null];
         yield 'step-up endpoint stays reachable' => ['POST', '/api/auth/step-up', '{"code":"1"}', null];
-        yield 'public organisation list' => ['GET', '/api/organisations', '', null];
-        yield 'public admin request creation' => ['POST', '/api/join-requests/admin-request', '{}', null];
+        yield 'organisation list' => ['GET', '/api/organisations', '', AdminMfaPolicy::LEVEL_SETUP];
+        yield 'admin request creation' => ['POST', '/api/join-requests/admin-request', '{}', AdminMfaPolicy::LEVEL_SETUP];
         yield 'admin area' => ['GET', '/api/admin/security-monitoring', '', AdminMfaPolicy::LEVEL_ADMIN];
         yield 'admin user list' => ['GET', '/api/users/admin/list', '', AdminMfaPolicy::LEVEL_ADMIN];
         yield 'admin user detail' => ['GET', '/api/users/u1/admin-detail', '', AdminMfaPolicy::LEVEL_ADMIN];
@@ -41,13 +50,13 @@ final class AdminMfaPolicyTest extends TestCase
         yield 'google config change needs step-up' => ['PUT', '/api/admin/integrations/google', '{}', AdminMfaPolicy::LEVEL_STEP_UP];
         yield 'midata connection test is admin level' => ['GET', '/api/admin/integrations/midata/test', '', AdminMfaPolicy::LEVEL_ADMIN];
         yield 'revoke other sessions needs self step-up' => ['POST', '/api/profiles/p1/security/sessions/revoke-others', '', AdminMfaPolicy::LEVEL_SELF_STEP_UP];
-        yield 'listing sessions is a normal function' => ['GET', '/api/profiles/p1/security/sessions', '', null];
+        yield 'listing sessions' => ['GET', '/api/profiles/p1/security/sessions', '', AdminMfaPolicy::LEVEL_SETUP];
         yield 'revoking one session needs self step-up' => ['DELETE', '/api/profiles/p1/security/sessions/abc', '', AdminMfaPolicy::LEVEL_SELF_STEP_UP];
-        yield 'revoking trust is normal' => ['DELETE', '/api/profiles/p1/security/trusted-devices/d1', '', null];
+        yield 'revoking trust' => ['DELETE', '/api/profiles/p1/security/trusted-devices/d1', '', AdminMfaPolicy::LEVEL_SETUP];
         yield 'start linking Google needs sensitive-self level' => ['POST', '/api/auth/link/google', '', AdminMfaPolicy::LEVEL_SELF_SENSITIVE];
         yield 'start linking MiData needs sensitive-self level' => ['POST', '/api/auth/link/midata', '', AdminMfaPolicy::LEVEL_SELF_SENSITIVE];
         yield 'unlinking an identity needs sensitive-self level' => ['DELETE', '/api/profiles/p1/security/external-identities/idn1', '', AdminMfaPolicy::LEVEL_SELF_SENSITIVE];
-        yield 'listing identities is a normal function' => ['GET', '/api/profiles/p1/security/external-identities', '', null];
+        yield 'listing identities' => ['GET', '/api/profiles/p1/security/external-identities', '', AdminMfaPolicy::LEVEL_SETUP];
         yield 'google callback is not step-up gated' => ['GET', '/api/auth/google/callback', '', null];
         yield 'reserved admin 2FA reset path' => ['POST', '/api/admin/security/users/u1/totp-reset', '', AdminMfaPolicy::LEVEL_STEP_UP];
     }
