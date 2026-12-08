@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Service\Auth;
 
 use App\Entity\User;
-use App\Entity\UserPasskey;
 use App\Entity\UserRecoveryCode;
 use App\Entity\UserTotp;
 use App\Service\Admin\AdminCapabilityChecker;
@@ -171,19 +170,12 @@ class TotpService
         }
         $this->requireValidCode($totp, $code);
 
-        $passkeys = $this->entityManager->wrapInTransaction(function () use ($user, $totp): int {
+        $this->entityManager->wrapInTransaction(function () use ($user, $totp): void {
             $this->deleteRecoveryCodes($user);
             $this->entityManager->remove($totp);
-            // Passkeys gelten nur zusammen mit TOTP (PasskeyService); ohne TOTP als Ersatz werden sie entfernt.
-            $passkeys = $this->entityManager->getRepository(UserPasskey::class)->findBy(['user' => $user]);
-            foreach ($passkeys as $passkey) {
-                $this->entityManager->remove($passkey);
-            }
             $this->entityManager->flush();
-
-            return \count($passkeys);
         });
-        $this->audit($user, 'totp_disabled', ['totp' => ['old' => true, 'new' => false]] + ($passkeys > 0 ? ['passkeys' => ['old' => $passkeys, 'new' => 0]] : []));
+        $this->audit($user, 'totp_disabled', ['totp' => ['old' => true, 'new' => false]]);
         $this->trustedDevices?->revokeAllForUser($user, TrustedDeviceService::REASON_TOTP_CHANGED);
     }
 

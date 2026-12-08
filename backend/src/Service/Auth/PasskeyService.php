@@ -32,9 +32,8 @@ use Webauthn\PublicKeyCredentialRpEntity;
 use Webauthn\PublicKeyCredentialUserEntity;
 
 /**
- * Passkeys (WebAuthn) als zweiter Faktor neben TOTP (Login-MFA und Step-up) und für den Login ohne Passwort
- * (Besitz des Geräts + Fingerabdruck/PIN gelten zusammen als starke Anmeldung). TOTP bleibt Voraussetzung und Ersatz
- * (docs/authentication-security.md §10): ohne aktives TOTP lässt sich kein Passkey hinzufügen und keiner wird akzeptiert.
+ * Passkeys (WebAuthn) für alle User, unabhängig von TOTP: Login ohne Passwort (Besitz des Geräts + Fingerabdruck/PIN
+ * gelten zusammen als starke Anmeldung) und, bei aktivem TOTP, als Alternative zum Code bei Login-MFA und Step-up.
  *
  * Relying Party ist der Host von APP_FRONTEND_URL; nur dieser Origin wird akzeptiert.
  * Challenges sind einmal verwendbar: Login-MFA über die MFA-Challenge, Registrierung/Step-up über die Sitzung,
@@ -51,7 +50,6 @@ class PasskeyService
 
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
-        private readonly TotpService $totpService,
         private readonly AuditLogger $auditLogger,
         #[Autowire('%env(APP_FRONTEND_URL)%')]
         string $frontendUrl,
@@ -91,13 +89,9 @@ class PasskeyService
      *
      * @return array<string, mixed>
      *
-     * @throws TotpException NOT_ACTIVE
      */
     public function startRegistration(User $user, UserSession $session): array
     {
-        if (!$this->totpService->isEnabled($user)) {
-            throw new TotpException(TotpException::NOT_ACTIVE, 'Richte zuerst die Authenticator-App ein; sie bleibt der Ersatz für den Passkey.');
-        }
         $challenge = random_bytes(32);
         $session->setWebauthnChallenge(Base64UrlSafe::encodeUnpadded($challenge), new \DateTime(self::CHALLENGE_TTL));
         $this->entityManager->flush();
@@ -108,13 +102,10 @@ class PasskeyService
     /**
      * @param array<string, mixed> $credential PublicKeyCredential-JSON aus dem Browser
      *
-     * @throws TotpException INVALID_CODE (ungültig/abgelaufen), NOT_ACTIVE
+     * @throws TotpException INVALID_CODE (ungültig/abgelaufen)
      */
     public function finishRegistration(User $user, UserSession $session, array $credential, string $name): UserPasskey
     {
-        if (!$this->totpService->isEnabled($user)) {
-            throw new TotpException(TotpException::NOT_ACTIVE, 'Richte zuerst die Authenticator-App ein; sie bleibt der Ersatz für den Passkey.');
-        }
         $challenge = $session->takeWebauthnChallenge();
         $this->entityManager->flush();
         if ($challenge === null) {
@@ -236,8 +227,7 @@ class PasskeyService
             $passkey = $this->entityManager->getRepository(UserPasskey::class)->findOneBy(
                 ['credentialId' => Base64UrlSafe::encodeUnpadded($publicKeyCredential->rawId)] + ($user !== null ? ['user' => $user] : []),
             );
-            // Passkeys gelten nur zusammen mit TOTP als Ersatz.
-            if (!$passkey instanceof UserPasskey || !$this->totpService->isEnabled($passkey->getUser())) {
+            if (!$passkey instanceof UserPasskey) {
                 return null;
             }
             $record = $this->serializer->denormalize($passkey->getRecord(), CredentialRecord::class);

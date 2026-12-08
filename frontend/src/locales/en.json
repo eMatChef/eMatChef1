@@ -3482,9 +3482,8 @@
       },
       "passkeys": {
         "title": "Passkeys",
-        "hint": "Confirm sign-ins with your fingerprint, face or a security key instead of a code. A passkey is safer than a code because it does not work on fake sites. Your authenticator app stays as a fallback.",
+        "hint": "Sign in with your fingerprint, face or a security key, without a password. If you use an authenticator app, the passkey also replaces the code. A passkey is safer than a password because it does not work on fake sites.",
         "unsupported": "This browser does not support passkeys.",
-        "needsTotp": "Set up two-factor authentication with an authenticator app first. It remains the fallback if you cannot use your passkey.",
         "loadError": "Passkeys could not be loaded.",
         "saveError": "The change could not be saved.",
         "createFailed": "The passkey could not be added.",

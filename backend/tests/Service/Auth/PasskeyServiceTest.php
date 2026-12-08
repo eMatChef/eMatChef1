@@ -13,7 +13,6 @@ use App\Enum\AuthMethod;
 use App\Service\AuditLogger;
 use App\Service\Auth\PasskeyService;
 use App\Service\Auth\TotpException;
-use App\Service\Auth\TotpService;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\EntityRepository;
 use ParagonIE\ConstantTime\Base64UrlSafe;
@@ -33,8 +32,6 @@ final class PasskeyServiceTest extends TestCase
     /** @var list<string> */
     private array $audits = [];
 
-    private bool $totpEnabled = true;
-
     /** @var array<int, PasskeyLoginChallenge> */
     private array $loginChallenges = [];
 
@@ -53,15 +50,12 @@ final class PasskeyServiceTest extends TestCase
         $this->store = [];
         $this->loginChallenges = [];
         $this->audits = [];
-        $this->totpEnabled = true;
         $this->signCount = 0;
         $key = openssl_pkey_new(['curve_name' => 'prime256v1', 'private_key_type' => \OPENSSL_KEYTYPE_EC]);
         self::assertInstanceOf(\OpenSSLAsymmetricKey::class, $key);
         $this->key = $key;
         $this->credentialId = random_bytes(16);
 
-        $totp = $this->createMock(TotpService::class);
-        $totp->method('isEnabled')->willReturnCallback(fn (): bool => $this->totpEnabled);
         $audit = $this->createMock(AuditLogger::class);
         $audit->method('log')->willReturnCallback(function (string $type, string $id, string $action): void {
             $this->audits[] = $action;
@@ -103,7 +97,7 @@ final class PasskeyServiceTest extends TestCase
             $this->store = array_values(array_filter($this->store, static fn (object $s): bool => $s !== $o));
         });
 
-        $this->service = new PasskeyService($em, $totp, $audit, self::ORIGIN);
+        $this->service = new PasskeyService($em, $audit, self::ORIGIN);
     }
 
     public function testRegisterAndConfirmStepUpWithPasskey(): void
@@ -138,8 +132,6 @@ final class PasskeyServiceTest extends TestCase
         self::assertFalse($this->service->verify($user, $this->assertion($b64, 'https://evil.test'), $challenge), 'anderer Origin');
         [$other] = $this->userWithSession();
         self::assertFalse($this->service->verify($other, $this->assertion($b64), $challenge), 'Passkey eines anderen Users');
-        $this->totpEnabled = false;
-        self::assertFalse($this->service->verify($user, $this->assertion($b64), $challenge), 'ohne TOTP kein Passkey');
     }
 
     public function testLoginWithoutPasswordNeedsUserVerificationAndIsOneTime(): void
@@ -156,24 +148,12 @@ final class PasskeyServiceTest extends TestCase
 
         $options = $this->service->startLogin();
         self::assertNull($this->service->authenticate($this->assertion($options['challenge'], flags: "\x01")), 'ohne Fingerabdruck/PIN');
-        $options = $this->service->startLogin();
-        $this->totpEnabled = false;
-        self::assertNull($this->service->authenticate($this->assertion($options['challenge'])), 'ohne TOTP');
         self::assertNull($this->service->authenticate($this->assertion(Base64UrlSafe::encodeUnpadded(random_bytes(32)))), 'unbekannte Challenge');
     }
 
-    public function testRegistrationNeedsTotpAndAValidChallenge(): void
+    public function testRegistrationNeedsAValidChallenge(): void
     {
         [$user, $session] = $this->userWithSession();
-        $this->totpEnabled = false;
-        try {
-            $this->service->startRegistration($user, $session);
-            self::fail('ohne TOTP');
-        } catch (TotpException $e) {
-            self::assertSame(TotpException::NOT_ACTIVE, $e->reason);
-        }
-
-        $this->totpEnabled = true;
         $options = $this->service->startRegistration($user, $session);
         try {
             $this->service->finishRegistration($user, $session, $this->attestation(Base64UrlSafe::encodeUnpadded(random_bytes(32))), 'x');

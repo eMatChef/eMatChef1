@@ -3597,9 +3597,8 @@
       },
       "passkeys": {
         "title": "Passkeys",
-        "hint": "Bestätige Anmeldungen mit Fingerabdruck, Gesichtserkennung oder Sicherheitsschlüssel statt mit dem Code. Ein Passkey ist sicherer als ein Code, weil er auf gefälschten Seiten nicht funktioniert. Die Authenticator-App bleibt als Ersatz bestehen.",
+        "hint": "Melde dich mit Fingerabdruck, Gesichtserkennung oder Sicherheitsschlüssel an, ganz ohne Passwort. Nutzt du die Authenticator-App, ersetzt der Passkey auch den Code. Ein Passkey ist sicherer als ein Passwort, weil er auf gefälschten Seiten nicht funktioniert.",
         "unsupported": "Dieser Browser unterstützt keine Passkeys.",
-        "needsTotp": "Richte zuerst die Zwei-Faktor-Authentifizierung mit der Authenticator-App ein. Sie bleibt der Ersatz, falls du keinen Zugriff auf deinen Passkey hast.",
         "loadError": "Passkeys konnten nicht geladen werden.",
         "saveError": "Die Änderung konnte nicht gespeichert werden.",
         "createFailed": "Der Passkey konnte nicht hinzugefügt werden.",

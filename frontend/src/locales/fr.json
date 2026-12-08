@@ -609,9 +609,8 @@
       },
       "passkeys": {
         "title": "Clés d’accès (passkeys)",
-        "hint": "Confirme tes connexions avec ton empreinte, ton visage ou une clé de sécurité au lieu d’un code. Une clé d’accès est plus sûre qu’un code, car elle ne fonctionne pas sur de faux sites. L’application d’authentification reste disponible en secours.",
+        "hint": "Connecte-toi avec ton empreinte, ton visage ou une clé de sécurité, sans mot de passe. Si tu utilises une application d’authentification, la clé d’accès remplace aussi le code. Une clé d’accès est plus sûre qu’un mot de passe, car elle ne fonctionne pas sur de faux sites.",
         "unsupported": "Ce navigateur ne prend pas en charge les clés d’accès.",
-        "needsTotp": "Configure d’abord l’authentification à deux facteurs avec une application d’authentification. Elle reste la solution de secours si tu n’as pas accès à ta clé d’accès.",
         "loadError": "Les clés d’accès n’ont pas pu être chargées.",
         "saveError": "La modification n’a pas pu être enregistrée.",
         "createFailed": "La clé d’accès n’a pas pu être ajoutée.",

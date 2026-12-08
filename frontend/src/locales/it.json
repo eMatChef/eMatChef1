@@ -493,9 +493,8 @@
       },
       "passkeys": {
         "title": "Passkey",
-        "hint": "Conferma gli accessi con impronta digitale, volto o chiave di sicurezza invece che con un codice. Una passkey è più sicura di un codice perché non funziona su siti falsi. L’app di autenticazione resta come riserva.",
+        "hint": "Accedi con impronta digitale, volto o chiave di sicurezza, senza password. Se usi un’app di autenticazione, la passkey sostituisce anche il codice. Una passkey è più sicura di una password perché non funziona su siti falsi.",
         "unsupported": "Questo browser non supporta le passkey.",
-        "needsTotp": "Configura prima l’autenticazione a due fattori con un’app di autenticazione. Resta la riserva se non puoi usare la tua passkey.",
         "loadError": "Impossibile caricare le passkey.",
         "saveError": "Impossibile salvare la modifica.",
         "createFailed": "Impossibile aggiungere la passkey.",

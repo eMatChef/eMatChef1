@@ -5,9 +5,8 @@
 
     <p v-if="!supported" class="text-[0.82rem] text-slate-600">{{ t('layout.profileModal.passkeys.unsupported') }}</p>
     <p v-else-if="loadError" class="text-[0.85rem] text-red-700">{{ loadError }}</p>
-    <p v-else-if="totpEnabled === false" class="text-[0.82rem] text-slate-600">{{ t('layout.profileModal.passkeys.needsTotp') }}</p>
 
-    <template v-else-if="totpEnabled">
+    <template v-else>
       <ul v-if="passkeys.length" class="mb-3 flex flex-col gap-2">
         <li
           v-for="p in passkeys"
@@ -52,7 +51,6 @@ import { useAuthStore } from '@/stores/auth'
 import { useToast } from '@/composables/useToast'
 import { useConfirm } from '@/composables/useConfirm'
 import { usePrompt } from '@/composables/usePrompt'
-import { getTotpStatus } from '@/api/profileTotp'
 import {
   finishPasskeyRegistration,
   listPasskeys,
@@ -73,7 +71,6 @@ const { prompt } = usePrompt()
 
 const supported = passkeysSupported()
 const passkeys = ref<Passkey[]>([])
-const totpEnabled = ref<boolean | null>(null)
 const loadError = ref('')
 const busy = ref(false)
 const pendingOptions = ref<Record<string, unknown> | null>(null)
@@ -103,9 +100,7 @@ async function load() {
   if (!id) return
   loadError.value = ''
   try {
-    const [status, list] = await Promise.all([getTotpStatus(id), listPasskeys(id)])
-    totpEnabled.value = status.enabled
-    passkeys.value = list
+    passkeys.value = await listPasskeys(id)
   } catch (e: unknown) {
     loadError.value = errorMessage(e, t('layout.profileModal.passkeys.loadError'))
   }
