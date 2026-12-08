@@ -1,7 +1,7 @@
 import { ref } from 'vue'
 import { getHelpTextEdits, type HelpTextEdit } from '@/api/helpTexts'
 import { i18n } from '@/i18n'
-import { editApplies, nestedMessage, shippedHelpText } from '@/utils/helpTextOverlay'
+import { editApplies, nestedMessage, shippedHelpNode, shippedHelpText } from '@/utils/helpTextOverlay'
 
 /** Gültige bearbeitete Fassungen, modulweit (Schnellhilfe, Editor). */
 const activeEdits = ref<HelpTextEdit[]>([])
@@ -25,4 +25,30 @@ export async function loadHelpTextEdits(): Promise<void> {
 /** Aktueller deutscher Text (Überlagerung, sonst ausgeliefert). */
 export function currentHelpText(file: HelpTextEdit['file'], key: string): string {
   return activeEdits.value.find((edit) => edit.file === file && edit.key === key)?.value ?? shippedHelpText(file, key)
+}
+
+/**
+ * Abschnitte unter `parentKey` (Punkte `p1…` der Kurzhilfe, Fragen-Ids der GA-Hilfe), in Reihenfolge. Deutsch gibt die Abschnitte
+ * vor, andere Sprachen fallen pro Text auf Deutsch zurück. Leerer Text (`leaf` bei Fragen: `q`) = Abschnitt entfernt.
+ */
+export function helpSectionIds(parentKey: string, leaf?: string): string[] {
+  const shipped = shippedHelpNode('app', parentKey)
+  const ids = new Set(shipped && typeof shipped === 'object' ? Object.keys(shipped) : [])
+  for (const edit of activeEdits.value) {
+    if (edit.file === 'app' && edit.key.startsWith(`${parentKey}.`)) ids.add(edit.key.slice(parentKey.length + 1).split('.')[0])
+  }
+  return [...ids].filter((id) => currentHelpText('app', leaf ? `${parentKey}.${id}.${leaf}` : `${parentKey}.${id}`) !== '')
+}
+
+/** Punkte der Department-Kurzhilfe (`p1`, `p2`, …), nach Nummer. */
+export function helpPointIds(topicId: string): string[] {
+  const num = (id: string) => Number(id.slice(1))
+  return helpSectionIds(`help.quick.topics.${topicId}`)
+    .filter((id) => /^p\d+$/.test(id))
+    .sort((a, b) => num(a) - num(b))
+}
+
+/** Häufige Fragen eines GA-Kapitels. */
+export function gaFaqIds(topicId: string): string[] {
+  return helpSectionIds(`grossanlass.help.topics.${topicId}.faq`, 'q')
 }

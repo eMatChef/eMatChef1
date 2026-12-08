@@ -55,6 +55,7 @@ final class HelpTextEditIntegrationTest extends TestCase
                 ['file' => 'app', 'key' => 'auth.login.title', 'value' => 'x'],
                 ['file' => 'app', 'key' => self::KEY, 'value' => 'Hallo {name}'],
                 ['file' => 'app', 'key' => self::KEY, 'value' => '<b>fett</b>'],
+                ['file' => 'app', 'key' => self::KEY, 'value' => ''],
                 ['file' => 'detail', 'key' => 'admin.users', 'value' => 'x'],
                 ['file' => 'other', 'key' => self::KEY, 'value' => 'x'],
             ] as $change) {
@@ -65,6 +66,22 @@ final class HelpTextEditIntegrationTest extends TestCase
                 }
             }
             self::assertSame([], $svc->current());
+        });
+    }
+
+    public function testSectionsCanBeAddedAndRemoved(): void
+    {
+        $this->with(function (HelpTextEditService $svc, User $user): void {
+            $user->getProfile()->setRoles(['ROLE_USER', HelpTextEditService::EDITOR_ROLE]);
+            $svc->save($user, [
+                ['file' => 'app', 'key' => 'help.quick.topics.dashboard.p4', 'value' => 'Neu', 'base' => ''],
+                ['file' => 'app', 'key' => 'help.quick.topics.dashboard.p2', 'value' => '', 'base' => 'Alt'],
+                ['file' => 'app', 'key' => 'grossanlass.help.topics.overview.faq.fneu.q', 'value' => 'Frage?', 'base' => ''],
+            ]);
+            $values = array_column($svc->current(), 'value', 'key');
+            self::assertSame('Neu', $values['help.quick.topics.dashboard.p4']);
+            self::assertSame('', $values['help.quick.topics.dashboard.p2']);
+            self::assertSame('Frage?', $values['grossanlass.help.topics.overview.faq.fneu.q']);
         });
     }
 

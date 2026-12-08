@@ -213,5 +213,5 @@ export function helpDocsUrl(area: 'department' | 'grossanlass', topic?: string |
 export const helpQuickKey = {
   title: (id: string) => `help.quick.topics.${id}.title`,
   summary: (id: string) => `help.quick.topics.${id}.summary`,
-  point: (id: string, n: 1 | 2 | 3) => `help.quick.topics.${id}.p${n}`,
+  point: (id: string, pointId: string) => `help.quick.topics.${id}.${pointId}`,
 }

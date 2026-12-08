@@ -33,18 +33,21 @@ const detailBlock = (area, id) => {
 }
 const editLink = (area, id) => `\n---\n\n[Diese Hilfe bearbeiten](${APP_ORIGIN}/hilfe-bearbeiten/${area}/${id}) (Anmeldung mit dem Recht «Hilfe bearbeiten»)\n`
 
+// Punkte p1, p2, … (in der App hinzufüg- und entfernbar), nach Nummer.
+const points = (t) => Object.keys(t).filter((k) => /^p\d+$/.test(k) && t[k]).sort((a, b) => a.slice(1) - b.slice(1)).map((k) => `- ${t[k]}`).join('\n')
+
 const sidebar = { department: [], grossanlass: [] }
 
 for (const id of deptTopics) {
   const t = safe(de.help.quick.topics[id])
-  write(join(docs, 'de/hilfe/department', `${id}.md`), `---\ntitle: ${esc(t.title)}\ndescription: ${esc(t.summary)}\n---\n\n# ${t.title}\n\n${t.summary}\n\n## Das Wichtigste\n\n- ${t.p1}\n- ${t.p2}\n- ${t.p3}\n${shot('department', id, t.title)}${detailBlock('department', id)}${editLink('department', id)}`)
+  write(join(docs, 'de/hilfe/department', `${id}.md`), `---\ntitle: ${esc(t.title)}\ndescription: ${esc(t.summary)}\n---\n\n# ${t.title}\n\n${t.summary}\n\n## Das Wichtigste\n\n${points(t)}\n${shot('department', id, t.title)}${detailBlock('department', id)}${editLink('department', id)}`)
   sidebar.department.push({ text: t.title, link: `/de/hilfe/department/${id}` })
 }
 
 for (const { id } of gaTopics) {
   const t = safe(de.grossanlass.help.topics[id])
   if (!t) continue
-  const faq = Object.values(t.faq || {}).map((f) => `### ${f.q}\n\n${f.a}\n`).join('\n')
+  const faq = Object.values(t.faq || {}).filter((f) => f.q).map((f) => `### ${f.q}\n\n${f.a}\n`).join('\n')
   write(join(docs, 'de/hilfe/grossanlass', `${id}.md`), `---\ntitle: ${esc(t.title)}\ndescription: ${esc(t.summary)}\n---\n\n# ${t.title}\n\n${t.summary}\n${shot('grossanlass', id, t.title)}${faq ? `\n## Häufige Fragen\n\n${faq}` : ''}${detailBlock('grossanlass', id)}${editLink('grossanlass', id)}`)
   sidebar.grossanlass.push({ text: t.title, link: `/de/hilfe/grossanlass/${id}` })
 }

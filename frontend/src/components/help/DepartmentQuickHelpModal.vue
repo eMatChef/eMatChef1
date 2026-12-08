@@ -10,7 +10,7 @@
     <p class="quick-help__summary">{{ t(helpQuickKey.summary(topicId)) }}</p>
     <h3 class="quick-help__heading">{{ t('help.quick.modal.pointsTitle') }}</h3>
     <ul class="quick-help__points">
-      <li v-for="n in POINTS" :key="n">{{ t(helpQuickKey.point(topicId, n)) }}</li>
+      <li v-for="id in pointIds" :key="id">{{ t(helpQuickKey.point(topicId, id)) }}</li>
     </ul>
 
     <template #actions>
@@ -40,12 +40,12 @@ import { useRoute, useRouter } from 'vue-router'
 import { EButton, EDialog } from '@/components/form/base'
 import { useDepartmentQuickHelp } from '@/composables/useDepartmentQuickHelp'
 import { useHelpShortcut } from '@/composables/useHelpShortcut'
+import { helpPointIds } from '@/composables/useHelpTextEdits'
 import { helpDocsUrl, helpQuickKey } from '@/config/helpPages'
 import { useAuthStore } from '@/stores/auth'
 
 defineOptions({ name: 'DepartmentQuickHelpModal' })
 
-const POINTS = [1, 2, 3] as const
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
@@ -53,6 +53,7 @@ const { topicId, modalOpen, close } = useDepartmentQuickHelp()
 const { helpPath } = useHelpShortcut()
 const auth = useAuthStore()
 
+const pointIds = computed(() => helpPointIds(topicId.value ?? ''))
 const internalHref = computed(() => router.resolve(helpPath.value).href)
 const docsHref = computed(() => helpDocsUrl('department', topicId.value))
 

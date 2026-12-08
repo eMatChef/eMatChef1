@@ -28,3 +28,22 @@ test('ausführlicher Teil wird neu angelegt', () => {
   const { texts } = applyEdits([{ file: 'detail', key: 'grossanlass.shop', value: '## Shop\n\nText', accepted: [''] }], { app, detail })
   assert.equal(JSON.parse(texts.detail).grossanlass.shop, '## Shop\n\nText')
 })
+
+test('neuer Punkt wird angelegt, entfernter Punkt gelöscht', () => {
+  const withPoint = app.replace('"summary": "Alt"', '"summary": "Alt",\n          "p1": "Eins"')
+  const { texts, report } = applyEdits([
+    { file: 'app', key: 'help.quick.topics.x.p2', value: 'Zwei', accepted: [''] },
+    { file: 'app', key: 'help.quick.topics.x.p1', value: '', accepted: ['Eins'] },
+  ], { app: withPoint, detail })
+  assert.deepEqual(JSON.parse(texts.app).help.quick.topics.x, { summary: 'Alt', p2: 'Zwei' })
+  assert.equal(report.applied.length, 2)
+})
+
+test('entfernte Frage verschwindet samt leerem Objekt', () => {
+  const ga = JSON.stringify({ grossanlass: { help: { topics: { s: { title: 'S', faq: { a1: { q: 'F', a: 'A' } } } } } } }, null, 2) + '\n'
+  const { texts } = applyEdits([
+    { file: 'app', key: 'grossanlass.help.topics.s.faq.a1.q', value: '', accepted: ['F'] },
+    { file: 'app', key: 'grossanlass.help.topics.s.faq.a1.a', value: '', accepted: ['A'] },
+  ], { app: ga, detail })
+  assert.deepEqual(JSON.parse(texts.app).grossanlass.help.topics.s, { title: 'S' })
+})

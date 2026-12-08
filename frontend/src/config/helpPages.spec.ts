@@ -52,10 +52,12 @@ describe('help pages registry', () => {
 
   it('has German and English texts for every department topic', () => {
     for (const id of DEPARTMENT_HELP_TOPICS) {
-      for (const key of [helpQuickKey.title(id), helpQuickKey.summary(id), helpQuickKey.point(id, 1), helpQuickKey.point(id, 2), helpQuickKey.point(id, 3)]) {
+      for (const key of [helpQuickKey.title(id), helpQuickKey.summary(id)]) {
         expect(typeof lookup(de, key), `de ${key}`).toBe('string')
         expect(typeof lookup(en, key), `en ${key}`).toBe('string')
       }
+      // Punkte sind in der App bearbeitbar (hinzufügen/entfernen); neue kommen zuerst nur deutsch, Übersetzungen über Weblate.
+      expect(typeof lookup(de, helpQuickKey.point(id, 'p1')), `de ${id}.p1`).toBe('string')
     }
   })
 

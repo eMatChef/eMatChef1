@@ -46,7 +46,8 @@ import { useRoute, useRouter } from 'vue-router'
 import { EButton, EDialog } from '@/components/form/base'
 import GrossanlassHelpFaq from '@/components/grossanlass/GrossanlassHelpFaq.vue'
 import { useGrossanlassHelp } from '@/composables/useGrossanlassHelp'
-import { gaHelpKey, gaHelpTopic } from '@/config/gaHelp'
+import { gaFaqIds } from '@/composables/useHelpTextEdits'
+import { gaHelpKey } from '@/config/gaHelp'
 import { helpDocsUrl } from '@/config/helpPages'
 import { useAuthStore } from '@/stores/auth'
 
@@ -58,7 +59,7 @@ const router = useRouter()
 const { topicId, modalOpen, helpPageLocation, close } = useGrossanlassHelp()
 const auth = useAuthStore()
 
-const hasFaq = computed(() => (gaHelpTopic(topicId.value)?.faq.length ?? 0) > 0)
+const hasFaq = computed(() => gaFaqIds(topicId.value ?? '').length > 0)
 const moreHref = computed(() => router.resolve(helpPageLocation(topicId.value)).href)
 const docsHref = computed(() => helpDocsUrl('grossanlass', topicId.value))
 

@@ -16,7 +16,9 @@ final class HelpTextEditService
 {
     public const EDITOR_ROLE = 'ROLE_HELPEDITOR';
 
-    private const APP_KEY = '/^(help\.quick\.topics\.[A-Za-z0-9]+\.(title|summary|p[1-3])|grossanlass\.help\.topics\.[A-Za-z0-9]+\.(title|summary|faq\.[A-Za-z0-9_]+\.(q|a)))$/';
+    private const APP_KEY = '/^(help\.quick\.topics\.[A-Za-z0-9]+\.(title|summary|p[1-9][0-9]?)|grossanlass\.help\.topics\.[A-Za-z0-9]+\.(title|summary|faq\.[A-Za-z0-9_]{1,40}\.(q|a)))$/';
+    /** Abschnitte (Punkte, Fragen) lassen sich hinzufügen und entfernen; leerer Text = entfernt. */
+    private const SECTION_KEY = '/\.(p[0-9]+|faq\.[A-Za-z0-9_]+\.(q|a))$/';
     private const DETAIL_KEY = '/^(department|grossanlass)\.[A-Za-z0-9]+$/';
     private const APP_MAX = 1000;
     private const DETAIL_MAX = 20000;
@@ -118,7 +120,8 @@ final class HelpTextEditService
             if (preg_match(self::APP_KEY, $key) !== 1) {
                 throw new \InvalidArgumentException('Dieser Text ist nicht bearbeitbar: ' . $key);
             }
-            if ($value === '' || mb_strlen($value) > self::APP_MAX) {
+            $removable = preg_match(self::SECTION_KEY, $key) === 1;
+            if (($value === '' && !$removable) || mb_strlen($value) > self::APP_MAX) {
                 throw new \InvalidArgumentException(sprintf('Kurzhilfe: 1 bis %d Zeichen', self::APP_MAX));
             }
             // Sonderzeichen der App-Übersetzungen (vue-i18n: Platzhalter, Verweise) und HTML sind in der Kurzhilfe nicht erlaubt.

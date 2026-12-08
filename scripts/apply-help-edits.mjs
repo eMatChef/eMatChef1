@@ -18,6 +18,21 @@ function set(obj, key, value) {
   for (const part of parts.slice(0, -1)) node = node[part] ??= {}
   node[parts.at(-1)] = value
 }
+/** Entfernt einen Schlüssel und danach leere Elternobjekte (z. B. eine Frage ohne Text). */
+function unset(obj, key) {
+  const parts = key.split('.')
+  const path = [obj]
+  for (const part of parts.slice(0, -1)) path.push(path.at(-1)?.[part])
+  if (!path.at(-1) || typeof path.at(-1) !== 'object') return
+  delete path.at(-1)[parts.at(-1)]
+  for (let i = parts.length - 2; i >= 0; i--) {
+    if (Object.keys(path[i + 1]).length) break
+    delete path[i][parts[i]]
+  }
+}
+// Abschnitte (Punkte, Fragen) sind in der App hinzufüg- und entfernbar; das Thema selbst muss es geben.
+const SECTION = /^(help\.quick\.topics\.[^.]+)\.p\d+$|^(grossanlass\.help\.topics\.[^.]+)\.faq\.[^.]+\.(q|a)$/
+const sectionTopic = (key) => key.match(SECTION)?.slice(1, 3).find(Boolean) ?? null
 
 /** Ersetzt einen Wert im Text, damit der Rest der Datei unverändert bleibt; sonst `null`. */
 function replaceInText(text, key, oldValue, newValue) {
@@ -34,8 +49,9 @@ export function applyEdits(edits, texts) {
     if (!(edit.file in FILES)) continue
     const data = JSON.parse(out[edit.file])
     const current = get(data, edit.key)
-    if (current === edit.value) continue
-    if (edit.file === 'app' && typeof current !== 'string') {
+    if ((current ?? '') === edit.value) continue
+    const topic = edit.file === 'app' ? sectionTopic(edit.key) : null
+    if (edit.file === 'app' && typeof current !== 'string' && !(topic && get(data, topic))) {
       report.skipped.push(`${edit.key} (Schlüssel fehlt in de.json)`)
       continue
     }
@@ -43,11 +59,12 @@ export function applyEdits(edits, texts) {
       report.conflicts.push(edit.key)
       continue
     }
-    const replaced = edit.file === 'app' ? replaceInText(out.app, edit.key, current, edit.value) : null
+    const replaced = edit.file === 'app' && current !== undefined && edit.value !== '' ? replaceInText(out.app, edit.key, current, edit.value) : null
     if (replaced !== null) {
       out.app = replaced
     } else {
-      set(data, edit.key, edit.value)
+      if (edit.value === '' && topic) unset(data, edit.key)
+      else set(data, edit.key, edit.value)
       out[edit.file] = JSON.stringify(data, null, 2) + '\n'
     }
     report.applied.push(`${edit.file}:${edit.key}`)

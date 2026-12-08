@@ -2,13 +2,19 @@ import de from '@/locales/de.json'
 import helpDe from '@/locales/help/de.json'
 import type { HelpTextEdit } from '@/api/helpTexts'
 
-/** Ausgelieferter deutscher Text eines Hilfeschlüssels (ohne Überlagerung). */
-export function shippedHelpText(file: HelpTextEdit['file'], key: string): string {
+/** Ausgelieferter deutscher Knoten eines Hilfeschlüssels (ohne Überlagerung). */
+export function shippedHelpNode(file: HelpTextEdit['file'], key: string): unknown {
   let node: unknown = file === 'app' ? de : helpDe
   for (const part of key.split('.')) {
-    if (!node || typeof node !== 'object') return ''
+    if (!node || typeof node !== 'object') return undefined
     node = (node as Record<string, unknown>)[part]
   }
+  return node
+}
+
+/** Ausgelieferter deutscher Text eines Hilfeschlüssels (ohne Überlagerung). */
+export function shippedHelpText(file: HelpTextEdit['file'], key: string): string {
+  const node = shippedHelpNode(file, key)
   return typeof node === 'string' ? node : ''
 }
 
