@@ -239,7 +239,7 @@ final class ProfileSecurityController extends AbstractController
         if (!$user->hasPassword()) {
             return new JsonResponse(['error' => 'no_password'], 409);
         }
-        // shortcut: zählt nur Google/MiData; Passkeys hier ergänzen, sobald es sie gibt.
+        // Passkeys sind nur zweiter Faktor, kein eigener Login-Weg: es zählen nur verknüpfte Konten.
         if ($user->getExternalIdentities()->isEmpty()) {
             return new JsonResponse(['error' => 'last_login_method'], 409);
         }
