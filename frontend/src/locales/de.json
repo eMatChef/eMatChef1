@@ -41,6 +41,7 @@
         "onboardingSetup": "Einrichtung · Setup · eMatChef",
         "helpEinrichtung": "Hilfe · Einrichtung · eMatChef",
         "helpTours": "Hilfe · Touren · eMatChef",
+        "helpEditor": "Hilfe bearbeiten · eMatChef",
         "globalAddresses": "Globale Adressen · eMatChef",
         "supplierGlobalReview": "Lieferanten-Freigabe · eMatChef",
         "jsLeihkatalog": "J+S-Leihkatalog · eMatChef",
@@ -7409,7 +7410,9 @@
         "lastName": "Nachname",
         "nickname": "Spitzname",
         "email": "E-Mail",
-        "globalRole": "Globale Rolle"
+        "globalRole": "Globale Rolle",
+        "helpEditor": "Hilfe bearbeiten",
+        "helpEditorHint": "Darf die Hilfetexte in der App und auf docs.ematchef.ch für alle Organisationen ändern."
       },
       "membershipsTitle": "Departments und Rollen",
       "addDepartment": "Department hinzufügen",
@@ -11925,6 +11928,34 @@
     "backToLogin": "Zur Anmeldung"
   },
   "help": {
+    "editor": {
+      "title": "Hilfe bearbeiten",
+      "intro": "Änderungen gelten sofort für alle Organisationen (auf Deutsch). Andere Sprachen werden über Weblate übersetzt.",
+      "noPermission": "Für dieses Konto ist «Hilfe bearbeiten» nicht freigeschaltet. Ein Org- oder Suborg-Chef kann es in der Benutzerverwaltung setzen.",
+      "unknownTopic": "Zu diesem Thema gibt es keine bearbeitbare Hilfe.",
+      "fieldTitle": "Titel",
+      "fieldSummary": "Kurzbeschreibung",
+      "fieldPoint": "Punkt {n}",
+      "fieldQuestion": "Frage {n}",
+      "fieldAnswer": "Antwort {n}",
+      "detail": "Ausführliche Hilfe (docs.ematchef.ch)",
+      "detailHint": "Erscheint unter der Kurzhilfe auf docs.ematchef.ch. Formatieren mit der Leiste: Überschriften, fett, Listen, Links.",
+      "quickTitle": "Kurzhilfe in der App (so sieht das Hilfe-Fenster aus)",
+      "addPoint": "Punkt hinzufügen",
+      "removePoint": "Punkt entfernen",
+      "addQuestion": "Frage hinzufügen",
+      "removeQuestion": "Frage entfernen",
+      "detailPlaceholder": "Ausführliche Anleitung schreiben …",
+      "history": "Verlauf",
+      "noHistory": "Noch keine Änderungen.",
+      "restore": "Diese Fassung übernehmen",
+      "restoreBefore": "Text davor übernehmen",
+      "save": "Speichern",
+      "saved": "Gespeichert. Die Änderung ist sofort sichtbar.",
+      "nothingChanged": "Keine Änderung.",
+      "saveFailed": "Speichern fehlgeschlagen.",
+      "edit": "Hilfe bearbeiten"
+    },
     "quick": {
       "modal": {
         "eyebrow": "Hilfe zu dieser Seite",
@@ -16984,14 +17015,6 @@
           "title": "Stammdaten",
           "summary": "Anlassname, Zeitraum und Eventstandort. Hier legst du auch fest, ob der Anlass ein Lager oder ein Event ist und ob Teilnehmer-Abteilungen dabei sind.",
           "faq": {
-            "logistics": {
-              "q": "Was bedeutet «Material und Logistik sind getrennte Ressorts»?",
-              "a": "Ist der Schalter aus, führen Materialwart, Logistikwart und deren Co-Rollen gemeinsam ein Ressort und geben alle Einsätze frei. Ist er an, geben Fahrzeug-Einsätze nur Logistikwart und Co-Logistikwart frei, Material-Einsätze nur Materialwart und Co-Materialwart. Ein Auftrag mit Material und Fahrzeugen braucht dann beide Freigaben."
-            },
-            "approval": {
-              "q": "Was sind Freigrenze, Freigabeperson und Werkstatt-Ort?",
-              "a": "Bis zur Freigrenze (Betrag brutto in CHF) darf ohne weitere Freigabe bestellt werden; darüber gibt die Freigabeperson frei. Sie wird aus den Mitgliedern des Anlasses gewählt. Der Werkstatt-Ort wird aus den Standorten des Anlasses gewählt."
-            },
             "required": {
               "q": "Was gehört zur Ersteinrichtung?",
               "a": "Name, Beginn und Ende des Anlasses, Ort und der Typ (Lager oder Event). Das Ende ist Pflicht und darf nicht vor dem Beginn liegen. Freigeben kann die Einrichtung ein Materialchef oder eine OK-Leitung."
@@ -16999,6 +17022,14 @@
             "locations": {
               "q": "Wo lege ich die Lagerplätze für das Material fest?",
               "a": "Nicht hier: Die Plätze für das Material sind in den Einstellungen unter Standorte."
+            },
+            "logistics": {
+              "q": "Was bedeutet «Material und Logistik sind getrennte Ressorts»?",
+              "a": "Ist der Schalter aus, führen Materialwart, Logistikwart und deren Co-Rollen gemeinsam ein Ressort und geben alle Einsätze frei. Ist er an, geben Fahrzeug-Einsätze nur Logistikwart und Co-Logistikwart frei, Material-Einsätze nur Materialwart und Co-Materialwart. Ein Auftrag mit Material und Fahrzeugen braucht dann beide Freigaben."
+            },
+            "approval": {
+              "q": "Was sind Freigrenze, Freigabeperson und Werkstatt-Ort?",
+              "a": "Bis zur Freigrenze (Betrag brutto in CHF) darf ohne weitere Freigabe bestellt werden; darüber gibt die Freigabeperson frei. Sie wird aus den Mitgliedern des Anlasses gewählt. Der Werkstatt-Ort wird aus den Standorten des Anlasses gewählt."
             }
           }
         },
@@ -17100,11 +17131,11 @@
           "title": "Helferpool",
           "summary": "Personalbedarf, Zuteilung der Helfer und Deckung je Auftrag.",
           "faq": {
-            "access": { "q": "Wie kommt ein Helfer ohne Konto zu seinen Einsätzen?", "a": "Im Helfer-Panel auf «Zugang senden» tippen. Der Helfer erhält per Mail einen persönlichen Link, der 24 Stunden gilt und in dieser Zeit mehrfach nutzbar ist. Er zeigt nur die eigenen Einsätze und Aufgaben und lässt die eigene Verfügbarkeit erfassen. «Zugang widerrufen» sperrt alle offenen Links." },
             "deskShift": {
               "q": "Was ist eine Schicht im Materialbüro?",
               "a": "Materialwart, Co-Materialwart, Logistikwart und Co-Logistikwart können einen Personalbedarf als «Schicht Materialbüro» markieren (Helferdesk, Wareneingang oder Ausgang). Wer als Helfer mit Konto in dieser Schicht zugeteilt ist, darf während des Zeitfensters Fahrausweise prüfen."
-            }
+            },
+            "access": { "q": "Wie kommt ein Helfer ohne Konto zu seinen Einsätzen?", "a": "Im Helfer-Panel auf «Zugang senden» tippen. Der Helfer erhält per Mail einen persönlichen Link, der 24 Stunden gilt und in dieser Zeit mehrfach nutzbar ist. Er zeigt nur die eigenen Einsätze und Aufgaben und lässt die eigene Verfügbarkeit erfassen. «Zugang widerrufen» sperrt alle offenen Links." }
           }
         },
         "bauauftraege": {

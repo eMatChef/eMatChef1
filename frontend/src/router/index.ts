@@ -679,6 +679,16 @@ const routes: RouteRecordRaw[] = [
     },
   },
   {
+    // Einstieg von docs.ematchef.ch («Bearbeiten»): ohne Department in der URL, führt in den Editor des aktiven Departments.
+    path: '/hilfe-bearbeiten/:area(department|grossanlass)/:topic',
+    redirect: (to) => {
+      const auth = useAuthStore()
+      const departmentId = auth.activeDepartmentId || auth.departments[0]?.department_id
+      if (!auth.isLoggedIn || !departmentId) return { path: '/login', query: { redirect: to.fullPath } }
+      return { name: 'HelpTextEditor', params: { departmentId, area: to.params.area, topic: to.params.topic } }
+    },
+  },
+  {
     path: '/site-inhalt',
     component: () => import('@/components/layout/AppLayout.vue'),
     meta: { requiresAuth: true, requiresSiteEditor: true },
@@ -2362,6 +2372,13 @@ const routes: RouteRecordRaw[] = [
                 name: 'HelpDokumentation',
                 component: () => import('@/views/help/HelpDokumentationView.vue'),
                 meta: routeHead('helpOverview'),
+              },
+              {
+                // Hilfetexte bearbeiten (Recht «Hilfe bearbeiten», Entscheid PO 2026-12-08); Prüfung in der Ansicht und im Backend.
+                path: 'bearbeiten/:area(department|grossanlass)/:topic',
+                name: 'HelpTextEditor',
+                component: () => import('@/views/help/HelpTextEditorView.vue'),
+                meta: routeHead('helpEditor'),
               },
               {
                 // Alte Pfade (Bookmarks, Links): Weiterleitung auf die Department-Hilfe.

@@ -76,6 +76,19 @@ Weblate setzt `*` = Sprachcode: bei Maske `de-*.json` und Code `de-jubla` entste
 
 Gemeinsam: Format `json-nested`, neue Übersetzung `none`, BCP mit Bindestrich, Ausgangssprache = Template-Sprache (`de_CH` / `fr` / `it`).
 
+### Component E — „Hilfe“ (ausführliche Hilfe, ab 2026-12)
+
+Ausführlicher Teil der Seitenhilfe für docs.ematchef.ch (Markdown-Texte je Thema). Deutsch wird in der App bearbeitet (Recht «Hilfe bearbeiten», [knowledge/02_core/09](../knowledge/02_core/09_Hilfesystem-eMatHelp.md)), alle anderen Sprachen nur hier.
+
+| Feld | Soll-Wert |
+|------|-----------|
+| Branch | **`develop`** / Push-Branch **`weblate`** (wie Component A) |
+| Dateiformat | `json-nested` |
+| Dateimaske | `frontend/src/locales/help/*.json` |
+| Sprachfilter | `^(en\|fr\|it\|ch-rm)$` |
+| Basissprachdatei | `frontend/src/locales/help/de.json` |
+| Neue Übersetzung | **deaktivieren** (`none`) |
+
 ## Sync-Flow
 
 1. Dev fügt Keys in **`de.json`** auf **`develop`** ein → Push.  

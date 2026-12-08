@@ -40,6 +40,8 @@ export interface AdminUserDetail {
   global_admin_role: GlobalAdminRole | string
   admin_capabilities: AdminCapabilities
   admin_capabilities_stored: AdminCapabilities | null
+  /** Recht «Hilfe bearbeiten» (`ROLE_HELPEDITOR`). */
+  help_editor?: boolean
 }
 
 export interface AdminUserUpdatePayload {
@@ -50,6 +52,7 @@ export interface AdminUserUpdatePayload {
   state: string
   global_admin_role?: GlobalAdminRole
   admin_capabilities?: AdminCapabilities
+  help_editor?: boolean
   memberships: Array<{
     department_id: string
     /** Qualifizierte Rolle (`dep-…`/`ga-…`) */

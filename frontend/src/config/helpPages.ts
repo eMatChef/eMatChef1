@@ -190,6 +190,7 @@ export const HELP_PAGES: Record<string, HelpPage> = {
   HelpRoot: { area: 'department' },
   HelpDokumentation: { area: 'department' },
   HelpTours: { area: 'department' },
+  HelpTextEditor: { area: 'department' },
   DevicesHome: { area: 'department', topic: 'devices' },
 }
 
@@ -214,5 +215,5 @@ export function helpDocsUrl(area: 'department' | 'grossanlass', topic?: string |
 export const helpQuickKey = {
   title: (id: string) => `help.quick.topics.${id}.title`,
   summary: (id: string) => `help.quick.topics.${id}.summary`,
-  point: (id: string, n: 1 | 2 | 3) => `help.quick.topics.${id}.p${n}`,
+  point: (id: string, pointId: string) => `help.quick.topics.${id}.${pointId}`,
 }
