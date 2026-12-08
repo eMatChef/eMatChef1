@@ -42,6 +42,7 @@
         "onboardingSetup": "Einrichtung · Setup · eMatChef",
         "helpEinrichtung": "Hilfe · Einrichtung · eMatChef",
         "helpTours": "Hilfe · Touren · eMatChef",
+        "helpEditor": "Hilfe bearbeiten · eMatChef",
         "globalAddresses": "Globale Adressen · eMatChef",
         "supplierGlobalReview": "Lieferanten-Freigabe · eMatChef",
         "jsLeihkatalog": "J+S-Leihkatalog · eMatChef",
@@ -7381,7 +7382,9 @@
         "lastName": "Nachname",
         "nickname": "Spitzname",
         "email": "E-Mail",
-        "globalRole": "Globale Rolle"
+        "globalRole": "Globale Rolle",
+        "helpEditor": "Hilfe bearbeiten",
+        "helpEditorHint": "Darf die Hilfetexte in der App und auf docs.ematchef.ch für alle Organisationen ändern."
       },
       "membershipsTitle": "Departments und Rollen",
       "addDepartment": "Department hinzufügen",
@@ -11897,6 +11900,28 @@
     "backToLogin": "Zur Anmeldung"
   },
   "help": {
+    "editor": {
+      "title": "Hilfe bearbeiten",
+      "intro": "Änderungen gelten sofort für alle Organisationen (auf Deutsch). Andere Sprachen werden über Weblate übersetzt.",
+      "noPermission": "Für dieses Konto ist «Hilfe bearbeiten» nicht freigeschaltet. Ein Org- oder Suborg-Chef kann es in der Benutzerverwaltung setzen.",
+      "unknownTopic": "Zu diesem Thema gibt es keine bearbeitbare Hilfe.",
+      "fieldTitle": "Titel",
+      "fieldSummary": "Kurzbeschreibung",
+      "fieldPoint": "Punkt {n}",
+      "fieldQuestion": "Frage {n}",
+      "fieldAnswer": "Antwort {n}",
+      "detail": "Ausführliche Hilfe (docs.ematchef.ch)",
+      "detailHint": "Markdown: ## Überschrift, - Aufzählung, **fett**. Erscheint nur auf docs.ematchef.ch.",
+      "history": "Verlauf",
+      "noHistory": "Noch keine Änderungen.",
+      "restore": "Diese Fassung übernehmen",
+      "restoreBefore": "Text davor übernehmen",
+      "save": "Speichern",
+      "saved": "Gespeichert. Die Änderung ist sofort sichtbar.",
+      "nothingChanged": "Keine Änderung.",
+      "saveFailed": "Speichern fehlgeschlagen.",
+      "edit": "Hilfe bearbeiten"
+    },
     "quick": {
       "modal": {
         "eyebrow": "Hilfe zu dieser Seite",

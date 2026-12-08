@@ -1,0 +1,75 @@
+# In der App bearbeitete Hilfetexte → develop (Entscheid PO 2026-12-08, knowledge/02_core/09).
+# Holt die Fassungen von der Produktions-API, übernimmt sie mit scripts/apply-help-edits.mjs und öffnet einen PR mit Auto-Merge
+# (gleicher Weg wie «Weblate integrate develop»). Nur `frontend/src/locales/de.json` und `frontend/src/locales/help/de.json`.
+
+name: Help edits sync
+
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: help-edits-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Hilfetexte App → develop
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          ref: develop
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+
+      - name: Fetch edits and apply
+        env:
+          HELP_EDITS_URL: ${{ vars.HELP_EDITS_URL || 'https://api.ematchef.ch/api/public/help-texts/edits' }}
+        run: |
+          set -euo pipefail
+          curl -fsS --max-time 30 "$HELP_EDITS_URL" -o "$RUNNER_TEMP/edits.json"
+          node scripts/apply-help-edits.mjs "$RUNNER_TEMP/edits.json"
+
+      - name: Open PR with auto-merge
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          git config user.name "Matthias Ruffieux"
+          git config user.email "matthias.ruffieux@gmail.com"
+          BRANCH="chore/help-edits"
+
+          git add frontend/src/locales/de.json frontend/src/locales/help/de.json
+          BAD="$(git diff --cached --name-only | grep -v -e '^frontend/src/locales/de.json$' -e '^frontend/src/locales/help/de.json$' || true)"
+          if [[ -n "$BAD" ]]; then
+            echo "::error::Unerlaubte Dateien: $BAD"
+            exit 1
+          fi
+          if git diff --cached --quiet; then
+            echo "Keine neuen Hilfetexte — fertig."
+            exit 0
+          fi
+          git diff --cached --stat
+          git commit -m "docs(help): Hilfetexte aus der App übernehmen"
+          git push -f origin "HEAD:refs/heads/${BRANCH}"
+
+          PR="$(gh pr list --base develop --head "${BRANCH}" --json number --jq '.[0].number // empty')"
+          if [[ -z "$PR" ]]; then
+            PR="$(gh pr create --base develop --head "${BRANCH}" \
+              --title "docs(help): Hilfetexte aus der App" \
+              --body "Automatisch: in der App bearbeitete Hilfetexte (Recht «Hilfe bearbeiten»). Nur de.json und help/de.json." \
+              | grep -oE '[0-9]+$')"
+          fi
+          gh pr merge "$PR" --auto --squash --delete-branch || true

@@ -23,6 +23,10 @@
         {{ t('help.quick.modal.docs') }}
         <v-icon icon="mdi-open-in-new" size="16" aria-hidden="true" />
       </a>
+      <a v-if="auth.canEditHelp" class="quick-help__link" :href="`/hilfe-bearbeiten/department/${topicId}`" target="_blank" rel="noopener noreferrer">
+        <v-icon icon="mdi-pencil" size="16" aria-hidden="true" />
+        {{ t('help.editor.edit') }}
+      </a>
       <v-spacer />
       <EButton variant="secondary" @click="close">{{ t('help.quick.modal.close') }}</EButton>
     </template>
@@ -37,6 +41,7 @@ import { EButton, EDialog } from '@/components/form/base'
 import { useDepartmentQuickHelp } from '@/composables/useDepartmentQuickHelp'
 import { useHelpShortcut } from '@/composables/useHelpShortcut'
 import { helpDocsUrl, helpQuickKey } from '@/config/helpPages'
+import { useAuthStore } from '@/stores/auth'
 
 defineOptions({ name: 'DepartmentQuickHelpModal' })
 
@@ -46,6 +51,7 @@ const route = useRoute()
 const router = useRouter()
 const { topicId, modalOpen, close } = useDepartmentQuickHelp()
 const { helpPath } = useHelpShortcut()
+const auth = useAuthStore()
 
 const internalHref = computed(() => router.resolve(helpPath.value).href)
 const docsHref = computed(() => helpDocsUrl('department', topicId.value))

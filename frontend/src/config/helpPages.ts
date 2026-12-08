@@ -188,6 +188,7 @@ export const HELP_PAGES: Record<string, HelpPage> = {
   HelpRoot: { area: 'department' },
   HelpDokumentation: { area: 'department' },
   HelpTours: { area: 'department' },
+  HelpTextEditor: { area: 'department' },
   DevicesHome: { area: 'department', topic: 'devices' },
 }
 

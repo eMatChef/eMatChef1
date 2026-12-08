@@ -26,6 +26,17 @@ Das integrierte Hilfesystem **eMatHelp** (in der App) und die öffentliche Anwen
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-28) Die Docs-Seiten sind nach **Bereich** getrennt (`/de/hilfe/department/…`, `/de/hilfe/grossanlass/…`) und folgen der Reihenfolge der Seitenleiste; die Screenshots entstehen automatisch (Playwright, Demo-Daten, feste Uhr) und liegen im Documentation-Repository.
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-28) Docs-Seiten gibt es **beides**: eine Seitenhilfe pro App-Seite und Anleitungen nach Aufgaben. Screenshots sind **einfach** (ohne Markierungen). Die Hilfe wird **beim Entwickeln der Seiten mitgestaltet**, nicht in einem eigenen Chat nachgezogen: Wer eine Seite baut oder ändert, schreibt im selben Schritt Schnellhilfe, Docs-Seite und Screenshot. Das Gerüst (Verzeichnis der Seiten, Prüftest, Struktur der Docs, Screenshot-Lauf) kommt zuerst und kann vor dem Neuaufbau entstehen; die **Screenshots entstehen erst ganz am Schluss**, wenn alle Seiten und die Seeds stehen (Entscheid PO, 2026-10-28); bis dahin gibt es Platzhalter.
 
+- `ENTSCHIEDEN` (Entscheid PO, 2026-12-08) **In der App kurz und sachlich, auf `docs.ematchef.ch` ausführlich.** `docs.ematchef.ch` bleibt öffentlich, auch der Bereich «Entwicklung».
+- `ENTSCHIEDEN` (Entscheid PO, 2026-12-08) **Hilfe bearbeiten:** Ein Org- oder Suborg-Chef setzt beim Benutzer das Recht «Hilfe bearbeiten». Änderungen gelten für alle Organisationen und sind sofort sichtbar. «Bearbeiten» auf `docs.ematchef.ch` öffnet den Editor in der App. Alles bleibt über Weblate übersetzbar; bearbeitet wird nur Deutsch. Änderungen gehen als PR mit Auto-Merge nach `develop`.
+- `IMPLEMENTIERT` (2026-12-08, Branch `feat/hilfe-bearbeiten`) Umsetzung:
+  - Recht: Profilrolle `ROLE_HELPEDITOR` (wie `ROLE_WEBADMIN` ein Zusatzrecht), gesetzt über `PATCH /api/users/{id}/admin` (`help_editor`) nur durch Org-/Suborg-Chefs und Superadmins; Superadmins dürfen immer bearbeiten.
+  - Quelle: Kurzhilfe in `frontend/src/locales/de.json` (`help.quick.topics.*`, `grossanlass.help.topics.*`), ausführlicher Teil in `frontend/src/locales/help/de.json` (`<bereich>.<thema>`, Markdown). Weblate: neue Komponente «Hilfe» mit Maske `frontend/src/locales/help/*.json` (Basis `de.json`, json-nested); Stubs für en, fr, it, ch-rm.
+  - Speichern: Tabelle `help_text_edit` (Verlauf mit Revision, Autor, Ausgangstext `base`), `POST /api/help-texts/edits`, Verlauf `GET /api/help-texts/history`; `HelpTextEditService` lässt nur Hilfeschlüssel zu und in der Kurzhilfe keine Zeichen `{ } @ | $ < >`.
+  - Sofort sichtbar: `GET /api/public/help-texts/edits` liefert je Text die letzte Fassung und die Stände, auf denen sie aufbaut (`accepted`); die App (`useHelpTextEdits`) legt sie über den ausgelieferten Text, solange dieser einer dieser Stände ist. Bringt ein Release den Text oder ändert die Entwicklung ihn selbst, gilt der ausgelieferte Text.
+  - Ins Repo: Workflow `.github/workflows/help-edits-sync.yml` (stündlich) holt die Fassungen von der Produktions-API (`vars.HELP_EDITS_URL`), übernimmt sie mit `scripts/apply-help-edits.mjs` (gleiche Regel, Konflikte als Warnung) und öffnet einen PR `chore/help-edits` mit Auto-Merge, wie «Weblate integrate develop».
+  - Editor: Route `/{id}/help/bearbeiten/{department|grossanlass}/{thema}`, Einstieg ohne Department `/hilfe-bearbeiten/…` (Ziel von «Bearbeiten» auf `docs.ematchef.ch`); Stift in beiden Schnellhilfen.
+  - Docs: `scripts/gen-help-docs.mjs` hängt den ausführlichen Teil (HTML entschärft, `v-pre`) und den Link «Diese Hilfe bearbeiten» an; das Repository `documentation` erzeugt die Seitenhilfe beim Build aus `develop` (`npm run help:fetch`) und baut alle 3 Stunden neu.
+
 ## Ist (Stand Code 2026-10-26)
 
 ### eMatHelp in der App
@@ -74,5 +85,4 @@ Das integrierte Hilfesystem **eMatHelp** (in der App) und die öffentliche Anwen
 ## Offen
 
 - `IMPLEMENTIERT` Zusammenführung vorbereitet (2026-10-26): Zweig `feat/ga-dev-docs` im lokalen Klon, ab `origin/main`, mit den 8 lokalen GA-Commits ohne Konflikte und ohne KI-Hinweise; Seitenbau (`npm run build:nofetch`) erfolgreich. Nicht gepusht; der lokale `main` und die nicht verfolgte Datei `de/entwicklung/grossanlass-beschaffung.md` sind unverändert. Offen: Freigabe zum Pushen.
-- `UNKLAR` Welche Inhalte stehen in der App (Kurzhilfe, FAQ, Hover) und welche auf `docs.ematchef.ch`; wie der Abgleich zwischen Hauptprojekt und `documentation` läuft (heute nur Verweise).
 - `UNKLAR` Ob die Beschreibung von eMatHelp (Entwurf PO) als Hilfeseite auf `docs.ematchef.ch` erscheinen soll; vorher Namen korrigieren.

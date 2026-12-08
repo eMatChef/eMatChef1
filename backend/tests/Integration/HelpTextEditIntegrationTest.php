@@ -1,0 +1,101 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Integration;
+
+use App\Entity\User;
+use App\Service\Help\HelpTextEditService;
+use App\Tests\Wiring\FreshKernel;
+use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * Hilfe bearbeiten (Entscheid PO 2026-12-08): nur mit Recht, nur erlaubte Schlüssel und Zeichen, Verlauf und die Stände (`accepted`),
+ * auf denen die letzte Fassung aufbaut. Läuft nur mit EMATCHEF_TEST_DB_URL; jeder Test endet mit Rollback.
+ */
+final class HelpTextEditIntegrationTest extends TestCase
+{
+    private const KEY = 'help.quick.topics.materials.summary';
+
+    /** @param callable(HelpTextEditService, User): void $test */
+    private function with(callable $test): void
+    {
+        $url = GrossanlassStaffingIntegrationTest::url();
+        FreshKernel::run(function ($kernel) use ($test): void {
+            $c = $kernel->getContainer();
+            /** @var EntityManagerInterface $em */
+            $em = $c->get('doctrine')->getManager();
+            $conn = $em->getConnection();
+            $conn->setNestTransactionsWithSavepoints(true);
+            $conn->beginTransaction();
+            try {
+                GrossanlassStaffingIntegrationTest::seed($conn);
+                $em->clear();
+                $test($c->get(HelpTextEditService::class), $em->find(User::class, 'ushsa000000u'));
+            } finally {
+                $conn->rollBack();
+            }
+        }, $url, [HelpTextEditService::class]);
+    }
+
+    public function testOnlyEditorsMaySave(): void
+    {
+        $this->with(function (HelpTextEditService $svc, User $user): void {
+            $this->expectException(\RuntimeException::class);
+            $svc->save($user, [['file' => 'app', 'key' => self::KEY, 'value' => 'Neu', 'base' => 'Alt']]);
+        });
+    }
+
+    public function testRejectsForeignKeysAndSpecialCharacters(): void
+    {
+        $this->with(function (HelpTextEditService $svc, User $user): void {
+            $user->getProfile()->setRoles(['ROLE_USER', HelpTextEditService::EDITOR_ROLE]);
+            foreach ([
+                ['file' => 'app', 'key' => 'auth.login.title', 'value' => 'x'],
+                ['file' => 'app', 'key' => self::KEY, 'value' => 'Hallo {name}'],
+                ['file' => 'app', 'key' => self::KEY, 'value' => '<b>fett</b>'],
+                ['file' => 'detail', 'key' => 'admin.users', 'value' => 'x'],
+                ['file' => 'other', 'key' => self::KEY, 'value' => 'x'],
+            ] as $change) {
+                try {
+                    $svc->save($user, [$change + ['base' => '']]);
+                    self::fail('angenommen: ' . json_encode($change));
+                } catch (\InvalidArgumentException) {
+                }
+            }
+            self::assertSame([], $svc->current());
+        });
+    }
+
+    public function testHistoryAndAcceptedStates(): void
+    {
+        $this->with(function (HelpTextEditService $svc, User $user): void {
+            $user->getProfile()->setRoles(['ROLE_USER', HelpTextEditService::EDITOR_ROLE]);
+            self::assertSame(1, $svc->save($user, [['file' => 'app', 'key' => self::KEY, 'value' => 'Erste', 'base' => 'Alt']]));
+            // gleiche Fassung nochmals: keine neue Zeile
+            self::assertSame(0, $svc->save($user, [['file' => 'app', 'key' => self::KEY, 'value' => 'Erste', 'base' => 'Alt']]));
+            self::assertSame(1, $svc->save($user, [['file' => 'app', 'key' => self::KEY, 'value' => 'Zweite', 'base' => 'Alt']]));
+            self::assertSame(1, $svc->save($user, [['file' => 'detail', 'key' => 'grossanlass.shop', 'value' => "## Ablauf\r\n\r\nText", 'base' => '']]));
+
+            $current = $svc->current();
+            $app = array_values(array_filter($current, static fn (array $e): bool => $e['key'] === self::KEY))[0];
+            self::assertSame('Zweite', $app['value']);
+            self::assertEqualsCanonicalizing(['Alt', 'Erste'], $app['accepted']);
+            $detail = array_values(array_filter($current, static fn (array $e): bool => $e['file'] === 'detail'))[0];
+            self::assertSame("## Ablauf\n\nText", $detail['value']);
+
+            $history = $svc->history('app', self::KEY);
+            self::assertSame([2, 1], array_column($history, 'revision'));
+            self::assertSame('Zweite', $history[0]['value']);
+        });
+    }
+
+    public function testSuperadminMayEditWithoutTheFlag(): void
+    {
+        $this->with(function (HelpTextEditService $svc, User $user): void {
+            $user->getProfile()->setRoles(['ROLE_USER', 'ROLE_SUPERADMIN']);
+            self::assertTrue(HelpTextEditService::canEdit($user));
+        });
+    }
+}

@@ -30,7 +30,7 @@ class IdRegistryTest extends TestCase
         sort($known);
         sort($entityClasses);
         self::assertSame($entityClasses, $known, 'Register und Ausnahmen nennen nur bestehende Entities');
-        self::assertCount(148, IdRegistry::all());
+        self::assertCount(149, IdRegistry::all());
         self::assertCount(20, IdRegistry::EXCEPTIONS);
     }
 

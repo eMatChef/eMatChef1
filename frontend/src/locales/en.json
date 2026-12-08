@@ -26,6 +26,7 @@
         "onboardingSetup": "Setup · Configuration · eMatChef",
         "helpEinrichtung": "Help · Setup · eMatChef",
         "helpTours": "Help · Tours · eMatChef",
+        "helpEditor": "Edit help · eMatChef",
         "globalAddresses": "Global addresses · eMatChef",
         "supplierGlobalReview": "Supplier global review · eMatChef",
         "supportRequests": "Support requests · eMatChef",
@@ -9177,6 +9178,28 @@
     "backToLogin": "Back to sign in"
   },
   "help": {
+    "editor": {
+      "title": "Edit help",
+      "intro": "Changes apply immediately for all organisations (in German). Other languages are translated via Weblate.",
+      "noPermission": "“Edit help” is not enabled for this account. An organisation or sub-organisation chief can enable it in user management.",
+      "unknownTopic": "There is no editable help for this topic.",
+      "fieldTitle": "Title",
+      "fieldSummary": "Summary",
+      "fieldPoint": "Point {n}",
+      "fieldQuestion": "Question {n}",
+      "fieldAnswer": "Answer {n}",
+      "detail": "Detailed help (docs.ematchef.ch)",
+      "detailHint": "Markdown: ## heading, - list, **bold**. Shown only on docs.ematchef.ch.",
+      "history": "History",
+      "noHistory": "No changes yet.",
+      "restore": "Use this version",
+      "restoreBefore": "Use the text before",
+      "save": "Save",
+      "saved": "Saved. The change is visible immediately.",
+      "nothingChanged": "No change.",
+      "saveFailed": "Saving failed.",
+      "edit": "Edit help"
+    },
     "quick": {
       "modal": {
         "eyebrow": "Help for this page",
