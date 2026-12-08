@@ -69,7 +69,7 @@ class SecurityActivityService
         'trusted_device_used' => 'trusted_device',
     ];
 
-    private const AUTH_METHODS = ['password', 'google', 'midata', 'legacy'];
+    private const AUTH_METHODS = ['password', 'google', 'midata', 'passkey', 'legacy'];
     private const MFA_SOURCES = ['totp', 'recovery_code', 'passkey', 'trusted_device'];
 
     public function __construct(

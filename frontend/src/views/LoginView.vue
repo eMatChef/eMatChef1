@@ -167,6 +167,19 @@
             <span class="login-or-divider__line" />
           </div>
 
+          <EButton
+            v-if="passkeyLoginOptions"
+            variant="secondary"
+            block
+            type="button"
+            class="mb-3"
+            :disabled="isLoading"
+            data-testid="passkey-login"
+            @click="handlePasskeyLogin"
+          >
+            {{ t('login.passkeyLogin') }}
+          </EButton>
+
           <div class="external-provider-grid">
             <button
               v-for="provider in loginProviders"
@@ -502,6 +515,7 @@ import {
   requestPasswordReset,
   resendVerification,
   fetchMfaPasskeyOptions,
+  fetchPasskeyLoginOptions,
 } from '@/api/auth'
 import { getPasskeyAssertion, passkeysSupported } from '@/utils/passkey'
 import { useAuthStore } from '@/stores/auth'
@@ -1184,6 +1198,43 @@ function setMode(nextMode: 'login' | 'register' | 'forgot') {
 const mfaMethod = ref<'totp' | 'recovery_code'>('totp')
 const mfaCode = ref('')
 const mfaTrustDevice = ref(false)
+
+// Login ohne Passwort: Optionen vorab laden, damit der Passkey-Aufruf direkt aus dem Klick kommt (Safari).
+const passkeyLoginOptions = ref<Record<string, unknown> | null>(null)
+
+async function loadPasskeyLoginOptions() {
+  passkeyLoginOptions.value = null
+  if (!passkeysSupported()) return
+  try {
+    passkeyLoginOptions.value = await fetchPasskeyLoginOptions()
+  } catch {
+    passkeyLoginOptions.value = null
+  }
+}
+void loadPasskeyLoginOptions()
+
+async function handlePasskeyLogin() {
+  const options = passkeyLoginOptions.value
+  if (!options) return
+  clearMessages()
+  let credential: Record<string, unknown>
+  try {
+    credential = await getPasskeyAssertion(options)
+  } catch {
+    error.value = t('login.mfa.passkeyFailed')
+    void loadPasskeyLoginOptions()
+    return
+  }
+  const ok = await authStore.loginWithPasskey(credential)
+  if (!ok) {
+    error.value = authStore.error || t('login.passkeyLoginFailed')
+    void loadPasskeyLoginOptions()
+    return
+  }
+  setLocale(authStore.profile?.language || 'de')
+  isRedirecting.value = true
+  await redirectAfterSuccessfulLogin()
+}
 
 const mfaPasskeyOptions = ref<Record<string, unknown> | null>(null)
 

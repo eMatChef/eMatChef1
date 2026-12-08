@@ -386,6 +386,7 @@
           "password": "Password",
           "google": "Google",
           "midata": "MiData",
+          "passkey": "Passkey",
           "legacy": "Accesso precedente"
         },
         "trustedTitle": "Dispositivi attendibili",
@@ -457,6 +458,7 @@
           "password": "password",
           "google": "Google",
           "midata": "MiData",
+          "passkey": "Passkey",
           "legacy": "sessione esistente"
         },
         "mfaSources": {
@@ -691,6 +693,8 @@
     "haveAccount": "Hai gia un account?",
     "loginButton": "Accedi",
     "loginWithEmatchef": "Accedi con eMatChef",
+    "passkeyLogin": "Accedi con passkey",
+    "passkeyLoginFailed": "Accesso con passkey non riuscito.",
     "orWith": "oppure con",
     "socialGoogle": "Google",
     "socialMicrosoft": "Microsoft",

@@ -3489,6 +3489,7 @@
           "password": "Passwort",
           "google": "Google",
           "midata": "MiData",
+          "passkey": "Passkey",
           "legacy": "Älteres Login"
         },
         "trustedTitle": "Vertrauenswürdige Geräte",
@@ -3561,6 +3562,7 @@
           "password": "Passwort",
           "google": "Google",
           "midata": "MiData",
+          "passkey": "Passkey",
           "legacy": "bestehende Sitzung"
         },
         "mfaSources": {
@@ -3854,6 +3856,8 @@
     "haveAccount": "Hast du bereits ein Konto?",
     "loginButton": "Anmelden",
     "loginWithEmatchef": "Anmelden mit eMatChef",
+    "passkeyLogin": "Mit Passkey anmelden",
+    "passkeyLoginFailed": "Die Anmeldung mit dem Passkey ist fehlgeschlagen.",
     "orWith": "oder mit",
     "socialGoogle": "Google",
     "socialMiData": "MiData",

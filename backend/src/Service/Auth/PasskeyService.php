@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\Auth;
 
+use App\Entity\PasskeyLoginChallenge;
 use App\Entity\User;
 use App\Entity\UserPasskey;
 use App\Entity\UserSession;
@@ -31,11 +32,13 @@ use Webauthn\PublicKeyCredentialRpEntity;
 use Webauthn\PublicKeyCredentialUserEntity;
 
 /**
- * Passkeys (WebAuthn) als zweiter Faktor neben TOTP: Login-MFA und Step-up. TOTP bleibt Voraussetzung und Ersatz
- * (docs/authentication-security.md §10): ohne aktives TOTP lässt sich kein Passkey hinzufügen und keiner wird abgefragt.
+ * Passkeys (WebAuthn) als zweiter Faktor neben TOTP (Login-MFA und Step-up) und für den Login ohne Passwort
+ * (Besitz des Geräts + Fingerabdruck/PIN gelten zusammen als starke Anmeldung). TOTP bleibt Voraussetzung und Ersatz
+ * (docs/authentication-security.md §10): ohne aktives TOTP lässt sich kein Passkey hinzufügen und keiner wird akzeptiert.
  *
  * Relying Party ist der Host von APP_FRONTEND_URL; nur dieser Origin wird akzeptiert.
- * Challenges sind einmal verwendbar: Login über die MFA-Challenge, Registrierung/Step-up über die Sitzung.
+ * Challenges sind einmal verwendbar: Login-MFA über die MFA-Challenge, Registrierung/Step-up über die Sitzung,
+ * Login ohne Passwort über passkey_login_challenge.
  */
 class PasskeyService
 {
@@ -173,33 +176,81 @@ class PasskeyService
      */
     public function verify(User $user, array $credential, string $challenge): bool
     {
-        if (!$this->totpService->isEnabled($user)) {
-            return false;
+        return $this->check($user, $credential, $challenge) !== null;
+    }
+
+    /**
+     * Login nur mit Passkey (ohne Passwort): Optionen ohne vorgegebenen User; der Browser bietet die Passkeys dieser Seite an.
+     *
+     * @return array<string, mixed>
+     */
+    public function startLogin(): array
+    {
+        $challenge = random_bytes(32);
+        $this->entityManager->getConnection()->executeStatement('DELETE FROM passkey_login_challenge WHERE expires_at < ?', [(new \DateTime())->format('Y-m-d H:i:s')]);
+        $this->entityManager->persist(new PasskeyLoginChallenge(hash('sha256', $challenge), new \DateTime(self::CHALLENGE_TTL)));
+        $this->entityManager->flush();
+
+        return $this->toArray($this->assertionOptions(null, $challenge));
+    }
+
+    /**
+     * Prüft eine Login-Assertion (Besitz + Fingerabdruck/PIN, user verification Pflicht) und verbraucht die Challenge.
+     *
+     * @param array<string, mixed> $credential
+     */
+    public function authenticate(array $credential): ?User
+    {
+        try {
+            $response = $this->deserialize($credential)->response;
+        } catch (\Throwable) {
+            return null;
         }
+        if (!$response instanceof AuthenticatorAssertionResponse) {
+            return null;
+        }
+        $challenge = $response->clientDataJSON->challenge;
+        // Atomar einmal verwendbar: nur der Request, der die Zeile löscht, darf weiter.
+        $consumed = $this->entityManager->getConnection()->executeStatement(
+            'DELETE FROM passkey_login_challenge WHERE challenge_hash = ? AND expires_at > ?',
+            [hash('sha256', $challenge), (new \DateTime())->format('Y-m-d H:i:s')],
+        );
+
+        return $consumed === 1 ? $this->check(null, $credential, $challenge)?->getUser() : null;
+    }
+
+    /**
+     * Prüft eine Assertion gegen die Challenge ($user null = Login, dann ist user verification Pflicht);
+     * aktualisiert Zähler und «zuletzt verwendet».
+     *
+     * @param array<string, mixed> $credential
+     */
+    private function check(?User $user, array $credential, string $challenge): ?UserPasskey
+    {
         try {
             $publicKeyCredential = $this->deserialize($credential);
             $response = $publicKeyCredential->response;
             if (!$response instanceof AuthenticatorAssertionResponse) {
-                return false;
+                return null;
             }
-            $passkey = $this->entityManager->getRepository(UserPasskey::class)->findOneBy([
-                'user' => $user,
-                'credentialId' => Base64UrlSafe::encodeUnpadded($publicKeyCredential->rawId),
-            ]);
-            if (!$passkey instanceof UserPasskey) {
-                return false;
+            $passkey = $this->entityManager->getRepository(UserPasskey::class)->findOneBy(
+                ['credentialId' => Base64UrlSafe::encodeUnpadded($publicKeyCredential->rawId)] + ($user !== null ? ['user' => $user] : []),
+            );
+            // Passkeys gelten nur zusammen mit TOTP als Ersatz.
+            if (!$passkey instanceof UserPasskey || !$this->totpService->isEnabled($passkey->getUser())) {
+                return null;
             }
             $record = $this->serializer->denormalize($passkey->getRecord(), CredentialRecord::class);
             $updated = AuthenticatorAssertionResponseValidator::create($this->ceremonies()->requestCeremony())
                 ->check($record, $response, $this->assertionOptions($user, $challenge), $this->rpId, $record->userHandle);
         } catch (\Throwable) {
-            return false;
+            return null;
         }
 
         $passkey->markUsed($this->normalize($updated));
         $this->entityManager->flush();
 
-        return true;
+        return $passkey;
     }
 
     public function rename(User $user, string $passkeyId, string $name): ?UserPasskey
@@ -247,13 +298,14 @@ class PasskeyService
         );
     }
 
-    private function assertionOptions(User $user, string $challenge): PublicKeyCredentialRequestOptions
+    /** $user null = Login ohne Passwort: keine Credential-Liste, user verification (Fingerabdruck/PIN) Pflicht. */
+    private function assertionOptions(?User $user, string $challenge): PublicKeyCredentialRequestOptions
     {
         return PublicKeyCredentialRequestOptions::create(
             $challenge,
             $this->rpId,
-            array_map(fn (UserPasskey $p): PublicKeyCredentialDescriptor => $this->descriptor($p), $this->passkeys($user)),
-            PublicKeyCredentialRequestOptions::USER_VERIFICATION_REQUIREMENT_PREFERRED,
+            $user === null ? [] : array_map(fn (UserPasskey $p): PublicKeyCredentialDescriptor => $this->descriptor($p), $this->passkeys($user)),
+            $user === null ? PublicKeyCredentialRequestOptions::USER_VERIFICATION_REQUIREMENT_REQUIRED : PublicKeyCredentialRequestOptions::USER_VERIFICATION_REQUIREMENT_PREFERRED,
             self::TIMEOUT_MS,
         );
     }

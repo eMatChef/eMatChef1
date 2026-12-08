@@ -4,6 +4,7 @@ import { ref, computed } from 'vue'
 import {
   login as apiLogin,
   verifyMfa as apiVerifyMfa,
+  loginWithPasskey as apiLoginWithPasskey,
   isMfaChallenge,
   type MfaMethod,
   logout as apiLogout,
@@ -395,6 +396,22 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  /** Login nur mit Passkey (Fingerabdruck/PIN); kein Code nötig. */
+  async function loginWithPasskey(credential: Record<string, unknown>): Promise<boolean> {
+    try {
+      loadingUser.value = true
+      error.value = null
+      await applyLoginResponse(await apiLoginWithPasskey(credential))
+      return true
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { error?: string } } }
+      error.value = e?.response?.data?.error || 'Login fehlgeschlagen'
+      return false
+    } finally {
+      loadingUser.value = false
+    }
+  }
+
   async function login(email: string, password: string): Promise<boolean> {
     try {
       loadingUser.value = true
@@ -699,6 +716,7 @@ export const useAuthStore = defineStore('auth', () => {
     beginMfa,
     cancelMfa,
     completeMfa,
+    loginWithPasskey,
     logout,
     loadUserSession,
     loadUserSessionFromCookie,

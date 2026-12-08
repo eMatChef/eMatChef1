@@ -502,6 +502,7 @@
           "password": "Mot de passe",
           "google": "Google",
           "midata": "MiData",
+          "passkey": "Clé d’accès",
           "legacy": "Ancienne connexion"
         },
         "trustedTitle": "Appareils de confiance",
@@ -573,6 +574,7 @@
           "password": "mot de passe",
           "google": "Google",
           "midata": "MiData",
+          "passkey": "Clé d’accès",
           "legacy": "session existante"
         },
         "mfaSources": {
@@ -807,6 +809,8 @@
     "haveAccount": "Vous avez deja un compte ?",
     "loginButton": "Se connecter",
     "loginWithEmatchef": "Se connecter avec eMatChef",
+    "passkeyLogin": "Se connecter avec une clé d’accès",
+    "passkeyLoginFailed": "La connexion avec la clé d’accès a échoué.",
     "orWith": "ou avec",
     "socialGoogle": "Google",
     "socialMicrosoft": "Microsoft",

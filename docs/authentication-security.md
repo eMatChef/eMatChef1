@@ -300,7 +300,7 @@ Der Passkey, der als alleiniger Nachweis für die aktuelle Aktion verwendet wird
 
 ### Umsetzung (Stand Dezember 2026)
 
-- Passkeys sind ein zweiter Faktor (Login-MFA und Step-up), kein passwortloser Login.
+- Passkeys bestätigen als zweiter Faktor Login und Step-up. Zusätzlich «Mit Passkey anmelden» ohne Passwort: Fingerabdruck/PIN (user verification) ist dabei Pflicht, die Sitzung gilt als MFA-verifiziert.
 - Ein Passkey lässt sich nur mit aktivem TOTP hinzufügen; TOTP und Recovery Codes bleiben der Ersatz. Wird TOTP deaktiviert, werden die Passkeys entfernt.
 - Hinzufügen und Entfernen verlangen Step-up (AdminMfaPolicy). Relying Party ist der Host von `APP_FRONTEND_URL`.
 

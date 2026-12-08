@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Service\Auth;
 
+use App\Entity\PasskeyLoginChallenge;
 use App\Entity\Profile;
 use App\Entity\User;
 use App\Entity\UserPasskey;
@@ -34,6 +35,9 @@ final class PasskeyServiceTest extends TestCase
 
     private bool $totpEnabled = true;
 
+    /** @var array<int, PasskeyLoginChallenge> */
+    private array $loginChallenges = [];
+
     private PasskeyService $service;
 
     private \OpenSSLAsymmetricKey $key;
@@ -42,9 +46,12 @@ final class PasskeyServiceTest extends TestCase
 
     private int $signCount = 0;
 
+    private string $userHandle = '';
+
     protected function setUp(): void
     {
         $this->store = [];
+        $this->loginChallenges = [];
         $this->audits = [];
         $this->totpEnabled = true;
         $this->signCount = 0;
@@ -70,8 +77,28 @@ final class PasskeyServiceTest extends TestCase
         });
         $em->method('persist')->willReturnCallback(function (object $o): void {
             \App\Tests\Support\IdAssigningPersist::assign($o);
-            $this->store[] = $o;
+            if ($o instanceof PasskeyLoginChallenge) {
+                $this->loginChallenges[] = $o;
+            } else {
+                $this->store[] = $o;
+            }
         });
+        $connection = $this->createMock(\Doctrine\DBAL\Connection::class);
+        $connection->method('executeStatement')->willReturnCallback(function (string $sql, array $params): int {
+            if (!str_contains($sql, 'challenge_hash')) {
+                return 0;
+            }
+            foreach ($this->loginChallenges as $i => $c) {
+                if ((new \ReflectionProperty($c, 'challengeHash'))->getValue($c) === $params[0]) {
+                    unset($this->loginChallenges[$i]);
+
+                    return 1;
+                }
+            }
+
+            return 0;
+        });
+        $em->method('getConnection')->willReturn($connection);
         $em->method('remove')->willReturnCallback(function (object $o): void {
             $this->store = array_values(array_filter($this->store, static fn (object $s): bool => $s !== $o));
         });
@@ -115,6 +142,26 @@ final class PasskeyServiceTest extends TestCase
         self::assertFalse($this->service->verify($user, $this->assertion($b64), $challenge), 'ohne TOTP kein Passkey');
     }
 
+    public function testLoginWithoutPasswordNeedsUserVerificationAndIsOneTime(): void
+    {
+        [$user, $session] = $this->userWithSession();
+        $this->register($user, $session, 'Laptop');
+
+        $options = $this->service->startLogin();
+        self::assertSame('required', $options['userVerification']);
+        self::assertArrayNotHasKey('allowCredentials', array_filter($options));
+        $assertion = $this->assertion($options['challenge']);
+        self::assertSame($user, $this->service->authenticate($assertion));
+        self::assertNull($this->service->authenticate($assertion), 'Challenge verbraucht');
+
+        $options = $this->service->startLogin();
+        self::assertNull($this->service->authenticate($this->assertion($options['challenge'], flags: "\x01")), 'ohne Fingerabdruck/PIN');
+        $options = $this->service->startLogin();
+        $this->totpEnabled = false;
+        self::assertNull($this->service->authenticate($this->assertion($options['challenge'])), 'ohne TOTP');
+        self::assertNull($this->service->authenticate($this->assertion(Base64UrlSafe::encodeUnpadded(random_bytes(32)))), 'unbekannte Challenge');
+    }
+
     public function testRegistrationNeedsTotpAndAValidChallenge(): void
     {
         [$user, $session] = $this->userWithSession();
@@ -154,6 +201,7 @@ final class PasskeyServiceTest extends TestCase
 
     private function register(User $user, UserSession $session, string $name): void
     {
+        $this->userHandle = $user->getId();
         $options = $this->service->startRegistration($user, $session);
         self::assertSame(self::RP_ID, $options['rp']['id']);
         $this->service->finishRegistration($user, $session, $this->attestation($options['challenge']), $name);
@@ -174,9 +222,9 @@ final class PasskeyServiceTest extends TestCase
     }
 
     /** @return array<string, mixed> */
-    private function assertion(string $challenge, string $origin = self::ORIGIN): array
+    private function assertion(string $challenge, string $origin = self::ORIGIN, string $flags = "\x05"): array
     {
-        $authData = hash('sha256', self::RP_ID, true) . "\x05" . pack('N', ++$this->signCount);
+        $authData = hash('sha256', self::RP_ID, true) . $flags . pack('N', ++$this->signCount);
         $clientData = $this->clientData('webauthn.get', $challenge, $origin);
         openssl_sign($authData . hash('sha256', Base64UrlSafe::decodeNoPadding($clientData), true), $signature, $this->key, \OPENSSL_ALGO_SHA256);
 
@@ -184,6 +232,7 @@ final class PasskeyServiceTest extends TestCase
             'clientDataJSON' => $clientData,
             'authenticatorData' => Base64UrlSafe::encodeUnpadded($authData),
             'signature' => Base64UrlSafe::encodeUnpadded($signature),
+            'userHandle' => Base64UrlSafe::encodeUnpadded($this->userHandle),
         ]);
     }
 
