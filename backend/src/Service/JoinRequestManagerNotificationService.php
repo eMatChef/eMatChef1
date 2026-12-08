@@ -242,6 +242,10 @@ final class JoinRequestManagerNotificationService implements JoinRequestNotifier
             if (!$this->adminCapabilityChecker->can($user, 'support_requests.assign')) {
                 continue;
             }
+            // Without a known organisation (e.g. MiData Bund not mapped) only the superadmins are informed.
+            if (($organisationId === null || $organisationId === '') && !$this->adminCapabilityChecker->isSuperAdmin($user)) {
+                continue;
+            }
             if (!$this->adminCapabilityChecker->canAccessOrganisation($user, $organisationId)) {
                 continue;
             }
