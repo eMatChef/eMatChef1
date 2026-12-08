@@ -167,20 +167,7 @@
             <span class="login-or-divider__line" />
           </div>
 
-          <EButton
-            v-if="passkeyLoginOptions"
-            variant="secondary"
-            block
-            type="button"
-            class="mb-3"
-            :disabled="isLoading"
-            data-testid="passkey-login"
-            @click="handlePasskeyLogin"
-          >
-            {{ t('login.passkeyLogin') }}
-          </EButton>
-
-          <div class="external-provider-grid">
+          <div class="external-provider-grid" :class="{ 'external-provider-grid--five': passkeysAvailable }">
             <button
               v-for="provider in loginProviders"
               :key="provider.key"
@@ -217,6 +204,21 @@
               <span v-if="googleConfigured === false" class="external-provider-card__status">
                 {{ t('login.providerUnavailable') }}
               </span>
+            </button>
+            <button
+              v-if="passkeysAvailable"
+              type="button"
+              class="external-provider-card external-provider-card--passkey"
+              :disabled="isLoading || !passkeyLoginOptions"
+              :aria-label="t('login.passkeyLogin')"
+              :title="t('login.passkeyLogin')"
+              data-testid="passkey-login"
+              @click="handlePasskeyLogin"
+            >
+              <span class="external-provider-card__logo">
+                <v-icon icon="mdi-fingerprint" size="30" />
+              </span>
+              <span class="external-provider-card__label">Passkey</span>
             </button>
           </div>
 
@@ -1201,6 +1203,7 @@ const mfaTrustDevice = ref(false)
 
 // Login ohne Passwort: Optionen vorab laden, damit der Passkey-Aufruf direkt aus dem Klick kommt (Safari).
 const passkeyLoginOptions = ref<Record<string, unknown> | null>(null)
+const passkeysAvailable = passkeysSupported()
 
 async function loadPasskeyLoginOptions() {
   passkeyLoginOptions.value = null
@@ -1756,6 +1759,10 @@ watch(
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px;
   margin-bottom: 12px;
+}
+
+.external-provider-grid--five {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 
 .external-provider-card {
