@@ -519,6 +519,11 @@ const cardStyle = computed(() => {
   pointer-events: auto;
 }
 
+/* Kein Ziel (Schrittwechsel, Ziel lädt noch): ganze Seite abdunkeln, sonst blitzt sie hell auf */
+.onboarding-tour-dim__pane--full {
+  inset: 0;
+}
+
 .onboarding-tour-ring {
   position: fixed;
   z-index: 1;
