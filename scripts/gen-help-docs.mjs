@@ -9,32 +9,46 @@ import { fileURLToPath } from 'node:url'
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const docs = resolve(process.argv[2] || join(root, '..', 'documentation'))
 const de = JSON.parse(readFileSync(join(root, 'frontend/src/locales/de.json'), 'utf8'))
+// Ausführlicher Teil je Thema (in der App bearbeitbar, Übersetzung über Weblate); fehlt er, steht nur die Kurzfassung da.
+const detail = JSON.parse(readFileSync(join(root, 'frontend/src/locales/help/de.json'), 'utf8'))
+const APP_ORIGIN = process.env.HELP_APP_ORIGIN || 'https://app.ematchef.ch'
 const gaHelp = readFileSync(join(root, 'frontend/src/config/gaHelp.ts'), 'utf8')
 const pages = readFileSync(join(root, 'frontend/src/config/helpPages.ts'), 'utf8')
 
 const deptTopics = [...pages.matchAll(/DEPARTMENT_HELP_TOPICS = \[([^\]]*)\]/g)][0][1].match(/'([A-Za-z]+)'/g).map((s) => s.slice(1, -1))
 const gaTopics = [...gaHelp.matchAll(/id: '([A-Za-z]+)',\s*group: '([a-z]+)'/g)].map((m) => ({ id: m[1], group: m[2] }))
 
-const shot = (area, id) => (existsSync(join(docs, 'public/hilfe', area, `${id}.png`)) ? `\n![${id}](/hilfe/${area}/${id}.png)\n` : '\n> Screenshot folgt (entsteht am Schluss mit den Demo-Daten).\n')
+const shot = (area, id, title) => (existsSync(join(docs, 'public/hilfe', area, `${id}.png`)) ? `\n![Seite «${title}» mit Demo-Daten](/hilfe/${area}/${id}.png)\n` : '\n> Screenshot folgt (entsteht am Schluss mit den Demo-Daten).\n')
 const write = (file, text) => {
   mkdirSync(dirname(file), { recursive: true })
   writeFileSync(file, text)
 }
 const esc = (s) => JSON.stringify(String(s))
+// Texte sind in der App bearbeitbar: spitze Klammern entschärfen, damit nie HTML in die Seite gelangt.
+const safe = (node) => (typeof node === 'string' ? node.replace(/</g, '&lt;') : node && typeof node === 'object' ? Object.fromEntries(Object.entries(node).map(([k, v]) => [k, safe(v)])) : node)
+// Text aus der App ist Markdown ohne HTML: Tags werden entschärft, v-pre verhindert Vue-Ausdrücke im Text.
+const detailBlock = (area, id) => {
+  const text = String(detail?.[area]?.[id] ?? '').trim()
+  return text ? `\n## Ausführlich\n\n::: v-pre\n${text.replace(/</g, '&lt;')}\n:::\n` : ''
+}
+const editLink = (area, id) => `\n---\n\n[Diese Hilfe bearbeiten](${APP_ORIGIN}/hilfe-bearbeiten/${area}/${id}) (Anmeldung mit dem Recht «Hilfe bearbeiten»)\n`
+
+// Punkte p1, p2, … (in der App hinzufüg- und entfernbar), nach Nummer.
+const points = (t) => Object.keys(t).filter((k) => /^p\d+$/.test(k) && t[k]).sort((a, b) => a.slice(1) - b.slice(1)).map((k) => `- ${t[k]}`).join('\n')
 
 const sidebar = { department: [], grossanlass: [] }
 
 for (const id of deptTopics) {
-  const t = de.help.quick.topics[id]
-  write(join(docs, 'de/hilfe/department', `${id}.md`), `---\ntitle: ${esc(t.title)}\ndescription: ${esc(t.summary)}\n---\n\n# ${t.title}\n\n${t.summary}\n\n## Das Wichtigste\n\n- ${t.p1}\n- ${t.p2}\n- ${t.p3}\n${shot('department', id)}`)
+  const t = safe(de.help.quick.topics[id])
+  write(join(docs, 'de/hilfe/department', `${id}.md`), `---\ntitle: ${esc(t.title)}\ndescription: ${esc(t.summary)}\n---\n\n# ${t.title}\n\n${t.summary}\n\n## Das Wichtigste\n\n${points(t)}\n${shot('department', id, t.title)}${detailBlock('department', id)}${editLink('department', id)}`)
   sidebar.department.push({ text: t.title, link: `/de/hilfe/department/${id}` })
 }
 
 for (const { id } of gaTopics) {
-  const t = de.grossanlass.help.topics[id]
+  const t = safe(de.grossanlass.help.topics[id])
   if (!t) continue
-  const faq = Object.values(t.faq || {}).map((f) => `### ${f.q}\n\n${f.a}\n`).join('\n')
-  write(join(docs, 'de/hilfe/grossanlass', `${id}.md`), `---\ntitle: ${esc(t.title)}\ndescription: ${esc(t.summary)}\n---\n\n# ${t.title}\n\n${t.summary}\n${shot('grossanlass', id)}${faq ? `\n## Häufige Fragen\n\n${faq}` : ''}`)
+  const faq = Object.values(t.faq || {}).filter((f) => f.q).map((f) => `### ${f.q}\n\n${f.a}\n`).join('\n')
+  write(join(docs, 'de/hilfe/grossanlass', `${id}.md`), `---\ntitle: ${esc(t.title)}\ndescription: ${esc(t.summary)}\n---\n\n# ${t.title}\n\n${t.summary}\n${shot('grossanlass', id, t.title)}${faq ? `\n## Häufige Fragen\n\n${faq}` : ''}${detailBlock('grossanlass', id)}${editLink('grossanlass', id)}`)
   sidebar.grossanlass.push({ text: t.title, link: `/de/hilfe/grossanlass/${id}` })
 }
 

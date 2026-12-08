@@ -64,9 +64,9 @@
               <EButton
                 v-for="cta in activeTour?.completionCtas"
                 :key="cta.labelKey"
-                :variant="cta.action === 'helpTours' ? 'primary' : 'secondary'"
+                :variant="cta.action === 'stay' ? 'secondary' : 'primary'"
                 size="small"
-                @click="finish(cta.action)"
+                @click="finish(cta.action, cta.tourId)"
               >
                 {{ t(cta.labelKey) }}
               </EButton>
@@ -517,6 +517,11 @@ const cardStyle = computed(() => {
   position: fixed;
   background: rgba(15, 23, 42, 0.52);
   pointer-events: auto;
+}
+
+/* Kein Ziel (Schrittwechsel, Ziel lädt noch): ganze Seite abdunkeln, sonst blitzt sie hell auf */
+.onboarding-tour-dim__pane--full {
+  inset: 0;
 }
 
 .onboarding-tour-ring {

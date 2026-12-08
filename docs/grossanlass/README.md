@@ -2,7 +2,7 @@
 
 Aktuelle Ist-Dokumentation für department-übergreifende Grossanlässe (PFF, Kantonslager): **Grossanlass-Department** als Projekt-Container mit Dashboard, Planung, Beschaffung, Materialübersicht und Gast-Teilnehmern.
 
-**Stand:** 1. Oktober 2026. **Diese Datei ist die Quelle für den implementierten Ist-Stand.**
+**Stand:** 1. Oktober 2026, seither nicht nachgeführt. **Aktueller Ist-Stand und Arbeitsvorrat: [knowledge/04_grossanlass](../../knowledge/04_grossanlass/README.md)** (Stand je Modul in Datei 12). Diese Datei bleibt als Detailquelle bis zur Zusammenführung (Issue #365).
 
 **Leseregel:** [§0](#0-ist-stand) beschreibt, was der Code heute tut. Absätze mit **PLANNED** oder **FUTURE** sind nicht gebaut. [MVP.md](./MVP.md) und [20260823_New_concept.md](./20260823_New_concept.md) sind historische Planungsstände und keine zweite Ist-Quelle. Wo ein älterer Satz in dieser Datei §0 widerspricht, gilt §0.
 

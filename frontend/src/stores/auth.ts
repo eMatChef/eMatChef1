@@ -103,6 +103,8 @@ export const useAuthStore = defineStore('auth', () => {
   })
 
   const userRoles = computed(() => profile.value?.roles || [])
+  /** Hilfe bearbeiten: Recht `ROLE_HELPEDITOR` (gesetzt durch Org-/Suborg-Chef) oder Superadmin. */
+  const canEditHelp = computed(() => userRoles.value.includes('ROLE_HELPEDITOR') || userRoles.value.includes('ROLE_SUPERADMIN'))
 
   const availableAdminContexts = computed<AdminContextOption[]>(() =>
     buildAdminContextOptions(userRoles.value, adminContexts.value)
@@ -698,6 +700,7 @@ export const useAuthStore = defineStore('auth', () => {
     globalAdminRole,
     adminCapabilities,
     canAdmin,
+    canEditHelp,
     hasGlobalAdminAccess,
     canAccessOrganisation,
     accessibleDepartmentIds,

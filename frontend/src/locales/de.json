@@ -21,9 +21,8 @@
       "routeDescriptionDefault": "eMatChef – Materialverwaltung für Vermietungen.",
       "titles": {
         "profile": "Profil · eMatChef",
-        "profileSecurity": "Profil · Sicherheit · eMatChef",
-        "profileEmails": "Profil · E-Mail-Adressen · eMatChef",
-        "profileIdentities": "Profil · Verknüpfte Anmeldungen · eMatChef",
+        "profileLogin": "Profil · Anmeldung · eMatChef",
+        "profileDevices": "Profil · Geräte & Aktivität · eMatChef",
         "profileDepartments": "Profil · Departments · eMatChef",
         "publicLookup": "Material-Info · eMatChef",
         "openFromQr": "QR · eMatChef",
@@ -42,6 +41,7 @@
         "onboardingSetup": "Einrichtung · Setup · eMatChef",
         "helpEinrichtung": "Hilfe · Einrichtung · eMatChef",
         "helpTours": "Hilfe · Touren · eMatChef",
+        "helpEditor": "Hilfe bearbeiten · eMatChef",
         "globalAddresses": "Globale Adressen · eMatChef",
         "supplierGlobalReview": "Lieferanten-Freigabe · eMatChef",
         "jsLeihkatalog": "J+S-Leihkatalog · eMatChef",
@@ -2868,7 +2868,7 @@
         "step14Title": "Spitzname, Initialen & Sprache",
         "step14Body": "Spitzname und Initialen erscheinen auf deinem Avatar. Die Sprache gilt für die ganze App.",
         "step15Title": "Passwort",
-        "step15Body": "Hier kannst du dein Passwort ändern — nur nötig, wenn du es aktualisieren willst.",
+        "step15Body": "Passwort, E-Mail-Adressen, Google/MiData und 2FA findest du im Tab «Anmeldung».",
         "step16Title": "Privatadresse",
         "step16Body": "Optional: deine Privatadresse. Sie wird intern für Bestellungen an Externe genutzt (J+S und andere) und als Benutzeradresse in den Kontakten hinterlegt.",
         "step17Title": "Avatar-Farben",
@@ -3099,25 +3099,28 @@
         "step1Body": "Klicke in der Hauptnavigation auf «Einstellungen».",
         "step2Title": "Mein Department",
         "step2Body": "Öffne «Mein Department» — dort pflegst du Stammdaten und Adressen deines Departments.",
-        "step3Title": "Standorte",
-        "step3Body": "Unter «Standorte» hinterlegst du die physischen Orte, an denen Material lagert (Adresse, Karte, Hauptstandort).",
-        "step4Title": "Standorte verwalten",
-        "step4Body": "Mit «Hinzufügen» legst du einen Standort an. Einen als Hauptstandort markieren, bearbeiten oder löschen — die Karte zeigt die Position, wenn Koordinaten vorhanden sind.",
-        "step5Title": "Lager öffnen",
-        "step5Body": "Als Nächstes Regale und Fächer: klicke in der Einstellungs-Navigation auf «Lager».",
-        "step6Title": "Neues Regal",
-        "step6Body": "Klicke auf «Neues Regal», um Gestelle anzulegen.",
-        "step7Title": "Regale & Fächer",
-        "step7Body": "Standort wählen, Basisname und Anzahl setzen. Pro Regal kannst du gleich ein Fach mitgeben (z. B. D1) — Standort → Regal → Fach in einem Rutsch. Danach «Speichern».",
-        "step8Title": "Fächer & Übersicht",
-        "step8Body": "In der Liste siehst du Standorte mit Regalen. Regal aufklappen und mit + weitere Fächer ergänzen. Ohne Fach kannst du Material später kaum zuweisen.",
-        "step9Title": "Rechnungsadresse",
-        "step9Body": "Zurück zu «Mein Department»: unter «Rechnungsadresse» hinterlegst du Firmierung und Adresse für Rechnungen und offizielle Korrespondenz.",
-        "step10Title": "Adresse pflegen",
-        "step10Body": "Vorhandene Adressen bearbeitest du am Stift. Fehlt noch eine, legst du sie über «Hinzufügen» an.",
-        "step11Title": "Fertig",
-        "step11Body": "Standorte, Regale/Fächer und Rechnungsadresse sind eingerichtet — damit kannst du Material sauber einlagern.",
+        "step3Title": "Vereinsdaten prüfen",
+        "step3Body": "Name und Zugehörigkeit (Kanton/Region) hat eMatChef aus MiData übernommen. Stimmt etwas nicht, melde es der Organisation. Darunter legst du fest, an welche E-Mail-Adresse Department-Benachrichtigungen gehen.",
+        "step4Title": "Standorte",
+        "step4Body": "Unter «Standorte» hinterlegst du die physischen Orte, an denen Material lagert (Adresse, Karte, Hauptstandort).",
+        "step5Title": "Standorte verwalten",
+        "step5Body": "Mit «Hinzufügen» legst du einen Standort an. Einen als Hauptstandort markieren, bearbeiten oder löschen — die Karte zeigt die Position, wenn Koordinaten vorhanden sind.",
+        "step6Title": "Lager öffnen",
+        "step6Body": "Als Nächstes Regale und Fächer: klicke in der Einstellungs-Navigation auf «Lager».",
+        "step7Title": "Neues Regal",
+        "step7Body": "Klicke auf «Neues Regal», um Gestelle anzulegen.",
+        "step8Title": "Regale & Fächer",
+        "step8Body": "Standort wählen, Basisname und Anzahl setzen. Pro Regal kannst du gleich ein Fach mitgeben (z. B. D1) — Standort → Regal → Fach in einem Rutsch. Danach «Speichern».",
+        "step9Title": "Fächer & Übersicht",
+        "step9Body": "In der Liste siehst du Standorte mit Regalen. Regal aufklappen und mit + weitere Fächer ergänzen. Ohne Fach kannst du Material später kaum zuweisen.",
+        "step10Title": "Rechnungsadresse",
+        "step10Body": "Zurück zu «Mein Department»: unter «Rechnungsadresse» hinterlegst du Firmierung und Adresse für Rechnungen und offizielle Korrespondenz.",
+        "step11Title": "Adresse pflegen",
+        "step11Body": "Vorhandene Adressen bearbeitest du am Stift. Fehlt noch eine, legst du sie über «Hinzufügen» an.",
+        "step12Title": "Fertig",
+        "step12Body": "Vereinsdaten, Standorte, Regale/Fächer und Rechnungsadresse sind eingerichtet. Jetzt kannst du dein erstes Material erfassen und einlagern.",
         "ctaStay": "Department öffnen",
+        "ctaMaterial": "Material erfassen",
         "ctaMoreTours": "Weitere Touren ansehen"
       },
       "lockedGeneric": "Zuerst eine vorherige Tour abschliessen.",
@@ -3275,9 +3278,8 @@
       "tabsAria": "Profilbereiche",
       "tabs": {
         "basics": "Persönliches",
-        "security": "Sicherheit",
-        "emails": "E-Mail-Adressen",
-        "identities": "Verknüpfte Anmeldungen",
+        "login": "Anmeldung",
+        "devices": "Geräte & Aktivität",
         "departments": "Departments"
       },
       "addressNeedsDepartment": "Die Adresse wird im aktiven Department gespeichert. Wähle zuerst ein Department, um sie zu bearbeiten."
@@ -3679,7 +3681,7 @@
         "removeMessage": "{email} wird aus deinem Konto entfernt und kann nicht mehr zur Anmeldung verwendet werden.",
         "loginEnabled": "Login",
         "usedFor": "Verwendet für: {departments}",
-        "usedForNone": "Nicht für Departments ausgewählt",
+        "usedForNone": "Nicht für Departments ausgewählt", "loginPassword": "Passwort",
         "departmentsTitle": "Benachrichtigungen je Department",
         "departmentsHint": "Wähle pro Department, an welche deiner bestätigten Adressen Benachrichtigungen gehen. Das ändert weder deine Anmeldung noch die Adresse des Departments.",
         "grossanlass": "Grossanlass",
@@ -3701,6 +3703,36 @@
       "nicknamePlaceholder": "z. B. Matze",
       "initialsMax2": "Initialen (max. 2)",
       "language": "Sprache",
+      "password": {
+        "title": "eMatChef-Passwort",
+        "hintSet": "Mit dem Passwort meldest du dich über die Hauptadresse und jede Adresse mit «Login» an.",
+        "hintNone": "Dein Konto hat noch kein eMatChef-Passwort. Du meldest dich über eine verknüpfte Anmeldung an. Mit einem Passwort funktionieren auch deine Adressen mit «Login».",
+        "statusSet": "Festgelegt",
+        "statusNone": "Kein Passwort",
+        "change": "Passwort ändern",
+        "save": "Passwort speichern",
+        "set": "Passwort festlegen",
+        "sendCode": "Code senden",
+        "codeSent": "Wir haben einen Code an {email} geschickt.",
+        "code": "Code aus der E-Mail",
+        "remove": "Passwort entfernen",
+        "removeHint": "Nur möglich, solange eine verknüpfte Anmeldung (Google/MiData) bleibt.",
+        "removeConfirmTitle": "Passwort entfernen",
+        "removeConfirmMessage": "Danach meldest du dich nur noch über deine verknüpften Anmeldungen an. Über «Passwort vergessen» kannst du jederzeit wieder eines festlegen.",
+        "removed": "Passwort entfernt.",
+        "setDone": "Passwort festgelegt.",
+        "changed": "Passwort geändert.",
+        "errors": {
+          "code_invalid": "Code ungültig oder abgelaufen.",
+          "code_locked": "Zu viele Fehlversuche. Bitte später einen neuen Code anfordern.",
+          "rate_limited": "Bitte warte kurz, bevor du einen neuen Code anforderst.",
+          "current_password_invalid": "Aktuelles Passwort ist falsch.",
+          "last_login_method": "Du brauchst zuerst eine verknüpfte Anmeldung (Google/MiData).",
+          "generic": "Aktion fehlgeschlagen."
+        }
+      },
+      "loginManageHint": "Passwort, Adressen und verknüpfte Anmeldungen verwaltest du unter «Anmeldung».",
+      "loginManageLink": "Anmeldung verwalten",
       "passwordSection": "Passwort ändern",
       "currentPassword": "Aktuelles Passwort",
       "currentPasswordPlaceholder": "Aktuelles Passwort",
@@ -7411,7 +7443,9 @@
         "lastName": "Nachname",
         "nickname": "Spitzname",
         "email": "E-Mail",
-        "globalRole": "Globale Rolle"
+        "globalRole": "Globale Rolle",
+        "helpEditor": "Hilfe bearbeiten",
+        "helpEditorHint": "Darf die Hilfetexte in der App und auf docs.ematchef.ch für alle Organisationen ändern."
       },
       "membershipsTitle": "Departments und Rollen",
       "addDepartment": "Department hinzufügen",
@@ -10484,11 +10518,11 @@
     "midataDepartmentMissing": "noch nicht in eMatChef",
     "midataMemberRequest": "Beitritt anfragen",
     "midataMemberReserve": "Vormerken",
-    "midataCandidateHint": "Nach der Auswahl wirst du kurz zu MiData weitergeleitet. Als Mitglied geht deine Anfrage an den Materialwart oder die Abteilungsleitung; gibt es die Abteilung noch nicht, wirst du vorgemerkt.",
+    "midataCandidateHint": "Nach der Auswahl wirst du kurz zu MiData weitergeleitet. Als Mitglied geht deine Anfrage an den Materialwart oder die Abteilungsleitung; gibt es die Abteilung noch nicht, wirst du vorgemerkt und die Organisation darüber (z. B. Region, Kanton) wird informiert.",
     "midataReservations": "Vorgemerkt für: {names}. Sobald es die Abteilung in eMatChef gibt, geht deine Anfrage automatisch an deren Materialwart.",
     "midataAdminRequested": "Die Abteilung konnte nicht automatisch aus MiData eingerichtet werden. Deine Anfrage mit MiData-Nachweis ist jetzt beim Admin.",
     "midataMemberRequestSent": "MiData hat deine Mitgliedschaft bestätigt. Deine Beitrittsanfrage ist jetzt beim Materialwart bzw. der Abteilungsleitung.",
-    "midataMemberReserved": "MiData hat deine Mitgliedschaft bestätigt. Die Abteilung gibt es in eMatChef noch nicht: Du bist vorgemerkt, und deine Anfrage geht automatisch an den Materialwart, sobald sie angelegt ist.",
+    "midataMemberReserved": "MiData hat deine Mitgliedschaft bestätigt. Die Abteilung gibt es in eMatChef noch nicht: Du bist vorgemerkt, die Organisation darüber (z. B. Region, Kanton) ist informiert, und deine Anfrage geht automatisch an den Materialwart, sobald die Abteilung eingerichtet ist.",
     "errorSendFailed": "Join-Request konnte nicht gesendet werden",
     "errorDeptName": "Bitte Abteilungsname eingeben",
     "errorPickOrg": "Bitte Organisation wählen",
@@ -11927,6 +11961,34 @@
     "backToLogin": "Zur Anmeldung"
   },
   "help": {
+    "editor": {
+      "title": "Hilfe bearbeiten",
+      "intro": "Änderungen gelten sofort für alle Organisationen (auf Deutsch). Andere Sprachen werden über Weblate übersetzt.",
+      "noPermission": "Für dieses Konto ist «Hilfe bearbeiten» nicht freigeschaltet. Ein Org- oder Suborg-Chef kann es in der Benutzerverwaltung setzen.",
+      "unknownTopic": "Zu diesem Thema gibt es keine bearbeitbare Hilfe.",
+      "fieldTitle": "Titel",
+      "fieldSummary": "Kurzbeschreibung",
+      "fieldPoint": "Punkt {n}",
+      "fieldQuestion": "Frage {n}",
+      "fieldAnswer": "Antwort {n}",
+      "detail": "Ausführliche Hilfe (docs.ematchef.ch)",
+      "detailHint": "Erscheint unter der Kurzhilfe auf docs.ematchef.ch. Formatieren mit der Leiste: Überschriften, fett, Listen, Links.",
+      "quickTitle": "Kurzhilfe in der App (so sieht das Hilfe-Fenster aus)",
+      "addPoint": "Punkt hinzufügen",
+      "removePoint": "Punkt entfernen",
+      "addQuestion": "Frage hinzufügen",
+      "removeQuestion": "Frage entfernen",
+      "detailPlaceholder": "Ausführliche Anleitung schreiben …",
+      "history": "Verlauf",
+      "noHistory": "Noch keine Änderungen.",
+      "restore": "Diese Fassung übernehmen",
+      "restoreBefore": "Text davor übernehmen",
+      "save": "Speichern",
+      "saved": "Gespeichert. Die Änderung ist sofort sichtbar.",
+      "nothingChanged": "Keine Änderung.",
+      "saveFailed": "Speichern fehlgeschlagen.",
+      "edit": "Hilfe bearbeiten"
+    },
     "quick": {
       "modal": {
         "eyebrow": "Hilfe zu dieser Seite",
@@ -16986,14 +17048,6 @@
           "title": "Stammdaten",
           "summary": "Anlassname, Zeitraum und Eventstandort. Hier legst du auch fest, ob der Anlass ein Lager oder ein Event ist und ob Teilnehmer-Abteilungen dabei sind.",
           "faq": {
-            "logistics": {
-              "q": "Was bedeutet «Material und Logistik sind getrennte Ressorts»?",
-              "a": "Ist der Schalter aus, führen Materialwart, Logistikwart und deren Co-Rollen gemeinsam ein Ressort und geben alle Einsätze frei. Ist er an, geben Fahrzeug-Einsätze nur Logistikwart und Co-Logistikwart frei, Material-Einsätze nur Materialwart und Co-Materialwart. Ein Auftrag mit Material und Fahrzeugen braucht dann beide Freigaben."
-            },
-            "approval": {
-              "q": "Was sind Freigrenze, Freigabeperson und Werkstatt-Ort?",
-              "a": "Bis zur Freigrenze (Betrag brutto in CHF) darf ohne weitere Freigabe bestellt werden; darüber gibt die Freigabeperson frei. Sie wird aus den Mitgliedern des Anlasses gewählt. Der Werkstatt-Ort wird aus den Standorten des Anlasses gewählt."
-            },
             "required": {
               "q": "Was gehört zur Ersteinrichtung?",
               "a": "Name, Beginn und Ende des Anlasses, Ort und der Typ (Lager oder Event). Das Ende ist Pflicht und darf nicht vor dem Beginn liegen. Freigeben kann die Einrichtung ein Materialchef oder eine OK-Leitung."
@@ -17001,6 +17055,14 @@
             "locations": {
               "q": "Wo lege ich die Lagerplätze für das Material fest?",
               "a": "Nicht hier: Die Plätze für das Material sind in den Einstellungen unter Standorte."
+            },
+            "logistics": {
+              "q": "Was bedeutet «Material und Logistik sind getrennte Ressorts»?",
+              "a": "Ist der Schalter aus, führen Materialwart, Logistikwart und deren Co-Rollen gemeinsam ein Ressort und geben alle Einsätze frei. Ist er an, geben Fahrzeug-Einsätze nur Logistikwart und Co-Logistikwart frei, Material-Einsätze nur Materialwart und Co-Materialwart. Ein Auftrag mit Material und Fahrzeugen braucht dann beide Freigaben."
+            },
+            "approval": {
+              "q": "Was sind Freigrenze, Freigabeperson und Werkstatt-Ort?",
+              "a": "Bis zur Freigrenze (Betrag brutto in CHF) darf ohne weitere Freigabe bestellt werden; darüber gibt die Freigabeperson frei. Sie wird aus den Mitgliedern des Anlasses gewählt. Der Werkstatt-Ort wird aus den Standorten des Anlasses gewählt."
             }
           }
         },
@@ -17102,11 +17164,11 @@
           "title": "Helferpool",
           "summary": "Personalbedarf, Zuteilung der Helfer und Deckung je Auftrag.",
           "faq": {
-            "access": { "q": "Wie kommt ein Helfer ohne Konto zu seinen Einsätzen?", "a": "Im Helfer-Panel auf «Zugang senden» tippen. Der Helfer erhält per Mail einen persönlichen Link, der 24 Stunden gilt und in dieser Zeit mehrfach nutzbar ist. Er zeigt nur die eigenen Einsätze und Aufgaben und lässt die eigene Verfügbarkeit erfassen. «Zugang widerrufen» sperrt alle offenen Links." },
             "deskShift": {
               "q": "Was ist eine Schicht im Materialbüro?",
               "a": "Materialwart, Co-Materialwart, Logistikwart und Co-Logistikwart können einen Personalbedarf als «Schicht Materialbüro» markieren (Helferdesk, Wareneingang oder Ausgang). Wer als Helfer mit Konto in dieser Schicht zugeteilt ist, darf während des Zeitfensters Fahrausweise prüfen."
-            }
+            },
+            "access": { "q": "Wie kommt ein Helfer ohne Konto zu seinen Einsätzen?", "a": "Im Helfer-Panel auf «Zugang senden» tippen. Der Helfer erhält per Mail einen persönlichen Link, der 24 Stunden gilt und in dieser Zeit mehrfach nutzbar ist. Er zeigt nur die eigenen Einsätze und Aufgaben und lässt die eigene Verfügbarkeit erfassen. «Zugang widerrufen» sperrt alle offenen Links." }
           }
         },
         "bauauftraege": {

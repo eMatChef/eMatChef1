@@ -14,12 +14,12 @@ Ein realistisches Demo-Department zeigt die normale Materialverwaltung von Anfan
 | --- | --- | --- |
 | Benutzer, Rollen, Gruppen | Materialwart, Leitung, Stufenleitende, Mitglieder; Gruppen/Stufen | **IST** (Rollen-User via `app:create-role-users`; Demo-Konten in `demo-accounts.json`) |
 | Materiallager und Artikel | Lagerorte (Gestelle, Fächer), Artikel mit Chargen, Kombos, Vorlagen | **IST** (`StorageRack`, `StorageSlot`, `MaterialBatch`, [Kombos](../../material/combos/README.md), [Vorlagen](../../material/templates/README.md)) |
-| Bestände, Lagerbewegungen | Anfangsbestand, Zu-/Abgänge, Einkäufe | **IST** (Funktion), Seed **SOLL** |
+| Bestände, Lagerbewegungen | Anfangsbestand, Zu-/Abgänge, Einkäufe | **IST** (Funktion); Seed: Anfangsbestand **IST** (Katalog `department-inventory.json`: Lagerort, 5 Regale, 47 Artikel inkl. Verbrauchsmaterial, Esswaren, Seriennummern, 2 defekte Einheiten, 4 Kombos), Bewegungen **SOLL** |
 | Ausgaben und Rückgaben | Ausgabe an Aktivitäten, Teil- und Vollrückgabe, Fehlmengen, Verbrauch | **IST** ([../../activities/](../../activities/README.md)) |
-| Aktivitäten | Anlässe in allen Status (`draft` … Rückgabe), Packliste/Pack-Journey, J+S-Material | **IST** ([status.md](../../activities/status.md), [js-material](../../activities/js-material/README.md)) |
-| Inventur | Inventuraufgaben, Abweichungen | **IST/TEILWEISE** (`InventoryTask`; Geräte-Inventur laut [devices](../../devices/README.md) später) |
-| Wartungen und Reparaturen | Werkstatt-Tickets mit Phasen, Lieferanten-Reparatur | **IST** ([workshop](../../workshop/README.md), [supplier-portal](../../supplier/supplier-portal.md)) |
-| Weitere Department-Funktionen | Buchhaltung, Nachrichten, Geräte, Medien, öffentliche Seiten | **IST** ([accounting.md](../../accounting.md), [nachrichtenzentrale.md](../../nachrichtenzentrale.md)); Umfang pro Funktion **OFFEN** |
+| Aktivitäten | Anlässe in allen Status (`draft` … Rückgabe), Packliste/Pack-Journey, J+S-Material | Seed: je Typ und Status eine Aktivität, Materialzeilen nur in Entwurf/Eingereicht/Genehmigt; dazu «Pfingstlager mit Abteilung Süd» (Lager, Einladung an «Demo Abteilung Süd» angenommen, Material aus beiden Departments) und «Wölfe: Waldtag» (Aktivität der Gruppe Wölfe), Katalog `jointActivities`/`partner`; **IST** ([status.md](../../activities/status.md), [js-material](../../activities/js-material/README.md)) |
+| Inventur | Inventuraufgaben, Abweichungen | Seed: drei Inventuren (offen, angefangen mit Abweichung, abgeschlossen), Druckkorb, zwei Fundmeldungen, sechs Kontakte inkl. Lieferanten; **IST/TEILWEISE** (`InventoryTask`; Geräte-Inventur laut [devices](../../devices/README.md) später) |
+| Wartungen und Reparaturen | Werkstatt-Tickets mit Phasen, Lieferanten-Reparatur | Seed: fünf Fälle (offen, intern in Arbeit, extern mit Offerte, Kontrolle, erledigt); **IST** ([workshop](../../workshop/README.md), [supplier-portal](../../supplier/supplier-portal.md)) |
+| Weitere Department-Funktionen | Buchhaltung, Nachrichten, Geräte, Medien, öffentliche Seiten | Seed Buchhaltung: Standard-Kostenstellen, Budget 2027, sieben Buchungen (eine offen); **IST** ([accounting.md](../../accounting.md), [nachrichtenzentrale.md](../../nachrichtenzentrale.md)); Umfang pro Funktion **OFFEN** |
 
 **Mindestumfang (SOLL, beschlossen):** Lager, Gruppen, Benutzer, **mindestens eine Aktivität je vorhandenem Aktivitätstyp**, Materialbedarf, Packen, Ausgabe, Rückgabe, Inventur, Werkstatt. **OFFEN (E11):** `activity.type` ist ein String ohne zentrale Aufzählung; die Typen (und Packprofile über `profileForActivityType`) sind vor der Umsetzung zu inventarisieren, damit «je Typ» prüfbar ist.
 
@@ -41,6 +41,16 @@ Jeder Ablauf soll in der Demo mit den echten Services durchspielbar sein.
 Rollen-Sichten (Materialwart, Leitung, Mitglied) werden mit den Demo-Konten gezeigt, nicht über Sonderrechte.
 
 ## 4. Zeitstrahl
+
+**IST (Zeitleiste, nur lokal und Develop):** Katalog `organisations.json` → `materialverwaltung.timeline`, Aktion `dep.activity.material`. Springt die Header-Uhr über den Schritt, wird das Material über die Pack-Pipeline ausgegeben bzw. zurückgenommen (Packliste, Pack-Historie, Status):
+
+| Zeitpunkt | Schritt |
+| --- | --- |
+| 14.05.2027 14:00 | Pfingstlager: Material ausgegeben («am Anlass», eigenes und Material von Abteilung Süd draussen) |
+| 17.05.2027 18:00 | Pfingstlager: Material zurück («zurückgegeben»; Einlagern und Abschliessen von Hand) |
+| 22.05.2027 08:30 / 17:30 | Wölfe: Waldtag ausgegeben / zurück |
+
+Rückwärts springen (auch «Zurücksetzen» der Uhr) fragt nach und setzt nur diese Aktivitäten auf «genehmigt» zurück (Packliste und Pack-Historie weg), danach wird bis zum Ziel neu abgespielt; `app:demo:reset --scenario=materialverwaltung` tut dasselbe bis zum Ausgangspunkt. Auf Staging laufen die Schritte ohne Wirkung (Uhr springt, Material bleibt), in Production gibt es keine Demo-Departments (`DemoEnvironmentGuard::timeTravelDenial()`).
 
 **SOLL.** Anker E in der Nähe von «heute». Innerhalb des Demo-Departments gleichzeitig:
 

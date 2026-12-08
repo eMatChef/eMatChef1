@@ -25,8 +25,9 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(type: 'string', length: 16, options: ['default' => 'active'])]
     private string $state = 'active';
 
-    #[ORM\Column(name: 'password', type: 'string')]
-    private string $password;
+    /** Null: Konto ohne eMatChef-Passwort (nur Google/MiData/Passkey oder noch nie festgelegt). */
+    #[ORM\Column(name: 'password', type: 'string', nullable: true)]
+    private ?string $password = null;
 
     #[ORM\Column(name: 'profile_id', type: 'string', length: 25)]
     private string $profileId;
@@ -139,12 +140,17 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         return $this;
     }
 
-    public function getPassword(): string
+    public function getPassword(): ?string
     {
         return $this->password;
     }
 
-    public function setPassword(string $password): self
+    public function hasPassword(): bool
+    {
+        return $this->password !== null;
+    }
+
+    public function setPassword(?string $password): self
     {
         $this->password = $password;
         return $this;

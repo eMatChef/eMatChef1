@@ -52,11 +52,18 @@
           show-title
           @navigate="onDesktopNavClick"
         />
+        <a
+          class="help-docs-link"
+          :href="docsUrl"
+          target="_blank"
+          rel="noopener noreferrer"
+          :title="t('help.quick.modal.docs')"
+          :aria-label="t('help.quick.modal.docs')"
+        >
+          <span v-if="desktopNavExpanded">{{ t('help.quick.modal.docs') }}</span>
+          <v-icon icon="mdi-open-in-new" size="16" aria-hidden="true" />
+        </a>
       </div>
-      <a class="help-docs-link" :href="docsUrl" target="_blank" rel="noopener noreferrer">
-        {{ t('help.quick.modal.docs') }}
-        <v-icon icon="mdi-open-in-new" size="16" aria-hidden="true" />
-      </a>
     </aside>
 
     <div class="settings-view__content">

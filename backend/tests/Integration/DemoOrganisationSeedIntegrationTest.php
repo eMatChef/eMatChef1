@@ -132,6 +132,8 @@ final class DemoOrganisationSeedIntegrationTest extends TestCase
             }
             // Event-Inhalt: 6 Gewerke (Bereiche), der Unterbereich «Hauptbühne» und 20 Bauprojekte kommen zusätzlich zum Katalog-Gruppenbaum
             $expectedGroups += 6 + 1 + 20;
+            // Materialverwaltung: Gruppe des Partner-Departments für das gemeinsame Lager (department-inventory.json partner.group)
+            ++$expectedGroups;
             // Demo-Benutzer: jedes Konto genau einmal (auch wenn in mehreren Departments), plus Lieferant
             $expectedUsers = \count($accounts) + \count($catalog->sharedAccounts());
             self::assertSame($before['"user"'] + $expectedUsers, $after['"user"']);

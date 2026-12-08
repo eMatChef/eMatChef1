@@ -2,7 +2,6 @@ import { nextTick } from 'vue'
 import { createRouter, createWebHistory } from 'vue-router'
 import type { NavigationGuardNext, RouteLocationNormalized, RouteRecordRaw } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
-import { usePermissionsStore } from '@/stores/permissions'
 import { useDepartmentRoleLabelsStore } from '@/stores/departmentRoleLabels'
 import { usePageHeadStore } from '@/stores/pageHead'
 import { syncDocumentHead } from '@/composables/usePageHead'
@@ -680,6 +679,16 @@ const routes: RouteRecordRaw[] = [
     },
   },
   {
+    // Einstieg von docs.ematchef.ch («Bearbeiten»): ohne Department in der URL, führt in den Editor des aktiven Departments.
+    path: '/hilfe-bearbeiten/:area(department|grossanlass)/:topic',
+    redirect: (to) => {
+      const auth = useAuthStore()
+      const departmentId = auth.activeDepartmentId || auth.departments[0]?.department_id
+      if (!auth.isLoggedIn || !departmentId) return { path: '/login', query: { redirect: to.fullPath } }
+      return { name: 'HelpTextEditor', params: { departmentId, area: to.params.area, topic: to.params.topic } }
+    },
+  },
+  {
     path: '/site-inhalt',
     component: () => import('@/components/layout/AppLayout.vue'),
     meta: { requiresAuth: true, requiresSiteEditor: true },
@@ -1105,23 +1114,21 @@ const routes: RouteRecordRaw[] = [
             meta: { globalProfile: true, ...routeHead('profile') },
           },
           {
-            path: 'security',
-            name: 'ProfileSecurity',
-            component: () => import('@/views/profile/ProfileSecurityView.vue'),
-            meta: { globalProfile: true, ...routeHead('profileSecurity') },
+            path: 'login',
+            name: 'ProfileLogin',
+            component: () => import('@/views/profile/ProfileLoginView.vue'),
+            meta: { globalProfile: true, ...routeHead('profileLogin') },
           },
           {
-            path: 'emails',
-            name: 'ProfileEmails',
-            component: () => import('@/views/profile/ProfileEmailsView.vue'),
-            meta: { globalProfile: true, ...routeHead('profileEmails') },
+            path: 'devices',
+            name: 'ProfileDevices',
+            component: () => import('@/views/profile/ProfileDevicesView.vue'),
+            meta: { globalProfile: true, ...routeHead('profileDevices') },
           },
-          {
-            path: 'identities',
-            name: 'ProfileIdentities',
-            component: () => import('@/views/profile/ProfileIdentitiesView.vue'),
-            meta: { globalProfile: true, ...routeHead('profileIdentities') },
-          },
+          // Frühere Tabs (Links, OAuth-Rückweg, 2FA-Hinweis): Ziel samt Query weiterleiten.
+          { path: 'security', name: 'ProfileSecurity', redirect: (to) => ({ name: 'ProfileLogin', query: to.query, hash: to.hash }) },
+          { path: 'emails', name: 'ProfileEmails', redirect: (to) => ({ name: 'ProfileLogin', query: to.query, hash: to.hash }) },
+          { path: 'identities', name: 'ProfileIdentities', redirect: (to) => ({ name: 'ProfileLogin', query: to.query, hash: to.hash }) },
           {
             path: 'departments',
             name: 'ProfileDepartments',
@@ -2367,6 +2374,13 @@ const routes: RouteRecordRaw[] = [
                 meta: routeHead('helpOverview'),
               },
               {
+                // Hilfetexte bearbeiten (Recht «Hilfe bearbeiten», Entscheid PO 2026-12-08); Prüfung in der Ansicht und im Backend.
+                path: 'bearbeiten/:area(department|grossanlass)/:topic',
+                name: 'HelpTextEditor',
+                component: () => import('@/views/help/HelpTextEditorView.vue'),
+                meta: routeHead('helpEditor'),
+              },
+              {
                 // Alte Pfade (Bookmarks, Links): Weiterleitung auf die Department-Hilfe.
                 path: ':legacy(dokumentation|overview)',
                 redirect: (to) => ({
@@ -2559,7 +2573,6 @@ router.beforeEach(async (to, from, nextRaw) => {
     return next()
   }
 
-  const permissionsStore = usePermissionsStore()
   const roleLabelsStore = useDepartmentRoleLabelsStore()
   const isSuperAdmin = () => {
     const userRoles = authStore.userRoles || []
@@ -2873,14 +2886,10 @@ router.beforeEach(async (to, from, nextRaw) => {
       authStore.setActiveDepartment(departmentId)
     }
     
-    // Visibility für Department laden
     if (departmentId && departmentId !== 'login') {
-      permissionsStore.loadVisibility(departmentId)
       roleLabelsStore.load(departmentId)
     }
   } else if (authStore.isLoggedIn && authStore.activeDepartmentId) {
-    // Visibility für aktives Department laden
-    permissionsStore.loadVisibility(authStore.activeDepartmentId)
     roleLabelsStore.load(authStore.activeDepartmentId)
   }
 

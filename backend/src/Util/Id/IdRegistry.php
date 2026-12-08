@@ -86,6 +86,7 @@ use App\Entity\DepartmentGrossanlassPackLine;
 use App\Entity\DepartmentGrossanlassParticipant;
 use App\Entity\DepartmentGrossanlassOffer;
 use App\Entity\DepartmentGrossanlassReportFile;
+use App\Entity\HelpTextEdit;
 use App\Entity\DepartmentGrossanlassOfferReservation;
 use App\Entity\DepartmentGrossanlassPlace;
 use App\Entity\DepartmentGrossanlassPlaceGroup;
@@ -236,6 +237,7 @@ final class IdRegistry
         DepartmentGrossanlassPack::class => ['gpk', self::EVENT],
         DepartmentGrossanlassOffer::class => ['gof', self::NONE],
         DepartmentGrossanlassReportFile::class => ['grv', self::NONE],
+        HelpTextEdit::class => ['sht', self::NONE],
         DepartmentGrossanlassOfferReservation::class => ['gor', self::NONE],
         DepartmentGrossanlassPlace::class => ['gpl', self::NONE],
         ActivityGrossanlassProcurementLine::class => ['gpn', self::EVENT],

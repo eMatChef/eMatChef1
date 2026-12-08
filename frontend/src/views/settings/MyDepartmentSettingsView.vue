@@ -68,7 +68,7 @@
     </div>
 
     <div v-else-if="department" class="department-content">
-      <div class="dept-identity">
+      <div class="dept-identity" data-onboarding="settings-dept-identity">
         <h2 class="dept-identity__name">{{ department.name }}</h2>
         <p class="dept-identity__meta">
           <span class="dept-identity__label">{{ t('settings.myDepartment.fields.departmentId') }}</span>
@@ -577,7 +577,7 @@ watch(
     const step = Number(stepId || 0)
     const inviteTour = tourId === 'invite-users' && step >= 2 && step <= 10
     const coachTour = tourId === 'default-coach' && step >= 2 && step <= 5
-    const detailsTour = tourId === 'department-details' && step >= 3
+    const detailsTour = tourId === 'department-details' && step >= 4
 
     if (inviteTour || coachTour) {
       openAccordion.value = 'members'
@@ -599,16 +599,16 @@ watch(
 
     if (!detailsTour) return
 
-    // Schritte 5–8: Einstellungen → Lager (andere View / Modal)
-    if (step >= 5 && step <= 8) return
+    // Schritte 6–9: Einstellungen → Lager (andere View / Modal)
+    if (step >= 6 && step <= 9) return
 
-    if (step <= 4) {
+    if (step <= 5) {
       openAccordion.value = 'storage'
       storagePanelMounted.value = true
-    } else if (step >= 9 && step <= 10) {
+    } else if (step >= 10 && step <= 11) {
       openAccordion.value = 'billing'
       billingPanelMounted.value = true
-    } else if (step === 11) {
+    } else if (step === 12) {
       // Abschluss: Billing sichtbar lassen (Kontext der Tour)
       openAccordion.value = 'billing'
       billingPanelMounted.value = true
@@ -616,14 +616,14 @@ watch(
       return
     }
 
-    if (step === 3 || step === 9 || step === 10) {
+    if (step === 4 || step === 10 || step === 11) {
       await nextTick()
       await nextTick()
       requestAnimationFrame(() => {
         const sel =
-          step === 3
+          step === 4
             ? '[data-onboarding="settings-dept-storage-accordion"]'
-            : step === 10
+            : step === 11
               ? '[data-onboarding="settings-dept-billing-panel"]'
               : '[data-onboarding="settings-dept-billing-accordion"]'
         const panel = document.querySelector(sel) as HTMLElement | null

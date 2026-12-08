@@ -121,6 +121,12 @@
                 :items="stateSelectItems"
                 hide-details="auto"
               />
+              <ECheckbox
+                v-model="editForm.help_editor"
+                :label="t('settings.adminUsers.fields.helpEditor')"
+                :hint="t('settings.adminUsers.fields.helpEditorHint')"
+                persistent-hint
+              />
             </div>
           </div>
         </details>
@@ -262,6 +268,7 @@ interface EditForm {
   state: string
   global_admin_role: GlobalAdminRole
   admin_capabilities: AdminCapabilities
+  help_editor: boolean
   memberships: EditableMembership[]
 }
 
@@ -431,6 +438,7 @@ async function openEditModal(userId: string) {
       admin_capabilities: cloneAdminCapabilities(
         normalizeAdminCapabilities(detail.admin_capabilities_stored ?? detail.admin_capabilities, globalRole)
       ),
+      help_editor: detail.help_editor === true,
       memberships: detail.memberships.map((membership) => ({
         local_id: `${membership.department_id}-${Math.random().toString(36).slice(2, 8)}`,
         department_id: membership.department_id,
@@ -502,6 +510,7 @@ async function saveUser() {
       nickname: editForm.value.nickname.trim() || null,
       email: editForm.value.email.trim(),
       state: editForm.value.state,
+      help_editor: editForm.value.help_editor,
       memberships: editForm.value.memberships.map((membership) => ({
         department_id: membership.department_id,
         role: toRoleCode(

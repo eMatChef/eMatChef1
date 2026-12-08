@@ -2,6 +2,8 @@
 
 namespace App\Controller;
 
+use App\Security\Permission\DepartmentPermission;
+use App\Service\Security\DepartmentPermissionChecker;
 use App\Entity\Activity;
 use App\Entity\Address;
 use App\Entity\Department;
@@ -29,6 +31,7 @@ class StorageLocationController extends AbstractController
     public function __construct(
         private EntityManagerInterface $entityManager,
         private PublicCodeService $publicCodeService,
+        private DepartmentPermissionChecker $permissions,
     ) {}
 
     /**
@@ -222,7 +225,7 @@ class StorageLocationController extends AbstractController
         if (!$departmentId || $name === '') {
             return new JsonResponse(['error' => 'department_id und name sind erforderlich'], 400);
         }
-        $access = $this->assertDepartmentAccess($departmentId);
+        $access = $this->assertCanManageMaterial($departmentId);
         if ($access instanceof JsonResponse) return $access;
 
         $department = $this->entityManager->getRepository(Department::class)->find($departmentId);
@@ -312,7 +315,7 @@ class StorageLocationController extends AbstractController
     {
         $rack = $this->entityManager->getRepository(StorageRack::class)->find($id);
         if (!$rack) return new JsonResponse(['error' => 'Rack nicht gefunden'], 404);
-        $access = $this->assertDepartmentAccess($rack->getDepartmentId());
+        $access = $this->assertCanManageMaterial($rack->getDepartmentId());
         if ($access instanceof JsonResponse) return $access;
 
         $data = json_decode($request->getContent(), true) ?? [];
@@ -336,7 +339,7 @@ class StorageLocationController extends AbstractController
     {
         $rack = $this->entityManager->getRepository(StorageRack::class)->find($id);
         if (!$rack) return new JsonResponse(['error' => 'Rack nicht gefunden'], 404);
-        $access = $this->assertDepartmentAccess($rack->getDepartmentId());
+        $access = $this->assertCanManageMaterial($rack->getDepartmentId());
         if ($access instanceof JsonResponse) return $access;
 
         $this->publicCodeService->retireCodesForEntity(PublicCodeService::ENTITY_STORAGE_RACK, $id);
@@ -611,7 +614,7 @@ class StorageLocationController extends AbstractController
 
         $rack = $this->entityManager->getRepository(StorageRack::class)->find($rackId);
         if (!$rack) return new JsonResponse(['error' => 'Rack nicht gefunden'], 404);
-        $access = $this->assertDepartmentAccess($rack->getDepartmentId());
+        $access = $this->assertCanManageMaterial($rack->getDepartmentId());
         if ($access instanceof JsonResponse) return $access;
 
         $slot = new StorageSlot();
@@ -637,7 +640,7 @@ class StorageLocationController extends AbstractController
     {
         $slot = $this->entityManager->getRepository(StorageSlot::class)->find($id);
         if (!$slot) return new JsonResponse(['error' => 'Slot nicht gefunden'], 404);
-        $access = $this->assertDepartmentAccess($slot->getRack()->getDepartmentId());
+        $access = $this->assertCanManageMaterial($slot->getRack()->getDepartmentId());
         if ($access instanceof JsonResponse) return $access;
 
         $data = json_decode($request->getContent(), true) ?? [];
@@ -656,7 +659,7 @@ class StorageLocationController extends AbstractController
     {
         $slot = $this->entityManager->getRepository(StorageSlot::class)->find($id);
         if (!$slot) return new JsonResponse(['error' => 'Slot nicht gefunden'], 404);
-        $access = $this->assertDepartmentAccess($slot->getRack()->getDepartmentId());
+        $access = $this->assertCanManageMaterial($slot->getRack()->getDepartmentId());
         if ($access instanceof JsonResponse) return $access;
 
         $this->publicCodeService->retireCodesForEntity(PublicCodeService::ENTITY_STORAGE_SLOT, $id);
@@ -952,6 +955,14 @@ class StorageLocationController extends AbstractController
         }
 
         return $map;
+    }
+
+    /** Schreibende Endpunkte: im Department nur MW/DC (Recht `material.manage`). */
+    private function assertCanManageMaterial(string $departmentId): true|JsonResponse
+    {
+        $user = $this->getUser();
+
+        return $this->permissions->deny($user instanceof User ? $user : null, $departmentId, DepartmentPermission::MATERIAL_MANAGE) ?? true;
     }
 
     private function assertDepartmentAccess(string $departmentId): true|JsonResponse

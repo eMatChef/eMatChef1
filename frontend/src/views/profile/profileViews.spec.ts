@@ -14,7 +14,7 @@ const mocks = vi.hoisted(() => ({
   toastError: vi.fn(),
   replace: vi.fn(),
 }))
-const route = vi.hoisted(() => ({ value: { path: '/profile/identities', query: {} as Record<string, unknown>, hash: '' } }))
+const route = vi.hoisted(() => ({ value: { path: '/profile/login', query: {} as Record<string, unknown>, hash: '' } }))
 const auth = vi.hoisted(() => ({
   value: {} as {
     profileId: string
@@ -44,8 +44,11 @@ vi.mock('@/api/addresses', () => ({
   SWISS_CANTONS: { BE: 'Bern' },
 }))
 vi.mock('@/components/layout/ProfileSecurityExternalIdentitiesSection.vue', () => ({ default: { template: '<div />' } }))
+vi.mock('@/components/layout/ProfileEmailsSection.vue', () => ({ default: { template: '<div />' } }))
+vi.mock('@/components/layout/ProfilePasswordSection.vue', () => ({ default: { template: '<div />' } }))
+vi.mock('@/components/layout/ProfileSecurityTotpSection.vue', () => ({ default: { template: '<div />' } }))
 
-import ProfileIdentitiesView from './ProfileIdentitiesView.vue'
+import ProfileLoginView from './ProfileLoginView.vue'
 import { useProfileForm } from '@/composables/useProfileForm'
 
 const apps: ReturnType<typeof createApp>[] = []
@@ -56,7 +59,7 @@ function i18n() {
 }
 
 async function mountView() {
-  const app = createApp(ProfileIdentitiesView).use(i18n())
+  const app = createApp(ProfileLoginView).use(i18n())
   apps.push(app)
   app.mount(document.createElement('div'))
   await new Promise((r) => setTimeout(r, 0))
@@ -78,7 +81,7 @@ function withForm<T>(fn: (form: ReturnType<typeof useProfileForm>) => Promise<T>
 
 beforeEach(() => {
   Object.values(mocks).forEach((f) => f.mockReset())
-  route.value = { path: '/profile/identities', query: {}, hash: '' }
+  route.value = { path: '/profile/login', query: {}, hash: '' }
   auth.value = reactive({
     profileId: 'p1',
     profile: {
@@ -105,7 +108,7 @@ describe('profile identities: OAuth link return', () => {
 
     await mountView()
 
-    expect(mocks.replace).toHaveBeenCalledWith({ path: '/profile/identities', query: { from: '/dep' }, hash: '' })
+    expect(mocks.replace).toHaveBeenCalledWith({ path: '/profile/login', query: { from: '/dep' }, hash: '' })
     expect(mocks.takeExternalIdentityLinkResult).toHaveBeenCalledTimes(1)
     expect(mocks.takeExternalIdentityLinkResult).toHaveBeenCalledWith('p1')
     expect((received.mock.calls[0]![0] as CustomEvent).detail).toEqual({ status: 'linked', reason: null, provider: 'google' })
@@ -121,7 +124,7 @@ describe('profile identities: OAuth link return', () => {
     await mountView()
 
     expect(mocks.replace).toHaveBeenCalledWith({
-      path: '/profile/identities',
+      path: '/profile/login',
       query: { from: '/dep/ga/planning' },
       hash: '',
     })
@@ -150,19 +153,13 @@ describe('profile identities: OAuth link return', () => {
 })
 
 describe('profile form', () => {
-  it('detects unsaved changes and validates the password inline', async () => {
+  it('detects unsaved changes', async () => {
     await withForm(async (form) => {
       await form.load()
       expect(form.hasUnsavedChanges.value).toBe(false)
 
       form.profileForm.value.nickname = 'Anni'
       expect(form.hasUnsavedProfileChanges.value).toBe(true)
-
-      form.passwordForm.value.new_password = 'short'
-      expect(form.passwordInlineError.value).not.toBe('')
-      form.passwordForm.value = { current_password: 'old-pass-1', new_password: 'longenough1', confirm_new_password: 'longenough1' }
-      expect(form.passwordInlineError.value).toBe('')
-      expect(form.passwordInlineSuccess.value).toBe(true)
     })
   })
 

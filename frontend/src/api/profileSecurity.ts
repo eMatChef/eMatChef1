@@ -128,6 +128,8 @@ export type LinkProvider = {
 }
 
 export type ExternalIdentities = {
+  /** Konto hat ein eMatChef-Passwort (sonst nur verknüpfte Anmeldungen bzw. «Passwort vergessen») */
+  has_password: boolean
   identities: ExternalIdentitySummary[]
   providers: LinkProvider[]
 }
@@ -142,6 +144,29 @@ export async function disconnectExternalIdentity(profileId: string, identityId: 
   const { data } = await apiClient.delete<ExternalIdentities>(
     `${base(profileId)}/external-identities/${encodeURIComponent(identityId)}`,
   )
+  return data
+}
+
+/** «Passwort festlegen»: Code an die Hauptadresse (nur Konten ohne Passwort). */
+export async function requestPasswordCode(profileId: string): Promise<{ sent_to: string }> {
+  const { data } = await apiClient.post<{ sent_to: string }>(`${base(profileId)}/password/code`)
+  return data
+}
+
+/** Erstes eMatChef-Passwort mit dem Code aus der Mail festlegen. Andere Sitzungen enden, diese bleibt. */
+export async function setPasswordWithCode(
+  profileId: string,
+  payload: { code: string; new_password: string; confirm_new_password: string },
+): Promise<ExternalIdentities> {
+  const { data } = await apiClient.put<ExternalIdentities>(`${base(profileId)}/password`, payload)
+  return data
+}
+
+/** Passwort entfernen (nur mit aktuellem Passwort und solange eine verknüpfte Anmeldung bleibt). */
+export async function removePassword(profileId: string, currentPassword: string): Promise<ExternalIdentities> {
+  const { data } = await apiClient.delete<ExternalIdentities>(`${base(profileId)}/password`, {
+    data: { current_password: currentPassword },
+  })
   return data
 }
 

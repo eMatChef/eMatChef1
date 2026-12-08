@@ -40,6 +40,7 @@ import { shouldProbeUserSession, shouldSkipLoginRedirect, loginRedirectUrl } fro
 import { applyCrossSubdomainLogoutSync } from './utils/authCrossOrigin'
 import { purgeLegacyAuthSecrets } from './utils/authStorage'
 import { i18n, setLocale } from './i18n'
+import { loadHelpTextEdits } from './composables/useHelpTextEdits'
 import vuetify from './plugins/vuetify'
 
 const app = createApp(App)
@@ -124,6 +125,8 @@ async function initApp() {
   app.use(vuetify)
 
   setupCrossSubdomainLogoutListener()
+  // Bearbeitete Hilfetexte im Hintergrund nachladen; die App wartet nicht darauf.
+  void loadHelpTextEdits()
 
   app.mount('#app')
 

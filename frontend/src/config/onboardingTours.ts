@@ -37,8 +37,9 @@ export type OnboardingTourStepMode = 'info' | 'click' | 'waitFor'
 
 export interface OnboardingTourCompletionCta {
   labelKey: string
-  /** stay = aktuelle Seite; helpTours = Touren-Hub */
-  action: 'stay' | 'helpTours'
+  /** stay = aktuelle Seite; helpTours = Touren-Hub; startTour = direkt die nächste Tour */
+  action: 'stay' | 'helpTours' | 'startTour'
+  tourId?: OnboardingTourId
 }
 
 /**
@@ -1473,7 +1474,7 @@ export const ONBOARDING_TOURS: OnboardingTourDef[] = [
   {
     id: 'department-details',
     category: 'settings',
-    version: 6,
+    version: 7,
     audience: 'mw',
     routeName: 'SettingsMyDepartment',
     titleKey: 'onboarding.tours.departmentDetails.title',
@@ -1485,8 +1486,9 @@ export const ONBOARDING_TOURS: OnboardingTourDef[] = [
         action: 'stay',
       },
       {
-        labelKey: 'onboarding.tours.departmentDetails.ctaMoreTours',
-        action: 'helpTours',
+        labelKey: 'onboarding.tours.departmentDetails.ctaMaterial',
+        action: 'startTour',
+        tourId: 'material-create',
       },
     ],
     steps: [
@@ -1506,15 +1508,15 @@ export const ONBOARDING_TOURS: OnboardingTourDef[] = [
       },
       {
         id: '3',
-        target: '[data-onboarding="settings-dept-storage-accordion"]',
-        mode: 'waitFor',
+        target: '[data-onboarding="settings-dept-identity"]',
+        mode: 'info',
         scroll: 'start',
         titleKey: 'onboarding.tours.departmentDetails.step3Title',
         bodyKey: 'onboarding.tours.departmentDetails.step3Body',
       },
       {
         id: '4',
-        target: '[data-onboarding="settings-dept-storage-panel"]',
+        target: '[data-onboarding="settings-dept-storage-accordion"]',
         mode: 'waitFor',
         scroll: 'start',
         titleKey: 'onboarding.tours.departmentDetails.step4Title',
@@ -1522,52 +1524,51 @@ export const ONBOARDING_TOURS: OnboardingTourDef[] = [
       },
       {
         id: '5',
-        target: '[data-onboarding="settings-nav-storage"]',
-        mode: 'click',
+        target: '[data-onboarding="settings-dept-storage-panel"]',
+        mode: 'waitFor',
+        scroll: 'start',
         titleKey: 'onboarding.tours.departmentDetails.step5Title',
         bodyKey: 'onboarding.tours.departmentDetails.step5Body',
       },
       {
         id: '6',
-        routeName: 'SettingsStorage',
-        target: '[data-onboarding="settings-storage-new-rack"]',
+        target: '[data-onboarding="settings-nav-storage"]',
         mode: 'click',
-        scroll: 'start',
         titleKey: 'onboarding.tours.departmentDetails.step6Title',
         bodyKey: 'onboarding.tours.departmentDetails.step6Body',
       },
       {
         id: '7',
         routeName: 'SettingsStorage',
-        target: '[data-onboarding="settings-storage-rack-modal"]',
-        mode: 'waitFor',
+        target: '[data-onboarding="settings-storage-new-rack"]',
+        mode: 'click',
+        scroll: 'start',
         titleKey: 'onboarding.tours.departmentDetails.step7Title',
         bodyKey: 'onboarding.tours.departmentDetails.step7Body',
       },
       {
         id: '8',
         routeName: 'SettingsStorage',
-        target: '[data-onboarding="settings-storage-overview"]',
+        target: '[data-onboarding="settings-storage-rack-modal"]',
         mode: 'waitFor',
-        scroll: 'start',
-        tallSpotlight: true,
-        cardPlacement: 'bottom-right',
         titleKey: 'onboarding.tours.departmentDetails.step8Title',
         bodyKey: 'onboarding.tours.departmentDetails.step8Body',
       },
       {
         id: '9',
-        routeName: 'SettingsMyDepartment',
-        target: '[data-onboarding="settings-dept-billing-accordion"]',
+        routeName: 'SettingsStorage',
+        target: '[data-onboarding="settings-storage-overview"]',
         mode: 'waitFor',
         scroll: 'start',
+        tallSpotlight: true,
+        cardPlacement: 'bottom-right',
         titleKey: 'onboarding.tours.departmentDetails.step9Title',
         bodyKey: 'onboarding.tours.departmentDetails.step9Body',
       },
       {
         id: '10',
         routeName: 'SettingsMyDepartment',
-        target: '[data-onboarding="settings-dept-billing-panel"]',
+        target: '[data-onboarding="settings-dept-billing-accordion"]',
         mode: 'waitFor',
         scroll: 'start',
         titleKey: 'onboarding.tours.departmentDetails.step10Title',
@@ -1576,9 +1577,18 @@ export const ONBOARDING_TOURS: OnboardingTourDef[] = [
       {
         id: '11',
         routeName: 'SettingsMyDepartment',
-        mode: 'info',
+        target: '[data-onboarding="settings-dept-billing-panel"]',
+        mode: 'waitFor',
+        scroll: 'start',
         titleKey: 'onboarding.tours.departmentDetails.step11Title',
         bodyKey: 'onboarding.tours.departmentDetails.step11Body',
+      },
+      {
+        id: '12',
+        routeName: 'SettingsMyDepartment',
+        mode: 'info',
+        titleKey: 'onboarding.tours.departmentDetails.step12Title',
+        bodyKey: 'onboarding.tours.departmentDetails.step12Body',
       },
     ],
   },

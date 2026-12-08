@@ -48,4 +48,12 @@ final class DemoEnvironmentGuardTest extends TestCase
         self::assertSame($additive, $guard->additiveDenial() === null, 'additive');
         self::assertSame($destructive, $guard->destructiveDenial() === null, 'destructive');
     }
+
+    public function testTimeTravelOnlyLocalAndDevelop(): void
+    {
+        self::assertNull($this->guard('dev', true, '', false)->timeTravelDenial());
+        self::assertNull($this->guard('prod', true, 'develop', false)->timeTravelDenial());
+        self::assertNotNull($this->guard('prod', true, 'staging', true)->timeTravelDenial());
+        self::assertNotNull($this->guard('prod', true, 'production', true)->timeTravelDenial());
+    }
 }

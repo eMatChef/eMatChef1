@@ -10,6 +10,12 @@
   "scenarios": {
     "materialverwaltung": {
       "clockOrigin": "2027-03-01T09:00:00",
+      "timeline": [
+        { "id": "pfingstlager-ausgabe", "at": "2027-05-14T14:00:00", "action": "dep.activity.material", "params": { "activity": "pfingstlager", "step": "issue", "account": "matwart" } },
+        { "id": "pfingstlager-ruecknahme", "at": "2027-05-17T18:00:00", "action": "dep.activity.material", "params": { "activity": "pfingstlager", "step": "return", "account": "matwart" } },
+        { "id": "woelfe-waldtag-ausgabe", "at": "2027-05-22T08:30:00", "action": "dep.activity.material", "params": { "activity": "woelfe-waldtag", "step": "issue", "account": "matwart" } },
+        { "id": "woelfe-waldtag-ruecknahme", "at": "2027-05-22T17:30:00", "action": "dep.activity.material", "params": { "activity": "woelfe-waldtag", "step": "return", "account": "matwart" } }
+      ],
       "department": {
         "name": "Demo Materialverwaltung",
         "parent": "kantonalverband"

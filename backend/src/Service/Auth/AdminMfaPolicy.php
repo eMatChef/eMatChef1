@@ -63,6 +63,8 @@ final class AdminMfaPolicy
         // Eigenes Konto: externe Login-Identitäten verbinden (Start des OAuth-Link-Flows) und trennen
         ['methods' => ['POST'], 'pattern' => '#^/api/auth/link/(google|midata)$#', 'level' => self::LEVEL_SELF_SENSITIVE],
         ['methods' => ['DELETE'], 'pattern' => '#^/api/profiles/[^/]+/security/external-identities/[^/]+$#', 'level' => self::LEVEL_SELF_SENSITIVE],
+        // Eigenes Konto: eMatChef-Passwort festlegen oder entfernen
+        ['methods' => ['PUT', 'DELETE'], 'pattern' => '#^/api/profiles/[^/]+/security/password$#', 'level' => self::LEVEL_SELF_SENSITIVE],
 
         // Adminfunktionen
         ['methods' => null, 'pattern' => '#^/api/admin/#', 'level' => self::LEVEL_ADMIN],

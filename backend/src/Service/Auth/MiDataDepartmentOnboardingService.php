@@ -590,8 +590,114 @@ final class MiDataDepartmentOnboardingService
         $candidate->setReservedAt(new \DateTime());
         $candidate->setExpiresAt(new \DateTime(self::RESERVATION_TTL));
         $this->entityManager->flush();
+        $this->requestMissingAbteilung($user, $candidate, $session);
 
         return new MiDataDepartmentOnboardingOutcome(MiDataDepartmentOnboardingOutcomeStatus::RESERVED);
+    }
+
+    /**
+     * Request to the organisation chain above a missing Abteilung (org admins and the managers of the Region/Kanton
+     * departments above it), with the chain taken from MiData. Closed automatically once the Abteilung is set up.
+     */
+    private function requestMissingAbteilung(User $user, MiDataMembershipCandidate $candidate, HitobitoOAuthSession $session): void
+    {
+        $abteilungName = $candidate->getDisplayName();
+        $parents = [];
+        $organisation = null;
+        try {
+            $group = $this->groupLookup->getGroup('midata', $session->accessToken, $candidate->getExternalGroupId());
+            $abteilungName = $group?->name ?? $abteilungName;
+            // Abteilung › Region* › Kantonalverband › Bund; the depth limit guards against a malformed hierarchy.
+            for ($depth = 0; $group?->parentId !== null && $depth < 8; $depth++) {
+                $group = $this->groupLookup->getGroup('midata', $session->accessToken, $group->parentId);
+                if ($group?->type === MiDataMaterialwartVerifier::BUND_GROUP_TYPE) {
+                    $organisation = $this->structureIdentities->findOneByProviderAndExternalGroupId('midata', $group->id)?->getOrganisation();
+                    break;
+                }
+                if ($group !== null) {
+                    $parents[] = $group;
+                }
+            }
+        } catch (HitobitoApiException) {
+            // The request still reaches the admins without the chain.
+        }
+
+        $request = new AdminJoinRequest();
+        $request->setUser($user);
+        $request->setRequestedDepartmentName(mb_substr($abteilungName, 0, 255));
+        $request->setRequestedOrganisationId($organisation?->getId());
+        $parentNames = array_map(static fn (HitobitoGroup $group): string => $group->name, $parents);
+        if ($parentNames !== []) {
+            $request->setRequestedAffiliation(mb_substr(implode(' › ', $parentNames), 0, 255));
+            $request->setRequestedParentDepartmentName(mb_substr($parentNames[0], 0, 255));
+        }
+        foreach ($parents as $parent) {
+            $mapped = $this->structureIdentities->findOneByProviderAndExternalGroupId('midata', $parent->id)?->getDepartment();
+            if ($mapped instanceof Department) {
+                $request->setRequestedParentDepartment($mapped);
+                break;
+            }
+        }
+        $request->setMessage(sprintf(
+            'MiData-Nachweis: Mitglied der Abteilung «%s»%s, geprüft am %s. Die Abteilung gibt es in eMatChef noch nicht; '
+            . 'die Beitrittsanfrage geht automatisch an ihren Materialwart, sobald sie eingerichtet ist.',
+            $abteilungName,
+            $parentNames !== [] ? ' (' . implode(' › ', $parentNames) . ')' : '',
+            (new \DateTimeImmutable())->format('d.m.Y'),
+        ));
+        $request->setStatus('pending');
+        $this->entityManager->persist($request);
+
+        $event = new AdminJoinRequestEvent();
+        $event->setAdminJoinRequest($request);
+        $event->setUser($user);
+        $event->setAction('created');
+        $event->setPayload(['source' => 'midata_member', 'external_group_id' => $candidate->getExternalGroupId()]);
+        $this->entityManager->persist($event);
+        $this->entityManager->flush();
+
+        try {
+            $this->notifications->notifyAdminJoinRequestCreated($request);
+        } catch (\Throwable $exception) {
+            $this->logger->warning('MiData member request notification failed', [
+                'user_id' => $user->getId(),
+                'exception' => $exception,
+            ]);
+        }
+    }
+
+    /**
+     * Closes the open member request of {@see requestMissingAbteilung()} once the Abteilung exists.
+     */
+    private function closeMissingAbteilungRequests(User $user, Department $department, string $externalGroupId): void
+    {
+        $events = $this->entityManager->getRepository(AdminJoinRequestEvent::class)->findBy([
+            'userId' => $user->getId(),
+            'action' => 'created',
+        ]);
+        foreach ($events as $event) {
+            $payload = $event->getPayload() ?? [];
+            $request = $event->getAdminJoinRequest();
+            if (
+                ($payload['source'] ?? null) !== 'midata_member'
+                || ($payload['external_group_id'] ?? null) !== $externalGroupId
+                || $request->getStatus() !== 'pending'
+            ) {
+                continue;
+            }
+            $request->setAssignedDepartment($department);
+            $request->setStatus('assigned');
+            $closed = new AdminJoinRequestEvent();
+            $closed->setAdminJoinRequest($request);
+            $closed->setUser($user);
+            $closed->setAction('assigned');
+            $closed->setPayload([
+                'source' => 'midata_member',
+                'target_department_id' => $department->getId(),
+                'target_department_name' => $department->getName(),
+            ]);
+            $this->entityManager->persist($closed);
+        }
     }
 
     /**
@@ -602,6 +708,7 @@ final class MiDataDepartmentOnboardingService
         foreach ($this->candidates->findReservedForExternalGroup('midata', $externalGroupId) as $reservation) {
             try {
                 $this->joinFlow->createMiDataVerifiedRequest($reservation->getUser(), $department);
+                $this->closeMissingAbteilungRequests($reservation->getUser(), $department, $externalGroupId);
                 $this->entityManager->remove($reservation);
                 $this->entityManager->flush();
             } catch (\Throwable $exception) {
