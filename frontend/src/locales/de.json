@@ -3409,7 +3409,7 @@
       "versionTitle": "App-Version",
       "versionAria": "App-Version {version}"
     },
-    "totpRequiredNotice": "Für deine Adminrolle ist die Zwei-Faktor-Authentifizierung verpflichtend. Richte sie unter Profil → Sicherheit ein, sonst bleiben administrative Funktionen gesperrt.",
+    "totpGateTitle": "Zwei-Faktor-Authentifizierung einrichten",
     "stepUp": {
       "title": "Sicherheitsbestätigung",
       "totpHint": "Für diese Aktion ist eine erneute Bestätigung nötig. Gib den 6-stelligen Code aus deiner Authenticator-App ein.",
@@ -3596,7 +3596,7 @@
         "active": "Aktiv",
         "inactive": "Nicht aktiv",
         "requiredBadge": "Verpflichtend",
-        "adminBlocked": "Für deine Adminrolle ist die Zwei-Faktor-Authentifizierung verpflichtend. Administrative Funktionen bleiben gesperrt, bis du sie eingerichtet hast.",
+        "adminBlocked": "Für deine Adminrolle ist die Zwei-Faktor-Authentifizierung verpflichtend. Bis du sie eingerichtet hast, bleibt die App gesperrt.",
         "requiredHint": "Für deine Adminrolle ist die Zwei-Faktor-Authentifizierung verpflichtend und kann nicht deaktiviert werden.",
         "locked": "Zu viele Fehlversuche. Bitte versuche es in einigen Minuten erneut.",
         "scanHint": "Scanne den QR-Code mit deiner Authenticator-App oder gib den Setup-Key manuell ein. Gib danach den angezeigten 6-stelligen Code ein.",
