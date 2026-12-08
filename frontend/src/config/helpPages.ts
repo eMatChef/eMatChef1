@@ -82,6 +82,8 @@ export const HELP_PAGES: Record<string, HelpPage> = {
   SupplierRepairs: { area: 'supplier' },
   SupplierRepairTemplates: { area: 'supplier' },
   Profile: { area: 'account', topic: 'profile' },
+  ProfileLogin: { area: 'account', topic: 'profile' },
+  ProfileDevices: { area: 'account', topic: 'profile' },
   ProfileSecurity: { area: 'account', topic: 'profile' },
   ProfileEmails: { area: 'account', topic: 'profile' },
   ProfileIdentities: { area: 'account', topic: 'profile' },
