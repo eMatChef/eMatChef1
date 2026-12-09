@@ -55,6 +55,35 @@ COMPOSE_PROJECT_NAME=ematchef-staging \
 ./deploy/prod-update.sh reset
 ```
 
+### DB-Backup vor jedem Deployment
+
+`deploy/prod-update.sh` sichert die Datenbank **vor** dem Neustart des Backends (dort laufen die Migrationen). Das gilt für alle Modi (`reset`, `pull`, `up`), also für CD Develop, CD Staging und CD Prod.
+
+- **Ablage:** `~/ematchef-backups/<COMPOSE_PROJECT_NAME>-<UTC-Zeitstempel>-<Commit>.dump` (Home des Deploy-Users, z. B. `ematchef-develop-20261209T060000Z-f85586f.dump`). Format `pg_dump -Fc`. Der Commit ist der Stand, der gerade deployt wird; der Dump enthält die DB **vor** dessen Migrationen. Ordner `700`, Dateien `600` (Personendaten).
+- **Prüfung:** Dump muss grösser als 0 Byte sein und `pg_restore --list` bestehen. Sonst bricht das Deployment ab, bevor das Backend neu startet. Ein unlesbarer Dump bleibt als `….dump.partial` zur Analyse liegen.
+- **Log:** Pfad und Grösse stehen im Deployment-Log (`==> DB-Backup OK: …`).
+- **Aufbewahrung:** pro Umgebung die letzten 10 automatischen Dumps (`EMATCHEF_BACKUP_KEEP`, Ordner per `EMATCHEF_BACKUP_DIR`). Gelöscht werden nur Dateien mit genau diesem Namensmuster; manuelle Backups mit anderem Namen bleiben.
+- **Erstinstallation:** Gibt es noch kein Volume `<COMPOSE_PROJECT_NAME>_postgres_data`, wird die Sicherung mit Hinweis übersprungen. Ist das Volume da, die DB aber gestoppt, startet das Skript die DB und sichert trotzdem.
+- **Grenzen:** Die Dumps liegen auf demselben Server (keine Offsite-Kopie) und es gibt keine Platzprüfung; Uploads unter `backend/var/uploads` sind nicht enthalten.
+
+**Wiederherstellen** (Beispiel develop; zuerst in eine Hilfs-DB, dann prüfen):
+
+```bash
+cd /opt/ematchef/develop
+F=~/ematchef-backups/ematchef-develop-…dump        # gewünschten Dump wählen
+docker compose -p ematchef-develop exec -T db createdb -U mvuser restore_check
+docker compose -p ematchef-develop exec -T db pg_restore -U mvuser -d restore_check --no-owner < "$F"
+# Prüfen (Backend gegen Hilfs-DB):
+docker compose -p ematchef-develop exec -T \
+  -e DATABASE_URL="postgresql://mvuser:${POSTGRES_PASSWORD}@db:5432/restore_check?serverVersion=16&charset=utf8" \
+  backend php bin/console app:integrity:check --env=prod
+docker compose -p ematchef-develop exec -T db dropdb -U mvuser restore_check
+```
+
+Echte Rücksicherung der Umgebungs-DB (überschreibt Daten — nur bewusst): Backend stoppen, dann
+`docker compose -p <projekt> exec -T db pg_restore -U mvuser -d mvdb --clean --if-exists --no-owner < "$F"`,
+danach den zum Dump passenden Code-Stand deployen (sonst laufen neuere Migrationen erneut darüber).
+
 **Develop-API / CORS:** Wenn der Browser von `https://app-dev.ematchef.ch` oder `https://devices-dev.ematchef.ch` aus `https://api-dev.ematchef.ch` blockiert („No Access-Control-Allow-Origin“), muss auf dem Develop-Server `CORS_ALLOW_ORIGIN` alle genutzten Frontends erlauben (siehe `deploy/CROSS-SUBDOMAIN-LOGIN.md`, `deploy/develop-droplet.env.example` und optional `deploy/docker-compose.override.develop.example.yml`).
 
 **Staging-API / CORS:** analog mit `deploy/staging-droplet.env.example` und `deploy/docker-compose.override.staging.example.yml` (Backend-Host-Port z. B. `127.0.0.1:8082`, nicht derselbe Port wie develop).
