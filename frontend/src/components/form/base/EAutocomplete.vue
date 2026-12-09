@@ -120,7 +120,8 @@ const props = withDefaults(
   },
 )
 
-const model = defineModel<unknown>({ default: null })
+// Vue 3.5.47 types a default for unknown as object factory; runtime default stays null
+const model = defineModel<unknown>({ default: null as never })
 const search = defineModel<string | null>('search', { default: '' })
 const menuOpen = defineModel<boolean>('menu', { default: false })
 useExclusiveOverlay(menuOpen)
