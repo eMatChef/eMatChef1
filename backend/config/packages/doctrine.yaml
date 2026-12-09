@@ -2,6 +2,9 @@ doctrine:
     dbal:
         url: '%env(resolve:DATABASE_URL)%'
         server_version: '16'
+        schema_manager_factory: App\Doctrine\KnownExpressionIndexSchemaManagerFactory
+        # display_deleted_id wird nur per SQL gepflegt (DepartmentDisplayScreenService), ohne Entity.
+        schema_filter: ~^(?!display_deleted_id$)~
 
     orm:
         auto_generate_proxy_classes: true
