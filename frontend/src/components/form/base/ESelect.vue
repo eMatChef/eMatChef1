@@ -68,7 +68,8 @@ const props = withDefaults(
   }
 )
 
-const model = defineModel<unknown>({ default: null })
+// = unknown, aber ab Vue 3.5.4x akzeptiert defineModel<unknown> kein `default: null` mehr
+const model = defineModel<NonNullable<unknown> | null | undefined>({ default: null })
 const menuOpen = defineModel<boolean>('menu', { default: false })
 useExclusiveOverlay(menuOpen)
 const attrs = useAttrs()
