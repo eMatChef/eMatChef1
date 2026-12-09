@@ -140,6 +140,7 @@ use App\Entity\MiDataMembershipCandidate;
 use App\Entity\OAuthProviderSetting;
 use App\Entity\OnboardingSandboxState;
 use App\Entity\Organisation;
+use App\Entity\PasskeyLoginChallenge;
 use App\Entity\PrintDeviceModel;
 use App\Entity\PrintLayout;
 use App\Entity\PrintMedia;
@@ -170,6 +171,7 @@ use App\Entity\UserDriveLicense;
 use App\Entity\UserEmailAlias;
 use App\Entity\UserRecoveryCode;
 use App\Entity\UserSession;
+use App\Entity\UserPasskey;
 use App\Entity\UserTotp;
 use App\Entity\WorkshopTicket;
 use App\Entity\WorkshopTicketHistory;
@@ -319,6 +321,8 @@ final class IdRegistry
         InboxMessage::class => ['sim', self::CREATED],
         MfaChallenge::class => ['smc', self::NONE],
         OnboardingSandboxState::class => ['sob', self::NONE],
+        UserPasskey::class => ['spk', self::NONE],
+        PasskeyLoginChallenge::class => ['spl', self::NONE],
         UserRecoveryCode::class => ['src', self::NONE],
         SecurityAlertEvent::class => ['sse', self::CREATED],
         TrustedDevice::class => ['std', self::NONE],

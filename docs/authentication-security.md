@@ -298,6 +298,12 @@ Das Entfernen eines Passkeys ist eine sicherheitskritische Aktion und benötigt 
 
 Der Passkey, der als alleiniger Nachweis für die aktuelle Aktion verwendet wird, darf nicht die einzige Grundlage dafür sein, sich selbst als letzten Sicherheitsnachweis zu entfernen.
 
+### Umsetzung (Stand Dezember 2026)
+
+- Passkeys bestätigen als zweiter Faktor Login und Step-up. Zusätzlich «Mit Passkey anmelden» ohne Passwort: Fingerabdruck/PIN (user verification) ist dabei Pflicht, die Sitzung gilt als MFA-verifiziert.
+- Passkeys sind unabhängig von TOTP für alle User verfügbar (Entscheid PO, 2026-12-08). Als Ersatz für den Code bei Login-MFA und Step-up zählen sie nur, wenn TOTP aktiv ist. Für globale Admins bleibt TOTP Pflicht.
+- Hinzufügen und Entfernen verlangen Step-up (AdminMfaPolicy). Relying Party ist der Host von `APP_FRONTEND_URL`.
+
 ---
 
 ## 11. Recovery Codes

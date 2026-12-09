@@ -3303,7 +3303,10 @@
       "useRecovery": "Use a recovery code",
       "useTotp": "Use authenticator code",
       "confirm": "Confirm",
-      "failed": "Confirmation failed."
+      "failed": "Confirmation failed.",
+      "usePasskey": "Confirm with passkey",
+      "passkeyOrCode": "Or enter a code:",
+      "passkeyFailed": "The passkey could not be confirmed."
     },
     "profileModal": {
       "securitySection": "Security",
@@ -3373,6 +3376,7 @@
           "password": "Password",
           "google": "Google",
           "midata": "MiData",
+          "passkey": "Passkey",
           "legacy": "Older login"
         },
         "trustedTitle": "Trusted devices",
@@ -3398,6 +3402,8 @@
         "events": {
           "login_success": "Signed in",
           "totp_enabled": "Two-factor authentication enabled",
+          "passkey_added": "Passkey added",
+          "passkey_removed": "Passkey removed",
           "totp_reset": "Two-factor authentication set up again",
           "totp_disabled": "Two-factor authentication disabled",
           "totp_locked": "Code entry temporarily locked",
@@ -3443,12 +3449,14 @@
           "password": "password",
           "google": "Google",
           "midata": "MiData",
+          "passkey": "Passkey",
           "legacy": "existing session"
         },
         "mfaSources": {
           "totp": "authenticator code",
           "recovery_code": "recovery code",
-          "trusted_device": "trusted device"
+          "trusted_device": "trusted device",
+          "passkey": "Passkey"
         },
         "providers": {
           "google": "Google",
@@ -3473,6 +3481,26 @@
         "filterAllTypes": "All events",
         "filterApply": "Filter",
         "filterReset": "Reset"
+      },
+      "passkeys": {
+        "title": "Passkeys",
+        "hint": "Sign in with your fingerprint, face or a security key, without a password. If you use an authenticator app, the passkey also replaces the code. A passkey is safer than a password because it does not work on fake sites.",
+        "unsupported": "This browser does not support passkeys.",
+        "loadError": "Passkeys could not be loaded.",
+        "saveError": "The change could not be saved.",
+        "createFailed": "The passkey could not be added.",
+        "add": "Add passkey",
+        "create": "Create passkey",
+        "nameLabel": "Name, e.g. laptop or iPhone",
+        "created": "Added on {date}",
+        "lastUsed": "last used on {date}",
+        "neverUsed": "never used",
+        "rename": "Rename",
+        "remove": "Remove",
+        "removeTitle": "Remove passkey?",
+        "removeMessage": "“{name}” can no longer be used for confirmation afterwards.",
+        "added": "Passkey added.",
+        "removed": "Passkey removed."
       },
       "totp": {
         "title": "Two-factor authentication",
@@ -3709,6 +3737,8 @@
     "haveAccount": "Already have an account?",
     "loginButton": "Sign in",
     "loginWithEmatchef": "Sign in with eMatChef",
+    "passkeyLogin": "Sign in with passkey",
+    "passkeyLoginFailed": "Signing in with the passkey failed.",
     "orWith": "or with",
     "socialGoogle": "Google",
     "socialMiData": "MiData",
@@ -3743,7 +3773,10 @@
       "useRecovery": "Use a recovery code",
       "useTotp": "Use authenticator code",
       "cancel": "Cancel",
-      "failed": "Verification failed. Please sign in again."
+      "failed": "Verification failed. Please sign in again.",
+      "usePasskey": "Confirm with passkey",
+      "passkeyOrCode": "Or enter the code from your authenticator app:",
+      "passkeyFailed": "The passkey was cancelled or not recognised."
     },
     "midataOauthNoEmail": "The MiData account has no usable email address.",
     "midataOauthUnverifiedEmail": "The MiData email address is not verified.",

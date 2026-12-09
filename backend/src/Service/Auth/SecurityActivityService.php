@@ -36,6 +36,8 @@ class SecurityActivityService
         'totp_disabled' => null,
         'totp_locked' => null,
         'recovery_codes_regenerated' => null,
+        'passkey_added' => 'passkey',
+        'passkey_removed' => 'passkey',
         'recovery_code_used' => null,
         'step_up_success' => null,
         'step_up_failure' => null,
@@ -67,8 +69,8 @@ class SecurityActivityService
         'trusted_device_used' => 'trusted_device',
     ];
 
-    private const AUTH_METHODS = ['password', 'google', 'midata', 'legacy'];
-    private const MFA_SOURCES = ['totp', 'recovery_code', 'trusted_device'];
+    private const AUTH_METHODS = ['password', 'google', 'midata', 'passkey', 'legacy'];
+    private const MFA_SOURCES = ['totp', 'recovery_code', 'passkey', 'trusted_device'];
 
     public function __construct(
         private readonly EntityManagerInterface $entityManager,

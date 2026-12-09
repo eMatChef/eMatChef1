@@ -98,6 +98,7 @@ security:
         - { path: ^/api/auth/password-reset/confirm, roles: PUBLIC_ACCESS }
         - { path: ^/api/auth/logout, roles: PUBLIC_ACCESS }
         - { path: ^/api/auth/mfa, roles: PUBLIC_ACCESS }
+        - { path: ^/api/auth/passkey, roles: PUBLIC_ACCESS }
         - { path: ^/api/auth/google, roles: PUBLIC_ACCESS }
         - { path: ^/api/auth/midata, roles: PUBLIC_ACCESS }
         - { path: ^/api/auth/microsoft, roles: PUBLIC_ACCESS }

@@ -9,6 +9,7 @@ use App\Entity\User;
 use App\Enum\AuthMethod;
 use App\Service\Auth\MfaChallengeService;
 use App\Service\Auth\MfaException;
+use App\Service\Auth\PasskeyService;
 use App\Service\Auth\TotpException;
 use App\Service\Auth\TotpService;
 use App\Service\Auth\TrustedDevicePolicy;
@@ -31,6 +32,11 @@ final class MfaChallengeServiceTest extends TestCase
     private int $verifyCalls = 0;
 
     private ?\App\Entity\TrustedDevice $trustedDevice = null;
+
+    /** @var list<array{array<string, mixed>, string}> */
+    private array $passkeyCalls = [];
+
+    private bool $passkeyValid = true;
 
     private MfaChallengeService $service;
 
@@ -81,7 +87,18 @@ final class MfaChallengeServiceTest extends TestCase
         $policy = $this->createMock(TrustedDevicePolicy::class);
         $policy->method('daysFor')->willReturn(90);
 
-        $this->service = new MfaChallengeService($em, $totp, $trusted, $policy);
+        $this->passkeyCalls = [];
+        $this->passkeyValid = true;
+        $passkeys = $this->createMock(PasskeyService::class);
+        $passkeys->method('hasPasskeys')->willReturn(true);
+        $passkeys->method('requestOptions')->willReturnCallback(static fn (User $u, string $challenge): array => ['challenge' => bin2hex($challenge)]);
+        $passkeys->method('verify')->willReturnCallback(function (User $u, array $credential, string $challenge): bool {
+            $this->passkeyCalls[] = [$credential, bin2hex($challenge)];
+
+            return $this->passkeyValid;
+        });
+
+        $this->service = new MfaChallengeService($em, $totp, $trusted, $policy, $passkeys);
     }
 
     public function testNoChallengeWithoutActiveTotpOrWithConfirmedProviderMfa(): void
@@ -142,6 +159,33 @@ final class MfaChallengeServiceTest extends TestCase
         self::assertSame($user, $challenge->getUser());
         self::assertSame(AuthMethod::MIDATA, $challenge->getAuthMethod());
         $this->expectMfa(MfaException::INVALID_CHALLENGE, fn () => $this->service->verify($issued['challenge'], 'totp', '123456'));
+    }
+
+    public function testPasskeyVerifiesAgainstTheChallengeOfThisLoginOnly(): void
+    {
+        $issued = $this->service->issueIfRequired($this->user(), AuthMethod::PASSWORD);
+        $other = $this->service->issueIfRequired($this->user(), AuthMethod::PASSWORD);
+        $options = $this->service->passkeyOptions($issued['challenge']);
+
+        $this->service->verify($issued['challenge'], 'passkey', ['id' => 'abc']);
+
+        self::assertSame([[['id' => 'abc'], $options['challenge']]], $this->passkeyCalls);
+        self::assertNotSame($options['challenge'], $this->service->passkeyOptions($other['challenge'])['challenge']);
+        self::assertSame(0, $this->verifyCalls);
+        // verbraucht: weder Optionen noch eine zweite Bestätigung
+        self::assertNull($this->service->passkeyOptions($issued['challenge']));
+        $this->expectMfa(MfaException::INVALID_CHALLENGE, fn () => $this->service->verify($issued['challenge'], 'passkey', ['id' => 'abc']));
+    }
+
+    public function testInvalidPasskeyOrCodeShapeIsRejected(): void
+    {
+        $issued = $this->service->issueIfRequired($this->user(), AuthMethod::PASSWORD);
+        $this->passkeyValid = false;
+
+        $this->expectMfa(MfaException::INVALID_CODE, fn () => $this->service->verify($issued['challenge'], 'passkey', ['id' => 'abc']));
+        $this->expectMfa(MfaException::INVALID_CODE, fn () => $this->service->verify($issued['challenge'], 'passkey', '123456'));
+        $this->expectMfa(MfaException::INVALID_CODE, fn () => $this->service->verify($issued['challenge'], 'totp', ['id' => 'abc']));
+        self::assertSame(0, $this->verifyCalls);
     }
 
     public function testRecoveryCodeMethod(): void

@@ -14,5 +14,6 @@ enum AuthMethod: string
     case PASSWORD = 'password';
     case GOOGLE = 'google';
     case MIDATA = 'midata';
+    case PASSKEY = 'passkey';
     case LEGACY = 'legacy';
 }

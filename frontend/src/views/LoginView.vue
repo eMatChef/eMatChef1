@@ -40,6 +40,12 @@
 
         <form v-if="authStore.pendingMfa" class="login-form" @submit.prevent="handleMfaSubmit">
           <h2 class="login-mfa-title">{{ t('login.mfa.title') }}</h2>
+          <template v-if="mfaPasskeyOptions">
+            <EButton variant="primary" type="button" block :loading="isLoading" data-testid="mfa-passkey" @click="handleMfaPasskey">
+              {{ t('login.mfa.usePasskey') }}
+            </EButton>
+            <p class="login-mfa-hint login-mfa-hint--small">{{ t('login.mfa.passkeyOrCode') }}</p>
+          </template>
           <p class="login-mfa-hint">
             {{ mfaMethod === 'totp' ? t('login.mfa.totpHint') : t('login.mfa.recoveryHint') }}
           </p>
@@ -161,7 +167,7 @@
             <span class="login-or-divider__line" />
           </div>
 
-          <div class="external-provider-grid">
+          <div class="external-provider-grid" :class="{ 'external-provider-grid--five': passkeysAvailable }">
             <button
               v-for="provider in loginProviders"
               :key="provider.key"
@@ -198,6 +204,21 @@
               <span v-if="googleConfigured === false" class="external-provider-card__status">
                 {{ t('login.providerUnavailable') }}
               </span>
+            </button>
+            <button
+              v-if="passkeysAvailable"
+              type="button"
+              class="external-provider-card external-provider-card--passkey"
+              :disabled="isLoading || !passkeyLoginOptions"
+              :aria-label="t('login.passkeyLogin')"
+              :title="t('login.passkeyLogin')"
+              data-testid="passkey-login"
+              @click="handlePasskeyLogin"
+            >
+              <span class="external-provider-card__logo">
+                <v-icon icon="mdi-fingerprint" size="30" />
+              </span>
+              <span class="external-provider-card__label">Passkey</span>
             </button>
           </div>
 
@@ -495,7 +516,10 @@ import {
   register as apiRegister,
   requestPasswordReset,
   resendVerification,
+  fetchMfaPasskeyOptions,
+  fetchPasskeyLoginOptions,
 } from '@/api/auth'
+import { getPasskeyAssertion, passkeysSupported } from '@/utils/passkey'
 import { useAuthStore } from '@/stores/auth'
 import EmcLogoMark from '@/components/brand/EmcLogoMark.vue'
 import { EButton, ECard, ECheckbox, EOtpInput, ESelect, ETextField } from '@/components/form/base'
@@ -1177,6 +1201,81 @@ const mfaMethod = ref<'totp' | 'recovery_code'>('totp')
 const mfaCode = ref('')
 const mfaTrustDevice = ref(false)
 
+// Login ohne Passwort: Optionen vorab laden, damit der Passkey-Aufruf direkt aus dem Klick kommt (Safari).
+const passkeyLoginOptions = ref<Record<string, unknown> | null>(null)
+const passkeysAvailable = passkeysSupported()
+
+async function loadPasskeyLoginOptions() {
+  passkeyLoginOptions.value = null
+  if (!passkeysSupported()) return
+  try {
+    passkeyLoginOptions.value = await fetchPasskeyLoginOptions()
+  } catch {
+    passkeyLoginOptions.value = null
+  }
+}
+void loadPasskeyLoginOptions()
+
+async function handlePasskeyLogin() {
+  const options = passkeyLoginOptions.value
+  if (!options) return
+  clearMessages()
+  let credential: Record<string, unknown>
+  try {
+    credential = await getPasskeyAssertion(options)
+  } catch {
+    error.value = t('login.mfa.passkeyFailed')
+    void loadPasskeyLoginOptions()
+    return
+  }
+  const ok = await authStore.loginWithPasskey(credential)
+  if (!ok) {
+    error.value = authStore.error || t('login.passkeyLoginFailed')
+    void loadPasskeyLoginOptions()
+    return
+  }
+  setLocale(authStore.profile?.language || 'de')
+  isRedirecting.value = true
+  await redirectAfterSuccessfulLogin()
+}
+
+const mfaPasskeyOptions = ref<Record<string, unknown> | null>(null)
+
+// Passkey-Optionen zur offenen Challenge laden (nur wenn der Browser Passkeys kann und das Konto einen hat).
+watch(
+  () => authStore.pendingMfa?.challenge,
+  async (challenge) => {
+    mfaPasskeyOptions.value = null
+    if (!challenge || !passkeysSupported()) return
+    try {
+      mfaPasskeyOptions.value = await fetchMfaPasskeyOptions(challenge)
+    } catch {
+      mfaPasskeyOptions.value = null
+    }
+  },
+  { immediate: true },
+)
+
+async function handleMfaPasskey() {
+  if (!mfaPasskeyOptions.value) return
+  clearMessages()
+  let credential: Record<string, unknown>
+  try {
+    credential = await getPasskeyAssertion(mfaPasskeyOptions.value)
+  } catch {
+    error.value = t('login.mfa.passkeyFailed')
+    return
+  }
+  const ok = await authStore.completeMfa('passkey', credential, mfaTrustDevice.value)
+  if (!ok) {
+    error.value = authStore.error || t('login.mfa.failed')
+    return
+  }
+  setLocale(authStore.profile?.language || 'de')
+  isRedirecting.value = true
+  await redirectAfterSuccessfulLogin()
+}
+
 function toggleMfaMethod() {
   mfaMethod.value = mfaMethod.value === 'totp' ? 'recovery_code' : 'totp'
   mfaCode.value = ''
@@ -1660,6 +1759,10 @@ watch(
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px;
   margin-bottom: 12px;
+}
+
+.external-provider-grid--five {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 
 .external-provider-card {
