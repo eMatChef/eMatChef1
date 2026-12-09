@@ -97,6 +97,7 @@ export default defineConfig(({ mode }) => {
     test: {
       environment: 'node',
       include: ['src/**/*.spec.ts'],
+      setupFiles: process.env.TEST_NOW ? ['src/test-setup/clock.ts'] : [],
     },
   }
 })
