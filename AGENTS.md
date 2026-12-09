@@ -54,6 +54,7 @@ npm run lint            # ESLint
 npm run typecheck       # vue-tsc
 npm test                # Vitest
 npm run build           # Typecheck + Vite-Build
+TEST_NOW=2028-01-15T10:00:00Z npm test   # Vitest mit späterer Uhr (keine Spec darf vom Datum abhängen)
 ```
 
 Backend (im Dev-Stack, `docker compose up -d` im Repo-Root):
