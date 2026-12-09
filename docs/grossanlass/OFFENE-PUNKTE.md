@@ -8,5 +8,5 @@ Stand: 07.12.2026. Nur dokumentiert, nicht behoben. Der Arbeitsvorrat des Grossa
 
 ## Schema
 
-- `doctrine:schema:validate` (geprüft 07.12.2026 auf dem lokalen Stack, `mvdb_neu`): Mapping in Ordnung. Die Datenbank weicht nur in zwei Indizes ab, die eine Migration anlegt und das Mapping nicht kennt (`uniq_ga_skill_dept_name`, `uniq_ga_ext_source_name`); `schema:update` würde sie löschen. Der frühere Fehler zum doppelten Index auf `activity_grossanlass_round_form` tritt nicht mehr auf.
+- `doctrine:schema:validate` (Stand 09.12.2026, frische Datenbank mit allen Migrationen): Mapping und Datenbank grün. Die Ausdrucksindizes `uniq_ga_skill_dept_name` und `uniq_ga_ext_source_name` über `(department_id, lower(name))` blendet `App\Doctrine\KnownExpressionIndexSchemaManagerFactory` bei der Introspektion aus; sie bleiben in der Datenbank, `schema:update` und `migrations:diff` wollen sie nicht mehr löschen. Die Tabelle `display_deleted_id` (nur per SQL gepflegt) ist über `schema_filter` ausgenommen. Neue Ausdrucksindizes gehören in die Migration und in die Liste der Factory; `SchemaMatchesMappingTest` prüft beides.
 - Die früheren Abweichungen zwischen `mvdb` und einer frischen Datenbank (Migrationen vom Oktober) sind mit dem Neuaufbau (neues Ausgangsschema, `mvdb_neu`) hinfällig.
