@@ -17,6 +17,8 @@
 #   EMATCHEF_COMPOSE_BUILD=1  — docker compose … --build (langsam; nur bei Dockerfile/PHP-Base-Änderung)
 #   EMATCHEF_GIT_SSH_IDENTITY — privater Deploy-Key für git@github.com (Pfad, ~ erlaubt). Z. B. für GitHub
 #     Actions (non-interactive SSH): sonst „Permission denied (publickey)“ bei git fetch.
+#   EMATCHEF_BACKUP_DIR  Standard: ~/ematchef-backups (DB-Dump vor jedem Deploy, siehe SERVER-UPDATE.md)
+#   EMATCHEF_BACKUP_KEEP Standard: 10 (automatische Dumps pro COMPOSE_PROJECT_NAME, ältere werden gelöscht)
 
 set -euo pipefail
 
@@ -178,6 +180,77 @@ reset_symfony_prod_cache() {
   clear_symfony_prod_cache_dir
   docker compose -p "$PROJECT" exec -T backend php bin/console cache:warmup --env=prod
 }
+
+# DB-Sicherung vor Backend-Neustart (Migrationen laufen im Entrypoint). Fehler → Abbruch.
+backup_database() {
+  local dir="${EMATCHEF_BACKUP_DIR:-$HOME/ematchef-backups}"
+  local keep="${EMATCHEF_BACKUP_KEEP:-10}"
+  if ! [[ "$keep" =~ ^[1-9][0-9]*$ ]]; then
+    echo "Fehler: EMATCHEF_BACKUP_KEEP muss eine Zahl >= 1 sein (ist: ${keep})." >&2
+    return 1
+  fi
+
+  if ! grep -qx db <<<"$(docker compose -p "$PROJECT" ps --status running --services db 2>/dev/null)"; then
+    if ! docker volume inspect "${PROJECT}_postgres_data" >/dev/null 2>&1; then
+      echo "==> DB-Backup übersprungen: kein DB-Volume ${PROJECT}_postgres_data (Erstinstallation)."
+      return 0
+    fi
+    # Volume vorhanden, DB gestoppt: Daten existieren, also starten und sichern.
+    echo "==> DB-Backup: db läuft nicht, starte sie …"
+    docker compose -p "$PROJECT" up -d db
+    local waited=0
+    until docker compose -p "$PROJECT" exec -T db sh -c 'pg_isready -q -U "$POSTGRES_USER" -d "$POSTGRES_DB"' 2>/dev/null; do
+      if (( waited >= 120 )); then
+        echo "Fehler: DB nach 120s nicht bereit — Deployment abgebrochen (kein Backup)." >&2
+        return 1
+      fi
+      sleep 2
+      waited=$((waited + 2))
+    done
+  fi
+
+  mkdir -p "$dir"
+  chmod 700 "$dir"
+  local file
+  file="${dir}/${PROJECT}-$(date -u +%Y%m%dT%H%M%SZ)-$(git rev-parse --short HEAD 2>/dev/null || echo nogit).dump"
+  echo "==> DB-Backup nach ${file} …"
+  # Dump enthält Personendaten: nur für den Deploy-User lesbar.
+  if ! (umask 077 && docker compose -p "$PROJECT" exec -T db \
+        sh -c 'pg_dump -Fc -U "$POSTGRES_USER" -d "$POSTGRES_DB"' > "${file}.partial"); then
+    rm -f "${file}.partial"
+    echo "Fehler: pg_dump fehlgeschlagen — Deployment abgebrochen, Migrationen nicht gestartet." >&2
+    return 1
+  fi
+  if [[ ! -s "${file}.partial" ]]; then
+    rm -f "${file}.partial"
+    echo "Fehler: DB-Backup ist leer — Deployment abgebrochen, Migrationen nicht gestartet." >&2
+    return 1
+  fi
+  if ! docker compose -p "$PROJECT" exec -T db pg_restore --list < "${file}.partial" >/dev/null; then
+    echo "Fehler: DB-Backup nicht lesbar (pg_restore --list), behalten als ${file}.partial — Deployment abgebrochen." >&2
+    return 1
+  fi
+  mv "${file}.partial" "$file"
+  echo "==> DB-Backup OK: ${file} ($(du -h "$file" | cut -f1))"
+
+  # Aufbewahrung: nur automatische Dumps dieses Projekts (Namensmuster), älteste zuerst (Zeitstempel im Namen).
+  local dumps=()
+  local f
+  shopt -s nullglob
+  for f in "${dir}/${PROJECT}-"[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]T[0-9][0-9][0-9][0-9][0-9][0-9]Z-*.dump; do
+    dumps+=("$f")
+  done
+  shopt -u nullglob
+  local excess=$(( ${#dumps[@]} - keep ))
+  if (( excess > 0 )); then
+    for f in "${dumps[@]:0:excess}"; do
+      echo "==> DB-Backup: altes Backup entfernt: ${f}"
+      rm -f -- "$f"
+    done
+  fi
+}
+
+backup_database
 
 fix_backend_var_permissions
 fix_backend_vendor_volume_permissions
