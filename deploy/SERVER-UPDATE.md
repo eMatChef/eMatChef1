@@ -738,11 +738,26 @@ Pfad und Compose-Aufruf wie beim Medien-Retention-Cron an die jeweilige Umgebung
 
 `app:demo:advance` spielt erreichte Schritte der Demo-Zeitleisten ab, wenn die Demo-Uhr von selbst weiterläuft (Seed-Departments mit Zeitleiste; ein Seitenaufruf schreibt nie). Es gibt keinen internen Scheduler; jede Minute ausführen, nur in Umgebungen mit Demo-Daten (`DemoEnvironmentGuard` lehnt Staging und Production ab):
 
+Auf Develop richtet `deploy/demo-develop.sh cron` den Eintrag ein (`/etc/cron.d/ematchef-demo-advance`, mit `flock` gegen überlappende Läufe). Wichtig ist `-p ematchef-develop`: ohne den Projektnamen nimmt Compose den Verzeichnisnamen und findet den Backend-Container nicht.
+
 ```cron
-* * * * * cd /opt/ematchef/develop && docker compose exec -T backend php bin/console app:demo:advance --all >> /var/log/ematchef-demo-advance.log 2>&1
+* * * * * root cd /opt/ematchef/develop && flock -n /run/ematchef-demo-advance.lock docker compose -p ematchef-develop exec -T backend php bin/console app:demo:advance --all --env=prod >> /var/log/ematchef-demo-advance.log 2>&1
 ```
 
-Pfad und Compose-Aufruf an die Umgebung anpassen. Kein Eintrag in Staging und Production.
+Kein Eintrag in Staging und Production.
+
+## Demo-Seeds auf Develop einspielen (`deploy/demo-develop.sh`)
+
+Auf ematchef-api-dev als root:
+
+```bash
+cd /opt/ematchef/develop
+bash deploy/demo-develop.sh all                       # app:demo:sync --all, app:demo:verify --all, Cron, Status
+bash deploy/demo-develop.sh status                    # nur lesend
+bash deploy/demo-develop.sh reset grossanlass-event   # ein Szenario auf den Seed zurücksetzen
+```
+
+`sync` ist additiv und idempotent (legt fehlende Seed-Daten und Demo-Konten an, überschreibt keine Zustände und keine Uhr). Zurücksetzen und Zurückspulen der Demo-Uhr wirken nur im jeweiligen Demo-Department und sind lokal und auf Develop ohne `EMATCHEF_DEMO_DESTRUCTIVE` erlaubt (`DemoEnvironmentGuard::scenarioResetDenial`); Wipe, Hard-Reset und Testkonten neu anlegen brauchen den Schalter weiterhin. Die Demo-Logins stehen in `backend/data/seeds/dev-demo/demo-accounts.json`.
 
 ## Cron: Sicherheitsprotokoll (IP/User-Agent nach 90 Tagen entfernen)
 

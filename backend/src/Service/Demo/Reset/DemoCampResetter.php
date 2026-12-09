@@ -20,7 +20,7 @@ use Doctrine\ORM\EntityManagerInterface;
  * die Zeitleiste ergänzt Ressorts und Stammdaten. Der Reset löscht deshalb nur Gruppen, die nicht zum Katalog gehören (samt
  * Mitgliedern), setzt die verwalteten Werte über den Sync im Reset-Modus zurück und stellt die Uhr auf den Ausgangspunkt.
  *
- * Sicherheit: nur wo {@see DemoEnvironmentGuard::destructiveDenial()} es erlaubt; jede andere Tabelle mit Department-Bezug, die nicht zur
+ * Sicherheit: nur wo {@see DemoEnvironmentGuard::scenarioResetDenial()} es erlaubt (lokal und Develop); jede andere Tabelle mit Department-Bezug, die nicht zur
  * Grundausstattung gehört, blockiert den Reset, ohne etwas zu löschen. Der Aufrufer (Runner) hält Lock und Transaktion.
  */
 class DemoCampResetter
@@ -40,7 +40,7 @@ class DemoCampResetter
             || !$department->isDemoMode() || !$department->isGrossanlass()) {
             throw new DemoScenarioException('Reset ist nur für das Demo-Department «Grossanlass Camp» zulässig.');
         }
-        if (($denial = $this->guard->destructiveDenial()) !== null) {
+        if (($denial = $this->guard->scenarioResetDenial()) !== null) {
             throw new DemoScenarioException($denial);
         }
         $id = (string) $department->getId();

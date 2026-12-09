@@ -205,10 +205,11 @@ final class RunnerAndCommandsTest extends ScenarioTestCase
                 }
             }
 
-            // Reset: nur mit destruktiver Freigabe überhaupt bis zum Runner (Runner ist hier gemockt).
+            // Reset eines Szenarios: lokal und auf Develop (auch ohne Schalter) bis zum Runner (hier gemockt), sonst nie.
             $tester = new CommandTester(new DemoResetCommand($guard, $registry, $runner));
             $code = $tester->execute(['--scenario' => 'materialverwaltung', '--confirm' => 'materialverwaltung']);
-            self::assertSame($destructive ? Command::SUCCESS : Command::FAILURE, $code, $label . ' reset');
+            $resetAllowed = \in_array($name, ['', 'develop'], true) && $additive;
+            self::assertSame($resetAllowed ? Command::SUCCESS : Command::FAILURE, $code, $label . ' reset');
         }
     }
 

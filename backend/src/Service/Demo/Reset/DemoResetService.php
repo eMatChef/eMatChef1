@@ -21,8 +21,7 @@ use Doctrine\ORM\EntityManagerInterface;
  * Demo-Reset für die Oberfläche (gelber Testumgebungs-Balken): Status, Vorschau (Dry-Run) und Ausführung.
  *
  * Schutz (jeweils serverseitig, in dieser Reihenfolge):
- *  - Umgebung: {@see DemoEnvironmentGuard::destructiveDenial()} (lokal; Develop nur mit EMATCHEF_DEMO_DESTRUCTIVE=1;
- *    Staging und Production nie),
+ *  - Umgebung: {@see DemoEnvironmentGuard::scenarioResetDenial()} (lokal und Develop; Staging und Production nie),
  *  - nur ausdrücklich unterstützte Szenarien ({@see self::SUPPORTED}) und nur deren Szenario-Department,
  *  - Berechtigung: Mitglied mit Freigabe-Recht (MW, OK-Leitung) oder Administrator dieses Departments,
  *  - Ausführung nur mit Szenario-Bestätigung und dem Plan-Hash der Vorschau; weicht der Plan beim Ausführen ab,
@@ -114,7 +113,7 @@ class DemoResetService
 
     private function denial(User $user, ?Department $department): ?string
     {
-        if ($denial = $this->guard->destructiveDenial()) {
+        if ($denial = $this->guard->scenarioResetDenial()) {
             return $denial;
         }
         if (!$department instanceof Department) {
