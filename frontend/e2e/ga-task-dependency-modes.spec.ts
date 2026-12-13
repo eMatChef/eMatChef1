@@ -28,7 +28,7 @@ test.describe('GA Abhängigkeiten gleichzeitig', () => {
     await page.goto('/login')
     await page.getByRole('textbox', { name: /E-Mail/i }).fill(email!)
     await page.locator('input[type="password"]').first().fill(password!)
-    await page.getByRole('button', { name: /Anmelden/i }).click()
+    await page.getByRole('button', { name: /^Anmelden/i }).click()
     await page.waitForURL((url) => !/\/login(?:\?|$)/.test(url.pathname), { timeout: 60_000 })
     await page.waitForLoadState('networkidle')
   }

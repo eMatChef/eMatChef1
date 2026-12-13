@@ -45,7 +45,7 @@ test.describe.serial('GA Logistik: Disposition bis QR-Ablieferung', () => {
     await page.goto('/login', { timeout: 120_000 })
     await page.getByRole('textbox', { name: /E-Mail/i }).fill(email)
     await page.locator('input[type="password"]').first().fill(password!)
-    await page.getByRole('button', { name: /Anmelden/i }).click()
+    await page.getByRole('button', { name: /^Anmelden/i }).click()
     await page.waitForURL((url) => !/\/login(?:\?|$)/.test(url.pathname), { timeout: 60_000 })
     page.on('pageerror', (err) => !/WebSocket/.test(err.message) && problems.push(`pageerror: ${err.message}`))
     return page
