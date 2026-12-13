@@ -40,7 +40,7 @@ class UserSession
     #[ORM\Column(name: 'mfa_verified_at', type: 'datetime', nullable: true)]
     private ?\DateTime $mfaVerifiedAt = null;
 
-    /** Womit die Sitzung MFA-verifiziert wurde: totp, recovery_code oder trusted_device (nie ein Step-up). */
+    /** Womit die Sitzung MFA-verifiziert wurde: totp, recovery_code, passkey oder trusted_device (nie ein Step-up). */
     #[ORM\Column(name: 'mfa_source', type: 'string', length: 24, nullable: true)]
     private ?string $mfaSource = null;
 
@@ -50,6 +50,13 @@ class UserSession
 
     #[ORM\Column(name: 'step_up_at', type: 'datetime', nullable: true)]
     private ?\DateTime $stepUpAt = null;
+
+    /** Offene Passkey-Challenge (Registrierung oder Step-up), base64url; einmal verwendbar. */
+    #[ORM\Column(name: 'webauthn_challenge', type: 'string', length: 64, nullable: true)]
+    private ?string $webauthnChallenge = null;
+
+    #[ORM\Column(name: 'webauthn_challenge_expires_at', type: 'datetime', nullable: true)]
+    private ?\DateTime $webauthnChallengeExpiresAt = null;
 
     #[ORM\Column(name: 'revoked_at', type: 'datetime', nullable: true)]
     private ?\DateTime $revokedAt = null;
@@ -134,6 +141,26 @@ class UserSession
     {
         return $this->authMethod !== AuthMethod::LEGACY
             && $this->createdAt >= (clone ($now ?? new \DateTime()))->modify('-' . $seconds . ' seconds');
+    }
+
+    public function setWebauthnChallenge(string $challenge, \DateTime $expiresAt): self
+    {
+        $this->webauthnChallenge = $challenge;
+        $this->webauthnChallengeExpiresAt = $expiresAt;
+
+        return $this;
+    }
+
+    /** Liefert die noch gültige Passkey-Challenge und verbraucht sie (einmal verwendbar). */
+    public function takeWebauthnChallenge(): ?string
+    {
+        $challenge = $this->webauthnChallengeExpiresAt !== null && $this->webauthnChallengeExpiresAt > new \DateTime()
+            ? $this->webauthnChallenge
+            : null;
+        $this->webauthnChallenge = null;
+        $this->webauthnChallengeExpiresAt = null;
+
+        return $challenge;
     }
 
     public function hasFreshStepUp(int $seconds, ?\DateTime $now = null): bool

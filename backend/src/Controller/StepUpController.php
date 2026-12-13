@@ -6,6 +6,7 @@ namespace App\Controller;
 
 use App\Entity\User;
 use App\Service\Auth\CurrentAuthSession;
+use App\Service\Auth\PasskeyService;
 use App\Service\Auth\StepUpService;
 use App\Service\Auth\TotpException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -24,10 +25,11 @@ final class StepUpController extends AbstractController
     public function __construct(
         private readonly StepUpService $stepUp,
         private readonly CurrentAuthSession $currentSession,
+        private readonly PasskeyService $passkeys,
     ) {
     }
 
-    /** Body: {"code": "<TOTP- oder Recovery Code>"} */
+    /** Body: {"code": "<TOTP- oder Recovery Code>"} oder {"credential": {...}} (Passkey, nach /passkey-options) */
     #[Route('', name: 'confirm', methods: ['POST'])]
     public function confirm(Request $request): JsonResponse
     {
@@ -43,6 +45,9 @@ final class StepUpController extends AbstractController
 
         $data = json_decode($request->getContent(), true);
         $code = \is_array($data) && \is_string($data['code'] ?? null) ? $data['code'] : '';
+        if (\is_array($data) && \is_array($data['credential'] ?? null)) {
+            $code = $data['credential'];
+        }
 
         try {
             $this->stepUp->confirm($user, $session, $code);
@@ -57,6 +62,21 @@ final class StepUpController extends AbstractController
         return $this->noStore(new JsonResponse([
             'step_up' => true,
             'valid_for' => StepUpService::FRESHNESS_SECONDS,
+        ]));
+    }
+
+    /** WebAuthn-Optionen für den Step-up mit Passkey; options: null, wenn der User keinen Passkey hat. */
+    #[Route('/passkey-options', name: 'passkey_options', methods: ['POST'])]
+    public function passkeyOptions(): JsonResponse
+    {
+        $user = $this->getUser();
+        $session = $this->currentSession->getAuthenticated();
+        if (!$user instanceof User || $session === null) {
+            return $this->noStore(new JsonResponse(['options' => null]));
+        }
+
+        return $this->noStore(new JsonResponse([
+            'options' => $this->passkeys->hasPasskeys($user) ? $this->passkeys->startStepUp($user, $session) : null,
         ]));
     }
 

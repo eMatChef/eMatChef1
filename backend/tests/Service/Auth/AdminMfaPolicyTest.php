@@ -52,6 +52,10 @@ final class AdminMfaPolicyTest extends TestCase
         yield 'revoke other sessions needs self step-up' => ['POST', '/api/profiles/p1/security/sessions/revoke-others', '', AdminMfaPolicy::LEVEL_SELF_STEP_UP];
         yield 'listing sessions' => ['GET', '/api/profiles/p1/security/sessions', '', AdminMfaPolicy::LEVEL_SETUP];
         yield 'revoking one session needs self step-up' => ['DELETE', '/api/profiles/p1/security/sessions/abc', '', AdminMfaPolicy::LEVEL_SELF_STEP_UP];
+        yield 'starting to add a passkey needs self step-up' => ['POST', '/api/profiles/p1/security/passkeys/options', '', AdminMfaPolicy::LEVEL_SELF_STEP_UP];
+        yield 'removing a passkey needs self step-up' => ['DELETE', '/api/profiles/p1/security/passkeys/spk1', '', AdminMfaPolicy::LEVEL_SELF_STEP_UP];
+        yield 'renaming a passkey' => ['PATCH', '/api/profiles/p1/security/passkeys/spk1', '{}', AdminMfaPolicy::LEVEL_SETUP];
+        yield 'passkey login options are public' => ['POST', '/api/auth/mfa/passkey-options', '', null];
         yield 'revoking trust' => ['DELETE', '/api/profiles/p1/security/trusted-devices/d1', '', AdminMfaPolicy::LEVEL_SETUP];
         yield 'start linking Google needs sensitive-self level' => ['POST', '/api/auth/link/google', '', AdminMfaPolicy::LEVEL_SELF_SENSITIVE];
         yield 'start linking MiData needs sensitive-self level' => ['POST', '/api/auth/link/midata', '', AdminMfaPolicy::LEVEL_SELF_SENSITIVE];

@@ -3418,7 +3418,10 @@
       "useRecovery": "Recovery Code verwenden",
       "useTotp": "Authenticator-Code verwenden",
       "confirm": "Bestätigen",
-      "failed": "Bestätigung fehlgeschlagen."
+      "failed": "Bestätigung fehlgeschlagen.",
+      "usePasskey": "Mit Passkey bestätigen",
+      "passkeyOrCode": "Oder gib einen Code ein:",
+      "passkeyFailed": "Der Passkey konnte nicht bestätigt werden."
     },
     "profileModal": {
       "securitySection": "Sicherheit",
@@ -3488,6 +3491,7 @@
           "password": "Passwort",
           "google": "Google",
           "midata": "MiData",
+          "passkey": "Passkey",
           "legacy": "Älteres Login"
         },
         "trustedTitle": "Vertrauenswürdige Geräte",
@@ -3513,6 +3517,8 @@
         "events": {
           "login_success": "Anmeldung",
           "totp_enabled": "Zwei-Faktor-Authentifizierung aktiviert",
+          "passkey_added": "Passkey hinzugefügt",
+          "passkey_removed": "Passkey entfernt",
           "totp_reset": "Zwei-Faktor-Authentifizierung neu eingerichtet",
           "totp_disabled": "Zwei-Faktor-Authentifizierung deaktiviert",
           "totp_locked": "Code-Eingabe vorübergehend gesperrt",
@@ -3558,12 +3564,14 @@
           "password": "Passwort",
           "google": "Google",
           "midata": "MiData",
+          "passkey": "Passkey",
           "legacy": "bestehende Sitzung"
         },
         "mfaSources": {
           "totp": "Authenticator-Code",
           "recovery_code": "Recovery Code",
-          "trusted_device": "Vertrauenswürdiges Gerät"
+          "trusted_device": "Vertrauenswürdiges Gerät",
+          "passkey": "Passkey"
         },
         "providers": {
           "google": "Google",
@@ -3588,6 +3596,26 @@
         "filterAllTypes": "Alle Ereignisse",
         "filterApply": "Filtern",
         "filterReset": "Zurücksetzen"
+      },
+      "passkeys": {
+        "title": "Passkeys",
+        "hint": "Melde dich mit Fingerabdruck, Gesichtserkennung oder Sicherheitsschlüssel an, ganz ohne Passwort. Nutzt du die Authenticator-App, ersetzt der Passkey auch den Code. Ein Passkey ist sicherer als ein Passwort, weil er auf gefälschten Seiten nicht funktioniert.",
+        "unsupported": "Dieser Browser unterstützt keine Passkeys.",
+        "loadError": "Passkeys konnten nicht geladen werden.",
+        "saveError": "Die Änderung konnte nicht gespeichert werden.",
+        "createFailed": "Der Passkey konnte nicht hinzugefügt werden.",
+        "add": "Passkey hinzufügen",
+        "create": "Passkey erstellen",
+        "nameLabel": "Name, z. B. Laptop oder iPhone",
+        "created": "Hinzugefügt am {date}",
+        "lastUsed": "zuletzt verwendet am {date}",
+        "neverUsed": "noch nie verwendet",
+        "rename": "Umbenennen",
+        "remove": "Entfernen",
+        "removeTitle": "Passkey entfernen?",
+        "removeMessage": "«{name}» kann danach nicht mehr zur Bestätigung verwendet werden.",
+        "added": "Passkey hinzugefügt.",
+        "removed": "Passkey entfernt."
       },
       "totp": {
         "title": "Zwei-Faktor-Authentifizierung",
@@ -3859,6 +3887,8 @@
     "haveAccount": "Hast du bereits ein Konto?",
     "loginButton": "Anmelden",
     "loginWithEmatchef": "Anmelden mit eMatChef",
+    "passkeyLogin": "Mit Passkey anmelden",
+    "passkeyLoginFailed": "Die Anmeldung mit dem Passkey ist fehlgeschlagen.",
     "orWith": "oder mit",
     "socialGoogle": "Google",
     "socialMiData": "MiData",
@@ -3894,7 +3924,10 @@
       "useRecovery": "Recovery Code verwenden",
       "useTotp": "Authenticator-Code verwenden",
       "cancel": "Abbrechen",
-      "failed": "Bestätigung fehlgeschlagen. Bitte melde dich erneut an."
+      "failed": "Bestätigung fehlgeschlagen. Bitte melde dich erneut an.",
+      "usePasskey": "Mit Passkey bestätigen",
+      "passkeyOrCode": "Oder gib den Code aus deiner Authenticator-App ein:",
+      "passkeyFailed": "Der Passkey wurde abgebrochen oder nicht erkannt."
     },
     "midataOauthNoEmail": "Das MiData-Konto hat keine verwendbare E-Mail-Adresse.",
     "midataOauthUnverifiedEmail": "Die MiData-E-Mail-Adresse ist nicht bestätigt.",

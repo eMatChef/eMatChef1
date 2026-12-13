@@ -280,7 +280,7 @@ export interface MfaChallengeResponse {
   trust_days?: number
 }
 
-export type MfaMethod = 'totp' | 'recovery_code'
+export type MfaMethod = 'totp' | 'recovery_code' | 'passkey'
 
 export function isMfaChallenge(value: unknown): value is MfaChallengeResponse {
   const v = value as Partial<MfaChallengeResponse> | null
@@ -292,17 +292,38 @@ export async function login(email: string, password: string): Promise<LoginRespo
   return parseLoginResponse(response)
 }
 
-/** Challenge + TOTP- oder Recovery-Code einlösen; Antwort wie ein normaler Login (Tokens als HttpOnly-Cookies). */
+/** Login ohne Passwort: WebAuthn-Optionen (der Browser bietet die Passkeys dieser Seite an). */
+export async function fetchPasskeyLoginOptions(): Promise<Record<string, unknown>> {
+  const { data } = await apiClient.post<{ options: Record<string, unknown> }>('/api/auth/passkey/options')
+  return data.options
+}
+
+/** Login ohne Passwort: Passkey-Assertion einlösen; Antwort wie ein normaler Login. */
+export async function loginWithPasskey(credential: Record<string, unknown>): Promise<LoginResponse> {
+  const parsed = parseLoginResponse(await apiClient.post<LoginResponse>('/api/auth/passkey/login', { credential }))
+  if (isMfaChallenge(parsed)) {
+    throw new Error('Unerwartete MFA-Antwort')
+  }
+  return parsed
+}
+
+/** WebAuthn-Optionen zur offenen Login-Challenge; null, wenn das Konto keinen Passkey hat. */
+export async function fetchMfaPasskeyOptions(challenge: string): Promise<Record<string, unknown> | null> {
+  const { data } = await apiClient.post<{ options: Record<string, unknown> | null }>('/api/auth/mfa/passkey-options', { challenge })
+  return data.options
+}
+
+/** Challenge + TOTP-, Recovery-Code oder Passkey einlösen; Antwort wie ein normaler Login (Tokens als HttpOnly-Cookies). */
 export async function verifyMfa(
   challenge: string,
   method: MfaMethod,
-  code: string,
+  code: string | Record<string, unknown>,
   trustDevice = false,
 ): Promise<LoginResponse> {
   const response = await apiClient.post<LoginResponse>('/api/auth/mfa/verify', {
     challenge,
     method,
-    code,
+    ...(typeof code === 'string' ? { code } : { credential: code }),
     ...(trustDevice ? { trust_device: true } : {}),
   })
   const parsed = parseLoginResponse(response)

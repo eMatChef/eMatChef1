@@ -4,6 +4,7 @@ import { ref, computed } from 'vue'
 import {
   login as apiLogin,
   verifyMfa as apiVerifyMfa,
+  loginWithPasskey as apiLoginWithPasskey,
   isMfaChallenge,
   type MfaMethod,
   logout as apiLogout,
@@ -373,13 +374,13 @@ export const useAuthStore = defineStore('auth', () => {
     pendingMfa.value = null
   }
 
-  async function completeMfa(method: MfaMethod, code: string, trustDevice = false): Promise<boolean> {
+  async function completeMfa(method: MfaMethod, code: string | Record<string, unknown>, trustDevice = false): Promise<boolean> {
     const pending = pendingMfa.value
     if (!pending) return false
     try {
       loadingUser.value = true
       error.value = null
-      const response = await apiVerifyMfa(pending.challenge, method, code.trim(), trustDevice)
+      const response = await apiVerifyMfa(pending.challenge, method, typeof code === 'string' ? code.trim() : code, trustDevice)
       pendingMfa.value = null
       await applyLoginResponse(response)
       return true
@@ -391,6 +392,22 @@ export const useAuthStore = defineStore('auth', () => {
         pendingMfa.value = null
       }
       error.value = e?.response?.data?.error || 'Bestätigung fehlgeschlagen'
+      return false
+    } finally {
+      loadingUser.value = false
+    }
+  }
+
+  /** Login nur mit Passkey (Fingerabdruck/PIN); kein Code nötig. */
+  async function loginWithPasskey(credential: Record<string, unknown>): Promise<boolean> {
+    try {
+      loadingUser.value = true
+      error.value = null
+      await applyLoginResponse(await apiLoginWithPasskey(credential))
+      return true
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { error?: string } } }
+      error.value = e?.response?.data?.error || 'Login fehlgeschlagen'
       return false
     } finally {
       loadingUser.value = false
@@ -702,6 +719,7 @@ export const useAuthStore = defineStore('auth', () => {
     beginMfa,
     cancelMfa,
     completeMfa,
+    loginWithPasskey,
     logout,
     loadUserSession,
     loadUserSessionFromCookie,

@@ -5,6 +5,7 @@
     <ProfileSecurityExternalIdentitiesSection :open="true" />
     <ProfilePasswordSection />
     <ProfileSecurityTotpSection :open="true" />
+    <ProfileSecurityPasskeySection :open="true" />
   </div>
 </template>
 
@@ -21,6 +22,7 @@ import ProfileEmailsSection from '@/components/layout/ProfileEmailsSection.vue'
 import ProfileSecurityExternalIdentitiesSection from '@/components/layout/ProfileSecurityExternalIdentitiesSection.vue'
 import ProfilePasswordSection from '@/components/layout/ProfilePasswordSection.vue'
 import ProfileSecurityTotpSection from '@/components/layout/ProfileSecurityTotpSection.vue'
+import ProfileSecurityPasskeySection from '@/components/layout/ProfileSecurityPasskeySection.vue'
 
 const { t } = useI18n()
 const route = useRoute()

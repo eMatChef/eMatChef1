@@ -56,6 +56,10 @@ final class AdminMfaPolicy
         ['methods' => ['POST'], 'pattern' => '#^/api/profiles/[^/]+/security/sessions/revoke-others$#', 'level' => self::LEVEL_SELF_STEP_UP],
         ['methods' => ['DELETE'], 'pattern' => '#^/api/profiles/[^/]+/security/sessions/[^/]+$#', 'level' => self::LEVEL_SELF_STEP_UP],
 
+        // Eigenes Konto: Passkey hinzufügen (Start) und entfernen
+        ['methods' => ['POST'], 'pattern' => '#^/api/profiles/[^/]+/security/passkeys/options$#', 'level' => self::LEVEL_SELF_STEP_UP],
+        ['methods' => ['DELETE'], 'pattern' => '#^/api/profiles/[^/]+/security/passkeys/[^/]+$#', 'level' => self::LEVEL_SELF_STEP_UP],
+
         // Eigenes Konto: externe Login-Identitäten verbinden (Start des OAuth-Link-Flows) und trennen
         ['methods' => ['POST'], 'pattern' => '#^/api/auth/link/(google|midata)$#', 'level' => self::LEVEL_SELF_SENSITIVE],
         ['methods' => ['DELETE'], 'pattern' => '#^/api/profiles/[^/]+/security/external-identities/[^/]+$#', 'level' => self::LEVEL_SELF_SENSITIVE],

@@ -20,7 +20,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
- * Zweiter Login-Schritt: Challenge + TOTP- oder Recovery-Code. Erst hier entstehen Sitzung und Tokens.
+ * Zweiter Login-Schritt: Challenge + TOTP-, Recovery-Code oder Passkey. Erst hier entstehen Sitzung und Tokens.
  */
 #[Route('/api/auth/mfa', name: 'api_auth_mfa_')]
 final class MfaController extends AbstractController
@@ -36,7 +36,7 @@ final class MfaController extends AbstractController
     ) {
     }
 
-    /** Body: {"challenge": "...", "method": "totp"|"recovery_code", "code": "...", "trust_device": bool (optional)} */
+    /** Body: {"challenge": "...", "method": "totp"|"recovery_code"|"passkey", "code": "..." (bei passkey: "credential": {...}), "trust_device": bool (optional)} */
     #[Route('/verify', name: 'verify', methods: ['POST'])]
     public function verify(Request $request): Response
     {
@@ -45,6 +45,9 @@ final class MfaController extends AbstractController
         $challenge = \is_string($data['challenge'] ?? null) ? $data['challenge'] : '';
         $method = \is_string($data['method'] ?? null) ? $data['method'] : '';
         $code = \is_string($data['code'] ?? null) ? $data['code'] : '';
+        if ($method === MfaChallengeService::METHOD_PASSKEY) {
+            $code = \is_array($data['credential'] ?? null) ? $data['credential'] : [];
+        }
         $trustDevice = ($data['trust_device'] ?? false) === true;
 
         try {
@@ -67,7 +70,7 @@ final class MfaController extends AbstractController
         $session->markMfaVerified($method);
         $trustCookie = null;
         if ($trustDevice) {
-            // Nur nach tatsächlich bestandener MFA (TOTP oder Recovery Code) und ausdrücklicher Wahl des Users.
+            // Nur nach tatsächlich bestandener MFA (TOTP, Recovery Code oder Passkey) und ausdrücklicher Wahl des Users.
             ['device' => $device, 'cookie' => $trustCookie] = $this->trustedDevices->grant($user, $request);
             $session->setTrustedDevice($device);
         }
@@ -80,6 +83,16 @@ final class MfaController extends AbstractController
         }
 
         return $response;
+    }
+
+    /** Body: {"challenge": "..."}; liefert die WebAuthn-Optionen, falls der User einen Passkey hat (sonst options: null). */
+    #[Route('/passkey-options', name: 'passkey_options', methods: ['POST'])]
+    public function passkeyOptions(Request $request): Response
+    {
+        $data = json_decode($request->getContent(), true);
+        $challenge = \is_array($data) && \is_string($data['challenge'] ?? null) ? $data['challenge'] : '';
+
+        return $this->noStore(new JsonResponse(['options' => $this->mfaChallenges->passkeyOptions($challenge)]));
     }
 
     private function noStore(Response $response): Response
