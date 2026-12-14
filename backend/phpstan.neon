@@ -3,6 +3,9 @@ includes:
 
 parameters:
   level: 1
+  # Laufzeit ist PHP 8.4 (Dockerfile, CI, composer platform). Ohne Angabe nimmt PHPStan >= 2.4 die
+  # Untergrenze aus require.php (>=8.1) und meldet readonly-Klassen und typisierte Konstanten als Fehler.
+  phpVersion: 80400
   paths:
     - src
   # Choice/Assert-Attribute ohne separates Validator-Package in CI.
