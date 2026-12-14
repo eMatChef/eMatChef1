@@ -168,4 +168,18 @@ Zeltblatt-Struktur in `repair_template`. Ein Import aus OMC ist ein eigenes, sep
 7. **feat: Firmen-API** – dokumentierte API für Aufträge, Status, Beträge, Vorlagen und Preise (Token je Firma).
 8. **feat: Tarif der Firma (Kostenbeitrag)** – Felder `billing_tier`, `contract_until`, Notiz für Superadmin; Abrechnung von Hand.
 9. **docs: Hilfe Firmenportal, Favoriten und Reparaturaufträge** auf docs.ematchef.ch.
-10. **Pilot Zelthangar** – Firma anlegen, Vorlagen (z. B. Phoenix 8er) im Portal erfassen, als Favorit eines Demo-Departments; Demo-Seed ergänzen. OMC-Import separat.
+10. **Pilot Zelthangar** – echte Firma anlegen, Vorlagen (z. B. Phoenix 8er) im Portal erfassen. OMC-Import separat. Demo-Seed: siehe Abschnitt 7.
+
+## 7. Demo-Seed `GEPLANT`
+
+`ENTSCHIEDEN` (PO, 14.12.2026): Der ganze Ablauf ist im Demo-Seed sichtbar, mit Material aus der Demo-Abteilung.
+Grundlage sind `DemoDepartmentInventorySeedService` (Material, Chargen mit Seriennummern, Werkstatt-Tickets) und
+`DemoSupplierSeedService` («Demo Lieferant», `supplier@demo.ematchef.ch`, Capability `repairs`). Im Seed wird eine
+fiktive Firma verwendet, keine echte Marke; der Pilot mit Zelthangar ist davon getrennt.
+
+- Demo-Zelte der Abteilung sind mit einer Reparaturvorlage verknüpft (`material_item.repair_template_key`).
+- «Demo Lieferant» hat eigene Reparaturvorlagen mit Preisen, Rundumcheck und Kostendach (4.2).
+- Favoriten: Demo-Abteilung hat «Demo Lieferant» als Favorit und umgekehrt (4.1).
+- Werkstatt-Beispiele aus Defektmeldungen: ein Ticket intern repariert, eines in Triage, zwei extern in einem
+  Reparaturauftrag an «Demo Lieferant» (einer in Arbeit, einer wartet wegen Überschreitung des Kostendachs auf Freigabe).
+- Jedes Umsetzungs-Issue (Favoriten, Vorlagen, Auftrag) ergänzt den Seed um seinen Teil; Doku in `docs/demo/scenarios/DEPARTMENT.md`.
