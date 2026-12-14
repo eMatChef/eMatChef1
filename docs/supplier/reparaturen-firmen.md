@@ -35,6 +35,11 @@ umfasst genau ein Ticket; kein Kostendach; Zuweisung prüft nicht, ob die Firma 
 - `ENTSCHIEDEN` **Nur aktive Firmen** (`status = active`, Capability `repairs`) können Aufträge erhalten.
 - `ENTSCHIEDEN` **Die Firma pflegt ihr Angebot selbst:** Zeltmodelle bzw. Vorlagen mit Teilen, Reparaturpositionen,
   Diagramm-Markierungen, Bildern, Grundgebühren, Diensten (waschen, imprägnieren) und Preisen.
+- `ENTSCHIEDEN` **Firmen anlegen dürfen auch Org- und Suborg-Admins** (`org`, `sub`), nicht nur der Plattform-Admin.
+  Das ändert die bisherige Regel in [supplier-portal.md](./supplier-portal.md) («nur Support/Plattform-Admin»). Eine
+  Selbstregistrierung von Firmen gibt es weiterhin nicht. Die Firma ist danach plattformweit sichtbar und gehört nicht
+  der anlegenden Organisation; `created_by` und die anlegende Organisation werden festgehalten. Die Firma ist sofort
+  aktiv (`status = active`); der Superadmin kann sie jederzeit sperren (Entscheid PO, 14.12.2026).
 
 ## 4. Modell
 
@@ -152,6 +157,7 @@ Zeltblatt-Struktur in `repair_template`. Ein Import aus OMC ist ein eigenes, sep
 ## 6. Umsetzung (Issues, Reihenfolge)
 
 1. **docs: Konzept Reparaturen mit Firmen** – dieses Dokument; Entscheide in `knowledge/03_department/09_Zusammenarbeit.md`.
+1b. **feat: Org- und Suborg-Admins legen Firmen an** – `SupplierCompanyAdminController::create` für `org`/`sub` öffnen, `created_by` und anlegende Organisation speichern, UI in der Org-Verwaltung; `supplier-portal.md` nachführen.
 2. **fix: Reparatur nur an aktive Firmen zuweisen** – `WorkshopController`, `WorkshopSendToSupplierService`, `SupplierShopService::listRepairCompanies` (bereits aktiv gefiltert); Test.
 3. **feat: Favoriten Verein ↔ Firma** – Entity, Migration, API (markieren, entfernen), Favoriten oben im Werkstatt-Dialog, Favoritenliste im Firmenportal, Einstellung «nur Favoriten».
 4. **feat: Firmen pflegen eigene Reparaturvorlagen** – Besitzer an `repair_template`, Editor im Portal (Teile, Positionen, Diagramm, Bilder, Preise, Rundumcheck), Kopie aus Plattform-Vorlage.
