@@ -57,6 +57,8 @@ final class HelpTextEditIntegrationTest extends TestCase
                 ['file' => 'app', 'key' => self::KEY, 'value' => '<b>fett</b>'],
                 ['file' => 'app', 'key' => self::KEY, 'value' => ''],
                 ['file' => 'detail', 'key' => 'admin.users', 'value' => 'x'],
+                ['file' => 'detail', 'key' => 'pages.other.index.body', 'value' => 'x'],
+                ['file' => 'detail', 'key' => 'pages.start.index.footer', 'value' => 'x'],
                 ['file' => 'other', 'key' => self::KEY, 'value' => 'x'],
             ] as $change) {
                 try {
@@ -82,6 +84,21 @@ final class HelpTextEditIntegrationTest extends TestCase
             self::assertSame('Neu', $values['help.quick.topics.dashboard.p4']);
             self::assertSame('', $values['help.quick.topics.dashboard.p2']);
             self::assertSame('Frage?', $values['grossanlass.help.topics.overview.faq.fneu.q']);
+        });
+    }
+
+    public function testDocsPagesCanBeAddedAndRemoved(): void
+    {
+        $this->with(function (HelpTextEditService $svc, User $user): void {
+            $user->getProfile()->setRoles(['ROLE_USER', HelpTextEditService::EDITOR_ROLE]);
+            self::assertSame(3, $svc->save($user, [
+                ['file' => 'detail', 'key' => 'pages.guides.neueSeite.title', 'value' => 'Neue Seite', 'base' => ''],
+                ['file' => 'detail', 'key' => 'pages.guides.neueSeite.body', 'value' => str_repeat('Text ', 6000), 'base' => ''],
+                ['file' => 'detail', 'key' => 'pages.dev.demoSeed.title', 'value' => '', 'base' => 'Demo-Seed'],
+            ]));
+            $values = array_column($svc->current(), 'value', 'key');
+            self::assertSame('Neue Seite', $values['pages.guides.neueSeite.title']);
+            self::assertSame('', $values['pages.dev.demoSeed.title']);
         });
     }
 

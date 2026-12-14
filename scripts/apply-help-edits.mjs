@@ -30,7 +30,7 @@ function unset(obj, key) {
     delete path[i][parts[i]]
   }
 }
-// Abschnitte (Punkte, Fragen) sind in der App hinzufüg- und entfernbar; das Thema selbst muss es geben.
+// Abschnitte (Punkte, Fragen) und Doku-Seiten (`pages.*`) sind in der App hinzufüg- und entfernbar; das Thema selbst muss es geben.
 const SECTION = /^(help\.quick\.topics\.[^.]+)\.p\d+$|^(grossanlass\.help\.topics\.[^.]+)\.faq\.[^.]+\.(q|a)$/
 const sectionTopic = (key) => key.match(SECTION)?.slice(1, 3).find(Boolean) ?? null
 
@@ -63,7 +63,7 @@ export function applyEdits(edits, texts) {
     if (replaced !== null) {
       out.app = replaced
     } else {
-      if (edit.value === '' && topic) unset(data, edit.key)
+      if (edit.value === '' && (topic || edit.key.startsWith('pages.'))) unset(data, edit.key)
       else set(data, edit.key, edit.value)
       out[edit.file] = JSON.stringify(data, null, 2) + '\n'
     }

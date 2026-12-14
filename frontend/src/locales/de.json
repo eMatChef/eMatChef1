@@ -192,7 +192,8 @@
         "settingsFixedDates": "Einstellungen · Fixe Daten · eMatChef",
         "globalSearch": "Suche · eMatChef",
         "devUiSandbox": "UI Sandbox · eMatChef",
-        "helpOverview": "Hilfe · Dokumentation · eMatChef"
+        "helpOverview": "Hilfe · Dokumentation · eMatChef",
+        "helpDocsEditor": "Doku-Seiten bearbeiten · eMatChef"
       },
       "descriptions": {
         "landingHome": "eMatChef hält Bestände, Lager, Buchungen und Aktivitäten im Griff – für Vereine, Pfadi und Materialverleihe. Läuft im Browser, ohne Installation.",
@@ -1467,7 +1468,12 @@
     "placeholderAdd": "+ Eigene",
     "imageUploadError": "Bild konnte nicht geladen werden.",
     "imageTooLarge": "Bild ist zu gross (max. 5 MB).",
-    "dropImageHint": "Bild hier hineinziehen oder einfügen"
+    "dropImageHint": "Bild hier hineinziehen oder einfügen",
+    "code": "Code",
+    "table": "Tabelle einfügen",
+    "tableRow": "+ Zeile",
+    "tableColumn": "+ Spalte",
+    "tableDelete": "Tabelle löschen"
   },
   "contacts": {
     "title": "Kontakte",
@@ -11987,7 +11993,24 @@
       "saved": "Gespeichert. Die Änderung ist sofort sichtbar.",
       "nothingChanged": "Keine Änderung.",
       "saveFailed": "Speichern fehlgeschlagen.",
-      "edit": "Hilfe bearbeiten"
+      "edit": "Hilfe bearbeiten",
+      "pages": {
+        "title": "Doku-Seiten bearbeiten",
+        "open": "Doku-Seiten bearbeiten",
+        "intro": "Alle Seiten von docs.ematchef.ch. Änderungen gehen auf Deutsch ins Repository (stündlich) und erscheinen danach auf docs.ematchef.ch; die anderen Sprachen werden in Weblate («Hilfe») übersetzt.",
+        "unknown": "Diese Seite gibt es nicht.",
+        "add": "Seite hinzufügen",
+        "addPrompt": "Titel der neuen Seite",
+        "remove": "Seite entfernen",
+        "removeConfirm": "Seite «{title}» in allen Sprachen entfernen?",
+        "removed": "Seite entfernt.",
+        "fieldTitle": "Titel",
+        "fieldDescription": "Kurzbeschreibung (Suche, Vorschau)",
+        "fieldBody": "Seiteninhalt",
+        "bodyHint": "Inhalt der Seite. Eine eigene Zeile [[demo-konten]] oder [[demo-totp]] fügt die Demo-Konten bzw. Test-QR-Codes ein.",
+        "view": "Auf docs.ematchef.ch ansehen",
+        "titleRequired": "Die Seite braucht einen Titel."
+      }
     },
     "quick": {
       "modal": {

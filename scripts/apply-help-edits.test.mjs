@@ -47,3 +47,14 @@ test('entfernte Frage verschwindet samt leerem Objekt', () => {
   ], { app: ga, detail })
   assert.deepEqual(JSON.parse(texts.app).grossanlass.help.topics.s, { title: 'S' })
 })
+
+test('Doku-Seite wird angelegt und wieder entfernt', () => {
+  const docs = JSON.stringify({ pages: { guides: { alt: { title: 'Alt', body: 'B' } } } }, null, 2) + '\n'
+  const added = applyEdits([{ file: 'detail', key: 'pages.guides.neu.title', value: 'Neu', accepted: [''] }], { app, detail: docs })
+  assert.equal(JSON.parse(added.texts.detail).pages.guides.neu.title, 'Neu')
+  const { texts } = applyEdits([
+    { file: 'detail', key: 'pages.guides.alt.title', value: '', accepted: ['Alt'] },
+    { file: 'detail', key: 'pages.guides.alt.body', value: '', accepted: ['B'] },
+  ], { app, detail: docs })
+  assert.deepEqual(JSON.parse(texts.detail), {})
+})
