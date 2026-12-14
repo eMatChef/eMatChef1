@@ -24,7 +24,7 @@ Technisch: Vue-Frontend, Symfony-API, PostgreSQL.
 **eMatChef ist freie Software und ein gemeinschaftliches Projekt.** Der Quellcode steht unter der
 [AGPL-3.0-or-later](LICENSE) und bleibt öffentlich. Ideen, Issues, Übersetzungen und Pull Requests sind ausdrücklich willkommen.
 
-**Eine gemeinsame Plattform.** eMatChef wird bevorzugt zentral betrieben. So können Organisationen Funktionen und Ressourcen
+**Eine gemeinsame Plattform.** eMatChef wird bevorzugt zentral betrieben, vom Verein eMatChef. So können Organisationen Funktionen und Ressourcen
 gemeinsam nutzen und voneinander profitieren. Daten, Benutzer, Rollen, Bestände und Projekte jeder Organisation bleiben dabei
 getrennt und gehören der Organisation.
 
@@ -86,6 +86,6 @@ jeder späteren Version (`AGPL-3.0-or-later`). eMatChef wird ohne jede Gewährle
 als Netzwerkdienst anbietet, muss den Nutzerinnen und Nutzern den Quellcode dieser Version anbieten (AGPL Abschnitt 13).
 Volltext: [LICENSE](LICENSE).
 
-Name und Logo «eMatChef» sind von der Code-Lizenz ausgenommen, siehe [TRADEMARK.md](TRADEMARK.md).
+Name und Logo «eMatChef» gehören dem Verein eMatChef und sind von der Code-Lizenz ausgenommen, siehe [TRADEMARK.md](TRADEMARK.md).
 Die Dokumentation auf [docs.ematchef.ch](https://docs.ematchef.ch) steht unter
 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.de).
