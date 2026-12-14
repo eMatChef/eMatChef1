@@ -89,6 +89,14 @@ Ausführlicher Teil der Seitenhilfe für docs.ematchef.ch (Markdown-Texte je The
 | Basissprachdatei | `frontend/src/locales/help/de.json` |
 | Neue Übersetzung | **deaktivieren** (`none`) |
 
+Anlegen (einmalig, erst wenn `frontend/src/locales/help/` auf `develop` liegt):
+
+1. translate.ematchef.ch → Projekt eMatChef → **Komponente hinzufügen** → Reiter **Aus bestehender Komponente** (gleiches Repo wie Component A, kein zweiter Klon).
+2. Name **Hilfe**, Slug `hilfe`, bestehende Komponente: die App-UI-Komponente (Component A).
+3. Dateiformat, Dateimaske, Basissprachdatei, Sprachfilter und «Neue Übersetzung» wie in der Tabelle setzen; «Einsprachige Basissprachdatei» = `frontend/src/locales/help/de.json`, «Vorlage für neue Übersetzungen» leer lassen.
+4. Speichern → Weblate findet `en`, `fr`, `it`, `ch-rm` (leere Dateien `{}`) und zeigt die deutschen Texte als Quelle.
+5. Push läuft wie bei Component A über den Branch `weblate`; der Workflow **Weblate integrate develop** bringt die Übersetzungen nach `develop`, die Docs übernehmen sie beim nächsten Build.
+
 ## Sync-Flow
 
 1. Dev fügt Keys in **`de.json`** auf **`develop`** ein → Push.  
