@@ -9272,6 +9272,15 @@
       "nothingChanged": "No change.",
       "saveFailed": "Saving failed.",
       "edit": "Edit help",
+      "menu": {
+        "title": "Set the docs.ematchef.ch menu",
+        "hint": "Order of sections and pages in the sidebar, for all languages. Collapsed sections show their pages only after a click. Appears after the next docs build.",
+        "collapsed": "collapsed",
+        "up": "Move up",
+        "down": "Move down",
+        "save": "Save menu",
+        "saved": "Menu saved."
+      },
       "pages": {
         "title": "Edit docs pages",
         "open": "Edit docs pages",

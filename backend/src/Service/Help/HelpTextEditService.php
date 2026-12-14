@@ -21,6 +21,8 @@ final class HelpTextEditService
     private const SECTION_KEY = '/\.(p[0-9]+|faq\.[A-Za-z0-9_]+\.(q|a))$/';
     /** Ausführliche Seitenhilfe und Doku-Seiten von docs.ematchef.ch (`pages.<gruppe>.<seite>.*`; leere Felder = Seite entfernt). */
     private const DETAIL_KEY = '/^((department|grossanlass)\.[A-Za-z0-9]+|pages\.(start|guides|project|dev)\.[A-Za-z0-9]{1,40}\.(title|description|body))$/';
+    /** Menü: Gruppenreihenfolge, eingeklappte Gruppen, Seitenreihenfolge je Gruppe (Ids mit Komma getrennt; leer = Standard). */
+    private const MENU_KEY = '/^(groups|collapsed|pages\.(start|project|guides|dev|department|grossanlass))$/';
     private const APP_MAX = 1000;
     private const DETAIL_MAX = 50000;
 
@@ -52,6 +54,9 @@ final class HelpTextEditService
             $value = trim(str_replace("\r\n", "\n", (string) ($change['value'] ?? '')));
             $base = (string) ($change['base'] ?? '');
             $this->validate($file, $key, $value);
+            if ($file === HelpTextEdit::FILE_MENU && !\in_array('ROLE_SUPERADMIN', $user->getRoles(), true)) {
+                throw new \RuntimeException('Das Menü von docs.ematchef.ch legt nur der Superadmin fest');
+            }
             $latest = $this->latestRow($file, $key);
             if ($latest !== null ? $latest->getValue() === $value : $base === $value) {
                 continue;
@@ -138,6 +143,13 @@ final class HelpTextEditService
             }
             if (mb_strlen($value) > self::DETAIL_MAX) {
                 throw new \InvalidArgumentException(sprintf('Ausführliche Hilfe: höchstens %d Zeichen', self::DETAIL_MAX));
+            }
+
+            return;
+        }
+        if ($file === HelpTextEdit::FILE_MENU) {
+            if (preg_match(self::MENU_KEY, $key) !== 1 || preg_match('/^[A-Za-z0-9,]{0,2000}$/', $value) !== 1) {
+                throw new \InvalidArgumentException('Ungültige Menü-Einstellung: ' . $key);
             }
 
             return;

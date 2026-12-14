@@ -58,3 +58,12 @@ test('Doku-Seite wird angelegt und wieder entfernt', () => {
   ], { app, detail: docs })
   assert.deepEqual(JSON.parse(texts.detail), {})
 })
+
+test('Menü-Reihenfolge wird übernommen', () => {
+  const menu = JSON.stringify({ groups: 'start,guides', collapsed: '' }, null, 2) + '\n'
+  const { texts } = applyEdits([
+    { file: 'menu', key: 'groups', value: 'guides,start', accepted: ['start,guides'] },
+    { file: 'menu', key: 'pages.guides', value: 'b,a', accepted: [''] },
+  ], { app, detail, menu })
+  assert.deepEqual(JSON.parse(texts.menu), { groups: 'guides,start', collapsed: '', pages: { guides: 'b,a' } })
+})

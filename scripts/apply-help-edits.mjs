@@ -9,7 +9,11 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const FILES = { app: join(root, 'frontend/src/locales/de.json'), detail: join(root, 'frontend/src/locales/help/de.json') }
+const FILES = {
+  app: join(root, 'frontend/src/locales/de.json'),
+  detail: join(root, 'frontend/src/locales/help/de.json'),
+  menu: join(root, 'frontend/src/config/docsMenu.json'),
+}
 
 const get = (obj, key) => key.split('.').reduce((node, part) => (node && typeof node === 'object' ? node[part] : undefined), obj)
 function set(obj, key, value) {
@@ -76,7 +80,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const input = JSON.parse(readFileSync(process.argv[2], 'utf8'))
   const edits = Array.isArray(input) ? input : input.edits
   if (!Array.isArray(edits)) throw new Error('Ungültige Eingabe: edits fehlt')
-  const texts = { app: readFileSync(FILES.app, 'utf8'), detail: readFileSync(FILES.detail, 'utf8') }
+  const texts = Object.fromEntries(Object.entries(FILES).map(([file, path]) => [file, readFileSync(path, 'utf8')]))
   const { texts: next, report } = applyEdits(edits, texts)
   for (const file of Object.keys(FILES)) if (next[file] !== texts[file]) writeFileSync(FILES[file], next[file])
   console.log(`Übernommen: ${report.applied.length}`)
