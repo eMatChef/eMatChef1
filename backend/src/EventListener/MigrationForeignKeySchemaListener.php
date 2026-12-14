@@ -54,9 +54,6 @@ final class MigrationForeignKeySchemaListener
         ['department_grossanlass_task_step', 'fk_ga_task_step_task', ['task_id'], 'department_grossanlass_task', ['id'], 'CASCADE'],
     ];
 
-    /** Tabellen, deren Eindeutigkeitsindex über `lower(name)` (department_id, …) die Fremdschlüsselspalte schon abdeckt: kein eigener Index. */
-    private const WITHOUT_OWN_INDEX = ['department_grossanlass_skill', 'department_grossanlass_ext_source'];
-
     public function postGenerateSchema(GenerateSchemaEventArgs $args): void
     {
         $schema = $args->getSchema();
@@ -64,20 +61,13 @@ final class MigrationForeignKeySchemaListener
             if (!$schema->hasTable($table) || !$schema->hasTable($foreignTable)) {
                 continue;
             }
-            $target = $schema->getTable($table);
-            $indexesBefore = array_keys($target->getIndexes());
-            $target->addForeignKeyConstraint(
+            $schema->getTable($table)->addForeignKeyConstraint(
                 $foreignTable,
                 $columns,
                 $foreignColumns,
                 $onDelete === null ? [] : ['onDelete' => $onDelete],
                 $name,
             );
-            if (in_array($table, self::WITHOUT_OWN_INDEX, true)) {
-                foreach (array_diff(array_keys($target->getIndexes()), $indexesBefore) as $added) {
-                    $target->dropIndex($added);
-                }
-            }
         }
     }
 }
