@@ -227,7 +227,7 @@ async function removePage() {
 const kebab = (id: string) => id.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)
 // Gleiche Adressen wie scripts/gen-help-docs.mjs (pagePath).
 const docsHref = computed(() =>
-  pageId.value === 'index' ? 'https://docs.ematchef.ch/de/' : `https://docs.ematchef.ch/de/${group.value === 'dev' ? 'entwicklung' : 'hilfe'}/${kebab(pageId.value)}`,
+  pageId.value === 'index' ? 'https://docs.ematchef.ch/de/' : `https://docs.ematchef.ch/de/${{ dev: 'entwicklung', project: 'projekt' }[group.value as string] ?? 'hilfe'}/${kebab(pageId.value)}`,
 )
 
 function formatDate(iso: string): string {

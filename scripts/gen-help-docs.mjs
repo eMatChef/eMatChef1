@@ -12,13 +12,20 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const docs = resolve(process.argv[2] || join(root, '..', 'documentation'))
 const APP_ORIGIN = process.env.HELP_APP_ORIGIN || 'https://app.ematchef.ch'
 const LANGS = ['de', 'en', 'fr', 'it']
-/** Ordner je Sprache: Anleitungen und Seitenhilfe bzw. Entwicklung. Gleich in .vitepress/lang-paths.mjs. */
-const FOLDERS = { de: ['hilfe', 'entwicklung'], en: ['help', 'development'], fr: ['aide', 'developpement'], it: ['aiuto', 'sviluppo'] }
+/** Ordner je Sprache: Anleitungen und Seitenhilfe, Entwicklung, Projekt. Gleich in .vitepress/lang-paths.mjs. */
+const FOLDERS = {
+  de: ['hilfe', 'entwicklung', 'projekt'],
+  en: ['help', 'development', 'project'],
+  fr: ['aide', 'developpement', 'projet'],
+  it: ['aiuto', 'sviluppo', 'progetto'],
+}
+/** Ordner (Index in FOLDERS) je Seitengruppe. */
+const GROUP_FOLDER = { start: 0, guides: 0, dev: 1, project: 2 }
 /** Frühere Adressen mit übersetztem Dateinamen leiten weiter (Links von aussen). */
 const OLD_SLUGS = {
-  en: { 'create-activity': 'aktivitaet-anlegen', 'external-loan': 'externe-ausleihe', 'tours-and-help': 'tours-und-hilfe', 'test-environment': 'testumgebung' },
-  fr: { 'creer-une-activite': 'aktivitaet-anlegen', 'pret-externe': 'externe-ausleihe', 'visites-et-aide': 'tours-und-hilfe', 'environnement-de-test': 'testumgebung', 'connexion-midata': 'midata-login' },
-  it: { 'crea-attivita': 'aktivitaet-anlegen', 'prestito-esterno': 'externe-ausleihe', 'tour-e-guida': 'tours-und-hilfe', 'ambiente-di-test': 'testumgebung', 'accesso-midata': 'midata-login' },
+  en: { 'create-activity': 'aktivitaet-anlegen', 'external-loan': 'externe-ausleihe', 'tours-and-help': 'tours-und-hilfe', 'test-environment': 'testumgebung', 'operation-and-costs': 'betrieb-und-kosten' },
+  fr: { 'creer-une-activite': 'aktivitaet-anlegen', 'pret-externe': 'externe-ausleihe', 'visites-et-aide': 'tours-und-hilfe', 'environnement-de-test': 'testumgebung', 'connexion-midata': 'midata-login', 'exploitation-et-couts': 'betrieb-und-kosten' },
+  it: { 'crea-attivita': 'aktivitaet-anlegen', 'prestito-esterno': 'externe-ausleihe', 'tour-e-guida': 'tours-und-hilfe', 'ambiente-di-test': 'testumgebung', 'accesso-midata': 'midata-login', 'gestione-e-costi': 'betrieb-und-kosten' },
 }
 /** Feste Bausteine, die im Text als eigene Zeile `[[name]]` stehen (Daten aus dem Seed, nicht übersetzbar). */
 const BLOCKS = { 'demo-konten': 'DemoKonten', 'demo-totp': 'DemoTotp' }
@@ -40,7 +47,7 @@ const deptTopics = pagesTs.match(/DEPARTMENT_HELP_TOPICS = \[([^\]]*)\]/)[1].mat
 const gaTopics = [...gaHelp.matchAll(/id: '([A-Za-z]+)',\s*group: '([a-z]+)'/g)].map((m) => m[1])
 
 const kebab = (id) => id.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)
-const pagePath = (lang, group, id) => (id === 'index' ? `/${lang}/` : `/${lang}/${FOLDERS[lang][group === 'dev' ? 1 : 0]}/${kebab(id)}`)
+const pagePath = (lang, group, id) => (id === 'index' ? `/${lang}/` : `/${lang}/${FOLDERS[lang][GROUP_FOLDER[group] ?? 0]}/${kebab(id)}`)
 const fileOf = (url) => join(docs, url.endsWith('/') ? `${url}index.md` : `${url}.md`)
 const write = (file, text) => {
   mkdirSync(dirname(file), { recursive: true })
@@ -79,7 +86,7 @@ function renderMarkdown(text, lang) {
 /** Links auf deutsche Seiten zeigen in einer anderen Sprache auf deren Seite (der Text kann deutscher Ersatz sein). */
 function localizeLinks(text, lang) {
   if (lang === 'de') return text
-  return text.replace(/\]\(\/de\/(hilfe|entwicklung)\//g, (_, f) => `](/${lang}/${FOLDERS[lang][f === 'entwicklung' ? 1 : 0]}/`).replace(/\]\(\/de\/\)/g, `](/${lang}/)`)
+  return text.replace(new RegExp(`\\]\\(/de/(${FOLDERS.de.join('|')})/`, 'g'), (_, f) => `](/${lang}/${FOLDERS[lang][FOLDERS.de.indexOf(f)]}/`).replace(/\]\(\/de\/\)/g, `](/${lang}/)`)
 }
 
 const shot = (area, id, title, lang) =>

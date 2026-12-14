@@ -54,7 +54,7 @@ export function gaFaqIds(topicId: string): string[] {
 }
 
 /** Gruppen der Doku-Seiten von docs.ematchef.ch (help/de.json `pages.<gruppe>`), in Sidebar-Reihenfolge. */
-export const DOCS_PAGE_GROUPS = ['start', 'guides', 'dev'] as const
+export const DOCS_PAGE_GROUPS = ['start', 'project', 'guides', 'dev'] as const
 export type DocsPageGroup = (typeof DOCS_PAGE_GROUPS)[number]
 
 /** Doku-Seiten einer Gruppe; leerer Titel = Seite entfernt. */

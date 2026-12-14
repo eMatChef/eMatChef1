@@ -20,7 +20,7 @@ final class HelpTextEditService
     /** Abschnitte (Punkte, Fragen) lassen sich hinzufügen und entfernen; leerer Text = entfernt. */
     private const SECTION_KEY = '/\.(p[0-9]+|faq\.[A-Za-z0-9_]+\.(q|a))$/';
     /** Ausführliche Seitenhilfe und Doku-Seiten von docs.ematchef.ch (`pages.<gruppe>.<seite>.*`; leere Felder = Seite entfernt). */
-    private const DETAIL_KEY = '/^((department|grossanlass)\.[A-Za-z0-9]+|pages\.(start|guides|dev)\.[A-Za-z0-9]{1,40}\.(title|description|body))$/';
+    private const DETAIL_KEY = '/^((department|grossanlass)\.[A-Za-z0-9]+|pages\.(start|guides|project|dev)\.[A-Za-z0-9]{1,40}\.(title|description|body))$/';
     private const APP_MAX = 1000;
     private const DETAIL_MAX = 50000;
 
