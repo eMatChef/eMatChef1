@@ -427,6 +427,9 @@ class WorkshopController extends AbstractController
                         if (!\in_array(\App\Entity\SupplierCompany::CAPABILITY_REPAIRS, $supplierCompany->getCapabilities(), true)) {
                             return new JsonResponse(['error' => 'Firma hat keine Repairs-Capability'], 400);
                         }
+                        if (!$supplierCompany->isActive()) {
+                            return new JsonResponse(['error' => 'Firma ist nicht aktiv', 'code' => 'supplier_not_active'], 400);
+                        }
                         $ticket->setAssignedToSupplierCompany($supplierCompany);
                         $ticket->setAssignedToUser(null);
                     } else {
@@ -612,6 +615,9 @@ class WorkshopController extends AbstractController
             }
             if (!\in_array(\App\Entity\SupplierCompany::CAPABILITY_REPAIRS, $supplierCompany->getCapabilities(), true)) {
                 return new JsonResponse(['error' => 'Firma hat keine Repairs-Capability'], 400);
+            }
+            if (!$supplierCompany->isActive()) {
+                return new JsonResponse(['error' => 'Firma ist nicht aktiv', 'code' => 'supplier_not_active'], 400);
             }
             $ticket->setAssignedToSupplierCompany($supplierCompany);
             $ticket->setAssignedToUser(null);
