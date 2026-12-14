@@ -3,7 +3,7 @@
 # Am einfachsten: den Host in den bestehenden Block der Prod-App (Webroot ematchef-app-prod) aufnehmen, siehe unten.
 # Der Build setzt VITE_SHOP_HOST=shop.ematchef.ch (scripts/build-droplet-frontend.sh prod).
 #
-# Cloudflare: A-Record shop → 178.104.22.40 (Prod), Proxy wie bei app.
+# Cloudflare: A-Record shop → <PROD_IP> (Prod), Proxy wie bei app.
 # Backend: CORS_ALLOW_ORIGIN um shop\.ematchef\.ch erweitern (deploy/docker-compose.override.prod.example.yml).
 
 shop.ematchef.ch {
