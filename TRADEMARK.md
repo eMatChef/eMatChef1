@@ -4,7 +4,7 @@ Der Quellcode von eMatChef ist freie Software unter der [GNU Affero General Publ
 Du darfst ihn nutzen, verändern, forken und weitergeben, auch kommerziell, solange du die AGPL einhältst.
 
 Die AGPL regelt das Urheberrecht am Code. Sie gibt keine Rechte am Namen «eMatChef» und am eMatChef-Logo
-(AGPL Abschnitt 7 Buchstabe e). Diese Seite erklärt, wie Name und Logo verwendet werden dürfen.
+(AGPL Abschnitt 7 Buchstabe e). Name und Logo gehören dem Verein eMatChef, der auch die zentrale Plattform betreibt. Diese Seite erklärt, wie Name und Logo verwendet werden dürfen.
 Ziel ist nicht, Forks zu erschweren, sondern dass Nutzerinnen und Nutzer erkennen, was das offizielle eMatChef ist.
 
 ## Ohne Rückfrage erlaubt
