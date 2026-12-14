@@ -48,6 +48,7 @@
   "router": {
     "meta": {
       "titles": {
+        "supplierCompaniesAdmin": "Amministrazione · Aziende · eMatChef",
         "publicLookup": "Info materiale · eMatChef",
         "openFromQr": "QR · eMatChef",
         "landingHome": "eMatChef – gestione materiali per associazioni e noleggi",
@@ -1475,5 +1476,37 @@
           "step6Body": "Quando i requisiti sono soddisfatti, MW o direzione OK rilasciano qui il grande evento per gli altri ruoli. Il tour mostra soltanto – la configurazione la fai poi tu stesso."
         }
     }
+  },
+  "supplierCompaniesAdmin": {
+    "title": "Aziende",
+    "subtitle": "Aziende create dalla tua organizzazione. Sono subito attive e visibili a tutte le organizzazioni; solo la tua organizzazione (e l'admin della piattaforma) può modificarle o bloccarle.",
+    "create": "Crea azienda",
+    "createTitle": "Crea azienda",
+    "editTitle": "Modifica azienda",
+    "createHint": "L'azienda è attiva subito dopo il salvataggio e visibile a tutte le organizzazioni. Non appartiene alla tua organizzazione.",
+    "empty": "La tua organizzazione non ha ancora creato aziende.",
+    "columns": {
+      "name": "Nome",
+      "city": "Località",
+      "organisation": "Creata da",
+      "status": "Stato"
+    },
+    "fields": {
+      "name": "Nome dell'azienda",
+      "organisation": "Organizzazione che la crea",
+      "street": "Via",
+      "streetNumber": "N.",
+      "postalCode": "NPA",
+      "city": "Località",
+      "email": "E-mail",
+      "phone": "Telefono"
+    },
+    "suspend": "Blocca",
+    "suspendTitle": "Bloccare l'azienda?",
+    "suspendMessage": "«{name}» non potrà più ricevere ordini. Solo l'admin della piattaforma può sbloccarla.",
+    "suspended": "Azienda bloccata",
+    "saved": "Azienda salvata",
+    "errorLoad": "Impossibile caricare le aziende.",
+    "errorSave": "Impossibile salvare l'azienda."
   }
 }

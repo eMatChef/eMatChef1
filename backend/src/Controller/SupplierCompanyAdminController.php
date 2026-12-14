@@ -14,11 +14,13 @@ use App\Repository\SupplierCompanyRepository;
 use App\Repository\SupplierMembershipRepository;
 use App\Repository\UserRepository;
 use App\Service\Supplier\SupplierCompanyFactory;
+use App\Service\Supplier\SupplierCompanyManagementService;
 use App\Service\Supplier\SupplierLegacyTemplateImportService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
@@ -33,6 +35,7 @@ class SupplierCompanyAdminController extends AbstractController
         private UserRepository $userRepository,
         private ProfileRepository $profileRepository,
         private SupplierLegacyTemplateImportService $legacyTemplateImportService,
+        private SupplierCompanyManagementService $managementService,
     ) {
     }
 
@@ -40,17 +43,15 @@ class SupplierCompanyAdminController extends AbstractController
     #[IsGranted('ROLE_USER')]
     public function list(): JsonResponse
     {
-        $accessCheck = $this->ensurePlatformAdmin();
-        if ($accessCheck instanceof JsonResponse) {
-            return $accessCheck;
+        $user = $this->getUser();
+        if (!$user instanceof User || !$this->managementService->canCreate($user)) {
+            return new JsonResponse(['error' => 'Zugriff verweigert'], 403);
         }
-
-        $companies = $this->supplierCompanyRepository->findBy([], ['name' => 'ASC']);
 
         return new JsonResponse([
             'supplier_companies' => array_map(
                 fn (SupplierCompany $company) => $this->serializeAdminCompany($company),
-                $companies
+                $this->managementService->listManageable($user)
             ),
         ]);
     }
@@ -59,41 +60,25 @@ class SupplierCompanyAdminController extends AbstractController
     #[IsGranted('ROLE_USER')]
     public function create(Request $request): JsonResponse
     {
-        $accessCheck = $this->ensurePlatformAdmin();
-        if ($accessCheck instanceof JsonResponse) {
-            return $accessCheck;
+        $user = $this->getUser();
+        if (!$user instanceof User) {
+            return new JsonResponse(['error' => 'Zugriff verweigert'], 403);
         }
 
         $data = json_decode($request->getContent(), true) ?: [];
-        $name = trim((string) ($data['name'] ?? ''));
-        if ($name === '') {
-            return new JsonResponse(['error' => 'name ist erforderlich'], 400);
-        }
 
         try {
-            $status = SupplierCompanyFactory::normalizeStatus((string) ($data['status'] ?? SupplierCompany::STATUS_ACTIVE));
-            $capabilities = SupplierCompanyFactory::normalizeCapabilities((array) ($data['capabilities'] ?? []));
-            $linkedDepartmentId = $this->nullableString($data['linked_department_id'] ?? null);
-            if ($linkedDepartmentId !== null && !$this->entityManager->find(Department::class, $linkedDepartmentId)) {
-                return new JsonResponse(['error' => 'linked_department_id nicht gefunden'], 404);
-            }
-
-            $company = $this->supplierCompanyFactory->createWithAddress(
-                name: $name,
-                addressData: \is_array($data['address'] ?? null) ? $data['address'] : [],
-                manufacturerKey: $this->nullableString($data['manufacturer_key'] ?? null),
-                capabilities: $capabilities,
-                status: $status,
-                linkedDepartmentId: $linkedDepartmentId,
-            );
-
-            $membership = $this->assignUser($company, $data, true);
+            $company = $this->managementService->create($user, $data);
+            // Mitglieder zuweisen bleibt beim Superadmin.
+            $membership = $this->isGranted('ROLE_SUPERADMIN') ? $this->assignUser($company, $data, true) : null;
 
             return new JsonResponse([
                 'supplier_company' => $this->serializeAdminCompany($company),
                 'membership' => $membership ? $this->serializeMembership($membership) : null,
                 'message' => 'Supplier-Firma erstellt',
             ], 201);
+        } catch (HttpExceptionInterface $exception) {
+            return new JsonResponse(['error' => $exception->getMessage()], $exception->getStatusCode());
         } catch (\InvalidArgumentException $exception) {
             return new JsonResponse(['error' => $exception->getMessage()], 400);
         } catch (\Doctrine\DBAL\Exception\UniqueConstraintViolationException) {
@@ -254,9 +239,9 @@ class SupplierCompanyAdminController extends AbstractController
     #[IsGranted('ROLE_USER')]
     public function update(string $id, Request $request): JsonResponse
     {
-        $accessCheck = $this->ensurePlatformAdmin();
-        if ($accessCheck instanceof JsonResponse) {
-            return $accessCheck;
+        $user = $this->getUser();
+        if (!$user instanceof User) {
+            return new JsonResponse(['error' => 'Zugriff verweigert'], 403);
         }
 
         $company = $this->supplierCompanyRepository->find($id);
@@ -267,37 +252,14 @@ class SupplierCompanyAdminController extends AbstractController
         $data = json_decode($request->getContent(), true) ?: [];
 
         try {
-            if (array_key_exists('name', $data)) {
-                $name = trim((string) $data['name']);
-                if ($name === '') {
-                    return new JsonResponse(['error' => 'name darf nicht leer sein'], 400);
-                }
-                $company->setName($name);
-            }
-            if (array_key_exists('manufacturer_key', $data)) {
-                $company->setManufacturerKey($this->nullableString($data['manufacturer_key']));
-            }
-            if (array_key_exists('capabilities', $data)) {
-                $company->setCapabilities(SupplierCompanyFactory::normalizeCapabilities((array) $data['capabilities']));
-            }
-            if (array_key_exists('status', $data)) {
-                $company->setStatus(SupplierCompanyFactory::normalizeStatus((string) $data['status']));
-            }
-            if (array_key_exists('linked_department_id', $data)) {
-                $linkedDepartmentId = $this->nullableString($data['linked_department_id']);
-                if ($linkedDepartmentId !== null && !$this->entityManager->find(Department::class, $linkedDepartmentId)) {
-                    return new JsonResponse(['error' => 'linked_department_id nicht gefunden'], 404);
-                }
-                $company->setLinkedDepartmentId($linkedDepartmentId);
-            }
-
-            $company->updateTimestamps();
-            $this->entityManager->flush();
+            $this->managementService->update($user, $company, $data);
 
             return new JsonResponse([
                 'supplier_company' => $this->serializeAdminCompany($company),
                 'message' => 'Supplier-Firma aktualisiert',
             ]);
+        } catch (HttpExceptionInterface $exception) {
+            return new JsonResponse(['error' => $exception->getMessage()], $exception->getStatusCode());
         } catch (\InvalidArgumentException $exception) {
             return new JsonResponse(['error' => $exception->getMessage()], 400);
         } catch (\Doctrine\DBAL\Exception\UniqueConstraintViolationException) {

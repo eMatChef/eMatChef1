@@ -834,6 +834,15 @@ const routes: RouteRecordRaw[] = [
             }
           },
           {
+            path: 'supplier-companies',
+            name: 'AdminSupplierCompanies',
+            component: () => import('@/views/SupplierCompaniesAdminView.vue'),
+            meta: {
+              requiredRoles: ['superadmin', 'organisationschef', 'suborgchef'],
+              ...routeHead('supplierCompaniesAdmin'),
+            }
+          },
+          {
             path: 'print-catalog',
             name: 'AdminPrintCatalog',
             component: () => import('@/views/PrintCatalogAdminView.vue'),
