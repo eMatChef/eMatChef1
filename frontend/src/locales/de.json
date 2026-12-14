@@ -2251,6 +2251,7 @@
     "title": "Team",
     "joinCodeTitle": "Join-Code",
     "joinCodeHint": "Teile diesen Code mit Kolleginnen und Kollegen. Nach dem Login können sie der Firma beitreten.",
+    "joinQrAlt": "QR-Code zum Beitreten",
     "copyCode": "Code kopieren",
     "copyLink": "Link kopieren",
     "regenerate": "Code erneuern",

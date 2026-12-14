@@ -2122,6 +2122,7 @@
     "title": "Team",
     "joinCodeTitle": "Join code",
     "joinCodeHint": "Share this code with colleagues. After signing in they can join your company.",
+    "joinQrAlt": "QR code to join",
     "copyCode": "Copy code",
     "copyLink": "Copy link",
     "regenerate": "Regenerate code",
