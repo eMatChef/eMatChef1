@@ -194,6 +194,9 @@ class RepairTemplateController extends AbstractController
         if (isset($data['name']) && is_string($data['name'])) {
             $template->setName(trim($data['name']));
         }
+        if (array_key_exists('manufacturer', $data)) {
+            $template->setManufacturer(is_string($data['manufacturer']) ? $data['manufacturer'] : null);
+        }
         if (isset($data['material_class']) && is_string($data['material_class'])) {
             $template->setMaterialClass($data['material_class']);
         }
@@ -214,7 +217,10 @@ class RepairTemplateController extends AbstractController
             'id' => $template->getId(),
             'template_key' => $template->getTemplateKey(),
             'name' => $template->getName(),
+            'manufacturer' => $template->getManufacturer(),
             'material_class' => $template->getMaterialClass(),
+            'owner_supplier_company_id' => $template->getOwnerSupplierCompanyId(),
+            'owner_supplier_company_name' => $template->getOwnerSupplierCompany()?->getName(),
             'is_active' => $template->isActive(),
             'created_at' => $template->getCreatedAt()->format('c'),
             'updated_at' => $template->getUpdatedAt()->format('c'),
