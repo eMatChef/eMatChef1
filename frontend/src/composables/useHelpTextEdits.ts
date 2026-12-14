@@ -31,13 +31,13 @@ export function currentHelpText(file: HelpTextEdit['file'], key: string): string
  * Abschnitte unter `parentKey` (Punkte `p1…` der Kurzhilfe, Fragen-Ids der GA-Hilfe), in Reihenfolge. Deutsch gibt die Abschnitte
  * vor, andere Sprachen fallen pro Text auf Deutsch zurück. Leerer Text (`leaf` bei Fragen: `q`) = Abschnitt entfernt.
  */
-export function helpSectionIds(parentKey: string, leaf?: string): string[] {
-  const shipped = shippedHelpNode('app', parentKey)
+export function helpSectionIds(parentKey: string, leaf?: string, file: HelpTextEdit['file'] = 'app'): string[] {
+  const shipped = shippedHelpNode(file, parentKey)
   const ids = new Set(shipped && typeof shipped === 'object' ? Object.keys(shipped) : [])
   for (const edit of activeEdits.value) {
-    if (edit.file === 'app' && edit.key.startsWith(`${parentKey}.`)) ids.add(edit.key.slice(parentKey.length + 1).split('.')[0])
+    if (edit.file === file && edit.key.startsWith(`${parentKey}.`)) ids.add(edit.key.slice(parentKey.length + 1).split('.')[0])
   }
-  return [...ids].filter((id) => currentHelpText('app', leaf ? `${parentKey}.${id}.${leaf}` : `${parentKey}.${id}`) !== '')
+  return [...ids].filter((id) => currentHelpText(file, leaf ? `${parentKey}.${id}.${leaf}` : `${parentKey}.${id}`) !== '')
 }
 
 /** Punkte der Department-Kurzhilfe (`p1`, `p2`, …), nach Nummer. */
@@ -51,4 +51,13 @@ export function helpPointIds(topicId: string): string[] {
 /** Häufige Fragen eines GA-Kapitels. */
 export function gaFaqIds(topicId: string): string[] {
   return helpSectionIds(`grossanlass.help.topics.${topicId}.faq`, 'q')
+}
+
+/** Gruppen der Doku-Seiten von docs.ematchef.ch (help/de.json `pages.<gruppe>`), in Sidebar-Reihenfolge. */
+export const DOCS_PAGE_GROUPS = ['start', 'guides', 'dev'] as const
+export type DocsPageGroup = (typeof DOCS_PAGE_GROUPS)[number]
+
+/** Doku-Seiten einer Gruppe; leerer Titel = Seite entfernt. */
+export function docsPageIds(group: DocsPageGroup): string[] {
+  return helpSectionIds(`pages.${group}`, 'title', 'detail')
 }

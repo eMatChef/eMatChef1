@@ -1,6 +1,6 @@
 import apiClient from './apiClient'
 
-/** `app`: Schlüssel in locales/de.json; `detail`: ausführlicher Teil in locales/help/de.json (`<bereich>.<thema>`). */
+/** `app`: Schlüssel in locales/de.json; `detail`: locales/help/de.json (ausführlicher Teil `<bereich>.<thema>`, Doku-Seiten `pages.<gruppe>.<seite>.<feld>`). */
 export type HelpTextFile = 'app' | 'detail'
 
 export type HelpTextEdit = { file: HelpTextFile; key: string; value: string; accepted: string[] }

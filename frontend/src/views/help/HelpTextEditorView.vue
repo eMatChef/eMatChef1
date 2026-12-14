@@ -96,6 +96,7 @@
       <div class="help-editor__actions">
         <EButton :loading="saving" @click="save">{{ t('help.editor.save') }}</EButton>
         <a :href="docsHref" target="_blank" rel="noopener noreferrer">{{ t('help.quick.modal.docs') }}</a>
+        <RouterLink :to="{ name: 'HelpDocsPageEditor', params: { page: 'start-index' } }">{{ t('help.editor.pages.open') }}</RouterLink>
       </div>
     </template>
   </section>

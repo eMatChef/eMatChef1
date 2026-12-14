@@ -679,6 +679,16 @@ const routes: RouteRecordRaw[] = [
     },
   },
   {
+    // «Bearbeiten» auf den Doku-Seiten von docs.ematchef.ch (`<gruppe>-<seite>`), wie unten ohne Department in der URL.
+    path: '/hilfe-bearbeiten/seiten/:page?',
+    redirect: (to) => {
+      const auth = useAuthStore()
+      const departmentId = auth.activeDepartmentId || auth.departments[0]?.department_id
+      if (!auth.isLoggedIn || !departmentId) return { path: '/login', query: { redirect: to.fullPath } }
+      return { name: 'HelpDocsPageEditor', params: { departmentId, page: to.params.page } }
+    },
+  },
+  {
     // Einstieg von docs.ematchef.ch («Bearbeiten»): ohne Department in der URL, führt in den Editor des aktiven Departments.
     path: '/hilfe-bearbeiten/:area(department|grossanlass)/:topic',
     redirect: (to) => {
@@ -2372,6 +2382,13 @@ const routes: RouteRecordRaw[] = [
                 name: 'HelpDokumentation',
                 component: () => import('@/views/help/HelpDokumentationView.vue'),
                 meta: routeHead('helpOverview'),
+              },
+              {
+                // Doku-Seiten von docs.ematchef.ch bearbeiten (gleiches Recht wie unten).
+                path: 'bearbeiten/seiten/:page?',
+                name: 'HelpDocsPageEditor',
+                component: () => import('@/views/help/HelpDocsPageEditorView.vue'),
+                meta: routeHead('helpDocsEditor'),
               },
               {
                 // Hilfetexte bearbeiten (Recht «Hilfe bearbeiten», Entscheid PO 2026-12-08); Prüfung in der Ansicht und im Backend.

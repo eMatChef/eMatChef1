@@ -1,1 +1,61 @@
-{}
+{
+  "pages": {
+    "start": {
+      "index": {
+        "title": "eMatChef Help",
+        "description": "Public help for the eMatChef inventory app.",
+        "body": "eMatChef is the shared place for **inventory, storage, loans and activities** — for clubs, departments and rental teams. It runs in the browser.\n\nThis site is the **public product help**. It does not contain organisation or user data.\n\n## Help and tours\n\n\n|           | Where                         | What for                                       |\n| --------- | ----------------------------- | ---------------------------------------------- |\n| **Help**  | these pages                   | reading, sharing, assistants with a screenshot |\n| **Tours** | in the app under Help → Tours | step by step in the real UI                    |\n\n\nThe in-app **Help** button will later open the matching page here. Guided tours stay inside the app.\n\n## Guides\n\n- [Create an activity](/en/help/aktivitaet-anlegen)\n- [External loan](/en/help/externe-ausleihe)\n- [Tours and help](/en/help/tours-und-hilfe)\n\n## More\n\n- [Open the app](https://app.ematchef.ch)\n- [Website](https://ematchef.ch)"
+      },
+      "toursUndHilfe": {
+        "title": "Tours and help",
+        "description": "Tours stay in the app; long-form help lives on docs.ematchef.ch.",
+        "body": "They have different jobs.\n\n## Tours (in the app)\n\nTours walk through the **current UI**: clicks, dialogs, checklist. They stay in the app (`Help → Tours`) and are not part of this public site.\n\n## This help (public)\n\nHere are the **workflows in writing**: no login, no department data. Use them to look things up, share a link, or let an assistant read the page next to a screenshot.\n\n## In the app\n\n- **Help** button (bottom right): matching public page\n- Menu **Help → Tours**: start a guided tour\n- Menu **Help → Documentation**: overview with links here"
+      }
+    },
+    "guides": {
+      "aktivitaetAnlegen": {
+        "title": "Create an activity",
+        "description": "How to create an activity in eMatChef.",
+        "body": "An **activity** is a camp, event, duty or internal loan. You assign materials, submit, pack, and book them back in on return.\n\n## Short version\n\n1. Choose the department in the app.\n2. Open **Activities**.\n3. Create a new activity and set the dates.\n4. Assign materials and submit (depending on your role).\n\nThe exact clicks in *your* UI are in the **tour** under Help → Tours. This page is the public short version.\n\n## See also\n\n- [External loan](./externe-ausleihe)\n- [Tours and help](./tours-und-hilfe)"
+      },
+      "externeAusleihe": {
+        "title": "External loan",
+        "description": "How to create an external loan in eMatChef.",
+        "body": "An **external loan** is an activity for customers outside your own department — with a request, a check, and often an invoice.\n\n## Short version\n\n1. Choose the department in the app.\n2. Create a new activity of type external loan / rental.\n3. Enter dates and the material request.\n4. Submit so materials management can check and pack.\n\nThe in-app tour shows the buttons in the current version. Expand this page once the flow is settled.\n\n## See also\n\n- [Create an activity](./aktivitaet-anlegen)\n- [Tours and help](./tours-und-hilfe)"
+      }
+    },
+    "dev": {
+      "testumgebung": {
+        "title": "Test environment",
+        "description": "Environments, demo accounts, test TOTP and test emails for eMatChef development and staging.",
+        "body": "::: danger TEST DATA\n**TEST DATA.** This page only covers development and staging. The accounts and secrets here exist only there, never in production. Do not use real personal or club data in test environments.\n:::\n\n## Environments\n\n\n| Environment | URL                                                | Purpose                                                   | Mail                                   |\n| ----------- | -------------------------------------------------- | --------------------------------------------------------- | -------------------------------------- |\n| Production  | [app.ematchef.ch](https://app.ematchef.ch)         | Real data, real operation. No demo accounts.              | Amazon SES                             |\n| Staging     | [staging.ematchef.ch](https://staging.ematchef.ch) | Release acceptance before production, separate database.  | Mailtrap (staging sandbox)             |\n| Development | [dev.ematchef.ch](https://dev.ematchef.ch)         | Development and testing of the current `develop` version. | Mailtrap (dev sandbox)                 |\n| Local       | `docker compose up`                                | Your own machine.                                         | Mailtrap or `null://null` (no sending) |\n\n\nAPI: `api.<environment>.ematchef.ch`. Development and staging show a yellow notice bar in the app.\n\n## Demo accounts\n\n\\[\\[demo-konten\\]\\]\n\nRoles: `sa` superadmin, `org` organisation chief, `sub` sub-organisation chief, `mw` material manager, `cmw` co-material manager, `dc` department chief, `l1`–`l3` leaders, `u` user, `komm` communication, `spon` sponsoring, `lw`/`clw` logistics, `bl` area lead.\n\n## Two-factor login (TOTP) of the admin demo accounts\n\nTOTP is mandatory for the global admin roles. The demo accounts have fixed **test secrets** so the same QR codes keep working after every rebuild. Scan the QR code with an authenticator app (Google Authenticator, Microsoft Authenticator, 2FAS, Bitwarden …) or enter the setup key manually (time-based, 6 digits, 30 seconds). Normal accounts get a random secret when they set up TOTP in the app.\n\n\\[\\[demo-totp\\]\\]\n\n## Test emails\n\nDevelopment and staging send **no** mail to real recipients. All messages are caught in the respective [Mailtrap](https://mailtrap.io) email sandbox (dev and staging are separate): email verification, password reset, invitations, department and large-event messages and, later, security notifications.\n\nAsk the team for sandbox access (internal developer access, not public). Credentials are never in the repository or on this page; they exist only as `MAILER_DSN` in the environment of the respective server.\n\nProduction keeps using the existing Amazon SES delivery unchanged.\n\n## Further reading\n\nThe technical project documentation (architecture, domain model, development, deploy) lives in the repository: [docs/ on GitHub](https://github.com/eMatChef/eMatChef1/tree/develop/docs). Local setup: [README](https://github.com/eMatChef/eMatChef1#readme)."
+      },
+      "midataLogin": {
+        "title": "MiData login",
+        "description": "Set up, test and promote the MiData login (OpenID Connect) for eMatChef to production.",
+        "body": "eMatChef signs in scout members via **MiData** (the PBS hitobito instance) using OpenID Connect. The code is the same in every environment; only the configuration differs.\n\n\n| Environment | MiData instance (issuer)                | Redirect URI in the MiData application                 |\n| ----------- | --------------------------------------- | ------------------------------------------------------ |\n| Local       | `https://pbs.puzzle.ch` (test instance) | `https://app.ematchef.test/api/auth/midata/callback`   |\n| Development | `https://pbs.puzzle.ch` (test instance) | `https://dev.ematchef.ch/api/auth/midata/callback`     |\n| Staging     | `https://pbs.puzzle.ch` (test instance) | `https://staging.ematchef.ch/api/auth/midata/callback` |\n| Production  | `https://db.scout.ch`                   | `https://app.ematchef.ch/api/auth/midata/callback`     |\n\n\n## OAuth application in MiData\n\n- **Test instance:** Create it yourself at [pbs.puzzle.ch/de/oauth/applications](https://pbs.puzzle.ch/de/oauth/applications) with the admin test account from the [MiData FAQ](https://docu.scout.ch/de/faq).\n- **Production:** A PBS power user creates the application on db.scout.ch (request to [midata@pbs.ch](mailto:midata@pbs.ch)).\n- **Scopes:** `openid`, `email`, `name`, `with_roles`, `groups`, `people`. eMatChef requests `openid email with_roles groups people`; if one is missing, the login fails.\n- **Redirect URI:** exactly as in the table above, with `https`.\n\n## Configuration in eMatChef\n\nSuperadmin → **Settings → Integrations → MiData login (PBS)**:\n\n1. Enter issuer URL, client ID (UID) and client secret, and turn on «Enable MiData login».\n2. Save. Every change must be confirmed with the second factor (authenticator app), even if it was confirmed shortly before.\n3. **Test connection** checks reachability, issuer, endpoints, scopes, PKCE, client authentication and whether MiData knows the client ID and secret, and shows what is missing. If issuer and application do not match (e.g. a test-instance client with issuer `db.scout.ch`), that line turns red.\n\nThe secret is stored encrypted in the database (key derived from `APP_SECRET`) and never shown again. If `APP_SECRET` changes, the secret must be entered again; the page points this out. Every change is recorded in the audit log (without the secret).\n\nAs long as nothing is stored there, the environment variables `MIDATA_OAUTH_ISSUER`, `MIDATA_OAUTH_CLIENT_ID`, `MIDATA_OAUTH_CLIENT_SECRET` and optionally `MIDATA_OAUTH_REDIRECT_URI` apply (empty = `APP_FRONTEND_URL` + `/api/auth/midata/callback`). «Delete stored configuration» switches back to them.\n\nThe MiData button on the login page is only active when MiData is configured and enabled.\n\n## Google login\n\nIn the same area (Superadmin → Integrations → **Google login**) you can maintain client ID, secret and redirect URI of the Google OAuth client, also with 2FA for every change. The client is created in the Google Cloud Console (APIs &amp; Services → Credentials → OAuth client ID, type web application). Authorised redirect URI: `https://<app-domain>/api/auth/google/callback`.\n\nThe Gmail integration of large events uses the same client ID; the on/off switch only affects the login. Without stored values, `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` and `GOOGLE_OAUTH_REDIRECT_URI` apply. «Test connection» checks whether Google knows the client ID and secret.\n\n## Troubleshooting\n\n- Failed logins are logged with a reason in the backend log (`MiData OAuth callback rejected`), without tokens or secrets. Typical reasons: `invalid_client` (client ID or secret wrong), `invalid_grant` (redirect URI does not match), missing scopes.\n- Locally, eMatChef must run over **https** (`docker-compose.override.https.example.yml`), because MiData only accepts https redirects.\n- If an eMatChef account has 2FA enabled, eMatChef additionally asks for the eMatChef code after the MiData login."
+      }
+    }
+  },
+  "groups": {
+    "start": "Getting started",
+    "guides": "Guides",
+    "dev": "Development"
+  },
+  "ui": {
+    "siteTitle": "eMatChef Help",
+    "essentials": "The essentials",
+    "faq": "Frequently asked questions",
+    "detail": "In detail",
+    "edit": "Edit this page",
+    "editNote": "Sign in with your eMatChef account and the “Edit help” permission",
+    "screenshotAlt": "Page with demo data",
+    "screenshotPending": "Screenshot to follow (taken with the demo data).",
+    "overview": "Overview",
+    "deptTitle": "Page help: Department",
+    "deptIntro": "A short guide for every page in a department, in the order of the sidebar.",
+    "gaTitle": "Page help: Large event",
+    "gaIntro": "A short guide for every page of a large event. Pages without their own chapter follow as the help grows.",
+    "untranslated": "This page has not been translated yet and is shown in German."
+  }
+}

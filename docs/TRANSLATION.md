@@ -78,7 +78,7 @@ Gemeinsam: Format `json-nested`, neue Übersetzung `none`, BCP mit Bindestrich, 
 
 ### Component E — „Hilfe“ (ausführliche Hilfe, ab 2026-12)
 
-Ausführlicher Teil der Seitenhilfe für docs.ematchef.ch (Markdown-Texte je Thema). Deutsch wird in der App bearbeitet (Recht «Hilfe bearbeiten», [knowledge/02_core/09](../knowledge/02_core/09_Hilfesystem-eMatHelp.md)), alle anderen Sprachen nur hier.
+Alle Texte von docs.ematchef.ch: Doku-Seiten (`pages.*`, Markdown), ausführlicher Teil der Seitenhilfe je Thema, Sidebar- und Seitentexte (`groups.*`, `ui.*`). Eine Zeile `[[demo-konten]]` bzw. `[[demo-totp]]` unverändert lassen (wird zu den Demo-Konten). Deutsch wird in der App bearbeitet (Recht «Hilfe bearbeiten», [knowledge/02_core/09](../knowledge/02_core/09_Hilfesystem-eMatHelp.md)), alle anderen Sprachen nur hier.
 
 | Feld | Soll-Wert |
 |------|-----------|

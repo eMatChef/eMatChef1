@@ -164,7 +164,8 @@
         "settingsSupplierDeliveries": "Settings · Supplier deliveries · eMatChef",
         "settingsFixedDates": "Settings · Fixed dates · eMatChef",
         "globalSearch": "Search · eMatChef",
-        "helpOverview": "Help · Documentation · eMatChef"
+        "helpOverview": "Help · Documentation · eMatChef",
+        "helpDocsEditor": "Edit docs pages · eMatChef"
       },
       "descriptions": {
         "publicLookup": "Public material and serial number information in eMatChef.",
@@ -1374,7 +1375,12 @@
     "placeholderAdd": "+ Custom",
     "imageUploadError": "Image could not be loaded.",
     "imageTooLarge": "Image is too large (max 5 MB).",
-    "dropImageHint": "Drop or paste image here"
+    "dropImageHint": "Drop or paste image here",
+    "code": "Code",
+    "table": "Insert table",
+    "tableRow": "+ Row",
+    "tableColumn": "+ Column",
+    "tableDelete": "Delete table"
   },
   "contacts": {
     "title": "Contacts",
@@ -9265,7 +9271,24 @@
       "saved": "Saved. The change is visible immediately.",
       "nothingChanged": "No change.",
       "saveFailed": "Saving failed.",
-      "edit": "Edit help"
+      "edit": "Edit help",
+      "pages": {
+        "title": "Edit docs pages",
+        "open": "Edit docs pages",
+        "intro": "All pages of docs.ematchef.ch. Changes go into the repository in German (hourly) and then appear on docs.ematchef.ch; other languages are translated in Weblate (\"Hilfe\").",
+        "unknown": "This page does not exist.",
+        "add": "Add page",
+        "addPrompt": "Title of the new page",
+        "remove": "Remove page",
+        "removeConfirm": "Remove page \"{title}\" in all languages?",
+        "removed": "Page removed.",
+        "fieldTitle": "Title",
+        "fieldDescription": "Short description (search, preview)",
+        "fieldBody": "Page content",
+        "bodyHint": "Page content. A line of its own with [[demo-konten]] or [[demo-totp]] inserts the demo accounts or test QR codes.",
+        "view": "View on docs.ematchef.ch",
+        "titleRequired": "The page needs a title."
+      }
     },
     "quick": {
       "modal": {

@@ -10,7 +10,7 @@ use Doctrine\ORM\EntityManagerInterface;
 
 /**
  * Hilfetexte bearbeiten (Entscheid PO 2026-12-08): Benutzer mit `ROLE_HELPEDITOR` ändern die deutsche Kurzhilfe (de.json) und den
- * ausführlichen Teil (help/de.json). Die Änderungen gelten sofort als Überlagerung in der App und gehen per GitHub-Workflow ins Repo.
+ * ausführlichen Teil und die Doku-Seiten (help/de.json). Die Änderungen gelten sofort als Überlagerung in der App und gehen per GitHub-Workflow ins Repo.
  */
 final class HelpTextEditService
 {
@@ -19,9 +19,10 @@ final class HelpTextEditService
     private const APP_KEY = '/^(help\.quick\.topics\.[A-Za-z0-9]+\.(title|summary|p[1-9][0-9]?)|grossanlass\.help\.topics\.[A-Za-z0-9]+\.(title|summary|faq\.[A-Za-z0-9_]{1,40}\.(q|a)))$/';
     /** Abschnitte (Punkte, Fragen) lassen sich hinzufügen und entfernen; leerer Text = entfernt. */
     private const SECTION_KEY = '/\.(p[0-9]+|faq\.[A-Za-z0-9_]+\.(q|a))$/';
-    private const DETAIL_KEY = '/^(department|grossanlass)\.[A-Za-z0-9]+$/';
+    /** Ausführliche Seitenhilfe und Doku-Seiten von docs.ematchef.ch (`pages.<gruppe>.<seite>.*`; leere Felder = Seite entfernt). */
+    private const DETAIL_KEY = '/^((department|grossanlass)\.[A-Za-z0-9]+|pages\.(start|guides|dev)\.[A-Za-z0-9]{1,40}\.(title|description|body))$/';
     private const APP_MAX = 1000;
-    private const DETAIL_MAX = 20000;
+    private const DETAIL_MAX = 50000;
 
     public function __construct(private readonly EntityManagerInterface $entityManager) {}
 
