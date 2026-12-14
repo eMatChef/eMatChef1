@@ -15,7 +15,7 @@ use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
-#[AsCommand(name: 'app:demo:reset', description: 'Ein Demo-Szenario zurücksetzen (Phase 1: für alle Szenarien noch gesperrt)')]
+#[AsCommand(name: 'app:demo:reset', description: 'Ein Demo-Szenario zurücksetzen (nur lokal und auf Develop)')]
 final class DemoResetCommand extends AbstractDemoScenarioCommand
 {
     public function __construct(DemoEnvironmentGuard $environmentGuard, DemoScenarioRegistry $registry, private DemoScenarioRunner $runner)
@@ -32,7 +32,10 @@ final class DemoResetCommand extends AbstractDemoScenarioCommand
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $io = new SymfonyStyle($input, $output);
-        if ($this->denied($io, true)) {
+        // Nur das Szenario-Department (Seed-Inhalt): lokal und auf Develop ohne EMATCHEF_DEMO_DESTRUCTIVE.
+        if (($denial = $this->environmentGuard->scenarioResetDenial()) !== null) {
+            $io->error($denial);
+
             return Command::FAILURE;
         }
         $scenarios = $this->selectedScenarios($input, $io, false);

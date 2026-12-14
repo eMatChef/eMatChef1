@@ -18,6 +18,9 @@ use Symfony\Component\HttpKernel\KernelInterface;
  *   Auf einem prod-Kernel muss der Name explizit `develop` oder `staging` lauten.
  * - Zerstörende Befehle (Löschen, Wipe): zusätzlich nur `local` oder `develop`, auf `develop` nur mit
  *   `EMATCHEF_DEMO_DESTRUCTIVE=1`. Staging und Production sind nie freigegeben.
+ * - Zurücksetzen und Zurückspulen eines Demo-Szenarios ({@see self::scenarioResetDenial()}): nur im Szenario-Department
+ *   selbst, deshalb lokal und auf Develop ohne Schalter, damit Demo-Benutzer auf dev.ematchef.ch die Uhr zurückdrehen
+ *   und auf den Seed zurücksetzen können. Staging und Production nie.
  *
  * @see docs/demo/SEED-KONZEPT.md §3.1 (P8, P12) und §7.9
  */
@@ -100,6 +103,22 @@ class DemoEnvironmentGuard
         }
 
         return \in_array($this->environmentName(), [self::ENV_LOCAL, self::ENV_DEVELOP], true) ? null : 'Zeitreise mit Materialbewegungen gibt es nur lokal und auf Develop.';
+    }
+
+    /**
+     * Zurücksetzen bzw. Zurückspulen eines Demo-Szenarios (Reset-Knopf, Rückwärtssprung der Uhr, `app:demo:reset`):
+     * nur lokal und auf Develop, dort ohne `EMATCHEF_DEMO_DESTRUCTIVE`. Die Aufrufer beschränken sich selbst auf das
+     * Szenario-Department im Demo-Modus und auf Seed-Inhalt; alles andere (Wipe, Testkonten neu anlegen, DB-Reset eines
+     * Departments) bleibt bei {@see self::destructiveDenial()}.
+     */
+    public function scenarioResetDenial(): ?string
+    {
+        $denial = $this->additiveDenial();
+        if ($denial !== null) {
+            return $denial;
+        }
+
+        return \in_array($this->environmentName(), [self::ENV_LOCAL, self::ENV_DEVELOP], true) ? null : 'Demo-Szenarien lassen sich nur lokal und auf Develop zurücksetzen.';
     }
 
     /** Grund der Ablehnung für löschende Demo-Befehle oder null, wenn erlaubt. */

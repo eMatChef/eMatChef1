@@ -56,4 +56,15 @@ final class DemoEnvironmentGuardTest extends TestCase
         self::assertNotNull($this->guard('prod', true, 'staging', true)->timeTravelDenial());
         self::assertNotNull($this->guard('prod', true, 'production', true)->timeTravelDenial());
     }
+
+    public function testScenarioResetOnlyLocalAndDevelopWithoutFlag(): void
+    {
+        self::assertNull($this->guard('dev', true, '', false)->scenarioResetDenial());
+        self::assertNull($this->guard('prod', true, 'develop', false)->scenarioResetDenial());
+        self::assertNotNull($this->guard('prod', true, 'staging', true)->scenarioResetDenial());
+        self::assertNotNull($this->guard('prod', true, 'production', true)->scenarioResetDenial());
+        self::assertNotNull($this->guard('prod', false, 'develop', true)->scenarioResetDenial());
+        // Wipe & Co. bleiben auf Develop hinter dem Schalter.
+        self::assertNotNull($this->guard('prod', true, 'develop', false)->destructiveDenial());
+    }
 }

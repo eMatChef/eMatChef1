@@ -334,7 +334,8 @@ final class DemoSetupResetIntegrationTest extends TestCase
             $kernel = $c->kernel;
             $container = $kernel->getContainer();
             $devTools = $container->get(DevEnvironmentService::class);
-            foreach (['production' => false, 'staging' => false, 'develop' => false, 'weiss-nicht' => false] as $name => $destructive) {
+            // Develop darf Demo-Szenarien seit #355 ohne EMATCHEF_DEMO_DESTRUCTIVE zurücksetzen (DemoEnvironmentGuard::scenarioResetDenial).
+            foreach (['production' => false, 'staging' => false, 'weiss-nicht' => false] as $name => $destructive) {
                 $service = new DemoResetService(
                     $c->em,
                     new DemoEnvironmentGuard($kernel, $devTools, $name, $destructive),
