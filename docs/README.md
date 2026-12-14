@@ -38,7 +38,7 @@ Neuer Chat: diese Datei lesen, dann höchstens die eine fachliche Datei zur Aufg
 | Nachrichten | [nachrichtenzentrale.md](./nachrichtenzentrale.md) |
 | QR | [qr/README.md](./qr/README.md) |
 | Lager-Geräte | [devices/README.md](./devices/README.md) |
-| Lieferanten | [supplier/supplier-portal.md](./supplier/supplier-portal.md) |
+| Lieferanten | [supplier/supplier-portal.md](./supplier/supplier-portal.md) · [supplier/reparaturen-firmen.md](./supplier/reparaturen-firmen.md) |
 | Übersetzungen | [TRANSLATION.md](./TRANSLATION.md) |
 | UI | [ui/vuetify-standards.md](./ui/vuetify-standards.md), [wiederverwendbare-komponenten.md](./wiederverwendbare-komponenten.md) |
 | E2E | [E2E.md](./E2E.md) |
