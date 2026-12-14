@@ -24,8 +24,8 @@ const GROUP_FOLDER = { start: 0, guides: 0, dev: 1, project: 2 }
 /** Frühere Adressen mit übersetztem Dateinamen leiten weiter (Links von aussen). */
 const OLD_SLUGS = {
   en: { 'create-activity': 'aktivitaet-anlegen', 'external-loan': 'externe-ausleihe', 'tours-and-help': 'tours-und-hilfe', 'test-environment': 'testumgebung' },
-  fr: { 'creer-une-activite': 'aktivitaet-anlegen', 'pret-externe': 'externe-ausleihe', 'visites-et-aide': 'tours-und-hilfe', 'environnement-de-test': 'testumgebung', 'connexion-midata': 'midata-login' },
-  it: { 'crea-attivita': 'aktivitaet-anlegen', 'prestito-esterno': 'externe-ausleihe', 'tour-e-guida': 'tours-und-hilfe', 'ambiente-di-test': 'testumgebung', 'accesso-midata': 'midata-login' },
+  fr: { 'creer-une-activite': 'aktivitaet-anlegen', 'pret-externe': 'externe-ausleihe', 'visites-et-aide': 'tours-und-hilfe', 'environnement-de-test': 'testumgebung' },
+  it: { 'crea-attivita': 'aktivitaet-anlegen', 'prestito-esterno': 'externe-ausleihe', 'tour-e-guida': 'tours-und-hilfe', 'ambiente-di-test': 'testumgebung' },
 }
 /** Feste Bausteine, die im Text als eigene Zeile `[[name]]` stehen (Daten aus dem Seed, nicht übersetzbar). */
 const BLOCKS = { 'demo-konten': 'DemoKonten', 'demo-totp': 'DemoTotp' }
