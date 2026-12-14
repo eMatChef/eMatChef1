@@ -64,6 +64,10 @@ class SupplierCompany
     #[Assert\Choice(choices: [self::STATUS_PENDING, self::STATUS_ACTIVE, self::STATUS_SUSPENDED])]
     private string $status = self::STATUS_PENDING;
 
+    /** Firma nimmt Reparaturaufträge nur von Departments an, die sie als Favorit markiert hat. */
+    #[ORM\Column(name: 'only_favorite_orders', type: 'boolean', options: ['default' => false])]
+    private bool $onlyFavoriteOrders = false;
+
     #[ORM\Column(name: 'created_at', type: 'datetime')]
     private \DateTime $createdAt;
 
@@ -171,6 +175,17 @@ class SupplierCompany
     public function hasCapability(string $capability): bool
     {
         return in_array($capability, $this->capabilities, true);
+    }
+
+    public function isOnlyFavoriteOrders(): bool
+    {
+        return $this->onlyFavoriteOrders;
+    }
+
+    public function setOnlyFavoriteOrders(bool $onlyFavoriteOrders): self
+    {
+        $this->onlyFavoriteOrders = $onlyFavoriteOrders;
+        return $this;
     }
 
     public function getLinkedDepartmentId(): ?string

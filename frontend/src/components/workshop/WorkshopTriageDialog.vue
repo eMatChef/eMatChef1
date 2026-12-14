@@ -102,12 +102,29 @@
 
       <div v-else-if="step === 'supplier'" class="supplier-step">
         <p class="supplier-step-title">{{ t('workshop.triage.supplierRequired') }}</p>
-        <ESelect
-          v-model="selectedSupplierId"
-          :items="supplierSelectItems"
-          :label="t('workshop.selectSupplierCompany')"
-          hide-details="auto"
-        />
+        <div class="supplier-select-row">
+          <ESelect
+            v-model="selectedSupplierId"
+            :items="supplierSelectItems"
+            :label="t('workshop.selectSupplierCompany')"
+            hide-details="auto"
+            class="supplier-select"
+          />
+          <v-btn
+            v-if="selectedSupplier"
+            icon
+            variant="text"
+            :loading="isTogglingFavorite"
+            :aria-pressed="selectedSupplier.is_favorite"
+            :aria-label="selectedSupplier.is_favorite ? t('workshop.triage.favoriteRemove') : t('workshop.triage.favoriteAdd')"
+            :title="selectedSupplier.is_favorite ? t('workshop.triage.favoriteRemove') : t('workshop.triage.favoriteAdd')"
+            data-testid="supplier-favorite-toggle"
+            @click="toggleSupplierFavorite"
+          >
+            <v-icon :icon="selectedSupplier.is_favorite ? 'mdi-star' : 'mdi-star-outline'" color="amber-darken-2" />
+          </v-btn>
+        </div>
+        <p class="supplier-favorite-hint">{{ t('workshop.triage.favoriteHint') }}</p>
         <p v-if="actionError" class="triage-error">{{ actionError }}</p>
         <div class="supplier-step-actions">
           <EButton variant="secondary" :disabled="isSubmitting" @click="step = 'main'">
@@ -181,7 +198,11 @@ import {
   type WorkshopTicket,
 } from '@/api/workshop'
 import { getDepartmentRepairTemplates } from '@/api/repairTemplates'
-import { listSupplierRepairCompanies } from '@/api/supplierShop'
+import {
+  listSupplierRepairCompanies,
+  setSupplierRepairCompanyFavorite,
+  type SupplierRepairCompany,
+} from '@/api/supplierShop'
 import { listDepartmentSupplierRepairTemplates } from '@/api/supplierRepairTemplates'
 import { collectCleaningServices } from '@/utils/workshopExternalCleaning'
 import RepairSheetEditor from '@/components/workshop/RepairSheetEditor.vue'
@@ -225,7 +246,8 @@ const selectedSupplierId = ref('')
 const selectedCleaningServiceKey = ref('')
 const cleaningServiceOptions = ref<ReturnType<typeof collectCleaningServices>>([])
 const isLoadingCleaningServices = ref(false)
-const repairCompanies = ref<Array<{ id: string; name: string }>>([])
+const repairCompanies = ref<SupplierRepairCompany[]>([])
+const isTogglingFavorite = ref(false)
 const isSubmitting = ref(false)
 const actionError = ref('')
 const isLoadingTemplate = ref(false)
@@ -255,7 +277,7 @@ const contextPhotos = computed(() => {
 })
 
 const supplierSelectItems = computed(() =>
-  repairCompanies.value.map((c) => ({ title: c.name, value: c.id }))
+  repairCompanies.value.map((c) => ({ title: c.is_favorite ? `★ ${c.name}` : c.name, value: c.id }))
 )
 
 const isCleaningAction = computed(() => pendingAction.value?.id === 'external_cleaning')
@@ -354,6 +376,22 @@ async function onActionClick(action: TriageActionOption) {
   }
 
   await submitTriage(action, undefined)
+}
+
+const selectedSupplier = computed(() => repairCompanies.value.find((c) => c.id === selectedSupplierId.value) ?? null)
+
+async function toggleSupplierFavorite() {
+  const company = selectedSupplier.value
+  if (!company || !props.departmentId) return
+  isTogglingFavorite.value = true
+  actionError.value = ''
+  try {
+    repairCompanies.value = await setSupplierRepairCompanyFavorite(props.departmentId, company.id, !company.is_favorite)
+  } catch {
+    actionError.value = t('workshop.triage.favoriteFailed')
+  } finally {
+    isTogglingFavorite.value = false
+  }
 }
 
 async function onSupplierStepConfirm() {
@@ -582,6 +620,22 @@ async function resolveOk() {
   margin: 0 0 12px;
   font-size: 14px;
   color: #374151;
+}
+
+.supplier-select-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.supplier-select {
+  flex: 1;
+}
+
+.supplier-favorite-hint {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: #6b7280;
 }
 
 .supplier-step-actions {
