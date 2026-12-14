@@ -38,7 +38,7 @@ Betrieb, keine Lizenzgebühr für die Software.
 **Self-Hosting ist möglich**, wie es die AGPL erlaubt. Wir empfehlen trotzdem die gemeinsame Plattform, weil dort die geteilten
 Funktionen und der gepflegte Betrieb dazukommen.
 
-Mehr dazu: [Betrieb und Kosten](https://docs.ematchef.ch/de/projekt/betrieb-und-kosten) · [Mitmachen](CONTRIBUTING.md) ·
+Mehr dazu: [Mitmachen](CONTRIBUTING.md) ·
 [Name und Logo](TRADEMARK.md) · [Sicherheitslücke melden](SECURITY.md)
 
 ## Dokumentation: [docs.ematchef.ch](https://docs.ematchef.ch)
