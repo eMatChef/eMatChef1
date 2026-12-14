@@ -5,6 +5,7 @@ Lieferfirmen, Lieferanten-Shop, Lieferungen, Nutzung von Material. Gilt, wie es 
 ## Zielbild
 
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) Das Department bleibt, wie es ist. Ausleihe zwischen Departments (Offenstellen, Anfragen) ist eine spätere Erweiterung ([02_core/07](../02_core/07_Material-Bestand-und-Chargen.md)).
+- `ENTSCHIEDEN` (Entscheid PO, 2026-12-14) Reparaturen mit Firmen: offene Wahl; Vereine (pro Department) und Firmen markieren sich gegenseitig unabhängig als Favoriten, ohne Anfrage/Annahme; Aufträge an jede aktive Firma möglich (Firma kann «nur Favoriten» einstellen); Firmen pflegen eigene Reparaturvorlagen und Preise, auch für fremde Marken; der Weg zur Firma führt immer über Defektmeldung → Werkstatt-Ticket → Entscheid MW → Auftrag; Freigabe durch den MW nur bei Überschreitung des Kostendachs; Rechnung der Firma als PDF am Auftrag; Firmenportal plus allgemeine Firmen-API. Details: [docs/supplier/reparaturen-firmen.md](../../docs/supplier/reparaturen-firmen.md).
 
 ## Fachlicher Ablauf
 
@@ -23,6 +24,7 @@ Lieferfirmen, Lieferanten-Shop, Lieferungen, Nutzung von Material. Gilt, wie es 
 - `IMPLEMENTIERT` Backend: `DepartmentSupplierShopController`, `DepartmentSupplierDeliveryController`, `Supplier*Controller`, `SupplierCompany`, `SupplierCatalogItem`, `SupplierDelivery`.
 - `IMPLEMENTIERT` Frontend: `SupplierShopView`, `views/supplier/`.
 - `GEPLANT` Ausleihe zwischen Departments (Offenstellen im Department, Suche und Anfrage): im Code nicht vorhanden ([02_core/07](../02_core/07_Material-Bestand-und-Chargen.md)).
+- `GEPLANT` Favoriten Department ↔ Firma, Firmen-eigene Reparaturvorlagen, Reparaturauftrag mit mehreren Tickets und Kostendach, Firmen-API ([docs/supplier/reparaturen-firmen.md](../../docs/supplier/reparaturen-firmen.md)).
 
 ## Tests
 
