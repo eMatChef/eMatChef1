@@ -10,6 +10,8 @@ Closes #
 
 - [ ] feat
 - [ ] fix
+- [ ] docs
+- [ ] ci
 - [ ] chore
 
 ## Test Plan
@@ -20,6 +22,7 @@ Closes #
 
 ## Checklist
 
-- [ ] Branch folgt dem Schema (`feature/<issue>-...`, `fix/<issue>-...`, `chore/<issue>-...`)
-- [ ] PR-Titel folgt dem Schema (`feat|fix|chore: ... (#<issue>)`)
+- [ ] Branch folgt dem Schema (`feat/<issue>-...`, `fix/<issue>-...`, `docs/<issue>-...`, `ci/<issue>-...`, `chore/<issue>-...`)
+- [ ] PR-Titel folgt dem Schema (`feat|fix|docs|ci|chore: ... (#<issue>)`)
+- [ ] Alle Commits tragen `Signed-off-by` (DCO, `git commit -s`, siehe [CONTRIBUTING](https://github.com/eMatChef/eMatChef1/blob/develop/CONTRIBUTING.md#developer-certificate-of-origin-dco))
 - [ ] Keine Secrets/Passwoerter committed

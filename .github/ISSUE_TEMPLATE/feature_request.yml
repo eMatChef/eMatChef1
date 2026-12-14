@@ -32,5 +32,5 @@ body:
     id: branch
     attributes:
       label: Geplanter Branch-Name
-      description: feature/<issue>-kurze-beschreibung
-      placeholder: feature/123-neues-dashboard-widget
+      description: feat/<issue>-kurze-beschreibung
+      placeholder: feat/123-neues-dashboard-widget

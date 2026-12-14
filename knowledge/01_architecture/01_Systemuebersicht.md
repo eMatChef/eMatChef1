@@ -2,7 +2,7 @@
 
 ## Was eMatChef ist
 
-`IMPLEMENTIERT` Webanwendung für Materialverwaltung und Ausleihe in Organisationen (Lokalisierungsvarianten `de-pfadi`, `de-cevi`, `de-jubla`, `fr-pfadi` in `frontend/src/i18n.ts`, `frontend/src/locales/`). Eine Single-Page-App (Vue) spricht mit einer JSON-API (Symfony) auf PostgreSQL. Lizenz AGPL-3.0 (`backend/composer.json`).
+`IMPLEMENTIERT` Webanwendung für Materialverwaltung und Ausleihe in Organisationen (Lokalisierungsvarianten `de-pfadi`, `de-cevi`, `de-jubla`, `fr-pfadi` in `frontend/src/i18n.ts`, `frontend/src/locales/`). Eine Single-Page-App (Vue) spricht mit einer JSON-API (Symfony) auf PostgreSQL. Lizenz AGPL-3.0-or-later (`LICENSE`, `backend/composer.json`, `frontend/package.json`); Name und Logo: `TRADEMARK.md`.
 
 ## Hauptbereiche
 
