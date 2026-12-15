@@ -20,6 +20,7 @@ class SupplierShopService
         private SupplierCompanyRepository $companyRepository,
         private SupplierCatalogItemRepository $catalogItemRepository,
         private SupplierMaterialTemplateRepository $templateRepository,
+        private SupplierFavoriteService $favoriteService,
     ) {
     }
 
@@ -225,25 +226,16 @@ class SupplierShopService
     }
 
     /**
+     * Reparaturfirmen für die Werkstatt eines Departments, Favoriten zuerst.
+     *
      * @return list<array<string, mixed>>
      */
-    public function listRepairCompanies(): array
+    public function listRepairCompanies(string $departmentId): array
     {
-        $companies = $this->companyRepository->findByStatus(SupplierCompany::STATUS_ACTIVE);
-        $items = [];
-
-        foreach ($companies as $company) {
-            if (!\in_array(SupplierCompany::CAPABILITY_REPAIRS, $company->getCapabilities(), true)) {
-                continue;
-            }
-            $items[] = [
-                'id' => $company->getId(),
-                'name' => $company->getName(),
-                'manufacturer_key' => $company->getManufacturerKey(),
-            ];
-        }
-
-        return $items;
+        return $this->favoriteService->rankRepairCompaniesForDepartment(
+            $this->companyRepository->findByStatus(SupplierCompany::STATUS_ACTIVE),
+            $departmentId,
+        );
     }
 
     private function companyHasShopCapability(SupplierCompany $company): bool

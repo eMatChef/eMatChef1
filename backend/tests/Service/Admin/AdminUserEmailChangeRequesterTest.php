@@ -26,7 +26,7 @@ final class AdminUserEmailChangeRequesterTest extends TestCase
         $mailer = $this->createMock(VerificationEmailService::class);
         $mailer->expects(self::once())
             ->method('sendPendingEmailChangeVerification')
-            ->with($target, 'new@example.ch', self::isType('string'), self::isInstanceOf(\DateTime::class));
+            ->with($target, 'new@example.ch', self::isString(), self::isInstanceOf(\DateTime::class));
 
         $audit = $this->createMock(AuditLogger::class);
         $audit->expects(self::once())

@@ -126,7 +126,7 @@ frontend_checks() {
     || die "node_modules des zentralen Stacks passt nicht zu diesem Branch. Branch in lokal/integration mergen, dann im Hauptordner: docker compose restart frontend"
 
   echo "pre-push: Frontend ESLint..."
-  # JSON-Ausgabe: der Standard-Formatter von ESLint 10 braucht ein neueres Node als das Dev-Image.
+  # JSON-Ausgabe, damit nur Fehler (nicht die rund 740 Warnungen) im Log stehen.
   fe '
     set +e; node node_modules/eslint/bin/eslint.js . --max-warnings 2000 -f json -o eslint.json; rc=$?; set -e
     node -e "const r=require(\"./eslint.json\");let e=0,w=0;for(const f of r){e+=f.errorCount;w+=f.warningCount;for(const m of f.messages)if(m.severity===2)console.log(f.filePath+\":\"+m.line+\" \"+m.ruleId+\" \"+m.message)}console.log(\"eslint: \"+e+\" errors, \"+w+\" warnings\")"

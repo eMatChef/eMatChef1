@@ -7,14 +7,24 @@ namespace App\Service\Supplier;
 use App\Entity\RepairTemplate;
 use App\Entity\SupplierCompany;
 use App\Entity\SupplierRepairTemplate;
+use App\Repository\RepairTemplateRepository;
 use App\Repository\SupplierRepairTemplateRepository;
 use Doctrine\ORM\EntityManagerInterface;
 
+/**
+ * Reparaturvorlagen einer Firma: Preise/Dienste zu Plattform-Vorlagen und eigene Vorlagen
+ * (Zeltblatt-Struktur im Besitz der Firma, `repair_template.owner_supplier_company_id`).
+ */
 final class SupplierRepairTemplateService
 {
+    private const KEY_PATTERN = '/^[a-z0-9_]{1,50}$/';
+    private const MAX_NAME_LENGTH = 160;
+    private const MAX_MANUFACTURER_LENGTH = 120;
+
     public function __construct(
         private EntityManagerInterface $entityManager,
         private SupplierRepairTemplateRepository $supplierRepairTemplateRepository,
+        private RepairTemplateRepository $repairTemplateRepository,
     ) {
     }
 
@@ -27,8 +37,7 @@ final class SupplierRepairTemplateService
         $result = [];
 
         foreach ($templates as $supplierTemplate) {
-            $platform = $this->entityManager->getRepository(RepairTemplate::class)
-                ->findOneBy(['templateKey' => $supplierTemplate->getTemplateKey()]);
+            $platform = $this->repairTemplateRepository->findOneByTemplateKey($supplierTemplate->getTemplateKey());
             if (!$platform instanceof RepairTemplate || !$platform->isActive()) {
                 continue;
             }
@@ -70,7 +79,10 @@ final class SupplierRepairTemplateService
             'supplier_company_id' => $supplierTemplate->getSupplierCompanyId(),
             'template_key' => $supplierTemplate->getTemplateKey(),
             'name' => $platform->getName(),
+            'manufacturer' => $platform->getManufacturer(),
             'material_class' => $platform->getMaterialClass(),
+            'owner_supplier_company_id' => $platform->getOwnerSupplierCompanyId(),
+            'is_own' => !$platform->isPlatformTemplate(),
             'flat_rate_chf' => $supplierTemplate->getFlatRateChf(),
             'is_active' => $supplierTemplate->isActive(),
             'prices_json' => $supplierTemplate->getPricesJson(),
@@ -85,6 +97,304 @@ final class SupplierRepairTemplateService
         }
 
         return $result;
+    }
+
+    /**
+     * Legt eine eigene Vorlage der Firma an (Struktur + Preise).
+     *
+     * @param array<string, mixed> $data name, manufacturer, material_class, structure_json, diagram_json
+     *
+     * @throws \InvalidArgumentException bei ungültigen Daten
+     */
+    public function createOwnTemplate(SupplierCompany $company, array $data): SupplierRepairTemplate
+    {
+        $name = $this->requireName($data['name'] ?? null);
+        $structure = $data['structure_json'] ?? ['sections' => []];
+        if (!\is_array($structure)) {
+            throw new \InvalidArgumentException('structure_json muss ein Objekt sein');
+        }
+        $this->assertValidStructure($structure);
+
+        $template = new RepairTemplate();
+        $template->setOwnerSupplierCompany($company);
+        $template->setTemplateKey($this->generateTemplateKey($name));
+        $template->setName($name);
+        $template->setManufacturer($this->normalizeManufacturer($data['manufacturer'] ?? null));
+        $template->setMaterialClass($this->normalizeMaterialClass($data['material_class'] ?? null));
+        $template->setStructureJson($structure);
+        $template->setDiagramJson($this->normalizeDiagram($data['diagram_json'] ?? null));
+        $this->entityManager->persist($template);
+
+        return $this->createPriceRow($company, $template, null);
+    }
+
+    /**
+     * Kopiert eine Plattform-Vorlage (oder eine eigene) als neue eigene Vorlage der Firma.
+     * Vorhandene Preise der Firma zur Quelle werden übernommen.
+     *
+     * @throws \InvalidArgumentException wenn die Quelle einer anderen Firma gehört
+     */
+    public function copyTemplate(SupplierCompany $company, RepairTemplate $source, ?string $name = null): SupplierRepairTemplate
+    {
+        $companyId = (string) $company->getId();
+        if (!$source->isPlatformTemplate() && !$source->isOwnedBy($companyId)) {
+            throw new \InvalidArgumentException('Vorlage einer anderen Firma kann nicht kopiert werden');
+        }
+
+        $newName = $name !== null && trim($name) !== ''
+            ? $this->requireName($name)
+            : mb_substr($source->getName() . ' (Kopie)', 0, self::MAX_NAME_LENGTH);
+
+        $template = new RepairTemplate();
+        $template->setOwnerSupplierCompany($company);
+        $template->setTemplateKey($this->generateTemplateKey($newName));
+        $template->setName($newName);
+        $template->setManufacturer($source->getManufacturer());
+        $template->setMaterialClass($source->getMaterialClass());
+        $template->setStructureJson($source->getStructureJson());
+        $template->setDiagramJson($source->getDiagramJson());
+        $this->entityManager->persist($template);
+
+        $sourcePrices = $this->supplierRepairTemplateRepository->findOneByCompanyAndKey($companyId, $source->getTemplateKey());
+
+        return $this->createPriceRow($company, $template, $sourcePrices);
+    }
+
+    /**
+     * Ändert Name, Hersteller, Struktur oder Diagramm einer eigenen Vorlage.
+     * Preise neuer Positionen werden ergänzt, Preise entfernter Positionen gelöscht.
+     *
+     * @param array<string, mixed> $data
+     *
+     * @throws \InvalidArgumentException bei ungültigen Daten oder fremder Vorlage
+     */
+    public function updateOwnTemplate(
+        SupplierCompany $company,
+        RepairTemplate $template,
+        SupplierRepairTemplate $supplierTemplate,
+        array $data,
+    ): void {
+        if (!$template->isOwnedBy((string) $company->getId())) {
+            throw new \InvalidArgumentException('Nur eigene Vorlagen können bearbeitet werden');
+        }
+
+        if (array_key_exists('name', $data)) {
+            $template->setName($this->requireName($data['name']));
+        }
+        if (array_key_exists('manufacturer', $data)) {
+            $template->setManufacturer($this->normalizeManufacturer($data['manufacturer']));
+        }
+        if (array_key_exists('material_class', $data)) {
+            $template->setMaterialClass($this->normalizeMaterialClass($data['material_class']));
+        }
+        if (array_key_exists('diagram_json', $data)) {
+            $template->setDiagramJson($this->normalizeDiagram($data['diagram_json']));
+        }
+        if (array_key_exists('structure_json', $data)) {
+            if (!\is_array($data['structure_json'])) {
+                throw new \InvalidArgumentException('structure_json muss ein Objekt sein');
+            }
+            $this->assertValidStructure($data['structure_json']);
+            $template->setStructureJson($data['structure_json']);
+            $supplierTemplate->setPricesJson(
+                $this->syncPricesWithStructure($supplierTemplate->getPricesJson(), $data['structure_json']),
+            );
+        }
+
+        $template->updateTimestamps();
+        $supplierTemplate->updateTimestamps();
+    }
+
+    /**
+     * Prüft die Zeltblatt-Struktur: Teile (sections) und Positionen (items) mit eindeutigem Schlüssel und Bezeichnung.
+     *
+     * @param array<mixed> $structure
+     *
+     * @throws \InvalidArgumentException
+     */
+    public function assertValidStructure(array $structure): void
+    {
+        $sections = $structure['sections'] ?? null;
+        if (!\is_array($sections) || !array_is_list($sections)) {
+            throw new \InvalidArgumentException('structure_json.sections muss eine Liste sein');
+        }
+
+        $sectionKeys = [];
+        $itemKeys = [];
+        foreach ($sections as $section) {
+            if (!\is_array($section)) {
+                throw new \InvalidArgumentException('Ungültiges Teil in structure_json');
+            }
+            $sectionKey = $this->requireKey($section['key'] ?? null, 'Teil');
+            $this->requireLabel($section['label'] ?? null, 'Teil');
+            if (isset($sectionKeys[$sectionKey])) {
+                throw new \InvalidArgumentException(sprintf('Teil-Schlüssel «%s» ist doppelt', $sectionKey));
+            }
+            $sectionKeys[$sectionKey] = true;
+
+            $items = $section['items'] ?? [];
+            if (!\is_array($items) || !array_is_list($items)) {
+                throw new \InvalidArgumentException('items muss eine Liste sein');
+            }
+            foreach ($items as $item) {
+                if (!\is_array($item)) {
+                    throw new \InvalidArgumentException('Ungültige Position in structure_json');
+                }
+                $itemKey = $this->requireKey($item['key'] ?? null, 'Position');
+                $this->requireLabel($item['label'] ?? null, 'Position');
+                if (isset($itemKeys[$itemKey])) {
+                    throw new \InvalidArgumentException(sprintf('Positions-Schlüssel «%s» ist doppelt', $itemKey));
+                }
+                $itemKeys[$itemKey] = true;
+            }
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $prices
+     * @param array<mixed>         $structure
+     *
+     * @return array<string, mixed>
+     */
+    public function syncPricesWithStructure(array $prices, array $structure): array
+    {
+        $result = [];
+        foreach ($structure['sections'] ?? [] as $section) {
+            if (!\is_array($section)) {
+                continue;
+            }
+            foreach ($section['items'] ?? [] as $item) {
+                if (!\is_array($item) || empty($item['key'])) {
+                    continue;
+                }
+                $key = (string) $item['key'];
+                $result[$key] = isset($prices[$key]) && \is_array($prices[$key])
+                    ? $prices[$key]
+                    : ['unit_price_chf' => null, 'is_active' => true];
+            }
+        }
+
+        return $result;
+    }
+
+    public function generateTemplateKey(string $name): string
+    {
+        $base = $this->slugify($name);
+        $base = substr($base !== '' ? $base : 'vorlage', 0, 40);
+
+        for ($attempt = 0; $attempt < 10; ++$attempt) {
+            $candidate = $base . '_' . bin2hex(random_bytes(3));
+            if (!$this->repairTemplateRepository->findOneByTemplateKey($candidate) instanceof RepairTemplate) {
+                return $candidate;
+            }
+        }
+
+        throw new \RuntimeException('Kein freier Vorlagen-Schlüssel gefunden');
+    }
+
+    private function createPriceRow(
+        SupplierCompany $company,
+        RepairTemplate $template,
+        ?SupplierRepairTemplate $copyFrom,
+    ): SupplierRepairTemplate {
+        $supplierTemplate = new SupplierRepairTemplate();
+        $supplierTemplate->setSupplierCompany($company);
+        $supplierTemplate->setTemplateKey($template->getTemplateKey());
+        if ($copyFrom instanceof SupplierRepairTemplate) {
+            $supplierTemplate->setPricesJson(
+                $this->syncPricesWithStructure($copyFrom->getPricesJson(), $template->getStructureJson()),
+            );
+            $supplierTemplate->setServicesJson($copyFrom->getServicesJson());
+            $supplierTemplate->setFlatRateChf($copyFrom->getFlatRateChf());
+        } else {
+            $supplierTemplate->setPricesJson($this->buildDefaultPricesJson($template));
+            $supplierTemplate->setServicesJson(['services' => []]);
+        }
+        $this->entityManager->persist($supplierTemplate);
+
+        return $supplierTemplate;
+    }
+
+    private function requireName(mixed $name): string
+    {
+        if (!\is_string($name) || trim($name) === '') {
+            throw new \InvalidArgumentException('name ist erforderlich');
+        }
+        $name = trim($name);
+        if (mb_strlen($name) > self::MAX_NAME_LENGTH) {
+            throw new \InvalidArgumentException('name ist zu lang (max. 160 Zeichen)');
+        }
+
+        return $name;
+    }
+
+    private function normalizeManufacturer(mixed $manufacturer): ?string
+    {
+        if ($manufacturer === null || $manufacturer === '') {
+            return null;
+        }
+        if (!\is_string($manufacturer)) {
+            throw new \InvalidArgumentException('manufacturer muss Text sein');
+        }
+        if (mb_strlen(trim($manufacturer)) > self::MAX_MANUFACTURER_LENGTH) {
+            throw new \InvalidArgumentException('manufacturer ist zu lang (max. 120 Zeichen)');
+        }
+
+        return trim($manufacturer);
+    }
+
+    private function normalizeMaterialClass(mixed $materialClass): string
+    {
+        if ($materialClass === null || $materialClass === '') {
+            return RepairTemplate::MATERIAL_CLASS_TENT;
+        }
+        if (!\in_array($materialClass, RepairTemplate::ALL_MATERIAL_CLASSES, true)) {
+            throw new \InvalidArgumentException(
+                'Ungültige material_class. Erlaubt: ' . implode(', ', RepairTemplate::ALL_MATERIAL_CLASSES),
+            );
+        }
+
+        return $materialClass;
+    }
+
+    /**
+     * @return array<mixed>|null
+     */
+    private function normalizeDiagram(mixed $diagram): ?array
+    {
+        if ($diagram === null) {
+            return null;
+        }
+        if (!\is_array($diagram)) {
+            throw new \InvalidArgumentException('diagram_json muss ein Objekt sein');
+        }
+
+        return $diagram;
+    }
+
+    private function requireKey(mixed $key, string $what): string
+    {
+        if (!\is_string($key) || !preg_match(self::KEY_PATTERN, $key)) {
+            throw new \InvalidArgumentException(sprintf('%s: Schlüssel nur aus Kleinbuchstaben, Ziffern und Unterstrich', $what));
+        }
+
+        return $key;
+    }
+
+    private function requireLabel(mixed $label, string $what): void
+    {
+        if (!\is_string($label) || trim($label) === '') {
+            throw new \InvalidArgumentException(sprintf('%s: Bezeichnung ist erforderlich', $what));
+        }
+    }
+
+    private function slugify(string $value): string
+    {
+        $value = mb_strtolower($value);
+        $value = strtr($value, ['ä' => 'ae', 'ö' => 'oe', 'ü' => 'ue', 'ß' => 'ss', 'é' => 'e', 'è' => 'e', 'à' => 'a']);
+        $value = (string) preg_replace('/[^a-z0-9]+/', '_', $value);
+
+        return trim($value, '_');
     }
 
     /**

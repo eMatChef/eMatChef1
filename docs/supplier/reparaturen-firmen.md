@@ -24,8 +24,9 @@ mehrere Zelte zu einem Auftrag bündeln, Lieferdetails angeben, Fortschritt verf
 | Zeltblatt-Struktur `repair_template` (Teile, Positionen, Diagramm-Marker), nur Superadmin | `IMPLEMENTIERT` |
 | Preise je Firma `supplier_repair_template` und je Department `department_repair_template` (nur Preise, keine eigene Struktur) | `IMPLEMENTIERT` |
 | Material ↔ Vorlage über `material_item.repair_template_key` | `IMPLEMENTIERT` |
+| Eigene Vorlagen der Firma (`repair_template.owner_supplier_company_id`, Hersteller), Kopie aus Plattform-Vorlage, Teile/Positionen im Portal bearbeiten | `IMPLEMENTIERT` (#430) |
 
-Lücken: keine Favoriten zwischen Verein und Firma; Firmen können keine eigenen Zeltmodelle/Positionen anlegen; ein Auftrag
+Lücken: keine Favoriten zwischen Verein und Firma; Bilder und Diagramm-Markierungen eigener Vorlagen noch nicht im Portal editierbar; ein Auftrag
 umfasst genau ein Ticket; kein Kostendach; Zuweisung prüft nicht, ob die Firma aktiv ist.
 
 ## 3. Entscheide (PO, 14.12.2026)
@@ -59,7 +60,7 @@ umfasst genau ein Ticket; kein Kostendach; Zuweisung prüft nicht, ob die Firma 
 - `IMPLEMENTIERT` Meldung, Ticket, Triage und die Strategien gibt es schon (`WorkshopTicket::STRATEGY_*`). Neu sind nur
   die Firmenauswahl mit Favoriten, das Zeltblatt der Firma und der Sammelauftrag.
 
-### 4.1 Favoriten statt Partnerschaftsvertrag `GEPLANT`
+### 4.1 Favoriten statt Partnerschaftsvertrag `IMPLEMENTIERT` (ohne Konditionen)
 
 `ENTSCHIEDEN` (PO, 14.12.2026): «Partner» sind **Favoriten**, keine gegenseitig bestätigte Partnerschaft. Jede Seite
 markiert für sich, ohne Anfrage und ohne Annahme durch die andere Seite.
@@ -83,21 +84,44 @@ Regeln:
 - `ENTSCHIEDEN` (PO, 14.12.2026, F2): Ein Verein darf jeder aktiven Firma einen Auftrag geben, Favorit oder nicht; die
   Firma nimmt an oder lehnt ab. Die Firma kann in ihrem Profil «nur Aufträge von meinen Favoriten» einstellen.
 
-### 4.2 Reparaturangebot der Firma `GEPLANT`
+Umsetzung (`IMPLEMENTIERT`, #429):
+- Tabelle `supplier_favorite`, Schlüssel (`department_id`, `supplier_company_id`, `owner_side`), FKs mit `ON DELETE CASCADE`,
+  `created_by` mit `SET NULL`; Feld `supplier_company.only_favorite_orders` (Standard `false`). Logik in `SupplierFavoriteService`.
+- Verein (Recht `supplier_shop.use`, d. h. `mw`/`dc`): `PUT`/`DELETE /api/departments/{id}/supplier-shop/repair-companies/{firma}/favorite`.
+  Markieren nur bei aktiven Firmen mit `repairs`. `GET …/repair-companies` liefert `is_favorite`, Favoriten zuerst, dann nach Name.
+- Firma (Firmen-Admin): `GET /api/supplier-companies/{id}/favorite-departments`, `PUT`/`DELETE …/favorite-departments/{department}`,
+  `PATCH /api/supplier-companies/{id}` mit `only_favorite_orders`. UI: «Meine Firma» → Abschnitt «Favoriten-Vereine».
+- «Nur Favoriten»: Firmen, die das Department nicht als Favorit haben, fehlen in `…/repair-companies` (ausgeblendet statt
+  ausgegraut, damit der Verein nicht erfährt, wer ihn ablehnt) und die Zuweisung (`PATCH /api/workshop/{id}`, `POST …/triage`)
+  antwortet 422 `supplier_only_favorites`. Bereits zugewiesene Tickets bleiben unberührt.
+- `GEPLANT` (Issue 6): Konditionen und Sichtbarkeit `departments` für Favoriten.
 
-Heute gehört die Struktur (`repair_template`) der Plattform, die Firma setzt nur Preise. Neu:
+### 4.2 Reparaturangebot der Firma
 
-- `repair_template` bekommt einen Besitzer: `owner_supplier_company_id` (NULL = Plattform-Vorlage wie heute).
-- Die Firma legt im Portal eigene Vorlagen an: Hersteller, Modell, Teile (z. B. Aussenzelt, Innenzelt, Winkel), Bild je
-  Teil, Diagramm mit farbigen Markierungen, Positionen mit Beschreibung, Einheitspreis und Menge, Grundgebühr je Teil,
-  Rundumcheck (Pauschale + Kostendach), Dienste.
-- Die Firma kann auch eine Plattform-Vorlage kopieren und anpassen (gleiches Prinzip wie bei Material-Vorlagen: Kopie,
-  nicht dieselbe Zeile).
+`IMPLEMENTIERT` (#430):
+
+- `repair_template.owner_supplier_company_id` (NULL = Plattform-Vorlage) und `repair_template.manufacturer`.
+- Firmenportal «Reparatur-Vorlagen»: eigene Vorlage anlegen (Name, Hersteller), Teile und Positionen bearbeiten,
+  Preise je Position, Pauschale und Dienste wie bisher in `supplier_repair_template` (gleicher `template_key`).
+- Plattform-Vorlage (oder eigene) als eigene Vorlage kopieren: neue Zeile mit eigenem Schlüssel, Struktur und Diagramm
+  kopiert, vorhandene Preise der Firma zur Quelle übernommen. Die Plattform-Vorlage bleibt unverändert.
+- API: `POST /api/supplier-companies/{id}/repair-templates` (anlegen), `POST …/{key}/copy`, `PATCH …/{key}` nimmt für
+  eigene Vorlagen zusätzlich `name`, `manufacturer`, `structure_json`, `diagram_json` an (Plattform-Vorlagen: 403).
+  Preise entfernter Positionen werden gelöscht, neue Positionen erhalten einen leeren Preis. Löschen deaktiviert die
+  eigene Struktur (Material kann darauf verweisen). Fremde Vorlagen anderer Firmen sind weder kopier- noch änderbar.
+- `GET /api/repair-templates` liefert zusätzlich `manufacturer`, `owner_supplier_company_id`, `owner_supplier_company_name`;
+  Import im Firmenportal und in den Werkstatt-Einstellungen bietet nur Plattform-Vorlagen an.
+
+`GEPLANT` (Rest aus dem Konzept):
+
+- Bild je Teil, Diagramm mit farbigen Markierungen im Portal zeichnen, Grundgebühr je Teil, Menge je Position.
+  Bilder über das zentrale Media-Modul, nicht über den Upload-Prototyp der Werkstatt.
+- Rundumcheck mit Kostendach (Kostendach gehört zum Reparaturauftrag, 4.3; Pauschale gibt es schon als `flat_rate_chf`).
 - Preise: Listenpreis der Firma; Favoriten-Konditionen der Firma (4.1) werden darauf angewendet. Der Verein sieht den Preis vor
   dem Erteilen. `department_repair_template` bleibt für die eigene Werkstatt des Vereins.
-- Bilder über das zentrale Media-Modul, nicht über den Upload-Prototyp der Werkstatt.
-- `ENTSCHIEDEN` (PO, 14.12.2026, F3): Eine Firma darf Vorlagen für fremde Marken anlegen (z. B. Spatz-Zelte bei
-  Zelthangar). Hersteller ist ein Feld der Vorlage, nicht die Firma.
+
+`ENTSCHIEDEN` (PO, 14.12.2026, F3): Eine Firma darf Vorlagen für fremde Marken anlegen (z. B. Spatz-Zelte bei
+Zelthangar). Hersteller ist ein Feld der Vorlage, nicht die Firma.
 
 ### 4.3 Reparaturauftrag `GEPLANT`
 
@@ -179,7 +203,7 @@ fiktive Firma verwendet, keine echte Marke; der Pilot mit Zelthangar ist davon g
 
 - Demo-Zelte der Abteilung sind mit einer Reparaturvorlage verknüpft (`material_item.repair_template_key`).
 - «Demo Lieferant» hat eigene Reparaturvorlagen mit Preisen, Rundumcheck und Kostendach (4.2).
-- Favoriten: Demo-Abteilung hat «Demo Lieferant» als Favorit und umgekehrt (4.1).
+- `IMPLEMENTIERT` Favoriten: Demo-Abteilung hat «Demo Lieferant» als Favorit und umgekehrt (4.1, `DemoDepartmentInventorySeedService`).
 - Werkstatt-Beispiele aus Defektmeldungen: ein Ticket intern repariert, eines in Triage, zwei extern in einem
   Reparaturauftrag an «Demo Lieferant» (einer in Arbeit, einer wartet wegen Überschreitung des Kostendachs auf Freigabe).
 - Jedes Umsetzungs-Issue (Favoriten, Vorlagen, Auftrag) ergänzt den Seed um seinen Teil; Doku in `docs/demo/scenarios/DEPARTMENT.md`.

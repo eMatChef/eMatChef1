@@ -17,7 +17,10 @@
 
     <template v-else>
       <div class="toolbar">
-        <EButton variant="primary" @click="openImportDialog">
+        <EButton variant="primary" @click="openCreateDialog">
+          {{ t('supplierRepairTemplates.createOwn') }}
+        </EButton>
+        <EButton variant="secondary" @click="openImportDialog">
           {{ t('supplierRepairTemplates.import') }}
         </EButton>
         <EButton variant="secondary" @click="loadTemplates">
@@ -36,7 +39,11 @@
           <div class="template-card-head">
             <div>
               <h3>{{ tpl.name }}</h3>
+              <p v-if="tpl.manufacturer" class="template-manufacturer">{{ tpl.manufacturer }}</p>
               <span class="template-key">{{ tpl.template_key }}</span>
+              <span class="origin-badge" :class="tpl.is_own ? 'own' : 'platform'">
+                {{ tpl.is_own ? t('supplierRepairTemplates.ownBadge') : t('supplierRepairTemplates.platformBadge') }}
+              </span>
             </div>
             <span class="status-badge" :class="tpl.is_active ? 'active' : 'inactive'">
               {{
@@ -56,6 +63,14 @@
             <EButton variant="secondary" size="small" @click="openEditor(tpl)">
               {{ t('common.edit') }}
             </EButton>
+            <EButton
+              variant="secondary"
+              size="small"
+              :disabled="copyingKey === tpl.template_key"
+              @click="copyTemplate(tpl.template_key)"
+            >
+              {{ t('supplierRepairTemplates.copy') }}
+            </EButton>
             <EButton variant="text" size="small" @click="confirmDelete(tpl)">
               {{ t('common.delete') }}
             </EButton>
@@ -74,22 +89,63 @@
       <p v-else-if="importablePlatformTemplates.length === 0" class="field-hint">
         {{ t('supplierRepairTemplates.nothingToImport') }}
       </p>
-      <div v-else class="import-list">
-        <button
-          v-for="tpl in importablePlatformTemplates"
-          :key="tpl.template_key"
-          type="button"
-          class="import-item"
-          :disabled="importingKey === tpl.template_key"
-          @click="importTemplate(tpl.template_key)"
-        >
-          <span class="import-item-name">{{ tpl.name }}</span>
-          <span class="import-item-key">{{ tpl.template_key }}</span>
-        </button>
-      </div>
+      <template v-else>
+        <p class="field-hint">{{ t('supplierRepairTemplates.importListHint') }}</p>
+        <div class="import-list">
+          <div v-for="tpl in importablePlatformTemplates" :key="tpl.template_key" class="import-item">
+            <div class="import-item-text">
+              <span class="import-item-name">{{ tpl.name }}</span>
+              <span class="import-item-key">{{ tpl.manufacturer || tpl.template_key }}</span>
+            </div>
+            <div class="import-item-actions">
+              <EButton
+                variant="secondary"
+                size="x-small"
+                :disabled="!!importingKey || alreadyImported(tpl.template_key)"
+                @click="importTemplate(tpl.template_key)"
+              >
+                {{ t('supplierRepairTemplates.importAction') }}
+              </EButton>
+              <EButton
+                variant="secondary"
+                size="x-small"
+                :disabled="!!copyingKey"
+                @click="copyTemplate(tpl.template_key)"
+              >
+                {{ t('supplierRepairTemplates.copyAction') }}
+              </EButton>
+            </div>
+          </div>
+        </div>
+      </template>
       <template #actions>
         <EButton variant="secondary" @click="importDialogOpen = false">
           {{ t('common.close') }}
+        </EButton>
+      </template>
+    </EDialog>
+
+    <EDialog v-model="createDialogOpen" :title="t('supplierRepairTemplates.createOwnTitle')" max-width="480">
+      <p class="import-hint">{{ t('supplierRepairTemplates.createOwnHint') }}</p>
+      <div class="create-fields">
+        <ETextField
+          v-model="createForm.name"
+          :label="t('supplierRepairTemplates.fields.name')"
+          hide-details="auto"
+          autofocus
+        />
+        <ETextField
+          v-model="createForm.manufacturer"
+          :label="t('supplierRepairTemplates.fields.manufacturer')"
+          hide-details="auto"
+        />
+      </div>
+      <template #actions>
+        <EButton variant="secondary" :disabled="creating" @click="createDialogOpen = false">
+          {{ t('common.cancel') }}
+        </EButton>
+        <EButton variant="primary" :loading="creating" @click="createOwnTemplate">
+          {{ t('supplierRepairTemplates.createOwn') }}
         </EButton>
       </template>
     </EDialog>
@@ -109,12 +165,14 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useToast } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
 import {
+  copySupplierRepairTemplate,
+  createSupplierOwnRepairTemplate,
   deleteSupplierRepairTemplate,
   getSupplierRepairTemplates,
   importSupplierRepairTemplate,
@@ -125,7 +183,7 @@ import { getPlatformRepairTemplates, type PlatformRepairTemplate } from '@/api/r
 import SupplierRepairTemplateEditorDialog from '@/components/supplier/SupplierRepairTemplateEditorDialog.vue'
 import RepairSheetPreviewDialog from '@/components/workshop/RepairSheetPreviewDialog.vue'
 import type { DepartmentRepairTemplate } from '@/api/repairTemplates'
-import { EButton, EDialog } from '@/components/form/base'
+import { EButton, EDialog, ETextField } from '@/components/form/base'
 import ELoadingState from '@/components/layout/ELoadingState.vue'
 import EEmptyState from '@/components/layout/EEmptyState.vue'
 
@@ -152,10 +210,78 @@ const editingTemplate = ref<SupplierRepairTemplate | null>(null)
 const previewOpen = ref(false)
 const previewSheetTemplate = ref<DepartmentRepairTemplate | null>(null)
 
-const importablePlatformTemplates = computed(() => {
-  const imported = new Set(templates.value.map((tpl) => tpl.template_key))
-  return platformTemplates.value.filter((tpl) => tpl.is_active && !imported.has(tpl.template_key))
-})
+const createDialogOpen = ref(false)
+const creating = ref(false)
+const createForm = reactive({ name: '', manufacturer: '' })
+const copyingKey = ref('')
+
+/** Nur Plattform-Vorlagen; bereits importierte bleiben zum Kopieren sichtbar. */
+const importablePlatformTemplates = computed(() =>
+  platformTemplates.value.filter((tpl) => tpl.is_active && !tpl.owner_supplier_company_id),
+)
+
+function alreadyImported(templateKey: string): boolean {
+  return templates.value.some((tpl) => tpl.template_key === templateKey)
+}
+
+function upsertTemplate(template: SupplierRepairTemplate) {
+  const index = templates.value.findIndex((tpl) => tpl.template_key === template.template_key)
+  if (index >= 0) {
+    templates.value[index] = template
+  } else {
+    templates.value.push(template)
+  }
+}
+
+function errorMessage(err: unknown): string | undefined {
+  return (err as { response?: { data?: { error?: string } } })?.response?.data?.error
+}
+
+function openCreateDialog() {
+  createForm.name = ''
+  createForm.manufacturer = ''
+  createDialogOpen.value = true
+}
+
+async function createOwnTemplate() {
+  if (!companyId.value || creating.value) return
+  if (createForm.name.trim() === '') {
+    toast.error(t('supplierRepairTemplates.validationName'))
+    return
+  }
+  creating.value = true
+  try {
+    const created = await createSupplierOwnRepairTemplate(companyId.value, {
+      name: createForm.name.trim(),
+      manufacturer: createForm.manufacturer.trim() || null,
+      structure_json: { sections: [] },
+    })
+    upsertTemplate(created)
+    createDialogOpen.value = false
+    toast.success(t('supplierRepairTemplates.toastCreated'))
+    openEditor(created)
+  } catch (err: unknown) {
+    toast.error(errorMessage(err) || t('supplierRepairTemplates.toastCreateError'))
+  } finally {
+    creating.value = false
+  }
+}
+
+async function copyTemplate(templateKey: string) {
+  if (!companyId.value || copyingKey.value) return
+  copyingKey.value = templateKey
+  try {
+    const copied = await copySupplierRepairTemplate(companyId.value, templateKey)
+    upsertTemplate(copied)
+    importDialogOpen.value = false
+    toast.success(t('supplierRepairTemplates.toastCopied'))
+    openEditor(copied)
+  } catch (err: unknown) {
+    toast.error(errorMessage(err) || t('supplierRepairTemplates.toastCopyError'))
+  } finally {
+    copyingKey.value = ''
+  }
+}
 
 async function loadTemplates() {
   if (!companyId.value) return
@@ -192,12 +318,7 @@ async function importTemplate(templateKey: string) {
   importingKey.value = templateKey
   try {
     const imported = await importSupplierRepairTemplate(companyId.value, templateKey)
-    const index = templates.value.findIndex((tpl) => tpl.template_key === imported.template_key)
-    if (index >= 0) {
-      templates.value[index] = imported
-    } else {
-      templates.value.push(imported)
-    }
+    upsertTemplate(imported)
     toast.success(t('supplierRepairTemplates.toastImported'))
     importDialogOpen.value = false
   } catch (err: unknown) {
@@ -278,6 +399,50 @@ onMounted(() => {
   font-size: 15px;
 }
 
+.template-manufacturer {
+  margin: 0 0 4px;
+  font-size: 13px;
+  color: #4b5563;
+}
+
+.origin-badge {
+  display: inline-block;
+  margin-left: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+.origin-badge.own {
+  background: #e0e7ff;
+  color: #3730a3;
+}
+
+.origin-badge.platform {
+  background: #f3f4f6;
+  color: #4b5563;
+}
+
+.create-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.import-item-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.import-item-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
 .template-key {
   font-size: 11px;
   color: #9ca3af;
@@ -335,13 +500,7 @@ onMounted(() => {
   border: 1px solid #e5e7eb;
   border-radius: 8px;
   background: #fff;
-  cursor: pointer;
   text-align: left;
-}
-
-.import-item:hover:not(:disabled) {
-  border-color: #c7d2fe;
-  background: #f8fafc;
 }
 
 .import-item-name {

@@ -22,12 +22,12 @@
         "spomky-labs/otphp": "^11.5",
         "symfony/amazon-mailer": "^8.0",
         "symfony/console": "^6.4",
-        "symfony/dotenv": "^6.4",
+        "symfony/dotenv": "^7.4",
         "symfony/framework-bundle": "^6.4",
         "symfony/http-client": "^8.0",
         "symfony/mailer": "^8.0",
         "symfony/rate-limiter": "^8.0",
-        "symfony/runtime": "^6.4",
+        "symfony/runtime": "^7.4",
         "symfony/yaml": "^7.4",
         "web-auth/webauthn-lib": "^5.2"
     },
@@ -35,7 +35,7 @@
         "dg/bypass-finals": "^1.9",
         "phpstan/phpstan": "^2.0",
         "phpstan/phpstan-symfony": "^2.0",
-        "phpunit/phpunit": "^11.5",
+        "phpunit/phpunit": "^13.5",
         "symfony/maker-bundle": "^1.0"
     },
     "autoload": {
