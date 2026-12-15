@@ -290,7 +290,9 @@ const hasChanges = computed(() => {
 
 const importablePlatformTemplates = computed(() => {
   const imported = new Set(departmentTemplates.value.map((t) => t.template_key))
-  return platformTemplates.value.filter((t) => t.is_active && !imported.has(t.template_key))
+  return platformTemplates.value.filter(
+    (t) => t.is_active && !t.owner_supplier_company_id && !imported.has(t.template_key),
+  )
 })
 
 async function loadSettings() {

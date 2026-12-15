@@ -27,7 +27,8 @@ export function resolveVerwaltungLandingPath(
     authStore.userRoles.includes('ROLE_ORGANISATIONSCHEF') ||
     authStore.userRoles.includes('ROLE_SUBORGCHEF')
 
-  if (authStore.canAdmin('global_addresses.manage')) {
+  // Globale Adressen sind (Route und Backend) nur für Superadmins.
+  if (isSuperAdmin && authStore.canAdmin('global_addresses.manage')) {
     return `${base}/global-addresses`
   }
   if (authStore.canAdmin('organisations.view')) {

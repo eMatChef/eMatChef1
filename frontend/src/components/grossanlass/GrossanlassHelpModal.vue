@@ -29,6 +29,10 @@
         {{ t('help.quick.modal.docs') }}
         <v-icon icon="mdi-open-in-new" size="16" aria-hidden="true" />
       </a>
+      <a v-if="auth.canEditHelp" class="ga-help-modal__more" :href="`/hilfe-bearbeiten/grossanlass/${topicId}`" target="_blank" rel="noopener noreferrer">
+        <v-icon icon="mdi-pencil" size="16" aria-hidden="true" />
+        {{ t('help.editor.edit') }}
+      </a>
       <v-spacer />
       <EButton variant="secondary" @click="close">{{ t('grossanlass.help.modal.close') }}</EButton>
     </template>
@@ -42,8 +46,10 @@ import { useRoute, useRouter } from 'vue-router'
 import { EButton, EDialog } from '@/components/form/base'
 import GrossanlassHelpFaq from '@/components/grossanlass/GrossanlassHelpFaq.vue'
 import { useGrossanlassHelp } from '@/composables/useGrossanlassHelp'
-import { gaHelpKey, gaHelpTopic } from '@/config/gaHelp'
+import { gaFaqIds } from '@/composables/useHelpTextEdits'
+import { gaHelpKey } from '@/config/gaHelp'
 import { helpDocsUrl } from '@/config/helpPages'
+import { useAuthStore } from '@/stores/auth'
 
 defineOptions({ name: 'GrossanlassHelpModal' })
 
@@ -51,8 +57,9 @@ const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const { topicId, modalOpen, helpPageLocation, close } = useGrossanlassHelp()
+const auth = useAuthStore()
 
-const hasFaq = computed(() => (gaHelpTopic(topicId.value)?.faq.length ?? 0) > 0)
+const hasFaq = computed(() => gaFaqIds(topicId.value ?? '').length > 0)
 const moreHref = computed(() => router.resolve(helpPageLocation(topicId.value)).href)
 const docsHref = computed(() => helpDocsUrl('grossanlass', topicId.value))
 

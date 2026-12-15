@@ -636,7 +636,7 @@ export function useOnboardingTour(options?: { bindTargetSync?: boolean }) {
     if (hubRedirectInFlight) return
     hubRedirectInFlight = true
     stopObservingTarget()
-    const departmentId = route.params.departmentId
+    const departmentId = route.params.departmentId || authStore.activeDepartmentId
     try {
       if (typeof departmentId === 'string' && departmentId) {
         await router.replace({
@@ -923,7 +923,7 @@ export function useOnboardingTour(options?: { bindTargetSync?: boolean }) {
     const step = activeTour.value.steps[stepIndex]
     if (!step) return
 
-    const departmentId = route.params.departmentId
+    const departmentId = route.params.departmentId || authStore.activeDepartmentId
     const query = {
       ...route.query,
       ...buildTourQuery(step.id),
@@ -1143,7 +1143,7 @@ export function useOnboardingTour(options?: { bindTargetSync?: boolean }) {
 
   function finish(action: 'stay' | 'helpTours' | 'startTour' = 'stay', nextTourId?: OnboardingTourId) {
     const profileId = authStore.profileId
-    const departmentId = route.params.departmentId
+    const departmentId = route.params.departmentId || authStore.activeDepartmentId
     if (profileId && typeof departmentId === 'string' && activeTourId.value) {
       markOnboardingTourCompleted(profileId, departmentId, activeTourId.value as OnboardingTourId)
     }

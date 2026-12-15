@@ -331,6 +331,10 @@ class ProfileController extends AbstractController
             return new JsonResponse(['error' => 'User not found for profile'], 404);
         }
 
+        if (!$user->hasPassword()) {
+            return new JsonResponse(['error' => 'Dieses Konto hat noch kein Passwort. Lege es unter «Anmeldung» fest.'], 409);
+        }
+
         if (!$this->passwordHasher->isPasswordValid($user, $currentPassword)) {
             return new JsonResponse(['error' => 'Aktuelles Passwort ist falsch'], 400);
         }

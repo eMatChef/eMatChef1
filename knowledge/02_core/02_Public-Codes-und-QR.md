@@ -43,7 +43,7 @@ Gedruckte URL für alle Typen: `{APP_PUBLIC_QR_URL}/{CODE}` (18 Zeichen, ohne Bi
 
 `GET /api/qr/{code}` (öffentlich erreichbar; ist ein Benutzer angemeldet, gilt er):
 
-1. Ratenbegrenzung je IP-Adresse (`framework.rate_limiter.qr_resolve`, gleitendes Fenster, 60 Abfragen pro Minute) → sonst 429 mit `Retry-After`.
+1. Ratenbegrenzung je IP-Adresse (`framework.rate_limiter.qr_resolve`, gleitendes Fenster, 60 Abfragen pro Minute) → sonst 429 mit `Retry-After` (im Rahmen von #356 abgenommen, 2026-12-09).
 2. Normalisieren (`PublicCodeFormat::normalize`: Gross-/Kleinschreibung, Bindestrich, URL, Tastaturlayout) und Prüfzeichen prüfen → bei Fehler `state: invalid` (422) mit `faulty_block`; angemeldete Benutzer erhalten `suggestions`: bestehende, aktive Codes mit einem falschen Zeichen, **nur aus Departments, in denen der Benutzer Mitglied ist** (ohne Anmeldung kein Vorschlag).
 3. Eintrag suchen → unbekannt: `state: unknown` (404).
 4. Weiterleitung (`redirect_to_code`, höchstens 5 Schritte; Schleife = «nicht mehr aktiv») → die Antwort nennt den neuen Code und `redirected_from`.

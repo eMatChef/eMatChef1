@@ -21,9 +21,8 @@
       "routeDescriptionDefault": "eMatChef – Materialverwaltung für Vermietungen.",
       "titles": {
         "profile": "Profil · eMatChef",
-        "profileSecurity": "Profil · Sicherheit · eMatChef",
-        "profileEmails": "Profil · E-Mail-Adressen · eMatChef",
-        "profileIdentities": "Profil · Verknüpfte Anmeldungen · eMatChef",
+        "profileLogin": "Profil · Anmeldung · eMatChef",
+        "profileDevices": "Profil · Geräte & Aktivität · eMatChef",
         "profileDepartments": "Profil · Departments · eMatChef",
         "publicLookup": "Material-Info · eMatChef",
         "openFromQr": "QR · eMatChef",
@@ -42,6 +41,7 @@
         "onboardingSetup": "Einrichtung · Setup · eMatChef",
         "helpEinrichtung": "Hilfe · Einrichtung · eMatChef",
         "helpTours": "Hilfe · Touren · eMatChef",
+        "helpEditor": "Hilfe bearbeiten · eMatChef",
         "globalAddresses": "Globale Adressen · eMatChef",
         "supplierGlobalReview": "Lieferanten-Freigabe · eMatChef",
         "jsLeihkatalog": "J+S-Leihkatalog · eMatChef",
@@ -192,7 +192,8 @@
         "settingsFixedDates": "Einstellungen · Fixe Daten · eMatChef",
         "globalSearch": "Suche · eMatChef",
         "devUiSandbox": "UI Sandbox · eMatChef",
-        "helpOverview": "Hilfe · Dokumentation · eMatChef"
+        "helpOverview": "Hilfe · Dokumentation · eMatChef",
+        "helpDocsEditor": "Doku-Seiten bearbeiten · eMatChef"
       },
       "descriptions": {
         "landingHome": "eMatChef hält Bestände, Lager, Buchungen und Aktivitäten im Griff – für Vereine, Pfadi und Materialverleihe. Läuft im Browser, ohne Installation.",
@@ -463,17 +464,67 @@
       "toUserCardTitle": "User-Karten in der App öffnen",
       "userFallback": "Benutzer"
     },
-    "qrOverview": {
-      "title": "Öffentliche QR-Seiten",
-      "lead": "Ein Scan öffnet eine kurze Infoseite auf eMatChef — Material, Anlass, Werkstatt oder Ausweis.",
-      "materialTitle": "Material & Charge",
-      "materialText": "Etiketten führen auf /i/m/…/b/… mit Name, Abteilung und Kontakt.",
-      "activityTitle": "Anlass",
-      "activityText": "Aktivitäts-QR zeigt Zeitraum und Abteilung — ohne interne Planungsdaten.",
-      "workshopTitle": "Werkstatt",
-      "workshopText": "Ticket-QR für Reparatur und Status, wenn der Code auf dem Teil klebt.",
-      "cardTitle": "User-Karte",
-      "cardText": "Grossanlass-Ausweis: Name, Ressort und Fahrklassen auf /i/c/…"
+    "landing": {
+      "kicker": "Erste Version online",
+      "heroTitle": "Material im Griff, Team im Blick",
+      "heroSubtitle": "Nach über fünf Jahren Entwicklung ist eMatChef live: Du als Materialwart behältst den Überblick — deine Mitleiter planen Lager und Samstage und buchen Material direkt.",
+      "primaryCta": "Jetzt anmelden",
+      "secondaryCta": "Häufige Fragen",
+      "intro": {
+        "title": "Für Materialwart und Team",
+        "p1": "eMatChef ist die gemeinsame Stelle für Material und Anlässe in deiner Abteilung. Als Materialwart pflegst du Bestände, Lagerorte und Buchungen — und siehst jederzeit, was für welches Lager, welchen Samstag oder welches Event reserviert ist. Deine Mitleiter legen Aktivitäten an, tragen Material ein und reichen ein. Du prüfst, packst und behältst den Überblick bis zur Retour.",
+        "p2": "Alles läuft im Browser, ohne Installation. Rollen legen fest, wer was sehen und bearbeiten darf. QR-Codes am Material helfen beim Wiederfinden — wo eure Abteilung es einrichtet. Das ist Version 1: bewusst ein Start, der im Alltag funktionieren soll — mit eurem Feedback für die nächsten Schritte."
+      },
+      "features": {
+        "title": "So arbeitet ihr mit eMatChef",
+        "items": {
+          "f1": {
+            "title": "Materialwart im Überblick",
+            "text": "Alle Aktivitäten und Buchungen der Abteilung auf einen Blick — packen, ausgeben, Retour: du weisst, was gerade wo ist."
+          },
+          "f2": {
+            "title": "Mitleiter planen selbst",
+            "text": "Lager, Samstage und Events anlegen, Material buchen und einreichen — ohne Listen-Chaos per Chat oder Zettel."
+          },
+          "f3": {
+            "title": "Aktivitäten & Buchungen",
+            "text": "Vom Entwurf über Einreichen und Packen bis zur Retour: der Bestand bleibt mit dem echten Einsatz verbunden."
+          },
+          "f4": {
+            "title": "Alles an einem Ort",
+            "text": "Material, Mengen, Lagerorte und Bewegungen — strukturiert statt in verstreuten Tabellen."
+          },
+          "f5": {
+            "title": "QR am Material",
+            "text": "Scan am Regal oder unterwegs: Infos, Seriennummer — und optional Kontakt zum Materialwart."
+          },
+          "f6": {
+            "title": "Im Browser",
+            "text": "Keine App installieren: anmelden und mit deiner Abteilung in einer gemeinsamen Oberfläche arbeiten."
+          }
+        }
+      },
+      "audiences": {
+        "title": "Für wen ist eMatChef?",
+        "items": {
+          "a1": {
+            "title": "Abteilungen und Vereine",
+            "text": "Material, Lagerorte und Buchungen der ganzen Abteilung an einem Ort — vom Samstagnachmittag bis zum Sommerlager."
+          },
+          "a2": {
+            "title": "Grossanlässe",
+            "text": "Helfer einteilen, Ausweise mit QR drucken und Bauprojekte mit Material und Transport planen."
+          },
+          "a3": {
+            "title": "Werkstatt",
+            "text": "Reparaturen erfassen und verfolgen: Der Code klebt am Teil, der Status ist jederzeit sichtbar."
+          }
+        }
+      },
+      "cta": {
+        "titleSrOnly": "Loslegen",
+        "text": "Bereit zum Ausprobieren? Melde dich an — oder lies zuerst die häufigen Fragen. Wir freuen uns über dein Feedback zur ersten Version."
+      }
     },
     "impressum": {
       "fallbackProviderHeading": "Angaben gemäß TMG / Schweiz: Anbieterkennzeichnung",
@@ -1467,7 +1518,12 @@
     "placeholderAdd": "+ Eigene",
     "imageUploadError": "Bild konnte nicht geladen werden.",
     "imageTooLarge": "Bild ist zu gross (max. 5 MB).",
-    "dropImageHint": "Bild hier hineinziehen oder einfügen"
+    "dropImageHint": "Bild hier hineinziehen oder einfügen",
+    "code": "Code",
+    "table": "Tabelle einfügen",
+    "tableRow": "+ Zeile",
+    "tableColumn": "+ Spalte",
+    "tableDelete": "Tabelle löschen"
   },
   "contacts": {
     "title": "Kontakte",
@@ -2216,6 +2272,19 @@
     "noOffers": "Für diese Firma sind weder Verkauf noch Werkstatt freigeschaltet."
   },
   "supplierProfile": {
+    "favorites": {
+      "title": "Favoriten-Vereine",
+      "intro": "Vereine, mit denen ihr bevorzugt zusammenarbeitet. Die Vereine sehen nicht, dass sie Favorit sind.",
+      "onlyFavoriteOrders": "Nur Aufträge von meinen Favoriten",
+      "onlyFavoriteOrdersHint": "Andere Vereine sehen eure Firma dann nicht mehr bei «Firma beauftragen».",
+      "addLabel": "Verein hinzufügen",
+      "addPlaceholder": "Name der Abteilung suchen …",
+      "empty": "Noch keine Favoriten.",
+      "remove": "{name} aus Favoriten entfernen",
+      "removeShort": "Entfernen",
+      "saveFailed": "Speichern fehlgeschlagen.",
+      "loadFailed": "Favoriten konnten nicht geladen werden."
+    },
     "title": "Profil & Kontakt",
     "readOnlyHint": "Du kannst die Firmendaten einsehen, aber nicht bearbeiten.",
     "sectionCompany": "Firma",
@@ -2554,6 +2623,33 @@
     "quoteSubmitError": "Offerte konnte nicht gesendet werden."
   },
   "supplierRepairTemplates": {
+    "diagramTitle": "Diagramm-Markierungen",
+    "diagramHint": "Teil wählen und ins Zeltbild klicken, um eine Markierung zu setzen. Ein Klick auf eine Markierung entfernt sie.",
+    "markerSectionMissing": "Bitte zuerst ein Teil mit Bezeichnung wählen.",
+    "createOwn": "Eigene Vorlage anlegen",
+    "createOwnTitle": "Eigene Vorlage anlegen",
+    "createOwnHint": "Lege ein Zeltmodell mit Teilen und Positionen an. Preise trägst du danach in der Vorlage ein.",
+    "importAction": "Preise erfassen",
+    "copyAction": "Als eigene Vorlage kopieren",
+    "importListHint": "«Preise erfassen» nutzt die Plattform-Vorlage unverändert. «Als eigene Vorlage kopieren» übernimmt Struktur und Diagramm in eine eigene Vorlage, die du frei anpassen kannst.",
+    "copy": "Kopieren",
+    "ownBadge": "Eigene Vorlage",
+    "platformBadge": "Plattform",
+    "toastCreated": "Vorlage angelegt.",
+    "toastCreateError": "Vorlage konnte nicht angelegt werden.",
+    "toastCopied": "Vorlage kopiert.",
+    "toastCopyError": "Kopieren fehlgeschlagen.",
+    "structureTitle": "Teile und Positionen",
+    "structureHint": "Teile sind z. B. Aussenzelt, Innenzelt oder Gestänge. Jede Position bekommt im Abschnitt «Preise» ihren Preis.",
+    "addSection": "Teil hinzufügen",
+    "addItem": "Position hinzufügen",
+    "removeSection": "Teil entfernen",
+    "removeItem": "Position entfernen",
+    "structureEmpty": "Noch keine Teile erfasst.",
+    "pricesTitle": "Preise",
+    "platformStructureHint": "Struktur und Diagramm stammen von der Plattform. Kopiere die Vorlage, um sie anzupassen.",
+    "validationName": "Bitte einen Namen eingeben.",
+    "validationLabels": "Jedes Teil und jede Position braucht eine Bezeichnung.",
     "title": "Reparatur-Vorlagen",
     "subtitle": "Zeltblatt-Preise und Dienstleistungen für externe Reparaturen und Reinigung.",
     "import": "Von Plattform importieren",
@@ -2582,6 +2678,11 @@
     "toastDeleted": "Vorlage gelöscht.",
     "toastDeleteError": "Löschen fehlgeschlagen.",
     "fields": {
+      "markerSection": "Teil für Markierung",
+      "name": "Name (z. B. Modell)",
+      "manufacturer": "Hersteller",
+      "sectionLabel": "Teil",
+      "itemLabel": "Position",
       "templateActive": "Vorlage aktiv",
       "flatRateChf": "Pauschale (CHF)",
       "positionActive": "Position aktiv",
@@ -2868,7 +2969,7 @@
         "step14Title": "Spitzname, Initialen & Sprache",
         "step14Body": "Spitzname und Initialen erscheinen auf deinem Avatar. Die Sprache gilt für die ganze App.",
         "step15Title": "Passwort",
-        "step15Body": "Hier kannst du dein Passwort ändern — nur nötig, wenn du es aktualisieren willst.",
+        "step15Body": "Passwort, E-Mail-Adressen, Google/MiData und 2FA findest du im Tab «Anmeldung».",
         "step16Title": "Privatadresse",
         "step16Body": "Optional: deine Privatadresse. Sie wird intern für Bestellungen an Externe genutzt (J+S und andere) und als Benutzeradresse in den Kontakten hinterlegt.",
         "step17Title": "Avatar-Farben",
@@ -3278,9 +3379,8 @@
       "tabsAria": "Profilbereiche",
       "tabs": {
         "basics": "Persönliches",
-        "security": "Sicherheit",
-        "emails": "E-Mail-Adressen",
-        "identities": "Verknüpfte Anmeldungen",
+        "login": "Anmeldung",
+        "devices": "Geräte & Aktivität",
         "departments": "Departments"
       },
       "addressNeedsDepartment": "Die Adresse wird im aktiven Department gespeichert. Wähle zuerst ein Department, um sie zu bearbeiten."
@@ -3409,7 +3509,7 @@
       "versionTitle": "App-Version",
       "versionAria": "App-Version {version}"
     },
-    "totpRequiredNotice": "Für deine Adminrolle ist die Zwei-Faktor-Authentifizierung verpflichtend. Richte sie unter Profil → Sicherheit ein, sonst bleiben administrative Funktionen gesperrt.",
+    "totpGateTitle": "Zwei-Faktor-Authentifizierung einrichten",
     "stepUp": {
       "title": "Sicherheitsbestätigung",
       "totpHint": "Für diese Aktion ist eine erneute Bestätigung nötig. Gib den 6-stelligen Code aus deiner Authenticator-App ein.",
@@ -3419,7 +3519,10 @@
       "useRecovery": "Recovery Code verwenden",
       "useTotp": "Authenticator-Code verwenden",
       "confirm": "Bestätigen",
-      "failed": "Bestätigung fehlgeschlagen."
+      "failed": "Bestätigung fehlgeschlagen.",
+      "usePasskey": "Mit Passkey bestätigen",
+      "passkeyOrCode": "Oder gib einen Code ein:",
+      "passkeyFailed": "Der Passkey konnte nicht bestätigt werden."
     },
     "profileModal": {
       "securitySection": "Sicherheit",
@@ -3489,6 +3592,7 @@
           "password": "Passwort",
           "google": "Google",
           "midata": "MiData",
+          "passkey": "Passkey",
           "legacy": "Älteres Login"
         },
         "trustedTitle": "Vertrauenswürdige Geräte",
@@ -3514,6 +3618,8 @@
         "events": {
           "login_success": "Anmeldung",
           "totp_enabled": "Zwei-Faktor-Authentifizierung aktiviert",
+          "passkey_added": "Passkey hinzugefügt",
+          "passkey_removed": "Passkey entfernt",
           "totp_reset": "Zwei-Faktor-Authentifizierung neu eingerichtet",
           "totp_disabled": "Zwei-Faktor-Authentifizierung deaktiviert",
           "totp_locked": "Code-Eingabe vorübergehend gesperrt",
@@ -3559,12 +3665,14 @@
           "password": "Passwort",
           "google": "Google",
           "midata": "MiData",
+          "passkey": "Passkey",
           "legacy": "bestehende Sitzung"
         },
         "mfaSources": {
           "totp": "Authenticator-Code",
           "recovery_code": "Recovery Code",
-          "trusted_device": "Vertrauenswürdiges Gerät"
+          "trusted_device": "Vertrauenswürdiges Gerät",
+          "passkey": "Passkey"
         },
         "providers": {
           "google": "Google",
@@ -3590,13 +3698,33 @@
         "filterApply": "Filtern",
         "filterReset": "Zurücksetzen"
       },
+      "passkeys": {
+        "title": "Passkeys",
+        "hint": "Melde dich mit Fingerabdruck, Gesichtserkennung oder Sicherheitsschlüssel an, ganz ohne Passwort. Nutzt du die Authenticator-App, ersetzt der Passkey auch den Code. Ein Passkey ist sicherer als ein Passwort, weil er auf gefälschten Seiten nicht funktioniert.",
+        "unsupported": "Dieser Browser unterstützt keine Passkeys.",
+        "loadError": "Passkeys konnten nicht geladen werden.",
+        "saveError": "Die Änderung konnte nicht gespeichert werden.",
+        "createFailed": "Der Passkey konnte nicht hinzugefügt werden.",
+        "add": "Passkey hinzufügen",
+        "create": "Passkey erstellen",
+        "nameLabel": "Name, z. B. Laptop oder iPhone",
+        "created": "Hinzugefügt am {date}",
+        "lastUsed": "zuletzt verwendet am {date}",
+        "neverUsed": "noch nie verwendet",
+        "rename": "Umbenennen",
+        "remove": "Entfernen",
+        "removeTitle": "Passkey entfernen?",
+        "removeMessage": "«{name}» kann danach nicht mehr zur Bestätigung verwendet werden.",
+        "added": "Passkey hinzugefügt.",
+        "removed": "Passkey entfernt."
+      },
       "totp": {
         "title": "Zwei-Faktor-Authentifizierung",
         "hint": "Schütze dein Konto zusätzlich mit einem Code aus einer Authenticator-App (z. B. Google Authenticator, Microsoft Authenticator, 2FAS oder Bitwarden).",
         "active": "Aktiv",
         "inactive": "Nicht aktiv",
         "requiredBadge": "Verpflichtend",
-        "adminBlocked": "Für deine Adminrolle ist die Zwei-Faktor-Authentifizierung verpflichtend. Administrative Funktionen bleiben gesperrt, bis du sie eingerichtet hast.",
+        "adminBlocked": "Für deine Adminrolle ist die Zwei-Faktor-Authentifizierung verpflichtend. Bis du sie eingerichtet hast, bleibt die App gesperrt.",
         "requiredHint": "Für deine Adminrolle ist die Zwei-Faktor-Authentifizierung verpflichtend und kann nicht deaktiviert werden.",
         "locked": "Zu viele Fehlversuche. Bitte versuche es in einigen Minuten erneut.",
         "scanHint": "Scanne den QR-Code mit deiner Authenticator-App oder gib den Setup-Key manuell ein. Gib danach den angezeigten 6-stelligen Code ein.",
@@ -3654,7 +3782,7 @@
         "removeMessage": "{email} wird aus deinem Konto entfernt und kann nicht mehr zur Anmeldung verwendet werden.",
         "loginEnabled": "Login",
         "usedFor": "Verwendet für: {departments}",
-        "usedForNone": "Nicht für Departments ausgewählt",
+        "usedForNone": "Nicht für Departments ausgewählt", "loginPassword": "Passwort",
         "departmentsTitle": "Benachrichtigungen je Department",
         "departmentsHint": "Wähle pro Department, an welche deiner bestätigten Adressen Benachrichtigungen gehen. Das ändert weder deine Anmeldung noch die Adresse des Departments.",
         "grossanlass": "Grossanlass",
@@ -3676,6 +3804,36 @@
       "nicknamePlaceholder": "z. B. Matze",
       "initialsMax2": "Initialen (max. 2)",
       "language": "Sprache",
+      "password": {
+        "title": "eMatChef-Passwort",
+        "hintSet": "Mit dem Passwort meldest du dich über die Hauptadresse und jede Adresse mit «Login» an.",
+        "hintNone": "Dein Konto hat noch kein eMatChef-Passwort. Du meldest dich über eine verknüpfte Anmeldung an. Mit einem Passwort funktionieren auch deine Adressen mit «Login».",
+        "statusSet": "Festgelegt",
+        "statusNone": "Kein Passwort",
+        "change": "Passwort ändern",
+        "save": "Passwort speichern",
+        "set": "Passwort festlegen",
+        "sendCode": "Code senden",
+        "codeSent": "Wir haben einen Code an {email} geschickt.",
+        "code": "Code aus der E-Mail",
+        "remove": "Passwort entfernen",
+        "removeHint": "Nur möglich, solange eine verknüpfte Anmeldung (Google/MiData) bleibt.",
+        "removeConfirmTitle": "Passwort entfernen",
+        "removeConfirmMessage": "Danach meldest du dich nur noch über deine verknüpften Anmeldungen an. Über «Passwort vergessen» kannst du jederzeit wieder eines festlegen.",
+        "removed": "Passwort entfernt.",
+        "setDone": "Passwort festgelegt.",
+        "changed": "Passwort geändert.",
+        "errors": {
+          "code_invalid": "Code ungültig oder abgelaufen.",
+          "code_locked": "Zu viele Fehlversuche. Bitte später einen neuen Code anfordern.",
+          "rate_limited": "Bitte warte kurz, bevor du einen neuen Code anforderst.",
+          "current_password_invalid": "Aktuelles Passwort ist falsch.",
+          "last_login_method": "Du brauchst zuerst eine verknüpfte Anmeldung (Google/MiData).",
+          "generic": "Aktion fehlgeschlagen."
+        }
+      },
+      "loginManageHint": "Passwort, Adressen und verknüpfte Anmeldungen verwaltest du unter «Anmeldung».",
+      "loginManageLink": "Anmeldung verwalten",
       "passwordSection": "Passwort ändern",
       "currentPassword": "Aktuelles Passwort",
       "currentPasswordPlaceholder": "Aktuelles Passwort",
@@ -3830,6 +3988,8 @@
     "haveAccount": "Hast du bereits ein Konto?",
     "loginButton": "Anmelden",
     "loginWithEmatchef": "Anmelden mit eMatChef",
+    "passkeyLogin": "Mit Passkey anmelden",
+    "passkeyLoginFailed": "Die Anmeldung mit dem Passkey ist fehlgeschlagen.",
     "orWith": "oder mit",
     "socialGoogle": "Google",
     "socialMiData": "MiData",
@@ -3865,7 +4025,10 @@
       "useRecovery": "Recovery Code verwenden",
       "useTotp": "Authenticator-Code verwenden",
       "cancel": "Abbrechen",
-      "failed": "Bestätigung fehlgeschlagen. Bitte melde dich erneut an."
+      "failed": "Bestätigung fehlgeschlagen. Bitte melde dich erneut an.",
+      "usePasskey": "Mit Passkey bestätigen",
+      "passkeyOrCode": "Oder gib den Code aus deiner Authenticator-App ein:",
+      "passkeyFailed": "Der Passkey wurde abgebrochen oder nicht erkannt."
     },
     "midataOauthNoEmail": "Das MiData-Konto hat keine verwendbare E-Mail-Adresse.",
     "midataOauthUnverifiedEmail": "Die MiData-E-Mail-Adresse ist nicht bestätigt.",
@@ -7382,7 +7545,9 @@
         "lastName": "Nachname",
         "nickname": "Spitzname",
         "email": "E-Mail",
-        "globalRole": "Globale Rolle"
+        "globalRole": "Globale Rolle",
+        "helpEditor": "Hilfe bearbeiten",
+        "helpEditorHint": "Darf die Hilfetexte in der App und auf docs.ematchef.ch für alle Organisationen ändern."
       },
       "membershipsTitle": "Departments und Rollen",
       "addDepartment": "Department hinzufügen",
@@ -10119,6 +10284,10 @@
         "featureTextLabel": "Karten-Text",
         "addFeature": "Karte hinzufügen",
         "removeFeature": "Karte entfernen",
+        "audiencesSection": "Für wen (Karten)",
+        "audiencesHint": "Ohne Karten wird der Bereich auf der Startseite ausgeblendet.",
+        "germanOnlyHint": "Du bearbeitest die deutschen Texte. Sie gelten sofort und kommen danach ins Repository; die anderen Sprachen übersetzt Weblate. Icons und Link gelten für alle Sprachen.",
+        "savedInfo": "Gespeichert ({count} geänderte Texte).",
         "ctaSection": "Abschluss (unten)",
         "ctaTextLabel": "Text",
         "ctaTitleSrOnlyLabel": "Überschrift für Screenreader (verborgen)"
@@ -10472,11 +10641,11 @@
     "midataDepartmentMissing": "noch nicht in eMatChef",
     "midataMemberRequest": "Beitritt anfragen",
     "midataMemberReserve": "Vormerken",
-    "midataCandidateHint": "Nach der Auswahl wirst du kurz zu MiData weitergeleitet. Als Mitglied geht deine Anfrage an den Materialwart oder die Abteilungsleitung; gibt es die Abteilung noch nicht, wirst du vorgemerkt.",
+    "midataCandidateHint": "Nach der Auswahl wirst du kurz zu MiData weitergeleitet. Als Mitglied geht deine Anfrage an den Materialwart oder die Abteilungsleitung; gibt es die Abteilung noch nicht, wirst du vorgemerkt und die Organisation darüber (z. B. Region, Kanton) wird informiert.",
     "midataReservations": "Vorgemerkt für: {names}. Sobald es die Abteilung in eMatChef gibt, geht deine Anfrage automatisch an deren Materialwart.",
     "midataAdminRequested": "Die Abteilung konnte nicht automatisch aus MiData eingerichtet werden. Deine Anfrage mit MiData-Nachweis ist jetzt beim Admin.",
     "midataMemberRequestSent": "MiData hat deine Mitgliedschaft bestätigt. Deine Beitrittsanfrage ist jetzt beim Materialwart bzw. der Abteilungsleitung.",
-    "midataMemberReserved": "MiData hat deine Mitgliedschaft bestätigt. Die Abteilung gibt es in eMatChef noch nicht: Du bist vorgemerkt, und deine Anfrage geht automatisch an den Materialwart, sobald sie angelegt ist.",
+    "midataMemberReserved": "MiData hat deine Mitgliedschaft bestätigt. Die Abteilung gibt es in eMatChef noch nicht: Du bist vorgemerkt, die Organisation darüber (z. B. Region, Kanton) ist informiert, und deine Anfrage geht automatisch an den Materialwart, sobald die Abteilung eingerichtet ist.",
     "errorSendFailed": "Join-Request konnte nicht gesendet werden",
     "errorDeptName": "Bitte Abteilungsname eingeben",
     "errorPickOrg": "Bitte Organisation wählen",
@@ -10501,6 +10670,10 @@
       "externalRental": "Externe Vermietung",
       "supplierRequired": "Lieferant wählen (Pflicht für externe Reparatur/Reinigung)",
       "confirmSupplier": "Weiter mit Lieferant",
+      "favoriteAdd": "Firma als Favorit markieren",
+      "favoriteRemove": "Firma aus Favoriten entfernen",
+      "favoriteHint": "★ = Favorit eurer Abteilung, steht oben in der Liste.",
+      "favoriteFailed": "Favorit konnte nicht gespeichert werden.",
       "nextCleaningService": "Weiter zur Dienstwahl",
       "cleaningServiceRequired": "Reinigungsdienst wählen",
       "loadingCleaningServices": "Dienste werden geladen…",
@@ -11915,6 +12088,51 @@
     "backToLogin": "Zur Anmeldung"
   },
   "help": {
+    "editor": {
+      "title": "Hilfe bearbeiten",
+      "intro": "Änderungen gelten sofort für alle Organisationen (auf Deutsch). Andere Sprachen werden über Weblate übersetzt.",
+      "noPermission": "Für dieses Konto ist «Hilfe bearbeiten» nicht freigeschaltet. Ein Org- oder Suborg-Chef kann es in der Benutzerverwaltung setzen.",
+      "unknownTopic": "Zu diesem Thema gibt es keine bearbeitbare Hilfe.",
+      "fieldTitle": "Titel",
+      "fieldSummary": "Kurzbeschreibung",
+      "fieldPoint": "Punkt {n}",
+      "fieldQuestion": "Frage {n}",
+      "fieldAnswer": "Antwort {n}",
+      "detail": "Ausführliche Hilfe (docs.ematchef.ch)",
+      "detailHint": "Erscheint unter der Kurzhilfe auf docs.ematchef.ch. Formatieren mit der Leiste: Überschriften, fett, Listen, Links.",
+      "quickTitle": "Kurzhilfe in der App (so sieht das Hilfe-Fenster aus)",
+      "addPoint": "Punkt hinzufügen",
+      "removePoint": "Punkt entfernen",
+      "addQuestion": "Frage hinzufügen",
+      "removeQuestion": "Frage entfernen",
+      "detailPlaceholder": "Ausführliche Anleitung schreiben …",
+      "history": "Verlauf",
+      "noHistory": "Noch keine Änderungen.",
+      "restore": "Diese Fassung übernehmen",
+      "restoreBefore": "Text davor übernehmen",
+      "save": "Speichern",
+      "saved": "Gespeichert. Die Änderung ist sofort sichtbar.",
+      "nothingChanged": "Keine Änderung.",
+      "saveFailed": "Speichern fehlgeschlagen.",
+      "edit": "Hilfe bearbeiten",
+      "pages": {
+        "title": "Doku-Seiten bearbeiten",
+        "open": "Doku-Seiten bearbeiten",
+        "intro": "Alle Seiten von docs.ematchef.ch. Änderungen gehen auf Deutsch ins Repository (stündlich) und erscheinen danach auf docs.ematchef.ch; die anderen Sprachen werden in Weblate («Hilfe») übersetzt.",
+        "unknown": "Diese Seite gibt es nicht.",
+        "add": "Seite hinzufügen",
+        "addPrompt": "Titel der neuen Seite",
+        "remove": "Seite entfernen",
+        "removeConfirm": "Seite «{title}» in allen Sprachen entfernen?",
+        "removed": "Seite entfernt.",
+        "fieldTitle": "Titel",
+        "fieldDescription": "Kurzbeschreibung (Suche, Vorschau)",
+        "fieldBody": "Seiteninhalt",
+        "bodyHint": "Inhalt der Seite. Eine eigene Zeile [[demo-konten]] oder [[demo-totp]] fügt die Demo-Konten bzw. Test-QR-Codes ein.",
+        "view": "Auf docs.ematchef.ch ansehen",
+        "titleRequired": "Die Seite braucht einen Titel."
+      }
+    },
     "quick": {
       "modal": {
         "eyebrow": "Hilfe zu dieser Seite",
@@ -16974,14 +17192,6 @@
           "title": "Stammdaten",
           "summary": "Anlassname, Zeitraum und Eventstandort. Hier legst du auch fest, ob der Anlass ein Lager oder ein Event ist und ob Teilnehmer-Abteilungen dabei sind.",
           "faq": {
-            "logistics": {
-              "q": "Was bedeutet «Material und Logistik sind getrennte Ressorts»?",
-              "a": "Ist der Schalter aus, führen Materialwart, Logistikwart und deren Co-Rollen gemeinsam ein Ressort und geben alle Einsätze frei. Ist er an, geben Fahrzeug-Einsätze nur Logistikwart und Co-Logistikwart frei, Material-Einsätze nur Materialwart und Co-Materialwart. Ein Auftrag mit Material und Fahrzeugen braucht dann beide Freigaben."
-            },
-            "approval": {
-              "q": "Was sind Freigrenze, Freigabeperson und Werkstatt-Ort?",
-              "a": "Bis zur Freigrenze (Betrag brutto in CHF) darf ohne weitere Freigabe bestellt werden; darüber gibt die Freigabeperson frei. Sie wird aus den Mitgliedern des Anlasses gewählt. Der Werkstatt-Ort wird aus den Standorten des Anlasses gewählt."
-            },
             "required": {
               "q": "Was gehört zur Ersteinrichtung?",
               "a": "Name, Beginn und Ende des Anlasses, Ort und der Typ (Lager oder Event). Das Ende ist Pflicht und darf nicht vor dem Beginn liegen. Freigeben kann die Einrichtung ein Materialchef oder eine OK-Leitung."
@@ -16989,6 +17199,14 @@
             "locations": {
               "q": "Wo lege ich die Lagerplätze für das Material fest?",
               "a": "Nicht hier: Die Plätze für das Material sind in den Einstellungen unter Standorte."
+            },
+            "logistics": {
+              "q": "Was bedeutet «Material und Logistik sind getrennte Ressorts»?",
+              "a": "Ist der Schalter aus, führen Materialwart, Logistikwart und deren Co-Rollen gemeinsam ein Ressort und geben alle Einsätze frei. Ist er an, geben Fahrzeug-Einsätze nur Logistikwart und Co-Logistikwart frei, Material-Einsätze nur Materialwart und Co-Materialwart. Ein Auftrag mit Material und Fahrzeugen braucht dann beide Freigaben."
+            },
+            "approval": {
+              "q": "Was sind Freigrenze, Freigabeperson und Werkstatt-Ort?",
+              "a": "Bis zur Freigrenze (Betrag brutto in CHF) darf ohne weitere Freigabe bestellt werden; darüber gibt die Freigabeperson frei. Sie wird aus den Mitgliedern des Anlasses gewählt. Der Werkstatt-Ort wird aus den Standorten des Anlasses gewählt."
             }
           }
         },
@@ -17090,11 +17308,11 @@
           "title": "Helferpool",
           "summary": "Personalbedarf, Zuteilung der Helfer und Deckung je Auftrag.",
           "faq": {
-            "access": { "q": "Wie kommt ein Helfer ohne Konto zu seinen Einsätzen?", "a": "Im Helfer-Panel auf «Zugang senden» tippen. Der Helfer erhält per Mail einen persönlichen Link, der 24 Stunden gilt und in dieser Zeit mehrfach nutzbar ist. Er zeigt nur die eigenen Einsätze und Aufgaben und lässt die eigene Verfügbarkeit erfassen. «Zugang widerrufen» sperrt alle offenen Links." },
             "deskShift": {
               "q": "Was ist eine Schicht im Materialbüro?",
               "a": "Materialwart, Co-Materialwart, Logistikwart und Co-Logistikwart können einen Personalbedarf als «Schicht Materialbüro» markieren (Helferdesk, Wareneingang oder Ausgang). Wer als Helfer mit Konto in dieser Schicht zugeteilt ist, darf während des Zeitfensters Fahrausweise prüfen."
-            }
+            },
+            "access": { "q": "Wie kommt ein Helfer ohne Konto zu seinen Einsätzen?", "a": "Im Helfer-Panel auf «Zugang senden» tippen. Der Helfer erhält per Mail einen persönlichen Link, der 24 Stunden gilt und in dieser Zeit mehrfach nutzbar ist. Er zeigt nur die eigenen Einsätze und Aufgaben und lässt die eigene Verfügbarkeit erfassen. «Zugang widerrufen» sperrt alle offenen Links." }
           }
         },
         "bauauftraege": {

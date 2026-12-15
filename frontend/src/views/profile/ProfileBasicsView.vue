@@ -24,7 +24,7 @@
               data-testid="manage-emails"
               :title="t('layout.profileModal.editEmailTitle')"
               :aria-label="t('layout.profileModal.editEmailTitle')"
-              @click="context.openTab('emails')"
+              @click="context.openTab('login')"
             >
               <v-icon icon="mdi-pencil-outline" size="18" />
             </EButton>
@@ -59,54 +59,13 @@
       <ESelect v-model="profileForm.language" :label="t('layout.profileModal.language')" :items="languageItems" />
     </div>
 
-    <details
-      class="profile-accordion"
-      data-onboarding="profile-password"
-      :open="profileAccordion.password"
-      @toggle="onProfileAccordionToggle('password', $event)"
-    >
-      <summary class="profile-accordion__summary">{{ t('layout.profileModal.passwordSection') }}</summary>
-      <div class="profile-accordion__body">
-        <!-- Chrome-Autofill ablenken -->
-        <input type="text" name="emc-username-decoy" autocomplete="username" tabindex="-1" aria-hidden="true" class="profile-autofill-decoy" />
-        <input type="password" name="emc-password-decoy" autocomplete="new-password" tabindex="-1" aria-hidden="true" class="profile-autofill-decoy" />
-        <div class="profile-form-grid">
-          <ETextField
-            v-model="passwordForm.current_password"
-            :label="t('layout.profileModal.currentPassword')"
-            type="password"
-            name="emc-current-password"
-            autocomplete="off"
-            data-lpignore="true"
-            data-1p-ignore="true"
-            :placeholder="t('layout.profileModal.currentPasswordPlaceholder')"
-          />
-          <ETextField
-            v-model="passwordForm.new_password"
-            :label="t('layout.profileModal.newPassword')"
-            type="password"
-            name="emc-new-password"
-            autocomplete="new-password"
-            data-lpignore="true"
-            data-1p-ignore="true"
-            :placeholder="t('layout.profileModal.newPasswordPlaceholder')"
-          />
-          <ETextField
-            v-model="passwordForm.confirm_new_password"
-            class="profile-form-grid__full"
-            :label="t('layout.profileModal.confirmNewPassword')"
-            type="password"
-            name="emc-confirm-password"
-            autocomplete="new-password"
-            data-lpignore="true"
-            data-1p-ignore="true"
-            :placeholder="t('layout.profileModal.confirmNewPasswordPlaceholder')"
-          />
-        </div>
-        <small v-if="passwordInlineError" class="profile-hint profile-hint--error">{{ passwordInlineError }}</small>
-        <small v-else-if="passwordInlineSuccess" class="profile-hint profile-hint--success">{{ t('layout.profileModal.passwordOk') }}</small>
-      </div>
-    </details>
+    <!-- Passwort, Adressen und verknüpfte Anmeldungen liegen im Tab «Anmeldung» -->
+    <div class="profile-login-link" data-onboarding="profile-password">
+      <span>{{ t('layout.profileModal.loginManageHint') }}</span>
+      <EButton variant="text" size="small" type="button" data-testid="open-login-tab" @click="context.openTab('login')">
+        {{ t('layout.profileModal.loginManageLink') }}
+      </EButton>
+    </div>
 
     <details
       class="profile-accordion"
@@ -211,7 +170,7 @@
         size="small"
         data-onboarding="profile-save"
         :loading="savingProfile"
-        :disabled="savingProfile || (!isTourProfileSaveStep && !hasUnsavedChanges) || !!passwordInlineError"
+        :disabled="savingProfile || (!isTourProfileSaveStep && !hasUnsavedChanges)"
       >
         {{ savingProfile ? t('layout.profileModal.saving') : t('common.save') }}
       </EButton>
@@ -242,7 +201,6 @@ const context = useProfileContext()
 
 const {
   profileForm,
-  passwordForm,
   addressForm,
   swissCantons,
   savingProfile,
@@ -251,8 +209,6 @@ const {
   profilePreviewInitials,
   profilePreviewAvatarUser,
   hasUnsavedChanges,
-  passwordInlineError,
-  passwordInlineSuccess,
   pendingEmailTarget,
   load,
   save,
@@ -274,22 +230,19 @@ const isTourProfileSaveStep = computed(
   () => route.query[ONBOARDING_TOUR_QUERY] === 'profile-overview' && route.query[ONBOARDING_TOUR_STEP_QUERY] === '18',
 )
 
-const profileAccordion = reactive({ password: false, address: false, colors: false })
+const profileAccordion = reactive({ address: false, colors: false })
 
 watch(
   () => [route.query[ONBOARDING_TOUR_QUERY], route.query[ONBOARDING_TOUR_STEP_QUERY]] as const,
   ([tour, step]) => {
     if (tour !== 'profile-overview') return
     if (step === '15') {
-      profileAccordion.password = true
       profileAccordion.address = false
       profileAccordion.colors = false
     } else if (step === '16') {
-      profileAccordion.password = false
       profileAccordion.address = true
       profileAccordion.colors = false
     } else if (step === '17') {
-      profileAccordion.password = false
       profileAccordion.address = false
       profileAccordion.colors = true
     }
@@ -297,7 +250,7 @@ watch(
   { immediate: true },
 )
 
-function onProfileAccordionToggle(key: 'password' | 'address' | 'colors', event: Event) {
+function onProfileAccordionToggle(key: 'address' | 'colors', event: Event) {
   const el = event.target as HTMLDetailsElement
   if (el?.tagName === 'DETAILS') profileAccordion[key] = el.open
 }
@@ -353,6 +306,20 @@ onMounted(() => void load())
 </script>
 
 <style scoped>
+.profile-login-link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  font-size: 0.85rem;
+  color: #475569;
+}
+
 .profile-basics--page {
   max-width: 960px;
 }

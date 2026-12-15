@@ -1,9 +1,9 @@
 <template>
-  <v-expansion-panels v-if="topic && topic.faq.length" variant="accordion" class="ga-help-faq">
-    <v-expansion-panel v-for="faqId in topic.faq" :key="faqId" :value="faqId">
-      <v-expansion-panel-title>{{ t(gaHelpKey.question(topic.id, faqId)) }}</v-expansion-panel-title>
+  <v-expansion-panels v-if="faqIds.length" variant="accordion" class="ga-help-faq">
+    <v-expansion-panel v-for="faqId in faqIds" :key="faqId" :value="faqId">
+      <v-expansion-panel-title>{{ t(gaHelpKey.question(topicId, faqId)) }}</v-expansion-panel-title>
       <v-expansion-panel-text>
-        <p class="ga-help-faq__answer">{{ t(gaHelpKey.answer(topic.id, faqId)) }}</p>
+        <p class="ga-help-faq__answer">{{ t(gaHelpKey.answer(topicId, faqId)) }}</p>
       </v-expansion-panel-text>
     </v-expansion-panel>
   </v-expansion-panels>
@@ -12,14 +12,15 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { gaHelpKey, gaHelpTopic } from '@/config/gaHelp'
+import { gaFaqIds } from '@/composables/useHelpTextEdits'
+import { gaHelpKey } from '@/config/gaHelp'
 
 defineOptions({ name: 'GrossanlassHelpFaq' })
 
 const props = defineProps<{ topicId: string }>()
 
 const { t } = useI18n()
-const topic = computed(() => gaHelpTopic(props.topicId))
+const faqIds = computed(() => gaFaqIds(props.topicId))
 </script>
 
 <style scoped>

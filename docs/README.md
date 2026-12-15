@@ -33,12 +33,13 @@ Neuer Chat: diese Datei lesen, dann höchstens die eine fachliche Datei zur Aufg
 | Aktivitäten | [activities/README.md](./activities/README.md) |
 | Grossanlass | [grossanlass/README.md](./grossanlass/README.md) |
 | Demo-System (Ziele, Seeds, Zeitstrahl, Sandbox) | [demo/README.md](./demo/README.md) |
+| Entwickler-Anleitungen (Demo-Seed, MiData-Login, Grossanlass einrichten, eMatHelp erweitern), früher auf docs.ematchef.ch | [entwicklung/](./entwicklung/) |
 | Material / Kombos / Vorlagen | [material/combos/README.md](./material/combos/README.md), [material/templates/README.md](./material/templates/README.md) |
 | Werkstatt | [workshop/README.md](./workshop/README.md) |
 | Nachrichten | [nachrichtenzentrale.md](./nachrichtenzentrale.md) |
 | QR | [qr/README.md](./qr/README.md) |
 | Lager-Geräte | [devices/README.md](./devices/README.md) |
-| Lieferanten | [supplier/supplier-portal.md](./supplier/supplier-portal.md) |
+| Lieferanten | [supplier/supplier-portal.md](./supplier/supplier-portal.md) · [supplier/reparaturen-firmen.md](./supplier/reparaturen-firmen.md) |
 | Übersetzungen | [TRANSLATION.md](./TRANSLATION.md) |
 | UI | [ui/vuetify-standards.md](./ui/vuetify-standards.md), [wiederverwendbare-komponenten.md](./wiederverwendbare-komponenten.md) |
 | E2E | [E2E.md](./E2E.md) |

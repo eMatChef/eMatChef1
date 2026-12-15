@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="https://github.com/eMatChef/eMatChef1/actions/workflows/ci.yml?query=branch%3Adevelop"><img src="https://github.com/eMatChef/eMatChef1/actions/workflows/ci.yml/badge.svg?branch=develop" alt="CI"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-blue" alt="License: AGPL-3.0"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0--or--later-blue" alt="License: AGPL-3.0-or-later"></a>
   <a href="https://discord.gg/cwfxNEDq"><img src="https://discord.com/api/guilds/1502291249372074024/widget.png?style=shield" alt="Discord"></a>
   <br/>
   <a href="https://translate.ematchef.ch/engage/ematchef/"><img src="https://translate.ematchef.ch/widget/ematchef/-/de_CH/svg-badge.svg" alt="Übersetzungsstatus Deutsch"></a>
@@ -16,8 +16,30 @@
   <a href="https://translate.ematchef.ch/engage/ematchef/"><img src="https://translate.ematchef.ch/widget/ematchef/-/rm/svg-badge.svg" alt="Übersetzungsstatus Rumantsch"></a>
 </p>
 
-eMatChef ist ein Tool zur Materialverwaltung und Vermietung von Material.
-Es unterstützt den Bestand, Bewegungen und Rollenrechte in einem Vue-Frontend mit Symfony-Backend.
+eMatChef verwaltet Material, Lager, Ausleihen und Aktivitäten von Vereinen und Organisationen, von der Abteilung bis zum Grossanlass.
+Technisch: Vue-Frontend, Symfony-API, PostgreSQL.
+
+## Die Idee
+
+**eMatChef ist freie Software und ein gemeinschaftliches Projekt.** Der Quellcode steht unter der
+[AGPL-3.0-or-later](LICENSE) und bleibt öffentlich. Ideen, Issues, Übersetzungen und Pull Requests sind ausdrücklich willkommen.
+
+**Eine gemeinsame Plattform.** eMatChef wird bevorzugt zentral betrieben, vom Verein eMatChef. So können Organisationen Funktionen und Ressourcen
+gemeinsam nutzen und voneinander profitieren. Daten, Benutzer, Rollen, Bestände und Projekte jeder Organisation bleiben dabei
+getrennt und gehören der Organisation.
+
+**Für gemeinnützige Vereine kostenlos.** Gemeinnützige Vereine nutzen die zentrale Plattform ohne Software-Lizenzgebühren
+und grundsätzlich kostenlos.
+
+**Andere Organisationen sind willkommen.** Wer als Firma oder andere Organisation die von uns betriebene Infrastruktur nutzt,
+beteiligt sich fair an den Kosten für Hosting, Speicher, Backups, E-Mail, Domains und Monitoring. Das ist ein Beitrag an den
+Betrieb, keine Lizenzgebühr für die Software.
+
+**Self-Hosting ist möglich**, wie es die AGPL erlaubt. Wir empfehlen trotzdem die gemeinsame Plattform, weil dort die geteilten
+Funktionen und der gepflegte Betrieb dazukommen.
+
+Mehr dazu: [Mitmachen](CONTRIBUTING.md) ·
+[Name und Logo](TRADEMARK.md) · [Sicherheitslücke melden](SECURITY.md)
 
 ## Dokumentation: [docs.ematchef.ch](https://docs.ematchef.ch)
 
@@ -53,3 +75,17 @@ Technischer Einstieg für Entwicklung (Architektur, Domäne, lokale Commands): [
 
 - Machen Sie sich mit der [Dokumentation auf docs.ematchef.ch](https://docs.ematchef.ch) vertraut.
 - Wählen Sie ein [Problem mit der Bezeichnung „gutes erstes Problem“](https://github.com/eMatChef/eMatChef1/issues) und versuchen Sie, es zu lösen.
+
+## Lizenz
+
+Copyright © Matthias Ruffieux und die eMatChef-Mitwirkenden.
+
+eMatChef ist freie Software: Du kannst es unter den Bedingungen der GNU Affero General Public License, wie von der
+Free Software Foundation veröffentlicht, weitergeben und verändern, entweder gemäss Version 3 der Lizenz oder (nach deiner Wahl)
+jeder späteren Version (`AGPL-3.0-or-later`). eMatChef wird ohne jede Gewährleistung verbreitet. Wer eine veränderte Version
+als Netzwerkdienst anbietet, muss den Nutzerinnen und Nutzern den Quellcode dieser Version anbieten (AGPL Abschnitt 13).
+Volltext: [LICENSE](LICENSE).
+
+Name und Logo «eMatChef» gehören dem Verein eMatChef und sind von der Code-Lizenz ausgenommen, siehe [TRADEMARK.md](TRADEMARK.md).
+Die Dokumentation auf [docs.ematchef.ch](https://docs.ematchef.ch) steht unter
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.de).

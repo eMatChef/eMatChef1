@@ -1,21 +1,55 @@
 # Contributing Guide
 
 Danke, dass du zu eMatChef beitraegst.
-Dieses Dokument beschreibt unseren Git-Workflow mit `develop` als Arbeits-Branch, `staging` als Release-Kandidat und geschuetztem `prod`.
+Dieses Dokument beschreibt, wie du beitragen kannst, unter welcher Lizenz Beiträge stehen, und unseren Git-Workflow mit `develop` als Arbeits-Branch, `staging` als Release-Kandidat und geschuetztem `prod`.
+
+## Willkommen
+
+Beiträge aller Art sind willkommen: Fehlermeldungen, Ideen, Übersetzungen (über [Weblate](https://translate.ematchef.ch)),
+Dokumentation und Code. Für Fragen gibt es den [Community-Discord](https://discord.gg/cwfxNEDq).
+Bei grösseren Änderungen (Architektur, Datenmodell, Rollen) bitte zuerst ein Issue eröffnen, damit wir die Richtung abstimmen können.
+
+## Lizenz deiner Beiträge
+
+eMatChef steht unter der [GNU AGPL, Version 3 oder später](LICENSE) (`AGPL-3.0-or-later`).
+Mit einem Pull Request, Commit oder einer Übersetzung erklärst du, dass du deinen Beitrag unter genau dieser Lizenz
+einbringst und dazu berechtigt bist. Du behältst dein Urheberrecht; es gibt keine Rechteübertragung und keine separate Vereinbarung (kein CLA).
+
+Beiträge zur Dokumentation im Repository [`eMatChef/documentation`](https://github.com/eMatChef/documentation)
+stehen unter CC BY-SA 4.0 (Texte und Bilder) bzw. der dort angegebenen Lizenz.
+
+Fremden Code oder fremde Bilder bitte nur übernehmen, wenn ihre Lizenz mit der AGPL vereinbar ist,
+und Herkunft und Lizenz im PR nennen.
+
+### Developer Certificate of Origin (DCO)
+
+Wir verwenden den [Developer Certificate of Origin 1.1](https://developercertificate.org/). Jeder Commit trägt eine Zeile
+
+```text
+Signed-off-by: Vorname Nachname <adresse@example.org>
+```
+
+Git setzt sie automatisch mit `git commit -s`. Damit bestätigst du die Punkte des DCO, kurz gesagt: Du hast den Beitrag
+selbst erstellt oder darfst ihn unter der Projektlizenz einreichen, und du bist einverstanden, dass er mit deinem Namen
+öffentlich gespeichert wird. Ein Pseudonym, unter dem du in der Community bekannt bist, ist in Ordnung.
+
+Vergessen? `git commit --amend -s` für den letzten Commit oder `git rebase --signoff develop` für alle Commits des Branches.
 
 ## Branch-Strategie
 
 - `prod`: stabiler Stand, nur fuer Releases und produktionsnahe Deployments
 - `staging`: Release-Kandidat (Vollstack hinter Basic Auth), vor Prod
 - `develop`: Integrations-Branch fuer laufende Entwicklung
-- `feature/*`: neue Funktionen
+- `feat/*`: neue Funktionen
 - `fix/*`: Bugfixes
 - `hotfix/*`: dringende Korrekturen fuer produktionsnahe Probleme
+- `docs/*`: Dokumentation
+- `ci/*`: CI/CD und Workflows
 - `chore/*`: Wartung, Infrastruktur, Tooling
 
 ### Benennung mit Issue-Nummer (empfohlen)
 
-- Feature-Branch: `feature/<issue>-kurze-beschreibung` (z. B. `feature/123-login-banner`)
+- Feature-Branch: `feat/<issue>-kurze-beschreibung` (z. B. `feat/123-login-banner`)
 - Bugfix-Branch: `fix/<issue>-kurze-beschreibung` (z. B. `fix/145-cors-dev`)
 - Chore-Branch: `chore/<issue>-kurze-beschreibung` (z. B. `chore/172-update-docs`)
 - PR-Titel: `feat: ... (#<issue>)`, `fix: ... (#<issue>)`, `chore: ... (#<issue>)`
@@ -34,19 +68,19 @@ Dieses Dokument beschreibt unseren Git-Workflow mit `develop` als Arbeits-Branch
 ```bash
 git checkout develop
 git pull origin develop
-git checkout -b feature/kurze-beschreibung
+git checkout -b feat/kurze-beschreibung
 ```
 
-Dann entwickeln, committen und den Branch pushen:
+Dann entwickeln, mit `git commit -s` committen (DCO, siehe oben) und den Branch pushen:
 
 ```bash
-git push -u origin feature/kurze-beschreibung
+git push -u origin feat/kurze-beschreibung
 ```
 
 Anschliessend auf GitHub einen PR erstellen:
 
 - Basis-Branch: `develop`
-- Compare-Branch: dein `feature/*` oder `fix/*`
+- Compare-Branch: dein `feat/*`, `fix/*`, `docs/*`, `ci/*` oder `chore/*`
 
 ## Release-Ablauf (Fast-forward)
 

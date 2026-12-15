@@ -51,6 +51,8 @@ final class ProfileSecurityControllerTest extends TestCase
 
     private TrustedDeviceService $trusted;
 
+    private ?string $mailedCode = null;
+
     protected function setUp(): void
     {
         $this->calls = [];
@@ -200,7 +202,7 @@ final class ProfileSecurityControllerTest extends TestCase
         self::assertSame(404, $this->controller()->revokeTrustedDevice('p_me', 'dX', new Request())->getStatusCode());
     }
 
-    private \Doctrine\ORM\EntityManagerInterface $entityManager;
+    private \Doctrine\ORM\EntityManager&\PHPUnit\Framework\MockObject\MockObject $entityManager;
 
     private function controller(): ProfileSecurityController
     {
@@ -254,6 +256,11 @@ final class ProfileSecurityControllerTest extends TestCase
             $this->googleClient(true),
             $this->midataClient(false),
             $this->linkResults,
+            new \App\Service\Auth\PasswordResetCodeService($this->entityManager, $this->mails(), 'secret'),
+            $this->hasher(),
+            $this->entityManager,
+            $this->createMock(\App\Service\AuditLogger::class),
+            $this->createMock(\Gesdinet\JWTRefreshTokenBundle\Request\Extractor\ExtractorInterface::class),
         );
         $storage = new TokenStorage();
         $storage->setToken(new UsernamePasswordToken($this->me, 'api', ['ROLE_USER']));
@@ -266,7 +273,8 @@ final class ProfileSecurityControllerTest extends TestCase
 
     private function identityService(): \App\Service\Auth\ExternalIdentityService
     {
-        $this->entityManager = $this->createMock(\Doctrine\ORM\EntityManagerInterface::class);
+        $this->entityManager = $this->createMock(\Doctrine\ORM\EntityManager::class);
+        $this->entityManager->method('wrapInTransaction')->willReturnCallback(static fn (callable $fn): mixed => $fn());
 
         return new \App\Service\Auth\ExternalIdentityService(
             $this->entityManager,
@@ -320,7 +328,7 @@ final class ProfileSecurityControllerTest extends TestCase
         self::assertSame('anna.work@gmail.test', $body['identities'][1]['email']);
         // Nie die volle externe Kennung oder Tokens
         self::assertSame('…1111', $body['identities'][0]['external_id_hint']);
-        $json = json_encode($body, JSON_THROW_ON_ERROR);
+        $json = json_encode(array_diff_key($body, ['has_password' => true]), JSON_THROW_ON_ERROR);
         self::assertStringNotContainsString('g-sub-111111', $json);
         self::assertStringNotContainsString('m-other', $json);
         self::assertDoesNotMatchRegularExpression('/token|secret|password/i', $json);
@@ -394,6 +402,67 @@ final class ProfileSecurityControllerTest extends TestCase
         self::assertSame(403, $controller->disconnectExternalIdentity($this->other->getProfileId(), 'idn000000009')->getStatusCode());
         self::assertSame(403, $controller->externalIdentities($this->other->getProfileId())->getStatusCode());
         self::assertCount(1, $this->other->getExternalIdentities());
+    }
+
+    public function testPasswordCanOnlyBeRemovedWithCurrentPasswordWhileALinkedLoginRemains(): void
+    {
+        $this->me->setPassword('h:geheim123');
+        $controller = $this->controller();
+
+        $alone = $controller->removePassword($this->me->getProfileId(), $this->json(['current_password' => 'geheim123']));
+        self::assertSame(409, $alone->getStatusCode());
+        self::assertSame('last_login_method', json_decode((string) $alone->getContent(), true)['error']);
+
+        $this->identity($this->me, 'google', 'g1', 'idn000000001');
+        self::assertSame(400, $controller->removePassword($this->me->getProfileId(), $this->json(['current_password' => 'falsch']))->getStatusCode());
+        self::assertTrue($this->me->hasPassword());
+
+        $ok = $controller->removePassword($this->me->getProfileId(), $this->json(['current_password' => 'geheim123']));
+        self::assertSame(200, $ok->getStatusCode());
+        self::assertFalse(json_decode((string) $ok->getContent(), true)['has_password']);
+        self::assertNull($this->me->getPassword());
+    }
+
+    public function testPasswordIsSetWithMailedCodeOnlyWhenNoneExists(): void
+    {
+        $controller = $this->controller();
+        self::assertFalse(json_decode((string) $controller->externalIdentities($this->me->getProfileId())->getContent(), true)['has_password']);
+
+        self::assertSame(200, $controller->requestPasswordCode($this->me->getProfileId())->getStatusCode());
+        self::assertNotNull($this->mailedCode);
+        $wrong = $controller->setPassword($this->me->getProfileId(), $this->json(['code' => '000000', 'new_password' => 'neues-pw-1', 'confirm_new_password' => 'neues-pw-1']));
+        self::assertSame('code_invalid', json_decode((string) $wrong->getContent(), true)['error']);
+        self::assertFalse($this->me->hasPassword());
+
+        $ok = $controller->setPassword($this->me->getProfileId(), $this->json(['code' => $this->mailedCode, 'new_password' => 'neues-pw-1', 'confirm_new_password' => 'neues-pw-1']));
+        self::assertSame(200, $ok->getStatusCode());
+        self::assertSame('h:neues-pw-1', $this->me->getPassword());
+        self::assertSame(409, $controller->requestPasswordCode($this->me->getProfileId())->getStatusCode(), 'mit Passwort gilt «Passwort ändern»');
+        self::assertSame(403, $controller->setPassword($this->other->getProfileId(), $this->json([]))->getStatusCode(), 'nie für fremde Konten');
+    }
+
+    private function json(array $body): Request
+    {
+        return new Request([], [], [], [], [], [], (string) json_encode($body));
+    }
+
+    private function hasher(): \Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface
+    {
+        $hasher = $this->createMock(\Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface::class);
+        $hasher->method('hashPassword')->willReturnCallback(static fn ($u, string $plain): string => 'h:' . $plain);
+        $hasher->method('isPasswordValid')->willReturnCallback(static fn (User $u, string $plain): bool => $u->getPassword() === 'h:' . $plain);
+
+        return $hasher;
+    }
+
+    private function mails(): \App\Service\VerificationEmailService
+    {
+        $mails = $this->createMock(\App\Service\VerificationEmailService::class);
+        $mails->method('sendPasswordResetCode')->willReturnCallback(function (User $u, string $code): void {
+            $this->mailedCode = $code;
+        });
+
+        return $mails;
     }
 
     private function user(string $id, string $profileId): User

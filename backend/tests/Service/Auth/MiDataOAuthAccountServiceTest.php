@@ -17,7 +17,6 @@ use App\Service\Auth\MiDataOAuthException;
 use App\Service\Auth\MiDataOAuthUserInfo;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\TestCase;
-use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 final class MiDataOAuthAccountServiceTest extends TestCase
 {
@@ -204,14 +203,11 @@ final class MiDataOAuthAccountServiceTest extends TestCase
         ExternalIdentityRepository $identityRepository,
         ProfileRepository $profileRepository,
     ): MiDataOAuthAccountService {
-        $passwordHasher = $this->createMock(UserPasswordHasherInterface::class);
-        $passwordHasher->method('hashPassword')->willReturn('hashed-random-password');
 
         return new MiDataOAuthAccountService(
             $entityManager,
             $identityRepository,
             $profileRepository,
-            $passwordHasher,
             new LanguageConfig(['de', 'en'], 'de'),
             $this->createMock(AuditLogger::class),
             $this->createMock(UserEmailAliasService::class),

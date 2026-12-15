@@ -6,7 +6,7 @@
 # Diesen Block in /etc/caddy/Caddyfile einfügen, dann:
 #   caddy validate --config /etc/caddy/Caddyfile && systemctl reload caddy
 #
-# Cloudflare: A-Record docs → 178.104.22.40 (Prod)
+# Cloudflare: A-Record docs → <PROD_IP> (Prod)
 # Deploy: Repository eMatChef/documentation (Secret DOCS_WEBROOT=/var/www/ematchef-docs-prod)
 
 docs.ematchef.ch {

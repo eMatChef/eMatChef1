@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Security\Permission;
 
+use App\Service\MembershipRoleCatalog;
+
 /**
  * Welche Department- bzw. GA-Rolle welche Funktion darf. Anfangsstand = heutige Rechte, abgebildet auf die neuen
  * Kürzel. Im Grossanlass (`ga-*`) sind sie vorläufig und werden je Funktion festgelegt (Entscheid PO, 2026-10-25);
@@ -53,6 +55,8 @@ final class DepartmentPermissionMatrix
             DepartmentPermission::ADDRESSES_MANAGE => $mwDc + ['admin' => false],
             DepartmentPermission::SUPPLIER_SHOP_USE => $mwDc + ['admin' => false],
             DepartmentPermission::SUPPLIER_DELIVERIES_VIEW => $mwDc + ['admin' => false],
+            // Material, Regale/Fächer, QR und Druckliste schreiben (Entscheid PO, 2026-12-07). Im GA bleibt es bei jedem Mitglied ausser der Archiv-Leserolle.
+            DepartmentPermission::MATERIAL_MANAGE => ['dep' => ['dep-mw', 'dep-dc'], 'ga' => array_values(array_diff(MembershipRoleCatalog::GA_ROLES, [MembershipRoleCatalog::ARCHIVE_VIEWER])), 'admin' => false],
             DepartmentPermission::MATERIAL_PHOTOS_MANAGE => $mwDc + ['admin' => false],
             DepartmentPermission::MATERIAL_IMPORT => $mwDc + ['admin' => false],
             DepartmentPermission::TEMPLATES_IMPORT_EXPORT => ['dep' => ['dep-mw'], 'ga' => ['ga-mw'], 'admin' => false],

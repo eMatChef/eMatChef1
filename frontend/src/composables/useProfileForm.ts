@@ -1,7 +1,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/stores/auth'
-import { changePassword, login as apiLogin, updateProfile } from '@/api/auth'
+import { updateProfile } from '@/api/auth'
 import { createAddress, getAddresses, updateAddress, SWISS_CANTONS } from '@/api/addresses'
 import { findAddressForProfile, profileAddressMarker, USER_ADDRESS_TYPE } from '@/utils/profileUserAddress'
 import { useToast } from '@/composables/useToast'
@@ -81,7 +81,7 @@ function serializeAddressForm(form: AddressFormState): string {
 const emptyAddress = (): AddressFormState => ({ street: '', street_number: '', postal_code: '', city: '', canton: '' })
 
 /**
- * State and save logic of the personal profile page (name, language, colours, address, password).
+ * State and save logic of the personal profile page (name, language, colours, address).
  * The address is stored as a department address record, so it needs an active department.
  */
 export function useProfileForm() {
@@ -99,7 +99,6 @@ export function useProfileForm() {
     background_color: DEFAULT_BACKGROUND,
     text_color: DEFAULT_TEXT,
   })
-  const passwordForm = ref({ current_password: '', new_password: '', confirm_new_password: '' })
   const addressForm = ref<AddressFormState>(emptyAddress())
   const addressRecordId = ref<string | null>(null)
   const initialProfileFormSnapshot = ref('')
@@ -136,24 +135,9 @@ export function useProfileForm() {
   const hasAddressChanges = computed(
     () => !!initialAddressSnapshot.value && serializeAddressForm(addressForm.value) !== initialAddressSnapshot.value,
   )
-  const hasPasswordInput = computed(() => !!passwordForm.value.new_password || !!passwordForm.value.confirm_new_password)
-  const hasUnsavedChanges = computed(() => hasUnsavedProfileChanges.value || hasAddressChanges.value || hasPasswordInput.value)
-
-  const passwordInlineError = computed(() => {
-    if (!hasPasswordInput.value) return ''
-    const { current_password: current, new_password: next, confirm_new_password: confirm } = passwordForm.value
-    if (!current || !next || !confirm) return t('layout.passwordValidation.fillAll')
-    if (next.length < 8) return t('layout.passwordValidation.minLength')
-    if (next !== confirm) return t('layout.passwordValidation.mismatch')
-    return ''
-  })
-  const passwordInlineSuccess = computed(() => hasPasswordInput.value && !passwordInlineError.value)
+  const hasUnsavedChanges = computed(() => hasUnsavedProfileChanges.value || hasAddressChanges.value)
 
   const pendingEmailTarget = computed(() => (authStore.profile?.pendingEmail || authStore.profile?.pending_email || '').trim())
-
-  function resetPasswordForm() {
-    passwordForm.value = { current_password: '', new_password: '', confirm_new_password: '' }
-  }
 
   function loadProfileForm() {
     const profile = authStore.profile
@@ -168,7 +152,6 @@ export function useProfileForm() {
       text_color: profile?.textColor || profile?.text_color || DEFAULT_TEXT,
     }
     initialProfileFormSnapshot.value = serializeProfileForm(profileForm.value)
-    resetPasswordForm()
   }
 
   async function loadAddress() {
@@ -223,7 +206,7 @@ export function useProfileForm() {
   }
 
   /**
-   * Saves changed profile data, password and address.
+   * Saves changed profile data and address.
    * @returns 'saved' | 'unchanged' | 'failed'
    */
   async function save(): Promise<'saved' | 'unchanged' | 'failed'> {
@@ -233,9 +216,8 @@ export function useProfileForm() {
       return 'failed'
     }
     const shouldUpdateProfile = hasUnsavedProfileChanges.value
-    const shouldChangePassword = hasPasswordInput.value
     const shouldSaveAddress = hasAddressChanges.value
-    if (!shouldUpdateProfile && !shouldChangePassword && !shouldSaveAddress) return 'unchanged'
+    if (!shouldUpdateProfile && !shouldSaveAddress) return 'unchanged'
 
     savingProfile.value = true
     try {
@@ -260,31 +242,6 @@ export function useProfileForm() {
           text_color: normalizeHexColor(profileForm.value.text_color, DEFAULT_TEXT),
         }
         authStore.profile = await updateProfile(profileId, payload)
-      }
-
-      if (shouldChangePassword) {
-        if (passwordInlineError.value) {
-          toast.error(passwordInlineError.value)
-          return 'failed'
-        }
-        const newPassword = passwordForm.value.new_password
-        const result = await changePassword(profileId, {
-          current_password: passwordForm.value.current_password,
-          new_password: newPassword,
-          confirm_new_password: passwordForm.value.confirm_new_password,
-        })
-        if (result.message) toast.success(result.message)
-        const loginEmail = (authStore.profile?.email || profileForm.value.email || '').trim().toLowerCase()
-        if (loginEmail) {
-          try {
-            await apiLogin(loginEmail, newPassword)
-            await authStore.loadUserSessionFromCookie(true)
-            toast.success(t('layout.toast.reloginSuccess'))
-          } catch {
-            // Falls Re-Login fehlschlaegt, bleibt die aktuelle Session bestehen solange der Token gueltig ist.
-          }
-        }
-        resetPasswordForm()
       }
 
       if (shouldSaveAddress) {
@@ -329,9 +286,7 @@ export function useProfileForm() {
         }
       }
 
-      if (shouldUpdateProfile && shouldChangePassword) {
-        toast.success(t('layout.toast.profileAndPasswordSaved'))
-      } else if (shouldUpdateProfile || shouldSaveAddress) {
+      if (shouldUpdateProfile || shouldSaveAddress) {
         toast.success(t('layout.toast.profileSaved'))
       }
       initialProfileFormSnapshot.value = serializeProfileForm(profileForm.value)
@@ -347,7 +302,6 @@ export function useProfileForm() {
 
   return {
     profileForm,
-    passwordForm,
     addressForm,
     swissCantons: SWISS_CANTONS,
     savingProfile,
@@ -357,10 +311,7 @@ export function useProfileForm() {
     profilePreviewAvatarUser,
     hasUnsavedProfileChanges,
     hasAddressChanges,
-    hasPasswordInput,
     hasUnsavedChanges,
-    passwordInlineError,
-    passwordInlineSuccess,
     pendingEmailTarget,
     load,
     save,

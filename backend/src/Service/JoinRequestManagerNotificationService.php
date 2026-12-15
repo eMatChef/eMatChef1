@@ -159,7 +159,8 @@ final class JoinRequestManagerNotificationService implements JoinRequestNotifier
         }
 
         $recipients = $this->collectSupportAdminRecipients($orgId);
-        if ($parentDept instanceof Department) {
+        // The whole chain above the requested Abteilung (Region, Kanton, …); the depth limit guards against cycles.
+        for ($depth = 0; $parentDept instanceof Department && $depth < 8; $depth++, $parentDept = $parentDept->getParent()) {
             foreach ($this->collectDepartmentManagerRecipients($parentDept) as $email => $recipient) {
                 $recipients[$email] = $recipient;
             }
@@ -239,6 +240,10 @@ final class JoinRequestManagerNotificationService implements JoinRequestNotifier
                 continue;
             }
             if (!$this->adminCapabilityChecker->can($user, 'support_requests.assign')) {
+                continue;
+            }
+            // Without a known organisation (e.g. MiData Bund not mapped) only the superadmins are informed.
+            if (($organisationId === null || $organisationId === '') && !$this->adminCapabilityChecker->isSuperAdmin($user)) {
                 continue;
             }
             if (!$this->adminCapabilityChecker->canAccessOrganisation($user, $organisationId)) {

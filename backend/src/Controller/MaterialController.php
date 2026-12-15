@@ -3,6 +3,8 @@
 namespace App\Controller;
 
 use App\Entity\MaterialItem;
+use App\Security\Permission\DepartmentPermission;
+use App\Service\Security\DepartmentPermissionChecker;
 use App\Entity\MaterialBatch;
 use App\Entity\BatchStorageAllocation;
 use App\Entity\MaterialHistory;
@@ -45,6 +47,7 @@ class MaterialController extends AbstractController
         private JsDotationRulesService $jsDotationRules,
         private JsPdfCatalogSyncService $jsPdfCatalogSync,
         private JsLeihkatalogCatalogService $jsLeihkatalogCatalog,
+        private DepartmentPermissionChecker $permissions,
     ) {}
 
     /**
@@ -469,7 +472,7 @@ class MaterialController extends AbstractController
         if (!isset($data['department_id']) || !isset($data['name'])) {
             return new JsonResponse(['error' => 'department_id und name sind erforderlich'], 400);
         }
-        $accessCheck = $this->assertDepartmentAccess((string) $data['department_id']);
+        $accessCheck = $this->assertCanManageMaterial((string) $data['department_id']);
         if ($accessCheck instanceof JsonResponse) {
             return $accessCheck;
         }
@@ -880,7 +883,7 @@ class MaterialController extends AbstractController
             $materialType = 'physical_combo';
         }
 
-        $accessCheck = $this->assertDepartmentAccess($departmentId);
+        $accessCheck = $this->assertCanManageMaterial($departmentId);
         if ($accessCheck instanceof JsonResponse) return $accessCheck;
 
         $rack = $this->entityManager->getRepository(StorageRack::class)->find($rackId);
@@ -993,7 +996,7 @@ class MaterialController extends AbstractController
             $materialType = 'physical_combo';
         }
 
-        $accessCheck = $this->assertDepartmentAccess($departmentId);
+        $accessCheck = $this->assertCanManageMaterial($departmentId);
         if ($accessCheck instanceof JsonResponse) {
             return $accessCheck;
         }
@@ -1150,7 +1153,7 @@ class MaterialController extends AbstractController
             return new JsonResponse(['error' => 'Mindestens zwei Komponenten sind erforderlich'], 400);
         }
 
-        $accessCheck = $this->assertDepartmentAccess($departmentId);
+        $accessCheck = $this->assertCanManageMaterial($departmentId);
         if ($accessCheck instanceof JsonResponse) {
             return $accessCheck;
         }
@@ -1660,7 +1663,7 @@ class MaterialController extends AbstractController
         if (!$material) {
             return new JsonResponse(['error' => 'Material nicht gefunden'], 404);
         }
-        $accessCheck = $this->assertDepartmentAccess($material->getDepartmentId());
+        $accessCheck = $this->assertCanManageMaterial($material->getDepartmentId());
         if ($accessCheck instanceof JsonResponse) {
             return $accessCheck;
         }
@@ -1860,7 +1863,7 @@ class MaterialController extends AbstractController
         if (!$material) {
             return new JsonResponse(['error' => 'Material nicht gefunden'], 404);
         }
-        $accessCheck = $this->assertDepartmentAccess($material->getDepartmentId());
+        $accessCheck = $this->assertCanManageMaterial($material->getDepartmentId());
         if ($accessCheck instanceof JsonResponse) {
             return $accessCheck;
         }
@@ -1906,7 +1909,7 @@ class MaterialController extends AbstractController
         if (!$material) {
             return new JsonResponse(['error' => 'Material nicht gefunden'], 404);
         }
-        $accessCheck = $this->assertDepartmentAccess($material->getDepartmentId());
+        $accessCheck = $this->assertCanManageMaterial($material->getDepartmentId());
         if ($accessCheck instanceof JsonResponse) {
             return $accessCheck;
         }
@@ -1974,7 +1977,7 @@ class MaterialController extends AbstractController
         if (!$material) {
             return new JsonResponse(['error' => 'Material nicht gefunden'], 404);
         }
-        $accessCheck = $this->assertDepartmentAccess($material->getDepartmentId());
+        $accessCheck = $this->assertCanManageMaterial($material->getDepartmentId());
         if ($accessCheck instanceof JsonResponse) {
             return $accessCheck;
         }
@@ -2031,7 +2034,7 @@ class MaterialController extends AbstractController
         if (!$ra || $ra->getMaterialId() !== $materialId) {
             return new JsonResponse(['error' => 'Zubehör-Verknüpfung nicht gefunden'], 404);
         }
-        $accessCheck = $this->assertDepartmentAccess($ra->getMaterial()->getDepartmentId());
+        $accessCheck = $this->assertCanManageMaterial($ra->getMaterial()->getDepartmentId());
         if ($accessCheck instanceof JsonResponse) {
             return $accessCheck;
         }
@@ -2111,7 +2114,7 @@ class MaterialController extends AbstractController
         if (!$material) {
             return new JsonResponse(['error' => 'Material nicht gefunden'], 404);
         }
-        $accessCheck = $this->assertDepartmentAccess($material->getDepartmentId());
+        $accessCheck = $this->assertCanManageMaterial($material->getDepartmentId());
         if ($accessCheck instanceof JsonResponse) {
             return $accessCheck;
         }
@@ -2577,6 +2580,10 @@ class MaterialController extends AbstractController
         }
 
         $material = $batch->getMaterialItem();
+        $accessCheck = $this->assertCanManageMaterial((string) $material->getDepartmentId());
+        if ($accessCheck instanceof JsonResponse) {
+            return $accessCheck;
+        }
         $data = json_decode($request->getContent(), true);
 
         try {
@@ -2773,7 +2780,7 @@ class MaterialController extends AbstractController
         }
 
         $material = $batch->getMaterialItem();
-        $accessCheck = $this->assertDepartmentAccess($material->getDepartmentId());
+        $accessCheck = $this->assertCanManageMaterial($material->getDepartmentId());
         if ($accessCheck instanceof JsonResponse) {
             return $accessCheck;
         }
@@ -2998,7 +3005,7 @@ class MaterialController extends AbstractController
         if (!$material) {
             return new JsonResponse(['error' => 'Material nicht gefunden'], 404);
         }
-        $accessCheck = $this->assertDepartmentAccess($material->getDepartmentId());
+        $accessCheck = $this->assertCanManageMaterial($material->getDepartmentId());
         if ($accessCheck instanceof JsonResponse) {
             return $accessCheck;
         }
@@ -3278,7 +3285,7 @@ class MaterialController extends AbstractController
         if (!$material) {
             return new JsonResponse(['error' => 'Material nicht gefunden'], 404);
         }
-        $accessCheck = $this->assertDepartmentAccess($material->getDepartmentId());
+        $accessCheck = $this->assertCanManageMaterial($material->getDepartmentId());
         if ($accessCheck instanceof JsonResponse) {
             return $accessCheck;
         }
@@ -3778,7 +3785,7 @@ class MaterialController extends AbstractController
             return new JsonResponse(['error' => 'Komponenten-Material nicht gefunden'], 404);
         }
 
-        $accessCheck = $this->assertDepartmentAccess($parentMaterial->getDepartmentId());
+        $accessCheck = $this->assertCanManageMaterial($parentMaterial->getDepartmentId());
         if ($accessCheck instanceof JsonResponse) {
             return $accessCheck;
         }
@@ -3868,7 +3875,7 @@ class MaterialController extends AbstractController
         }
 
         $parentMaterial = $comp->getParentMaterial();
-        $accessCheck = $this->assertDepartmentAccess($parentMaterial->getDepartmentId());
+        $accessCheck = $this->assertCanManageMaterial($parentMaterial->getDepartmentId());
         if ($accessCheck instanceof JsonResponse) {
             return $accessCheck;
         }
@@ -3987,7 +3994,7 @@ class MaterialController extends AbstractController
         }
 
         $parentMaterial = $comp->getParentMaterial();
-        $accessCheck = $this->assertDepartmentAccess($parentMaterial->getDepartmentId());
+        $accessCheck = $this->assertCanManageMaterial($parentMaterial->getDepartmentId());
         if ($accessCheck instanceof JsonResponse) {
             return $accessCheck;
         }
@@ -4068,7 +4075,7 @@ class MaterialController extends AbstractController
         if ($combo->getMaterialType() !== 'virtual_combo') {
             return new JsonResponse(['error' => 'Options-Gruppen gibt es nur bei virtuellen Kombos'], 400);
         }
-        $accessCheck = $this->assertDepartmentAccess($combo->getDepartmentId());
+        $accessCheck = $this->assertCanManageMaterial($combo->getDepartmentId());
         if ($accessCheck instanceof JsonResponse) {
             return $accessCheck;
         }
@@ -4096,7 +4103,7 @@ class MaterialController extends AbstractController
         if (!$group || $group->getMaterialItemId() !== $materialId) {
             return new JsonResponse(['error' => 'Options-Gruppe nicht gefunden'], 404);
         }
-        $accessCheck = $this->assertDepartmentAccess($group->getMaterialItem()->getDepartmentId());
+        $accessCheck = $this->assertCanManageMaterial($group->getMaterialItem()->getDepartmentId());
         if ($accessCheck instanceof JsonResponse) {
             return $accessCheck;
         }
@@ -4119,7 +4126,7 @@ class MaterialController extends AbstractController
         if (!$group || $group->getMaterialItemId() !== $materialId) {
             return new JsonResponse(['error' => 'Options-Gruppe nicht gefunden'], 404);
         }
-        $accessCheck = $this->assertDepartmentAccess($group->getMaterialItem()->getDepartmentId());
+        $accessCheck = $this->assertCanManageMaterial($group->getMaterialItem()->getDepartmentId());
         if ($accessCheck instanceof JsonResponse) {
             return $accessCheck;
         }
@@ -4150,7 +4157,7 @@ class MaterialController extends AbstractController
         if ($combo->getMaterialType() !== 'virtual_combo') {
             return new JsonResponse(['error' => 'Optionen gibt es nur bei virtuellen Kombos'], 400);
         }
-        $accessCheck = $this->assertDepartmentAccess($combo->getDepartmentId());
+        $accessCheck = $this->assertCanManageMaterial($combo->getDepartmentId());
         if ($accessCheck instanceof JsonResponse) {
             return $accessCheck;
         }
@@ -4197,7 +4204,7 @@ class MaterialController extends AbstractController
             return new JsonResponse(['error' => 'Option nicht gefunden'], 404);
         }
         $combo = $option->getMaterialItem();
-        $accessCheck = $this->assertDepartmentAccess($combo->getDepartmentId());
+        $accessCheck = $this->assertCanManageMaterial($combo->getDepartmentId());
         if ($accessCheck instanceof JsonResponse) {
             return $accessCheck;
         }
@@ -4239,7 +4246,7 @@ class MaterialController extends AbstractController
         if (!$option || $option->getMaterialItemId() !== $materialId) {
             return new JsonResponse(['error' => 'Option nicht gefunden'], 404);
         }
-        $accessCheck = $this->assertDepartmentAccess($option->getMaterialItem()->getDepartmentId());
+        $accessCheck = $this->assertCanManageMaterial($option->getMaterialItem()->getDepartmentId());
         if ($accessCheck instanceof JsonResponse) {
             return $accessCheck;
         }
@@ -5143,6 +5150,14 @@ class MaterialController extends AbstractController
         $user = $this->getUser();
 
         return $user instanceof User ? $user->getId() : null;
+    }
+
+    /** Schreibende Material-Endpunkte: im Department nur MW/DC (Recht `material.manage`). */
+    private function assertCanManageMaterial(string $departmentId): true|JsonResponse
+    {
+        $user = $this->getUser();
+
+        return $this->permissions->deny($user instanceof User ? $user : null, $departmentId, DepartmentPermission::MATERIAL_MANAGE) ?? true;
     }
 
     private function assertDepartmentAccess(string $departmentId): true|JsonResponse

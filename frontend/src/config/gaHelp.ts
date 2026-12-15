@@ -13,8 +13,6 @@ export type GaHelpTopic = {
   group: GaHelpGroup
   /** Routen, die dieses Kapitel als Seitenhilfe öffnen; die erste ist das Ziel von «Seite öffnen». */
   routeNames: readonly string[]
-  /** Ids der häufigen Fragen: Texte unter `grossanlass.help.topics.<id>.faq.<faqId>.q|a`. */
-  faq: readonly string[]
 }
 
 /** Kapitel für Seiten ohne eigenes Kapitel (GA-Seiten, die noch nicht beschrieben sind). */
@@ -33,81 +31,72 @@ export const GA_HELP_GROUPS: readonly GaHelpGroup[] = [
 ]
 
 export const GA_HELP_TOPICS: readonly GaHelpTopic[] = [
-  { id: 'overview', group: 'start', routeNames: ['Dashboard'], faq: ['roles', 'setupRelease'] },
+  { id: 'overview', group: 'start', routeNames: ['Dashboard'] },
   {
     id: 'stammdaten',
     group: 'setup',
     routeNames: ['GrossanlassPlanungStammdaten'],
-    faq: ['required', 'locations', 'logistics'],
   },
-  { id: 'ressorts', group: 'setup', routeNames: ['GrossanlassRessorts'], faq: ['levels', 'required'] },
+  { id: 'ressorts', group: 'setup', routeNames: ['GrossanlassRessorts'] },
   {
     id: 'standorte',
     group: 'setup',
     routeNames: ['GrossanlassEinstellungenStandorte'],
-    faq: ['order', 'qr'],
   },
   {
     id: 'kategorien',
     group: 'setup',
     routeNames: ['GrossanlassEinstellungenKategorien'],
-    faq: ['storage'],
   },
   {
     id: 'anfragenEmail',
     group: 'setup',
     routeNames: ['GrossanlassEinstellungenAnfragenEmail'],
-    faq: ['mailbox'],
   },
   {
     id: 'teilnehmer',
     group: 'setup',
     routeNames: ['GrossanlassPlanungStruktur'],
-    faq: ['invite', 'unterlager'],
   },
   {
     id: 'freigabe',
     group: 'setup',
     routeNames: ['GrossanlassPlanungFreigabe'],
-    faq: ['effect', 'undo', 'setup'],
   },
   {
     id: 'wuensche',
     group: 'planning',
     routeNames: ['GrossanlassPlanungWuensche'],
-    faq: ['enoughOnHand', 'selfOrganized'],
   },
-  { id: 'bauauftraege', group: 'planning', routeNames: ['GrossanlassPlanungAuftraege'], faq: ['status'] },
-  { id: 'meinRessort', group: 'planning', routeNames: ['GrossanlassMeinRessort'], faq: ['noRessort', 'scan'] },
+  { id: 'bauauftraege', group: 'planning', routeNames: ['GrossanlassPlanungAuftraege'] },
+  { id: 'meinRessort', group: 'planning', routeNames: ['GrossanlassMeinRessort'] },
   {
     id: 'bedarf',
     group: 'procurement',
     routeNames: ['GrossanlassBeschaffungBedarf'],
-    faq: ['partnerBuy', 'direct'],
   },
-  { id: 'anfragen', group: 'procurement', routeNames: ['GrossanlassBeschaffungAnfragen'], faq: ['mailAccount'] },
-  { id: 'offerten', group: 'procurement', routeNames: ['GrossanlassBeschaffungOfferten'], faq: ['later'] },
-  { id: 'zusagen', group: 'procurement', routeNames: ['GrossanlassBeschaffungZusagen'], faq: ['stock'] },
+  { id: 'anfragen', group: 'procurement', routeNames: ['GrossanlassBeschaffungAnfragen'] },
+  { id: 'offerten', group: 'procurement', routeNames: ['GrossanlassBeschaffungOfferten'] },
+  { id: 'zusagen', group: 'procurement', routeNames: ['GrossanlassBeschaffungZusagen'] },
   {
     id: 'bestellungen',
     group: 'procurement',
     routeNames: ['GrossanlassBeschaffungBestellungen'],
-    faq: ['empty'],
   },
-  { id: 'kosten', group: 'procurement', routeNames: ['GrossanlassKosten'], faq: ['cashNetto', 'payer'] },
-  { id: 'helferpool', group: 'planning', routeNames: ['GrossanlassHelferpool'], faq: ['deskShift', 'access'] },
-  { id: 'wareneingang', group: 'material', routeNames: ['GrossanlassMaterialWareneingang'], faq: ['partial'] },
-  { id: 'planungsuebersicht', group: 'planning', routeNames: ['GrossanlassPlanung', 'GrossanlassPlanungBelegung', 'GrossanlassPlanungKonflikte', 'GrossanlassRoundDetail'], faq: ['conflicts'] },
-  { id: 'aufgaben', group: 'planning', routeNames: ['TasksGaMaster', 'TasksGaMine'], faq: ['claim'] },
-  { id: 'einsaetze', group: 'planning', routeNames: ['GrossanlassMeineEinsaetze', 'GrossanlassHelferauftragPrint'], faq: ['mine'] },
-  { id: 'dispatch', group: 'material', routeNames: ['GrossanlassLogistikDisposition', 'GrossanlassLogistik', 'GrossanlassPlanungTransporte'], faq: ['release'] },
-  { id: 'vehicles', group: 'material', routeNames: ['GrossanlassFahrzeugeWuensche', 'GrossanlassFahrzeugWuensche', 'GrossanlassFahrzeugeFuhrpark', 'GrossanlassFahrzeugArtikel'], faq: ['secured'] },
-  { id: 'materialflow', group: 'material', routeNames: ['GrossanlassMaterialAusgabe', 'GrossanlassMaterialPack', 'GrossanlassMaterialWeiterverkauf', 'GrossanlassMaterialRueckbau', 'GrossanlassMaterial', 'GrossanlassMaterials', 'GrossanlassMaterialsLeihweise', 'GrossanlassMaterialsGaeste', 'GrossanlassMaterialsJs', 'GrossanlassMaterialsArtikel', 'GrossanlassAbteilungsmat'], faq: ['flow'] },
-  { id: 'werkstatt', group: 'material', routeNames: ['GrossanlassWerkstatt'], faq: ['place'] },
-  { id: 'displays', group: 'setup', routeNames: ['GrossanlassDisplays', 'GrossanlassDisplayLayoutEditor', 'GrossanlassDisplaysDemo', 'GrossanlassDisplayDemo'], faq: ['layout'] },
-  { id: 'shop', group: 'material', routeNames: ['GrossanlassMaterialShop'], faq: ['window'] },
-  { id: 'abschluss', group: 'procurement', routeNames: ['GrossanlassAbschluss'], faq: ['reopen'] },
-  { id: 'gastVorschau', group: 'guest', routeNames: ['GrossanlassGastVorschau'], faq: ['preview', 'real'] },
+  { id: 'kosten', group: 'procurement', routeNames: ['GrossanlassKosten'] },
+  { id: 'helferpool', group: 'planning', routeNames: ['GrossanlassHelferpool'] },
+  { id: 'wareneingang', group: 'material', routeNames: ['GrossanlassMaterialWareneingang'] },
+  { id: 'planungsuebersicht', group: 'planning', routeNames: ['GrossanlassPlanung', 'GrossanlassPlanungBelegung', 'GrossanlassPlanungKonflikte', 'GrossanlassRoundDetail'] },
+  { id: 'aufgaben', group: 'planning', routeNames: ['TasksGaMaster', 'TasksGaMine'] },
+  { id: 'einsaetze', group: 'planning', routeNames: ['GrossanlassMeineEinsaetze', 'GrossanlassHelferauftragPrint'] },
+  { id: 'dispatch', group: 'material', routeNames: ['GrossanlassLogistikDisposition', 'GrossanlassLogistik', 'GrossanlassPlanungTransporte'] },
+  { id: 'vehicles', group: 'material', routeNames: ['GrossanlassFahrzeugeWuensche', 'GrossanlassFahrzeugWuensche', 'GrossanlassFahrzeugeFuhrpark', 'GrossanlassFahrzeugArtikel'] },
+  { id: 'materialflow', group: 'material', routeNames: ['GrossanlassMaterialAusgabe', 'GrossanlassMaterialPack', 'GrossanlassMaterialWeiterverkauf', 'GrossanlassMaterialRueckbau', 'GrossanlassMaterial', 'GrossanlassMaterials', 'GrossanlassMaterialsLeihweise', 'GrossanlassMaterialsGaeste', 'GrossanlassMaterialsJs', 'GrossanlassMaterialsArtikel', 'GrossanlassAbteilungsmat'] },
+  { id: 'werkstatt', group: 'material', routeNames: ['GrossanlassWerkstatt'] },
+  { id: 'displays', group: 'setup', routeNames: ['GrossanlassDisplays', 'GrossanlassDisplayLayoutEditor', 'GrossanlassDisplaysDemo', 'GrossanlassDisplayDemo'] },
+  { id: 'shop', group: 'material', routeNames: ['GrossanlassMaterialShop'] },
+  { id: 'abschluss', group: 'procurement', routeNames: ['GrossanlassAbschluss'] },
+  { id: 'gastVorschau', group: 'guest', routeNames: ['GrossanlassGastVorschau'] },
 ]
 
 const TOPIC_BY_ID = new Map(GA_HELP_TOPICS.map((topic) => [topic.id, topic]))

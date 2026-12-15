@@ -18,7 +18,7 @@ use Doctrine\ORM\EntityManagerInterface;
  * dem Katalog (Department, Mitglieder, Katalog-Ressorts, Konfiguration, Adressen, Kalender, Budgets, Benutzerkarten) bleibt.
  *
  * Sicherheit (alles oder nichts, der Aufrufer hält die Transaktion):
- *  - nur lokal bzw. wo {@see DemoEnvironmentGuard::destructiveDenial()} es erlaubt (nie Staging und Production),
+ *  - nur wo {@see DemoEnvironmentGuard::scenarioResetDenial()} es erlaubt (lokal und Develop, nie Staging und Production),
  *  - nur ein Demo-Department mit dem Szenario-Schlüssel des Events,
  *  - jede Tabelle mit Department-Bezug ist BEHALTEN, INHALT (wird geleert) oder, wenn sie Zeilen enthält und nicht eingeordnet ist,
  *    BLOCKIEREND: dann wird nichts gelöscht.
@@ -158,7 +158,7 @@ class DemoEventContentPurger
      */
     public function purge(Department $department): array
     {
-        if (($denial = $this->guard->destructiveDenial()) !== null) {
+        if (($denial = $this->guard->scenarioResetDenial()) !== null) {
             throw new DemoScenarioException($denial);
         }
         if ($department->getDemoScenarioKey() !== DemoScenarioKey::GROSSANLASS_EVENT || !$department->isDemoMode() || !$department->isGrossanlass()) {

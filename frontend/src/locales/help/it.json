@@ -1,0 +1,57 @@
+{
+  "pages": {
+    "start": {
+      "index": {
+        "title": "Guida eMatChef",
+        "description": "Guida pubblica all’app di materiale eMatChef.",
+        "body": "eMatChef è il posto condiviso per **materiale, magazzino, prestiti e attività** — per associazioni, sezioni e noleggi. Funziona nel browser.\n\nQuesto sito è la **guida prodotto pubblica**. Non contiene dati di organizzazione o utenti.\n\n## Guida e tour\n\n\n|           | Dove                   | A che serve                                         |\n| --------- | ---------------------- | --------------------------------------------------- |\n| **Guida** | queste pagine          | leggere, condividere, assistenti con uno screenshot |\n| **Tour**  | nell’app, Guida → Tour | passo dopo passo nell’interfaccia vera              |\n\n\nIl pulsante **Guida** nell’app aprirà più avanti la pagina corrispondente qui. I tour guidati restano nell’app.\n\n## Istruzioni\n\n- [Creare un’attività](/it/aiuto/aktivitaet-anlegen)\n- [Prestito esterno](/it/aiuto/externe-ausleihe)\n- [Tour e guida](/it/aiuto/tours-und-hilfe)\n\n## Altro\n\n- [Apri l’app](https://app.ematchef.ch)\n- [Sito web](https://ematchef.ch)"
+      },
+      "toursUndHilfe": {
+        "title": "Tour e guida",
+        "description": "I tour restano nell’app; la guida estesa è su docs.ematchef.ch.",
+        "body": "Hanno compiti diversi.\n\n## Tour (nell’app)\n\nI tour percorrono l’**interfaccia attuale**: clic, finestre, checklist. Restano nell’app (`Guida → Tour`) e non fanno parte di questo sito pubblico.\n\n## Questa guida (pubblica)\n\nQui ci sono i **flussi per iscritto**: senza login, senza dati della sezione. Per rileggere, condividere un link o far leggere la pagina a un assistente insieme a uno screenshot.\n\n## Nell’app\n\n- Pulsante **Guida** (in basso a destra): pagina pubblica corrispondente\n- Menu **Guida → Tour**: avviare un tour guidato\n- Menu **Guida → Documentazione**: panoramica con i link a queste pagine"
+      }
+    },
+    "guides": {
+      "aktivitaetAnlegen": {
+        "title": "Creare un’attività",
+        "description": "Come creare un’attività in eMatChef.",
+        "body": "Un’**attività** è un campo, un evento, un servizio o un prestito interno. Assegni il materiale, invii, prepari e al rientro lo registri di nuovo.\n\n## In breve\n\n1. Scegliere la sezione nell’app.\n2. Aprire **Attività**.\n3. Creare una nuova attività e impostare le date.\n4. Assegnare il materiale e inviare (a seconda del ruolo).\n\nIl percorso esatto nella *tua* interfaccia è nel **tour** sotto Guida → Tour. Questa pagina è il riassunto pubblico.\n\n## Vedi anche\n\n- [Prestito esterno](./externe-ausleihe)\n- [Tour e guida](./tours-und-hilfe)"
+      },
+      "externeAusleihe": {
+        "title": "Prestito esterno",
+        "description": "Come creare un prestito esterno in eMatChef.",
+        "body": "Un **prestito esterno** è un’attività per clienti fuori dalla propria sezione — con richiesta, controllo e spesso una fattura.\n\n## In breve\n\n1. Scegliere la sezione nell’app.\n2. Creare una nuova attività di tipo prestito esterno / noleggio.\n3. Inserire le date e la richiesta di materiale.\n4. Inviare così la gestione materiale può controllare e preparare.\n\nIl tour nell’app mostra i pulsanti della versione attuale. Completa questa pagina quando il flusso è stabile.\n\n## Vedi anche\n\n- [Creare un’attività](./aktivitaet-anlegen)\n- [Tour e guida](./tours-und-hilfe)"
+      }
+    },
+    "dev": {
+      "testumgebung": {
+        "title": "Ambiente di test",
+        "description": "Ambienti, account demo, TOTP di test ed e-mail di test per sviluppo e staging di eMatChef.",
+        "body": "::: danger DATI DI TEST\n**DATI DI TEST.** Questa pagina riguarda solo sviluppo e staging. Gli account e i segreti esistono solo lì, mai in produzione. Non usare dati reali negli ambienti di test.\n:::\n\n## Ambienti\n\n\n| Ambiente    | URL                                                | Scopo                                               | Mail                                    |\n| ----------- | -------------------------------------------------- | --------------------------------------------------- | --------------------------------------- |\n| Production  | [app.ematchef.ch](https://app.ematchef.ch)         | Dati reali. Nessun account demo.                    | Amazon SES                              |\n| Staging     | [staging.ematchef.ch](https://staging.ematchef.ch) | Verifica prima della produzione, database separato. | Mailtrap (sandbox staging)              |\n| Development | [dev.ematchef.ch](https://dev.ematchef.ch)         | Sviluppo e test della versione `develop`.           | Mailtrap (sandbox dev)                  |\n| Locale      | `docker compose up`                                | Il tuo computer.                                    | Mailtrap o `null://null` (nessun invio) |\n\n\nAPI: `api.<ambiente>.ematchef.ch`. Dev e staging mostrano una barra gialla nell’app.\n\n## Account demo\n\n\\[\\[demo-konten\\]\\]\n\nRuoli: `sa` superadmin, `org` capo organizzazione, `sub` sotto-capo, `mw` responsabile materiale, `cmw` co-responsabile, `dc` capo dipartimento, `l1`–`l3` leader, `u` utente, `komm` comunicazione, `spon` sponsoring, `lw`/`clw` logistica, `bl` capo settore.\n\n## Accesso a due fattori (TOTP) degli account demo admin\n\nIl TOTP è obbligatorio per i ruoli admin globali. Gli account demo hanno **segreti di test** fissi, così gli stessi codici QR funzionano dopo ogni ricostruzione. Scansiona il codice QR con un’app di autenticazione (Google Authenticator, Microsoft Authenticator, 2FAS, Bitwarden …) o inserisci la chiave manualmente (a tempo, 6 cifre, 30 secondi). Gli account normali ricevono un segreto casuale quando configurano il TOTP nell’app.\n\n\\[\\[demo-totp\\]\\]\n\n## E-mail di test\n\nDev e staging **non** inviano e-mail a destinatari reali. Tutti i messaggi vengono intercettati nella rispettiva sandbox [Mailtrap](https://mailtrap.io) (dev e staging separate): verifica e-mail, reimpostazione password, inviti, messaggi di dipartimento e grande evento e, in futuro, notifiche di sicurezza.\n\nL’accesso alla sandbox si ottiene dal team (accesso interno per sviluppatori, non pubblico). Le credenziali non sono mai nel repository né qui; esistono solo come `MAILER_DSN` nell’ambiente del server.\n\nLa produzione continua a usare l’invio Amazon SES esistente, invariato.\n\n## Approfondimenti\n\nLa documentazione tecnica (architettura, modello di dominio, sviluppo, deploy) si trova nel repository: [docs/ su GitHub](https://github.com/eMatChef/eMatChef1/tree/develop/docs). Installazione locale: [README](https://github.com/eMatChef/eMatChef1#readme)."
+      }
+    }
+  },
+  "groups": {
+    "start": "Per iniziare",
+    "project": "Progetto",
+    "guides": "Istruzioni",
+    "dev": "Sviluppo"
+  },
+  "ui": {
+    "siteTitle": "Guida eMatChef",
+    "essentials": "L’essenziale",
+    "faq": "Domande frequenti",
+    "detail": "In dettaglio",
+    "edit": "Modifica questa pagina",
+    "editNote": "Accesso con l’account eMatChef e il diritto «Modificare la guida»",
+    "screenshotAlt": "Pagina con dati demo",
+    "screenshotPending": "Screenshot in arrivo (creato con i dati demo).",
+    "overview": "Panoramica",
+    "deptTitle": "Guida alle pagine: dipartimento",
+    "deptIntro": "Una breve guida per ogni pagina del dipartimento, nell’ordine della barra laterale.",
+    "gaTitle": "Guida alle pagine: grande evento",
+    "gaIntro": "Una breve guida per ogni pagina di un grande evento. Le pagine senza capitolo proprio seguiranno.",
+    "untranslated": "Questa pagina non è ancora tradotta e viene mostrata in tedesco."
+  }
+}

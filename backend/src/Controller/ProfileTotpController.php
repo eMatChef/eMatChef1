@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Entity\User;
+use App\Service\Auth\CurrentAuthSession;
 use App\Service\Auth\TotpException;
 use App\Service\Auth\TotpService;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -23,6 +25,8 @@ final class ProfileTotpController extends AbstractController
 {
     public function __construct(
         private readonly TotpService $totp,
+        private readonly CurrentAuthSession $currentSession,
+        private readonly EntityManagerInterface $entityManager,
     ) {
     }
 
@@ -72,6 +76,9 @@ final class ProfileTotpController extends AbstractController
         } catch (TotpException $e) {
             return $this->error($e);
         }
+        // Der bestätigte Code ist ein gültiger zweiter Faktor: diese Sitzung gilt danach als MFA-verifiziert.
+        $this->currentSession->getAuthenticated()?->markMfaVerified('totp');
+        $this->entityManager->flush();
 
         return $this->noStore(new JsonResponse(['recovery_codes' => $codes, 'status' => $this->totp->status($user)]));
     }

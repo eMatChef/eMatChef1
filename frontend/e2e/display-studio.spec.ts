@@ -16,7 +16,7 @@ async function login(page: Page) {
   await page.goto('/login')
   await page.getByRole('textbox', { name: /E-Mail/i }).fill(process.env.E2E_USER_EMAIL!)
   await page.locator('input[type="password"]').first().fill(process.env.E2E_USER_PASSWORD!)
-  await page.getByRole('button', { name: /Anmelden/i }).click()
+  await page.getByRole('button', { name: /^Anmelden/i }).click()
   await page.waitForURL((url) => !/\/login(?:\?|$)/.test(url.pathname + url.search), { timeout: 30_000 })
 }
 

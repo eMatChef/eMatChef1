@@ -6,12 +6,13 @@ namespace App\Tests\Entity;
 
 use App\Entity\DepartmentGrossanlassEinsatz as Einsatz;
 use App\Entity\Group;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /** Freigaberegel der operativen Aufgabenübersicht: nur tatsächlich freigegebene Arbeiten und Fahraufträge. */
 final class GrossanlassReleaseRuleTest extends TestCase
 {
-    /** @dataProvider buildStatuses */
+    #[DataProvider('buildStatuses')]
     public function testBuildStatusReleaseForWork(?string $status, bool $released): void
     {
         $group = new Group();
@@ -32,7 +33,7 @@ final class GrossanlassReleaseRuleTest extends TestCase
         yield 'done' => [Group::BUILD_STATUS_DONE, true];
     }
 
-    /** @dataProvider tripStates */
+    #[DataProvider('tripStates')]
     public function testTripReleaseForExecution(string $status, bool $tripReleased, bool $released): void
     {
         $row = (new Einsatz())->setDelivery(Einsatz::DELIVERY_TRIP)->setStatus($status);

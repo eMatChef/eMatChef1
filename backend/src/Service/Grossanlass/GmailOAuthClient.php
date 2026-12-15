@@ -39,8 +39,6 @@ final class GmailOAuthClient
         string $clientSecret = '',
         #[Autowire('%env(GOOGLE_GMAIL_REDIRECT_URI)%')]
         string $gmailRedirectUri = '',
-        #[Autowire('%env(GOOGLE_OAUTH_REDIRECT_URI)%')]
-        string $loginRedirectUri = '',
         private readonly ?GoogleOAuthSettings $settings = null,
     ) {
         $this->frontendBaseUrl = rtrim(trim($frontendBaseUrl), '/');
@@ -50,7 +48,6 @@ final class GmailOAuthClient
         $this->redirectUri = $configured !== ''
             ? $configured
             : $this->defaultRedirectUri();
-        unset($loginRedirectUri);
     }
 
     /**

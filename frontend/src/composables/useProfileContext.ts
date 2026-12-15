@@ -3,14 +3,13 @@ import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { profileFallbackPath, profileFromQuery } from '@/utils/profileReturn'
 
-export type ProfileTab = 'basics' | 'security' | 'emails' | 'identities' | 'departments'
+export type ProfileTab = 'basics' | 'login' | 'devices' | 'departments'
 
-/** Tab slug, route name and i18n key suffix of the five profile areas (same order in page and modal). */
+/** Tab slug, route name and i18n key suffix of the profile areas (same order in page and modal). */
 export const PROFILE_TABS: readonly { tab: ProfileTab; routeName: string }[] = [
   { tab: 'basics', routeName: 'Profile' },
-  { tab: 'security', routeName: 'ProfileSecurity' },
-  { tab: 'emails', routeName: 'ProfileEmails' },
-  { tab: 'identities', routeName: 'ProfileIdentities' },
+  { tab: 'login', routeName: 'ProfileLogin' },
+  { tab: 'devices', routeName: 'ProfileDevices' },
   { tab: 'departments', routeName: 'ProfileDepartments' },
 ]
 

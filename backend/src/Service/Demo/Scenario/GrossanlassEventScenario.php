@@ -99,7 +99,11 @@ final class GrossanlassEventScenario extends AbstractCatalogScenario implements 
         $origin = $this->catalogOrigin();
         if ($origin !== null) {
             // Bis zum Ausgangspunkt bzw. zur weitergestellten Abteilungsuhr (ein erneuter Sync behält die gespielten Schritte); beim Rückwärtssprung bis zum Ziel.
-            $until = $this->rewindUntil ?? max($origin, \DateTimeImmutable::createFromInterface($this->clock->now($department)));
+            // Solange die Demo-Uhr noch nie gesetzt wurde (frisches Department, kein `<szenario>:clock` im Ledger), zeigt sie die echte
+            // Zeit; dann gilt nur der Ausgangspunkt, sonst spielte ein Seed nach dem Ausgangspunkt (echte Zeit) spätere Schritte ein
+            // und der nächste Sync verlangte einen Rückwärtssprung (#355).
+            $clockSeeded = $context->findRecord($this->key() . ':clock') !== null;
+            $until = $this->rewindUntil ?? ($clockSeeded ? max($origin, \DateTimeImmutable::createFromInterface($this->clock->now($department))) : $origin);
             $this->player->syncTo($this, $department, $until, false, true, $context, $report);
         }
         $this->initialiseClock($context, $department, $report);

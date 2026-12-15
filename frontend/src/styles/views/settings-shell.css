@@ -379,3 +379,20 @@
 .settings-view .fade-leave-to {
   opacity: 0;
 }
+
+/* Hilfe: Doku-Link unten im Rail — eingeklappt nur Icon, aufgeklappt mit Text */
+.help-docs-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 12px;
+  border-top: 1px solid #e5e7eb;
+  font-size: 0.85rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+.settings-subnav-rail--expanded .help-docs-link {
+  justify-content: flex-start;
+}

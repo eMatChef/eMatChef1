@@ -41,7 +41,9 @@ Spalte `department_id` an fachlichen Tabellen, `organisation_id` am Department; 
 | Cache (OAuth-State-Replay u. a.) | Symfony-Cache (Standardkonfiguration; `framework.yaml` setzt keine eigene Cache-Konfiguration) | `Service/Auth/OAuthStateReplayGuard.php` (`UNKLAR`, Adapter nicht geprüft) |
 | Demo-Zustand | `DemoSeedRecord`, Seeds unter `backend/data/seeds/` | `Entity/DemoSeedRecord.php` |
 
-`UNKLAR` Backup-, Retention- und Lösch-Konzept für Produktivdaten ist im Code nicht beschrieben (`deploy/`/`docs/` nicht untersucht). Audit-Daten: Löschung nur über `DepartmentResetService`; IP/User-Agent der Sicherheitsereignisse werden per `app:security-activity:purge-context` nach 90 Tagen geleert (Beleg: `Command/PurgeSecurityActivityContextCommand.php`, `docs/authentication-security.md`).
+- `IMPLEMENTIERT` DB-Backup vor jedem Deployment: `deploy/prod-update.sh` schreibt vor dem Backend-Neustart (Migrationen) einen `pg_dump -Fc` nach `~/ematchef-backups/<COMPOSE_PROJECT_NAME>-<UTC-Zeitstempel>-<Commit>.dump` auf dem jeweiligen Server, prüft ihn mit `pg_restore --list` und bricht das Deployment bei Fehler ab. Aufbewahrung: letzte 10 automatische Dumps pro Umgebung (`EMATCHEF_BACKUP_KEEP`). Wiederherstellung: `deploy/SERVER-UPDATE.md`, Abschnitt «DB-Backup vor jedem Deployment».
+- `GEPLANT` Offsite-Kopie (prod), zeitgesteuerte Backups unabhängig vom Deployment, Backup der Uploads und periodische Wiederherstellungsprobe.
+- Audit-Daten: Löschung nur über `DepartmentResetService`; IP/User-Agent der Sicherheitsereignisse werden per `app:security-activity:purge-context` nach 90 Tagen geleert (Beleg: `Command/PurgeSecurityActivityContextCommand.php`, `docs/authentication-security.md`).
 
 ## Tests mit Datenbank
 

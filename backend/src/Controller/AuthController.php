@@ -17,6 +17,7 @@ use App\Service\AuditLogger;
 use App\Service\Auth\CrossSubdomainAuthCookies;
 use App\Service\Auth\AdminContextResolver;
 use App\Service\Auth\SessionContextResolver;
+use App\Service\Auth\PasswordResetCodeService;
 use App\Service\Auth\UserSessionManager;
 use App\EventSubscriber\JwtSessionSubscriber;
 use App\Entity\RefreshToken;
@@ -34,7 +35,6 @@ use Doctrine\ORM\EntityManagerInterface;
 use Gesdinet\JWTRefreshTokenBundle\Model\RefreshTokenManagerInterface;
 use Gesdinet\JWTRefreshTokenBundle\Request\Extractor\ExtractorInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Annotation\Route;
@@ -46,11 +46,6 @@ use Symfony\Component\Security\Core\User\UserInterface;
 #[Route('/api/auth', name: 'api_auth_')]
 class AuthController extends AbstractController
 {
-    private const PASSWORD_RESET_CODE_TTL_MINUTES = 10;
-    private const PASSWORD_RESET_REQUEST_COOLDOWN_SECONDS = 60;
-    private const PASSWORD_RESET_MAX_REQUESTS_PER_HOUR = 5;
-    private const PASSWORD_RESET_MAX_ATTEMPTS = 5;
-    private const PASSWORD_RESET_LOCK_MINUTES = 15;
 
     public function __construct(
         private EntityManagerInterface $entityManager,
@@ -75,8 +70,7 @@ class AuthController extends AbstractController
         private UserSessionManager $userSessionManager,
         private UserSessionRepository $userSessionRepository,
         private JWTTokenManagerInterface $jwtManager,
-        #[Autowire('%kernel.secret%')]
-        private string $appSecret,
+        private PasswordResetCodeService $passwordResetCodes,
     ) {}
 
     /**
@@ -700,46 +694,8 @@ class AuthController extends AbstractController
             return new JsonResponse(['success' => true, 'message' => $publicMessage]);
         }
 
-        $now = new \DateTime();
-        $lockedUntil = $user->getPasswordResetLockedUntil();
-        if ($lockedUntil && $lockedUntil > $now) {
-            return new JsonResponse(['success' => true, 'message' => $publicMessage]);
-        }
-
-        $windowStartedAt = $user->getPasswordResetWindowStartedAt();
-        $windowExpired = !$windowStartedAt || $windowStartedAt < (clone $now)->modify('-1 hour');
-        if ($windowExpired) {
-            $user->setPasswordResetWindowStartedAt(clone $now);
-            $user->setPasswordResetRequestCount(0);
-        }
-
-        if ($user->getPasswordResetRequestCount() >= self::PASSWORD_RESET_MAX_REQUESTS_PER_HOUR) {
-            $user->setPasswordResetLockedUntil((clone $now)->modify('+1 hour'));
-            $this->entityManager->flush();
-            return new JsonResponse(['success' => true, 'message' => $publicMessage]);
-        }
-
-        $lastRequestedAt = $user->getPasswordResetLastRequestedAt();
-        if ($lastRequestedAt && $lastRequestedAt > (clone $now)->modify('-' . self::PASSWORD_RESET_REQUEST_COOLDOWN_SECONDS . ' seconds')) {
-            return new JsonResponse(['success' => true, 'message' => $publicMessage]);
-        }
-
-        $code = strtoupper(substr(bin2hex(random_bytes(3)), 0, 6));
-        $expiresAt = (clone $now)->modify('+' . self::PASSWORD_RESET_CODE_TTL_MINUTES . ' minutes');
-
-        $user->setPasswordResetCodeHash($this->hashPasswordResetCode($this->primaryEmail($user), $code));
-        $user->setPasswordResetExpiresAt($expiresAt);
-        $user->setPasswordResetLastRequestedAt(clone $now);
-        $user->setPasswordResetAttemptCount(0);
-        $user->setPasswordResetLockedUntil(null);
-        $user->setPasswordResetRequestCount($user->getPasswordResetRequestCount() + 1);
-        $this->entityManager->flush();
-
-        try {
-            $this->verificationEmailService->sendPasswordResetCode($user, $code, $expiresAt);
-        } catch (\Throwable $e) {
-            // Keine Details an Client geben, um Account-Enumeration zu vermeiden.
-        }
+        // Code an die eingegebene Adresse: wer sie kennt und bestätigt hat, setzt das Passwort.
+        $this->passwordResetCodes->issue($user, $email);
 
         return new JsonResponse(['success' => true, 'message' => $publicMessage]);
     }
@@ -767,47 +723,15 @@ class AuthController extends AbstractController
             return new JsonResponse(['error' => 'Code ungueltig oder abgelaufen'], 400);
         }
 
-        $now = new \DateTime();
-        $lockedUntil = $user->getPasswordResetLockedUntil();
-        if ($lockedUntil && $lockedUntil > $now) {
-            return new JsonResponse(['error' => 'Zu viele Fehlversuche. Bitte spaeter erneut anfordern.'], 429);
+        $result = $this->passwordResetCodes->verify($user, $code);
+        if ($result === PasswordResetCodeService::RESULT_LOCKED) {
+            return new JsonResponse(['error' => 'Zu viele Fehlversuche. Bitte spaeter einen neuen Code anfordern.'], 429);
         }
-
-        $expiresAt = $user->getPasswordResetExpiresAt();
-        $storedHash = $user->getPasswordResetCodeHash();
-        if (!$storedHash || !$expiresAt || $expiresAt < $now) {
-            return new JsonResponse(['error' => 'Code ungueltig oder abgelaufen'], 400);
-        }
-
-        if ($user->getPasswordResetAttemptCount() >= self::PASSWORD_RESET_MAX_ATTEMPTS) {
-            $user->setPasswordResetCodeHash(null);
-            $user->setPasswordResetExpiresAt(null);
-            $user->setPasswordResetLockedUntil((clone $now)->modify('+' . self::PASSWORD_RESET_LOCK_MINUTES . ' minutes'));
-            $this->entityManager->flush();
-            return new JsonResponse(['error' => 'Zu viele Fehlversuche. Bitte neuen Code anfordern.'], 429);
-        }
-
-        $providedHash = $this->hashPasswordResetCode($this->primaryEmail($user), $code);
-        if (!hash_equals($storedHash, $providedHash)) {
-            $attempts = $user->getPasswordResetAttemptCount() + 1;
-            $user->setPasswordResetAttemptCount($attempts);
-            if ($attempts >= self::PASSWORD_RESET_MAX_ATTEMPTS) {
-                $user->setPasswordResetCodeHash(null);
-                $user->setPasswordResetExpiresAt(null);
-                $user->setPasswordResetLockedUntil((clone $now)->modify('+' . self::PASSWORD_RESET_LOCK_MINUTES . ' minutes'));
-            }
-            $this->entityManager->flush();
+        if ($result !== PasswordResetCodeService::RESULT_OK) {
             return new JsonResponse(['error' => 'Code ungueltig oder abgelaufen'], 400);
         }
 
         $user->setPassword($this->passwordHasher->hashPassword($user, $newPassword));
-        $user->setPasswordResetCodeHash(null);
-        $user->setPasswordResetExpiresAt(null);
-        $user->setPasswordResetAttemptCount(0);
-        $user->setPasswordResetLockedUntil(null);
-        $user->setPasswordResetLastRequestedAt(null);
-        $user->setPasswordResetWindowStartedAt(null);
-        $user->setPasswordResetRequestCount(0);
 
         $this->auditLogger->log(
             'user',
@@ -830,15 +754,5 @@ class AuthController extends AbstractController
             'success' => true,
             'message' => 'Passwort wurde erfolgreich zurueckgesetzt.'
         ]);
-    }
-
-    private function primaryEmail(User $user): string
-    {
-        return strtolower((string) ($user->getProfile()?->getEmail() ?? ''));
-    }
-
-    private function hashPasswordResetCode(string $email, string $code): string
-    {
-        return hash('sha256', strtolower($email) . '|' . strtoupper($code) . '|' . $this->appSecret);
     }
 }

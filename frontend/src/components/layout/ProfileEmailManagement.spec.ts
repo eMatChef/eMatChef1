@@ -237,7 +237,7 @@ describe('E-Mail-Verwaltung im Profil', () => {
   })
 
   it('wertet den OAuth-Rückweg auf /profile/identities und abgelehnte MiData-Links in TopHeader aus (Quelltext-Wächter)', () => {
-    const view = readFileSync(resolve(__dirname, '../../views/profile/ProfileIdentitiesView.vue'), 'utf8')
+    const view = readFileSync(resolve(__dirname, '../../views/profile/ProfileLoginView.vue'), 'utf8')
     const header = readFileSync(resolve(__dirname, 'TopHeader.vue'), 'utf8')
 
     expect(view).toContain('handleLinkReturn')
@@ -259,7 +259,7 @@ describe('E-Mail-Verwaltung im Profil', () => {
     expect(source).not.toContain('toggleEmailEdit')
     expect(source).not.toContain('isEmailEditEnabled')
     expect(source).toMatch(/v-model="profileForm\.email"[\s\S]{0,200}\bdisabled\b/)
-    expect(source).toContain("context.openTab('emails')")
+    expect(source).toContain("context.openTab('login')")
     // Gespeichert wird immer die bestehende Hauptadresse; Änderungen laufen über /profile/emails
     const form = readFileSync(resolve(__dirname, '../../composables/useProfileForm.ts'), 'utf8')
     expect(form).toContain('email: authStore.profile?.email || email')

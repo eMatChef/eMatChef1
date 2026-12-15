@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { i18n } from '@/i18n'
+import de from '@/locales/de.json'
 import {
   GA_HELP_FALLBACK_TOPIC,
   GA_HELP_GROUPS,
@@ -16,14 +17,20 @@ import {
 const FIELDS = ['enoughOnHand', 'cash', 'netto']
 const LOCALES = ['de', 'en', 'fr', 'it', 'de-pfadi', 'de-cevi', 'de-jubla', 'fr-pfadi', 'it-cevi', 'ch-rm']
 
-function keysOf(): string[] {
+/** Häufige Fragen kommen aus der deutschen Quelle (in der App bearbeitbar). */
+function faqIds(topicId: string): string[] {
+  const topics = de.grossanlass.help.topics as Record<string, { faq?: Record<string, unknown> }>
+  return Object.keys(topics[topicId]?.faq ?? {})
+}
+
+function keysOf(withFaq = true): string[] {
   const keys = ['grossanlass.help.modal.eyebrow', 'grossanlass.help.modal.faqTitle', 'grossanlass.help.modal.more', 'grossanlass.help.modal.close']
   keys.push('grossanlass.help.page.title', 'grossanlass.help.page.subtitle', 'grossanlass.help.page.openPage', 'grossanlass.help.hint.aria')
   for (const group of GA_HELP_GROUPS) keys.push(`grossanlass.help.groups.${group}`)
   for (const field of FIELDS) keys.push(gaHelpKey.field(field))
   for (const topic of GA_HELP_TOPICS) {
     keys.push(gaHelpKey.title(topic.id), gaHelpKey.summary(topic.id))
-    for (const faq of topic.faq) keys.push(gaHelpKey.question(topic.id, faq), gaHelpKey.answer(topic.id, faq))
+    if (withFaq) for (const faq of faqIds(topic.id)) keys.push(gaHelpKey.question(topic.id, faq), gaHelpKey.answer(topic.id, faq))
   }
   return keys
 }
@@ -75,8 +82,9 @@ describe('GA help texts', () => {
   })
 
   it('have German source and English text for every key', () => {
+    // Neue Fragen aus der App sind zuerst nur deutsch; Englisch kommt über Weblate.
     for (const locale of ['de', 'en']) {
-      for (const key of keysOf()) {
+      for (const key of keysOf(locale === 'de')) {
         expect(i18n.global.te(key, locale as never), `${locale}: ${key}`).toBe(true)
       }
     }

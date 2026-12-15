@@ -2,8 +2,9 @@
 
 namespace App\Controller;
 
+use App\Security\Permission\DepartmentPermission;
+use App\Service\Security\DepartmentPermissionChecker;
 use App\Entity\Address;
-use App\Entity\Membership;
 use App\Entity\StorageRack;
 use App\Entity\StorageSlot;
 use App\Entity\User;
@@ -28,6 +29,7 @@ class StorageQrController extends AbstractController
         private StorageQrService $storageQrService,
         private MaterialQrPdfService $materialQrPdfService,
         private PdfResponseFactory $pdfResponses,
+        private DepartmentPermissionChecker $permissions,
     ) {}
 
     #[Route('/addresses/{id}/ensure', name: 'ensure_address', methods: ['POST'])]
@@ -43,7 +45,7 @@ class StorageQrController extends AbstractController
             return new JsonResponse(['error' => 'Adresse ist kein Lagerstandort'], 400);
         }
 
-        $access = $this->assertDepartmentAccess($address->getDepartmentId());
+        $access = $this->assertCanManageMaterial($address->getDepartmentId());
         if ($access instanceof JsonResponse) {
             return $access;
         }
@@ -68,7 +70,7 @@ class StorageQrController extends AbstractController
             return new JsonResponse(['error' => 'Regal nicht gefunden'], 404);
         }
 
-        $access = $this->assertDepartmentAccess($rack->getDepartmentId());
+        $access = $this->assertCanManageMaterial($rack->getDepartmentId());
         if ($access instanceof JsonResponse) {
             return $access;
         }
@@ -93,7 +95,7 @@ class StorageQrController extends AbstractController
             return new JsonResponse(['error' => 'Fach nicht gefunden'], 404);
         }
 
-        $access = $this->assertDepartmentAccess($slot->getRack()->getDepartmentId());
+        $access = $this->assertCanManageMaterial($slot->getRack()->getDepartmentId());
         if ($access instanceof JsonResponse) {
             return $access;
         }
@@ -123,7 +125,7 @@ class StorageQrController extends AbstractController
             return new JsonResponse(['error' => 'department_id und scope sind erforderlich'], 400);
         }
 
-        $access = $this->assertDepartmentAccess($departmentId);
+        $access = $this->assertCanManageMaterial($departmentId);
         if ($access instanceof JsonResponse) {
             return $access;
         }
@@ -168,7 +170,7 @@ class StorageQrController extends AbstractController
             return new JsonResponse(['error' => 'selections[] ist erforderlich'], 400);
         }
 
-        $access = $this->assertDepartmentAccess($departmentId);
+        $access = $this->assertCanManageMaterial($departmentId);
         if ($access instanceof JsonResponse) {
             return $access;
         }
@@ -214,21 +216,11 @@ class StorageQrController extends AbstractController
         return $user instanceof User ? $user->getId() : null;
     }
 
-    private function assertDepartmentAccess(string $departmentId): true|JsonResponse
+    /** Schreibende Endpunkte: im Department nur MW/DC (Recht `material.manage`). */
+    private function assertCanManageMaterial(string $departmentId): true|JsonResponse
     {
-        $currentUser = $this->getUser();
-        if (!$currentUser instanceof User) {
-            return new JsonResponse(['error' => 'Nicht authentifiziert'], 401);
-        }
+        $user = $this->getUser();
 
-        $membership = $this->entityManager->getRepository(Membership::class)->findOneBy([
-            'userId' => $currentUser->getId(),
-            'departmentId' => $departmentId,
-        ]);
-        if (!$membership) {
-            return new JsonResponse(['error' => 'Keine Berechtigung fuer dieses Department'], 403);
-        }
-
-        return true;
+        return $this->permissions->deny($user instanceof User ? $user : null, $departmentId, DepartmentPermission::MATERIAL_MANAGE) ?? true;
     }
 }

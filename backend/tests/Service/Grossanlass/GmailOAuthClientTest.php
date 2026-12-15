@@ -18,7 +18,6 @@ class GmailOAuthClientTest extends TestCase
             'id',
             'secret',
             '',
-            '',
         );
 
         self::assertSame(
@@ -34,7 +33,6 @@ class GmailOAuthClientTest extends TestCase
             'https://dev.ematchef.ch',
             'id',
             'secret',
-            '',
             '',
         );
 

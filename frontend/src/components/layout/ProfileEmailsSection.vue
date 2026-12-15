@@ -20,6 +20,14 @@
           >
             {{ t('layout.profileModal.emails.unverified') }}
           </span>
+          <span
+            v-for="way in loginWays(data.primary.email, true)"
+            :key="way"
+            class="rounded-full bg-indigo-50 px-2 py-0.5 text-[0.72rem] font-semibold text-indigo-800"
+            data-testid="login-way"
+          >
+            {{ way }}
+          </span>
           <p class="w-full text-[0.75rem] text-slate-500" data-testid="used-for-primary">
             {{ usageText(data.primary.email) }}
           </p>
@@ -45,6 +53,14 @@
           </span>
           <span v-if="entry.login_enabled" class="rounded-full bg-sky-50 px-2 py-0.5 text-[0.72rem] font-semibold text-sky-800">
             {{ t('layout.profileModal.emails.loginEnabled') }}
+          </span>
+          <span
+            v-for="way in loginWays(entry.email, entry.verified && entry.login_enabled)"
+            :key="way"
+            class="rounded-full bg-indigo-50 px-2 py-0.5 text-[0.72rem] font-semibold text-indigo-800"
+            data-testid="login-way"
+          >
+            {{ way }}
           </span>
           <p class="w-full text-[0.75rem] text-slate-500" :data-testid="`used-for-${entry.id}`">
             {{ usageText(entry.email) }}
@@ -149,6 +165,7 @@ import {
   type ProfileEmails,
 } from '@/api/profileEmails'
 import { setDepartmentNotificationEmail } from '@/api/departmentNotificationEmail'
+import { getExternalIdentities, type ExternalIdentities } from '@/api/profileSecurity'
 
 const props = defineProps<{ open?: boolean }>()
 const emit = defineEmits<{ (e: 'primary-changed'): void }>()
@@ -196,6 +213,27 @@ function usageText(email: string | null): string {
 
 const profileId = () => authStore.profileId || authStore.profile?.id || ''
 
+/** Login-Wege je Adresse: eMatChef-Passwort (falls festgelegt und Adresse login-fähig) und verknüpfte Konten mit derselben Adresse. */
+const loginMethods = ref<ExternalIdentities | null>(null)
+function loginWays(email: string | null, passwordUsable: boolean): string[] {
+  const methods = loginMethods.value
+  if (!methods || !email) return []
+  const address = email.toLowerCase()
+  const ways = methods.has_password && passwordUsable ? [t('layout.profileModal.emails.loginPassword')] : []
+  for (const identity of methods.identities) {
+    if (identity.email?.toLowerCase() === address && !ways.includes(identity.label)) ways.push(identity.label)
+  }
+  return ways
+}
+async function loadLoginMethods() {
+  const id = profileId()
+  if (!id) return
+  loginMethods.value = await getExternalIdentities(id).catch(() => null)
+}
+const IDENTITIES_CHANGED_EVENT = 'emc-profile-identities-changed'
+onMounted(() => window.addEventListener(IDENTITIES_CHANGED_EVENT, loadLoginMethods))
+onBeforeUnmount(() => window.removeEventListener(IDENTITIES_CHANGED_EVENT, loadLoginMethods))
+
 watch(
   () => props.open,
   (isOpen) => {
@@ -222,7 +260,7 @@ async function load() {
   } catch (e: unknown) {
     loadError.value = errorMessage(e, t('layout.profileModal.emails.loadError'))
   }
-  await loadAssignments()
+  await Promise.all([loadAssignments(), loadLoginMethods()])
 }
 
 async function loadAssignments() {

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Service\Auth;
 
 use App\Entity\AdminJoinRequest;
+use App\Entity\AdminJoinRequestEvent;
 use App\Entity\Department;
 use App\Entity\ExternalIdentity;
 use App\Entity\ExternalStructureIdentity;
@@ -92,6 +93,7 @@ final class MiDataDepartmentOnboardingServiceTest extends TestCase
         $memberships->method('count')->willReturnCallback(fn (): int => $this->existingMemberships);
         $generic = $this->createMock(EntityRepository::class);
         $generic->method('findOneBy')->willReturn(null);
+        $generic->method('findBy')->willReturn([]);
         $this->entityManager->method('getRepository')->willReturnCallback(
             static fn (string $class): EntityRepository => $class === Membership::class ? $memberships : $generic,
         );
@@ -909,6 +911,69 @@ final class MiDataDepartmentOnboardingServiceTest extends TestCase
         $service->offerFromOAuthCallback($this->user, $this->session(roles: [$this->userInfoRole('51', 'Group::Abteilung::Coach', 'Pfadi 51')]));
         self::assertSame($candidate, $this->candidates['cand00000051'] ?? null, 'a later login keeps the reservation');
         self::assertNotNull($candidate->getReservedAt());
+    }
+
+    public function testReservationAsksTheOrganisationChainTakenFromMiData(): void
+    {
+        $this->mappedDepartments['49'] = 'dep000000049';
+        $this->givenIdentity('1131');
+        $candidate = $this->candidate('cand00000051', 'Pfadi 51', groupId: '51', roleClass: 'Group::Pfadi::Mitleitung');
+        $this->membershipVerifier->method('verifyExternalGroup')
+            ->willReturn(new MiDataDepartmentVerificationResult(MiDataDepartmentVerificationStatus::CONFIRMED));
+        $this->groupLookup->method('getGroup')->willReturnCallback(static fn (string $provider, string $token, string $groupId): ?HitobitoGroup => match ($groupId) {
+            '51' => new HitobitoGroup('51', '50', 'Group::Abteilung', 'Pfadi Schneckenberg', '51'),
+            '50' => new HitobitoGroup('50', '49', 'Group::Region', 'Corps Musegg', '50'),
+            '49' => new HitobitoGroup('49', '1', 'Group::Kantonalverband', 'Pfadi Luzern', '49'),
+            '1' => new HitobitoGroup('1', null, 'Group::Bund', 'PBS', '1'),
+            default => null,
+        });
+        $this->notifier->expects(self::once())->method('notifyAdminJoinRequestCreated');
+
+        $this->service()->completeCandidateFromOAuthCallback($this->user, (string) $candidate->getId(), $this->session());
+
+        $requests = $this->adminRequests();
+        self::assertCount(1, $requests);
+        self::assertSame('Pfadi Schneckenberg', $requests[0]->getRequestedDepartmentName());
+        self::assertSame('Corps Musegg › Pfadi Luzern', $requests[0]->getRequestedAffiliation());
+        self::assertSame('dep000000049', $requests[0]->getRequestedParentDepartmentId(), 'nearest Department of the chain in eMatChef');
+        self::assertSame('pending', $requests[0]->getStatus());
+    }
+
+    public function testSettingUpTheAbteilungClosesTheMembersRequest(): void
+    {
+        $offer = $this->offer();
+        $offer->setStructureSnapshot($this->snapshotOf($this->confirmed('51')));
+        $department = (new Department())->setId('dep000000051');
+        $this->provisioner->method('provision')->willReturn(new MiDataDepartmentProvisioningResult($department, true, ['51'], true));
+        $member = (new User())->setId('user00000003');
+        $reservation = (new MiDataMembershipCandidate())->setId('reserved0001')->setUser($member)->setExternalGroupId('51')
+            ->setReservedAt(new \DateTime());
+        $this->candidateRepository->method('findReservedForExternalGroup')->willReturn([$reservation]);
+        $memberRequest = (new AdminJoinRequest())->setId('adminreq0001')->setUser($member)->setStatus('pending');
+        $otherRequest = (new AdminJoinRequest())->setId('adminreq0002')->setUser($member)->setStatus('pending');
+        $events = $this->createMock(EntityRepository::class);
+        $events->method('findBy')->willReturn([
+            (new AdminJoinRequestEvent())->setAdminJoinRequest($memberRequest)->setUser($member)->setAction('created')
+                ->setPayload(['source' => 'midata_member', 'external_group_id' => '51']),
+            (new AdminJoinRequestEvent())->setAdminJoinRequest($otherRequest)->setUser($member)->setAction('created')
+                ->setPayload(['source' => 'midata_member', 'external_group_id' => '52']),
+        ]);
+        $memberships = $this->entityManager->getRepository(Membership::class);
+        $generic = $this->entityManager->getRepository(AdminJoinRequest::class);
+        $this->entityManager = $this->createMock(EntityManagerInterface::class);
+        $this->entityManager->method('getRepository')->willReturnCallback(
+            static fn (string $class): EntityRepository => match ($class) {
+                Membership::class => $memberships,
+                AdminJoinRequestEvent::class => $events,
+                default => $generic,
+            },
+        );
+
+        $this->service()->approveAdminRequest((new AdminJoinRequest())->setUser($this->user)->setMidataOnboarding($offer));
+
+        self::assertSame('assigned', $memberRequest->getStatus());
+        self::assertSame($department, $memberRequest->getAssignedDepartment());
+        self::assertSame('pending', $otherRequest->getStatus(), 'only the request for this Abteilung');
     }
 
     public function testUnconfirmedOrdinaryMembershipIsNotReserved(): void

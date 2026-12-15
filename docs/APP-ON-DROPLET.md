@@ -40,13 +40,15 @@ Caddy: [`deploy/caddy/Caddyfile.develop.example`](../deploy/caddy/Caddyfile.deve
 | staging | `deploy-frontend-staging.yml` | `STAGING_APP_WEBROOT` = `/var/www/ematchef-app-staging` | `DEVELOP_SSH_*` (gleicher Droplet) |
 | prod | `deploy-frontend-prod.yml` | `PROD_APP_WEBROOT` = `/var/www/ematchef-app-prod` | `PROD_SSH_*` |
 
-**Öffentliche Dokumentation (`docs.ematchef.ch`)** wird nicht aus diesem Repository gebaut oder deployt. Quelle und Deploy-Workflow liegen in [eMatChef/documentation](https://github.com/eMatChef/documentation) (Merge nach `main` → VitePress-Build → rsync nach `/var/www/ematchef-docs-prod`; Repository-Secrets `DOCS_SSH_HOST`, `DOCS_SSH_PORT`, `DOCS_SSH_USER`, `DOCS_SSH_KEY`, `DOCS_WEBROOT`). Die Demo-Konten der Testumgebungsseite bezieht deren Build aus `backend/data/seeds/dev-demo/demo-accounts.json` (Ref `develop`). Caddy-Block: [`deploy/caddy/Caddyfile.prod-docs.example`](../deploy/caddy/Caddyfile.prod-docs.example). Cloudflare A `docs` → Prod-IP `178.104.22.40`. Weblate (`ematchef-translate`) übersetzt nur die App-Locales, nicht die Dokumentation.
+**Öffentliche Dokumentation (`docs.ematchef.ch`)** wird nicht aus diesem Repository gebaut oder deployt. Quelle und Deploy-Workflow liegen in [eMatChef/documentation](https://github.com/eMatChef/documentation) (Merge nach `main` → VitePress-Build → rsync nach `/var/www/ematchef-docs-prod`; Repository-Secrets `DOCS_SSH_HOST`, `DOCS_SSH_PORT`, `DOCS_SSH_USER`, `DOCS_SSH_KEY`, `DOCS_WEBROOT`). Die Demo-Konten der Testumgebungsseite bezieht deren Build aus `backend/data/seeds/dev-demo/demo-accounts.json` (Ref `develop`). Caddy-Block: [`deploy/caddy/Caddyfile.prod-docs.example`](../deploy/caddy/Caddyfile.prod-docs.example). Cloudflare A `docs` → Prod-IP `<PROD_IP>`. Weblate (`ematchef-translate`) übersetzt nur die App-Locales, nicht die Dokumentation.
 
 Die Versionszeile im Profil-Menü (`v4.0.1 · <sha>`) kommt aus dem **Frontend-Build** (`VITE_APP_GIT_SHA`). Sie entspricht dem Commit, der zuletzt per rsync ausgerollt wurde — nicht dem API-`git pull` allein.
 
 ### Cloudflare
 
-A → `94.130.231.112` (Nur DNS): `dev`, `api.dev`, `qr.dev`, `devices.dev` (+ optional `app.dev`).
+Server-IP-Adressen stehen bewusst nicht im Repository (Origin hinter Cloudflare). Sie sind im Hetzner- und im Cloudflare-Dashboard ersichtlich; hier stehen nur die Platzhalter `<DEVELOP_IP>` und `<PROD_IP>`.
+
+A → `<DEVELOP_IP>` (Nur DNS): `dev`, `api.dev`, `qr.dev`, `devices.dev` (+ optional `app.dev`).
 
 ## Checkliste
 

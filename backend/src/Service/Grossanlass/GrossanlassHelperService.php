@@ -10,7 +10,6 @@ use App\Entity\Profile;
 use App\Entity\User;
 use App\Service\AuditLogger;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 class GrossanlassHelperService
 {
@@ -18,7 +17,6 @@ class GrossanlassHelperService
         private EntityManagerInterface $entityManager,
         private GrossanlassAccessService $access,
         private GrossanlassUserCardService $cards,
-        private UserPasswordHasherInterface $passwordHasher,
         private AuditLogger $auditLogger,
     ) {}
 
@@ -106,7 +104,6 @@ class GrossanlassHelperService
         $user->setState('active');
         $user->setEmailVerified(false);
         $user->setCreatedBy($actor);
-        $user->setPassword($this->passwordHasher->hashPassword($user, bin2hex(random_bytes(32))));
 
         $this->entityManager->persist($profile);
         $this->entityManager->persist($user);

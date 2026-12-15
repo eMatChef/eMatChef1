@@ -1,7 +1,7 @@
 <template>
   <v-app class="emc-app">
     <DevEnvironmentBanner />
-    <TotpRequiredNotice />
+    <TotpSetupGate />
     <router-view />
     <GlobalToastContainer />
     <GlobalConfirmDialog />
@@ -19,7 +19,7 @@ import { useAutoLogout } from '@/composables/useAutoLogout'
 import { syncDocumentHead } from '@/composables/usePageHead'
 import { usePageHeadStore } from '@/stores/pageHead'
 import DevEnvironmentBanner from '@/components/common/DevEnvironmentBanner.vue'
-import TotpRequiredNotice from '@/components/common/TotpRequiredNotice.vue'
+import TotpSetupGate from '@/components/common/TotpSetupGate.vue'
 import GlobalToastContainer from '@/components/common/GlobalToastContainer.vue'
 import GlobalConfirmDialog from '@/components/common/GlobalConfirmDialog.vue'
 import GlobalStepUpDialog from '@/components/common/GlobalStepUpDialog.vue'

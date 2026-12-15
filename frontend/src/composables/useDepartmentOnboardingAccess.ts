@@ -18,9 +18,10 @@ export function useDepartmentOnboardingAccess() {
   const route = useRoute()
   const authStore = useAuthStore()
 
+  // Globale Seiten wie /profile haben keinen departmentId-Parameter: dort gilt das aktive Department (Profil-Tour).
   const departmentId = computed(() => {
     const value = route.params.departmentId
-    return typeof value === 'string' ? value : ''
+    return typeof value === 'string' && value ? value : authStore.activeDepartmentId || ''
   })
 
   const profileId = computed(() => authStore.profileId || '')

@@ -12,9 +12,9 @@ Dieses Dokument hält fest, **was im Cutover-Chat passiert ist**, was **jetzt gi
 | Was | Wo | Deploy |
 |-----|-----|--------|
 | Marketing Prod (`ematchef.ch`) | **Hostpoint** | FTP nur noch `home` (#196) |
-| App Develop | **Hetzner** develop-Droplet `94.130.231.112` | CD Develop + Deploy Frontend Develop |
+| App Develop | **Hetzner** develop-Droplet `<DEVELOP_IP>` | CD Develop + Deploy Frontend Develop |
 | App Staging | gleicher Develop-Droplet (eigener Compose-Pfad) | CD Staging + Frontend analog |
-| App Prod | **Hetzner** Prod-Droplet `178.104.22.40` | CD Prod + Frontend |
+| App Prod | **Hetzner** Prod-Droplet `<PROD_IP>` | CD Prod + Frontend |
 | API (dev/staging/prod) | Hetzner Compose hinter Caddy | CD-Workflows |
 | DNS | **Cloudflare** (Hostpoint-DNS irrelevant) | A → Droplets |
 | Übersetzungen | Weblate-Droplet `translate.ematchef.ch` | Branch `develop` / Push `weblate` |

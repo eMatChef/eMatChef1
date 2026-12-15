@@ -134,51 +134,6 @@
       "notFoundTitle": "Article introuvable",
       "notFoundBody": "L'article demandé n'existe pas ou a été supprimé."
     },
-    "landing": {
-      "kicker": "Gestion du matériel",
-      "heroTitle": "Le matériel sous contrôle, l'équipe alignée",
-      "heroSubtitle": "eMatChef vous aide pour le stock, les prêts et la vue d'ensemble - pour les locations et les équipes bien organisées.",
-      "primaryCta": "Connexion",
-      "secondaryCta": "Questions & réponses",
-      "intro": {
-        "title": "S'organiser simplement en numérique",
-        "paragraph1": "Vous cherchez une solution numérique claire pour le matériel, le stock et les prêts ? eMatChef s'adresse aux équipes et aux services de location : vous gardez la vue sur les stocks, les emplacements et les mouvements - sans chaos de tableaux ni paperasse.",
-        "paragraph2": "L'application fonctionne dans le navigateur, est basée sur les rôles et s'adapte à chaque organisation. Les infos QR publiques aident à retrouver rapidement le matériel."
-      },
-      "features": {
-        "title": "Ce que eMatChef permet",
-        "items": [
-          {
-            "title": "Tout au même endroit",
-            "text": "Matériel, emplacements, quantités et mouvements - structurés et traçables."
-          },
-          {
-            "title": "QR & infos publiques",
-            "text": "Numéros de série et indications visibles pour tous lorsque c'est pertinent."
-          },
-          {
-            "title": "Rôles & départements",
-            "text": "Qui peut voir et modifier quoi ? Droits par équipe et par organisation."
-          },
-          {
-            "title": "Prêts & stock",
-            "text": "Documenter les réservations et les déplacements sans risque de doublons."
-          },
-          {
-            "title": "Modèles & paramètres",
-            "text": "Modèles et configuration spécifiques à l'organisation - pas de solution unique."
-          },
-          {
-            "title": "Dans le navigateur",
-            "text": "Aucune installation nécessaire : connectez-vous et commencez."
-          }
-        ]
-      },
-      "cta": {
-        "titleSrOnly": "Commencer",
-        "text": "Prêt ? Connectez-vous et travaillez avec votre département dans une interface commune."
-      }
-    },
     "impressum": {
       "fallbackProviderHeading": "Informations de l'éditeur",
       "fallbackRepresentativeHeading": "Représentant habilité",
@@ -445,7 +400,7 @@
       "managementHintSubDepartment": "Sous-chef d’organisation · gestion du département",
       "logout": "Se déconnecter"
     },
-    "totpRequiredNotice": "L'authentification à deux facteurs est obligatoire pour ton rôle d'administrateur. Configure-la sous Profil → Sécurité, sinon les fonctions d'administration restent bloquées.",
+    "totpGateTitle": "Configurer l'authentification à deux facteurs",
     "stepUp": {
       "title": "Confirmation de sécurité",
       "totpHint": "Cette action nécessite une nouvelle confirmation. Saisis le code à 6 chiffres de ton application d'authentification.",
@@ -455,7 +410,10 @@
       "useRecovery": "Utiliser un code de récupération",
       "useTotp": "Utiliser le code de l'application",
       "confirm": "Confirmer",
-      "failed": "Échec de la confirmation."
+      "failed": "Échec de la confirmation.",
+      "usePasskey": "Confirmer avec une clé d’accès",
+      "passkeyOrCode": "Ou saisis un code :",
+      "passkeyFailed": "La clé d’accès n’a pas pu être confirmée."
     },
     "profileModal": {
       "securitySection": "Sécurité",
@@ -499,6 +457,7 @@
           "password": "Mot de passe",
           "google": "Google",
           "midata": "MiData",
+          "passkey": "Clé d’accès",
           "legacy": "Ancienne connexion"
         },
         "trustedTitle": "Appareils de confiance",
@@ -524,6 +483,8 @@
         "events": {
           "login_success": "Connexion",
           "totp_enabled": "Authentification à deux facteurs activée",
+          "passkey_added": "Clé d’accès ajoutée",
+          "passkey_removed": "Clé d’accès supprimée",
           "totp_reset": "Authentification à deux facteurs reconfigurée",
           "totp_disabled": "Authentification à deux facteurs désactivée",
           "totp_locked": "Saisie du code temporairement bloquée",
@@ -568,12 +529,14 @@
           "password": "mot de passe",
           "google": "Google",
           "midata": "MiData",
+          "passkey": "Clé d’accès",
           "legacy": "session existante"
         },
         "mfaSources": {
           "totp": "code d'authentification",
           "recovery_code": "code de récupération",
-          "trusted_device": "appareil de confiance"
+          "trusted_device": "appareil de confiance",
+          "passkey": "Clé d’accès"
         },
         "providers": {
           "google": "Google",
@@ -599,13 +562,33 @@
         "filterApply": "Filtrer",
         "filterReset": "Réinitialiser"
       },
+      "passkeys": {
+        "title": "Clés d’accès (passkeys)",
+        "hint": "Connecte-toi avec ton empreinte, ton visage ou une clé de sécurité, sans mot de passe. Si tu utilises une application d’authentification, la clé d’accès remplace aussi le code. Une clé d’accès est plus sûre qu’un mot de passe, car elle ne fonctionne pas sur de faux sites.",
+        "unsupported": "Ce navigateur ne prend pas en charge les clés d’accès.",
+        "loadError": "Les clés d’accès n’ont pas pu être chargées.",
+        "saveError": "La modification n’a pas pu être enregistrée.",
+        "createFailed": "La clé d’accès n’a pas pu être ajoutée.",
+        "add": "Ajouter une clé d’accès",
+        "create": "Créer la clé d’accès",
+        "nameLabel": "Nom, p. ex. portable ou iPhone",
+        "created": "Ajoutée le {date}",
+        "lastUsed": "dernière utilisation le {date}",
+        "neverUsed": "jamais utilisée",
+        "rename": "Renommer",
+        "remove": "Supprimer",
+        "removeTitle": "Supprimer la clé d’accès ?",
+        "removeMessage": "« {name} » ne pourra plus servir à confirmer.",
+        "added": "Clé d’accès ajoutée.",
+        "removed": "Clé d’accès supprimée."
+      },
       "totp": {
         "title": "Authentification à deux facteurs",
         "hint": "Protège ton compte avec un code d'une application d'authentification (p. ex. Google Authenticator, Microsoft Authenticator, 2FAS ou Bitwarden).",
         "active": "Active",
         "inactive": "Non active",
         "requiredBadge": "Obligatoire",
-        "adminBlocked": "L'authentification à deux facteurs est obligatoire pour ton rôle d'administrateur. Les fonctions d'administration restent bloquées tant qu'elle n'est pas configurée.",
+        "adminBlocked": "L'authentification à deux facteurs est obligatoire pour ton rôle d'administrateur. L'application reste bloquée tant que tu ne l'as pas configurée.",
         "requiredHint": "L'authentification à deux facteurs est obligatoire pour ton rôle d'administrateur et ne peut pas être désactivée.",
         "locked": "Trop de tentatives échouées. Réessaie dans quelques minutes.",
         "scanHint": "Scanne le code QR avec ton application d'authentification ou saisis la clé manuellement. Saisis ensuite le code à 6 chiffres affiché.",
@@ -780,6 +763,8 @@
     "haveAccount": "Vous avez deja un compte ?",
     "loginButton": "Se connecter",
     "loginWithEmatchef": "Se connecter avec eMatChef",
+    "passkeyLogin": "Se connecter avec une clé d’accès",
+    "passkeyLoginFailed": "La connexion avec la clé d’accès a échoué.",
     "orWith": "ou avec",
     "socialGoogle": "Google",
     "socialMicrosoft": "Microsoft",
@@ -806,7 +791,10 @@
       "useRecovery": "Utiliser un code de récupération",
       "useTotp": "Utiliser le code de l'application",
       "cancel": "Annuler",
-      "failed": "Échec de la vérification. Reconnecte-toi."
+      "failed": "Échec de la vérification. Reconnecte-toi.",
+      "usePasskey": "Confirmer avec une clé d’accès",
+      "passkeyOrCode": "Ou saisis le code de ton application d’authentification :",
+      "passkeyFailed": "La clé d’accès a été annulée ou n’a pas été reconnue."
     },
     "validationNameRequired": "Le prenom et le nom sont obligatoires",
     "validationOrganisationRequired": "Veuillez choisir une organisation",

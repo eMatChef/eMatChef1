@@ -8,6 +8,7 @@ use App\Entity\Department;
 use App\Entity\Profile;
 use App\Repository\UserRepository;
 use App\Service\Grossanlass\GrossanlassDepartmentSerializer;
+use App\Service\Help\HelpTextEditService;
 use App\Service\Admin\AdminCapabilityChecker;
 use App\Service\Admin\AdminCapabilityRegistry;
 use App\Service\Admin\AdminUserEmailChangeRequester;
@@ -93,6 +94,7 @@ class UserController extends AbstractController
             'global_admin_role' => $capData['global_admin_role'],
             'admin_capabilities' => $capData['admin_capabilities'],
             'admin_capabilities_stored' => $profile->getAdminCapabilities(),
+            'help_editor' => \in_array(HelpTextEditService::EDITOR_ROLE, $profile->getRoles(), true),
         ];
     }
 
@@ -368,6 +370,22 @@ class UserController extends AbstractController
             $profile->setNickname($newNickname);
             if ($oldNickname !== $newNickname) {
                 $profileChanges['nickname'] = ['old' => $oldNickname, 'new' => $newNickname];
+            }
+        }
+        // Recht «Hilfe bearbeiten» (Entscheid PO 2026-12-08): setzen Org-/Suborg-Chefs und Superadmins im eigenen Bereich.
+        if (array_key_exists('help_editor', $data)) {
+            if (!$this->isGlobalAdmin($currentUser)) {
+                return new JsonResponse(['error' => 'Nur Org-/Suborg-Chefs dürfen «Hilfe bearbeiten» setzen'], 403);
+            }
+            $hadRole = \in_array(HelpTextEditService::EDITOR_ROLE, $profile->getRoles(), true);
+            $wantRole = (bool) $data['help_editor'];
+            if ($hadRole !== $wantRole) {
+                $roles = array_values(array_diff($profile->getRoles(), [HelpTextEditService::EDITOR_ROLE]));
+                if ($wantRole) {
+                    $roles[] = HelpTextEditService::EDITOR_ROLE;
+                }
+                $profile->setRoles($roles);
+                $profileChanges['help_editor'] = ['old' => $hadRole, 'new' => $wantRole];
             }
         }
         $previousState = $user->getState();

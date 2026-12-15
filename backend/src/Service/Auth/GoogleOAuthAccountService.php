@@ -15,7 +15,6 @@ use App\Service\AuditLogger;
 use App\Service\UserEmailAliasService;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 final class GoogleOAuthAccountService
 {
@@ -23,7 +22,6 @@ final class GoogleOAuthAccountService
         private readonly EntityManagerInterface $entityManager,
         private readonly UserRepository $userRepository,
         private readonly ProfileRepository $profileRepository,
-        private readonly UserPasswordHasherInterface $passwordHasher,
         private readonly LanguageConfig $languageConfig,
         private readonly AuditLogger $auditLogger,
         private readonly UserEmailAliasService $emailAliases,
@@ -126,7 +124,6 @@ final class GoogleOAuthAccountService
         $user->setEmailVerified(true);
         $user->setEmailVerificationToken(null);
         $user->setEmailVerificationExpiresAt(null);
-        $user->setPassword($this->passwordHasher->hashPassword($user, bin2hex(random_bytes(32))));
 
         $this->ensureExternalIdentity($user, $provider, $info->googleId, $info->email);
 

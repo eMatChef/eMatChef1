@@ -86,6 +86,7 @@ use App\Entity\DepartmentGrossanlassPackLine;
 use App\Entity\DepartmentGrossanlassParticipant;
 use App\Entity\DepartmentGrossanlassOffer;
 use App\Entity\DepartmentGrossanlassReportFile;
+use App\Entity\HelpTextEdit;
 use App\Entity\DepartmentGrossanlassOfferReservation;
 use App\Entity\DepartmentGrossanlassPlace;
 use App\Entity\DepartmentGrossanlassPlaceGroup;
@@ -139,6 +140,7 @@ use App\Entity\MiDataMembershipCandidate;
 use App\Entity\OAuthProviderSetting;
 use App\Entity\OnboardingSandboxState;
 use App\Entity\Organisation;
+use App\Entity\PasskeyLoginChallenge;
 use App\Entity\PrintDeviceModel;
 use App\Entity\PrintLayout;
 use App\Entity\PrintMedia;
@@ -161,6 +163,7 @@ use App\Entity\SupplierMaterialTemplateComponent;
 use App\Entity\SupplierMaterialTemplateOption;
 use App\Entity\SupplierMaterialTemplateOptionDelta;
 use App\Entity\SupplierMaterialTemplateOptionGroup;
+use App\Entity\SupplierFavorite;
 use App\Entity\SupplierMembership;
 use App\Entity\SupplierRepairTemplate;
 use App\Entity\TrustedDevice;
@@ -169,6 +172,7 @@ use App\Entity\UserDriveLicense;
 use App\Entity\UserEmailAlias;
 use App\Entity\UserRecoveryCode;
 use App\Entity\UserSession;
+use App\Entity\UserPasskey;
 use App\Entity\UserTotp;
 use App\Entity\WorkshopTicket;
 use App\Entity\WorkshopTicketHistory;
@@ -234,6 +238,7 @@ final class IdRegistry
         DepartmentGrossanlassPack::class => ['gpk', self::EVENT],
         DepartmentGrossanlassOffer::class => ['gof', self::NONE],
         DepartmentGrossanlassReportFile::class => ['grv', self::NONE],
+        HelpTextEdit::class => ['sht', self::NONE],
         DepartmentGrossanlassOfferReservation::class => ['gor', self::NONE],
         DepartmentGrossanlassPlace::class => ['gpl', self::NONE],
         ActivityGrossanlassProcurementLine::class => ['gpn', self::EVENT],
@@ -317,6 +322,8 @@ final class IdRegistry
         InboxMessage::class => ['sim', self::CREATED],
         MfaChallenge::class => ['smc', self::NONE],
         OnboardingSandboxState::class => ['sob', self::NONE],
+        UserPasskey::class => ['spk', self::NONE],
+        PasskeyLoginChallenge::class => ['spl', self::NONE],
         UserRecoveryCode::class => ['src', self::NONE],
         SecurityAlertEvent::class => ['sse', self::CREATED],
         TrustedDevice::class => ['std', self::NONE],
@@ -360,6 +367,7 @@ final class IdRegistry
         OAuthProviderSetting::class,
         RefreshToken::class,
         SitePage::class,
+        SupplierFavorite::class,
         SupplierMembership::class,
         UserDriveLicense::class,
         UserSession::class,

@@ -1455,6 +1455,8 @@ function openProfile() {
     const value = route.query[key]
     if (typeof value === 'string') query[key] = value
   }
+  // Profil-Tour: Schritt 12 ist dieser Klick, auf der Profilseite geht es mit Schritt 13 weiter.
+  if (tourActive && query[ONBOARDING_TOUR_STEP_QUERY] === '12') query[ONBOARDING_TOUR_STEP_QUERY] = '13'
   void router.push({ name: 'Profile', query })
 }
 
@@ -1473,7 +1475,8 @@ async function selectAdminContext(key: string) {
 
 async function selectDepartment(departmentId: string) {
   if (!departmentId || departmentId === authStore.activeDepartmentId) {
-    showUserDropdown.value = false
+    // Tour-Schritt 11/12 braucht das offene Menü; Klick aufs aktive Department darf die Tour nicht abhängen.
+    if (!tourKeepsUserMenuOpen.value) showUserDropdown.value = false
     return
   }
   const canLeave = await confirmLeaveIfDirty(t)
@@ -1537,7 +1540,7 @@ function startNotificationsPolling() {
 
 /**
  * MiData-Link aus Onboarding/Gruppenimport wurde von der Sicherheitsregel abgelehnt (Step-up bzw. neu anmelden nötig).
- * Der Rückweg aus dem Verknüpfen im Profil (profile_security=1) wird auf /profile/identities ausgewertet.
+ * Der Rückweg aus dem Verknüpfen im Profil (profile_security=1) wird auf /profile/login ausgewertet (alte Links auf /profile/identities leiten dorthin).
  */
 async function handleMiDataDeniedReturn() {
   const query = route.query

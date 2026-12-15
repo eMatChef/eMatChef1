@@ -9,9 +9,8 @@
     "meta": {
       "titles": {
         "profile": "Profile · eMatChef",
-        "profileSecurity": "Profile · Security · eMatChef",
-        "profileEmails": "Profile · Email addresses · eMatChef",
-        "profileIdentities": "Profile · Connected sign-ins · eMatChef",
+        "profileLogin": "Profile · Sign-in · eMatChef",
+        "profileDevices": "Profile · Devices & activity · eMatChef",
         "profileDepartments": "Profile · Departments · eMatChef",
         "publicLookup": "Item info · eMatChef",
         "landingHome": "eMatChef · inventory management",
@@ -26,6 +25,7 @@
         "onboardingSetup": "Setup · Configuration · eMatChef",
         "helpEinrichtung": "Help · Setup · eMatChef",
         "helpTours": "Help · Tours · eMatChef",
+        "helpEditor": "Edit help · eMatChef",
         "globalAddresses": "Global addresses · eMatChef",
         "supplierGlobalReview": "Supplier global review · eMatChef",
         "supportRequests": "Support requests · eMatChef",
@@ -164,7 +164,8 @@
         "settingsSupplierDeliveries": "Settings · Supplier deliveries · eMatChef",
         "settingsFixedDates": "Settings · Fixed dates · eMatChef",
         "globalSearch": "Search · eMatChef",
-        "helpOverview": "Help · Documentation · eMatChef"
+        "helpOverview": "Help · Documentation · eMatChef",
+        "helpDocsEditor": "Edit docs pages · eMatChef"
       },
       "descriptions": {
         "publicLookup": "Public material and serial number information in eMatChef.",
@@ -1205,69 +1206,12 @@
       "toUserCard": "Open user cards",
       "toUserCardTitle": "Open user cards in the app"
     },
-    "qrOverview": {
-      "title": "Public QR pages",
-      "lead": "A scan opens a short info page on eMatChef — material, event, workshop or badge.",
-      "materialTitle": "Material & batch",
-      "materialText": "Labels go to /i/m/…/b/… with name, department and contact.",
-      "activityTitle": "Event",
-      "activityText": "Activity QR shows period and department — no internal planning data.",
-      "workshopTitle": "Workshop",
-      "workshopText": "Ticket QR for repair and status when the code is on the item.",
-      "cardTitle": "User card",
-      "cardText": "Major-event badge: name, ressort and drive classes at /i/c/…"
-    },
     "impressum": {
       "fallbackProviderHeading": "Provider information",
       "fallbackRepresentativeHeading": "Authorized representative",
       "fallbackLiabilityHeading": "Liability for content",
       "kicker": "Provider & contact",
       "lead": "Legal notice for eMatChef — who operates the platform and how to reach us."
-    },
-    "landing": {
-      "kicker": "Inventory management",
-      "heroTitle": "Keep inventory clear, keep teams aligned",
-      "heroSubtitle": "eMatChef supports storage, lending and visibility - for rental services and teams that stay organized.",
-      "primaryCta": "Login",
-      "secondaryCta": "Questions & Answers",
-      "intro": {
-        "title": "Organize digitally with ease",
-        "paragraph1": "Looking for a clear digital solution for materials, storage and lending? eMatChef is built for teams and rental operations: keep track of stock, locations and movements - without spreadsheet chaos or paper notes.",
-        "paragraph2": "The app runs in the browser, is role-based and can be customized per organization. Public QR info helps you find items again quickly."
-      },
-      "features": {
-        "title": "What eMatChef can do",
-        "items": [
-          {
-            "title": "Everything in one place",
-            "text": "Materials, storage locations, quantities and movements - structured and traceable."
-          },
-          {
-            "title": "QR & public info",
-            "text": "Serial numbers and notes visible to everyone where it makes sense."
-          },
-          {
-            "title": "Roles & departments",
-            "text": "Who can see and edit what? Permissions per team and organization."
-          },
-          {
-            "title": "Lending & stock",
-            "text": "Document bookings and transfers without risking duplicates."
-          },
-          {
-            "title": "Templates & settings",
-            "text": "Organization-specific templates and configuration - not one size fits all."
-          },
-          {
-            "title": "In the browser",
-            "text": "No installation required: sign in and get started."
-          }
-        ]
-      },
-      "cta": {
-        "titleSrOnly": "Get started",
-        "text": "Ready? Sign in and work with your department in one shared interface."
-      }
     },
     "faq": {
       "kicker": "Help & answers",
@@ -1374,7 +1318,12 @@
     "placeholderAdd": "+ Custom",
     "imageUploadError": "Image could not be loaded.",
     "imageTooLarge": "Image is too large (max 5 MB).",
-    "dropImageHint": "Drop or paste image here"
+    "dropImageHint": "Drop or paste image here",
+    "code": "Code",
+    "table": "Insert table",
+    "tableRow": "+ Row",
+    "tableColumn": "+ Column",
+    "tableDelete": "Delete table"
   },
   "contacts": {
     "title": "Contacts",
@@ -2087,6 +2036,19 @@
     "noOffers": "Neither sales nor workshop is enabled for this company."
   },
   "supplierProfile": {
+    "favorites": {
+      "title": "Favourite clubs",
+      "intro": "Clubs you prefer to work with. The clubs do not see that they are favourites.",
+      "onlyFavoriteOrders": "Only accept orders from my favourites",
+      "onlyFavoriteOrdersHint": "Other clubs will no longer see your company under «Assign company».",
+      "addLabel": "Add club",
+      "addPlaceholder": "Search department name …",
+      "empty": "No favourites yet.",
+      "remove": "Remove {name} from favourites",
+      "removeShort": "Remove",
+      "saveFailed": "Saving failed.",
+      "loadFailed": "Could not load favourites."
+    },
     "title": "Profile & contact",
     "readOnlyHint": "You can view company details but not edit them.",
     "sectionCompany": "Company",
@@ -2425,6 +2387,33 @@
     "quoteSubmitError": "Could not submit quote."
   },
   "supplierRepairTemplates": {
+    "diagramTitle": "Diagram markers",
+    "diagramHint": "Choose a part and click into the tent drawing to place a marker. Clicking a marker removes it.",
+    "markerSectionMissing": "Please choose a part with a label first.",
+    "createOwn": "Create own template",
+    "createOwnTitle": "Create own template",
+    "createOwnHint": "Create a tent model with parts and positions. You enter prices in the template afterwards.",
+    "importAction": "Set prices",
+    "copyAction": "Copy as own template",
+    "importListHint": "“Set prices” uses the platform template unchanged. “Copy as own template” copies structure and diagram into your own template that you can adapt freely.",
+    "copy": "Copy",
+    "ownBadge": "Own template",
+    "platformBadge": "Platform",
+    "toastCreated": "Template created.",
+    "toastCreateError": "Template could not be created.",
+    "toastCopied": "Template copied.",
+    "toastCopyError": "Copy failed.",
+    "structureTitle": "Parts and positions",
+    "structureHint": "Parts are e.g. outer tent, inner tent or poles. Each position gets its price in the “Prices” section.",
+    "addSection": "Add part",
+    "addItem": "Add position",
+    "removeSection": "Remove part",
+    "removeItem": "Remove position",
+    "structureEmpty": "No parts yet.",
+    "pricesTitle": "Prices",
+    "platformStructureHint": "Structure and diagram come from the platform. Copy the template to adapt it.",
+    "validationName": "Please enter a name.",
+    "validationLabels": "Every part and position needs a label.",
     "title": "Repair templates",
     "subtitle": "Tent sheet prices and services for external repair and cleaning.",
     "import": "Import from platform",
@@ -2453,6 +2442,11 @@
     "toastDeleted": "Template deleted.",
     "toastDeleteError": "Delete failed.",
     "fields": {
+      "markerSection": "Part for marker",
+      "name": "Name (e.g. model)",
+      "manufacturer": "Manufacturer",
+      "sectionLabel": "Part",
+      "itemLabel": "Position",
       "templateActive": "Template active",
       "flatRateChf": "Flat rate (CHF)",
       "positionActive": "Position active",
@@ -2739,7 +2733,7 @@
         "step14Title": "Nickname, initials & language",
         "step14Body": "Nickname and initials appear on your avatar. Language applies to the whole app.",
         "step15Title": "Password",
-        "step15Body": "Change your password here — only when you want to update it.",
+        "step15Body": "Password, email addresses, Google/MiData and 2FA are in the «Sign-in» tab.",
         "step16Title": "Home address",
         "step16Body": "Optional: your home address. Used internally for orders to external parties (J+S and others) and stored as a user address in contacts.",
         "step17Title": "Avatar colours",
@@ -3178,9 +3172,8 @@
       "tabsAria": "Profile sections",
       "tabs": {
         "basics": "Personal",
-        "security": "Security",
-        "emails": "Email addresses",
-        "identities": "Connected sign-ins",
+        "login": "Sign-in",
+        "devices": "Devices & activity",
         "departments": "Departments"
       },
       "addressNeedsDepartment": "The address is stored in the active department. Select a department first to edit it."
@@ -3294,7 +3287,7 @@
       "versionTitle": "App version",
       "versionAria": "App version {version}"
     },
-    "totpRequiredNotice": "Two-factor authentication is required for your admin role. Set it up under Profile → Security, otherwise administrative functions stay locked.",
+    "totpGateTitle": "Set up two-factor authentication",
     "stepUp": {
       "title": "Security confirmation",
       "totpHint": "This action needs a fresh confirmation. Enter the 6-digit code from your authenticator app.",
@@ -3304,7 +3297,10 @@
       "useRecovery": "Use a recovery code",
       "useTotp": "Use authenticator code",
       "confirm": "Confirm",
-      "failed": "Confirmation failed."
+      "failed": "Confirmation failed.",
+      "usePasskey": "Confirm with passkey",
+      "passkeyOrCode": "Or enter a code:",
+      "passkeyFailed": "The passkey could not be confirmed."
     },
     "profileModal": {
       "securitySection": "Security",
@@ -3374,6 +3370,7 @@
           "password": "Password",
           "google": "Google",
           "midata": "MiData",
+          "passkey": "Passkey",
           "legacy": "Older login"
         },
         "trustedTitle": "Trusted devices",
@@ -3399,6 +3396,8 @@
         "events": {
           "login_success": "Signed in",
           "totp_enabled": "Two-factor authentication enabled",
+          "passkey_added": "Passkey added",
+          "passkey_removed": "Passkey removed",
           "totp_reset": "Two-factor authentication set up again",
           "totp_disabled": "Two-factor authentication disabled",
           "totp_locked": "Code entry temporarily locked",
@@ -3444,12 +3443,14 @@
           "password": "password",
           "google": "Google",
           "midata": "MiData",
+          "passkey": "Passkey",
           "legacy": "existing session"
         },
         "mfaSources": {
           "totp": "authenticator code",
           "recovery_code": "recovery code",
-          "trusted_device": "trusted device"
+          "trusted_device": "trusted device",
+          "passkey": "Passkey"
         },
         "providers": {
           "google": "Google",
@@ -3475,13 +3476,33 @@
         "filterApply": "Filter",
         "filterReset": "Reset"
       },
+      "passkeys": {
+        "title": "Passkeys",
+        "hint": "Sign in with your fingerprint, face or a security key, without a password. If you use an authenticator app, the passkey also replaces the code. A passkey is safer than a password because it does not work on fake sites.",
+        "unsupported": "This browser does not support passkeys.",
+        "loadError": "Passkeys could not be loaded.",
+        "saveError": "The change could not be saved.",
+        "createFailed": "The passkey could not be added.",
+        "add": "Add passkey",
+        "create": "Create passkey",
+        "nameLabel": "Name, e.g. laptop or iPhone",
+        "created": "Added on {date}",
+        "lastUsed": "last used on {date}",
+        "neverUsed": "never used",
+        "rename": "Rename",
+        "remove": "Remove",
+        "removeTitle": "Remove passkey?",
+        "removeMessage": "“{name}” can no longer be used for confirmation afterwards.",
+        "added": "Passkey added.",
+        "removed": "Passkey removed."
+      },
       "totp": {
         "title": "Two-factor authentication",
         "hint": "Protect your account with a code from an authenticator app (e.g. Google Authenticator, Microsoft Authenticator, 2FAS or Bitwarden).",
         "active": "Active",
         "inactive": "Not active",
         "requiredBadge": "Required",
-        "adminBlocked": "Two-factor authentication is required for your admin role. Administrative functions stay locked until you have set it up.",
+        "adminBlocked": "Two-factor authentication is required for your admin role. The app stays locked until you have set it up.",
         "requiredHint": "Two-factor authentication is required for your admin role and cannot be disabled.",
         "locked": "Too many failed attempts. Please try again in a few minutes.",
         "scanHint": "Scan the QR code with your authenticator app or enter the setup key manually. Then enter the 6-digit code it shows.",
@@ -3539,7 +3560,7 @@
         "removeMessage": "{email} will be removed from your account and can no longer be used to sign in.",
         "loginEnabled": "Login",
         "usedFor": "Used for: {departments}",
-        "usedForNone": "Not selected for any department",
+        "usedForNone": "Not selected for any department", "loginPassword": "Password",
         "departmentsTitle": "Notifications per department",
         "departmentsHint": "Choose per department which of your verified addresses receives notifications. This changes neither your sign-in nor the department’s own address.",
         "grossanlass": "Major event",
@@ -3561,6 +3582,36 @@
       "nicknamePlaceholder": "e.g. Alex",
       "initialsMax2": "Initials (max. 2)",
       "language": "Language",
+      "password": {
+        "title": "eMatChef password",
+        "hintSet": "Use the password with your primary address and every address marked «Login».",
+        "hintNone": "Your account has no eMatChef password yet. You sign in with a connected account. With a password, your addresses marked «Login» work too.",
+        "statusSet": "Set",
+        "statusNone": "No password",
+        "change": "Change password",
+        "save": "Save password",
+        "set": "Set password",
+        "sendCode": "Send code",
+        "codeSent": "We sent a code to {email}.",
+        "code": "Code from the email",
+        "remove": "Remove password",
+        "removeHint": "Only possible while a connected sign-in (Google/MiData) remains.",
+        "removeConfirmTitle": "Remove password",
+        "removeConfirmMessage": "You will then sign in only with your connected accounts. You can set a new password at any time with «Forgot password».",
+        "removed": "Password removed.",
+        "setDone": "Password set.",
+        "changed": "Password changed.",
+        "errors": {
+          "code_invalid": "Code invalid or expired.",
+          "code_locked": "Too many failed attempts. Please request a new code later.",
+          "rate_limited": "Please wait a moment before requesting a new code.",
+          "current_password_invalid": "Current password is wrong.",
+          "last_login_method": "You first need a connected sign-in (Google/MiData).",
+          "generic": "Action failed."
+        }
+      },
+      "loginManageHint": "Manage password, addresses and connected sign-ins under «Sign-in».",
+      "loginManageLink": "Manage sign-in",
       "passwordSection": "Change password",
       "currentPassword": "Current password",
       "currentPasswordPlaceholder": "Current password",
@@ -3680,6 +3731,8 @@
     "haveAccount": "Already have an account?",
     "loginButton": "Sign in",
     "loginWithEmatchef": "Sign in with eMatChef",
+    "passkeyLogin": "Sign in with passkey",
+    "passkeyLoginFailed": "Signing in with the passkey failed.",
     "orWith": "or with",
     "socialGoogle": "Google",
     "socialMiData": "MiData",
@@ -3714,7 +3767,10 @@
       "useRecovery": "Use a recovery code",
       "useTotp": "Use authenticator code",
       "cancel": "Cancel",
-      "failed": "Verification failed. Please sign in again."
+      "failed": "Verification failed. Please sign in again.",
+      "usePasskey": "Confirm with passkey",
+      "passkeyOrCode": "Or enter the code from your authenticator app:",
+      "passkeyFailed": "The passkey was cancelled or not recognised."
     },
     "midataOauthNoEmail": "The MiData account has no usable email address.",
     "midataOauthUnverifiedEmail": "The MiData email address is not verified.",
@@ -8459,6 +8515,10 @@
       "externalRental": "External rental",
       "supplierRequired": "Select supplier (required for external repair/cleaning)",
       "confirmSupplier": "Continue with supplier",
+      "favoriteAdd": "Mark company as favourite",
+      "favoriteRemove": "Remove company from favourites",
+      "favoriteHint": "★ = favourite of your department, listed first.",
+      "favoriteFailed": "Could not save favourite.",
       "nextCleaningService": "Continue to service selection",
       "cleaningServiceRequired": "Select cleaning service",
       "loadingCleaningServices": "Loading services…",
@@ -9194,6 +9254,51 @@
     "backToLogin": "Back to sign in"
   },
   "help": {
+    "editor": {
+      "title": "Edit help",
+      "intro": "Changes apply immediately for all organisations (in German). Other languages are translated via Weblate.",
+      "noPermission": "“Edit help” is not enabled for this account. An organisation or sub-organisation chief can enable it in user management.",
+      "unknownTopic": "There is no editable help for this topic.",
+      "fieldTitle": "Title",
+      "fieldSummary": "Summary",
+      "fieldPoint": "Point {n}",
+      "fieldQuestion": "Question {n}",
+      "fieldAnswer": "Answer {n}",
+      "detail": "Detailed help (docs.ematchef.ch)",
+      "detailHint": "Shown below the quick help on docs.ematchef.ch. Use the toolbar for headings, bold, lists and links.",
+      "quickTitle": "Quick help in the app (as the help window shows it)",
+      "addPoint": "Add point",
+      "removePoint": "Remove point",
+      "addQuestion": "Add question",
+      "removeQuestion": "Remove question",
+      "detailPlaceholder": "Write the detailed guide …",
+      "history": "History",
+      "noHistory": "No changes yet.",
+      "restore": "Use this version",
+      "restoreBefore": "Use the text before",
+      "save": "Save",
+      "saved": "Saved. The change is visible immediately.",
+      "nothingChanged": "No change.",
+      "saveFailed": "Saving failed.",
+      "edit": "Edit help",
+      "pages": {
+        "title": "Edit docs pages",
+        "open": "Edit docs pages",
+        "intro": "All pages of docs.ematchef.ch. Changes go into the repository in German (hourly) and then appear on docs.ematchef.ch; other languages are translated in Weblate (\"Hilfe\").",
+        "unknown": "This page does not exist.",
+        "add": "Add page",
+        "addPrompt": "Title of the new page",
+        "remove": "Remove page",
+        "removeConfirm": "Remove page \"{title}\" in all languages?",
+        "removed": "Page removed.",
+        "fieldTitle": "Title",
+        "fieldDescription": "Short description (search, preview)",
+        "fieldBody": "Page content",
+        "bodyHint": "Page content. A line of its own with [[demo-konten]] or [[demo-totp]] inserts the demo accounts or test QR codes.",
+        "view": "View on docs.ematchef.ch",
+        "titleRequired": "The page needs a title."
+      }
+    },
     "quick": {
       "modal": {
         "eyebrow": "Help for this page",

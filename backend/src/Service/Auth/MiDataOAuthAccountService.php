@@ -14,7 +14,6 @@ use App\Service\AuditLogger;
 use App\Service\UserEmailAliasService;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 final class MiDataOAuthAccountService
 {
@@ -22,7 +21,6 @@ final class MiDataOAuthAccountService
         private readonly EntityManagerInterface $entityManager,
         private readonly ExternalIdentityRepository $externalIdentityRepository,
         private readonly ProfileRepository $profileRepository,
-        private readonly UserPasswordHasherInterface $passwordHasher,
         private readonly LanguageConfig $languageConfig,
         private readonly AuditLogger $auditLogger,
         private readonly UserEmailAliasService $emailAliases,
@@ -113,7 +111,6 @@ final class MiDataOAuthAccountService
         $user->setEmailVerified($info->emailVerified);
         $user->setEmailVerificationToken(null);
         $user->setEmailVerificationExpiresAt(null);
-        $user->setPassword($this->passwordHasher->hashPassword($user, bin2hex(random_bytes(32))));
         $this->createIdentity($user, $info);
 
         $this->entityManager->persist($profile);

@@ -43,9 +43,8 @@ const authStore = useAuthStore()
 
 const views: Record<ProfileTab, ReturnType<typeof defineAsyncComponent>> = {
   basics: defineAsyncComponent(() => import('@/views/profile/ProfileBasicsView.vue')),
-  security: defineAsyncComponent(() => import('@/views/profile/ProfileSecurityView.vue')),
-  emails: defineAsyncComponent(() => import('@/views/profile/ProfileEmailsView.vue')),
-  identities: defineAsyncComponent(() => import('@/views/profile/ProfileIdentitiesView.vue')),
+  login: defineAsyncComponent(() => import('@/views/profile/ProfileLoginView.vue')),
+  devices: defineAsyncComponent(() => import('@/views/profile/ProfileDevicesView.vue')),
   departments: defineAsyncComponent(() => import('@/views/profile/ProfileDepartmentsView.vue')),
 }
 

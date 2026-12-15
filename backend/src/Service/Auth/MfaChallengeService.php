@@ -26,6 +26,7 @@ class MfaChallengeService
     public const TTL_SECONDS = 300;
     public const METHOD_TOTP = 'totp';
     public const METHOD_RECOVERY_CODE = 'recovery_code';
+    public const METHOD_PASSKEY = 'passkey';
 
     private const MAX_FAILED_ATTEMPTS = 5;
 
@@ -34,6 +35,7 @@ class MfaChallengeService
         private readonly TotpService $totpService,
         private readonly TrustedDeviceService $trustedDevices,
         private readonly TrustedDevicePolicy $trustPolicy,
+        private readonly PasskeyService $passkeys,
     ) {}
 
     /**
@@ -71,11 +73,30 @@ class MfaChallengeService
     }
 
     /**
+     * Passkey-Optionen zu einer offenen Login-Challenge; null, wenn die Challenge ungültig ist oder der User keinen Passkey hat.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function passkeyOptions(string $token): ?array
+    {
+        $token = trim($token);
+        $challenge = $token === '' ? null : $this->entityManager->getRepository(MfaChallenge::class)
+            ->findOneBy(['tokenHash' => hash('sha256', $token)]);
+        if (!$challenge instanceof MfaChallenge || !$challenge->isUsable() || !$this->passkeys->hasPasskeys($challenge->getUser())) {
+            return null;
+        }
+
+        return $this->passkeys->requestOptions($challenge->getUser(), self::passkeyChallenge($token));
+    }
+
+    /**
      * Prüft Challenge und zweiten Faktor und verbraucht die Challenge.
      *
      * @throws MfaException
+     *
+     * @param string|array<string, mixed> $code Code, bei METHOD_PASSKEY die PublicKeyCredential-JSON des Browsers
      */
-    public function verify(string $token, string $method, string $code): MfaChallenge
+    public function verify(string $token, string $method, string|array $code): MfaChallenge
     {
         $token = trim($token);
         $challenge = $token === '' ? null : $this->entityManager->getRepository(MfaChallenge::class)
@@ -85,18 +106,22 @@ class MfaChallengeService
         }
 
         $user = $challenge->getUser();
-        $normalized = str_replace(' ', '', trim($code));
-        $isSixDigits = preg_match('/^\d{6}$/', $normalized) === 1;
-        $matchesMethod = match ($method) {
-            self::METHOD_TOTP => $isSixDigits,
-            self::METHOD_RECOVERY_CODE => !$isSixDigits && $normalized !== '',
-            default => false,
-        };
+        if ($method === self::METHOD_PASSKEY) {
+            $valid = \is_array($code) && $this->passkeys->verify($user, $code, self::passkeyChallenge($token));
+        } else {
+            $normalized = \is_string($code) ? str_replace(' ', '', trim($code)) : '';
+            $isSixDigits = preg_match('/^\d{6}$/', $normalized) === 1;
+            $matchesMethod = match ($method) {
+                self::METHOD_TOTP => $isSixDigits,
+                self::METHOD_RECOVERY_CODE => !$isSixDigits && $normalized !== '',
+                default => false,
+            };
 
-        try {
-            $valid = $matchesMethod && $this->totpService->verifySecondFactor($user, $code);
-        } catch (TotpException $e) {
-            throw new MfaException(MfaException::LOCKED, $e->getMessage());
+            try {
+                $valid = $matchesMethod && \is_string($code) && $this->totpService->verifySecondFactor($user, $code);
+            } catch (TotpException $e) {
+                throw new MfaException(MfaException::LOCKED, $e->getMessage());
+            }
         }
         if (!$valid) {
             if ($challenge->registerFailure() >= self::MAX_FAILED_ATTEMPTS) {
@@ -104,7 +129,7 @@ class MfaChallengeService
             }
             $this->entityManager->flush();
 
-            throw new MfaException(MfaException::INVALID_CODE, 'Der Code ist ungültig.');
+            throw new MfaException(MfaException::INVALID_CODE, $method === self::METHOD_PASSKEY ? 'Der Passkey konnte nicht bestätigt werden.' : 'Der Code ist ungültig.');
         }
 
         // Einmalig auch bei parallelen Requests: unter Zeilensperre neu prüfen, nur ein Request darf verbrauchen.
@@ -118,6 +143,12 @@ class MfaChallengeService
         });
 
         return $challenge;
+    }
+
+    /** WebAuthn-Challenge der Login-MFA: aus dem einmaligen Challenge-Token abgeleitet, daher ebenso einmalig. */
+    private static function passkeyChallenge(string $token): string
+    {
+        return hash('sha256', 'passkey|' . trim($token), true);
     }
 
     private function purgeExpired(User $user): void

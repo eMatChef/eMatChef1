@@ -13,13 +13,18 @@ use App\Service\Auth\ExternalIdentityService;
 use App\Service\Auth\GoogleOAuthClient;
 use App\Service\Auth\HitobitoOAuthClient;
 use App\Service\Auth\LinkResultStore;
+use App\Service\Auth\PasswordResetCodeService;
 use App\Service\Auth\SecurityActivityService;
 use App\Service\Auth\TrustedDeviceService;
 use App\Service\Auth\UserSessionManager;
+use App\Service\AuditLogger;
 use App\Util\UserAgentSummary;
+use Doctrine\ORM\EntityManagerInterface;
+use Gesdinet\JWTRefreshTokenBundle\Request\Extractor\ExtractorInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
@@ -41,6 +46,11 @@ final class ProfileSecurityController extends AbstractController
         private readonly GoogleOAuthClient $googleClient,
         private readonly HitobitoOAuthClient $midataClient,
         private readonly LinkResultStore $linkResults,
+        private readonly PasswordResetCodeService $passwordResetCodes,
+        private readonly UserPasswordHasherInterface $passwordHasher,
+        private readonly EntityManagerInterface $entityManager,
+        private readonly AuditLogger $auditLogger,
+        private readonly ExtractorInterface $refreshTokenExtractor,
     ) {
     }
 
@@ -152,6 +162,97 @@ final class ProfileSecurityController extends AbstractController
                 default => new JsonResponse(['error' => 'not_found'], 404),
             };
         }
+
+        return $this->noStore(new JsonResponse($this->externalIdentitiesPayload($user)));
+    }
+
+    /** «Passwort festlegen» (Konto ohne Passwort): Code an die Hauptadresse. Gleiche Limits wie «Passwort vergessen». */
+    #[Route('/password/code', name: 'password_code', methods: ['POST'])]
+    public function requestPasswordCode(string $id): JsonResponse
+    {
+        $user = $this->requireOwnUser($id);
+        if ($user instanceof JsonResponse) {
+            return $user;
+        }
+        if ($user->hasPassword()) {
+            return new JsonResponse(['error' => 'password_exists'], 409);
+        }
+        $email = (string) $user->getProfile()?->getEmail();
+        if (!$this->passwordResetCodes->issue($user, $email)) {
+            return new JsonResponse(['error' => 'rate_limited'], 429);
+        }
+
+        return $this->noStore(new JsonResponse(['sent_to' => $email]));
+    }
+
+    /** Legt das erste eMatChef-Passwort fest (mit Code statt altem Passwort). Andere Sitzungen enden, diese bleibt. */
+    #[Route('/password', name: 'password_set', methods: ['PUT'])]
+    public function setPassword(string $id, Request $request): JsonResponse
+    {
+        $user = $this->requireOwnUser($id);
+        if ($user instanceof JsonResponse) {
+            return $user;
+        }
+        if ($user->hasPassword()) {
+            return new JsonResponse(['error' => 'password_exists'], 409);
+        }
+        $data = json_decode($request->getContent(), true) ?? [];
+        $code = strtoupper(trim((string) ($data['code'] ?? '')));
+        $newPassword = (string) ($data['new_password'] ?? '');
+        if ($newPassword !== (string) ($data['confirm_new_password'] ?? '')) {
+            return new JsonResponse(['error' => 'password_mismatch'], 400);
+        }
+        if (strlen($newPassword) < 8) {
+            return new JsonResponse(['error' => 'password_too_short'], 400);
+        }
+
+        $result = $this->passwordResetCodes->verify($user, $code);
+        if ($result !== PasswordResetCodeService::RESULT_OK) {
+            return new JsonResponse(['error' => $result === PasswordResetCodeService::RESULT_LOCKED ? 'code_locked' : 'code_invalid'], $result === PasswordResetCodeService::RESULT_LOCKED ? 429 : 400);
+        }
+
+        $user->setPassword($this->passwordHasher->hashPassword($user, $newPassword));
+        $this->auditLogger->log('user', $user->getId(), 'user_password_changed', $user, $user, null, [
+            'source' => ['old' => null, 'new' => 'profile_set_with_code'],
+        ]);
+        $keepSession = $this->currentSession->getAuthenticated();
+        $keepToken = $this->refreshTokenExtractor->getRefreshToken($request, 'refresh_token');
+        $this->entityManager->wrapInTransaction(function () use ($user, $keepSession, $keepToken): void {
+            $this->entityManager->flush();
+            $this->sessionManager->revokeAllForUser($user, UserSessionManager::REASON_PASSWORD_CHANGE, $keepSession, $keepToken);
+        });
+
+        return $this->noStore(new JsonResponse($this->externalIdentitiesPayload($user)));
+    }
+
+    /**
+     * Entfernt das eMatChef-Passwort. Nur mit aktuellem Passwort und solange eine verknüpfte Anmeldung bleibt;
+     * «Passwort vergessen» an eine bestätigte Adresse legt später wieder eines fest.
+     */
+    #[Route('/password', name: 'password_remove', methods: ['DELETE'])]
+    public function removePassword(string $id, Request $request): JsonResponse
+    {
+        $user = $this->requireOwnUser($id);
+        if ($user instanceof JsonResponse) {
+            return $user;
+        }
+        if (!$user->hasPassword()) {
+            return new JsonResponse(['error' => 'no_password'], 409);
+        }
+        // Passkeys sind nur zweiter Faktor, kein eigener Login-Weg: es zählen nur verknüpfte Konten.
+        if ($user->getExternalIdentities()->isEmpty()) {
+            return new JsonResponse(['error' => 'last_login_method'], 409);
+        }
+        $data = json_decode($request->getContent(), true) ?? [];
+        if (!$this->passwordHasher->isPasswordValid($user, (string) ($data['current_password'] ?? ''))) {
+            return new JsonResponse(['error' => 'current_password_invalid'], 400);
+        }
+
+        $user->setPassword(null);
+        $this->auditLogger->log('user', $user->getId(), 'user_password_changed', $user, $user, null, [
+            'source' => ['old' => null, 'new' => 'profile_removed'],
+        ]);
+        $this->entityManager->flush();
 
         return $this->noStore(new JsonResponse($this->externalIdentitiesPayload($user)));
     }
@@ -298,7 +399,7 @@ final class ProfileSecurityController extends AbstractController
     }
 
     /**
-     * @return array{identities: list<array<string, mixed>>, providers: list<array{provider: string, label: string, configured: bool}>}
+     * @return array{has_password: bool, identities: list<array<string, mixed>>, providers: list<array{provider: string, label: string, configured: bool}>}
      */
     private function externalIdentitiesPayload(User $user): array
     {
@@ -326,6 +427,6 @@ final class ProfileSecurityController extends AbstractController
             $providers[] = ['provider' => $provider, 'label' => $label, 'configured' => $configured[$provider] ?? false];
         }
 
-        return ['identities' => $identities, 'providers' => $providers];
+        return ['has_password' => $user->hasPassword(), 'identities' => $identities, 'providers' => $providers];
     }
 }

@@ -83,12 +83,31 @@ export async function getSupplierShopAvailability(
   return data
 }
 
-export async function listSupplierRepairCompanies(
-  departmentId: string,
-): Promise<Array<{ id: string; name: string; manufacturer_key: string | null }>> {
-  const { data } = await apiClient.get<{ companies: Array<{ id: string; name: string; manufacturer_key: string | null }> }>(
+export interface SupplierRepairCompany {
+  id: string
+  name: string
+  manufacturer_key: string | null
+  is_favorite: boolean
+}
+
+/** Reparaturfirmen für die Werkstatt, Favoriten des Departments zuerst. */
+export async function listSupplierRepairCompanies(departmentId: string): Promise<SupplierRepairCompany[]> {
+  const { data } = await apiClient.get<{ companies: SupplierRepairCompany[] }>(
     `/api/departments/${departmentId}/supplier-shop/repair-companies`,
   )
+  return data.companies
+}
+
+/** Firma als Favorit des Departments markieren oder entfernen; liefert die neue Liste. */
+export async function setSupplierRepairCompanyFavorite(
+  departmentId: string,
+  companyId: string,
+  favorite: boolean,
+): Promise<SupplierRepairCompany[]> {
+  const url = `/api/departments/${departmentId}/supplier-shop/repair-companies/${companyId}/favorite`
+  const { data } = favorite
+    ? await apiClient.put<{ companies: SupplierRepairCompany[] }>(url)
+    : await apiClient.delete<{ companies: SupplierRepairCompany[] }>(url)
   return data.companies
 }
 

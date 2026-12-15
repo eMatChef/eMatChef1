@@ -42,22 +42,24 @@
         />
         <p class="mb-1 text-[0.78rem] text-slate-500">{{ t('layout.profileModal.totp.manualKey') }}</p>
         <code class="mb-3 block break-all rounded bg-slate-100 px-2 py-1 text-[0.85rem] tracking-wider">{{ formattedSecret }}</code>
-        <form class="flex flex-col gap-2 sm:flex-row sm:items-end" @submit.prevent="confirmSetup">
+        <form class="flex flex-col gap-2" @submit.prevent="confirmSetup">
           <ETextField
             v-model="confirmCode"
-            class="flex-1"
+            class="w-full"
             inputmode="numeric"
             autocomplete="one-time-code"
             maxlength="7"
             :label="t('layout.profileModal.totp.codeLabel')"
             hide-details="auto"
           />
-          <EButton variant="primary" size="small" type="submit" :loading="busy" :disabled="confirmCode.replace(/\s/g, '').length !== 6">
-            {{ t('layout.profileModal.totp.confirm') }}
-          </EButton>
-          <EButton variant="text" size="small" type="button" :disabled="busy" @click="cancelSetup">
-            {{ t('common.cancel') }}
-          </EButton>
+          <div class="flex flex-wrap gap-2">
+            <EButton variant="primary" size="small" type="submit" :loading="busy" :disabled="confirmCode.replace(/\s/g, '').length !== 6">
+              {{ t('layout.profileModal.totp.confirm') }}
+            </EButton>
+            <EButton variant="text" size="small" type="button" :disabled="busy" @click="cancelSetup">
+              {{ t('common.cancel') }}
+            </EButton>
+          </div>
         </form>
       </div>
 
@@ -72,7 +74,7 @@
         </ul>
         <div class="flex flex-wrap gap-2">
           <EButton variant="secondary" size="small" @click="copyCodes">{{ t('layout.profileModal.totp.copyCodes') }}</EButton>
-          <EButton variant="primary" size="small" @click="shownCodes = []">{{ t('layout.profileModal.totp.codesSaved') }}</EButton>
+          <EButton variant="primary" size="small" @click="codesSaved">{{ t('layout.profileModal.totp.codesSaved') }}</EButton>
         </div>
       </div>
 
@@ -141,6 +143,7 @@ import {
 } from '@/api/profileTotp'
 
 const props = defineProps<{ open?: boolean }>()
+const emit = defineEmits<{ 'codes-saved': [] }>()
 
 const { t } = useI18n()
 const authStore = useAuthStore()
@@ -291,6 +294,11 @@ async function disable() {
   } finally {
     busy.value = false
   }
+}
+
+function codesSaved() {
+  shownCodes.value = []
+  emit('codes-saved')
 }
 
 async function copyCodes() {
