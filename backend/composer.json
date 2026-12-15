@@ -27,7 +27,7 @@
         "symfony/http-client": "^8.0",
         "symfony/mailer": "^8.0",
         "symfony/rate-limiter": "^8.0",
-        "symfony/runtime": "^6.4",
+        "symfony/runtime": "^7.4",
         "symfony/yaml": "^7.4",
         "web-auth/webauthn-lib": "^5.2"
     },
