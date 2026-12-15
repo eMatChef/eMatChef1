@@ -5,12 +5,13 @@ namespace App\Entity;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * Plattform-Stamm für Zeltblatt-Struktur (ohne Department-Preise).
+ * Zeltblatt-Struktur (ohne Preise). Ohne Besitzer eine Plattform-Vorlage, sonst die eigene Vorlage einer Firma.
  */
 #[ORM\Entity(repositoryClass: \App\Repository\RepairTemplateRepository::class)]
 #[ORM\Table(name: 'repair_template')]
 #[ORM\UniqueConstraint(name: 'uniq_repair_template_key', columns: ['template_key'])]
 #[ORM\Index(name: 'idx_repair_template_active', columns: ['is_active'])]
+#[ORM\Index(name: 'idx_repair_template_owner_supplier', columns: ['owner_supplier_company_id'])]
 class RepairTemplate
 {
     public const MATERIAL_CLASS_TENT = 'tent';
@@ -29,6 +30,15 @@ class RepairTemplate
 
     #[ORM\Column(type: 'string', length: 160)]
     private string $name;
+
+    /** Hersteller des Modells (frei, z. B. für Fremdmarken). */
+    #[ORM\Column(type: 'string', length: 120, nullable: true)]
+    private ?string $manufacturer = null;
+
+    /** Besitzer-Firma; NULL = Plattform-Vorlage. */
+    #[ORM\ManyToOne(targetEntity: SupplierCompany::class)]
+    #[ORM\JoinColumn(name: 'owner_supplier_company_id', referencedColumnName: 'id', nullable: true, onDelete: 'CASCADE')]
+    private ?SupplierCompany $ownerSupplierCompany = null;
 
     #[ORM\Column(name: 'material_class', type: 'string', length: 30, options: ['default' => 'tent'])]
     private string $materialClass = self::MATERIAL_CLASS_TENT;
@@ -85,6 +95,46 @@ class RepairTemplate
     {
         $this->name = $name;
         return $this;
+    }
+
+    public function getManufacturer(): ?string
+    {
+        return $this->manufacturer;
+    }
+
+    public function setManufacturer(?string $manufacturer): self
+    {
+        $manufacturer = $manufacturer !== null ? trim($manufacturer) : null;
+        $this->manufacturer = $manufacturer !== '' ? $manufacturer : null;
+
+        return $this;
+    }
+
+    public function getOwnerSupplierCompany(): ?SupplierCompany
+    {
+        return $this->ownerSupplierCompany;
+    }
+
+    public function getOwnerSupplierCompanyId(): ?string
+    {
+        return $this->ownerSupplierCompany?->getId();
+    }
+
+    public function setOwnerSupplierCompany(?SupplierCompany $ownerSupplierCompany): self
+    {
+        $this->ownerSupplierCompany = $ownerSupplierCompany;
+
+        return $this;
+    }
+
+    public function isPlatformTemplate(): bool
+    {
+        return $this->ownerSupplierCompany === null;
+    }
+
+    public function isOwnedBy(string $supplierCompanyId): bool
+    {
+        return $this->ownerSupplierCompany !== null && $this->ownerSupplierCompany->getId() === $supplierCompanyId;
     }
 
     public function getMaterialClass(): string

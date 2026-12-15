@@ -31,7 +31,7 @@ class IdRegistryTest extends TestCase
         sort($entityClasses);
         self::assertSame($entityClasses, $known, 'Register und Ausnahmen nennen nur bestehende Entities');
         self::assertCount(151, IdRegistry::all());
-        self::assertCount(20, IdRegistry::EXCEPTIONS);
+        self::assertCount(21, IdRegistry::EXCEPTIONS);
     }
 
     public function testPrefixesAreUniqueAndFollowAreaScheme(): void

@@ -486,6 +486,12 @@ Lieferant sieht **nur**:
 
 **Nicht:** ganze Aktivität, Gruppennamen, Teilnehmer, interne Notizen.
 
+### Favoriten (`IMPLEMENTIERT`)
+
+Verein und Firma markieren sich gegenseitig als Favoriten, ohne Anfrage oder Bestätigung. Der Werkstatt-Dialog «Firma
+beauftragen» zeigt Favoriten oben (★, Stern-Schalter neben der Auswahl). Im Portal «Meine Firma» pflegt der Firmen-Admin
+seine Favoriten-Vereine und kann «Nur Aufträge von meinen Favoriten» einschalten. Details: [reparaturen-firmen.md](./reparaturen-firmen.md) 4.1.
+
 ### Parallel
 
 Öffentlicher QR-Code (`PublicWorkshopView`) bleibt für Einzeltickets ohne Login nutzbar.

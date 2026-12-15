@@ -105,6 +105,13 @@
         <p v-if="saveSuccess" class="form-success">{{ saveSuccess }}</p>
       </div>
     </form>
+
+    <SupplierFavoriteDepartments
+      v-if="profile && !loading && !loadError"
+      :company-id="companyId"
+      :can-edit="canEdit"
+      :only-favorite-orders="profile.only_favorite_orders"
+    />
   </div>
 </template>
 
@@ -113,6 +120,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import AddressForm from '@/components/AddressForm.vue'
+import SupplierFavoriteDepartments from '@/components/supplier/SupplierFavoriteDepartments.vue'
 import type { AddressFormData } from '@/api/addresses'
 import {
   getSupplierCompany,
