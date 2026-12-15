@@ -43,7 +43,7 @@ export type PublicShop = {
   offers: PublicShopOffer[]
 }
 
-export type PublicShopOffer = { id: string; title: string; description: string; price_chf: number; condition: GaOfferCondition; pickup_place: string; available: number; path?: string | null }
+export type PublicShopOffer = { id: string; title: string; description: string; price_chf: number; condition: GaOfferCondition; pickup_place: string; visibility?: GaOfferVisibility; available: number; path?: string | null }
 
 /** Angebot über seinen Public Code; offer = null, wenn es nichts anzuzeigen gibt (unbekannt, Entwurf, nicht öffentlich). */
 export type PublicShopOfferResult = { open: boolean; department_id: string | null; shop_name: string | null; closes_at: string | null; offer: PublicShopOffer | null; path: string | null }
@@ -86,8 +86,11 @@ export async function getGaShopPreview(departmentId: string): Promise<PublicShop
   return (await apiClient.get<PublicShop>(`${base(departmentId)}/preview`)).data
 }
 
-export async function getPublicShop(departmentId: string): Promise<PublicShop> {
-  return (await apiClient.get<PublicShop>(`/api/public/ga-shop/${departmentId}`)).data
+/** Angemeldet (`member`) mit den internen Angeboten, die der Server dem Benutzer zeigt; sonst nur die öffentlichen. */
+const shopBase = (member: boolean) => (member ? '/api/ga-shop' : '/api/public/ga-shop')
+
+export async function getPublicShop(departmentId: string, member = false): Promise<PublicShop> {
+  return (await apiClient.get<PublicShop>(`${shopBase(member)}/${departmentId}`)).data
 }
 
 export type OpenShop = { id: string; name: string; opens_at: string; closes_at: string }
@@ -105,6 +108,7 @@ export async function reserveInPublicShop(
   departmentId: string,
   offerId: string,
   data: { name: string; email: string; phone: string; address: string; quantity: number },
+  member = false,
 ): Promise<{ id: string; expires_at: string }> {
-  return (await apiClient.post<{ id: string; expires_at: string }>(`/api/public/ga-shop/${departmentId}/offers/${offerId}/reserve`, data)).data
+  return (await apiClient.post<{ id: string; expires_at: string }>(`${shopBase(member)}/${departmentId}/offers/${offerId}/reserve`, data)).data
 }

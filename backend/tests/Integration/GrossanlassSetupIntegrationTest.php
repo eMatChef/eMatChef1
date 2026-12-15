@@ -752,6 +752,19 @@ final class GrossanlassSetupIntegrationTest extends TestCase
             self::assertSame('Anlass-Shop', $shops[0]['name']);
             self::assertSame(['id', 'name', 'opens_at', 'closes_at'], array_keys($shops[0]));
 
+            // Interne Angebote: ohne Anmeldung unsichtbar und nicht reservierbar; Mitglieder der Organisation sehen und reservieren sie.
+            $internal = $c->offers->save($c->dept(), $mw(), null, ['title' => 'Kochkiste', 'price_chf' => 30, 'quantity' => 2, 'visibility' => 'organisation']);
+            $c->offers->setStatus($c->dept(), $mw(), $internal['id'], 'published');
+            self::assertNotContains($internal['id'], array_column($c->offers->publicOffers(self::GA)['offers'], 'id'));
+            try {
+                $c->offers->reserve(self::GA, $internal['id'], $buyer + ['quantity' => 1]);
+                self::fail('internes Angebot ohne Anmeldung');
+            } catch (\InvalidArgumentException) {
+            }
+            $member = array_column($c->offers->publicOffers(self::GA, false, $mw())['offers'], 'visibility', 'id');
+            self::assertSame('organisation', $member[$internal['id']] ?? null);
+            $c->offers->reserve(self::GA, $internal['id'], $buyer + ['quantity' => 1], $mw());
+
             // Ausserhalb des Fensters bleibt der Shop leer.
             $c->conn->executeStatement("UPDATE department_grossanlass_config SET shop_closes_at = now() - interval '1 hour' WHERE department_id = ?", [self::GA]);
             $c->em->clear();

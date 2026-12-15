@@ -25,7 +25,7 @@ import { EButton, EDialog, ETextField } from '@/components/form/base'
 import { reserveInPublicShop } from '@/api/grossanlassShop'
 
 // Reservierungsformular des öffentlichen Shops (Übersicht und Angebotsseite).
-const props = defineProps<{ modelValue: boolean; departmentId: string; offerId: string }>()
+const props = defineProps<{ modelValue: boolean; departmentId: string; offerId: string; member?: boolean }>()
 const emit = defineEmits<{ 'update:modelValue': [boolean]; reserved: [] }>()
 const { t } = useI18n()
 const done = ref(false)
@@ -44,7 +44,7 @@ async function submit() {
   busy.value = true
   formError.value = ''
   try {
-    await reserveInPublicShop(props.departmentId, props.offerId, { ...form, quantity: Number(form.quantity) })
+    await reserveInPublicShop(props.departmentId, props.offerId, { ...form, quantity: Number(form.quantity) }, props.member)
     done.value = true
     emit('reserved')
   } catch (e: unknown) {
