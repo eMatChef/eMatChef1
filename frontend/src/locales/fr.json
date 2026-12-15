@@ -134,51 +134,6 @@
       "notFoundTitle": "Article introuvable",
       "notFoundBody": "L'article demandé n'existe pas ou a été supprimé."
     },
-    "landing": {
-      "kicker": "Gestion du matériel",
-      "heroTitle": "Le matériel sous contrôle, l'équipe alignée",
-      "heroSubtitle": "eMatChef vous aide pour le stock, les prêts et la vue d'ensemble - pour les locations et les équipes bien organisées.",
-      "primaryCta": "Connexion",
-      "secondaryCta": "Questions & réponses",
-      "intro": {
-        "title": "S'organiser simplement en numérique",
-        "paragraph1": "Vous cherchez une solution numérique claire pour le matériel, le stock et les prêts ? eMatChef s'adresse aux équipes et aux services de location : vous gardez la vue sur les stocks, les emplacements et les mouvements - sans chaos de tableaux ni paperasse.",
-        "paragraph2": "L'application fonctionne dans le navigateur, est basée sur les rôles et s'adapte à chaque organisation. Les infos QR publiques aident à retrouver rapidement le matériel."
-      },
-      "features": {
-        "title": "Ce que eMatChef permet",
-        "items": [
-          {
-            "title": "Tout au même endroit",
-            "text": "Matériel, emplacements, quantités et mouvements - structurés et traçables."
-          },
-          {
-            "title": "QR & infos publiques",
-            "text": "Numéros de série et indications visibles pour tous lorsque c'est pertinent."
-          },
-          {
-            "title": "Rôles & départements",
-            "text": "Qui peut voir et modifier quoi ? Droits par équipe et par organisation."
-          },
-          {
-            "title": "Prêts & stock",
-            "text": "Documenter les réservations et les déplacements sans risque de doublons."
-          },
-          {
-            "title": "Modèles & paramètres",
-            "text": "Modèles et configuration spécifiques à l'organisation - pas de solution unique."
-          },
-          {
-            "title": "Dans le navigateur",
-            "text": "Aucune installation nécessaire : connectez-vous et commencez."
-          }
-        ]
-      },
-      "cta": {
-        "titleSrOnly": "Commencer",
-        "text": "Prêt ? Connectez-vous et travaillez avec votre département dans une interface commune."
-      }
-    },
     "impressum": {
       "fallbackProviderHeading": "Informations de l'éditeur",
       "fallbackRepresentativeHeading": "Représentant habilité",

@@ -63,7 +63,7 @@
         <div class="plt-features">
           <ECard
             v-for="(f, i) in landing.features"
-            :key="i"
+            :key="f.id"
             variant="outlined"
             class="plt-feature-card"
           >
@@ -79,33 +79,26 @@
       </div>
     </section>
 
-    <section class="plt-section plt-section--alt" aria-labelledby="section-qr-overview">
+    <section
+      v-if="landing.audiences.length"
+      class="plt-section plt-section--alt"
+      aria-labelledby="section-audiences"
+    >
       <div class="plt-container">
-        <h2 id="section-qr-overview">{{ t('public.qrOverview.title') }}</h2>
-        <p class="plt-lead plt-qr-lead">{{ t('public.qrOverview.lead') }}</p>
+        <h2 v-if="landing.audiencesTitle" id="section-audiences">{{ landing.audiencesTitle }}</h2>
         <div class="plt-features">
-          <ECard variant="outlined" class="plt-feature-card">
+          <ECard
+            v-for="(a, i) in landing.audiences"
+            :key="a.id"
+            variant="outlined"
+            class="plt-feature-card"
+          >
             <div class="plt-feature-card__body">
-              <h3>{{ t('public.qrOverview.materialTitle') }}</h3>
-              <p>{{ t('public.qrOverview.materialText') }}</p>
-            </div>
-          </ECard>
-          <ECard variant="outlined" class="plt-feature-card">
-            <div class="plt-feature-card__body">
-              <h3>{{ t('public.qrOverview.activityTitle') }}</h3>
-              <p>{{ t('public.qrOverview.activityText') }}</p>
-            </div>
-          </ECard>
-          <ECard variant="outlined" class="plt-feature-card">
-            <div class="plt-feature-card__body">
-              <h3>{{ t('public.qrOverview.workshopTitle') }}</h3>
-              <p>{{ t('public.qrOverview.workshopText') }}</p>
-            </div>
-          </ECard>
-          <ECard variant="outlined" class="plt-feature-card">
-            <div class="plt-feature-card__body">
-              <h3>{{ t('public.qrOverview.cardTitle') }}</h3>
-              <p>{{ t('public.qrOverview.cardText') }}</p>
+              <div class="plt-feature-card__icon" aria-hidden="true">
+                <v-icon :icon="featureIcon(a.icon, i)" size="26" />
+              </div>
+              <h3>{{ a.title }}</h3>
+              <p>{{ a.text }}</p>
             </div>
           </ECard>
         </div>
@@ -148,14 +141,21 @@ import { useSiteContentStore } from '@/stores/siteContent'
 import { getAppEntryTarget, getAppLoginTarget } from '@/utils/appLoginUrl'
 import { useAuthStore } from '@/stores/auth'
 import { resolveLandingFeatureIcon } from '@/utils/landingFeatureIcons'
-import { parseLandingCtaFaqLink, resolveLandingDisplay } from '@/utils/publicLanding'
+import { currentHelpText, helpSectionIds } from '@/composables/useHelpTextEdits'
+import {
+  landingCardsKey,
+  landingKey,
+  normalizeLandingSettings,
+  parseLandingCtaFaqLink,
+  resolveLandingDisplay,
+} from '@/utils/publicLanding'
 
 function featureIcon(icon: string, index: number): string {
   return resolveLandingFeatureIcon(icon, index)
 }
 
 const site = useSiteContentStore()
-const { t, locale } = useI18n()
+const { t, te, locale } = useI18n()
 const authStore = useAuthStore()
 
 onMounted(() => {
@@ -163,8 +163,18 @@ onMounted(() => {
   void authStore.loadUserSessionFromCookie()
 })
 
+/** Übersetzung aus Weblate, sonst der deutsche Text (mit bearbeiteter Fassung aus «Site-Inhalt»). */
+function landingText(key: string): string {
+  const full = landingKey(key)
+  const loc = String(locale.value)
+  if (!loc.startsWith('de') && (te(full, loc) || te(full, loc.split('-')[0]))) return t(full)
+  return currentHelpText('app', full)
+}
+
 const landing = computed(() =>
-  resolveLandingDisplay(site.getContent('landing'), String(locale.value)),
+  resolveLandingDisplay(normalizeLandingSettings(site.getContent('landing')), landingText, (block) =>
+    helpSectionIds(landingCardsKey(block), 'title'),
+  ),
 )
 
 const isPublicLoggedIn = computed(() => authStore.isLoggedIn)
@@ -217,12 +227,6 @@ const secondaryIsInternal = computed(() => landing.value.secondaryCtaPath.starts
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
-}
-
-.plt-qr-lead {
-  max-width: 40rem;
-  margin: 0 0 1.25rem;
-  color: var(--plt-text-soft);
 }
 
 .plt-feature-card {
