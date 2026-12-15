@@ -37,6 +37,9 @@
           </EButton>
         </div>
         <p v-if="joinCodeData?.invite_url" class="invite-url-hint">{{ joinCodeData.invite_url }}</p>
+        <div v-if="joinQrDataUrl" class="join-qr">
+          <img :src="joinQrDataUrl" :alt="t('supplierTeam.joinQrAlt')" width="180" height="180" />
+        </div>
       </section>
 
       <section class="team-section">
@@ -104,6 +107,7 @@ import {
   type SupplierMembershipRow,
 } from '@/api/supplierMemberships'
 import { EButton, ESelect } from '@/components/form/base'
+import QRCode from 'qrcode'
 import EEmptyState from '@/components/layout/EEmptyState.vue'
 import ELoadingState from '@/components/layout/ELoadingState.vue'
 
@@ -131,6 +135,12 @@ const joinCodeLoading = ref(false)
 const savingUserId = ref<string | null>(null)
 const memberships = ref<SupplierMembershipRow[]>([])
 const joinCodeData = ref<SupplierJoinCodeData | null>(null)
+const joinQrDataUrl = ref('')
+
+// Wie beim Department-Join-Code: QR für den Einladungslink, nach «Code erneuern» neu erzeugt.
+watch(joinCodeData, async (data) => {
+  joinQrDataUrl.value = data?.invite_url ? await QRCode.toDataURL(data.invite_url, { width: 180, margin: 1 }) : ''
+})
 
 async function loadTeam() {
   loading.value = true
@@ -288,6 +298,10 @@ onMounted(() => {
   padding: 8px 12px;
   font-weight: 700;
   letter-spacing: 1px;
+}
+
+.join-qr {
+  margin-top: 12px;
 }
 
 .invite-url-hint {

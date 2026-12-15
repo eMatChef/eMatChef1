@@ -20,6 +20,7 @@
       "fallbackDocumentDescription": "Materialverwaltung für Vermietungen – eMatChef.",
       "routeDescriptionDefault": "eMatChef – Materialverwaltung für Vermietungen.",
       "titles": {
+        "supplierCompaniesAdmin": "Verwaltung · Firmen · eMatChef",
         "profile": "Profil · eMatChef",
         "profileLogin": "Profil · Anmeldung · eMatChef",
         "profileDevices": "Profil · Geräte & Aktivität · eMatChef",
@@ -2313,6 +2314,7 @@
     "title": "Team",
     "joinCodeTitle": "Join-Code",
     "joinCodeHint": "Teile diesen Code mit Kolleginnen und Kollegen. Nach dem Login können sie der Firma beitreten.",
+    "joinQrAlt": "QR-Code zum Beitreten",
     "copyCode": "Code kopieren",
     "copyLink": "Link kopieren",
     "regenerate": "Code erneuern",
@@ -8087,6 +8089,7 @@
       "websiteContent": "Hauptseite & Blog",
       "globalAddresses": "Globale Adressen",
       "supplierGlobalReview": "Lieferanten-Freigabe",
+      "supplierCompanies": "Firmen",
       "jsLeihkatalog": "J+S-Leihkatalog",
       "systemJobs": "System-Jobs",
       "supportRequests": "Supportanfragen",
@@ -17514,5 +17517,37 @@
         }
       }
     }
+  },
+  "supplierCompaniesAdmin": {
+    "title": "Firmen",
+    "subtitle": "Firmen, die deine Organisation angelegt hat. Sie sind sofort aktiv und für alle Organisationen sichtbar; bearbeiten und sperren kann nur deine Organisation (und der Plattform-Admin).",
+    "create": "Firma anlegen",
+    "createTitle": "Firma anlegen",
+    "editTitle": "Firma bearbeiten",
+    "createHint": "Die Firma ist nach dem Speichern sofort aktiv und für alle Organisationen sichtbar. Sie gehört nicht deiner Organisation.",
+    "empty": "Deine Organisation hat noch keine Firmen angelegt.",
+    "columns": {
+      "name": "Name",
+      "city": "Ort",
+      "organisation": "Angelegt von",
+      "status": "Status"
+    },
+    "fields": {
+      "name": "Name der Firma",
+      "organisation": "Anlegende Organisation",
+      "street": "Strasse",
+      "streetNumber": "Nr.",
+      "postalCode": "PLZ",
+      "city": "Ort",
+      "email": "E-Mail",
+      "phone": "Telefon"
+    },
+    "suspend": "Sperren",
+    "suspendTitle": "Firma sperren?",
+    "suspendMessage": "«{name}» kann danach keine Aufträge mehr erhalten. Entsperren kann nur der Plattform-Admin.",
+    "suspended": "Firma gesperrt",
+    "saved": "Firma gespeichert",
+    "errorLoad": "Firmen konnten nicht geladen werden.",
+    "errorSave": "Firma konnte nicht gespeichert werden."
   }
 }

@@ -8,6 +8,7 @@
   "router": {
     "meta": {
       "titles": {
+        "supplierCompaniesAdmin": "Admin · Companies · eMatChef",
         "profile": "Profile · eMatChef",
         "profileLogin": "Profile · Sign-in · eMatChef",
         "profileDevices": "Profile · Devices & activity · eMatChef",
@@ -2077,6 +2078,7 @@
     "title": "Team",
     "joinCodeTitle": "Join code",
     "joinCodeHint": "Share this code with colleagues. After signing in they can join your company.",
+    "joinQrAlt": "QR code to join",
     "copyCode": "Copy code",
     "copyLink": "Copy link",
     "regenerate": "Regenerate code",
@@ -9096,6 +9098,7 @@
       "websiteContent": "Landing page & blog",
       "globalAddresses": "Global addresses",
       "supplierGlobalReview": "Supplier global review",
+      "supplierCompanies": "Companies",
       "systemJobs": "System jobs",
       "supportRequests": "Support requests",
       "organisations": "Organisations",
@@ -14482,5 +14485,37 @@
         }
       }
     }
+  },
+  "supplierCompaniesAdmin": {
+    "title": "Companies",
+    "subtitle": "Companies created by your organisation. They are active immediately and visible to all organisations; only your organisation (and the platform admin) can edit or suspend them.",
+    "create": "Create company",
+    "createTitle": "Create company",
+    "editTitle": "Edit company",
+    "createHint": "The company is active as soon as you save it and is visible to all organisations. It does not belong to your organisation.",
+    "empty": "Your organisation has not created any companies yet.",
+    "columns": {
+      "name": "Name",
+      "city": "City",
+      "organisation": "Created by",
+      "status": "Status"
+    },
+    "fields": {
+      "name": "Company name",
+      "organisation": "Creating organisation",
+      "street": "Street",
+      "streetNumber": "No.",
+      "postalCode": "Postcode",
+      "city": "City",
+      "email": "Email",
+      "phone": "Phone"
+    },
+    "suspend": "Suspend",
+    "suspendTitle": "Suspend company?",
+    "suspendMessage": "“{name}” will no longer receive orders. Only the platform admin can lift the suspension.",
+    "suspended": "Company suspended",
+    "saved": "Company saved",
+    "errorLoad": "Companies could not be loaded.",
+    "errorSave": "Company could not be saved."
   }
 }

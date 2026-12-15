@@ -118,14 +118,15 @@ Relevante Code-Stellen (Referenz):
 
 Mehrere User pro Lieferanten-Firma; **Support-Onboarding**; Navigation **„Meine Firma“** mit öffentlichen Kontaktdaten. Phase 1 = Fundament — **kein** Katalog, Shop oder Delivery.
 
-### Onboarding (Antrag → Support → Login)
+### Onboarding (Anlage → Login)
 
-**Keine Self-Registration für neue Firmen.**
+**Keine Self-Registration für neue Firmen.** Firmen legen der Plattform-Admin oder Org- und Suborg-Admins an
+(Entscheid PO, 14.12.2026, [reparaturen-firmen.md](./reparaturen-firmen.md) Abschnitt 3).
 
 ```text
-Firma stellt Antrag an Support (ematchef.ch)
+Firma stellt Antrag an Support (ematchef.ch) oder an eine Organisation
         ↓
-Plattform-Admin legt SupplierCompany an (status = active)
+Plattform-Admin oder Org-/Suborg-Admin legt SupplierCompany an (status = active)
         ↓
 Optional: Legacy-Adresse (scope=global) → Firma verknüpfen
         ↓
@@ -138,9 +139,10 @@ Weitere User: Firmen-admin per Team / Join-Code (siehe unten)
 
 | Schritt | Wer |
 |---------|-----|
-| Antrag / Freischaltung | Support + Plattform-Admin |
+| Firma anlegen | Plattform-Admin (`Globale Adressen`) oder Org-/Suborg-Admin (`Verwaltung → Firmen`) |
+| Firma bearbeiten / sperren | Plattform-Admin alle; Org-/Suborg-Admin nur Firmen, die seine Organisation angelegt hat. Entsperren nur Plattform-Admin |
 | Legacy `scope=global` → Firma | Plattform-Admin („Als Supplier-Firma aktivieren“) |
-| Erster Login | Support stellt Zugang zu |
+| Erster Login | Support / Plattform-Admin stellt Zugang zu (Mitglieder verwalten bleibt beim Plattform-Admin) |
 | Weitere Mitarbeiter | Firmen-**admin** (Membership + Join-Code) |
 
 ### Navigation & Login-Verhalten
@@ -635,7 +637,7 @@ Capabilities der Firma (`catalog`, `repairs`, …) schränken ein, **welche Bere
 | **Address-Umbau** | Zentral — `MaterialImportService`, `GlobalAddressController`, Wizard, BatchModal, Seeds |
 | **GLOBAL000000** | Nach Migration deprecaten/löschen (Abschnitt 8) |
 | **J&S** | Nicht Supplier-Portal — `dept_js00000` / `is_js_material` beim Umbau unberührt |
-| **Self-Registration Firmen** | Nein — Antrag an Support; Join-Code nur für Team innerhalb bestehender Firma |
+| **Self-Registration Firmen** | Nein — Anlage durch Plattform-Admin oder Org-/Suborg-Admin; Join-Code nur für Team innerhalb bestehender Firma |
 
 ---
 
@@ -685,9 +687,10 @@ SupplierCompany
     supplier_address_id  →  address (scope=supplier, type=supplier)
 ```
 
-Beim Anlegen einer Firma (Support/Admin):
+Beim Anlegen einer Firma (Plattform-Admin oder Org-/Suborg-Admin, `SupplierCompanyManagementService`):
 
-1. `SupplierCompany` anlegen
+1. `SupplierCompany` anlegen; `created_by_user_id` und `created_by_organisation_id` festhalten (beim Suborg-Admin die
+   Organisation seiner Department-Wurzel; Altdaten und Plattform-Admin ohne Angabe: `NULL`)
 2. `address` mit `scope=supplier`, `type=supplier`, Kontaktdaten — **öffentlich** für alle MW
 3. `supplier_company_id` ↔ `supplier_address_id` in einer Transaktion (siehe CHECK-Constraint)
 4. UNIQUE empfohlen: eine Haupt-Adresse pro Firma

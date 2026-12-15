@@ -24,7 +24,6 @@
             :disabled="!canEdit"
             maxlength="255"
             hide-details="auto"
-            class="form-field-grow"
           />
           <ETextField
             v-model="form.manufacturer_key"
@@ -34,7 +33,6 @@
             :disabled="!canEdit"
             maxlength="120"
             hide-details="auto"
-            class="form-field-grow"
           />
         </div>
       </section>
@@ -427,8 +425,10 @@ onMounted(() => {
   gap: 16px;
 }
 
-.form-field-grow {
-  flex: 1 1 240px;
+/* ETextField reicht `class` an das innere Feld weiter, nicht an seine Wurzel; darum die Wurzel direkt ansprechen. */
+.form-row > .e-form-field {
+  flex: 1 1 280px;
+  min-width: 0;
 }
 
 .form-hint {

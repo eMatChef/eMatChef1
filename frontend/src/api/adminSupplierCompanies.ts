@@ -9,6 +9,8 @@ export interface AdminSupplierCompany {
   capabilities: string[]
   linked_department_id: string | null
   status: SupplierCompanyStatus
+  created_by_user_id?: string | null
+  created_by_organisation_id?: string | null
   created_at: string
   updated_at: string
   address?: Record<string, unknown> | null
@@ -33,6 +35,8 @@ export interface CreateSupplierCompanyPayload {
   address?: Record<string, string | null | undefined>
   admin_user_email?: string | null
   admin_user_id?: string | null
+  /** Anlegende Organisation; beim Org-/Suborg-Admin nötig, wenn er mehrere Organisationen verwaltet. */
+  organisation_id?: string | null
 }
 
 export interface PromoteGlobalAddressPayload {

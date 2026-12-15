@@ -13,6 +13,8 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ORM\Entity(repositoryClass: SupplierCompanyRepository::class)]
 #[ORM\Table(name: 'supplier_company')]
 #[ORM\Index(name: 'idx_supplier_company_status', columns: ['status'])]
+#[ORM\Index(name: 'idx_supplier_company_created_by_org', columns: ['created_by_organisation_id'])]
+#[ORM\Index(name: 'idx_supplier_company_created_by_user', columns: ['created_by_user_id'])]
 #[ORM\UniqueConstraint(name: 'uniq_supplier_company_join_code', columns: ['join_code'])]
 #[ORM\UniqueConstraint(name: 'uniq_supplier_company_address', columns: ['supplier_address_id'])]
 #[ORM\UniqueConstraint(name: 'uniq_supplier_company_manufacturer_key', columns: ['manufacturer_key'])]
@@ -67,6 +69,16 @@ class SupplierCompany
     /** Firma nimmt Reparaturaufträge nur von Departments an, die sie als Favorit markiert hat. */
     #[ORM\Column(name: 'only_favorite_orders', type: 'boolean', options: ['default' => false])]
     private bool $onlyFavoriteOrders = false;
+
+    /** Wer die Firma angelegt hat; null bei Altdaten oder gelöschtem Benutzer. */
+    #[ORM\ManyToOne(targetEntity: User::class)]
+    #[ORM\JoinColumn(name: 'created_by_user_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
+    private ?User $createdBy = null;
+
+    /** Anlegende Organisation (Org-/Suborg-Admin); sie darf die Firma bearbeiten und sperren, besitzt sie aber nicht. */
+    #[ORM\ManyToOne(targetEntity: Organisation::class)]
+    #[ORM\JoinColumn(name: 'created_by_organisation_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
+    private ?Organisation $createdByOrganisation = null;
 
     #[ORM\Column(name: 'created_at', type: 'datetime')]
     private \DateTime $createdAt;
@@ -227,6 +239,28 @@ class SupplierCompany
         return $this->status === self::STATUS_ACTIVE;
     }
 
+    public function getCreatedBy(): ?User
+    {
+        return $this->createdBy;
+    }
+
+    public function setCreatedBy(?User $createdBy): self
+    {
+        $this->createdBy = $createdBy;
+        return $this;
+    }
+
+    public function getCreatedByOrganisation(): ?Organisation
+    {
+        return $this->createdByOrganisation;
+    }
+
+    public function setCreatedByOrganisation(?Organisation $organisation): self
+    {
+        $this->createdByOrganisation = $organisation;
+        return $this;
+    }
+
     public function getCreatedAt(): \DateTime
     {
         return $this->createdAt;
@@ -274,6 +308,8 @@ class SupplierCompany
             'capabilities' => $this->capabilities,
             'linked_department_id' => $this->linkedDepartmentId,
             'status' => $this->status,
+            'created_by_user_id' => $this->createdBy?->getId(),
+            'created_by_organisation_id' => $this->createdByOrganisation?->getId(),
             'created_at' => $this->createdAt->format('c'),
             'updated_at' => $this->updatedAt->format('c'),
         ];

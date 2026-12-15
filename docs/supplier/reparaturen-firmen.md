@@ -37,7 +37,7 @@ umfasst genau ein Ticket; kein Kostendach; Zuweisung prüft nicht, ob die Firma 
 - `ENTSCHIEDEN` **Die Firma pflegt ihr Angebot selbst:** Zeltmodelle bzw. Vorlagen mit Teilen, Reparaturpositionen,
   Diagramm-Markierungen, Bildern, Grundgebühren, Diensten (waschen, imprägnieren) und Preisen.
 - `ENTSCHIEDEN` **Firmen anlegen dürfen auch Org- und Suborg-Admins** (`org`, `sub`), nicht nur der Plattform-Admin.
-  Das ändert die bisherige Regel in [supplier-portal.md](./supplier-portal.md) («nur Support/Plattform-Admin»). Eine
+  Das ändert die bisherige Regel in [supplier-portal.md](./supplier-portal.md) («nur Support/Plattform-Admin»; dort nachgeführt). Eine
   Selbstregistrierung von Firmen gibt es weiterhin nicht. Die Firma ist danach plattformweit sichtbar und gehört nicht
   der anlegenden Organisation; `created_by` und die anlegende Organisation werden festgehalten. Die Firma ist sofort
   aktiv (`status = active`); der Superadmin kann sie jederzeit sperren (Entscheid PO, 14.12.2026). Bearbeiten und

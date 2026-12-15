@@ -48,6 +48,7 @@
   "router": {
     "meta": {
       "titles": {
+        "supplierCompaniesAdmin": "Administration · Entreprises · eMatChef",
         "publicLookup": "Info matériel · eMatChef",
         "openFromQr": "QR · eMatChef",
         "landingHome": "eMatChef – gestion du matériel pour associations et locations",
@@ -1566,5 +1567,37 @@
           "step6Body": "Dès que les conditions sont remplies, le MW ou la direction OK libère ici le grand événement pour les autres rôles. La visite ne fait que montrer – tu fais la configuration ensuite toi-même."
         }
     }
+  },
+  "supplierCompaniesAdmin": {
+    "title": "Entreprises",
+    "subtitle": "Entreprises créées par ton organisation. Elles sont actives immédiatement et visibles par toutes les organisations ; seule ton organisation (et l'admin de la plateforme) peut les modifier ou les bloquer.",
+    "create": "Créer une entreprise",
+    "createTitle": "Créer une entreprise",
+    "editTitle": "Modifier l'entreprise",
+    "createHint": "L'entreprise est active dès l'enregistrement et visible par toutes les organisations. Elle n'appartient pas à ton organisation.",
+    "empty": "Ton organisation n'a pas encore créé d'entreprise.",
+    "columns": {
+      "name": "Nom",
+      "city": "Localité",
+      "organisation": "Créée par",
+      "status": "Statut"
+    },
+    "fields": {
+      "name": "Nom de l'entreprise",
+      "organisation": "Organisation créatrice",
+      "street": "Rue",
+      "streetNumber": "N°",
+      "postalCode": "NPA",
+      "city": "Localité",
+      "email": "E-mail",
+      "phone": "Téléphone"
+    },
+    "suspend": "Bloquer",
+    "suspendTitle": "Bloquer l'entreprise ?",
+    "suspendMessage": "« {name} » ne pourra plus recevoir de commandes. Seul l'admin de la plateforme peut la débloquer.",
+    "suspended": "Entreprise bloquée",
+    "saved": "Entreprise enregistrée",
+    "errorLoad": "Impossible de charger les entreprises.",
+    "errorSave": "Impossible d'enregistrer l'entreprise."
   }
 }

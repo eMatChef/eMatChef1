@@ -184,6 +184,14 @@ const visibleMenuItems = computed((): MenuItem[] => {
       to: '/admin-dashboard/verwaltung/js-leihkatalog',
     })
   }
+  if (isAdminDashboardRoute.value && canManageOrganisations.value) {
+    secondaryItems.push({
+      id: 'supplier-companies',
+      label: t('verwaltung.nav.supplierCompanies'),
+      mdiIcon: 'mdi-store-outline',
+      to: '/admin-dashboard/verwaltung/supplier-companies',
+    })
+  }
   if (canEditGlobalTemplates.value) {
     secondaryItems.push({
       id: 'print-catalog',

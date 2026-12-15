@@ -55,6 +55,7 @@ export const HELP_PAGES: Record<string, HelpPage> = {
   SuperadminHomeDashboard: { area: 'admin' },
   AdminGlobalAddresses: { area: 'admin' },
   AdminSupplierGlobalReview: { area: 'admin' },
+  AdminSupplierCompanies: { area: 'admin' },
   AdminJsLeihkatalog: { area: 'admin' },
   AdminPrintCatalog: { area: 'admin' },
   AdminDashboard: { area: 'admin' },
