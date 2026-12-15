@@ -64,7 +64,7 @@ docker compose exec backend ./vendor/bin/phpunit
 docker compose exec backend ./vendor/bin/phpstan analyse --memory-limit=1G --no-progress
 ```
 
-Ohne laufenden Stack oder in Worktrees: `bash scripts/hooks/docker-checks.sh frontend|backend` (mit `EMATCHEF_HOOK_FULL=1` inkl. Integrationstests gegen eine Wegwerf-Datenbank). Locales: `bash scripts/check-locales.sh`. E2E: `docs/E2E.md`.
+In Worktrees: `bash scripts/hooks/docker-checks.sh frontend|backend` (prüft den Worktree im zentralen Stack, nacheinander; mit `EMATCHEF_HOOK_FULL=1` inkl. Integrationstests gegen eine eigene Hook-Datenbank im zentralen PostgreSQL). Locales: `bash scripts/check-locales.sh`. E2E: `docs/E2E.md`.
 
 - Zuerst gezielte Tests, dann breiter. Nie einen Test als bestanden melden, der nicht gelaufen ist; nicht gelaufene oder fehlgeschlagene Prüfungen ausdrücklich nennen.
 - Tests nie abschwächen oder entfernen, nur damit etwas grün wird.
