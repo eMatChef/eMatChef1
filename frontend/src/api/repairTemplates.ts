@@ -28,6 +28,10 @@ export interface PlatformRepairTemplate {
   id: string
   template_key: string
   name: string
+  manufacturer?: string | null
+  /** NULL = Plattform-Vorlage, sonst eigene Vorlage dieser Firma */
+  owner_supplier_company_id?: string | null
+  owner_supplier_company_name?: string | null
   material_class: string
   is_active: boolean
   created_at: string

@@ -22,9 +22,20 @@ export interface SupplierRepairServicesJson {
 export interface SupplierRepairTemplate extends Omit<DepartmentRepairTemplate, 'department_id'> {
   supplier_company_id: string
   services_json: SupplierRepairServicesJson
+  manufacturer?: string | null
+  /** Eigene Vorlage der Firma (Struktur gehört der Firma) statt Plattform-Vorlage */
+  is_own?: boolean
+  owner_supplier_company_id?: string | null
 }
 
-export interface UpdateSupplierRepairTemplateRequest {
+export interface SupplierOwnRepairTemplateFields {
+  name?: string
+  manufacturer?: string | null
+  structure_json?: RepairTemplateStructure
+  diagram_json?: Record<string, unknown> | null
+}
+
+export interface UpdateSupplierRepairTemplateRequest extends SupplierOwnRepairTemplateFields {
   prices_json?: RepairTemplatePricesJson
   services_json?: SupplierRepairServicesJson
   flat_rate_chf?: string | null
@@ -45,6 +56,31 @@ export async function importSupplierRepairTemplate(
   const { data } = await apiClient.post<SupplierRepairTemplate>(
     `/api/supplier-companies/${companyId}/repair-templates/import`,
     { template_key: templateKey },
+  )
+  return data
+}
+
+/** Eigene Vorlage der Firma anlegen */
+export async function createSupplierOwnRepairTemplate(
+  companyId: string,
+  payload: SupplierOwnRepairTemplateFields & { name: string },
+): Promise<SupplierRepairTemplate> {
+  const { data } = await apiClient.post<SupplierRepairTemplate>(
+    `/api/supplier-companies/${companyId}/repair-templates`,
+    payload,
+  )
+  return data
+}
+
+/** Plattform-Vorlage oder eigene Vorlage als neue eigene Vorlage kopieren */
+export async function copySupplierRepairTemplate(
+  companyId: string,
+  templateKey: string,
+  name?: string,
+): Promise<SupplierRepairTemplate> {
+  const { data } = await apiClient.post<SupplierRepairTemplate>(
+    `/api/supplier-companies/${companyId}/repair-templates/${templateKey}/copy`,
+    name ? { name } : {},
   )
   return data
 }
