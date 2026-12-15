@@ -8,8 +8,6 @@ import en from '@/locales/en.json'
 const api = vi.hoisted(() => ({ getOpenShops: vi.fn() }))
 vi.mock('@/api/grossanlassShop', () => api)
 
-vi.mock('@/components/layout/PublicContentPage.vue', () => ({ default: { template: '<div><slot name="hero" /><slot /></div>' } }))
-
 import ShopHomeView from './ShopHomeView.vue'
 
 const apps: ReturnType<typeof createApp>[] = []

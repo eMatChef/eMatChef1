@@ -1,8 +1,6 @@
 <template>
-  <PublicContentPage variant="content">
-    <template #hero>
-      <h1 class="plt-subpage-title">{{ result?.shop_name || t('grossanlass.shop.public.title') }}</h1>
-    </template>
+  <section class="public-card">
+    <h1 class="public-title">{{ result?.shop_name || t('grossanlass.shop.public.title') }}</h1>
 
     <p v-if="loading" role="status">{{ t('common.loading') }}</p>
     <p v-else-if="error" class="error" role="alert">{{ error }}</p>
@@ -21,14 +19,13 @@
     </article>
 
     <ShopReserveDialog v-if="result?.offer && result.department_id" v-model="dialogOpen" :department-id="result.department_id" :offer-id="result.offer.id" @reserved="load" />
-  </PublicContentPage>
+  </section>
 </template>
 
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import PublicContentPage from '@/components/layout/PublicContentPage.vue'
 import { EButton } from '@/components/form/base'
 import ShopReserveDialog from './ShopReserveDialog.vue'
 import { getPublicShopOffer, type PublicShopOfferResult } from '@/api/grossanlassShop'

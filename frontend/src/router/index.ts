@@ -436,6 +436,44 @@ const routes: RouteRecordRaw[] = [
     },
   },
   {
+    // Weiterverkaufs-Shop mit dem schlanken Kopf der QR-Seiten (Logo, Login bzw. Benutzer-Chip).
+    path: '/shop',
+    component: () => import('@/components/layout/ShopSiteLayout.vue'),
+    meta: { requiresAuth: false },
+    children: [
+      {
+        // Öffentlicher Weiterverkaufs-Shop eines Anlasses (shop.ematchef.ch/shop/{Anlass}).
+        path: ':departmentId',
+        name: 'ShopPublic',
+        component: () => import('@/views/public/ShopView.vue'),
+        meta: {
+          requiresAuth: false,
+          ...routeHead('shopPublic'),
+        },
+      },
+      {
+        // Startseite des Shop-Hosts: die gerade offenen Shops zur Auswahl.
+        path: '',
+        name: 'ShopHome',
+        component: () => import('@/views/public/ShopHomeView.vue'),
+        meta: {
+          requiresAuth: false,
+          ...routeHead('shopPublic'),
+        },
+      },
+      {
+        // Angebot im Weiterverkaufs-Shop: shop.ematchef.ch/shop/{shop-name}/{angebotsname}-{public-code}; massgebend ist allein der Code.
+        path: ':shopName/:offerSlug',
+        name: 'ShopOfferPublic',
+        component: () => import('@/views/public/ShopOfferView.vue'),
+        meta: {
+          requiresAuth: false,
+          ...routeHead('shopPublic'),
+        },
+      },
+    ],
+  },
+  {
     // Einmalzugang für Helfer ohne Login (Link per Mail, 24 Stunden).
     path: '/helfer/:token',
     name: 'HelperAccessPublic',
@@ -597,37 +635,6 @@ const routes: RouteRecordRaw[] = [
           requiresAuth: false,
           ...routeHead('impressum', 'impressum'),
         }
-      },
-      // Weiterverkaufs-Shop im gleichen Rahmen wie die öffentliche Seite (Logo, Sprache, Anmeldung).
-      {
-        // Öffentlicher Weiterverkaufs-Shop eines Anlasses (shop.ematchef.ch/shop/{Anlass}).
-        path: 'shop/:departmentId',
-        name: 'ShopPublic',
-        component: () => import('@/views/public/ShopView.vue'),
-        meta: {
-          requiresAuth: false,
-          ...routeHead('shopPublic'),
-        },
-      },
-      {
-        // Startseite des Shop-Hosts: die gerade offenen Shops zur Auswahl.
-        path: 'shop',
-        name: 'ShopHome',
-        component: () => import('@/views/public/ShopHomeView.vue'),
-        meta: {
-          requiresAuth: false,
-          ...routeHead('shopPublic'),
-        },
-      },
-      {
-        // Angebot im Weiterverkaufs-Shop: shop.ematchef.ch/shop/{shop-name}/{angebotsname}-{public-code}; massgebend ist allein der Code.
-        path: 'shop/:shopName/:offerSlug',
-        name: 'ShopOfferPublic',
-        component: () => import('@/views/public/ShopOfferView.vue'),
-        meta: {
-          requiresAuth: false,
-          ...routeHead('shopPublic'),
-        },
       },
       {
         path: 'datenschutz',

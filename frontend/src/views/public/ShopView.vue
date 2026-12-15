@@ -1,9 +1,7 @@
 <template>
-  <PublicContentPage variant="content">
-    <template #hero>
-      <h1 class="plt-subpage-title">{{ shop?.shop_name || t('grossanlass.shop.public.title') }}</h1>
-      <p v-if="shop?.open && shop.closes_at" class="plt-subpage-lead">{{ t('grossanlass.shop.public.openUntil', { when: formatDate(shop.closes_at) }) }}</p>
-    </template>
+  <section class="public-card">
+    <h1 class="public-title">{{ shop?.shop_name || t('grossanlass.shop.public.title') }}</h1>
+    <p v-if="shop?.open && shop.closes_at" class="muted">{{ t('grossanlass.shop.public.openUntil', { when: formatDate(shop.closes_at) }) }}</p>
 
     <p v-if="loading" role="status">{{ t('common.loading') }}</p>
     <p v-else-if="error" class="error" role="alert">{{ error }}</p>
@@ -28,14 +26,13 @@
     </template>
 
     <ShopReserveDialog v-model="dialogOpen" :department-id="departmentId" :offer-id="offerId" @reserved="reload" />
-  </PublicContentPage>
+  </section>
 </template>
 
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import PublicContentPage from '@/components/layout/PublicContentPage.vue'
 import { EButton } from '@/components/form/base'
 import ShopReserveDialog from './ShopReserveDialog.vue'
 import { getPublicShop, type PublicShop } from '@/api/grossanlassShop'

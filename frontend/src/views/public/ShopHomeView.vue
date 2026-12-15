@@ -1,8 +1,6 @@
 <template>
-  <PublicContentPage variant="content">
-    <template #hero>
-      <h1 class="plt-subpage-title">{{ t('grossanlass.shop.public.homeTitle') }}</h1>
-    </template>
+  <section class="public-card">
+    <h1 class="public-title">{{ t('grossanlass.shop.public.homeTitle') }}</h1>
     <p v-if="loading" role="status">{{ t('common.loading') }}</p>
     <p v-else-if="error" class="error" role="alert">{{ error }}</p>
     <p v-else-if="!shops.length" class="closed" data-testid="shop-none">{{ t('grossanlass.shop.public.homeNone') }}</p>
@@ -15,13 +13,12 @@
         </li>
       </ul>
     </template>
-  </PublicContentPage>
+  </section>
 </template>
 
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import PublicContentPage from '@/components/layout/PublicContentPage.vue'
 import { getOpenShops, type OpenShop } from '@/api/grossanlassShop'
 
 defineOptions({ name: 'ShopHomeView' })
