@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Service\Admin;
 
+use App\Controller\DepartmentLifecycleController;
 use App\Entity\Department;
 use App\Entity\MaterialItem;
 use App\Entity\Membership;
@@ -14,6 +15,7 @@ use App\Service\Admin\AdminCapabilityChecker;
 use App\Service\Admin\AdminCapabilityDepartmentScope;
 use App\Service\ActivityAccessService;
 use App\Service\Auth\AdminContextResolver;
+use App\Service\AuditLogger;
 use App\Service\Grossanlass\GrossanlassAccessService;
 use App\Service\Issue\IssuePhotoAccessService;
 use App\Service\Material\MaterialPhotoAccessService;
@@ -23,7 +25,11 @@ use App\Service\Workshop\WorkshopPhotoAccessService;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\EntityRepository;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\DependencyInjection\Container;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
+use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
  * Verwaltungszuständigkeit (Orgchef/Suborgchef) ist baumbasiert und getrennt von operativen Rollen:
@@ -314,6 +320,11 @@ final class AdminDepartmentScopeAuthorizationTest extends TestCase
                 return array_values($this->departments);
             }
 
+            public function find(mixed $id, $lockMode = null, $lockVersion = null): ?object
+            {
+                return $this->departments[$id] ?? null;
+            }
+
             public function findBy(array $criteria, ?array $orderBy = null, $limit = null, $offset = null): array
             {
                 $ids = (array) ($criteria['id'] ?? []);
@@ -358,6 +369,49 @@ final class AdminDepartmentScopeAuthorizationTest extends TestCase
         });
 
         return $em;
+    }
+
+    /** Deaktivieren/Reaktivieren: Org- und Suborgchef nur im eigenen Baum (Entscheid PO, 2026-12-15). */
+    public function testOrgAndSuborgchefArchiveOnlyInTheirOwnTree(): void
+    {
+        $orgchef = $this->user('org', ['ROLE_USER', 'ROLE_ORGANISATIONSCHEF'], [self::KV]);
+        $suborgchef = $this->user('sub', ['ROLE_USER', 'ROLE_SUBORGCHEF'], [self::SUED]);
+        $mw = $this->user('mw', ['ROLE_USER', 'ROLE_MATWART']);
+        $this->memberships[] = $this->membership($mw, self::MAT, 'dep-mw');
+
+        self::assertSame(200, $this->lifecycle($orgchef)->archive(self::MAT)->getStatusCode());
+        self::assertTrue($this->departments[self::MAT]->isArchived());
+        self::assertSame(200, $this->lifecycle($orgchef)->unarchive(self::MAT)->getStatusCode());
+        self::assertFalse($this->departments[self::MAT]->isArchived());
+        self::assertSame(403, $this->lifecycle($orgchef)->archive(self::FOREIGN)->getStatusCode(), 'fremde Organisation');
+
+        self::assertSame(200, $this->lifecycle($suborgchef)->archive(self::AUSSEN)->getStatusCode(), 'Unter-Department im eigenen Zweig');
+        self::assertSame(403, $this->lifecycle($suborgchef)->archive(self::KV)->getStatusCode(), 'übergeordnete Ebene');
+        self::assertSame(403, $this->lifecycle($suborgchef)->archive(self::MAT)->getStatusCode(), 'Geschwister-Zweig');
+        self::assertSame(403, $this->lifecycle($suborgchef)->deleteCheck(self::MAT)->getStatusCode());
+
+        self::assertSame(403, $this->lifecycle($mw)->archive(self::MAT)->getStatusCode(), 'operative Rolle reicht nicht');
+        self::assertFalse($this->departments[self::KV]->isArchived());
+        self::assertFalse($this->departments[self::FOREIGN]->isArchived());
+    }
+
+    public function testDeletingADepartmentStaysWithTheSuperadmin(): void
+    {
+        $attributes = (new \ReflectionMethod(DepartmentLifecycleController::class, 'delete'))->getAttributes(IsGranted::class);
+        self::assertCount(1, $attributes);
+        self::assertSame('ROLE_SUPERADMIN', $attributes[0]->newInstance()->attribute);
+    }
+
+    private function lifecycle(User $user): DepartmentLifecycleController
+    {
+        $controller = new DepartmentLifecycleController($this->entityManager(), $this->createMock(AuditLogger::class), $this->checker());
+        $tokens = new TokenStorage();
+        $tokens->setToken(new UsernamePasswordToken($user, 'main', $user->getRoles()));
+        $container = new Container();
+        $container->set('security.token_storage', $tokens);
+        $controller->setContainer($container);
+
+        return $controller;
     }
 
     private function checker(): AdminCapabilityChecker

@@ -281,6 +281,16 @@ class Department
         return $this;
     }
 
+    public function unarchive(): self
+    {
+        $this->archivedAt = null;
+        $this->archivedByUser = null;
+        $this->archivedByUserId = null;
+        $this->archiveReason = null;
+
+        return $this;
+    }
+
     public function isGrossanlass(): bool
     {
         return $this->isGrossanlass;

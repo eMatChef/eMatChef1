@@ -6,6 +6,7 @@ namespace App\Controller;
 
 use App\Entity\Department;
 use App\Entity\User;
+use App\Service\Admin\AdminCapabilityChecker;
 use App\Service\AuditLogger;
 use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
@@ -16,17 +17,20 @@ use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
- * Department deaktivieren, reaktivieren und löschen (nur Superadmin, Entscheid PO 2026-12-07).
+ * Department deaktivieren, reaktivieren und löschen (Entscheid PO 2026-12-07, erweitert 2026-12-15).
+ * Deaktivieren und Reaktivieren: Superadmin überall, Org- und Suborgchef im eigenen Department-Baum
+ * (`departments.edit` + AdminCapabilityChecker::canAdministerDepartment). Löschen bleibt beim Superadmin.
  * Löschen geht nur bei deaktiviertem Department ohne Mitgliedschaften, Unter-Departments und Lieferungen;
  * alles andere am Department (Material, Aktivitäten, Gruppen, ...) löscht die DB per ON DELETE CASCADE mit.
  */
 #[Route('/api/departments/{id}', name: 'api_department_lifecycle_')]
-#[IsGranted('ROLE_SUPERADMIN')]
+#[IsGranted('ROLE_USER')]
 final class DepartmentLifecycleController extends AbstractController
 {
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
         private readonly AuditLogger $auditLogger,
+        private readonly AdminCapabilityChecker $adminCapabilityChecker,
     ) {
     }
 
@@ -45,6 +49,9 @@ final class DepartmentLifecycleController extends AbstractController
     #[Route('/delete-check', name: 'delete_check', methods: ['GET'])]
     public function deleteCheck(string $id): JsonResponse
     {
+        if (!$this->canArchive($id)) {
+            return new JsonResponse(['error' => 'Zugriff verweigert'], 403);
+        }
         $department = $this->entityManager->getRepository(Department::class)->find($id);
         if (!$department instanceof Department) {
             return new JsonResponse(['error' => 'Department nicht gefunden'], 404);
@@ -54,6 +61,7 @@ final class DepartmentLifecycleController extends AbstractController
     }
 
     #[Route('', name: 'delete', methods: ['DELETE'])]
+    #[IsGranted('ROLE_SUPERADMIN')]
     public function delete(string $id, Request $request): JsonResponse
     {
         $department = $this->entityManager->getRepository(Department::class)->find($id);
@@ -93,6 +101,9 @@ final class DepartmentLifecycleController extends AbstractController
 
     private function setArchived(string $id, bool $archived): JsonResponse
     {
+        if (!$this->canArchive($id)) {
+            return new JsonResponse(['error' => 'Zugriff verweigert'], 403);
+        }
         $department = $this->entityManager->getRepository(Department::class)->find($id);
         if (!$department instanceof Department) {
             return new JsonResponse(['error' => 'Department nicht gefunden'], 404);
@@ -102,11 +113,21 @@ final class DepartmentLifecycleController extends AbstractController
             return new JsonResponse(['error' => 'Grossanlässe werden über den Abschluss archiviert'], 400);
         }
         $user = $this->getUser();
-        $department->setArchived($archived ? new \DateTime() : null, $archived && $user instanceof User ? $user : null);
+        $archived ? $department->archive(new \DateTime(), $user instanceof User ? $user : null, null) : $department->unarchive();
         $this->auditLogger->log('department', $id, $archived ? 'department_archived' : 'department_unarchived', $user instanceof User ? $user : null, null, $department);
         $this->entityManager->flush();
 
         return new JsonResponse(['id' => $id, 'archived' => $department->isArchived()]);
+    }
+
+    /** Superadmin überall; Org-/Suborgchef mit `departments.edit` nur im eigenen Department-Baum. */
+    private function canArchive(string $departmentId): bool
+    {
+        $user = $this->getUser();
+
+        return $user instanceof User
+            && $this->adminCapabilityChecker->can($user, 'departments.edit')
+            && $this->adminCapabilityChecker->canAdministerDepartment($user, $departmentId);
     }
 
     /**

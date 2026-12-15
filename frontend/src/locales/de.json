@@ -8190,6 +8190,7 @@
     },
     "departmentModal": {
       "lifecycleTitle": "Deaktivieren und Löschen",
+      "lifecycleTitleArchiveOnly": "Deaktivieren",
       "archivedHint": "Dieses Department ist deaktiviert: Es ist für Mitglieder ausgeblendet und schreibgeschützt.",
       "archive": "Deaktivieren",
       "unarchive": "Reaktivieren",
