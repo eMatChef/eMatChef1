@@ -35,7 +35,7 @@
         "dg/bypass-finals": "^1.9",
         "phpstan/phpstan": "^2.0",
         "phpstan/phpstan-symfony": "^2.0",
-        "phpunit/phpunit": "^11.5",
+        "phpunit/phpunit": "^13.5",
         "symfony/maker-bundle": "^1.0"
     },
     "autoload": {
