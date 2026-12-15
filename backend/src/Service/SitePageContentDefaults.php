@@ -73,6 +73,14 @@ class SitePageContentDefaults
                     ['icon' => 'mdi-laptop', 'title' => 'Im Browser', 'text' => 'Keine App installieren: anmelden und mit deiner Abteilung in einer gemeinsamen Oberfläche arbeiten.'],
                 ],
             ],
+            'audiences' => [
+                'title' => 'Für wen ist eMatChef?',
+                'items' => [
+                    ['icon' => 'mdi-tent', 'title' => 'Abteilungen und Vereine', 'text' => 'Material, Lagerorte und Buchungen der ganzen Abteilung an einem Ort — vom Samstagnachmittag bis zum Sommerlager.'],
+                    ['icon' => 'mdi-flag-outline', 'title' => 'Grossanlässe', 'text' => 'Helfer einteilen, Ausweise mit QR drucken und Bauprojekte mit Material und Transport planen.'],
+                    ['icon' => 'mdi-wrench-outline', 'title' => 'Werkstatt', 'text' => 'Reparaturen erfassen und verfolgen: Der Code klebt am Teil, der Status ist jederzeit sichtbar.'],
+                ],
+            ],
             'intro' => [
                 'title' => 'Für Materialwart und Team',
                 'paragraph1' => 'eMatChef ist die gemeinsame Stelle für Material und Anlässe in deiner Abteilung. Als Materialwart pflegst du Bestände, Lagerorte und Buchungen — und siehst jederzeit, was für welches Lager, welchen Samstag oder welches Event reserviert ist. Deine Mitleiter legen Aktivitäten an, tragen Material ein und reichen ein. Du prüfst, packst und behältst den Überblick bis zur Retour.',
@@ -107,6 +115,14 @@ class SitePageContentDefaults
                     ['icon' => 'mdi-warehouse', 'title' => 'All in one place', 'text' => 'Materials, locations, quantities and movements.'],
                 ],
             ],
+            'audiences' => [
+                'title' => 'Who is eMatChef for?',
+                'items' => [
+                    ['icon' => 'mdi-tent', 'title' => 'Groups and clubs', 'text' => 'Materials, storage locations and bookings of the whole group in one place — from Saturday activities to summer camp.'],
+                    ['icon' => 'mdi-flag-outline', 'title' => 'Large events', 'text' => 'Assign helpers, print badges with QR codes and plan build projects with materials and transport.'],
+                    ['icon' => 'mdi-wrench-outline', 'title' => 'Workshop', 'text' => 'Record and track repairs: the code sits on the item, the status is always visible.'],
+                ],
+            ],
             'intro' => [
                 'title' => 'Organise digitally with ease',
                 'paragraph1' => 'Looking for a clear digital solution for materials, storage and lending?',
@@ -139,6 +155,14 @@ class SitePageContentDefaults
                 'title' => 'Ce que eMatChef propose',
                 'items' => [
                     ['icon' => 'mdi-warehouse', 'title' => 'Tout au même endroit', 'text' => 'Matériel, emplacements et mouvements.'],
+                ],
+            ],
+            'audiences' => [
+                'title' => 'Pour qui est eMatChef ?',
+                'items' => [
+                    ['icon' => 'mdi-tent', 'title' => 'Groupes et associations', 'text' => 'Matériel, emplacements et réservations de tout le groupe au même endroit — du samedi après-midi au camp d’été.'],
+                    ['icon' => 'mdi-flag-outline', 'title' => 'Grandes manifestations', 'text' => 'Répartir les bénévoles, imprimer des badges avec QR et planifier les chantiers avec matériel et transport.'],
+                    ['icon' => 'mdi-wrench-outline', 'title' => 'Atelier', 'text' => 'Saisir et suivre les réparations : le code est collé sur la pièce, le statut est toujours visible.'],
                 ],
             ],
             'intro' => [

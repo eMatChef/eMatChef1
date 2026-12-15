@@ -1206,18 +1206,6 @@
       "toUserCard": "Open user cards",
       "toUserCardTitle": "Open user cards in the app"
     },
-    "qrOverview": {
-      "title": "Public QR pages",
-      "lead": "A scan opens a short info page on eMatChef — material, event, workshop or badge.",
-      "materialTitle": "Material & batch",
-      "materialText": "Labels go to /i/m/…/b/… with name, department and contact.",
-      "activityTitle": "Event",
-      "activityText": "Activity QR shows period and department — no internal planning data.",
-      "workshopTitle": "Workshop",
-      "workshopText": "Ticket QR for repair and status when the code is on the item.",
-      "cardTitle": "User card",
-      "cardText": "Major-event badge: name, ressort and drive classes at /i/c/…"
-    },
     "impressum": {
       "fallbackProviderHeading": "Provider information",
       "fallbackRepresentativeHeading": "Authorized representative",

@@ -464,18 +464,6 @@
       "toUserCardTitle": "User-Karten in der App öffnen",
       "userFallback": "Benutzer"
     },
-    "qrOverview": {
-      "title": "Öffentliche QR-Seiten",
-      "lead": "Ein Scan öffnet eine kurze Infoseite auf eMatChef — Material, Anlass, Werkstatt oder Ausweis.",
-      "materialTitle": "Material & Charge",
-      "materialText": "Etiketten führen auf /i/m/…/b/… mit Name, Abteilung und Kontakt.",
-      "activityTitle": "Anlass",
-      "activityText": "Aktivitäts-QR zeigt Zeitraum und Abteilung — ohne interne Planungsdaten.",
-      "workshopTitle": "Werkstatt",
-      "workshopText": "Ticket-QR für Reparatur und Status, wenn der Code auf dem Teil klebt.",
-      "cardTitle": "User-Karte",
-      "cardText": "Grossanlass-Ausweis: Name, Ressort und Fahrklassen auf /i/c/…"
-    },
     "impressum": {
       "fallbackProviderHeading": "Angaben gemäß TMG / Schweiz: Anbieterkennzeichnung",
       "fallbackRepresentativeHeading": "Vertretungsberechtigt",
@@ -10171,6 +10159,8 @@
         "featureTextLabel": "Karten-Text",
         "addFeature": "Karte hinzufügen",
         "removeFeature": "Karte entfernen",
+        "audiencesSection": "Für wen (Karten)",
+        "audiencesHint": "Ohne Karten wird der Bereich auf der Startseite ausgeblendet.",
         "ctaSection": "Abschluss (unten)",
         "ctaTextLabel": "Text",
         "ctaTitleSrOnlyLabel": "Überschrift für Screenreader (verborgen)"

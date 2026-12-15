@@ -71,20 +71,27 @@
       />
     </section>
 
-    <section class="ed-section">
+    <section v-for="block in cardBlocks" :key="block.key" class="ed-section">
       <div class="block-head">
-        <h2 class="h2">{{ t('components.siteEditors.landing.featuresSection') }}</h2>
-        <button type="button" class="btn btn-secondary btn-sm" :disabled="saving" @click="addFeature">
+        <h2 class="h2">{{ t(block.sectionLabel) }}</h2>
+        <button type="button" class="btn btn-secondary btn-sm" :disabled="saving" @click="addCard(block.key)">
           {{ t('components.siteEditors.landing.addFeature') }}
         </button>
       </div>
-      <label class="lbl" for="landing-features-title">{{ t('components.siteEditors.landing.featuresTitleLabel') }}</label>
-      <input id="landing-features-title" v-model="content.featuresTitle" type="text" class="inp" :disabled="saving" />
+      <p v-if="block.hint" class="meta">{{ t(block.hint) }}</p>
+      <label class="lbl" :for="`landing-${block.key}-title`">{{ t('components.siteEditors.landing.featuresTitleLabel') }}</label>
+      <input
+        :id="`landing-${block.key}-title`"
+        v-model="content[block.titleKey]"
+        type="text"
+        class="inp"
+        :disabled="saving"
+      />
 
-      <div v-for="(feat, idx) in content.features" :key="idx" class="feature-item">
-        <label class="lbl" :for="'landing-feat-icon-' + idx">{{ t('components.siteEditors.landing.featureIconLabel') }}</label>
+      <div v-for="(feat, idx) in content[block.key]" :key="idx" class="feature-item">
+        <label class="lbl" :for="`landing-${block.key}-icon-${idx}`">{{ t('components.siteEditors.landing.featureIconLabel') }}</label>
         <input
-          :id="'landing-feat-icon-' + idx"
+          :id="`landing-${block.key}-icon-${idx}`"
           v-model="feat.icon"
           type="text"
           class="inp inp-icon"
@@ -92,17 +99,17 @@
           placeholder="mdi-clipboard-check-outline"
           :disabled="saving"
         />
-        <label class="lbl" :for="'landing-feat-title-' + idx">{{ t('components.siteEditors.landing.featureTitleLabel') }}</label>
-        <input :id="'landing-feat-title-' + idx" v-model="feat.title" type="text" class="inp" :disabled="saving" />
-        <label class="lbl" :for="'landing-feat-text-' + idx">{{ t('components.siteEditors.landing.featureTextLabel') }}</label>
+        <label class="lbl" :for="`landing-${block.key}-title-${idx}`">{{ t('components.siteEditors.landing.featureTitleLabel') }}</label>
+        <input :id="`landing-${block.key}-title-${idx}`" v-model="feat.title" type="text" class="inp" :disabled="saving" />
+        <label class="lbl" :for="`landing-${block.key}-text-${idx}`">{{ t('components.siteEditors.landing.featureTextLabel') }}</label>
         <textarea
-          :id="'landing-feat-text-' + idx"
+          :id="`landing-${block.key}-text-${idx}`"
           v-model="feat.text"
           class="inp inp-area"
           rows="2"
           :disabled="saving"
         />
-        <button type="button" class="btn-remove" :disabled="saving" @click="removeFeature(idx)">
+        <button type="button" class="btn-remove" :disabled="saving" @click="removeCard(block.key, idx)">
           {{ t('components.siteEditors.landing.removeFeature') }}
         </button>
       </div>
@@ -181,18 +188,29 @@ async function save() {
   }
 }
 
-function addFeature() {
-  const list = localeContent.value[activeLocale.value].features
+type CardListKey = 'features' | 'audiences'
+
+const cardBlocks: { key: CardListKey; titleKey: 'featuresTitle' | 'audiencesTitle'; sectionLabel: string; hint?: string }[] = [
+  { key: 'features', titleKey: 'featuresTitle', sectionLabel: 'components.siteEditors.landing.featuresSection' },
+  {
+    key: 'audiences',
+    titleKey: 'audiencesTitle',
+    sectionLabel: 'components.siteEditors.landing.audiencesSection',
+    hint: 'components.siteEditors.landing.audiencesHint',
+  },
+]
+
+function addCard(key: CardListKey) {
+  const list = localeContent.value[activeLocale.value][key]
   const icon = DEFAULT_FEATURE_ICONS[list.length % DEFAULT_FEATURE_ICONS.length]
   list.push({ icon, title: '', text: '' })
 }
 
-function removeFeature(idx: number) {
-  const list = localeContent.value[activeLocale.value].features
-  if (list.length <= 1) {
-    localeContent.value[activeLocale.value].features = [
-      { icon: DEFAULT_FEATURE_ICONS[0], title: '', text: '' },
-    ]
+function removeCard(key: CardListKey, idx: number) {
+  const list = localeContent.value[activeLocale.value][key]
+  // Funktionen behalten mindestens eine (leere) Karte; «Für wen» darf leer sein und blendet den Bereich aus.
+  if (key === 'features' && list.length <= 1) {
+    localeContent.value[activeLocale.value].features = [{ icon: DEFAULT_FEATURE_ICONS[0], title: '', text: '' }]
     return
   }
   list.splice(idx, 1)

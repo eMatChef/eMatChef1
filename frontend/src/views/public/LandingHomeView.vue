@@ -79,33 +79,26 @@
       </div>
     </section>
 
-    <section class="plt-section plt-section--alt" aria-labelledby="section-qr-overview">
+    <section
+      v-if="landing.audiences.length"
+      class="plt-section plt-section--alt"
+      aria-labelledby="section-audiences"
+    >
       <div class="plt-container">
-        <h2 id="section-qr-overview">{{ t('public.qrOverview.title') }}</h2>
-        <p class="plt-lead plt-qr-lead">{{ t('public.qrOverview.lead') }}</p>
+        <h2 v-if="landing.audiencesTitle" id="section-audiences">{{ landing.audiencesTitle }}</h2>
         <div class="plt-features">
-          <ECard variant="outlined" class="plt-feature-card">
+          <ECard
+            v-for="(a, i) in landing.audiences"
+            :key="i"
+            variant="outlined"
+            class="plt-feature-card"
+          >
             <div class="plt-feature-card__body">
-              <h3>{{ t('public.qrOverview.materialTitle') }}</h3>
-              <p>{{ t('public.qrOverview.materialText') }}</p>
-            </div>
-          </ECard>
-          <ECard variant="outlined" class="plt-feature-card">
-            <div class="plt-feature-card__body">
-              <h3>{{ t('public.qrOverview.activityTitle') }}</h3>
-              <p>{{ t('public.qrOverview.activityText') }}</p>
-            </div>
-          </ECard>
-          <ECard variant="outlined" class="plt-feature-card">
-            <div class="plt-feature-card__body">
-              <h3>{{ t('public.qrOverview.workshopTitle') }}</h3>
-              <p>{{ t('public.qrOverview.workshopText') }}</p>
-            </div>
-          </ECard>
-          <ECard variant="outlined" class="plt-feature-card">
-            <div class="plt-feature-card__body">
-              <h3>{{ t('public.qrOverview.cardTitle') }}</h3>
-              <p>{{ t('public.qrOverview.cardText') }}</p>
+              <div class="plt-feature-card__icon" aria-hidden="true">
+                <v-icon :icon="featureIcon(a.icon, i)" size="26" />
+              </div>
+              <h3>{{ a.title }}</h3>
+              <p>{{ a.text }}</p>
             </div>
           </ECard>
         </div>
@@ -217,12 +210,6 @@ const secondaryIsInternal = computed(() => landing.value.secondaryCtaPath.starts
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
-}
-
-.plt-qr-lead {
-  max-width: 40rem;
-  margin: 0 0 1.25rem;
-  color: var(--plt-text-soft);
 }
 
 .plt-feature-card {

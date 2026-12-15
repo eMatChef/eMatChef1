@@ -18,6 +18,8 @@ export interface LandingLocaleContent {
   introParagraph2: string
   featuresTitle: string
   features: LandingFeatureItem[]
+  audiencesTitle: string
+  audiences: LandingFeatureItem[]
   ctaTitleSrOnly: string
   ctaText: string
 }
@@ -40,6 +42,8 @@ export function emptyLandingLocale(): LandingLocaleContent {
     introParagraph2: '',
     featuresTitle: '',
     features: [],
+    audiencesTitle: '',
+    audiences: [],
     ctaTitleSrOnly: '',
     ctaText: '',
   }
@@ -93,6 +97,24 @@ export function defaultLandingDe(): LandingLocaleContent {
         text: 'Keine App installieren: anmelden und mit deiner Abteilung in einer gemeinsamen Oberfläche arbeiten.',
       },
     ],
+    audiencesTitle: 'Für wen ist eMatChef?',
+    audiences: [
+      {
+        icon: 'mdi-tent',
+        title: 'Abteilungen und Vereine',
+        text: 'Material, Lagerorte und Buchungen der ganzen Abteilung an einem Ort — vom Samstagnachmittag bis zum Sommerlager.',
+      },
+      {
+        icon: 'mdi-flag-outline',
+        title: 'Grossanlässe',
+        text: 'Helfer einteilen, Ausweise mit QR drucken und Bauprojekte mit Material und Transport planen.',
+      },
+      {
+        icon: 'mdi-wrench-outline',
+        title: 'Werkstatt',
+        text: 'Reparaturen erfassen und verfolgen: Der Code klebt am Teil, der Status ist jederzeit sichtbar.',
+      },
+    ],
     ctaTitleSrOnly: 'Loslegen',
     ctaText:
       'Bereit zum Ausprobieren? Melde dich an — oder lies zuerst die häufigen Fragen. Wir freuen uns über dein Feedback zur ersten Version.',
@@ -133,6 +155,8 @@ export function normalizeLandingLocale(
   const featuresBlock =
     raw.features && typeof raw.features === 'object' ? (raw.features as Record<string, unknown>) : {}
   const cta = raw.cta && typeof raw.cta === 'object' ? (raw.cta as Record<string, unknown>) : {}
+  const audiencesBlock =
+    raw.audiences && typeof raw.audiences === 'object' ? (raw.audiences as Record<string, unknown>) : {}
 
   return {
     kicker: String(raw.kicker ?? fallback.kicker),
@@ -146,8 +170,21 @@ export function normalizeLandingLocale(
     introParagraph2: String(raw.introParagraph2 ?? intro.paragraph2 ?? fallback.introParagraph2),
     featuresTitle: String(raw.featuresTitle ?? featuresBlock.title ?? fallback.featuresTitle),
     features: normalizeFeatures(featuresBlock.items ?? raw.featureItems, fallback.features),
+    audiencesTitle: String(audiencesBlock.title ?? fallback.audiencesTitle),
+    // Leere Liste bleibt leer (Bereich ausgeblendet); fehlt der Block, gilt die Vorlage.
+    audiences: Array.isArray(audiencesBlock.items)
+      ? audiencesBlock.items.map((row, i) => normalizeFeatureRow(row, i))
+      : fallback.audiences.map((f) => ({ ...f })),
     ctaTitleSrOnly: String(raw.ctaTitleSrOnly ?? cta.titleSrOnly ?? fallback.ctaTitleSrOnly),
     ctaText: String(raw.ctaText ?? cta.text ?? fallback.ctaText),
+  }
+}
+
+function cloneLocale(loc: LandingLocaleContent): LandingLocaleContent {
+  return {
+    ...loc,
+    features: loc.features.map((f) => ({ ...f })),
+    audiences: loc.audiences.map((f) => ({ ...f })),
   }
 }
 
@@ -158,8 +195,8 @@ export function normalizeLandingContent(
   const legacy = normalizeLandingLocale(raw, deFallback)
   const out: Record<LandingLocale, LandingLocaleContent> = {
     de: legacy,
-    en: { ...deFallback, features: deFallback.features.map((f) => ({ ...f })) },
-    fr: { ...deFallback, features: deFallback.features.map((f) => ({ ...f })) },
+    en: cloneLocale(deFallback),
+    fr: cloneLocale(deFallback),
   }
   const localesRaw = raw.locales
   if (!localesRaw || typeof localesRaw !== 'object') return out
@@ -213,6 +250,10 @@ export function landingLocaleToPayload(loc: LandingLocaleContent): Record<string
       title: loc.featuresTitle,
       items: loc.features.map((f) => ({ icon: f.icon, title: f.title, text: f.text })),
     },
+    audiences: {
+      title: loc.audiencesTitle,
+      items: loc.audiences.map((f) => ({ icon: f.icon, title: f.title, text: f.text })),
+    },
     ctaTitleSrOnly: loc.ctaTitleSrOnly,
     ctaText: loc.ctaText,
     cta: { titleSrOnly: loc.ctaTitleSrOnly, text: loc.ctaText },
@@ -246,6 +287,8 @@ export interface LandingDisplay {
   introParagraph2: string
   featuresTitle: string
   features: LandingFeatureItem[]
+  audiencesTitle: string
+  audiences: LandingFeatureItem[]
   ctaTitleSrOnly: string
   ctaText: string
 }
@@ -299,6 +342,8 @@ export function resolveLandingDisplay(
     introParagraph2: normalized.introParagraph2.trim(),
     featuresTitle: normalized.featuresTitle.trim(),
     features: normalized.features.filter((f) => f.title.trim() || f.text.trim()),
+    audiencesTitle: normalized.audiencesTitle.trim(),
+    audiences: normalized.audiences.filter((f) => f.title.trim() || f.text.trim()),
     ctaTitleSrOnly: normalized.ctaTitleSrOnly.trim(),
     ctaText: normalized.ctaText.trim(),
   }
