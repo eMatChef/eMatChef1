@@ -222,6 +222,11 @@ class SupplierCompany
         return $this;
     }
 
+    public function isActive(): bool
+    {
+        return $this->status === self::STATUS_ACTIVE;
+    }
+
     public function getCreatedAt(): \DateTime
     {
         return $this->createdAt;
