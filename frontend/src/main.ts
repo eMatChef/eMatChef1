@@ -37,6 +37,7 @@ import { setSessionExpiredHandler, setApiSuccessRefreshCallback, setAdminMfaHand
 import { useStepUpStore } from './stores/stepUp'
 import { useTotpGateStore } from './stores/totpGate'
 import { shouldProbeUserSession, shouldSkipLoginRedirect, loginRedirectUrl } from './api/unauthorizedRedirect'
+import { isStaleChunkError, reloadForStaleChunk } from './utils/staleChunkReload'
 import { applyCrossSubdomainLogoutSync } from './utils/authCrossOrigin'
 import { purgeLegacyAuthSecrets } from './utils/authStorage'
 import { i18n, setLocale } from './i18n'
@@ -86,6 +87,14 @@ setAdminMfaHandlers({
   stepUp: () => useStepUpStore().request(),
   // Admin ohne 2FA: Sperrbildschirm mit der Einrichtung (TotpSetupGate) statt Toast und Umleitung.
   setupRequired: () => void useTotpGateStore().refresh(),
+})
+
+// Nach einem Deploy fehlen die Chunks der alten Version: Zielseite einmal neu laden statt hängen zu bleiben.
+window.addEventListener('vite:preloadError', (event) => {
+  if (reloadForStaleChunk()) event.preventDefault()
+})
+router.onError((error, to) => {
+  if (isStaleChunkError(error)) reloadForStaleChunk(to.fullPath)
 })
 
 function syncCrossSubdomainLogoutToStore(): boolean {
