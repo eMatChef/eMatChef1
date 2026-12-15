@@ -51,6 +51,10 @@ final class SessionContextResolver
         $primaryDepartment = null;
         $firstDepartment = null;
         foreach ($memberships as $m) {
+            // Deaktivierte Departments verschwinden aus der Auswahl; ein abgeschlossener Grossanlass bleibt fürs Archiv sichtbar.
+            if ($m->getDepartment()->isArchived() && !$m->getDepartment()->isGrossanlass()) {
+                continue;
+            }
             $deptSerialized = GrossanlassDepartmentSerializer::serializeDepartmentForMembership($m->getDepartment());
             $deptData = [
                 'id' => $deptSerialized['id'],

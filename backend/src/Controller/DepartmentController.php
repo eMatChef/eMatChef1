@@ -131,6 +131,7 @@ class DepartmentController extends AbstractController
                 'organisation_id' => $department->getOrganisationId(),
                 'parent_id' => $department->getParentId(),
                 'is_grossanlass' => $department->isGrossanlass(),
+                'is_archived' => $department->isArchived(),
                 'users' => [] // Leer - wird erst bei Bedarf geladen
             ];
         }
