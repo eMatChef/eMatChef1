@@ -2093,6 +2093,19 @@
     "noOffers": "Neither sales nor workshop is enabled for this company."
   },
   "supplierProfile": {
+    "favorites": {
+      "title": "Favourite clubs",
+      "intro": "Clubs you prefer to work with. The clubs do not see that they are favourites.",
+      "onlyFavoriteOrders": "Only accept orders from my favourites",
+      "onlyFavoriteOrdersHint": "Other clubs will no longer see your company under «Assign company».",
+      "addLabel": "Add club",
+      "addPlaceholder": "Search department name …",
+      "empty": "No favourites yet.",
+      "remove": "Remove {name} from favourites",
+      "removeShort": "Remove",
+      "saveFailed": "Saving failed.",
+      "loadFailed": "Could not load favourites."
+    },
     "title": "Profile & contact",
     "readOnlyHint": "You can view company details but not edit them.",
     "sectionCompany": "Company",
@@ -8542,6 +8555,10 @@
       "externalRental": "External rental",
       "supplierRequired": "Select supplier (required for external repair/cleaning)",
       "confirmSupplier": "Continue with supplier",
+      "favoriteAdd": "Mark company as favourite",
+      "favoriteRemove": "Remove company from favourites",
+      "favoriteHint": "★ = favourite of your department, listed first.",
+      "favoriteFailed": "Could not save favourite.",
       "nextCleaningService": "Continue to service selection",
       "cleaningServiceRequired": "Select cleaning service",
       "loadingCleaningServices": "Loading services…",

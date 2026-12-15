@@ -2222,6 +2222,19 @@
     "noOffers": "Für diese Firma sind weder Verkauf noch Werkstatt freigeschaltet."
   },
   "supplierProfile": {
+    "favorites": {
+      "title": "Favoriten-Vereine",
+      "intro": "Vereine, mit denen ihr bevorzugt zusammenarbeitet. Die Vereine sehen nicht, dass sie Favorit sind.",
+      "onlyFavoriteOrders": "Nur Aufträge von meinen Favoriten",
+      "onlyFavoriteOrdersHint": "Andere Vereine sehen eure Firma dann nicht mehr bei «Firma beauftragen».",
+      "addLabel": "Verein hinzufügen",
+      "addPlaceholder": "Name der Abteilung suchen …",
+      "empty": "Noch keine Favoriten.",
+      "remove": "{name} aus Favoriten entfernen",
+      "removeShort": "Entfernen",
+      "saveFailed": "Speichern fehlgeschlagen.",
+      "loadFailed": "Favoriten konnten nicht geladen werden."
+    },
     "title": "Profil & Kontakt",
     "readOnlyHint": "Du kannst die Firmendaten einsehen, aber nicht bearbeiten.",
     "sectionCompany": "Firma",
@@ -10585,6 +10598,10 @@
       "externalRental": "Externe Vermietung",
       "supplierRequired": "Lieferant wählen (Pflicht für externe Reparatur/Reinigung)",
       "confirmSupplier": "Weiter mit Lieferant",
+      "favoriteAdd": "Firma als Favorit markieren",
+      "favoriteRemove": "Firma aus Favoriten entfernen",
+      "favoriteHint": "★ = Favorit eurer Abteilung, steht oben in der Liste.",
+      "favoriteFailed": "Favorit konnte nicht gespeichert werden.",
       "nextCleaningService": "Weiter zur Dienstwahl",
       "cleaningServiceRequired": "Reinigungsdienst wählen",
       "loadingCleaningServices": "Dienste werden geladen…",

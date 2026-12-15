@@ -15,6 +15,7 @@ use App\Security\Voter\SupplierCompanyVoter;
 use App\Service\Supplier\SupplierCompanyAccessService;
 use App\Service\Supplier\SupplierCompanyFactory;
 use App\Service\Supplier\SupplierDashboardService;
+use App\Service\Supplier\SupplierFavoriteService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -31,6 +32,7 @@ class SupplierCompanyController extends AbstractController
         private SupplierCompanyAccessService $accessService,
         private SupplierCompanyFactory $supplierCompanyFactory,
         private SupplierDashboardService $dashboardService,
+        private SupplierFavoriteService $favoriteService,
     ) {
     }
 
@@ -104,6 +106,9 @@ class SupplierCompanyController extends AbstractController
                 $company->setName($name);
                 $syncCompanyName = $name;
             }
+            if (array_key_exists('only_favorite_orders', $data)) {
+                $company->setOnlyFavoriteOrders(filter_var($data['only_favorite_orders'], FILTER_VALIDATE_BOOLEAN));
+            }
             if (array_key_exists('manufacturer_key', $data)) {
                 $company->setManufacturerKey($this->nullableString($data['manufacturer_key']));
             }
@@ -147,6 +152,39 @@ class SupplierCompanyController extends AbstractController
         } catch (\Exception $exception) {
             return new JsonResponse(['error' => 'Fehler beim Speichern: ' . $exception->getMessage()], 500);
         }
+    }
+
+    /** Favoriten-Vereine der Firma (sieht nur die Firma selbst). */
+    #[Route('/{id}/favorite-departments', name: 'favorite_departments', methods: ['GET'])]
+    #[IsGranted('ROLE_USER')]
+    #[IsGranted(SupplierCompanyVoter::ACCESS, subject: 'id')]
+    public function favoriteDepartments(string $id): JsonResponse
+    {
+        return new JsonResponse([
+            'departments' => $this->favoriteService->listSupplierFavoriteDepartments($id),
+        ]);
+    }
+
+    /** Department als Favorit der Firma markieren (PUT) oder entfernen (DELETE); nur Firmen-Admin. */
+    #[Route('/{id}/favorite-departments/{departmentId}', name: 'favorite_department', methods: ['PUT', 'DELETE'])]
+    #[IsGranted('ROLE_USER')]
+    #[IsGranted(SupplierCompanyVoter::ACCESS, subject: 'id')]
+    public function favoriteDepartment(string $id, string $departmentId, Request $request): JsonResponse
+    {
+        $user = $this->requireUser();
+        if (!$this->accessService->isCompanyAdmin($user, $id)) {
+            return new JsonResponse(['error' => 'Nur Firmen-Admin darf Favoriten bearbeiten'], 403);
+        }
+
+        try {
+            $this->favoriteService->setSupplierFavorite($id, $departmentId, $request->isMethod('PUT'), $user);
+        } catch (\DomainException $e) {
+            return new JsonResponse(['error' => $e->getMessage()], 404);
+        }
+
+        return new JsonResponse([
+            'departments' => $this->favoriteService->listSupplierFavoriteDepartments($id),
+        ]);
     }
 
     private function requireUser(): User
@@ -219,6 +257,7 @@ class SupplierCompanyController extends AbstractController
             'supplier_address_id' => $company->getSupplierAddressId(),
             'status' => $company->getStatus(),
             'capabilities' => $company->getCapabilities(),
+            'only_favorite_orders' => $company->isOnlyFavoriteOrders(),
             'operator_enabled' => $company->hasCapability(SupplierCompany::CAPABILITY_OPERATOR),
             'linked_department_id' => $company->getLinkedDepartmentId(),
             'linked_department' => $this->serializeLinkedDepartment($company),
