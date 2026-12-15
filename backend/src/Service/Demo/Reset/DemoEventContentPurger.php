@@ -60,6 +60,9 @@ class DemoEventContentPurger
         'department_grossanlass_task' => 'DELETE FROM department_grossanlass_task WHERE department_id = :d',
         'department_grossanlass_workshop_case' => 'DELETE FROM department_grossanlass_workshop_case WHERE department_id = :d',
         'department_grossanlass_cost' => 'DELETE FROM department_grossanlass_cost WHERE department_id = :d',
+        // Shop der Zeitleiste (Schritt «shop-oeffentlich»); Reservierungen vor den Angeboten.
+        'department_grossanlass_offer_reservation' => 'DELETE FROM department_grossanlass_offer_reservation WHERE department_id = :d',
+        'department_grossanlass_offer' => 'DELETE FROM department_grossanlass_offer WHERE department_id = :d',
         'department_grossanlass_commitment' => 'DELETE FROM department_grossanlass_commitment WHERE department_id = :d',
         'department_grossanlass_inquiry' => 'DELETE FROM department_grossanlass_inquiry WHERE department_id = :d',
         'activity_grossanlass_procurement_line' => 'DELETE FROM activity_grossanlass_procurement_line WHERE department_id = :d',
@@ -72,7 +75,7 @@ class DemoEventContentPurger
         'department_display_screen' => 'DELETE FROM department_display_screen WHERE department_id = :d',
         'department_grossanlass_place' => 'DELETE FROM department_grossanlass_place WHERE department_id = :d',
         'department_grossanlass_map' => 'DELETE FROM department_grossanlass_map WHERE department_id = :d',
-        'public_code' => "DELETE FROM public_code WHERE department_id = :d AND entity_type IN ('ga_place', 'ga_pack', 'storage_rack', 'storage_slot')",
+        'public_code' => "DELETE FROM public_code WHERE department_id = :d AND entity_type IN ('ga_place', 'ga_pack', 'storage_rack', 'storage_slot', 'offer')",
         'storage_rack' => 'DELETE FROM storage_rack WHERE department_id = :d',
         'department_vehicle' => 'DELETE FROM department_vehicle WHERE department_id = :d',
         'group' => 'DELETE FROM "group" WHERE department_id = :d AND id NOT IN (SELECT entity_id FROM demo_seed_record WHERE scenario_key = :s AND seed_key LIKE :g)',

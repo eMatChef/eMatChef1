@@ -63,6 +63,11 @@ class DemoCampResetter
             $this->connection()->executeStatement(sprintf('DELETE FROM %s WHERE screen_id IN (SELECT id FROM department_display_screen WHERE department_id = :d)', $table), ['d' => $id]);
         }
         $deleted += (int) $this->connection()->executeStatement('DELETE FROM department_display_screen WHERE department_id = :d', ['d' => $id]);
+        // Shop der Zeitleiste (Schritt «shop-intern»): Reservierungen, Angebote, ihre Public Codes und Ledger-Einträge, damit der Schritt neu anlegt.
+        $this->connection()->executeStatement('DELETE FROM department_grossanlass_offer_reservation WHERE department_id = :d', ['d' => $id]);
+        $deleted += (int) $this->connection()->executeStatement('DELETE FROM department_grossanlass_offer WHERE department_id = :d', ['d' => $id]);
+        $this->connection()->executeStatement("DELETE FROM public_code WHERE department_id = :d AND entity_type = 'offer'", ['d' => $id]);
+        $this->connection()->executeStatement('DELETE FROM demo_seed_record WHERE scenario_key = :s AND seed_key LIKE :a', ['s' => $key, 'a' => $key . ':angebot:%']);
         $this->entityManager->clear();
         $department = $this->entityManager->find(Department::class, $id) ?? throw new DemoScenarioException('Department nach dem Löschen nicht auffindbar; zurückgerollt.');
         $this->clock->reset($department);
@@ -89,7 +94,7 @@ class DemoCampResetter
     /** @return list<string> Tabellen mit Zeilen dieses Departments, die weder Grundausstattung noch die Gruppen der Zeitleiste sind */
     private function blockers(string $departmentId): array
     {
-        $kept = array_merge(DemoEventContentPurger::keptTables(), ['group', 'group_membership', 'department_display_screen', 'inbox_message', DemoEventContentPurger::REPORT_TABLE]);
+        $kept = array_merge(DemoEventContentPurger::keptTables(), ['group', 'group_membership', 'department_display_screen', 'inbox_message', 'department_grossanlass_offer', 'department_grossanlass_offer_reservation', DemoEventContentPurger::REPORT_TABLE]);
         $blocked = [];
         foreach ($this->inventory->departmentScopedTables() as $table) {
             if (\in_array($table, $kept, true)) {
@@ -97,7 +102,9 @@ class DemoCampResetter
             }
             foreach (['department_id', 'host_department_id', 'guest_department_id', 'owner_department_id'] as $column) {
                 $has = $this->connection()->fetchOne('SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = ? AND column_name = ?', [$table, $column]);
-                $count = $has ? (int) $this->connection()->fetchOne(sprintf('SELECT count(*) FROM "%s" WHERE "%s" = ?', $table, $column), [$departmentId]) : 0;
+                // Codes der Shop-Angebote löscht der Reset selbst; andere Codes blockieren weiter.
+                $extra = $table === 'public_code' ? " AND entity_type <> 'offer'" : '';
+                $count = $has ? (int) $this->connection()->fetchOne(sprintf('SELECT count(*) FROM "%s" WHERE "%s" = ?%s', $table, $column, $extra), [$departmentId]) : 0;
                 if ($count > 0) {
                     $blocked[] = sprintf('Tabelle «%s» enthält %d Datensatz/Datensätze dieses Departments, die der Reset nicht sicher zuordnen kann.', $table, $count);
                     break;
