@@ -53,6 +53,10 @@ final class DemoCampTimelineIntegrationTest extends TestCase
                 $clock = $c->get(BusinessClock::class);
                 self::assertSame('2027-05-12', $clock->now($department)->format('Y-m-d'));
                 self::assertSame('2027-07-12', $department->getGrossanlassConfig()->getPlannedEventStart()->format('Y-m-d'));
+                // Interner Shop: Fenster offen (echte Zeit), drei veröffentlichte Angebote, keines öffentlich.
+                $shop = $conn->fetchAllKeyValue("SELECT visibility, count(*) FROM department_grossanlass_offer WHERE department_id = ? AND status = 'published' GROUP BY visibility", [$department->getId()]);
+                self::assertEquals(['ematchef' => 1, 'organisation' => 2], $shop);
+                self::assertSame('Sommerlager-Börse', $department->getGrossanlassConfig()->getShopName());
 
                 $jump = $c->get(DemoTimelineJump::class);
                 $names = static fn (): array => array_map(static fn (Group $g): string => $g->getName(), $em->getRepository(Group::class)->findBy(['departmentId' => $department->getId()]));
@@ -75,6 +79,7 @@ final class DemoCampTimelineIntegrationTest extends TestCase
                 $department = $em->getRepository(Department::class)->findOneBy(['demoScenarioKey' => DemoScenarioKey::GROSSANLASS_CAMP]);
                 self::assertNotContains('Sanität', $names());
                 self::assertSame(0, (int) $conn->fetchOne('SELECT count(*) FROM department_display_screen WHERE department_id = ?', [$department->getId()]));
+                self::assertSame(3, (int) $conn->fetchOne('SELECT count(*) FROM department_grossanlass_offer WHERE department_id = ?', [$department->getId()]), 'der Shop-Schritt liegt vor dem Ziel und wird neu angelegt');
                 self::assertStringNotContainsString('Anreise Samstag', $department->getGrossanlassConfig()->getNotes());
                 $catalogGroups = (int) $conn->fetchOne("SELECT count(*) FROM demo_seed_record WHERE seed_key LIKE 'grossanlass-camp:group:%'");
                 self::assertCount($catalogGroups, $em->getRepository(Group::class)->findBy(['departmentId' => $department->getId()]));

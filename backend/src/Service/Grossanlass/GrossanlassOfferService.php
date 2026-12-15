@@ -251,11 +251,13 @@ final class GrossanlassOfferService
     }
 
     /**
-     * Öffentliche Angebote eines Anlasses: nur bei offenem Shop-Fenster, veröffentlicht und öffentlich sichtbar.
+     * Angebote eines Anlasses im Shop: nur bei offenem Shop-Fenster und veröffentlicht. Ohne Anmeldung nur öffentlich sichtbare;
+     * angemeldet zusätzlich «eMatChef-weit» (mit irgendeiner Mitgliedschaft) und «organisationsweit» (mit Mitgliedschaft in
+     * derselben Organisation wie der Anlass).
      *
      * @return array{open: bool, shop_name: ?string, closes_at: ?string, offers: list<array<string, mixed>>}
      */
-    public function publicOffers(string $departmentId, bool $preview = false): array
+    public function publicOffers(string $departmentId, bool $preview = false, ?User $viewer = null): array
     {
         $department = $this->entityManager->find(Department::class, $departmentId);
         $config = $department instanceof Department && $department->isGrossanlass() && !$department->isArchived() ? $department->getGrossanlassConfig() : null;
@@ -263,11 +265,12 @@ final class GrossanlassOfferService
         if ($config === null || (!$preview && !$config->isShopOpen($now))) {
             return ['open' => false, 'shop_name' => null, 'closes_at' => null, 'offers' => []];
         }
+        \assert($department instanceof Department);
         $offers = [];
         foreach ($this->entityManager->getRepository(DepartmentGrossanlassOffer::class)->findBy([
             'departmentId' => $departmentId,
             'status' => $preview ? [DepartmentGrossanlassOffer::STATUS_DRAFT, DepartmentGrossanlassOffer::STATUS_PUBLISHED] : DepartmentGrossanlassOffer::STATUS_PUBLISHED,
-            'visibility' => DepartmentGrossanlassOffer::VISIBILITY_PUBLIC,
+            'visibility' => $preview ? DepartmentGrossanlassOffer::VISIBILITY_PUBLIC : $this->visibilitiesFor($department, $viewer),
         ], ['title' => 'ASC']) as $offer) {
             if (!$preview && $offer->getAvailableUntil() !== null && $offer->getAvailableUntil() < $now) {
                 continue;
@@ -279,6 +282,7 @@ final class GrossanlassOfferService
                 'price_chf' => (float) $offer->getPriceChf(),
                 'condition' => $offer->getCondition(),
                 'pickup_place' => $offer->getPickupPlace(),
+                'visibility' => $offer->getVisibility(),
                 'available' => max(0, $offer->getQuantity() - $this->reservedQuantity($offer)),
                 'path' => $this->publicPath($config->getShopName(), $offer),
             ];
@@ -356,9 +360,9 @@ final class GrossanlassOfferService
      *
      * @return array<string, mixed>
      */
-    public function reserve(string $departmentId, string $offerId, array $data): array
+    public function reserve(string $departmentId, string $offerId, array $data, ?User $viewer = null): array
     {
-        $public = $this->publicOffers($departmentId);
+        $public = $this->publicOffers($departmentId, false, $viewer);
         $match = array_values(array_filter($public['offers'], static fn (array $o): bool => $o['id'] === $offerId));
         if (!$public['open'] || $match === []) {
             throw new \InvalidArgumentException('Das Angebot ist nicht (mehr) verfügbar');
@@ -389,6 +393,32 @@ final class GrossanlassOfferService
 
             return ['id' => $row->getId(), 'expires_at' => $row->getExpiresAt()->format(\DateTimeInterface::ATOM)];
         });
+    }
+
+    /**
+     * Sichtbarkeitsstufen, die ein Besucher sieht: öffentlich immer; eMatChef-weit mit irgendeiner Mitgliedschaft; organisationsweit
+     * mit einer Mitgliedschaft in der Organisation des Anlasses.
+     *
+     * @return list<string>
+     */
+    private function visibilitiesFor(Department $department, ?User $viewer): array
+    {
+        $levels = [DepartmentGrossanlassOffer::VISIBILITY_PUBLIC];
+        if ($viewer === null) {
+            return $levels;
+        }
+        $organisationIds = array_map('trim', $this->entityManager->getConnection()->fetchFirstColumn(
+            'SELECT DISTINCT d.organisation_id FROM membership m JOIN department d ON d.id = m.department_id WHERE m.user_id = ?',
+            [$viewer->getId()],
+        ));
+        if ($organisationIds !== []) {
+            $levels[] = DepartmentGrossanlassOffer::VISIBILITY_EMATCHEF;
+        }
+        if (in_array(trim($department->getOrganisationId()), $organisationIds, true)) {
+            $levels[] = DepartmentGrossanlassOffer::VISIBILITY_ORGANISATION;
+        }
+
+        return $levels;
     }
 
     private function reservedQuantity(DepartmentGrossanlassOffer $offer): int

@@ -1,8 +1,6 @@
 <template>
-  <main class="shop">
-    <header class="shop__head">
-      <h1>{{ t('grossanlass.shop.public.homeTitle') }}</h1>
-    </header>
+  <section class="public-card">
+    <h1 class="public-title">{{ t('grossanlass.shop.public.homeTitle') }}</h1>
     <p v-if="loading" role="status">{{ t('common.loading') }}</p>
     <p v-else-if="error" class="error" role="alert">{{ error }}</p>
     <p v-else-if="!shops.length" class="closed" data-testid="shop-none">{{ t('grossanlass.shop.public.homeNone') }}</p>
@@ -15,7 +13,7 @@
         </li>
       </ul>
     </template>
-  </main>
+  </section>
 </template>
 
 <script setup lang="ts">
@@ -44,7 +42,6 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.shop { max-width: 720px; margin: 0 auto; padding: 24px 16px; }
 .shop__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 .card { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px 16px; }
 .title-link { color: inherit; text-decoration: underline; }

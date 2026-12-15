@@ -9,13 +9,15 @@ use App\Service\Clock\BusinessClock;
 use App\Service\Demo\Reset\DemoCampResetter;
 use App\Service\Demo\Organisation\DemoOrganisationCatalog;
 use App\Service\Demo\Organisation\DemoOrganisationSeeder;
+use App\Service\Demo\Organisation\SyncReport;
 use App\Service\Grossanlass\GrossanlassClockOriginResolver;
+use Doctrine\ORM\EntityManagerInterface;
 
 final class GrossanlassCampScenario extends AbstractCatalogScenario
 {
     use InitialisesCatalogClock;
 
-    public function __construct(DemoOrganisationSeeder $organisationSeeder, private GrossanlassClockOriginResolver $grossanlassOrigin, private DemoScenarioIdentity $identity, private DemoOrganisationCatalog $catalog, private BusinessClock $clock, private DemoCampResetter $resetter, private DemoTimelinePlayer $player)
+    public function __construct(DemoOrganisationSeeder $organisationSeeder, private GrossanlassClockOriginResolver $grossanlassOrigin, private DemoScenarioIdentity $identity, private DemoOrganisationCatalog $catalog, private BusinessClock $clock, private DemoCampResetter $resetter, private DemoTimelinePlayer $player, private EntityManagerInterface $entityManager)
     {
         parent::__construct($organisationSeeder);
     }
@@ -47,6 +49,22 @@ final class GrossanlassCampScenario extends AbstractCatalogScenario
     public function expectsGrossanlass(): bool
     {
         return true;
+    }
+
+    /**
+     * Zeitleisten-Schritte bis zum Ausgangspunkt (bzw. zur weitergestellten Uhr) gehören zum Grundstand, etwa der interne Shop;
+     * spätere spielt erst der Zeitsprung. Die Uhr bleibt dabei unverändert.
+     */
+    protected function syncContent(SeedContext $context, SyncReport $report): void
+    {
+        $origin = $this->catalogOrigin();
+        if ($origin === null) {
+            return;
+        }
+        $department = $context->requireDepartment();
+        // Den eben gesetzten Uhr-Eintrag zuerst schreiben: der Player vergleicht die Ledger-Schlüssel vor und nach jedem Schritt.
+        $this->entityManager->flush();
+        $this->player->syncTo($this, $department, max($origin, \DateTimeImmutable::createFromInterface($this->clock->now($department))), false, false, $context, $report);
     }
 
     /** Fester Ausgangspunkt aus dem Katalog; ohne Eintrag wie bisher 5 Tage vor Anlassbeginn. */

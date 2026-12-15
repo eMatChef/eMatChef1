@@ -1,8 +1,6 @@
 <template>
-  <main class="shop">
-    <header class="shop__head">
-      <h1>{{ result?.shop_name || t('grossanlass.shop.public.title') }}</h1>
-    </header>
+  <section class="public-card">
+    <h1 class="public-title">{{ result?.shop_name || t('grossanlass.shop.public.title') }}</h1>
 
     <p v-if="loading" role="status">{{ t('common.loading') }}</p>
     <p v-else-if="error" class="error" role="alert">{{ error }}</p>
@@ -21,7 +19,7 @@
     </article>
 
     <ShopReserveDialog v-if="result?.offer && result.department_id" v-model="dialogOpen" :department-id="result.department_id" :offer-id="result.offer.id" @reserved="load" />
-  </main>
+  </section>
 </template>
 
 <script setup lang="ts">
@@ -63,7 +61,6 @@ onMounted(load)
 </script>
 
 <style scoped>
-.shop { max-width: 720px; margin: 0 auto; padding: 24px 16px; }
 .card { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px 16px; }
 .card h2 { margin: 0 0 4px; font-size: 1.05rem; }
 .card__side { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
