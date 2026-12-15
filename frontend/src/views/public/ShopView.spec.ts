@@ -15,6 +15,8 @@ vi.mock('@/components/form/base', () => ({
   EDialog: { props: ['modelValue', 'title'], template: '<div v-if="modelValue" class="dialog"><slot /><slot name="actions" /></div>' },
 }))
 
+vi.mock('@/components/layout/PublicContentPage.vue', () => ({ default: { template: '<div><slot name="hero" /><slot /></div>' } }))
+
 import ShopView from './ShopView.vue'
 
 const apps: ReturnType<typeof createApp>[] = []

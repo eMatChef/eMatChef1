@@ -26,6 +26,9 @@ function inferAppOriginFromCurrentHost(): string {
   if (host.startsWith('qr.')) {
     return `${protocol}//app.${host.slice(3)}`
   }
+  if (host.startsWith('shop.')) {
+    return `${protocol}//app.${host.slice(5)}`
+  }
   return `${protocol}//app.${host}`
 }
 

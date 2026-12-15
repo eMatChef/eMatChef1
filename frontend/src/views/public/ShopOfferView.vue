@@ -1,8 +1,8 @@
 <template>
-  <main class="shop">
-    <header class="shop__head">
-      <h1>{{ result?.shop_name || t('grossanlass.shop.public.title') }}</h1>
-    </header>
+  <PublicContentPage variant="content">
+    <template #hero>
+      <h1 class="plt-subpage-title">{{ result?.shop_name || t('grossanlass.shop.public.title') }}</h1>
+    </template>
 
     <p v-if="loading" role="status">{{ t('common.loading') }}</p>
     <p v-else-if="error" class="error" role="alert">{{ error }}</p>
@@ -21,13 +21,14 @@
     </article>
 
     <ShopReserveDialog v-if="result?.offer && result.department_id" v-model="dialogOpen" :department-id="result.department_id" :offer-id="result.offer.id" @reserved="load" />
-  </main>
+  </PublicContentPage>
 </template>
 
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import PublicContentPage from '@/components/layout/PublicContentPage.vue'
 import { EButton } from '@/components/form/base'
 import ShopReserveDialog from './ShopReserveDialog.vue'
 import { getPublicShopOffer, type PublicShopOfferResult } from '@/api/grossanlassShop'
@@ -63,7 +64,6 @@ onMounted(load)
 </script>
 
 <style scoped>
-.shop { max-width: 720px; margin: 0 auto; padding: 24px 16px; }
 .card { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px 16px; }
 .card h2 { margin: 0 0 4px; font-size: 1.05rem; }
 .card__side { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
