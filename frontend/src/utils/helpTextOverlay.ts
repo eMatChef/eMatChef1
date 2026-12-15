@@ -1,10 +1,11 @@
 import de from '@/locales/de.json'
 import helpDe from '@/locales/help/de.json'
+import docsMenu from '@/config/docsMenu.json'
 import type { HelpTextEdit } from '@/api/helpTexts'
 
 /** Ausgelieferter deutscher Knoten eines Hilfeschlüssels (ohne Überlagerung). */
 export function shippedHelpNode(file: HelpTextEdit['file'], key: string): unknown {
-  let node: unknown = file === 'app' ? de : helpDe
+  let node: unknown = { app: de, detail: helpDe, menu: docsMenu }[file]
   for (const part of key.split('.')) {
     if (!node || typeof node !== 'object') return undefined
     node = (node as Record<string, unknown>)[part]

@@ -69,3 +69,12 @@ test('Startseiten-Karte wird angelegt und entfernt', () => {
   assert.deepEqual(JSON.parse(texts.app).public.landing.audiences.items, { a2: { title: 'Zwei' } })
   assert.equal(report.applied.length, 3)
 })
+
+test('Menü-Reihenfolge wird übernommen', () => {
+  const menu = JSON.stringify({ groups: 'start,guides', collapsed: '' }, null, 2) + '\n'
+  const { texts } = applyEdits([
+    { file: 'menu', key: 'groups', value: 'guides,start', accepted: ['start,guides'] },
+    { file: 'menu', key: 'pages.guides', value: 'b,a', accepted: [''] },
+  ], { app, detail, menu })
+  assert.deepEqual(JSON.parse(texts.menu), { groups: 'guides,start', collapsed: '', pages: { guides: 'b,a' } })
+})

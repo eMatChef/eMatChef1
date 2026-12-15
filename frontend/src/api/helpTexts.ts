@@ -1,7 +1,7 @@
 import apiClient from './apiClient'
 
-/** `app`: Schlüssel in locales/de.json; `detail`: locales/help/de.json (ausführlicher Teil `<bereich>.<thema>`, Doku-Seiten `pages.<gruppe>.<seite>.<feld>`). */
-export type HelpTextFile = 'app' | 'detail'
+/** `app`: Schlüssel in locales/de.json; `detail`: locales/help/de.json (ausführlicher Teil `<bereich>.<thema>`, Doku-Seiten `pages.<gruppe>.<seite>.<feld>`); `menu`: config/docsMenu.json (Menü von docs.ematchef.ch, nur Superadmin). */
+export type HelpTextFile = 'app' | 'detail' | 'menu'
 
 export type HelpTextEdit = { file: HelpTextFile; key: string; value: string; accepted: string[] }
 export type HelpTextChange = { file: HelpTextFile; key: string; value: string; base: string }

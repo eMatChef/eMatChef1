@@ -6,6 +6,7 @@
 
     <template v-else>
       <p class="docs-editor__intro">{{ t('help.editor.pages.intro') }}</p>
+      <DocsMenuEditor v-if="auth.userRoles.includes('ROLE_SUPERADMIN')" />
 
       <div class="docs-editor__layout">
         <!-- Seiten wie in der Sidebar von docs.ematchef.ch -->
@@ -83,6 +84,7 @@ import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { EButton } from '@/components/form/base'
+import DocsMenuEditor from '@/components/help/DocsMenuEditor.vue'
 import HelpDetailEditor from '@/components/help/HelpDetailEditor.vue'
 import HelpInlineText from '@/components/help/HelpInlineText.vue'
 import { getHelpTextHistory, saveHelpTextEdits, type HelpTextRevision } from '@/api/helpTexts'

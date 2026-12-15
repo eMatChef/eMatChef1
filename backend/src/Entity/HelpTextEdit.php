@@ -18,6 +18,8 @@ class HelpTextEdit
 {
     public const FILE_APP = 'app';
     public const FILE_DETAIL = 'detail';
+    /** Menü von docs.ematchef.ch (frontend/src/config/docsMenu.json): Reihenfolge und eingeklappte Gruppen, nur Superadmin. */
+    public const FILE_MENU = 'menu';
 
     #[ORM\Id]
     #[ORM\Column(type: 'string', length: 25)]

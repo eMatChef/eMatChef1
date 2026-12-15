@@ -33,6 +33,13 @@ const BLOCKS = { 'demo-konten': 'DemoKonten', 'demo-totp': 'DemoTotp' }
 const read = (p) => (existsSync(p) ? JSON.parse(readFileSync(p, 'utf8')) : {})
 const app = Object.fromEntries(LANGS.map((l) => [l, read(join(root, `frontend/src/locales/${l}.json`))]))
 const help = Object.fromEntries(LANGS.map((l) => [l, read(join(root, `frontend/src/locales/help/${l}.json`))]))
+/** Menü (Reihenfolge, eingeklappt), legt der Superadmin in der App fest: Ids mit Komma, nicht genannte folgen in Standardreihenfolge. */
+const menu = read(join(root, 'frontend/src/config/docsMenu.json'))
+const list = (s) => String(s ?? '').split(',').filter(Boolean)
+const ordered = (ids, key) => {
+  const want = list(menu[key] ?? get(menu, key)).filter((id) => ids.includes(id))
+  return [...want, ...ids.filter((id) => !want.includes(id))]
+}
 const get = (obj, key) => key.split('.').reduce((n, p) => (n && typeof n === 'object' ? n[p] : undefined), obj)
 /** Text in der Sprache, sonst Deutsch. */
 const tr = (src, lang, key) => {
@@ -107,11 +114,11 @@ for (const lang of LANGS) rmSync(join(docs, lang), { recursive: true, force: tru
 const nav = {}
 const groupIds = Object.keys(help.de.pages ?? {})
 for (const lang of LANGS) {
-  const sidebar = []
+  const groups = {}
   // Doku-Seiten (in der App bearbeitbar)
   for (const group of groupIds) {
     const items = []
-    for (const id of Object.keys(help.de.pages[group])) {
+    for (const id of ordered(Object.keys(help.de.pages[group]), `pages.${group}`)) {
       const key = `pages.${group}.${id}`
       if (!String(get(help.de, `${key}.title`) ?? '').trim()) continue // Deutsch gibt die Seiten vor
       const translated = Boolean(get(help[lang], `${key}.body`))
@@ -122,13 +129,13 @@ for (const lang of LANGS) {
       write(fileOf(url), `---\ntitle: ${yaml(title)}\ndescription: ${yaml(tr(help, lang, `${key}.description`))}\n${head}---\n\n# ${plain(title)}\n\n${note}${renderMarkdown(localizeLinks(tr(help, lang, `${key}.body`), lang), lang)}\n${editLink(`seiten/${group}-${id}`, lang)}`)
       items.push({ text: title, link: url })
     }
-    if (items.length) sidebar.push({ text: tr(help, lang, `groups.${group}`) || group, items })
+    if (items.length) groups[group] = { text: tr(help, lang, `groups.${group}`) || group, items }
   }
 
   // Seitenhilfe (Kurzhilfe aus der App + ausführlicher Teil)
   const base = `/${lang}/${FOLDERS[lang][0]}`
   const dept = []
-  for (const id of deptTopics) {
+  for (const id of ordered(deptTopics, 'pages.department')) {
     const t = (k) => tr(app, lang, `help.quick.topics.${id}.${k}`)
     const title = t('title')
     if (!title) continue
@@ -137,7 +144,7 @@ for (const lang of LANGS) {
     dept.push({ text: title, link: `${base}/department/${id}` })
   }
   const ga = []
-  for (const id of gaTopics) {
+  for (const id of ordered(gaTopics, 'pages.grossanlass')) {
     const t = (k) => tr(app, lang, `grossanlass.help.topics.${id}.${k}`)
     const title = t('title')
     if (!title) continue
@@ -151,10 +158,10 @@ for (const lang of LANGS) {
   const index = (title, intro, items) => `---\ntitle: ${yaml(title)}\n---\n\n# ${plain(title)}\n\n${plain(intro)}\n\n${items.map((i) => `- [${plain(i.text)}](${i.link})`).join('\n')}\n`
   write(join(docs, `${base}/department/index.md`), index(ui(lang, 'deptTitle'), ui(lang, 'deptIntro'), dept))
   write(join(docs, `${base}/grossanlass/index.md`), index(ui(lang, 'gaTitle'), ui(lang, 'gaIntro'), ga))
-  const devGroup = sidebar.findIndex((g) => g.text === tr(help, lang, 'groups.dev'))
-  sidebar.splice(devGroup < 0 ? sidebar.length : devGroup, 0,
-    { text: ui(lang, 'deptTitle'), collapsed: true, items: [{ text: ui(lang, 'overview'), link: `${base}/department/` }, ...dept] },
-    { text: ui(lang, 'gaTitle'), collapsed: true, items: [{ text: ui(lang, 'overview'), link: `${base}/grossanlass/` }, ...ga] })
+  groups.department = { text: ui(lang, 'deptTitle'), items: [{ text: ui(lang, 'overview'), link: `${base}/department/` }, ...dept] }
+  groups.grossanlass = { text: ui(lang, 'gaTitle'), items: [{ text: ui(lang, 'overview'), link: `${base}/grossanlass/` }, ...ga] }
+  const collapsed = list(menu.collapsed)
+  const sidebar = ordered(Object.keys(groups), 'groups').map((id) => ({ ...groups[id], ...(collapsed.includes(id) ? { collapsed: true } : {}) }))
 
   // Weiterleitungen von früheren Adressen
   for (const [old, slug] of Object.entries(OLD_SLUGS[lang] ?? {})) {

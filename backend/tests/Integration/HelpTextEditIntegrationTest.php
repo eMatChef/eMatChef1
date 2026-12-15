@@ -129,6 +129,27 @@ final class HelpTextEditIntegrationTest extends TestCase
         });
     }
 
+    public function testMenuOnlyForSuperadmin(): void
+    {
+        $this->with(function (HelpTextEditService $svc, User $user): void {
+            $user->getProfile()->setRoles(['ROLE_USER', HelpTextEditService::EDITOR_ROLE]);
+            try {
+                $svc->save($user, [['file' => 'menu', 'key' => 'groups', 'value' => 'start,guides', 'base' => '']]);
+                self::fail('Menü ohne Superadmin gespeichert');
+            } catch (\RuntimeException) {
+            }
+            $user->getProfile()->setRoles(['ROLE_USER', 'ROLE_SUPERADMIN']);
+            foreach ([['groups', 'a b'], ['other', 'x'], ['pages.foo', 'x']] as [$key, $value]) {
+                try {
+                    $svc->save($user, [['file' => 'menu', 'key' => $key, 'value' => $value, 'base' => '']]);
+                    self::fail('angenommen: ' . $key);
+                } catch (\InvalidArgumentException) {
+                }
+            }
+            self::assertSame(1, $svc->save($user, [['file' => 'menu', 'key' => 'pages.guides', 'value' => 'externeAusleihe,aktivitaetAnlegen', 'base' => '']]));
+        });
+    }
+
     public function testHistoryAndAcceptedStates(): void
     {
         $this->with(function (HelpTextEditService $svc, User $user): void {

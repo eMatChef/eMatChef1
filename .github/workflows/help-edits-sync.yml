@@ -1,6 +1,6 @@
 # In der App bearbeitete Hilfetexte → develop (Entscheid PO 2026-12-08, knowledge/02_core/09).
 # Holt die Fassungen von der Produktions-API, übernimmt sie mit scripts/apply-help-edits.mjs und öffnet einen PR mit Auto-Merge
-# (gleicher Weg wie «Weblate integrate develop»). Nur `frontend/src/locales/de.json` und `frontend/src/locales/help/de.json`.
+# (gleicher Weg wie «Weblate integrate develop»). Nur `frontend/src/locales/de.json`, `frontend/src/locales/help/de.json` und `frontend/src/config/docsMenu.json`.
 
 name: Help edits sync
 
@@ -60,8 +60,8 @@ jobs:
           git config user.email "matthias.ruffieux@gmail.com"
           BRANCH="chore/help-edits"
 
-          git add frontend/src/locales/de.json frontend/src/locales/help/de.json
-          BAD="$(git diff --cached --name-only | grep -v -e '^frontend/src/locales/de.json$' -e '^frontend/src/locales/help/de.json$' || true)"
+          git add frontend/src/locales/de.json frontend/src/locales/help/de.json frontend/src/config/docsMenu.json
+          BAD="$(git diff --cached --name-only | grep -v -e '^frontend/src/locales/de.json$' -e '^frontend/src/locales/help/de.json$' -e '^frontend/src/config/docsMenu.json$' || true)"
           if [[ -n "$BAD" ]]; then
             echo "::error::Unerlaubte Dateien: $BAD"
             exit 1

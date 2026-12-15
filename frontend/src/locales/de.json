@@ -12118,6 +12118,15 @@
       "nothingChanged": "Keine Änderung.",
       "saveFailed": "Speichern fehlgeschlagen.",
       "edit": "Hilfe bearbeiten",
+      "menu": {
+        "title": "Menü von docs.ematchef.ch festlegen",
+        "hint": "Reihenfolge der Bereiche und Seiten in der Seitenleiste, für alle Sprachen. Eingeklappte Bereiche zeigen ihre Seiten erst nach einem Klick. Erscheint nach dem nächsten Docs-Build.",
+        "collapsed": "eingeklappt",
+        "up": "Nach oben",
+        "down": "Nach unten",
+        "save": "Menü speichern",
+        "saved": "Menü gespeichert."
+      },
       "pages": {
         "title": "Doku-Seiten bearbeiten",
         "open": "Doku-Seiten bearbeiten",
