@@ -18,6 +18,7 @@ use App\Service\Admin\AdminCapabilityChecker;
 use App\Service\ActivityAccountingCostService;
 use App\Service\Media\MediaPhotoNormalizer;
 use App\Service\Public\PublicCodeService;
+use App\Service\Supplier\SupplierFavoriteService;
 use App\Service\Workshop\WorkshopOrderReminderService;
 use App\Service\Workshop\WorkshopPartsUsedValidator;
 use App\Service\Workshop\WorkshopPurchaseLineService;
@@ -38,6 +39,11 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[Route('/api/workshop', name: 'api_workshop_')]
 class WorkshopController extends AbstractController
 {
+    private const ONLY_FAVORITES_ERROR = [
+        'error' => 'Diese Firma nimmt nur Aufträge von ihren Favoriten an',
+        'code' => 'supplier_only_favorites',
+    ];
+
     public function __construct(
         private EntityManagerInterface $entityManager,
         private ActivityAccountingCostService $activityAccountingCost,
@@ -53,6 +59,7 @@ class WorkshopController extends AbstractController
         private InventoryTaskLinkService $inventoryTaskLinkService,
         private ActivityWetDryingService $wetDrying,
         private AdminCapabilityChecker $adminCapabilities,
+        private SupplierFavoriteService $supplierFavorites,
     ) {}
 
     // ═══════════════════════════════════════════════
@@ -424,6 +431,9 @@ class WorkshopController extends AbstractController
                         if (!$supplierCompany instanceof \App\Entity\SupplierCompany) {
                             return new JsonResponse(['error' => 'Lieferanten-Firma nicht gefunden'], 404);
                         }
+                        if (!$this->supplierFavorites->acceptsOrdersFrom($supplierCompany, $ticket->getDepartmentId())) {
+                            return new JsonResponse(self::ONLY_FAVORITES_ERROR, 422);
+                        }
                         if (!\in_array(\App\Entity\SupplierCompany::CAPABILITY_REPAIRS, $supplierCompany->getCapabilities(), true)) {
                             return new JsonResponse(['error' => 'Firma hat keine Repairs-Capability'], 400);
                         }
@@ -609,6 +619,9 @@ class WorkshopController extends AbstractController
                 ->find($supplierId);
             if (!$supplierCompany instanceof \App\Entity\SupplierCompany) {
                 return new JsonResponse(['error' => 'Lieferanten-Firma nicht gefunden'], 404);
+            }
+            if (!$this->supplierFavorites->acceptsOrdersFrom($supplierCompany, $ticket->getDepartmentId())) {
+                return new JsonResponse(self::ONLY_FAVORITES_ERROR, 422);
             }
             if (!\in_array(\App\Entity\SupplierCompany::CAPABILITY_REPAIRS, $supplierCompany->getCapabilities(), true)) {
                 return new JsonResponse(['error' => 'Firma hat keine Repairs-Capability'], 400);

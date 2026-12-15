@@ -45,6 +45,7 @@ export interface SupplierCompanyProfile {
   supplier_address_id: string | null
   status: SupplierCompanyStatus
   capabilities: string[]
+  only_favorite_orders: boolean
   operator_enabled: boolean
   linked_department_id: string | null
   linked_department: SupplierLinkedDepartment | null
@@ -67,6 +68,7 @@ export interface SupplierCompanyPublic {
 export interface SupplierCompanyProfilePatch {
   name?: string
   manufacturer_key?: string | null
+  only_favorite_orders?: boolean
   operator_enabled?: boolean
   linked_department_id?: string | null
   address?: Partial<
@@ -120,4 +122,31 @@ export interface SupplierDashboard {
 export async function getSupplierDashboard(id: string): Promise<{ dashboard: SupplierDashboard }> {
   const { data } = await apiClient.get(`/api/supplier-companies/${id}/dashboard`)
   return data
+}
+
+export interface SupplierFavoriteDepartment {
+  id: string
+  name: string
+  organisation_name: string
+}
+
+/** Favoriten-Vereine der Firma (nur für die Firma sichtbar). */
+export async function listSupplierFavoriteDepartments(companyId: string): Promise<SupplierFavoriteDepartment[]> {
+  const { data } = await apiClient.get<{ departments: SupplierFavoriteDepartment[] }>(
+    `/api/supplier-companies/${companyId}/favorite-departments`,
+  )
+  return data.departments
+}
+
+/** Department als Favorit markieren oder entfernen; liefert die neue Liste. */
+export async function setSupplierFavoriteDepartment(
+  companyId: string,
+  departmentId: string,
+  favorite: boolean,
+): Promise<SupplierFavoriteDepartment[]> {
+  const url = `/api/supplier-companies/${companyId}/favorite-departments/${departmentId}`
+  const { data } = favorite
+    ? await apiClient.put<{ departments: SupplierFavoriteDepartment[] }>(url)
+    : await apiClient.delete<{ departments: SupplierFavoriteDepartment[] }>(url)
+  return data.departments
 }

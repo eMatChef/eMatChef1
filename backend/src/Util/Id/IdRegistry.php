@@ -163,6 +163,7 @@ use App\Entity\SupplierMaterialTemplateComponent;
 use App\Entity\SupplierMaterialTemplateOption;
 use App\Entity\SupplierMaterialTemplateOptionDelta;
 use App\Entity\SupplierMaterialTemplateOptionGroup;
+use App\Entity\SupplierFavorite;
 use App\Entity\SupplierMembership;
 use App\Entity\SupplierRepairTemplate;
 use App\Entity\TrustedDevice;
@@ -366,6 +367,7 @@ final class IdRegistry
         OAuthProviderSetting::class,
         RefreshToken::class,
         SitePage::class,
+        SupplierFavorite::class,
         SupplierMembership::class,
         UserDriveLicense::class,
         UserSession::class,

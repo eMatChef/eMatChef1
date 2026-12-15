@@ -59,7 +59,7 @@ umfasst genau ein Ticket; kein Kostendach; Zuweisung prüft nicht, ob die Firma 
 - `IMPLEMENTIERT` Meldung, Ticket, Triage und die Strategien gibt es schon (`WorkshopTicket::STRATEGY_*`). Neu sind nur
   die Firmenauswahl mit Favoriten, das Zeltblatt der Firma und der Sammelauftrag.
 
-### 4.1 Favoriten statt Partnerschaftsvertrag `GEPLANT`
+### 4.1 Favoriten statt Partnerschaftsvertrag `IMPLEMENTIERT` (ohne Konditionen)
 
 `ENTSCHIEDEN` (PO, 14.12.2026): «Partner» sind **Favoriten**, keine gegenseitig bestätigte Partnerschaft. Jede Seite
 markiert für sich, ohne Anfrage und ohne Annahme durch die andere Seite.
@@ -82,6 +82,18 @@ Regeln:
 - Die andere Seite sieht nicht, dass sie Favorit ist, ausser über die Wirkung (z. B. Rabatt im Preis).
 - `ENTSCHIEDEN` (PO, 14.12.2026, F2): Ein Verein darf jeder aktiven Firma einen Auftrag geben, Favorit oder nicht; die
   Firma nimmt an oder lehnt ab. Die Firma kann in ihrem Profil «nur Aufträge von meinen Favoriten» einstellen.
+
+Umsetzung (`IMPLEMENTIERT`, #429):
+- Tabelle `supplier_favorite`, Schlüssel (`department_id`, `supplier_company_id`, `owner_side`), FKs mit `ON DELETE CASCADE`,
+  `created_by` mit `SET NULL`; Feld `supplier_company.only_favorite_orders` (Standard `false`). Logik in `SupplierFavoriteService`.
+- Verein (Recht `supplier_shop.use`, d. h. `mw`/`dc`): `PUT`/`DELETE /api/departments/{id}/supplier-shop/repair-companies/{firma}/favorite`.
+  Markieren nur bei aktiven Firmen mit `repairs`. `GET …/repair-companies` liefert `is_favorite`, Favoriten zuerst, dann nach Name.
+- Firma (Firmen-Admin): `GET /api/supplier-companies/{id}/favorite-departments`, `PUT`/`DELETE …/favorite-departments/{department}`,
+  `PATCH /api/supplier-companies/{id}` mit `only_favorite_orders`. UI: «Meine Firma» → Abschnitt «Favoriten-Vereine».
+- «Nur Favoriten»: Firmen, die das Department nicht als Favorit haben, fehlen in `…/repair-companies` (ausgeblendet statt
+  ausgegraut, damit der Verein nicht erfährt, wer ihn ablehnt) und die Zuweisung (`PATCH /api/workshop/{id}`, `POST …/triage`)
+  antwortet 422 `supplier_only_favorites`. Bereits zugewiesene Tickets bleiben unberührt.
+- `GEPLANT` (Issue 6): Konditionen und Sichtbarkeit `departments` für Favoriten.
 
 ### 4.2 Reparaturangebot der Firma `GEPLANT`
 
@@ -179,7 +191,7 @@ fiktive Firma verwendet, keine echte Marke; der Pilot mit Zelthangar ist davon g
 
 - Demo-Zelte der Abteilung sind mit einer Reparaturvorlage verknüpft (`material_item.repair_template_key`).
 - «Demo Lieferant» hat eigene Reparaturvorlagen mit Preisen, Rundumcheck und Kostendach (4.2).
-- Favoriten: Demo-Abteilung hat «Demo Lieferant» als Favorit und umgekehrt (4.1).
+- `IMPLEMENTIERT` Favoriten: Demo-Abteilung hat «Demo Lieferant» als Favorit und umgekehrt (4.1, `DemoDepartmentInventorySeedService`).
 - Werkstatt-Beispiele aus Defektmeldungen: ein Ticket intern repariert, eines in Triage, zwei extern in einem
   Reparaturauftrag an «Demo Lieferant» (einer in Arbeit, einer wartet wegen Überschreitung des Kostendachs auf Freigabe).
 - Jedes Umsetzungs-Issue (Favoriten, Vorlagen, Auftrag) ergänzt den Seed um seinen Teil; Doku in `docs/demo/scenarios/DEPARTMENT.md`.
