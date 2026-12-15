@@ -33,148 +33,25 @@ class SitePageContentDefaults
         return array_keys($this->allDefaults());
     }
 
-    /** @return PageContent */
+    /**
+     * Startseite: nur Einstellungen ohne Text. Die Texte stehen in de.json unter `public.landing` (Übersetzung in Weblate).
+     *
+     * @return PageContent
+     */
     private function landing(): array
     {
-        $de = $this->landingLocaleDe();
-
         return [
-            ...$de,
-            'locales' => [
-                'de' => $de,
-                'en' => $this->landingLocaleEn(),
-                'fr' => $this->landingLocaleFr(),
-            ],
-        ];
-    }
-
-    /** @return PageContent */
-    private function landingLocaleDe(): array
-    {
-        return [
-            'kicker' => 'Erste Version online',
-            'heroTitle' => 'Material im Griff, Team im Blick',
-            'heroSubtitle' => 'Nach über fünf Jahren Entwicklung ist eMatChef live: Du als Materialwart behältst den Überblick — deine Mitleiter planen Lager und Samstage und buchen Material direkt.',
-            'primaryCta' => 'Jetzt anmelden',
-            'secondaryCta' => 'Häufige Fragen',
             'secondaryCtaPath' => '/faq',
-            'introTitle' => 'Für Materialwart und Team',
-            'introParagraph1' => 'eMatChef ist die gemeinsame Stelle für Material und Anlässe in deiner Abteilung. Als Materialwart pflegst du Bestände, Lagerorte und Buchungen — und siehst jederzeit, was für welches Lager, welchen Samstag oder welches Event reserviert ist. Deine Mitleiter legen Aktivitäten an, tragen Material ein und reichen ein. Du prüfst, packst und behältst den Überblick bis zur Retour.',
-            'introParagraph2' => 'Alles läuft im Browser, ohne Installation. Rollen legen fest, wer was sehen und bearbeiten darf. QR-Codes am Material helfen beim Wiederfinden — wo eure Abteilung es einrichtet. Das ist Version 1: bewusst ein Start, der im Alltag funktionieren soll — mit eurem Feedback für die nächsten Schritte.',
-            'featuresTitle' => 'So arbeitet ihr mit eMatChef',
-            'features' => [
-                'title' => 'So arbeitet ihr mit eMatChef',
-                'items' => [
-                    ['icon' => 'mdi-clipboard-check-outline', 'title' => 'Materialwart im Überblick', 'text' => 'Alle Aktivitäten und Buchungen der Abteilung auf einen Blick — packen, ausgeben, Retour: du weisst, was gerade wo ist.'],
-                    ['icon' => 'mdi-account-group-outline', 'title' => 'Mitleiter planen selbst', 'text' => 'Lager, Samstage und Events anlegen, Material buchen und einreichen — ohne Listen-Chaos per Chat oder Zettel.'],
-                    ['icon' => 'mdi-book-sync-outline', 'title' => 'Aktivitäten & Buchungen', 'text' => 'Vom Entwurf über Einreichen und Packen bis zur Retour: der Bestand bleibt mit dem echten Einsatz verbunden.'],
-                    ['icon' => 'mdi-warehouse', 'title' => 'Alles an einem Ort', 'text' => 'Material, Mengen, Lagerorte und Bewegungen — strukturiert statt in verstreuten Tabellen.'],
-                    ['icon' => 'mdi-qrcode-scan', 'title' => 'QR am Material', 'text' => 'Scan am Regal oder unterwegs: Infos, Seriennummer — und optional Kontakt zum Materialwart.'],
-                    ['icon' => 'mdi-laptop', 'title' => 'Im Browser', 'text' => 'Keine App installieren: anmelden und mit deiner Abteilung in einer gemeinsamen Oberfläche arbeiten.'],
-                ],
-            ],
-            'audiences' => [
-                'title' => 'Für wen ist eMatChef?',
-                'items' => [
-                    ['icon' => 'mdi-tent', 'title' => 'Abteilungen und Vereine', 'text' => 'Material, Lagerorte und Buchungen der ganzen Abteilung an einem Ort — vom Samstagnachmittag bis zum Sommerlager.'],
-                    ['icon' => 'mdi-flag-outline', 'title' => 'Grossanlässe', 'text' => 'Helfer einteilen, Ausweise mit QR drucken und Bauprojekte mit Material und Transport planen.'],
-                    ['icon' => 'mdi-wrench-outline', 'title' => 'Werkstatt', 'text' => 'Reparaturen erfassen und verfolgen: Der Code klebt am Teil, der Status ist jederzeit sichtbar.'],
-                ],
-            ],
-            'intro' => [
-                'title' => 'Für Materialwart und Team',
-                'paragraph1' => 'eMatChef ist die gemeinsame Stelle für Material und Anlässe in deiner Abteilung. Als Materialwart pflegst du Bestände, Lagerorte und Buchungen — und siehst jederzeit, was für welches Lager, welchen Samstag oder welches Event reserviert ist. Deine Mitleiter legen Aktivitäten an, tragen Material ein und reichen ein. Du prüfst, packst und behältst den Überblick bis zur Retour.',
-                'paragraph2' => 'Alles läuft im Browser, ohne Installation. Rollen legen fest, wer was sehen und bearbeiten darf. QR-Codes am Material helfen beim Wiederfinden — wo eure Abteilung es einrichtet. Das ist Version 1: bewusst ein Start, der im Alltag funktionieren soll — mit eurem Feedback für die nächsten Schritte.',
-            ],
-            'ctaTitleSrOnly' => 'Loslegen',
-            'ctaText' => 'Bereit zum Ausprobieren? Melde dich an — oder lies zuerst die häufigen Fragen. Wir freuen uns über dein Feedback zur ersten Version.',
-            'cta' => [
-                'titleSrOnly' => 'Loslegen',
-                'text' => 'Bereit zum Ausprobieren? Melde dich an — oder lies zuerst die häufigen Fragen. Wir freuen uns über dein Feedback zur ersten Version.',
-            ],
-        ];
-    }
-
-    /** @return PageContent */
-    private function landingLocaleEn(): array
-    {
-        return [
-            'kicker' => 'Inventory management',
-            'heroTitle' => 'Materials under control, team in view',
-            'heroSubtitle' => 'eMatChef helps with storage, lending and overview – for rentals and teams that plan ahead.',
-            'primaryCta' => 'Log in',
-            'secondaryCta' => 'FAQ',
-            'secondaryCtaPath' => '/faq',
-            'introTitle' => 'Organise digitally with ease',
-            'introParagraph1' => 'Looking for a clear digital solution for materials, storage and lending?',
-            'introParagraph2' => 'Runs in the browser with role-based access per organisation.',
-            'featuresTitle' => 'What eMatChef offers',
-            'features' => [
-                'title' => 'What eMatChef offers',
-                'items' => [
-                    ['icon' => 'mdi-warehouse', 'title' => 'All in one place', 'text' => 'Materials, locations, quantities and movements.'],
-                ],
-            ],
-            'audiences' => [
-                'title' => 'Who is eMatChef for?',
-                'items' => [
-                    ['icon' => 'mdi-tent', 'title' => 'Groups and clubs', 'text' => 'Materials, storage locations and bookings of the whole group in one place — from Saturday activities to summer camp.'],
-                    ['icon' => 'mdi-flag-outline', 'title' => 'Large events', 'text' => 'Assign helpers, print badges with QR codes and plan build projects with materials and transport.'],
-                    ['icon' => 'mdi-wrench-outline', 'title' => 'Workshop', 'text' => 'Record and track repairs: the code sits on the item, the status is always visible.'],
-                ],
-            ],
-            'intro' => [
-                'title' => 'Organise digitally with ease',
-                'paragraph1' => 'Looking for a clear digital solution for materials, storage and lending?',
-                'paragraph2' => 'Runs in the browser with role-based access per organisation.',
-            ],
-            'ctaTitleSrOnly' => 'Get started',
-            'ctaText' => 'Ready? Log in and work with your department.',
-            'cta' => [
-                'titleSrOnly' => 'Get started',
-                'text' => 'Ready? Log in and work with your department.',
-            ],
-        ];
-    }
-
-    /** @return PageContent */
-    private function landingLocaleFr(): array
-    {
-        return [
-            'kicker' => 'Gestion du matériel',
-            'heroTitle' => 'Matériel sous contrôle, équipe en vue',
-            'heroSubtitle' => 'eMatChef aide pour le stockage, les prêts et la vue d’ensemble.',
-            'primaryCta' => 'Connexion',
-            'secondaryCta' => 'FAQ',
-            'secondaryCtaPath' => '/faq',
-            'introTitle' => 'Organiser simplement en numérique',
-            'introParagraph1' => 'Vous cherchez une solution claire pour le matériel et les prêts ?',
-            'introParagraph2' => 'Fonctionne dans le navigateur avec des droits par organisation.',
-            'featuresTitle' => 'Ce que eMatChef propose',
-            'features' => [
-                'title' => 'Ce que eMatChef propose',
-                'items' => [
-                    ['icon' => 'mdi-warehouse', 'title' => 'Tout au même endroit', 'text' => 'Matériel, emplacements et mouvements.'],
-                ],
-            ],
-            'audiences' => [
-                'title' => 'Pour qui est eMatChef ?',
-                'items' => [
-                    ['icon' => 'mdi-tent', 'title' => 'Groupes et associations', 'text' => 'Matériel, emplacements et réservations de tout le groupe au même endroit — du samedi après-midi au camp d’été.'],
-                    ['icon' => 'mdi-flag-outline', 'title' => 'Grandes manifestations', 'text' => 'Répartir les bénévoles, imprimer des badges avec QR et planifier les chantiers avec matériel et transport.'],
-                    ['icon' => 'mdi-wrench-outline', 'title' => 'Atelier', 'text' => 'Saisir et suivre les réparations : le code est collé sur la pièce, le statut est toujours visible.'],
-                ],
-            ],
-            'intro' => [
-                'title' => 'Organiser simplement en numérique',
-                'paragraph1' => 'Vous cherchez une solution claire pour le matériel et les prêts ?',
-                'paragraph2' => 'Fonctionne dans le navigateur avec des droits par organisation.',
-            ],
-            'ctaTitleSrOnly' => 'Commencer',
-            'ctaText' => 'Prêt ? Connectez-vous et travaillez avec votre département.',
-            'cta' => [
-                'titleSrOnly' => 'Commencer',
-                'text' => 'Prêt ? Connectez-vous et travaillez avec votre département.',
+            'icons' => [
+                'features.f1' => 'mdi-clipboard-check-outline',
+                'features.f2' => 'mdi-account-group-outline',
+                'features.f3' => 'mdi-book-sync-outline',
+                'features.f4' => 'mdi-warehouse',
+                'features.f5' => 'mdi-qrcode-scan',
+                'features.f6' => 'mdi-laptop',
+                'audiences.a1' => 'mdi-tent',
+                'audiences.a2' => 'mdi-flag-outline',
+                'audiences.a3' => 'mdi-wrench-outline',
             ],
         ];
     }

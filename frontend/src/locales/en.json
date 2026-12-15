@@ -1213,51 +1213,6 @@
       "kicker": "Provider & contact",
       "lead": "Legal notice for eMatChef — who operates the platform and how to reach us."
     },
-    "landing": {
-      "kicker": "Inventory management",
-      "heroTitle": "Keep inventory clear, keep teams aligned",
-      "heroSubtitle": "eMatChef supports storage, lending and visibility - for rental services and teams that stay organized.",
-      "primaryCta": "Login",
-      "secondaryCta": "Questions & Answers",
-      "intro": {
-        "title": "Organize digitally with ease",
-        "paragraph1": "Looking for a clear digital solution for materials, storage and lending? eMatChef is built for teams and rental operations: keep track of stock, locations and movements - without spreadsheet chaos or paper notes.",
-        "paragraph2": "The app runs in the browser, is role-based and can be customized per organization. Public QR info helps you find items again quickly."
-      },
-      "features": {
-        "title": "What eMatChef can do",
-        "items": [
-          {
-            "title": "Everything in one place",
-            "text": "Materials, storage locations, quantities and movements - structured and traceable."
-          },
-          {
-            "title": "QR & public info",
-            "text": "Serial numbers and notes visible to everyone where it makes sense."
-          },
-          {
-            "title": "Roles & departments",
-            "text": "Who can see and edit what? Permissions per team and organization."
-          },
-          {
-            "title": "Lending & stock",
-            "text": "Document bookings and transfers without risking duplicates."
-          },
-          {
-            "title": "Templates & settings",
-            "text": "Organization-specific templates and configuration - not one size fits all."
-          },
-          {
-            "title": "In the browser",
-            "text": "No installation required: sign in and get started."
-          }
-        ]
-      },
-      "cta": {
-        "titleSrOnly": "Get started",
-        "text": "Ready? Sign in and work with your department in one shared interface."
-      }
-    },
     "faq": {
       "kicker": "Help & answers",
       "lead": "Clear answers to common questions about eMatChef and joining your department.",

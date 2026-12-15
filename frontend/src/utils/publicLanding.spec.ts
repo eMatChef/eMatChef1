@@ -1,24 +1,35 @@
 import { describe, expect, it } from 'vitest'
-import { buildLandingSavePayload, normalizeLandingContent, resolveLandingDisplay } from './publicLanding'
+import de from '@/locales/de.json'
+import { nextLandingCardId, normalizeLandingSettings, resolveLandingDisplay } from './publicLanding'
 
-describe('Landing «Für wen»-Bereich', () => {
-  it('Editor: fehlender Block füllt die Vorlage, leere Liste bleibt leer', () => {
-    expect(normalizeLandingContent({}).de.audiences.length).toBe(3)
-    const cleared = normalizeLandingContent({ locales: { de: { audiences: { title: 'X', items: [] } } } })
-    expect(cleared.de.audiences).toEqual([])
-    expect(cleared.de.audiencesTitle).toBe('X')
+describe('Startseite', () => {
+  it('baut die Anzeige aus Texten, Karten-Ids und Icons', () => {
+    const texts: Record<string, string> = {
+      heroTitle: ' Titel ',
+      'audiences.title': 'Für wen?',
+      'audiences.items.a1.title': 'Abteilungen',
+      'audiences.items.a1.text': 'Text',
+      'audiences.items.a2.title': '',
+      'audiences.items.a2.text': '',
+    }
+    const display = resolveLandingDisplay(
+      normalizeLandingSettings({ icons: { 'audiences.a1': 'mdi-tent', 'audiences.a2': 'kein-mdi' } }),
+      (key) => texts[key] ?? '',
+      (block) => (block === 'audiences' ? ['a1', 'a2'] : []),
+    )
+    expect(display.heroTitle).toBe('Titel')
+    expect(display.secondaryCtaPath).toBe('/faq')
+    expect(display.features).toEqual([])
+    expect(display.audiences).toEqual([{ id: 'a1', icon: 'mdi-tent', title: 'Abteilungen', text: 'Text' }])
   })
 
-  it('Speichern und öffentliche Anzeige übernehmen Titel und Karten', () => {
-    const content = normalizeLandingContent({})
-    content.de.audiencesTitle = 'Für wen?'
-    content.de.audiences = [{ icon: 'mdi-tent', title: 'Abteilungen', text: 'Text' }]
-    const display = resolveLandingDisplay(buildLandingSavePayload(content), 'de-CH')
-    expect(display.audiencesTitle).toBe('Für wen?')
-    expect(display.audiences).toEqual([{ icon: 'mdi-tent', title: 'Abteilungen', text: 'Text' }])
+  it('vergibt die nächste freie Karten-Id', () => {
+    expect(nextLandingCardId('features', ['f1', 'f6', 'a9'])).toBe('f7')
+    expect(nextLandingCardId('audiences', [])).toBe('a1')
   })
 
-  it('Öffentliche Seite zeigt ohne gespeicherten Block nichts an', () => {
-    expect(resolveLandingDisplay({ heroTitle: 'H' }, 'de').audiences).toEqual([])
+  it('de.json enthält die Startseite mit beiden Kartenblöcken', () => {
+    expect(Object.keys(de.public.landing.features.items)).toHaveLength(6)
+    expect(Object.keys(de.public.landing.audiences.items)).toEqual(['a1', 'a2', 'a3'])
   })
 })

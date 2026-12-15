@@ -63,7 +63,7 @@
         <div class="plt-features">
           <ECard
             v-for="(f, i) in landing.features"
-            :key="i"
+            :key="f.id"
             variant="outlined"
             class="plt-feature-card"
           >
@@ -89,7 +89,7 @@
         <div class="plt-features">
           <ECard
             v-for="(a, i) in landing.audiences"
-            :key="i"
+            :key="a.id"
             variant="outlined"
             class="plt-feature-card"
           >
@@ -141,14 +141,21 @@ import { useSiteContentStore } from '@/stores/siteContent'
 import { getAppEntryTarget, getAppLoginTarget } from '@/utils/appLoginUrl'
 import { useAuthStore } from '@/stores/auth'
 import { resolveLandingFeatureIcon } from '@/utils/landingFeatureIcons'
-import { parseLandingCtaFaqLink, resolveLandingDisplay } from '@/utils/publicLanding'
+import { currentHelpText, helpSectionIds } from '@/composables/useHelpTextEdits'
+import {
+  landingCardsKey,
+  landingKey,
+  normalizeLandingSettings,
+  parseLandingCtaFaqLink,
+  resolveLandingDisplay,
+} from '@/utils/publicLanding'
 
 function featureIcon(icon: string, index: number): string {
   return resolveLandingFeatureIcon(icon, index)
 }
 
 const site = useSiteContentStore()
-const { t, locale } = useI18n()
+const { t, te, locale } = useI18n()
 const authStore = useAuthStore()
 
 onMounted(() => {
@@ -156,8 +163,18 @@ onMounted(() => {
   void authStore.loadUserSessionFromCookie()
 })
 
+/** Übersetzung aus Weblate, sonst der deutsche Text (mit bearbeiteter Fassung aus «Site-Inhalt»). */
+function landingText(key: string): string {
+  const full = landingKey(key)
+  const loc = String(locale.value)
+  if (!loc.startsWith('de') && (te(full, loc) || te(full, loc.split('-')[0]))) return t(full)
+  return currentHelpText('app', full)
+}
+
 const landing = computed(() =>
-  resolveLandingDisplay(site.getContent('landing'), String(locale.value)),
+  resolveLandingDisplay(normalizeLandingSettings(site.getContent('landing')), landingText, (block) =>
+    helpSectionIds(landingCardsKey(block), 'title'),
+  ),
 )
 
 const isPublicLoggedIn = computed(() => authStore.isLoggedIn)

@@ -8,70 +8,43 @@ use Doctrine\DBAL\Schema\Schema;
 use Doctrine\Migrations\AbstractMigration;
 
 /**
- * Startseite: Bereich «Für wen ist eMatChef?» in den gespeicherten Landing-Inhalt ergänzen
- * (ersetzt den fest codierten Block «Öffentliche QR-Seiten»). Bestehende Texte bleiben unverändert;
- * nur wo der Block fehlt, wird die Vorlage eingetragen.
+ * Startseite (Entscheid PO 2026-12-15): Die Texte stehen neu in de.json unter `public.landing` und werden in Weblate übersetzt;
+ * bearbeitet wird über den Weg von «Hilfe bearbeiten». Der Datenbankeintrag `landing` behält nur Einstellungen ohne Text
+ * (Link des zweiten Buttons, Icons der Karten). Auf prod, staging und dev war der Inhalt noch die unveränderte Vorlage
+ * vom 2026-10-26; die Texte gehen also nicht verloren, sie stehen gleichlautend in de.json.
  */
 final class Version20261215080000 extends AbstractMigration
 {
-    private const AUDIENCES = [
-        'de' => [
-            'title' => 'Für wen ist eMatChef?',
-            'items' => [
-                ['icon' => 'mdi-tent', 'title' => 'Abteilungen und Vereine', 'text' => 'Material, Lagerorte und Buchungen der ganzen Abteilung an einem Ort — vom Samstagnachmittag bis zum Sommerlager.'],
-                ['icon' => 'mdi-flag-outline', 'title' => 'Grossanlässe', 'text' => 'Helfer einteilen, Ausweise mit QR drucken und Bauprojekte mit Material und Transport planen.'],
-                ['icon' => 'mdi-wrench-outline', 'title' => 'Werkstatt', 'text' => 'Reparaturen erfassen und verfolgen: Der Code klebt am Teil, der Status ist jederzeit sichtbar.'],
-            ],
-        ],
-        'en' => [
-            'title' => 'Who is eMatChef for?',
-            'items' => [
-                ['icon' => 'mdi-tent', 'title' => 'Groups and clubs', 'text' => 'Materials, storage locations and bookings of the whole group in one place — from Saturday activities to summer camp.'],
-                ['icon' => 'mdi-flag-outline', 'title' => 'Large events', 'text' => 'Assign helpers, print badges with QR codes and plan build projects with materials and transport.'],
-                ['icon' => 'mdi-wrench-outline', 'title' => 'Workshop', 'text' => 'Record and track repairs: the code sits on the item, the status is always visible.'],
-            ],
-        ],
-        'fr' => [
-            'title' => 'Pour qui est eMatChef ?',
-            'items' => [
-                ['icon' => 'mdi-tent', 'title' => 'Groupes et associations', 'text' => 'Matériel, emplacements et réservations de tout le groupe au même endroit — du samedi après-midi au camp d’été.'],
-                ['icon' => 'mdi-flag-outline', 'title' => 'Grandes manifestations', 'text' => 'Répartir les bénévoles, imprimer des badges avec QR et planifier les chantiers avec matériel et transport.'],
-                ['icon' => 'mdi-wrench-outline', 'title' => 'Atelier', 'text' => 'Saisir et suivre les réparations : le code est collé sur la pièce, le statut est toujours visible.'],
-            ],
-        ],
+    private const ICONS = [
+        'features.f1' => 'mdi-clipboard-check-outline',
+        'features.f2' => 'mdi-account-group-outline',
+        'features.f3' => 'mdi-book-sync-outline',
+        'features.f4' => 'mdi-warehouse',
+        'features.f5' => 'mdi-qrcode-scan',
+        'features.f6' => 'mdi-laptop',
+        'audiences.a1' => 'mdi-tent',
+        'audiences.a2' => 'mdi-flag-outline',
+        'audiences.a3' => 'mdi-wrench-outline',
     ];
 
     public function getDescription(): string
     {
-        return 'Startseite: Bereich «Für wen ist eMatChef?» im Landing-Inhalt ergänzen';
+        return 'Startseite: Texte nach de.json (Weblate), site_page landing nur noch Link und Icons';
     }
 
     public function up(Schema $schema): void
     {
-        $de = json_encode(self::AUDIENCES['de'], \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_UNICODE);
-        // Oberste Ebene (Legacy-Leser) und jede vorhandene Sprache, nur wo «audiences» noch fehlt.
         $this->addSql(
-            "UPDATE site_page SET content = (content::jsonb || jsonb_build_object('audiences', CAST(:de AS jsonb)))::json WHERE slug = 'landing' AND content::jsonb -> 'audiences' IS NULL",
-            ['de' => $de],
+            "UPDATE site_page SET content = json_build_object("
+            . "'secondaryCtaPath', COALESCE(content::jsonb -> 'locales' -> 'de' ->> 'secondaryCtaPath', content::jsonb ->> 'secondaryCtaPath', '/faq'),"
+            . " 'icons', CAST(:icons AS json)"
+            . ") WHERE slug = 'landing' AND content::jsonb -> 'icons' IS NULL",
+            ['icons' => json_encode(self::ICONS, \JSON_THROW_ON_ERROR)],
         );
-        foreach (self::AUDIENCES as $locale => $block) {
-            $this->addSql(
-                "UPDATE site_page SET content = jsonb_set(content::jsonb, ARRAY['locales', CAST(:loc AS text), 'audiences'], CAST(:block AS jsonb))::json"
-                . " WHERE slug = 'landing' AND jsonb_typeof(content::jsonb -> 'locales' -> CAST(:loc AS text)) = 'object'"
-                . " AND content::jsonb -> 'locales' -> CAST(:loc AS text) -> 'audiences' IS NULL",
-                ['loc' => $locale, 'block' => json_encode($block, \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_UNICODE)],
-            );
-        }
     }
 
     public function down(Schema $schema): void
     {
-        $this->addSql("UPDATE site_page SET content = (content::jsonb - 'audiences')::json WHERE slug = 'landing'");
-        foreach (array_keys(self::AUDIENCES) as $locale) {
-            $this->addSql(
-                "UPDATE site_page SET content = (content::jsonb #- ARRAY['locales', CAST(:loc AS text), 'audiences'])::json WHERE slug = 'landing'",
-                ['loc' => $locale],
-            );
-        }
+        $this->throwIrreversibleMigrationException('Die Texte der Startseite stehen jetzt in de.json; die alte Fassung liegt in Version20261026120000.');
     }
 }
