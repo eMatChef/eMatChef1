@@ -10,9 +10,18 @@ shop.ematchef.ch {
 	handle /api* {
 		reverse_proxy 127.0.0.1:8081
 	}
+	# Gebaute Dateien (Name mit Hash). Fehlt eine (alte Version nach Deploy): echter 404 statt index.html,
+	# damit die App den Fehler erkennt und neu lädt.
+	handle /assets/* {
+		root * /var/www/ematchef-app-prod
+		encode gzip
+		file_server
+	}
+	# index.html und übrige Seiten immer beim Server nachfragen, damit nach einem Deploy die neue Version lädt.
 	handle {
 		root * /var/www/ematchef-app-prod
 		encode gzip
+		header Cache-Control "no-cache"
 		try_files {path} /index.html
 		file_server
 	}
