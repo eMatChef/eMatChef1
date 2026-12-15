@@ -45,6 +45,10 @@ final class WorkshopSendToSupplierService
             );
         }
 
+        if (!$supplier->isActive()) {
+            throw new WorkshopTicketCompletionException('Lieferant ist nicht aktiv', 'supplier_not_active');
+        }
+
         if (\in_array($ticket->getStatus(), [WorkshopTicket::STATUS_COMPLETED, WorkshopTicket::STATUS_CANCELLED], true)) {
             throw new WorkshopTicketCompletionException(
                 'Abgeschlossene oder stornierte Tickets können nicht gesendet werden',
