@@ -90,8 +90,8 @@
         @changed="emit('users-changed')"
       />
 
-      <section v-if="isEdit && isSuperAdmin && lifecycle" class="dept-lifecycle">
-        <h3 class="dept-lifecycle__title">{{ t('components.departmentModal.lifecycleTitle') }}</h3>
+      <section v-if="isEdit && canArchive && lifecycle" class="dept-lifecycle">
+        <h3 class="dept-lifecycle__title">{{ t(isSuperAdmin ? 'components.departmentModal.lifecycleTitle' : 'components.departmentModal.lifecycleTitleArchiveOnly') }}</h3>
         <p v-if="lifecycle.archived" class="form-hint">{{ t('components.departmentModal.archivedHint') }}</p>
         <EButton
           v-if="!isGrossanlassDept"
@@ -102,26 +102,29 @@
         >
           {{ lifecycle.archived ? t('components.departmentModal.unarchive') : t('components.departmentModal.archive') }}
         </EButton>
-        <ul v-if="lifecycleBlockers.length" class="form-hint mt-2">
-          <li v-for="msg in lifecycleBlockers" :key="msg">{{ msg }}</li>
-        </ul>
-        <template v-else>
-          <p class="form-hint mt-2">{{ t('components.departmentModal.deleteWillRemove', lifecycle.counts) }}</p>
-          <ETextField
-            v-model="deleteConfirmName"
-            :label="t('components.departmentModal.deleteConfirmLabel', { name: props.department?.name })"
-            hide-details="auto"
-            class="mb-2"
-          />
-          <EButton
-            variant="danger"
-            size="small"
-            :loading="lifecycleBusy"
-            :disabled="deleteConfirmName.trim() !== props.department?.name"
-            @click="handleDelete"
-          >
-            {{ t('components.departmentModal.delete') }}
-          </EButton>
+        <!-- Löschen nur Superadmin -->
+        <template v-if="isSuperAdmin">
+          <ul v-if="lifecycleBlockers.length" class="form-hint mt-2">
+            <li v-for="msg in lifecycleBlockers" :key="msg">{{ msg }}</li>
+          </ul>
+          <template v-else>
+            <p class="form-hint mt-2">{{ t('components.departmentModal.deleteWillRemove', lifecycle.counts) }}</p>
+            <ETextField
+              v-model="deleteConfirmName"
+              :label="t('components.departmentModal.deleteConfirmLabel', { name: props.department?.name })"
+              hide-details="auto"
+              class="mb-2"
+            />
+            <EButton
+              variant="danger"
+              size="small"
+              :loading="lifecycleBusy"
+              :disabled="deleteConfirmName.trim() !== props.department?.name"
+              @click="handleDelete"
+            >
+              {{ t('components.departmentModal.delete') }}
+            </EButton>
+          </template>
         </template>
       </section>
 
@@ -200,6 +203,8 @@ const isSuperAdmin = computed(() =>
 const memberOrganisationIds = computed(() =>
   memberOrganisationIdsFromUserDepartments(authStore.departments)
 )
+// Deaktivieren: Superadmin, Org- und Suborgchef (Backend prüft den eigenen Bereich); Löschen nur Superadmin.
+const canArchive = computed(() => isSuperAdmin.value || authStore.canAdmin('departments.edit'))
 const isEdit = computed(() => !!props.department)
 const isGrossanlassDept = computed(() => Boolean(props.department?.is_grossanlass))
 
@@ -431,7 +436,7 @@ const lifecycleBlockers = computed(() => {
 async function loadLifecycle() {
   lifecycle.value = null
   deleteConfirmName.value = ''
-  if (!props.isOpen || !props.department?.id || !isSuperAdmin.value) return
+  if (!props.isOpen || !props.department?.id || !canArchive.value) return
   try {
     lifecycle.value = await getDepartmentDeleteCheck(props.department.id)
   } catch {

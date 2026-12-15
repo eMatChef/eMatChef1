@@ -6570,6 +6570,7 @@
     },
     "departmentModal": {
       "lifecycleTitle": "Deactivate and delete",
+      "lifecycleTitleArchiveOnly": "Deactivate",
       "archivedHint": "This department is deactivated: hidden from members and read-only.",
       "archive": "Deactivate",
       "unarchive": "Reactivate",
