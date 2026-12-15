@@ -21,6 +21,8 @@ final class HelpTextEditService
     private const SECTION_KEY = '/\.(p[0-9]+|faq\.[A-Za-z0-9_]+\.(q|a))$/';
     /** Ausführliche Seitenhilfe und Doku-Seiten von docs.ematchef.ch (`pages.<gruppe>.<seite>.*`; leere Felder = Seite entfernt). */
     private const DETAIL_KEY = '/^((department|grossanlass)\.[A-Za-z0-9]+|pages\.(start|guides|project|dev)\.[A-Za-z0-9]{1,40}\.(title|description|body))$/';
+    /** Texte der öffentlichen Startseite (`public.landing.*`, Bearbeitung in «Site-Inhalt», Superadmin und Webadmin); Karten lassen sich hinzufügen und entfernen. */
+    private const LANDING_KEY = '/^public\.landing\.(kicker|heroTitle|heroSubtitle|primaryCta|secondaryCta|intro\.(title|p1|p2)|(features|audiences)\.(title|items\.[fa][1-9][0-9]?\.(title|text))|cta\.(titleSrOnly|text))$/';
     /** Menü: Gruppenreihenfolge, eingeklappte Gruppen, Seitenreihenfolge je Gruppe (Ids mit Komma getrennt; leer = Standard). */
     private const MENU_KEY = '/^(groups|collapsed|pages\.(start|project|guides|dev|department|grossanlass))$/';
     private const APP_MAX = 1000;
@@ -35,15 +37,18 @@ final class HelpTextEditService
         return \in_array(self::EDITOR_ROLE, $roles, true) || \in_array('ROLE_SUPERADMIN', $roles, true);
     }
 
+    /** Wie «Site-Inhalt» (SitePageAdminController): Superadmin oder Webadmin. */
+    public static function canEditSite(User $user): bool
+    {
+        return array_intersect(['ROLE_SUPERADMIN', 'ROLE_WEBADMIN'], $user->getRoles()) !== [];
+    }
+
     /**
      * @param list<mixed> $changes je `{file, key, value, base}`
      * @return int Anzahl gespeicherter Änderungen
      */
     public function save(User $user, array $changes): int
     {
-        if (!self::canEdit($user)) {
-            throw new \RuntimeException('Hilfe bearbeiten ist für dieses Konto nicht freigeschaltet');
-        }
         $rows = [];
         foreach ($changes as $change) {
             if (!\is_array($change)) {
@@ -56,6 +61,11 @@ final class HelpTextEditService
             $this->validate($file, $key, $value);
             if ($file === HelpTextEdit::FILE_MENU && !\in_array('ROLE_SUPERADMIN', $user->getRoles(), true)) {
                 throw new \RuntimeException('Das Menü von docs.ematchef.ch legt nur der Superadmin fest');
+            }
+            if (self::isLandingKey($key) ? !self::canEditSite($user) : !self::canEdit($user)) {
+                throw new \RuntimeException(self::isLandingKey($key)
+                    ? 'Die Startseite bearbeiten nur Superadmin und Webadmin'
+                    : 'Hilfe bearbeiten ist für dieses Konto nicht freigeschaltet');
             }
             $latest = $this->latestRow($file, $key);
             if ($latest !== null ? $latest->getValue() === $value : $base === $value) {
@@ -122,6 +132,17 @@ final class HelpTextEditService
 
     public function validate(string $file, string $key, string $value): void
     {
+        if ($file === HelpTextEdit::FILE_APP && self::isLandingKey($key)) {
+            // Leer = Teil ausgeblendet (Karte entfernt, Kicker weg); gleiche Zeichenregeln wie die Kurzhilfe.
+            if (mb_strlen($value) > self::APP_MAX) {
+                throw new \InvalidArgumentException(sprintf('Startseite: höchstens %d Zeichen', self::APP_MAX));
+            }
+            if (preg_match('/[{}@|$<>]/', $value) === 1) {
+                throw new \InvalidArgumentException('Die Zeichen { } @ | $ < > sind auf der Startseite nicht erlaubt');
+            }
+
+            return;
+        }
         if ($file === HelpTextEdit::FILE_APP) {
             if (preg_match(self::APP_KEY, $key) !== 1) {
                 throw new \InvalidArgumentException('Dieser Text ist nicht bearbeitbar: ' . $key);
@@ -155,6 +176,11 @@ final class HelpTextEditService
             return;
         }
         throw new \InvalidArgumentException('Unbekannte Textquelle');
+    }
+
+    private static function isLandingKey(string $key): bool
+    {
+        return preg_match(self::LANDING_KEY, $key) === 1;
     }
 
     private function latestRow(string $file, string $key): ?HelpTextEdit

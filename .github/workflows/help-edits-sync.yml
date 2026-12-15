@@ -39,7 +39,16 @@ jobs:
           HELP_EDITS_URL: ${{ vars.HELP_EDITS_URL || 'https://api.ematchef.ch/api/public/help-texts/edits' }}
         run: |
           set -euo pipefail
-          curl -fsS --max-time 30 "$HELP_EDITS_URL" -o "$RUNNER_TEMP/edits.json"
+          STATUS="$(curl -sS --max-time 30 -o "$RUNNER_TEMP/edits.json" -w '%{http_code}' "$HELP_EDITS_URL")"
+          # 404 = «Hilfe bearbeiten» noch nicht auf prod; dann nichts zu tun (Folgeschritt findet keine Änderungen).
+          if [[ "$STATUS" == "404" ]]; then
+            echo "::notice::$HELP_EDITS_URL liefert 404 (Feature noch nicht auf prod) — übersprungen."
+            exit 0
+          fi
+          if [[ "$STATUS" != "200" ]]; then
+            echo "::error::$HELP_EDITS_URL liefert HTTP $STATUS"
+            exit 1
+          fi
           node scripts/apply-help-edits.mjs "$RUNNER_TEMP/edits.json"
 
       - name: Open PR with auto-merge

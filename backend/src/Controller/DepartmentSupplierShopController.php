@@ -8,6 +8,7 @@ use App\Entity\Membership;
 use App\Entity\User;
 use App\Security\Permission\DepartmentPermission;
 use App\Security\Permission\DepartmentPermissionMatrix;
+use App\Service\Supplier\SupplierFavoriteService;
 use App\Service\Supplier\SupplierImportService;
 use App\Service\Supplier\SupplierRepairTemplateService;
 use App\Service\Supplier\SupplierShopService;
@@ -28,6 +29,7 @@ class DepartmentSupplierShopController extends AbstractController
         private SupplierImportService $importService,
         private SupplierTemplateImportService $templateImportService,
         private SupplierRepairTemplateService $repairTemplateService,
+        private SupplierFavoriteService $favoriteService,
         private EntityManagerInterface $entityManager,
     ) {
     }
@@ -67,7 +69,35 @@ class DepartmentSupplierShopController extends AbstractController
         }
 
         return new JsonResponse([
-            'companies' => $this->shopService->listRepairCompanies(),
+            'companies' => $this->shopService->listRepairCompanies($departmentId),
+        ]);
+    }
+
+    /** Firma als Favorit des Departments markieren (PUT) oder entfernen (DELETE). */
+    #[Route('/repair-companies/{companyId}/favorite', name: 'repair_company_favorite', methods: ['PUT', 'DELETE'])]
+    #[IsGranted('ROLE_USER')]
+    public function repairCompanyFavorite(string $departmentId, string $companyId, Request $request): JsonResponse
+    {
+        if (!$this->canAccessShop($departmentId)) {
+            return new JsonResponse(['error' => 'Keine Berechtigung'], 403);
+        }
+        $user = $this->getUser();
+
+        try {
+            $this->favoriteService->setDepartmentFavorite(
+                $departmentId,
+                $companyId,
+                $request->isMethod('PUT'),
+                $user instanceof User ? $user : null,
+            );
+        } catch (\DomainException $e) {
+            return new JsonResponse(['error' => $e->getMessage()], 404);
+        } catch (\InvalidArgumentException $e) {
+            return new JsonResponse(['error' => $e->getMessage(), 'code' => 'supplier_not_available'], 400);
+        }
+
+        return new JsonResponse([
+            'companies' => $this->shopService->listRepairCompanies($departmentId),
         ]);
     }
 

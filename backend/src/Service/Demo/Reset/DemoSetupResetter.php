@@ -54,6 +54,7 @@ class DemoSetupResetter
         'department_display_screen' => 'Infoscreen-Geräte (Kopplungen bleiben bestehen)',
         'demo_seed_record' => 'Seed-Ledger',
         'audit_event' => 'Audit-Protokoll',
+        'supplier_favorite' => 'Favoriten Verein ↔ Firma (keine Einrichtungsdaten)',
     ];
 
     /** Tabellen mit Einrichtungsdaten, die dieser Reset löscht (Spalte → Department). */

@@ -102,6 +102,33 @@ final class HelpTextEditIntegrationTest extends TestCase
         });
     }
 
+    public function testLandingTextsOnlyForSiteEditors(): void
+    {
+        $this->with(function (HelpTextEditService $svc, User $user): void {
+            $change = ['file' => 'app', 'key' => 'public.landing.audiences.items.a4.title', 'value' => 'Schulen', 'base' => ''];
+            $user->getProfile()->setRoles(['ROLE_USER', HelpTextEditService::EDITOR_ROLE]);
+            try {
+                $svc->save($user, [$change]);
+                self::fail('Hilfe-Editor darf die Startseite nicht bearbeiten');
+            } catch (\InvalidArgumentException) {
+                self::fail('falscher Fehler');
+            } catch (\RuntimeException) {
+            }
+            $user->getProfile()->setRoles(['ROLE_USER', 'ROLE_WEBADMIN']);
+            self::assertSame(2, $svc->save($user, [
+                $change,
+                ['file' => 'app', 'key' => 'public.landing.features.items.f5.text', 'value' => '', 'base' => 'Alt'],
+            ]));
+            foreach (['public.landing.footer', 'public.landing.features.items.x1.title'] as $key) {
+                try {
+                    $svc->save($user, [['file' => 'app', 'key' => $key, 'value' => 'x', 'base' => '']]);
+                    self::fail('angenommen: ' . $key);
+                } catch (\InvalidArgumentException) {
+                }
+            }
+        });
+    }
+
     public function testMenuOnlyForSuperadmin(): void
     {
         $this->with(function (HelpTextEditService $svc, User $user): void {

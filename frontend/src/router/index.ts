@@ -910,7 +910,7 @@ const routes: RouteRecordRaw[] = [
             name: 'AdminSettingsOrganisations',
             component: () => import('@/views/settings/OrganisationsSettingsView.vue'),
             meta: {
-              requiredRoles: ['superadmin'],
+              requiredRoles: ['superadmin', 'organisationschef', 'suborgchef'],
               ...routeHead('organisations'),
             }
           },
@@ -928,7 +928,7 @@ const routes: RouteRecordRaw[] = [
             name: 'AdminSettingsUsers',
             component: () => import('@/views/settings/AdminUsersSettingsView.vue'),
             meta: {
-              requiredRoles: ['superadmin'],
+              requiredRoles: ['superadmin', 'organisationschef', 'suborgchef'],
               ...routeHead('usersAdmin'),
             }
           },

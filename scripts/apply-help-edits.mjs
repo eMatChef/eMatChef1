@@ -34,9 +34,10 @@ function unset(obj, key) {
     delete path[i][parts[i]]
   }
 }
-// Abschnitte (Punkte, Fragen) und Doku-Seiten (`pages.*`) sind in der App hinzufüg- und entfernbar; das Thema selbst muss es geben.
-const SECTION = /^(help\.quick\.topics\.[^.]+)\.p\d+$|^(grossanlass\.help\.topics\.[^.]+)\.faq\.[^.]+\.(q|a)$/
-const sectionTopic = (key) => key.match(SECTION)?.slice(1, 3).find(Boolean) ?? null
+// Abschnitte (Punkte, Fragen, Startseiten-Karten) und Doku-Seiten (`pages.*`) sind in der App hinzufüg- und entfernbar; das Thema selbst muss es geben.
+// Karten der Startseite (`public.landing.<block>.items.<id>.title|text`) ebenso.
+const SECTION = /^(help\.quick\.topics\.[^.]+)\.p\d+$|^(grossanlass\.help\.topics\.[^.]+)\.faq\.[^.]+\.(q|a)$|^(public\.landing\.(?:features|audiences)\.items)\.[^.]+\.(?:title|text)$/
+const sectionTopic = (key) => { const m = key.match(SECTION); return m ? (m[1] ?? m[2] ?? m[4] ?? null) : null }
 
 /** Ersetzt einen Wert im Text, damit der Rest der Datei unverändert bleibt; sonst `null`. */
 function replaceInText(text, key, oldValue, newValue) {

@@ -90,6 +90,41 @@
         @changed="emit('users-changed')"
       />
 
+      <section v-if="isEdit && isSuperAdmin && lifecycle" class="dept-lifecycle">
+        <h3 class="dept-lifecycle__title">{{ t('components.departmentModal.lifecycleTitle') }}</h3>
+        <p v-if="lifecycle.archived" class="form-hint">{{ t('components.departmentModal.archivedHint') }}</p>
+        <EButton
+          v-if="!isGrossanlassDept"
+          variant="secondary"
+          size="small"
+          :loading="lifecycleBusy"
+          @click="toggleArchived"
+        >
+          {{ lifecycle.archived ? t('components.departmentModal.unarchive') : t('components.departmentModal.archive') }}
+        </EButton>
+        <ul v-if="lifecycleBlockers.length" class="form-hint mt-2">
+          <li v-for="msg in lifecycleBlockers" :key="msg">{{ msg }}</li>
+        </ul>
+        <template v-else>
+          <p class="form-hint mt-2">{{ t('components.departmentModal.deleteWillRemove', lifecycle.counts) }}</p>
+          <ETextField
+            v-model="deleteConfirmName"
+            :label="t('components.departmentModal.deleteConfirmLabel', { name: props.department?.name })"
+            hide-details="auto"
+            class="mb-2"
+          />
+          <EButton
+            variant="danger"
+            size="small"
+            :loading="lifecycleBusy"
+            :disabled="deleteConfirmName.trim() !== props.department?.name"
+            @click="handleDelete"
+          >
+            {{ t('components.departmentModal.delete') }}
+          </EButton>
+        </template>
+      </section>
+
       <v-alert v-if="error" type="error" variant="tonal" class="mt-2" :text="error" />
     </form>
 
@@ -120,7 +155,11 @@ import {
   createDepartment,
   updateDepartment,
   getDepartments,
+  getDepartmentDeleteCheck,
+  setDepartmentArchived,
+  deleteDepartment,
   type Department,
+  type DepartmentDeleteCheck,
 } from '@/api/departments'
 import { getOrganisations, type Organisation } from '@/api/organisations'
 import {
@@ -373,6 +412,64 @@ async function handleSubmit() {
   }
 }
 
+const lifecycle = ref<DepartmentDeleteCheck | null>(null)
+const lifecycleBusy = ref(false)
+const deleteConfirmName = ref('')
+
+const lifecycleBlockers = computed(() => {
+  const check = lifecycle.value
+  if (!check) return []
+  const key = {
+    not_archived: 'deleteBlockedNotArchived',
+    members: 'deleteBlockedMembers',
+    sub_departments: 'deleteBlockedSubDepartments',
+    deliveries: 'deleteBlockedDeliveries',
+  } as const
+  return check.blockers.map(b => t(`components.departmentModal.${key[b]}`, { n: b === 'not_archived' ? 0 : check.counts[b] }))
+})
+
+async function loadLifecycle() {
+  lifecycle.value = null
+  deleteConfirmName.value = ''
+  if (!props.isOpen || !props.department?.id || !isSuperAdmin.value) return
+  try {
+    lifecycle.value = await getDepartmentDeleteCheck(props.department.id)
+  } catch {
+    lifecycle.value = null
+  }
+}
+
+watch(() => [props.isOpen, props.department?.id], loadLifecycle, { immediate: true })
+
+async function runLifecycle(action: () => Promise<void>, toastKey: string, closeAfter: boolean) {
+  lifecycleBusy.value = true
+  try {
+    await action()
+    toast.success(t(`components.departmentModal.${toastKey}`))
+    emit('saved')
+    if (closeAfter) close()
+    else await loadLifecycle()
+  } catch (err: any) {
+    toast.error(err.response?.data?.error || t('components.departmentModal.lifecycleError'))
+  } finally {
+    lifecycleBusy.value = false
+  }
+}
+
+function toggleArchived() {
+  const dept = props.department
+  if (!dept || !lifecycle.value) return
+  const archive = !lifecycle.value.archived
+  if (archive && !window.confirm(t('components.departmentModal.archiveConfirm', { name: dept.name }))) return
+  void runLifecycle(() => setDepartmentArchived(dept.id, archive), archive ? 'archivedToast' : 'unarchivedToast', false)
+}
+
+function handleDelete() {
+  const dept = props.department
+  if (!dept) return
+  void runLifecycle(() => deleteDepartment(dept.id, deleteConfirmName.value.trim()), 'deletedToast', true)
+}
+
 function close() {
   emit('close')
   formData.value = { name: '', organisationId: '', parentId: null }
@@ -381,6 +478,18 @@ function close() {
 </script>
 
 <style scoped>
+.dept-lifecycle {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+}
+
+.dept-lifecycle__title {
+  font-size: 1rem;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
 :deep(.department-modal-card) {
   max-height: calc(100vh - 48px);
 }

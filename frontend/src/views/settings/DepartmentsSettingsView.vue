@@ -253,7 +253,7 @@ function convertToTreeItems(organisations: Organisation[], departments: Departme
     
     return {
       id: `dept-${deptId}`,
-      label: dept.name,
+      label: dept.is_archived ? `${dept.name} (${t('settings.departments.archivedSuffix')})` : dept.name,
       type: 'group' as const,
       children: children.length > 0 ? children : undefined,
       data: {

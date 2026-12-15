@@ -464,17 +464,67 @@
       "toUserCardTitle": "User-Karten in der App öffnen",
       "userFallback": "Benutzer"
     },
-    "qrOverview": {
-      "title": "Öffentliche QR-Seiten",
-      "lead": "Ein Scan öffnet eine kurze Infoseite auf eMatChef — Material, Anlass, Werkstatt oder Ausweis.",
-      "materialTitle": "Material & Charge",
-      "materialText": "Etiketten führen auf /i/m/…/b/… mit Name, Abteilung und Kontakt.",
-      "activityTitle": "Anlass",
-      "activityText": "Aktivitäts-QR zeigt Zeitraum und Abteilung — ohne interne Planungsdaten.",
-      "workshopTitle": "Werkstatt",
-      "workshopText": "Ticket-QR für Reparatur und Status, wenn der Code auf dem Teil klebt.",
-      "cardTitle": "User-Karte",
-      "cardText": "Grossanlass-Ausweis: Name, Ressort und Fahrklassen auf /i/c/…"
+    "landing": {
+      "kicker": "Erste Version online",
+      "heroTitle": "Material im Griff, Team im Blick",
+      "heroSubtitle": "Nach über fünf Jahren Entwicklung ist eMatChef live: Du als Materialwart behältst den Überblick — deine Mitleiter planen Lager und Samstage und buchen Material direkt.",
+      "primaryCta": "Jetzt anmelden",
+      "secondaryCta": "Häufige Fragen",
+      "intro": {
+        "title": "Für Materialwart und Team",
+        "p1": "eMatChef ist die gemeinsame Stelle für Material und Anlässe in deiner Abteilung. Als Materialwart pflegst du Bestände, Lagerorte und Buchungen — und siehst jederzeit, was für welches Lager, welchen Samstag oder welches Event reserviert ist. Deine Mitleiter legen Aktivitäten an, tragen Material ein und reichen ein. Du prüfst, packst und behältst den Überblick bis zur Retour.",
+        "p2": "Alles läuft im Browser, ohne Installation. Rollen legen fest, wer was sehen und bearbeiten darf. QR-Codes am Material helfen beim Wiederfinden — wo eure Abteilung es einrichtet. Das ist Version 1: bewusst ein Start, der im Alltag funktionieren soll — mit eurem Feedback für die nächsten Schritte."
+      },
+      "features": {
+        "title": "So arbeitet ihr mit eMatChef",
+        "items": {
+          "f1": {
+            "title": "Materialwart im Überblick",
+            "text": "Alle Aktivitäten und Buchungen der Abteilung auf einen Blick — packen, ausgeben, Retour: du weisst, was gerade wo ist."
+          },
+          "f2": {
+            "title": "Mitleiter planen selbst",
+            "text": "Lager, Samstage und Events anlegen, Material buchen und einreichen — ohne Listen-Chaos per Chat oder Zettel."
+          },
+          "f3": {
+            "title": "Aktivitäten & Buchungen",
+            "text": "Vom Entwurf über Einreichen und Packen bis zur Retour: der Bestand bleibt mit dem echten Einsatz verbunden."
+          },
+          "f4": {
+            "title": "Alles an einem Ort",
+            "text": "Material, Mengen, Lagerorte und Bewegungen — strukturiert statt in verstreuten Tabellen."
+          },
+          "f5": {
+            "title": "QR am Material",
+            "text": "Scan am Regal oder unterwegs: Infos, Seriennummer — und optional Kontakt zum Materialwart."
+          },
+          "f6": {
+            "title": "Im Browser",
+            "text": "Keine App installieren: anmelden und mit deiner Abteilung in einer gemeinsamen Oberfläche arbeiten."
+          }
+        }
+      },
+      "audiences": {
+        "title": "Für wen ist eMatChef?",
+        "items": {
+          "a1": {
+            "title": "Abteilungen und Vereine",
+            "text": "Material, Lagerorte und Buchungen der ganzen Abteilung an einem Ort — vom Samstagnachmittag bis zum Sommerlager."
+          },
+          "a2": {
+            "title": "Grossanlässe",
+            "text": "Helfer einteilen, Ausweise mit QR drucken und Bauprojekte mit Material und Transport planen."
+          },
+          "a3": {
+            "title": "Werkstatt",
+            "text": "Reparaturen erfassen und verfolgen: Der Code klebt am Teil, der Status ist jederzeit sichtbar."
+          }
+        }
+      },
+      "cta": {
+        "titleSrOnly": "Loslegen",
+        "text": "Bereit zum Ausprobieren? Melde dich an — oder lies zuerst die häufigen Fragen. Wir freuen uns über dein Feedback zur ersten Version."
+      }
     },
     "impressum": {
       "fallbackProviderHeading": "Angaben gemäß TMG / Schweiz: Anbieterkennzeichnung",
@@ -2222,6 +2272,19 @@
     "noOffers": "Für diese Firma sind weder Verkauf noch Werkstatt freigeschaltet."
   },
   "supplierProfile": {
+    "favorites": {
+      "title": "Favoriten-Vereine",
+      "intro": "Vereine, mit denen ihr bevorzugt zusammenarbeitet. Die Vereine sehen nicht, dass sie Favorit sind.",
+      "onlyFavoriteOrders": "Nur Aufträge von meinen Favoriten",
+      "onlyFavoriteOrdersHint": "Andere Vereine sehen eure Firma dann nicht mehr bei «Firma beauftragen».",
+      "addLabel": "Verein hinzufügen",
+      "addPlaceholder": "Name der Abteilung suchen …",
+      "empty": "Noch keine Favoriten.",
+      "remove": "{name} aus Favoriten entfernen",
+      "removeShort": "Entfernen",
+      "saveFailed": "Speichern fehlgeschlagen.",
+      "loadFailed": "Favoriten konnten nicht geladen werden."
+    },
     "title": "Profil & Kontakt",
     "readOnlyHint": "Du kannst die Firmendaten einsehen, aber nicht bearbeiten.",
     "sectionCompany": "Firma",
@@ -2560,6 +2623,33 @@
     "quoteSubmitError": "Offerte konnte nicht gesendet werden."
   },
   "supplierRepairTemplates": {
+    "diagramTitle": "Diagramm-Markierungen",
+    "diagramHint": "Teil wählen und ins Zeltbild klicken, um eine Markierung zu setzen. Ein Klick auf eine Markierung entfernt sie.",
+    "markerSectionMissing": "Bitte zuerst ein Teil mit Bezeichnung wählen.",
+    "createOwn": "Eigene Vorlage anlegen",
+    "createOwnTitle": "Eigene Vorlage anlegen",
+    "createOwnHint": "Lege ein Zeltmodell mit Teilen und Positionen an. Preise trägst du danach in der Vorlage ein.",
+    "importAction": "Preise erfassen",
+    "copyAction": "Als eigene Vorlage kopieren",
+    "importListHint": "«Preise erfassen» nutzt die Plattform-Vorlage unverändert. «Als eigene Vorlage kopieren» übernimmt Struktur und Diagramm in eine eigene Vorlage, die du frei anpassen kannst.",
+    "copy": "Kopieren",
+    "ownBadge": "Eigene Vorlage",
+    "platformBadge": "Plattform",
+    "toastCreated": "Vorlage angelegt.",
+    "toastCreateError": "Vorlage konnte nicht angelegt werden.",
+    "toastCopied": "Vorlage kopiert.",
+    "toastCopyError": "Kopieren fehlgeschlagen.",
+    "structureTitle": "Teile und Positionen",
+    "structureHint": "Teile sind z. B. Aussenzelt, Innenzelt oder Gestänge. Jede Position bekommt im Abschnitt «Preise» ihren Preis.",
+    "addSection": "Teil hinzufügen",
+    "addItem": "Position hinzufügen",
+    "removeSection": "Teil entfernen",
+    "removeItem": "Position entfernen",
+    "structureEmpty": "Noch keine Teile erfasst.",
+    "pricesTitle": "Preise",
+    "platformStructureHint": "Struktur und Diagramm stammen von der Plattform. Kopiere die Vorlage, um sie anzupassen.",
+    "validationName": "Bitte einen Namen eingeben.",
+    "validationLabels": "Jedes Teil und jede Position braucht eine Bezeichnung.",
     "title": "Reparatur-Vorlagen",
     "subtitle": "Zeltblatt-Preise und Dienstleistungen für externe Reparaturen und Reinigung.",
     "import": "Von Plattform importieren",
@@ -2588,6 +2678,11 @@
     "toastDeleted": "Vorlage gelöscht.",
     "toastDeleteError": "Löschen fehlgeschlagen.",
     "fields": {
+      "markerSection": "Teil für Markierung",
+      "name": "Name (z. B. Modell)",
+      "manufacturer": "Hersteller",
+      "sectionLabel": "Teil",
+      "itemLabel": "Position",
       "templateActive": "Vorlage aktiv",
       "flatRateChf": "Pauschale (CHF)",
       "positionActive": "Position aktiv",
@@ -6830,6 +6925,7 @@
       "loadError": "Fehler beim Laden der Organisationen"
     },
     "departments": {
+      "archivedSuffix": "deaktiviert",
       "title": "Departments",
       "description": "Verwalten Sie Departments und deren Zuordnungen",
       "addTitle": "Neues Department hinzufügen",
@@ -8258,6 +8354,22 @@
       "loadErrorFallback": "Fehler beim Laden der Department-Details"
     },
     "departmentModal": {
+      "lifecycleTitle": "Deaktivieren und Löschen",
+      "archivedHint": "Dieses Department ist deaktiviert: Es ist für Mitglieder ausgeblendet und schreibgeschützt.",
+      "archive": "Deaktivieren",
+      "unarchive": "Reaktivieren",
+      "archiveConfirm": "Department «{name}» deaktivieren? Mitglieder sehen es danach nicht mehr und können nichts mehr ändern.",
+      "delete": "Endgültig löschen",
+      "deleteWillRemove": "Mitgelöscht werden: {materials} Materialien, {activities} Aktivitäten, {groups} Gruppen und alle weiteren Daten des Departments.",
+      "deleteBlockedNotArchived": "Zum Löschen zuerst deaktivieren.",
+      "deleteBlockedMembers": "Löschen erst ohne Mitglieder möglich ({n} Mitglieder).",
+      "deleteBlockedSubDepartments": "Löschen erst ohne Unter-Departments möglich ({n}).",
+      "deleteBlockedDeliveries": "Löschen nicht möglich: Es gibt {n} Lieferungen.",
+      "deleteConfirmLabel": "Zur Bestätigung Namen eingeben: {name}",
+      "lifecycleError": "Aktion fehlgeschlagen",
+      "archivedToast": "Department deaktiviert",
+      "unarchivedToast": "Department reaktiviert",
+      "deletedToast": "Department gelöscht",
       "editTitle": "Department bearbeiten",
       "editTitleNamed": "Department bearbeiten — {name}",
       "addTitle": "Neues Department hinzufügen",
@@ -10171,6 +10283,10 @@
         "featureTextLabel": "Karten-Text",
         "addFeature": "Karte hinzufügen",
         "removeFeature": "Karte entfernen",
+        "audiencesSection": "Für wen (Karten)",
+        "audiencesHint": "Ohne Karten wird der Bereich auf der Startseite ausgeblendet.",
+        "germanOnlyHint": "Du bearbeitest die deutschen Texte. Sie gelten sofort und kommen danach ins Repository; die anderen Sprachen übersetzt Weblate. Icons und Link gelten für alle Sprachen.",
+        "savedInfo": "Gespeichert ({count} geänderte Texte).",
         "ctaSection": "Abschluss (unten)",
         "ctaTextLabel": "Text",
         "ctaTitleSrOnlyLabel": "Überschrift für Screenreader (verborgen)"
@@ -10553,6 +10669,10 @@
       "externalRental": "Externe Vermietung",
       "supplierRequired": "Lieferant wählen (Pflicht für externe Reparatur/Reinigung)",
       "confirmSupplier": "Weiter mit Lieferant",
+      "favoriteAdd": "Firma als Favorit markieren",
+      "favoriteRemove": "Firma aus Favoriten entfernen",
+      "favoriteHint": "★ = Favorit eurer Abteilung, steht oben in der Liste.",
+      "favoriteFailed": "Favorit konnte nicht gespeichert werden.",
       "nextCleaningService": "Weiter zur Dienstwahl",
       "cleaningServiceRequired": "Reinigungsdienst wählen",
       "loadingCleaningServices": "Dienste werden geladen…",

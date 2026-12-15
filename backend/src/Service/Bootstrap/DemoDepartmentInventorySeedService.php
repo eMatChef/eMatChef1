@@ -21,6 +21,7 @@ use App\Entity\PrintTaskItem;
 use App\Entity\PublicFoundItemMessage;
 use App\Entity\StorageRack;
 use App\Entity\StorageSlot;
+use App\Entity\SupplierCompany;
 use App\Entity\User;
 use App\Entity\WorkshopTicket;
 use App\Service\Accounting\AccountingCostCenterBootstrapService;
@@ -31,6 +32,7 @@ use App\Service\Demo\Organisation\SyncReport;
 use App\Service\Demo\Scenario\DemoScenarioException;
 use App\Service\Demo\Scenario\SeedContext;
 use App\Service\Public\PublicCodeService;
+use App\Service\Supplier\SupplierFavoriteService;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -59,6 +61,7 @@ class DemoDepartmentInventorySeedService
         private PublicCodeService $publicCodes,
         private DemoDepartmentActivitySeedService $activities,
         private AccountingCostCenterBootstrapService $costCenterBootstrap,
+        private SupplierFavoriteService $supplierFavorites,
         private string $file = self::FILE,
     ) {
     }
@@ -183,6 +186,7 @@ class DemoDepartmentInventorySeedService
         $this->reservations($context, $report, $p, $materials, $version);
         $this->tasks($context, $report, $p, $department, $materials, $batches, $version);
         $this->workshop($context, $report, $p, $department, $materials, $batches, $version);
+        $this->supplierFavorites($department);
         $this->accounting($context, $report, $p, $department, $materials, $version);
         $this->joint($context, $report, $p, $department, $materials, $version);
         $this->entityManager->flush();
@@ -335,6 +339,18 @@ class DemoDepartmentInventorySeedService
                 },
             );
         }
+    }
+
+    /** Demo-Abteilung und «Demo Lieferant» sind gegenseitig Favoriten (reparaturen-firmen.md, 4.1); idempotent. */
+    private function supplierFavorites(Department $department): void
+    {
+        $company = $this->entityManager->getRepository(SupplierCompany::class)
+            ->findOneBy(['manufacturerKey' => DemoSupplierSeedService::MANUFACTURER_KEY]);
+        if (!$company instanceof SupplierCompany) {
+            return;
+        }
+        $this->supplierFavorites->setDepartmentFavorite((string) $department->getId(), (string) $company->getId(), true, null);
+        $this->supplierFavorites->setSupplierFavorite((string) $company->getId(), (string) $department->getId(), true, null);
     }
 
     /**

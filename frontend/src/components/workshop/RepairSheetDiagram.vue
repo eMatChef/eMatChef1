@@ -1,10 +1,13 @@
 <template>
   <div class="repair-sheet-diagram">
     <svg
+      ref="svgRef"
       class="diagram-svg"
+      :class="{ placeable }"
       :viewBox="viewBox"
       role="img"
       :aria-label="t('workshop.repairSheet.diagramAria')"
+      @click="onSvgClick"
     >
       <rect x="8" y="18" width="384" height="224" rx="12" class="diagram-bg" />
       <polygon
@@ -25,7 +28,7 @@
             selected: selectedMarkerIds.includes(marker.id),
             readonly: readonly,
           }"
-          @click="onMarkerClick(marker)"
+          @click.stop="onMarkerClick(marker)"
         />
         <circle
           :cx="marker.x"
@@ -45,14 +48,14 @@
         </text>
       </g>
     </svg>
-    <p v-if="markers.length === 0" class="diagram-empty">
+    <p v-if="markers.length === 0 && !placeable" class="diagram-empty">
       {{ t('workshop.repairSheet.diagramEmpty') }}
     </p>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { RepairDiagramJson, RepairDiagramMarker } from '@/types/repairChecklist'
 import { parseDiagramJson } from '@/types/repairChecklist'
@@ -63,18 +66,32 @@ const props = withDefaults(
     activeSectionKey?: string | null
     selectedMarkerIds?: string[]
     readonly?: boolean
+    /** Vorlagen-Editor: Klick ins Diagramm setzt eine Markierung (Event `place`). */
+    placeable?: boolean
   }>(),
   {
     activeSectionKey: null,
     selectedMarkerIds: () => [],
     readonly: false,
+    placeable: false,
   }
 )
 
 const emit = defineEmits<{
   'section-select': [sectionKey: string]
   'marker-toggle': [markerId: string, sectionKey: string]
+  place: [x: number, y: number]
 }>()
+
+const svgRef = ref<SVGSVGElement | null>(null)
+
+function onSvgClick(event: MouseEvent) {
+  if (!props.placeable || !svgRef.value) return
+  const matrix = svgRef.value.getScreenCTM()
+  if (!matrix) return
+  const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse())
+  emit('place', Math.round(point.x), Math.round(point.y))
+}
 
 const { t } = useI18n()
 
@@ -133,6 +150,10 @@ function onMarkerClick(marker: RepairDiagramMarker) {
   stroke: #60a5fa;
   stroke-width: 1.5;
   stroke-dasharray: 4 3;
+}
+
+.diagram-svg.placeable {
+  cursor: crosshair;
 }
 
 .diagram-marker-hit {

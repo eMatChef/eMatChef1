@@ -4,44 +4,26 @@
       <h1>{{ t('components.siteEditors.landing.title') }}</h1>
       <p v-if="updatedAt" class="meta">{{ t('components.siteEditors.lastSaved') }}: {{ formatDe(updatedAt) }}</p>
     </header>
+    <p class="meta">{{ t('components.siteEditors.landing.germanOnlyHint') }}</p>
     <p v-if="error" class="error">{{ error }}</p>
-
-    <div class="locale-tabs" role="tablist" :aria-label="t('publicNav.language')">
-      <button
-        v-for="loc in LANDING_LOCALES"
-        :key="loc"
-        type="button"
-        class="locale-tab"
-        :class="{ active: activeLocale === loc }"
-        :aria-selected="activeLocale === loc"
-        @click="activeLocale = loc"
-      >
-        {{ loc.toUpperCase() }}
-      </button>
-    </div>
+    <p v-if="savedInfo" class="meta">{{ savedInfo }}</p>
 
     <section class="ed-section">
       <h2 class="h2">{{ t('components.siteEditors.landing.heroSection') }}</h2>
       <label class="lbl" for="landing-kicker">{{ t('components.siteEditors.landing.kickerLabel') }}</label>
-      <input id="landing-kicker" v-model="content.kicker" type="text" class="inp" :disabled="saving" />
+      <input id="landing-kicker" v-model="texts.kicker" type="text" class="inp" :disabled="saving" />
       <label class="lbl" for="landing-hero-title">{{ t('components.siteEditors.landing.heroTitleLabel') }}</label>
-      <input id="landing-hero-title" v-model="content.heroTitle" type="text" class="inp" :disabled="saving" />
+      <input id="landing-hero-title" v-model="texts.heroTitle" type="text" class="inp" :disabled="saving" />
       <label class="lbl" for="landing-hero-sub">{{ t('components.siteEditors.landing.heroSubtitleLabel') }}</label>
-      <textarea
-        id="landing-hero-sub"
-        v-model="content.heroSubtitle"
-        class="inp inp-area"
-        rows="3"
-        :disabled="saving"
-      />
+      <textarea id="landing-hero-sub" v-model="texts.heroSubtitle" class="inp inp-area" rows="3" :disabled="saving" />
       <label class="lbl" for="landing-primary-cta">{{ t('components.siteEditors.landing.primaryCtaLabel') }}</label>
-      <input id="landing-primary-cta" v-model="content.primaryCta" type="text" class="inp" :disabled="saving" />
+      <input id="landing-primary-cta" v-model="texts.primaryCta" type="text" class="inp" :disabled="saving" />
       <label class="lbl" for="landing-secondary-cta">{{ t('components.siteEditors.landing.secondaryCtaLabel') }}</label>
-      <input id="landing-secondary-cta" v-model="content.secondaryCta" type="text" class="inp" :disabled="saving" />
+      <input id="landing-secondary-cta" v-model="texts.secondaryCta" type="text" class="inp" :disabled="saving" />
       <label class="lbl" for="landing-secondary-path">{{ t('components.siteEditors.landing.secondaryCtaPathLabel') }}</label>
       <input
         id="landing-secondary-path"
-        v-model="content.secondaryCtaPath"
+        v-model="settings.secondaryCtaPath"
         type="text"
         class="inp"
         placeholder="/faq"
@@ -52,57 +34,52 @@
     <section class="ed-section">
       <h2 class="h2">{{ t('components.siteEditors.landing.introSection') }}</h2>
       <label class="lbl" for="landing-intro-title">{{ t('components.siteEditors.landing.introTitleLabel') }}</label>
-      <input id="landing-intro-title" v-model="content.introTitle" type="text" class="inp" :disabled="saving" />
+      <input id="landing-intro-title" v-model="texts['intro.title']" type="text" class="inp" :disabled="saving" />
       <label class="lbl" for="landing-intro-p1">{{ t('components.siteEditors.landing.introParagraph1Label') }}</label>
-      <textarea
-        id="landing-intro-p1"
-        v-model="content.introParagraph1"
-        class="inp inp-area"
-        rows="4"
-        :disabled="saving"
-      />
+      <textarea id="landing-intro-p1" v-model="texts['intro.p1']" class="inp inp-area" rows="4" :disabled="saving" />
       <label class="lbl" for="landing-intro-p2">{{ t('components.siteEditors.landing.introParagraph2Label') }}</label>
-      <textarea
-        id="landing-intro-p2"
-        v-model="content.introParagraph2"
-        class="inp inp-area"
-        rows="4"
-        :disabled="saving"
-      />
+      <textarea id="landing-intro-p2" v-model="texts['intro.p2']" class="inp inp-area" rows="4" :disabled="saving" />
     </section>
 
-    <section class="ed-section">
+    <section v-for="block in LANDING_CARD_BLOCKS" :key="block" class="ed-section">
       <div class="block-head">
-        <h2 class="h2">{{ t('components.siteEditors.landing.featuresSection') }}</h2>
-        <button type="button" class="btn btn-secondary btn-sm" :disabled="saving" @click="addFeature">
+        <h2 class="h2">{{ t(`components.siteEditors.landing.${block}Section`) }}</h2>
+        <button type="button" class="btn btn-secondary btn-sm" :disabled="saving" @click="addCard(block)">
           {{ t('components.siteEditors.landing.addFeature') }}
         </button>
       </div>
-      <label class="lbl" for="landing-features-title">{{ t('components.siteEditors.landing.featuresTitleLabel') }}</label>
-      <input id="landing-features-title" v-model="content.featuresTitle" type="text" class="inp" :disabled="saving" />
+      <p v-if="block === 'audiences'" class="meta">{{ t('components.siteEditors.landing.audiencesHint') }}</p>
+      <label class="lbl" :for="`landing-${block}-title`">{{ t('components.siteEditors.landing.featuresTitleLabel') }}</label>
+      <input :id="`landing-${block}-title`" v-model="texts[`${block}.title`]" type="text" class="inp" :disabled="saving" />
 
-      <div v-for="(feat, idx) in content.features" :key="idx" class="feature-item">
-        <label class="lbl" :for="'landing-feat-icon-' + idx">{{ t('components.siteEditors.landing.featureIconLabel') }}</label>
+      <div v-for="id in cards[block]" :key="id" class="feature-item">
+        <label class="lbl" :for="`landing-${block}-${id}-icon`">{{ t('components.siteEditors.landing.featureIconLabel') }}</label>
         <input
-          :id="'landing-feat-icon-' + idx"
-          v-model="feat.icon"
+          :id="`landing-${block}-${id}-icon`"
+          v-model="settings.icons[`${block}.${id}`]"
           type="text"
           class="inp inp-icon"
           maxlength="48"
           placeholder="mdi-clipboard-check-outline"
           :disabled="saving"
         />
-        <label class="lbl" :for="'landing-feat-title-' + idx">{{ t('components.siteEditors.landing.featureTitleLabel') }}</label>
-        <input :id="'landing-feat-title-' + idx" v-model="feat.title" type="text" class="inp" :disabled="saving" />
-        <label class="lbl" :for="'landing-feat-text-' + idx">{{ t('components.siteEditors.landing.featureTextLabel') }}</label>
+        <label class="lbl" :for="`landing-${block}-${id}-title`">{{ t('components.siteEditors.landing.featureTitleLabel') }}</label>
+        <input
+          :id="`landing-${block}-${id}-title`"
+          v-model="texts[`${block}.items.${id}.title`]"
+          type="text"
+          class="inp"
+          :disabled="saving"
+        />
+        <label class="lbl" :for="`landing-${block}-${id}-text`">{{ t('components.siteEditors.landing.featureTextLabel') }}</label>
         <textarea
-          :id="'landing-feat-text-' + idx"
-          v-model="feat.text"
+          :id="`landing-${block}-${id}-text`"
+          v-model="texts[`${block}.items.${id}.text`]"
           class="inp inp-area"
           rows="2"
           :disabled="saving"
         />
-        <button type="button" class="btn-remove" :disabled="saving" @click="removeFeature(idx)">
+        <button type="button" class="btn-remove" :disabled="saving" @click="removeCard(block, id)">
           {{ t('components.siteEditors.landing.removeFeature') }}
         </button>
       </div>
@@ -111,9 +88,9 @@
     <section class="ed-section">
       <h2 class="h2">{{ t('components.siteEditors.landing.ctaSection') }}</h2>
       <label class="lbl" for="landing-cta-sr">{{ t('components.siteEditors.landing.ctaTitleSrOnlyLabel') }}</label>
-      <input id="landing-cta-sr" v-model="content.ctaTitleSrOnly" type="text" class="inp" :disabled="saving" />
+      <input id="landing-cta-sr" v-model="texts['cta.titleSrOnly']" type="text" class="inp" :disabled="saving" />
       <label class="lbl" for="landing-cta-text">{{ t('components.siteEditors.landing.ctaTextLabel') }}</label>
-      <textarea id="landing-cta-text" v-model="content.ctaText" class="inp inp-area" rows="2" :disabled="saving" />
+      <textarea id="landing-cta-text" v-model="texts['cta.text']" class="inp inp-area" rows="2" :disabled="saving" />
     </section>
 
     <div class="actions">
@@ -125,25 +102,48 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useSiteContentStore } from '@/stores/siteContent'
 import { getAdminSitePage, putAdminSitePage } from '@/api/sitePages'
+import { saveHelpTextEdits } from '@/api/helpTexts'
+import { applyHelpTextEdits, currentHelpText, helpSectionIds, loadHelpTextEdits } from '@/composables/useHelpTextEdits'
+import { shippedHelpText } from '@/utils/helpTextOverlay'
 import {
-  LANDING_LOCALES,
-  DEFAULT_FEATURE_ICONS,
-  type LandingLocale,
-  buildLandingSavePayload,
-  normalizeLandingContent,
-  type LandingLocaleContent,
+  LANDING_CARD_BLOCKS,
+  type LandingCardBlock,
+  type LandingSettings,
+  landingCardsKey,
+  landingKey,
+  nextLandingCardId,
+  normalizeLandingSettings,
 } from '@/utils/publicLanding'
+
+/** Texte ohne Karten, Schlüssel unter `public.landing`. */
+const SIMPLE_KEYS = [
+  'kicker',
+  'heroTitle',
+  'heroSubtitle',
+  'primaryCta',
+  'secondaryCta',
+  'intro.title',
+  'intro.p1',
+  'intro.p2',
+  'features.title',
+  'audiences.title',
+  'cta.titleSrOnly',
+  'cta.text',
+]
 
 const siteContent = useSiteContentStore()
 const { t } = useI18n()
-const activeLocale = ref<LandingLocale>('de')
-const localeContent = ref<Record<LandingLocale, LandingLocaleContent>>(normalizeLandingContent({}))
+const texts = reactive<Record<string, string>>({})
+const cards = reactive<Record<LandingCardBlock, string[]>>({ features: [], audiences: [] })
+const removed = ref<string[]>([])
+const settings = reactive<LandingSettings>({ secondaryCtaPath: '/faq', icons: {} })
 const updatedAt = ref<string | null>(null)
 const error = ref<string | null>(null)
+const savedInfo = ref<string | null>(null)
 const saving = ref(false)
 
 function formatDe(iso: string): string {
@@ -154,51 +154,69 @@ function formatDe(iso: string): string {
   }
 }
 
+const cardKeys = (block: LandingCardBlock, id: string) => [`${block}.items.${id}.title`, `${block}.items.${id}.text`]
+
+function readTexts() {
+  for (const key of Object.keys(texts)) delete texts[key]
+  for (const key of SIMPLE_KEYS) texts[key] = currentHelpText('app', landingKey(key))
+  for (const block of LANDING_CARD_BLOCKS) {
+    cards[block] = helpSectionIds(landingCardsKey(block), 'title')
+    for (const id of cards[block]) for (const key of cardKeys(block, id)) texts[key] = currentHelpText('app', landingKey(key))
+  }
+  removed.value = []
+}
+
 async function load() {
   error.value = null
   try {
-    const data = await getAdminSitePage('landing')
-    localeContent.value = normalizeLandingContent(data.content as Record<string, unknown>)
+    const [data] = await Promise.all([getAdminSitePage('landing'), loadHelpTextEdits()])
+    Object.assign(settings, normalizeLandingSettings(data.content as Record<string, unknown>))
     updatedAt.value = data.updatedAt
+    readTexts()
   } catch (e) {
     error.value = e instanceof Error ? e.message : t('components.siteEditors.loadFailed')
   }
 }
 
+function addCard(block: LandingCardBlock) {
+  const id = nextLandingCardId(block, [...cards[block], ...removed.value.map((key) => key.split('.')[2] ?? '')])
+  cards[block].push(id)
+  for (const key of cardKeys(block, id)) texts[key] = ''
+}
+
+function removeCard(block: LandingCardBlock, id: string) {
+  cards[block] = cards[block].filter((other) => other !== id)
+  delete settings.icons[`${block}.${id}`]
+  for (const key of cardKeys(block, id)) {
+    delete texts[key]
+    removed.value.push(key)
+  }
+}
+
 async function save() {
   error.value = null
+  savedInfo.value = null
   saving.value = true
   try {
-    const payload = buildLandingSavePayload(localeContent.value)
-    const data = await putAdminSitePage('landing', payload)
-    localeContent.value = normalizeLandingContent(data.content as Record<string, unknown>)
+    // Entfernte Karten = leere Texte; die Sync-PR löscht sie dann aus de.json.
+    const wanted = { ...Object.fromEntries(removed.value.map((key) => [key, ''])), ...texts }
+    const changes = Object.entries(wanted)
+      .map(([key, value]) => ({ file: 'app' as const, key: landingKey(key), value: value.trim() }))
+      .filter((change) => change.value !== currentHelpText('app', change.key))
+      .map((change) => ({ ...change, base: shippedHelpText('app', change.key) }))
+    if (changes.length) applyHelpTextEdits((await saveHelpTextEdits(changes)).edits)
+    const data = await putAdminSitePage('landing', { secondaryCtaPath: settings.secondaryCtaPath, icons: settings.icons })
     updatedAt.value = data.updatedAt
+    readTexts()
     void siteContent.refresh()
+    savedInfo.value = t('components.siteEditors.landing.savedInfo', { count: changes.length })
   } catch (e) {
-    error.value = e instanceof Error ? e.message : t('components.siteEditors.saveFailed')
+    const message = (e as { response?: { data?: { error?: string } } }).response?.data?.error
+    error.value = message ?? (e instanceof Error ? e.message : t('components.siteEditors.saveFailed'))
   } finally {
     saving.value = false
   }
 }
-
-function addFeature() {
-  const list = localeContent.value[activeLocale.value].features
-  const icon = DEFAULT_FEATURE_ICONS[list.length % DEFAULT_FEATURE_ICONS.length]
-  list.push({ icon, title: '', text: '' })
-}
-
-function removeFeature(idx: number) {
-  const list = localeContent.value[activeLocale.value].features
-  if (list.length <= 1) {
-    localeContent.value[activeLocale.value].features = [
-      { icon: DEFAULT_FEATURE_ICONS[0], title: '', text: '' },
-    ]
-    return
-  }
-  list.splice(idx, 1)
-}
-
-const content = computed(() => localeContent.value[activeLocale.value])
 
 onMounted(() => {
   void load()

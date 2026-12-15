@@ -13,6 +13,16 @@ updates:
     labels:
       - dependencies
       - frontend
+    ignore:
+      # Tailwind 4 braucht eine eigene Migration (Konfiguration nach CSS); 11 Test-Suites schlagen fehl.
+      - dependency-name: tailwindcss
+        update-types: ["version-update:semver-major"]
+      # Vite 8 mit @vitejs/plugin-vue 6 bricht den Build bei Style-Dateien ab, die mehrere
+      # Komponenten per <style src> einbinden. Erst nach eigenem Issue wieder zulassen.
+      - dependency-name: vite
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@vitejs/plugin-vue"
+        update-types: ["version-update:semver-major"]
     groups:
       frontend-minor:
         update-types:

@@ -75,7 +75,7 @@ const canAssignSupport = computed(() => authStore.canAdmin('support_requests.ass
 const canManageGlobalUsers = computed(() => authStore.canAdmin('users.global_manage'))
 const canViewSecurityMonitoring = computed(() => authStore.canAdmin('security_monitoring.view'))
 const canViewSystemJobs = computed(() => authStore.canAdmin('system_jobs.view'))
-const canManageGlobalAddresses = computed(() => authStore.canAdmin('global_addresses.manage'))
+const canManageGlobalAddresses = computed(() => authStore.userRoles.includes('ROLE_SUPERADMIN') && authStore.canAdmin('global_addresses.manage'))
 const canManageMail = computed(() => authStore.canAdmin('mail.settings'))
 const canManageIntegrations = computed(() => authStore.canAdmin('integrations.manage'))
 
