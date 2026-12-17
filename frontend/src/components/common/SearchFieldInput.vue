@@ -13,6 +13,12 @@
       <span class="search-field__icon" aria-hidden="true">
         <v-icon icon="mdi-magnify" size="18" />
       </span>
+      <ScanButton
+        v-if="scan"
+        class="search-field__scan"
+        :mode="scan"
+        @detected="onCameraScan"
+      />
       <input
         :id="inputId"
         ref="inputRef"
@@ -25,12 +31,6 @@
         @focus="onFocus"
         @blur="onBlur"
         @keydown="onKeydown"
-      />
-      <ScanButton
-        v-if="scan"
-        class="search-field__scan"
-        :mode="scan"
-        @detected="onCameraScan"
       />
       <button
         v-if="clearable && hasValue"

@@ -10,6 +10,12 @@
     >
       <v-icon icon="mdi-magnify" size="20" />
     </button>
+    <ScanButton
+      v-if="mode === 'icon' && !isExpanded && scan"
+      class="global-search__scan-btn"
+      :mode="scan"
+      @detected="onIconScan"
+    />
 
     <div v-else class="global-search__field">
       <SearchFieldInput
@@ -82,6 +88,7 @@
 
 <script setup lang="ts">
 import SearchFieldInput, { type SearchFieldScanEvent } from '@/components/common/SearchFieldInput.vue'
+import ScanButton from '@/components/common/scan/ScanButton.vue'
 import { isScanLikeInput } from '@/utils/scanParser'
 import SuggestionsPanel from '@/components/common/GlobalSearchSuggestionsPanel.vue'
 import { ref, watch, nextTick, computed, onMounted, onUnmounted } from 'vue'
@@ -426,6 +433,13 @@ function onScan(payload: SearchFieldScanEvent) {
   emit('scan', payload)
 }
 
+/** Header zugeklappt: Scan direkt neben der Lupe, Feld klappt mit dem Code auf. */
+function onIconScan(text: string) {
+  isExpanded.value = true
+  query.value = text
+  nextTick(() => onScan({ text, source: 'camera' }))
+}
+
 /** Aufgelösten Scan-Treffer als einzigen Vorschlag zeigen (Header: nicht springen, sondern anbieten). */
 function showScanSuggestion(s: SearchSuggestion) {
   suggestions.value = [s]
@@ -521,6 +535,19 @@ defineExpose({
   align-items: center;
   justify-content: center;
   transition: color 0.15s ease;
+}
+
+.global-search :deep(.global-search__scan-btn) {
+  width: auto;
+  height: auto;
+  padding: 8px;
+  background: none;
+  color: #666;
+  transition: color 0.15s ease;
+}
+
+.global-search :deep(.global-search__scan-btn:hover) {
+  color: var(--color-primary, #10b981);
 }
 
 .search-icon-btn:hover {

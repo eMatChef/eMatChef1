@@ -154,28 +154,25 @@
   height: 16px;
 }
 
-/* Scan-Knopf rechts im Rahmen, Löschen-Knopf rückt davor */
+/* Scan-Knopf links direkt neben der Lupe; Löschen-Kreuz bleibt rechts */
 .search-field .search-field__scan.scan-button {
   position: absolute;
-  right: 6px;
+  left: 36px;
   top: 50%;
   transform: translateY(-50%);
-  z-index: 2;
-  width: 34px;
-  height: 34px;
+  z-index: 3;
+  width: 32px;
+  height: 32px;
   border-radius: 8px;
 }
 
 .search-field.has-scan .search-field__input {
-  padding-right: 48px;
+  padding-left: 74px;
 }
 
-.search-field.has-scan.has-clear.has-value .search-field__input {
-  padding-right: 80px;
-}
-
-.search-field.has-scan .search-field__clear {
-  right: 44px;
+.search-field.has-scan:not(.is-focused):not(.has-value) .search-field__label {
+  left: 72px;
+  max-width: calc(100% - 120px);
 }
 
 /* Wrapper in Filter-Leisten */
