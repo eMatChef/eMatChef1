@@ -2,6 +2,8 @@
  * Lager-Subdomain devices.ematchef.ch (lokal: devices.ematchef.test).
  */
 
+import { normalizeDeptRole } from '@/utils/departmentMemberRoles'
+
 const devicesHost = (import.meta.env.VITE_DEVICES_HOST || '').trim().toLowerCase()
 
 export function getDevicesHost(): string {
@@ -61,7 +63,8 @@ export const DEVICES_WAREHOUSE_ROLES = [
 ] as const
 
 export function canAccessDevicesWarehouse(departmentRole: string | null | undefined): boolean {
-  const role = String(departmentRole || '').toLowerCase().trim()
+  // Neuaufbau-Rollen kommen mit Präfix (`dep-mw`, `ga-dc`), die Liste rechnet in Kurzform.
+  const role = normalizeDeptRole(String(departmentRole || ''))
   return DEVICES_WAREHOUSE_ROLES.some((r) => r === role)
 }
 
