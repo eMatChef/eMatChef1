@@ -9,6 +9,17 @@ Arbeitsregeln für KI-Werkzeuge und Coding-Agents in eMatChef. Gilt für jede Si
 - Benutzer- und Entwickleranleitung: https://docs.ematchef.ch (Repository `eMatChef/documentation`). Technische Details dort nicht duplizieren.
 - Vor neuem Code im betroffenen Verzeichnis das bestehende Muster suchen (Controller, Service, Entity, Repository, `frontend/src/api`, Store, Composable, Komponente) und erweitern, statt eine zweite Lösung zu bauen.
 
+## Werkzeuge und Reihenfolge
+
+Kontext sparsam holen, in dieser Reihenfolge:
+
+1. `AGENTS.md`, `docs/`, `knowledge/` und Projektwissen (siehe Einstieg).
+2. LSP für Definitionen, Referenzen, Typen und Fehler (TypeScript inkl. `.vue`, PHP/Intelephense), statt ganze Dateien oder Verzeichnisse zu lesen.
+3. Gezielt die relevanten Dateien lesen (`grep`, Ausschnitte).
+4. GitHub (`gh`) für Issues, PRs und Historie, nur wenn nötig.
+5. Context7 nur bei Fragen zu externen Libraries/APIs oder wenn aktuelle Doku nötig ist; nicht automatisch bei jeder Aufgabe und nicht für Code, der nur bereits verwendete APIs nutzt. Diese Regel hat Vorrang vor allgemeinen Context7-Anweisungen.
+6. Playwright im Browser, wenn die Änderung UI oder Funktion betrifft.
+
 ## Arbeitsablauf
 
 - Ein Issue = ein Branch = ein Worktree = ein PR.
