@@ -84,10 +84,18 @@ export async function submitPassword(page: Page, account: E2eAccount): Promise<v
   await page.getByRole('button', { name: /^Anmelden/i }).click()
 }
 
+/** Antwort des Backends auf den Zwei-Faktor-Code (für klare Fehlermeldungen im Test). */
+export type MfaVerifyResult = { status: number; body: string }
+
 /** Code im Zwei-Faktor-Schritt eingeben, ohne «Diesem Gerät vertrauen» (der Test bleibt wiederholbar). */
-export async function submitMfaCode(page: Page, code: string): Promise<void> {
+export async function submitMfaCode(page: Page, code: string): Promise<MfaVerifyResult> {
   await mfaCodeInput(page).fill(code)
-  await page.locator('form').filter({ has: mfaCodeInput(page) }).getByRole('button', { name: 'Bestätigen', exact: true }).click()
+  const [response] = await Promise.all([
+    page.waitForResponse((res) => res.url().includes('/api/auth/mfa/verify') && res.request().method() === 'POST'),
+    page.locator('form').filter({ has: mfaCodeInput(page) }).getByRole('button', { name: 'Bestätigen', exact: true }).click(),
+  ])
+  const body = (await response.text().catch(() => '')).slice(0, 300)
+  return { status: response.status(), body }
 }
 
 const leftLogin = (url: URL) => !/^\/login\/?$/.test(url.pathname)
@@ -100,13 +108,16 @@ export async function login(page: Page, account: E2eAccount): Promise<void> {
   await submitPassword(page, account)
   if (account.totpSecret) {
     await expect(mfaHeading(page)).toBeVisible()
+    let last: MfaVerifyResult | null = null
     for (let attempt = 0; attempt < 2; attempt++) {
-      await submitMfaCode(page, totpCode(account.totpSecret))
-      const done = await page.waitForURL(leftLogin, { timeout: 10_000 }).then(() => true, () => false)
-      if (done) return
+      last = await submitMfaCode(page, totpCode(account.totpSecret))
+      if (last.status < 400) {
+        await page.waitForURL(leftLogin, { timeout: 30_000 })
+        return
+      }
       if (attempt === 0) await page.waitForTimeout(msUntilNextTotpStep())
     }
-    throw new Error(`Zwei-Faktor-Login für ${account.email} fehlgeschlagen (Code abgelehnt oder Konto gesperrt).`)
+    throw new Error(`Zwei-Faktor-Login für ${account.email} abgelehnt: HTTP ${last?.status} ${last?.body}`)
   }
   await page.waitForURL(leftLogin, { timeout: 30_000 })
 }

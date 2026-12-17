@@ -28,12 +28,14 @@ test.describe('Login mit 2FA', () => {
 
     const valid = totpCode(account!.totpSecret!)
     const wrong = valid === '000000' ? '111111' : '000000'
-    await submitMfaCode(page, wrong)
+    const rejected = await submitMfaCode(page, wrong)
+    expect(rejected.status, rejected.body).toBeGreaterThanOrEqual(400)
     await expect(mfaHeading(page)).toBeVisible()
     await expect(mfaCodeInput(page)).toHaveValue('')
     await expect(page).toHaveURL(/\/login/)
 
-    await submitMfaCode(page, valid)
+    const accepted = await submitMfaCode(page, totpCode(account!.totpSecret!))
+    expect(accepted.status, `Backend lehnt den berechneten Code ab: ${accepted.body}`).toBeLessThan(400)
     await expect(page).not.toHaveURL(/\/login\/?$/)
     await expect(page.locator('body')).not.toContainText(/Netzwerkfehler|Internal Server Error/i)
   })
