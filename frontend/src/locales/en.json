@@ -1419,6 +1419,11 @@
     }
   },
   "materialsView": {
+    "scan": {
+      "noMatch": "No match for this code",
+      "storageFiltered": "{label} scanned: list shows only items stored there",
+      "clearStorageFilter": "Clear"
+    },
     "title": "Materials",
     "description": "Manage your entire material inventory",
     "newMaterial": "New material",

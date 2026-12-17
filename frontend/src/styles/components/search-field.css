@@ -154,6 +154,30 @@
   height: 16px;
 }
 
+/* Scan-Knopf rechts im Rahmen, Löschen-Knopf rückt davor */
+.search-field .search-field__scan.scan-button {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+}
+
+.search-field.has-scan .search-field__input {
+  padding-right: 48px;
+}
+
+.search-field.has-scan.has-clear.has-value .search-field__input {
+  padding-right: 80px;
+}
+
+.search-field.has-scan .search-field__clear {
+  right: 44px;
+}
+
 /* Wrapper in Filter-Leisten */
 .search-box .search-field {
   width: 100%;

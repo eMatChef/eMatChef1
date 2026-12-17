@@ -17,11 +17,13 @@
         v-model="query"
         :label="effectiveLabel"
         :clearable="mode === 'inline'"
+        :scan="scan"
         class="global-search__input"
         @input="onInput"
         @focus="onFieldFocus"
         @blur="onFieldBlur"
         @keydown="onKeydown"
+        @scan="onScan"
       >
         <Transition v-if="!teleportDropdown" name="dropdown-fade">
           <div
@@ -79,7 +81,8 @@
 </template>
 
 <script setup lang="ts">
-import SearchFieldInput from '@/components/common/SearchFieldInput.vue'
+import SearchFieldInput, { type SearchFieldScanEvent } from '@/components/common/SearchFieldInput.vue'
+import { isScanLikeInput } from '@/utils/scanParser'
 import SuggestionsPanel from '@/components/common/GlobalSearchSuggestionsPanel.vue'
 import { ref, watch, nextTick, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
@@ -111,6 +114,8 @@ const props = withDefaults(
     teleportDropdown?: boolean
     /** Leertext im Pick-Modus (z. B. «Keine Treffer») */
     pickEmptyText?: string
+    /** Scan-Knopf und Hand-Scanner-Erkennung im Feld; Scans kommen als Event `scan`, nicht als Suche. */
+    scan?: false | 'qr' | '1d' | 'all'
   }>(),
   {
     mode: 'icon',
@@ -119,6 +124,7 @@ const props = withDefaults(
     pickOnSelect: false,
     teleportDropdown: false,
     pickEmptyText: undefined,
+    scan: false,
   }
 )
 
@@ -132,6 +138,7 @@ const emit = defineEmits<{
   (e: 'update:modelValue', value: string): void
   (e: 'search', parsed: { type: SearchTargetType; term: string }): void
   (e: 'select', suggestion: SearchSuggestion): void
+  (e: 'scan', payload: SearchFieldScanEvent): void
 }>()
 
 const router = useRouter()
@@ -200,10 +207,15 @@ function clearCloseTimer() {
   closeTimer = null
 }
 
+/** Codes (QR-Link, 18-stelliger Code) sind keine Textsuche: keine Vorschläge. */
+function isScanQuery(): boolean {
+  return !!props.scan && isScanLikeInput(query.value)
+}
+
 function onInput() {
   if (debounceTimer) clearTimeout(debounceTimer)
   const raw = query.value.trim()
-  if (raw.length < minSearchChars) {
+  if (raw.length < minSearchChars || isScanQuery()) {
     suggestions.value = []
     return
   }
@@ -220,7 +232,7 @@ function onFieldFocus() {
   if (props.teleportDropdown) {
     nextTick(() => syncDropdownPosition())
   }
-  if (query.value.trim().length >= minSearchChars) {
+  if (query.value.trim().length >= minSearchChars && !isScanQuery()) {
     if (debounceTimer) clearTimeout(debounceTimer)
     debounceTimer = setTimeout(() => loadSuggestions(), 0)
   }
@@ -237,7 +249,7 @@ function onFieldBlur() {
 async function loadSuggestions() {
   if (!effectiveDepartmentId.value) return
   const raw = query.value.trim()
-  if (raw.length < minSearchChars) return
+  if (raw.length < minSearchChars || isScanQuery()) return
 
   const requestToken = ++suggestionRequestToken
   isSuggestionsLoading.value = true
@@ -405,6 +417,22 @@ function onKeydown(e: KeyboardEvent) {
   }
 }
 
+function onScan(payload: SearchFieldScanEvent) {
+  if (debounceTimer) clearTimeout(debounceTimer)
+  suggestionRequestToken++
+  isSuggestionsLoading.value = false
+  suggestions.value = []
+  showSuggestionsDropdown.value = false
+  emit('scan', payload)
+}
+
+/** Aufgelösten Scan-Treffer als einzigen Vorschlag zeigen (Header: nicht springen, sondern anbieten). */
+function showScanSuggestion(s: SearchSuggestion) {
+  suggestions.value = [s]
+  showSuggestionsDropdown.value = true
+  if (props.teleportDropdown) nextTick(() => syncDropdownPosition())
+}
+
 function submitSearch() {
   const raw = query.value.trim()
   if (!raw) return
@@ -446,6 +474,8 @@ defineExpose({
   expand,
   collapse,
   focus: () => searchFieldRef.value?.focus(),
+  showScanSuggestion,
+  submitSearch,
 })
 </script>
 
