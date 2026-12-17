@@ -60,6 +60,10 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(name: 'password_reset_expires_at', type: 'datetime', nullable: true)]
     private ?\DateTime $passwordResetExpiresAt = null;
 
+    /** Persönlicher 6-stelliger PIN zum Entsperren gekoppelter Lager-Geräte (password_hash, nie im Klartext). */
+    #[ORM\Column(name: 'devices_pin_hash', type: 'string', length: 255, nullable: true)]
+    private ?string $devicesPinHash = null;
+
     #[ORM\Column(name: 'password_reset_last_requested_at', type: 'datetime', nullable: true)]
     private ?\DateTime $passwordResetLastRequestedAt = null;
 
@@ -260,6 +264,18 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function setPasswordResetCodeHash(?string $passwordResetCodeHash): self
     {
         $this->passwordResetCodeHash = $passwordResetCodeHash;
+        return $this;
+    }
+
+    public function getDevicesPinHash(): ?string
+    {
+        return $this->devicesPinHash;
+    }
+
+    public function setDevicesPinHash(?string $devicesPinHash): self
+    {
+        $this->devicesPinHash = $devicesPinHash;
+
         return $this;
     }
 
