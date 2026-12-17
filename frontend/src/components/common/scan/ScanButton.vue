@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onMounted, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BarcodeScannerPanel from '@/components/common/BarcodeScannerPanel.vue'
 import EButton from '@/components/form/base/EButton.vue'
@@ -57,6 +57,14 @@ function onDetected(payload: { text: string }): void {
   }, 1200)
 }
 
+/** Tab verborgen: Kamera nicht im Hintergrund weiterlaufen lassen. */
+function onVisibilityChange(): void {
+  if (document.hidden) close()
+}
+
+onMounted(() => document.addEventListener('visibilitychange', onVisibilityChange))
+onUnmounted(() => document.removeEventListener('visibilitychange', onVisibilityChange))
+
 function onError(message: string): void {
   toast.error(localizedBarcodeScannerError(message, t))
 }
@@ -96,6 +104,7 @@ defineExpose({ open })
       </header>
       <div class="material-journey-scan-camera__body">
         <BarcodeScannerPanel
+          v-if="cameraOpen"
           :active="cameraOpen"
           :mode="props.mode"
           :hint="props.hint ?? t('components.scanButton.cameraHint')"
