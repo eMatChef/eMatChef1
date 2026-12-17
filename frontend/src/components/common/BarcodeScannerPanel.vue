@@ -37,6 +37,8 @@ const errorMessage = ref<string | null>(null)
 
 let reader: BrowserMultiFormatReader | null = null
 let controls: { stop: () => void } | null = null
+/** Zählt Starts: ein Start, der noch auf die Kamera wartet, wenn schon gestoppt wurde, gibt sie sofort wieder frei. */
+let runId = 0
 
 function getFormats(mode: 'qr' | 'all' | '1d'): BarcodeFormat[] {
   if (mode === 'qr') return [BarcodeFormat.QR_CODE]
@@ -80,6 +82,7 @@ function onScanResult(result: { getText(): string; getBarcodeFormat(): unknown }
 
 async function startScanner() {
   stopScanner()
+  const run = runId
   errorMessage.value = null
   await nextTick()
   const videoEl = scannerVideo.value
@@ -110,7 +113,8 @@ async function startScanner() {
   let lastError: unknown = null
   for (const constraints of constraintAttempts) {
     try {
-      controls = await reader.decodeFromConstraints(constraints, videoEl, onScanResult)
+      const started = await reader.decodeFromConstraints(constraints, videoEl, onScanResult)
+      if (keepOrRelease(run, started)) controls = started
       return
     } catch (err) {
       lastError = err
@@ -121,7 +125,8 @@ async function startScanner() {
     const devices = await BrowserMultiFormatReader.listVideoInputDevices()
     for (const device of devices) {
       try {
-        controls = await reader.decodeFromVideoDevice(device.deviceId, videoEl, onScanResult)
+        const started = await reader.decodeFromVideoDevice(device.deviceId, videoEl, onScanResult)
+        if (keepOrRelease(run, started)) controls = started
         return
       } catch (err) {
         lastError = err
@@ -139,9 +144,29 @@ async function startScanner() {
   emit('error', message)
 }
 
+function keepOrRelease(run: number, started: { stop: () => void }): boolean {
+  if (run === runId && props.active) return true
+  started.stop()
+  releaseVideoTracks()
+  return false
+}
+
+/** Kamera wirklich freigeben (Aufnahme-Anzeige im Tab aus), auch wenn der Reader den Stream nicht selbst beendet. */
+function releaseVideoTracks() {
+  const videoEl = scannerVideo.value
+  const stream = videoEl?.srcObject as MediaStream | null | undefined
+  stream?.getTracks?.().forEach((track) => track.stop())
+  if (videoEl) {
+    videoEl.pause()
+    videoEl.srcObject = null
+  }
+}
+
 function stopScanner() {
+  runId++
   controls?.stop()
   controls = null
+  releaseVideoTracks()
 }
 
 watch(
