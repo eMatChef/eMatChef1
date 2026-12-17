@@ -5,6 +5,8 @@ import { defineConfig, devices } from '@playwright/test'
  * Secrets/ENV: siehe docs/E2E.md
  */
 const baseURL = process.env.E2E_BASE_URL || 'https://dev.ematchef.ch'
+// Lokaler Stack (*.ematchef.test) nutzt ein lokales Zertifikat, dem Playwrights Chromium nicht vertraut.
+const isLocalTestHost = /^https:\/\/([^/]+\.)?ematchef\.test(:\d+)?(\/|$)/.test(baseURL)
 
 export default defineConfig({
   testDir: './e2e',
@@ -18,6 +20,7 @@ export default defineConfig({
   reporter: process.env.CI ? [['github'], ['list']] : 'line',
   use: {
     baseURL,
+    ignoreHTTPSErrors: isLocalTestHost,
     // CI wiederholt einmal und zeichnet dann auf; lokal ohne Wiederholung nur bei Fehlern behalten.
     trace: process.env.CI ? 'on-first-retry' : 'retain-on-failure',
     screenshot: 'only-on-failure',
