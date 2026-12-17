@@ -10,7 +10,7 @@
 import { nextTick, onMounted, onUnmounted, ref, watch, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { BrowserMultiFormatReader } from '@zxing/browser'
-import { canRequestCamera } from '@/utils/cameraAccess'
+import { canRequestCamera, openCameraStream, stopCameraStream } from '@/utils/cameraAccess'
 import { localizedBarcodeScannerError } from '@/utils/barcodeScannerErrors'
 import { BarcodeFormat, DecodeHintType } from '@zxing/library'
 
@@ -37,6 +37,7 @@ const errorMessage = ref<string | null>(null)
 
 let reader: BrowserMultiFormatReader | null = null
 let controls: { stop: () => void } | null = null
+let stream: MediaStream | null = null
 /** Zählt Starts: ein Start, der noch auf die Kamera wartet, wenn schon gestoppt wurde, gibt sie sofort wieder frei. */
 let runId = 0
 
@@ -111,30 +112,50 @@ async function startScanner() {
   ]
 
   let lastError: unknown = null
-  for (const constraints of constraintAttempts) {
+  const tryStart = async (constraints: MediaStreamConstraints): Promise<boolean> => {
+    if (run !== runId) return true
+    let opened: MediaStream
     try {
-      const started = await reader.decodeFromConstraints(constraints, videoEl, onScanResult)
-      if (keepOrRelease(run, started)) controls = started
-      return
+      opened = await openCameraStream(constraints)
     } catch (err) {
       lastError = err
+      return false
     }
+    // Den Stream öffnen wir selbst und halten ihn: so lässt er sich immer beenden, auch nach dem Aushängen.
+    stream = opened
+    if (run !== runId) {
+      stopStream(opened)
+      return true
+    }
+    try {
+      const started = await reader!.decodeFromStream(opened, videoEl, onScanResult)
+      if (run !== runId) {
+        started.stop()
+        stopStream(opened)
+      } else {
+        controls = started
+      }
+      return true
+    } catch (err) {
+      stopStream(opened)
+      lastError = err
+      return run !== runId
+    }
+  }
+
+  for (const constraints of constraintAttempts) {
+    if (await tryStart(constraints)) return
   }
 
   try {
     const devices = await BrowserMultiFormatReader.listVideoInputDevices()
     for (const device of devices) {
-      try {
-        const started = await reader.decodeFromVideoDevice(device.deviceId, videoEl, onScanResult)
-        if (keepOrRelease(run, started)) controls = started
-        return
-      } catch (err) {
-        lastError = err
-      }
+      if (await tryStart({ video: { deviceId: { exact: device.deviceId } } })) return
     }
   } catch (err) {
     lastError = err
   }
+  if (run !== runId) return
 
   const raw = typeof (lastError as { message?: string })?.message === 'string'
     ? (lastError as { message: string }).message.trim()
@@ -144,29 +165,25 @@ async function startScanner() {
   emit('error', message)
 }
 
-function keepOrRelease(run: number, started: { stop: () => void }): boolean {
-  if (run === runId && props.active) return true
-  started.stop()
-  releaseVideoTracks()
-  return false
+function stopStream(target: MediaStream | null) {
+  stopCameraStream(target)
+  if (stream === target) stream = null
 }
 
-/** Kamera wirklich freigeben (Aufnahme-Anzeige im Tab aus), auch wenn der Reader den Stream nicht selbst beendet. */
-function releaseVideoTracks() {
-  const videoEl = scannerVideo.value
-  const stream = videoEl?.srcObject as MediaStream | null | undefined
-  stream?.getTracks?.().forEach((track) => track.stop())
-  if (videoEl) {
-    videoEl.pause()
-    videoEl.srcObject = null
-  }
-}
-
+/** Kamera wirklich freigeben (Aufnahme-Anzeige im Tab aus); auch nach dem Aushängen, wenn das Video-Element schon weg ist. */
 function stopScanner() {
   runId++
   controls?.stop()
   controls = null
-  releaseVideoTracks()
+  stopStream(stream)
+  const videoEl = scannerVideo.value
+  if (videoEl) {
+    ;(videoEl.srcObject as MediaStream | null)?.getTracks?.().forEach((track) => track.stop())
+    videoEl.pause()
+    videoEl.srcObject = null
+    videoEl.removeAttribute('src')
+    videoEl.load()
+  }
 }
 
 watch(

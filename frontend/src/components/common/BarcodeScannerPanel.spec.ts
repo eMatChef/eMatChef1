@@ -5,10 +5,15 @@ import { describe, expect, it, vi } from 'vitest'
 const m = vi.hoisted(() => ({ resolveStart: null as null | ((c: { stop: () => void }) => void) }))
 
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (k: string) => k }) }))
-vi.mock('@/utils/cameraAccess', () => ({ canRequestCamera: () => true }))
+const track = { stop: vi.fn() }
+vi.mock('@/utils/cameraAccess', () => ({
+  canRequestCamera: () => true,
+  openCameraStream: async () => ({ getTracks: () => [track] }),
+  stopCameraStream: (s: { getTracks: () => { stop: () => void }[] } | null) => s?.getTracks().forEach((t) => t.stop()),
+}))
 vi.mock('@zxing/browser', () => ({
   BrowserMultiFormatReader: class {
-    decodeFromConstraints() {
+    decodeFromStream() {
       return new Promise((resolve) => {
         m.resolveStart = resolve
       })
@@ -24,19 +29,16 @@ describe('BarcodeScannerPanel', () => {
     const el = document.createElement('div')
     // jsdom kennt kein Abspielen von Medien
     window.HTMLMediaElement.prototype.pause = vi.fn()
+    window.HTMLMediaElement.prototype.load = vi.fn()
     const root = createApp({ render: () => h(BarcodeScannerPanel, { active: active.value }) })
     root.mount(el)
-    await nextTick()
-    await nextTick()
+    await new Promise((r) => setTimeout(r, 0))
     expect(m.resolveStart).not.toBeNull()
 
-    const video = el.querySelector('video') as HTMLVideoElement
     active.value = false
     await nextTick()
 
     // Kamera kommt erst nach dem Schliessen: Stream und Reader müssen sofort wieder frei werden.
-    const track = { stop: vi.fn() }
-    Object.defineProperty(video, 'srcObject', { value: { getTracks: () => [track] }, writable: true })
     const controls = { stop: vi.fn() }
     m.resolveStart!(controls)
     await nextTick()
@@ -44,7 +46,6 @@ describe('BarcodeScannerPanel', () => {
 
     expect(controls.stop).toHaveBeenCalled()
     expect(track.stop).toHaveBeenCalled()
-    expect(video.srcObject).toBeNull()
     root.unmount()
   })
 })
