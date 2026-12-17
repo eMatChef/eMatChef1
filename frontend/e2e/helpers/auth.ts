@@ -77,7 +77,8 @@ export const mfaCodeInput = (page: Page) => page.locator('#mfa-code')
 
 /** E-Mail und Passwort absenden; danach steht entweder die App oder der Zwei-Faktor-Schritt. */
 export async function submitPassword(page: Page, account: E2eAccount): Promise<void> {
-  await page.goto('/login')
+  // Nicht auf «load» warten: im lokalen Vite-Dev-Server kann das Load-Ereignis sehr lange ausbleiben.
+  await page.goto('/login', { waitUntil: 'domcontentloaded' })
   await page.getByRole('textbox', { name: /E-Mail/i }).fill(account.email)
   await page.locator('input[type="password"]').first().fill(account.password)
   await page.getByRole('button', { name: /^Anmelden/i }).click()

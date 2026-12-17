@@ -22,7 +22,7 @@ test.describe('Scannen', () => {
 
   test.beforeEach(async ({ page }) => {
     await login(page, account!)
-    await page.goto(scanPath!)
+    await page.goto(scanPath!, { waitUntil: 'domcontentloaded' })
   })
 
   const scanInput = (page: Page) => page.locator('#material-journey-scan-input')
