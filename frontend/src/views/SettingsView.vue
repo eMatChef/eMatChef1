@@ -131,6 +131,9 @@ function isSettingsItemActive(itemId: string): boolean {
   if (itemId === 'my-department/display-screens') {
     return p === `${base}/my-department/display-screens`
   }
+  if (itemId === 'my-department/warehouse-devices') {
+    return p === `${base}/my-department/warehouse-devices`
+  }
   if (itemId === 'my-department/public-material-page') {
     return p === `${base}/my-department/public-material-page`
   }
@@ -184,6 +187,7 @@ const allMenuItems = computed(() => [
   },
   { id: 'print', label: t('settings.nav.print'), mdiIcon: 'mdi-printer-outline' },
   { id: 'my-department/display-screens', label: t('settings.nav.displayScreens'), mdiIcon: 'mdi-monitor' },
+  { id: 'my-department/warehouse-devices', label: t('settings.nav.warehouseDevices'), mdiIcon: 'mdi-barcode-scan' },
   { id: 'zeit', label: t('settings.nav.timeLocation'), mdiIcon: 'mdi-clock-outline' },
   { id: 'module', label: t('settings.nav.module'), mdiIcon: 'mdi-tune' },
   {

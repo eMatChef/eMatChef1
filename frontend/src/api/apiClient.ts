@@ -258,6 +258,7 @@ apiClient.interceptors.response.use(
 
     if (
       requestUrl.includes('/api/auth/login_check') ||
+      requestUrl.includes('/api/auth/device-unlock') ||
       requestUrl.includes('/api/auth/register') ||
       requestUrl.includes('/api/auth/verify') ||
       requestUrl.includes('/api/auth/resend-verification') ||

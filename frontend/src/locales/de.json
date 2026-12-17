@@ -216,7 +216,44 @@
   },
   "devices": {
     "brand": "eMatChef Lager",
-    "logout": "Abmelden",
+    "logout": "Sperren",
+    "pair": {
+      "title": "Gerät koppeln",
+      "lead": "Dieses Gerät ist noch nicht für das Lager freigegeben.",
+      "qrAlt": "QR-Code zum Koppeln",
+      "preparing": "Kopplung wird vorbereitet …",
+      "startError": "Kopplung konnte nicht gestartet werden. Neuer Versuch in Kürze.",
+      "verifyCode": "Kontrollcode",
+      "step1": "Materialchef oder Departementschef öffnet die App und scannt den QR-Code.",
+      "step2": "Department wählen, Gerät benennen und freigeben.",
+      "step3": "Danach meldest du dich hier mit deinem PIN an.",
+      "sameDevice": "Auf diesem Gerät freigeben (Login als Materialchef nötig)"
+    },
+    "pairConfirm": {
+      "title": "Lager-Gerät freigeben",
+      "verify": "Stimmt der Kontrollcode mit dem Gerät überein?",
+      "department": "Department",
+      "name": "Name des Geräts",
+      "namePlaceholder": "z. B. Handy Clara oder Scanner Lager 1",
+      "confirm": "Gerät freigeben",
+      "done": "Das Gerät ist gekoppelt. Auf dem Gerät geht es jetzt mit der PIN-Anmeldung weiter.",
+      "noDepartments": "Du darfst in keinem Department Lager-Geräte koppeln. Das dürfen Materialchef und Departementschef.",
+      "expired": "Die Kopplungsanfrage ist abgelaufen oder wurde schon verwendet. Auf dem Gerät erscheint ein neuer QR-Code.",
+      "forbidden": "Keine Berechtigung für dieses Department.",
+      "failed": "Freigabe fehlgeschlagen. Bitte erneut versuchen."
+    },
+    "unlock": {
+      "whoAreYou": "Wer arbeitet?",
+      "noUsers": "Noch niemand hat einen PIN gesetzt. Den PIN setzt man in der App unter Profil → Anmeldung.",
+      "noAccess": "Dieses Konto hat keine Lagerrolle in diesem Department.",
+      "pinFor": "PIN für {name}",
+      "pinLabel": "PIN (6 Ziffern)",
+      "submit": "Entsperren",
+      "otherPerson": "Andere Person",
+      "wrongPin": "PIN falsch.",
+      "locked": "Zu viele Fehlversuche. Bitte in 15 Minuten erneut.",
+      "failed": "Entsperren fehlgeschlagen. Bitte erneut versuchen."
+    },
     "scan": {
       "label": "Scan",
       "placeholder": "QR scannen oder URL einfügen …",
@@ -3806,6 +3843,19 @@
       "nicknamePlaceholder": "z. B. Matze",
       "initialsMax2": "Initialen (max. 2)",
       "language": "Sprache",
+      "devicesPin": {
+        "title": "PIN für Lager-Geräte",
+        "statusSet": "gesetzt",
+        "statusNone": "nicht gesetzt",
+        "hint": "Mit diesem 6-stelligen PIN entsperrst du gekoppelte Lager-Geräte (Handy, Scanner, Lager-PC) deines Departments. Ohne PIN erscheinst du dort nicht zur Auswahl.",
+        "label": "Neuer PIN (6 Ziffern)",
+        "invalid": "Genau 6 Ziffern.",
+        "set": "PIN setzen",
+        "change": "PIN ändern",
+        "remove": "PIN löschen",
+        "saved": "PIN gespeichert.",
+        "failed": "PIN konnte nicht gespeichert werden."
+      },
       "password": {
         "title": "eMatChef-Passwort",
         "hintSet": "Mit dem Passwort meldest du dich über die Hauptadresse und jede Adresse mit «Login» an.",
@@ -6367,6 +6417,7 @@
       "timeLocation": "Zeit/Ort",
       "joinCode": "Join-Code",
       "displayScreens": "Infoscreens",
+      "warehouseDevices": "Lager-Geräte",
       "storageLocations": "Standorte",
       "billingAddress": "Rechnungsadresse",
       "addons": "Add-ons",
@@ -6942,6 +6993,20 @@
       "loadUsersError": "Fehler beim Laden der User",
       "loadDepartmentError": "Fehler beim Laden des Departments",
       "organisationNotFound": "Organisation nicht gefunden"
+    },
+    "warehouseDevices": {
+      "title": "Lager-Geräte",
+      "description": "Handys, Handscanner und Lager-PCs, die für das Lager dieses Departments freigegeben sind. Gearbeitet wird darauf mit Person + PIN.",
+      "howTo": "Neues Gerät koppeln: Auf dem Gerät diese Adresse öffnen und den QR-Code mit der App scannen:",
+      "noPermission": "Lager-Geräte verwalten dürfen Materialchef und Departementschef.",
+      "empty": "Noch keine Geräte gekoppelt.",
+      "pairedBy": "Gekoppelt von {name} am {date}",
+      "validUntil": "gültig bis {date}",
+      "lastUnlock": "Zuletzt entsperrt von {name} am {date}",
+      "neverUnlocked": "Noch nie entsperrt",
+      "revoke": "Entkoppeln",
+      "revokeConfirm": "Gerät wirklich entkoppeln? Es muss danach neu gekoppelt werden.",
+      "revokeFailed": "Entkoppeln fehlgeschlagen."
     },
     "displayScreens": {
       "createScreenTitle": "Infoscreen erstellen",

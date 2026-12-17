@@ -21,6 +21,7 @@ import {
   getPinnedDepartmentId,
   isDevicesHost,
 } from '@/utils/devicesHost'
+import { devicesGateTarget, loadWarehouseDeviceState } from '@/utils/devicesGate'
 import {
   DEPARTMENT_BASIC_MEMBER_ROLES,
   DEPARTMENT_MW_DC_ROLES,
@@ -189,9 +190,14 @@ function devicesModeHostGuard(
   }
   const deptId = String(to.params.departmentId || '')
   if (deptId && !devicesWarehouseRoleOk(deptId)) {
-    return next({ path: `/${deptId}/dep/settings`, replace: true })
+    // Ohne Lagerrolle: Meldung auf der Entsperr-Seite statt Umleitung (sonst Schleife auf devices.).
+    return next({ name: 'DevicesUnlock', query: { noAccess: '1' }, replace: true })
   }
   return next()
+}
+
+function devicesOnlyGuard(_to: RouteLocationNormalized, _from: RouteLocationNormalized, next: NavigationGuardNext) {
+  return isDevicesHost() ? next() : next({ path: '/', replace: true })
 }
 
 /**
@@ -286,6 +292,16 @@ function buildSettingsChildren(prefix: string): RouteRecordRaw[] {
       path: 'my-department/display-screens',
       name: prefix + 'SettingsMyDepartmentDisplayScreens',
       component: () => import('@/views/settings/MyDepartmentDisplayScreensView.vue'),
+      meta: {
+        ...routeHead('settingsDisplayScreens'),
+        denyDepartmentRoles: DENY_BASIC_MEMBER_ROLES,
+        denyRedirectTo: { name: prefix + 'SettingsMyDepartment' },
+      }
+    },
+    {
+      path: 'my-department/warehouse-devices',
+      name: prefix + 'SettingsMyDepartmentWarehouseDevices',
+      component: () => import('@/views/settings/MyDepartmentWarehouseDevicesView.vue'),
       meta: {
         ...routeHead('settingsDisplayScreens'),
         denyDepartmentRoles: DENY_BASIC_MEMBER_ROLES,
@@ -550,6 +566,32 @@ const routes: RouteRecordRaw[] = [
       requiresAuth: true,
       ...routeHead('displayEntry', 'displayEntry'),
     },
+  },
+  {
+    // App: Kopplung eines Lager-Geräts (devices.) freigeben; Gerät wird an ein Department gebunden.
+    path: '/connect-device/:token',
+    name: 'DevicesPairConfirm',
+    component: () => import('@/views/devices/DevicesPairConfirmView.vue'),
+    meta: {
+      requiresAuth: true,
+      ...routeHead('devicesHome', 'devicesHome'),
+    },
+  },
+  {
+    // devices.: Gerät koppeln (ohne Login).
+    path: '/pair',
+    name: 'DevicesPair',
+    component: () => import('@/views/devices/DevicesPairView.vue'),
+    meta: { devicesGate: true, ...routeHead('devicesHome', 'devicesHome') },
+    beforeEnter: devicesOnlyGuard,
+  },
+  {
+    // devices.: Person wählen + PIN (ersetzt dort das Passwort-Login).
+    path: '/unlock',
+    name: 'DevicesUnlock',
+    component: () => import('@/views/devices/DevicesUnlockView.vue'),
+    meta: { devicesGate: true, ...routeHead('devicesHome', 'devicesHome') },
+    beforeEnter: devicesOnlyGuard,
   },
   {
     // Vorschau für Verwalter: gleiche Anzeige-Engine, Daten über User-Berechtigung, keine Display-Sitzung.
@@ -2621,8 +2663,8 @@ router.beforeEach(async (to, from, nextRaw) => {
   /** Verwaltungskontext aktiv (Superadmin global, Orgchef/Suborgchef Verwaltungsbereich): kein Department aktiv. */
   const inAdminContext = () => authStore.isAdminContextActive
 
-  // Devices-Origin: Startseite ohne Login → Login (kein Marketing-Landing)
-  if (isDevicesHost() && to.path === '/') {
+  // Lager-Gerät (Entscheid PO, 2026-12-17): nur gekoppelt nutzbar, ohne Sitzung Entsperren statt Passwort-Login.
+  if (isDevicesHost() && !to.meta.devicesGate) {
     if (!authStore.isLoggedIn) {
       try {
         await authStore.loadUserSessionFromCookie()
@@ -2630,9 +2672,9 @@ router.beforeEach(async (to, from, nextRaw) => {
         // Session-Cookie ungültig oder nicht vorhanden
       }
     }
-    if (!authStore.isLoggedIn) {
-      return next({ path: '/login', query: loginAuthRedirectQuery(to.fullPath) })
-    }
+    const state = await loadWarehouseDeviceState()
+    const target = devicesGateTarget(state, authStore.isLoggedIn, to.path, to.params.departmentId as string | undefined)
+    if (target) return next({ ...target, replace: true })
   }
 
   // Geschützte Routen: Session über HttpOnly-Cookies (alle Subdomains)
@@ -2777,6 +2819,7 @@ router.beforeEach(async (to, from, nextRaw) => {
       !to.path.startsWith('/site-inhalt') &&
       !to.path.startsWith('/supplier/') &&
       !to.path.startsWith('/connect-display/') &&
+      !to.path.startsWith('/connect-device/') &&
       (to.path.startsWith('/app/') ||
         (to.meta.requiresAuth &&
         !to.params.departmentId &&

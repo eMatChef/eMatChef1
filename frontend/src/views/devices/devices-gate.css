@@ -1,0 +1,92 @@
+.devices-gate {
+  min-height: 100vh;
+  padding: 20px 16px 32px;
+  background: #f8fafc;
+}
+
+.devices-gate-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.devices-gate-title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.devices-gate-panel {
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 20px !important;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.devices-gate-lead {
+  margin: 0;
+  font-weight: 700;
+}
+
+.devices-gate-qr {
+  display: flex;
+  justify-content: center;
+  min-height: 240px;
+  align-items: center;
+}
+
+.devices-gate-code-label {
+  margin: 0;
+  text-align: center;
+  color: #475569;
+}
+
+.devices-gate-code {
+  display: block;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 2rem;
+  letter-spacing: 0.25em;
+  color: #0f172a;
+}
+
+.devices-gate-steps {
+  margin: 0;
+  padding-left: 1.3rem;
+}
+
+.devices-gate-link {
+  text-align: center;
+}
+
+.devices-gate-users {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 8px;
+}
+
+.devices-gate-user {
+  min-height: 56px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  background: #fff;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.devices-gate-user:focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 2px;
+}
+
+.devices-gate-error {
+  color: #b91c1c;
+  margin: 0;
+}
+
+.muted {
+  color: #64748b;
+}
