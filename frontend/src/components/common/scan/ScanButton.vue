@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue'
+import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BarcodeScannerPanel from '@/components/common/BarcodeScannerPanel.vue'
 import EButton from '@/components/form/base/EButton.vue'
 import { useMaterialJourneySheetDialog } from '@/composables/useMaterialJourneySheetDialog'
 import { useToast } from '@/composables/useToast'
-import { canRequestCamera } from '@/utils/cameraAccess'
+import { canRequestCamera, stopAllCameraStreams } from '@/utils/cameraAccess'
 import { localizedBarcodeScannerError } from '@/utils/barcodeScannerErrors'
 
 /**
@@ -40,6 +40,11 @@ function open(): void {
   cameraOpen.value = true
 }
 
+// Jede Art zu schliessen (Knopf, Escape, daneben, Scan, Tabwechsel): Panel hängt aus, danach alles stoppen.
+watch(cameraOpen, (open) => {
+  if (!open) void nextTick(stopAllCameraStreams)
+})
+
 function close(): void {
   cameraOpen.value = false
 }
@@ -63,7 +68,10 @@ function onVisibilityChange(): void {
 }
 
 onMounted(() => document.addEventListener('visibilitychange', onVisibilityChange))
-onUnmounted(() => document.removeEventListener('visibilitychange', onVisibilityChange))
+onUnmounted(() => {
+  document.removeEventListener('visibilitychange', onVisibilityChange)
+  if (cameraOpen.value) stopAllCameraStreams()
+})
 
 function onError(message: string): void {
   toast.error(localizedBarcodeScannerError(message, t))
