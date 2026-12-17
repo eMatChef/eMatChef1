@@ -6510,6 +6510,11 @@
     }
   },
   "components": {
+    "scanButton": {
+      "openCamera": "Open camera to scan",
+      "cameraTitle": "Scan code",
+      "cameraHint": "Hold QR or barcode in the frame"
+    },
     "damageReportWizard": {
       "title": "Report damage",
       "closeTitle": "Close",

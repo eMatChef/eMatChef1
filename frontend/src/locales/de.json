@@ -8294,6 +8294,11 @@
     }
   },
   "components": {
+    "scanButton": {
+      "openCamera": "Kamera zum Scannen öffnen",
+      "cameraTitle": "Code scannen",
+      "cameraHint": "QR- oder Barcode in den Rahmen halten"
+    },
     "damageReportWizard": {
       "title": "Schaden melden",
       "closeTitle": "Schliessen",

@@ -1,18 +1,13 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import BarcodeScannerPanel from '@/components/common/BarcodeScannerPanel.vue'
-import EButton from '@/components/form/base/EButton.vue'
+import ScanButton from '@/components/common/scan/ScanButton.vue'
 import type { MaterialJourneyScanTouchPref } from '@/components/activities/materialJourney/materialJourneyScanTouchPref'
 import {
   readMaterialJourneyScanTouchPref,
   writeMaterialJourneyScanTouchPref,
 } from '@/components/activities/materialJourney/materialJourneyScanTouchPref'
 import type { MaterialScanSessionEntry } from '@/composables/useMaterialJourneyScan'
-import { useMaterialJourneySheetDialog } from '@/composables/useMaterialJourneySheetDialog'
-import { useToast } from '@/composables/useToast'
-import { canRequestCamera } from '@/utils/cameraAccess'
-import { localizedBarcodeScannerError } from '@/utils/barcodeScannerErrors'
 import { isScanLikeInput } from '@/utils/scanParser'
 
 export type MaterialJourneyScanSuggestion = {
@@ -43,15 +38,11 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
-const toast = useToast()
-const { sheetFullscreen: cameraFullscreen, sheetMaxWidth: cameraMaxWidth } =
-  useMaterialJourneySheetDialog({ maxWidth: 520 })
+const scanButtonRef = ref<InstanceType<typeof ScanButton> | null>(null)
 const inputRef = ref<HTMLInputElement | null>(null)
 const menuOpen = ref(false)
-const cameraOpen = ref(false)
 const keyboardEnabled = ref(false)
 const coarsePointer = ref(false)
-const scanCooldown = ref(false)
 const rememberForSession = ref(false)
 const sessionPref = ref<MaterialJourneyScanTouchPref | null>(null)
 const typeaheadOpen = ref(false)
@@ -238,35 +229,12 @@ function resetSessionPref(): void {
 }
 
 function openCamera(): void {
-  if (!canRequestCamera()) {
-    toast.error(t('components.barcodeScanner.errorSecureContext'))
-    return
-  }
-  cameraOpen.value = true
+  scanButtonRef.value?.open()
 }
 
-function closeCamera(): void {
-  cameraOpen.value = false
-}
-
-function onScanDetected(payload: { text: string }): void {
-  if (scanCooldown.value) return
-  const text = payload.text.trim()
-  if (!text) return
-
-  scanCooldown.value = true
+function onScanDetected(text: string): void {
   emit('update:modelValue', text)
-  closeCamera()
-  void nextTick(() => {
-    emit('submit')
-    window.setTimeout(() => {
-      scanCooldown.value = false
-    }, 1200)
-  })
-}
-
-function onScanError(message: string): void {
-  toast.error(localizedBarcodeScannerError(message, t))
+  void nextTick(() => emit('submit'))
 }
 
 function selectSuggestion(item: MaterialJourneyScanSuggestion): void {
@@ -317,15 +285,14 @@ defineExpose({
 
     <div class="material-journey-scan-bar__row-wrap">
       <div class="material-journey-scan-bar__row">
-        <button
-          type="button"
+        <ScanButton
+          ref="scanButtonRef"
           class="material-journey-scan-bar__scan-btn"
           :aria-label="t('activities.materialJourney.scan.openCamera')"
+          :hint="t('activities.materialJourney.scan.cameraHint')"
           :disabled="loading"
-          @click="openCamera"
-        >
-          <v-icon icon="mdi-barcode-scan" size="22" />
-        </button>
+          @detected="onScanDetected"
+        />
         <input
           :id="inputId ?? 'material-journey-scan-input'"
           ref="inputRef"
@@ -458,47 +425,11 @@ defineExpose({
       </li>
     </ul>
 
-    <v-dialog
-      v-model="cameraOpen"
-      :fullscreen="cameraFullscreen"
-      :max-width="cameraMaxWidth"
-      scrollable
-      class="material-journey-sheet-dialog material-journey-scan-camera-dialog"
-      transition="dialog-bottom-transition"
-    >
-      <div class="material-journey-scan-camera">
-        <header class="material-journey-scan-camera__header">
-          <EButton variant="secondary" size="small" @click="closeCamera">
-            {{ t('common.close') }}
-          </EButton>
-          <h2 class="material-journey-scan-camera__title">
-            {{ t('activities.materialJourney.scan.cameraTitle') }}
-          </h2>
-        </header>
-        <div class="material-journey-scan-camera__body">
-          <BarcodeScannerPanel
-            :active="cameraOpen"
-            mode="all"
-            :hint="t('activities.materialJourney.scan.cameraHint')"
-            @detected="onScanDetected"
-            @error="onScanError"
-          />
-        </div>
-      </div>
-    </v-dialog>
   </div>
 </template>
 
 <style scoped>
 @import '@/styles/views/activities/material-journey.css';
-
-.material-journey-scan-camera-dialog:not(.v-dialog--fullscreen) .material-journey-scan-camera {
-  max-height: min(85vh, 640px);
-}
-
-.material-journey-scan-camera-dialog:not(.v-dialog--fullscreen) .material-journey-scan-camera__body {
-  overflow-y: auto;
-}
 
 .material-journey-scan-bar__row-wrap {
   position: relative;
@@ -551,4 +482,3 @@ defineExpose({
 }
 </style>
 
-<style src="@/styles/views/activities/material-journey-sheet.css"></style>
