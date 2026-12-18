@@ -1,4 +1,4 @@
-# 11 Geräte und Scannen
+# 12 Geräte und Scannen
 
 Lager-Geräte (`devices.ematchef.ch`), Infoscreens und das gemeinsame Scanner-Modul der App. Stand Code 2026-12-18. Fachdetails und Gerätewahl: `docs/devices/README.md`; Komponenten: `docs/wiederverwendbare-komponenten.md`. QR-Codes selbst: [02](./02_Public-Codes-und-QR.md); Infoscreen-Engine: [05](./05_Infoscreen-Engine.md).
 

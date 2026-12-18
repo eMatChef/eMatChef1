@@ -74,8 +74,8 @@ Weitere Schutzmassnahmen im Code: `SecurityHeadersSubscriber` (CSP etc.), `ApiAu
 
 - `IMPLEMENTIERT` Öffentliche API: `/api/public/*` ohne Login (`Controller/Public/`).
 - `IMPLEMENTIERT` Infoscreens: separates Gerätemodell mit Pairing und eigenem Cookie (`Entity/DepartmentDisplayDevice.php`, `Service/Display/DepartmentDisplaySessionService.php`, `DisplayRateLimiter.php`, `Controller/PublicDisplay*Controller.php`); Details `docs/devices/infoscreen.md`.
-- `IMPLEMENTIERT` Lager-Geräte (`devices.ematchef.ch`): normale Benutzersitzung, Router-Weiche `devicesMode` mit Rollenprüfung (`devicesWarehouseRoleOk`); keine eigene Geräte-Anmeldung. `GEPLANT` Geräte-Kopplung per QR mit Benutzer-PIN (`docs/devices/device-pairing-and-sessions.md`). Siehe [02_core/11](../02_core/11_Geraete-und-Scannen.md).
-- `IMPLEMENTIERT` Firmenportal: Zugriff über `SupplierMembership` und `Security/Voter/SupplierCompanyVoter.php`; die Firma sieht nur, was ihr zugewiesen ist (z. B. `SupplierRepairTicketService`). Siehe [02_core/12](../02_core/12_Firmenportal.md).
+- `IMPLEMENTIERT` Lager-Geräte (`devices.ematchef.ch`): normale Benutzersitzung, Router-Weiche `devicesMode` mit Rollenprüfung (`devicesWarehouseRoleOk`); keine eigene Geräte-Anmeldung. `GEPLANT` Geräte-Kopplung per QR mit Benutzer-PIN (`docs/devices/device-pairing-and-sessions.md`). Siehe [02_core/12](../02_core/12_Geraete-und-Scannen.md).
+- `IMPLEMENTIERT` Firmenportal: Zugriff über `SupplierMembership` und `Security/Voter/SupplierCompanyVoter.php`; die Firma sieht nur, was ihr zugewiesen ist (z. B. `SupplierRepairTicketService`). Siehe [02_core/13](../02_core/13_Firmenportal.md).
 - `IMPLEMENTIERT` QR-Auflösung über `PublicCode`; Routen `/i/…` im Frontend.
 
 ## Offen

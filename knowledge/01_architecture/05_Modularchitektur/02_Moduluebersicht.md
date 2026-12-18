@@ -20,7 +20,7 @@ Nur Module, die im Code nachweisbar von mehreren Bereichen genutzt werden. «Nut
 | Buchhaltung | `backend/src/Service/Accounting/`, `Entity/Accounting*.php` | Department, Aktivitäten, Grossanlass-Anlage, Demo | per Department-Bootstrap (`AccountingCostCenterBootstrapService`) |
 | Integrationen (Einstellungen) | `Service/Integration/IntegrationSettingsStore.php`, `Controller/IntegrationAdminController.php` | Admin (Step-up-pflichtig, siehe [07](../07_Sicherheit-und-Berechtigungen.md)) | – |
 | Demo/Bootstrap | `Service/Demo/` (Scenario, Reset, Organisation), `Service/Bootstrap/`, `Command/Demo*` | Entwicklung, Testumgebung | `DemoScenarioInterface` + `DemoScenarioRegistry` |
-| Firmenportal | `backend/src/Service/Supplier/`, `Security/Voter/SupplierCompanyVoter.php` | `Supplier*Controller`, `DepartmentSupplier*Controller`, Werkstatt | Voter; Details [02_core/12](../../02_core/12_Firmenportal.md) |
+| Firmenportal | `backend/src/Service/Supplier/`, `Security/Voter/SupplierCompanyVoter.php` | `Supplier*Controller`, `DepartmentSupplier*Controller`, Werkstatt | Voter; Details [02_core/13](../../02_core/13_Firmenportal.md) |
 
 Bereichsspezifisch (nicht zentral): `Service/Grossanlass/` (88 Dateien), `Service/Activity/`, `Service/Workshop/`, `Service/Material/`, `Service/Onboarding/`, `Service/Support/`.
 
@@ -35,7 +35,7 @@ Bereichsspezifisch (nicht zentral): `Service/Grossanlass/` (88 Dateien), `Servic
 | UI-Basis | `components/form/base/` (`ETextField`, `ESelect`, `EDialog`, `EButton`, `ECard` …), `components/layout/` (`AppLayout`, `PageShell`, `EEmptyState` …) | einheitliche Formulare/Layouts |
 | Globale Dienste | `components/common/Global*.vue`, `stores/toast.ts`, `confirm.ts`, `prompt.ts`, `stepUp.ts` | Toast, Bestätigung, Eingabe, Step-up-Dialog |
 | i18n | `frontend/src/i18n.ts`, `frontend/src/locales/*.json` | Sprachen und Organisationsvarianten (`de-pfadi`, `de-cevi`, `de-jubla`, `fr-*`, `it-*`, `en`) |
-| Scanner/QR | `components/common/scan/ScanButton.vue`, `composables/scan/` (`useScanResolve`, `useScanKeyTiming`), `components/common/BarcodeScannerPanel.vue`, `PublicQrTag.vue`, `utils/displayPairingLink.ts` | Kamera- und Hand-Scanner, zentrale Scan-Auflösung ([02_core/11](../../02_core/11_Geraete-und-Scannen.md)) |
+| Scanner/QR | `components/common/scan/ScanButton.vue`, `composables/scan/` (`useScanResolve`, `useScanKeyTiming`), `components/common/BarcodeScannerPanel.vue`, `PublicQrTag.vue`, `utils/displayPairingLink.ts` | Kamera- und Hand-Scanner, zentrale Scan-Auflösung ([02_core/12](../../02_core/12_Geraete-und-Scannen.md)) |
 | Infoscreen-Engine | `views/DepartmentDisplayView.vue`, `components/display/` | Kiosk und Vorschau für Department und GA |
 | Kartenansicht | `components/MapView.vue`, `utils/geoSearch.ts` | Adress-/Kartensuche (nutzt `fetch` für externe Geodienste, siehe [06](../06_API-Architektur.md)) |
 

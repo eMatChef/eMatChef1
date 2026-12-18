@@ -1,4 +1,4 @@
-# 12 Firmenportal
+# 13 Firmenportal
 
 Firmen (Lieferanten, Reparaturbetriebe) arbeiten mit eigenem Firmenkonto in eMatChef. Stand Code 2026-12-18. Fachdetails: `docs/supplier/supplier-portal.md` (Modell, Phasen), `docs/supplier/reparaturen-firmen.md` (Reparaturen, Entscheide PO 14.12.2026), `docs/supplier/plan.md` (Pakete 0–15).
 

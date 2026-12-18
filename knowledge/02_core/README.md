@@ -24,7 +24,7 @@ Verantwortung und Grenzen · Ablauf · Datenmodell, Services, API, Frontend · V
 | 08 | Nachrichten und Mail | folgt |
 | 10 | [Zentrale PDF-Erzeugung](./10_PDF-Erzeugung.md) | geplant |
 | 09 | [Hilfesystem eMatHelp und Anwenderhilfe](./09_Hilfesystem-eMatHelp.md) | erstellt |
-| 11 | [Geräte und Scannen](./11_Geraete-und-Scannen.md) | erstellt |
-| 12 | [Firmenportal](./12_Firmenportal.md) | erstellt |
+| 12 | [Geräte und Scannen](./12_Geraete-und-Scannen.md) | erstellt |
+| 13 | [Firmenportal](./13_Firmenportal.md) | erstellt |
 
 Pfade sind relativ zum Repository-Root.
