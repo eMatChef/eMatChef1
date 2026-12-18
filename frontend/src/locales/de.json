@@ -1622,6 +1622,11 @@
     }
   },
   "materialsView": {
+    "scan": {
+      "noMatch": "Kein Treffer für diesen Code",
+      "storageFiltered": "{label} gescannt: Liste zeigt nur Artikel mit Bestand dort",
+      "clearStorageFilter": "Aufheben"
+    },
     "title": "Materialien",
     "description": "Verwalten Sie Ihr gesamtes Material-Inventar",
     "newMaterial": "Neues Material",
