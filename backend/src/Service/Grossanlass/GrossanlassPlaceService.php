@@ -648,10 +648,8 @@ final class GrossanlassPlaceService
             'group_id' => $this->singleGroupId($groupIds),
             'unterlager_id' => $row->getUnterlagerId(),
             'kind' => $row->getKind(),
+            // Planposition wird nicht geliefert; der Client berechnet sie aus Koordinate und Plan-Ausrichtung (Entscheid PO, 2026-10-26).
             'map_id' => $row->getMapId(),
-            // Planposition wird aus Koordinate und Plan-Ausrichtung berechnet, nicht gespeichert (Entscheid PO, 2026-10-26).
-            'map_x' => $this->planPosition($row)['x'] ?? null,
-            'map_y' => $this->planPosition($row)['y'] ?? null,
             'latitude' => $row->getLatitude(),
             'longitude' => $row->getLongitude(),
             'shape' => $row->getShape(),
@@ -795,20 +793,6 @@ final class GrossanlassPlaceService
                     throw new \InvalidArgumentException('Karte nicht gefunden');
                 }
                 $row->setMap($map);
-            }
-        }
-        // Ein Klick auf dem Plan setzt die Koordinate; die Planposition selbst wird nicht gespeichert.
-        if (array_key_exists('map_x', $data) || array_key_exists('map_y', $data)) {
-            $map = $row->getMap();
-            if ($map instanceof DepartmentGrossanlassMap && $map->hasBounds()) {
-                $current = $this->planPosition($row);
-                $x = array_key_exists('map_x', $data) ? GrossanlassPlaceCodes::clampAxis($data['map_x']) : ($current['x'] ?? null);
-                $y = array_key_exists('map_y', $data) ? GrossanlassPlaceCodes::clampAxis($data['map_y']) : ($current['y'] ?? null);
-                $geo = GrossanlassPlaceCodes::latLngFromMapPoint($x, $y, $map->getBoundsNorth(), $map->getBoundsSouth(), $map->getBoundsEast(), $map->getBoundsWest());
-                if ($geo !== null) {
-                    $row->setLatitude($geo['lat']);
-                    $row->setLongitude($geo['lng']);
-                }
             }
         }
     }
