@@ -8,7 +8,11 @@ vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (k: string) => k }) }))
 const track = { stop: vi.fn() }
 vi.mock('@/utils/cameraAccess', () => ({
   canRequestCamera: () => true,
-  openCameraStream: async () => ({ getTracks: () => [track] }),
+  openCameraStream: async () => ({ getTracks: () => [track], getVideoTracks: () => [] }),
+  listCameras: async () => [],
+  pickRearCamera: () => null,
+  readPreferredCameraId: () => null,
+  writePreferredCameraId: () => undefined,
   stopCameraStream: (s: { getTracks: () => { stop: () => void }[] } | null) => s?.getTracks().forEach((t) => t.stop()),
 }))
 vi.mock('@zxing/browser', () => ({
@@ -20,6 +24,11 @@ vi.mock('@zxing/browser', () => ({
     }
   },
 }))
+
+vi.mock('vuetify/components/VIcon', async () => {
+  const { h } = await import('vue')
+  return { VIcon: { render: () => h('i') } }
+})
 
 import BarcodeScannerPanel from './BarcodeScannerPanel.vue'
 

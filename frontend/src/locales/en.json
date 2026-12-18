@@ -6732,6 +6732,8 @@
       "toastQrLinkCopied": "QR link copied."
     },
     "barcodeScanner": {
+      "switchCamera": "Switch camera",
+      "trySwitchCamera": "Try another camera with «Switch camera».",
       "hintDefault": "Scanner active",
       "cameraStartError": "Could not start the camera.",
       "errorPermission": "No access to the camera. Please grant permission.",

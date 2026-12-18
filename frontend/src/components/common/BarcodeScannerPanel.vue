@@ -1,7 +1,20 @@
 <template>
   <div class="scanner-panel">
     <video ref="scannerVideo" class="scanner-video" autoplay muted playsinline></video>
-    <p class="hint">{{ displayHint }}</p>
+    <div class="hint-row">
+      <p class="hint">{{ displayHint }}</p>
+      <button
+        v-if="cameras.length > 1"
+        type="button"
+        class="switch-camera"
+        :aria-label="t('components.barcodeScanner.switchCamera')"
+        :title="t('components.barcodeScanner.switchCamera')"
+        @click="switchCamera"
+      >
+        <v-icon icon="mdi-camera-flip" size="20" />
+        <span>{{ t('components.barcodeScanner.switchCamera') }}</span>
+      </button>
+    </div>
     <p v-if="errorMessage" class="error">{{ errorMessage }}</p>
   </div>
 </template>
@@ -10,7 +23,15 @@
 import { nextTick, onMounted, onUnmounted, ref, watch, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { BrowserMultiFormatReader } from '@zxing/browser'
-import { canRequestCamera, openCameraStream, stopCameraStream } from '@/utils/cameraAccess'
+import {
+  canRequestCamera,
+  listCameras,
+  openCameraStream,
+  pickRearCamera,
+  readPreferredCameraId,
+  stopCameraStream,
+  writePreferredCameraId,
+} from '@/utils/cameraAccess'
 import { localizedBarcodeScannerError } from '@/utils/barcodeScannerErrors'
 import { BarcodeFormat, DecodeHintType } from '@zxing/library'
 
@@ -38,6 +59,8 @@ const errorMessage = ref<string | null>(null)
 let reader: BrowserMultiFormatReader | null = null
 let controls: { stop: () => void } | null = null
 let stream: MediaStream | null = null
+const cameras = ref<{ deviceId: string; label: string }[]>([])
+const currentDeviceId = ref<string | null>(null)
 /** Zählt Starts: ein Start, der noch auf die Kamera wartet, wenn schon gestoppt wurde, gibt sie sofort wieder frei. */
 let runId = 0
 
@@ -81,23 +104,19 @@ function onScanResult(result: { getText(): string; getBarcodeFormat(): unknown }
   })
 }
 
-async function startScanner() {
+async function startScanner(deviceId?: string) {
   stopScanner()
   const run = runId
   errorMessage.value = null
   await nextTick()
   const videoEl = scannerVideo.value
   if (!videoEl) {
-    const message = t('components.barcodeScanner.cameraStartError')
-    errorMessage.value = message
-    emit('error', message)
+    showError(t('components.barcodeScanner.cameraStartError'))
     return
   }
 
   if (!canRequestCamera()) {
-    const message = t('components.barcodeScanner.errorSecureContext')
-    errorMessage.value = message
-    emit('error', message)
+    showError(t('components.barcodeScanner.errorSecureContext'))
     return
   }
 
@@ -105,64 +124,102 @@ async function startScanner() {
   hints.set(DecodeHintType.POSSIBLE_FORMATS, getFormats(props.mode))
   reader = new BrowserMultiFormatReader(hints)
 
-  const constraintAttempts: MediaStreamConstraints[] = [
-    { video: { facingMode: { ideal: 'environment' } } },
-    { video: { facingMode: { ideal: 'user' } } },
-    { video: true },
-  ]
-
+  const stale = () => run !== runId
   let lastError: unknown = null
-  const tryStart = async (constraints: MediaStreamConstraints): Promise<boolean> => {
-    if (run !== runId) return true
-    let opened: MediaStream
+  /** Öffnet und merkt sich den Stream sofort, damit Schliessen ihn auch mitten im Start beenden kann. */
+  const open = async (constraints: MediaStreamConstraints): Promise<MediaStream | null> => {
     try {
-      opened = await openCameraStream(constraints)
-    } catch (err) {
-      lastError = err
-      return false
-    }
-    // Den Stream öffnen wir selbst und halten ihn: so lässt er sich immer beenden, auch nach dem Aushängen.
-    stream = opened
-    if (run !== runId) {
-      stopStream(opened)
-      return true
-    }
-    try {
-      const started = await reader!.decodeFromStream(opened, videoEl, onScanResult)
-      if (run !== runId) {
-        started.stop()
-        stopStream(opened)
-      } else {
-        controls = started
+      const opened = await openCameraStream(constraints)
+      if (stale()) {
+        stopCameraStream(opened)
+        return null
       }
-      return true
+      stream = opened
+      return opened
     } catch (err) {
-      stopStream(opened)
       lastError = err
-      return run !== runId
+      return null
     }
   }
+  const byId = (id: string): MediaStreamConstraints => ({ video: { deviceId: { exact: id } } })
 
-  for (const constraints of constraintAttempts) {
-    if (await tryStart(constraints)) return
+  const preferred = deviceId ?? readPreferredCameraId()
+  // Rückkamera zuerst verlangen; Windows-Geräte melden keine Richtung, dort hilft danach die Geräteliste.
+  const attempts: MediaStreamConstraints[] = [
+    ...(preferred ? [byId(preferred)] : []),
+    { video: { facingMode: { exact: 'environment' } } },
+    { video: { facingMode: { ideal: 'environment' } } },
+    { video: true },
+  ]
+  let opened: MediaStream | null = null
+  for (const [index, constraints] of attempts.entries()) {
+    opened = await open(constraints)
+    if (stale()) return
+    if (opened) break
+    if (index === 0 && preferred) writePreferredCameraId(null)
   }
 
   try {
-    const devices = await BrowserMultiFormatReader.listVideoInputDevices()
-    for (const device of devices) {
-      if (await tryStart({ video: { deviceId: { exact: device.deviceId } } })) return
+    cameras.value = await listCameras()
+  } catch {
+    cameras.value = []
+  }
+  if (stale()) return
+
+  if (!opened) {
+    for (const camera of cameras.value) {
+      opened = await open(byId(camera.deviceId))
+      if (stale()) return
+      if (opened) break
+    }
+  } else if (!preferred) {
+    const rear = pickRearCamera(cameras.value)
+    const currentId = opened.getVideoTracks()[0]?.getSettings().deviceId
+    if (rear && rear !== currentId) {
+      // Viele Windows-Tablets öffnen nicht zwei Kameras gleichzeitig: erst die Frontkamera freigeben.
+      stopStream(opened)
+      opened = (await open(byId(rear))) ?? (stale() ? null : await open(currentId ? byId(currentId) : { video: true }))
+      if (stale()) return
+    }
+  }
+
+  if (!opened) {
+    showError(localizedBarcodeScannerError(errorText(lastError), t))
+    return
+  }
+  currentDeviceId.value = opened.getVideoTracks()[0]?.getSettings().deviceId ?? null
+
+  try {
+    const started = await reader.decodeFromStream(opened, videoEl, onScanResult)
+    if (stale()) {
+      started.stop()
+      stopStream(opened)
+    } else {
+      controls = started
     }
   } catch (err) {
-    lastError = err
+    stopStream(opened)
+    if (!stale()) showError(localizedBarcodeScannerError(errorText(err), t))
   }
-  if (run !== runId) return
+}
 
-  const raw = typeof (lastError as { message?: string })?.message === 'string'
-    ? (lastError as { message: string }).message.trim()
-    : ''
-  const message = localizedBarcodeScannerError(raw, t)
-  errorMessage.value = message
+function errorText(err: unknown): string {
+  const e = err as { name?: string; message?: string } | null
+  return `${e?.name ?? ''} ${e?.message ?? ''}`.trim()
+}
+
+function showError(message: string) {
+  errorMessage.value = cameras.value.length > 1 ? `${message} ${t('components.barcodeScanner.trySwitchCamera')}` : message
   emit('error', message)
+}
+
+/** Nächste Kamera (zyklisch); die Wahl gilt für diesen Browser auch beim nächsten Öffnen. */
+function switchCamera() {
+  if (cameras.value.length < 2) return
+  const index = cameras.value.findIndex((c) => c.deviceId === currentDeviceId.value)
+  const next = cameras.value[(index + 1) % cameras.value.length]!
+  writePreferredCameraId(next.deviceId)
+  void startScanner(next.deviceId)
 }
 
 function stopStream(target: MediaStream | null) {
@@ -219,5 +276,18 @@ onUnmounted(() => {
   background: #111827;
 }
 .hint { margin-top: 8px; color: #6b7280; font-size: 12px; }
+.hint-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.switch-camera {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 6px 10px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 13px;
+  cursor: pointer;
+}
 .error { color: #b91c1c; margin-top: 12px; }
 </style>
