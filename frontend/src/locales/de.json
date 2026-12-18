@@ -240,7 +240,9 @@
       "noDepartments": "Du darfst in keinem Department Lager-Geräte koppeln. Das dürfen Materialchef und Departementschef.",
       "expired": "Die Kopplungsanfrage ist abgelaufen oder wurde schon verwendet. Auf dem Gerät erscheint ein neuer QR-Code.",
       "forbidden": "Keine Berechtigung für dieses Department.",
-      "failed": "Freigabe fehlgeschlagen. Bitte erneut versuchen."
+      "failed": "Freigabe fehlgeschlagen. Bitte erneut versuchen.",
+      "reauthHint": "Zur Sicherheit bitte zuerst neu anmelden (Passwort oder Passkey). Danach geht es hier weiter.",
+      "reauth": "Neu anmelden"
     },
     "unlock": {
       "whoAreYou": "Wer arbeitet?",
@@ -3632,6 +3634,7 @@
           "google": "Google",
           "midata": "MiData",
           "passkey": "Passkey",
+          "device_pin": "Lager-Gerät (PIN)",
           "legacy": "Älteres Login"
         },
         "trustedTitle": "Vertrauenswürdige Geräte",
@@ -3854,7 +3857,8 @@
         "change": "PIN ändern",
         "remove": "PIN löschen",
         "saved": "PIN gespeichert.",
-        "failed": "PIN konnte nicht gespeichert werden."
+        "failed": "PIN konnte nicht gespeichert werden.",
+        "reauth": "Zur Sicherheit bitte neu anmelden (Passwort oder Passkey) und den PIN danach setzen."
       },
       "password": {
         "title": "eMatChef-Passwort",

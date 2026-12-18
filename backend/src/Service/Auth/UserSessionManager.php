@@ -80,6 +80,22 @@ class UserSessionManager
         return $sessions;
     }
 
+    /** Aufbewahrung der Zugriffsliste (Entscheid PO, 2026-12-17): beendete oder seit 90 Tagen ungenutzte Sitzungen löschen. */
+    public const RETENTION_DAYS = 90;
+
+    /** Löscht Sitzungen, die seit RETENTION_DAYS beendet oder ungenutzt sind (Refresh-Tokens fallen per FK mit). */
+    public function purgeExpired(?\DateTimeInterface $now = null): int
+    {
+        $cutoff = (\DateTime::createFromInterface($now ?? new \DateTime()))->modify('-' . self::RETENTION_DAYS . ' days');
+
+        return (int) $this->entityManager->createQueryBuilder()
+            ->delete(UserSession::class, 's')
+            ->where('s.lastSeenAt < :cutoff OR s.revokedAt < :cutoff')
+            ->setParameter('cutoff', $cutoff)
+            ->getQuery()
+            ->execute();
+    }
+
     /**
      * Der User beendet eine seiner anderen Sitzungen. Die aktuelle Sitzung ist hier nie widerrufbar (dafür gibt es Logout).
      *

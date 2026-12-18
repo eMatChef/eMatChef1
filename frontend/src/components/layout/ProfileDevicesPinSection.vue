@@ -59,11 +59,16 @@ async function save() {
     hasPin.value = true
     pin.value = ''
     toast.success(t('layout.profileModal.devicesPin.saved'))
-  } catch {
-    toast.error(t('layout.profileModal.devicesPin.failed'))
+  } catch (err) {
+    toast.error(failText(err))
   } finally {
     busy.value = false
   }
+}
+
+function failText(err: unknown): string {
+  const code = (err as { response?: { data?: { error?: string } } })?.response?.data?.error
+  return code === 'reauth_required' ? t('layout.profileModal.devicesPin.reauth') : t('layout.profileModal.devicesPin.failed')
 }
 
 async function remove() {
@@ -71,8 +76,8 @@ async function remove() {
   try {
     await deleteDevicesPin()
     hasPin.value = false
-  } catch {
-    toast.error(t('layout.profileModal.devicesPin.failed'))
+  } catch (err) {
+    toast.error(failText(err))
   } finally {
     busy.value = false
   }

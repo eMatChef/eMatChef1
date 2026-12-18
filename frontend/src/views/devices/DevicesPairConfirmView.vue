@@ -29,6 +29,8 @@
         />
         <ETextField v-model="name" :label="t('devices.pairConfirm.name')" :placeholder="t('devices.pairConfirm.namePlaceholder')" />
         <p v-if="submitError" class="devices-gate-error">{{ submitError }}</p>
+        <!-- Ohne Passkey/TOTP: Freigabe nur mit frischer Anmeldung (höchstens 10 Minuten alt). -->
+        <EButton v-if="reauthRequired" variant="secondary" block @click="reauth">{{ t('devices.pairConfirm.reauth') }}</EButton>
         <EButton variant="primary" block :disabled="!departmentId || submitting" :loading="submitting" @click="confirm">
           {{ t('devices.pairConfirm.confirm') }}
         </EButton>
@@ -39,14 +41,18 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import EmcLogoMark from '@/components/brand/EmcLogoMark.vue'
 import ELoadingState from '@/components/layout/ELoadingState.vue'
 import { EButton, ECard, ESelect, ETextField } from '@/components/form/base'
 import { approveWarehousePairing, getWarehousePairing } from '@/api/warehouseDevices'
+import { useAuthStore } from '@/stores/auth'
 
 const route = useRoute()
+const router = useRouter()
+const authStore = useAuthStore()
+const reauthRequired = ref(false)
 const { t } = useI18n()
 
 const token = computed(() => String(route.params.token || ''))
@@ -73,12 +79,20 @@ async function confirm() {
     done.value = true
   } catch (err) {
     const status = statusOf(err)
-    if (status === 403) submitError.value = t('devices.pairConfirm.forbidden')
+    const code = (err as { response?: { data?: { error?: string } } })?.response?.data?.error
+    reauthRequired.value = code === 'reauth_required'
+    if (reauthRequired.value) submitError.value = t('devices.pairConfirm.reauthHint')
+    else if (status === 403) submitError.value = t('devices.pairConfirm.forbidden')
     else if (status === 410) requestError.value = t('devices.pairConfirm.expired')
     else submitError.value = t('devices.pairConfirm.failed')
   } finally {
     submitting.value = false
   }
+}
+
+async function reauth() {
+  await authStore.logout()
+  await router.push({ path: '/login', query: { redirect: route.fullPath } })
 }
 
 onMounted(async () => {

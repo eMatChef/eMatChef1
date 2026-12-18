@@ -312,6 +312,19 @@ class WarehouseDeviceService
         $this->entityManager->flush();
     }
 
+    /** Entkoppelte oder abgelaufene Geräte nach 90 Tagen löschen (gleiche Frist wie die Zugriffsliste). */
+    public function purgeExpired(): int
+    {
+        $cutoff = new \DateTime('-90 days');
+
+        return (int) $this->entityManager->createQueryBuilder()
+            ->delete(WarehouseDevice::class, 'd')
+            ->where('d.revokedAt < :cutoff OR d.expiresAt < :cutoff')
+            ->setParameter('cutoff', $cutoff)
+            ->getQuery()
+            ->execute();
+    }
+
     public static function isValidPinFormat(string $pin): bool
     {
         return preg_match('/^\d{6}$/', $pin) === 1;

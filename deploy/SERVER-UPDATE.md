@@ -792,6 +792,8 @@ bash deploy/demo-develop.sh reset grossanlass-event   # ein Szenario auf den See
 
 `audit_event` ist die zentrale Audit-Tabelle (Material, Departments, Grossanlass, Sicherheit). Ereignisse werden **nie** nach Zeit gelöscht. Der Command leert nur `ip_address` und `user_agent` der Sicherheitsereignisse (Allowlist in `SecurityActivityService`), die älter als 90 Tage sind (`SecurityActivityService::CONTEXT_RETENTION_DAYS`).
 
+Derselbe Lauf löscht Sitzungen (`user_session`, «Aktive Zugriffe» im Profil), die seit 90 Tagen beendet oder ungenutzt sind, samt ihren Refresh-Tokens, sowie entkoppelte oder abgelaufene Lager-Geräte (`warehouse_device`) nach 90 Tagen (Entscheid PO, 2026-12-17). Ein `--dry-run` zählt nur die Sicherheitsereignisse.
+
 ```bash
 docker compose -p ematchef-prod exec backend php bin/console app:security-activity:purge-context --dry-run --env=prod
 docker compose -p ematchef-prod exec backend php bin/console app:security-activity:purge-context --env=prod

@@ -156,8 +156,6 @@ function hasSupplierRepairsCapability(companyId: string): boolean {
 
 function devicesWarehouseRoleOk(departmentId: string): boolean {
   const authStore = useAuthStore()
-  const userRoles = authStore.userRoles || []
-  if (userRoles.includes('ROLE_SUPERADMIN')) return true
   const dept = authStore.departments.find((d) => d.department_id === departmentId)
   return canAccessDevicesWarehouse(dept?.role)
 }
