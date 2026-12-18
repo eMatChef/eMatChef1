@@ -9244,7 +9244,13 @@
       "legacyTemplatesImport": "Import all",
       "legacyTemplatesImporting": "Importing …",
       "legacyTemplatesSuccess": "Global templates imported.",
-      "legacyTemplatesError": "Import failed."
+      "legacyTemplatesError": "Import failed.",
+      "billingSection": "Tariff (cost contribution)",
+      "billingTier": "Tariff",
+      "billingTierNonprofit": "Non-profit (free)",
+      "billingTierContribution": "Cost contribution",
+      "contractUntil": "Contract until",
+      "billingNote": "Billing note"
     }
   },
   "verifyEmail": {

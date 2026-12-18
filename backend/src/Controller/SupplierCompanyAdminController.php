@@ -405,6 +405,9 @@ class SupplierCompanyAdminController extends AbstractController
             $address = $this->entityManager->find(Address::class, $company->getSupplierAddressId());
         }
         $payload['address'] = $address?->toArray();
+        if ($this->isGranted('ROLE_SUPERADMIN')) {
+            $payload += $company->billingToArray();
+        }
         $payload['membership_count'] = (int) $this->entityManager->createQueryBuilder()
             ->select('COUNT(sm.userId)')
             ->from(SupplierMembership::class, 'sm')
