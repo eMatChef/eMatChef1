@@ -60,4 +60,4 @@ Bestandsmodell für Department und Grossanlass: Artikel, Chargen, Eigentum, Herk
 - `UNKLAR` Externe Aktivität für den Grossanlass: Empfängerangabe (Name des Grossanlasses), automatische Anlage bei Zusage, Verknüpfung mit dem Leihvorgang.
 - `UNKLAR` Wie der Verursacher einer Reparatur erfasst und die Kosten verrechnet werden; Ablösung des Freitext-`WorkshopCase` durch das Ticket.
 - `UNKLAR` Schwund bei Inventur und Umwandlung (Teilen/Zusammenlegen von Chargen) im Bewegungsbuch.
-- `UNKLAR` Umsetzungsplan: Beschaffung, Wareneingang, Packen, Ausgabe und Rückbau im GA hängen heute an `Commitment` (siehe [04_grossanlass/05](../04_grossanlass/05_Materialbedarf-und-Beschaffung.md), [08](../04_grossanlass/08_Transporte-und-Disposition.md)).
+- `GEPLANT` Umsetzungsplan (Entwurf, Freigabe PO offen): [06_development/09](../06_development/09_Umsetzungsplan-Materialumbau.md). Beschaffung, Wareneingang, Packen, Ausgabe und Rückbau im GA hängen bis dahin an `Commitment` (siehe [04_grossanlass/05](../04_grossanlass/05_Materialbedarf-und-Beschaffung.md), [08](../04_grossanlass/08_Transporte-und-Disposition.md)).
