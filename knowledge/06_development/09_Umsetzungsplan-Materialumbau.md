@@ -26,7 +26,7 @@ Status: **Freigegeben** (Entscheid PO, 2026-12-20). Task 4 im [Arbeitsvorrat](./
 5. **Rechte über die bestehende Matrix.** Buchen von Verkauf/Entsorgung `dep-mw` bzw. `ga-mw` ([07](../02_core/07_Material-Bestand-und-Chargen.md)); keine eigene Prüflogik.
 6. Jedes Issue: Entity → neue Migration (Daten übernehmen, Produktivdaten bedenken) → Tests → Seeds → `knowledge/` und Hilfe nachführen.
 
-## Datenmodell (Vorschlag)
+## Datenmodell
 
 **`material_batch` ergänzt**
 
