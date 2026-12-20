@@ -126,7 +126,7 @@ class SecurityNotificationService
             'occurred_at' => new \DateTimeImmutable(),
             'device' => $userAgent !== null && $userAgent !== '' ? $this->deviceLabel(UserAgentSummary::describe($userAgent)) : null,
             'auth_method' => null,
-        ], self::THROTTLED_DEDUP_MINUTES, false);
+        ], self::THROTTLED_DEDUP_MINUTES);
     }
 
     /**
@@ -160,7 +160,7 @@ class SecurityNotificationService
      * @param array<string, string> $vars
      * @param array{occurred_at: \DateTimeInterface, device: ?string, auth_method: ?string} $facts
      */
-    private function send(User $user, string $to, string $event, array $vars, array $facts, int $dedupMinutes = self::DEDUP_MINUTES, bool $withReportLink = true): void
+    private function send(User $user, string $to, string $event, array $vars, array $facts, int $dedupMinutes = self::DEDUP_MINUTES): void
     {
         $userId = (string) $user->getId();
         if ($to === '') {
@@ -171,9 +171,7 @@ class SecurityNotificationService
                 return;
             }
             $mailId = $this->mailLog->newMailId();
-            $reportUrl = $withReportLink
-                ? rtrim($this->frontendBaseUrl, '/') . '/sicherheit/das-war-ich-nicht?' . http_build_query(['token' => $this->tokens->issue($mailId, $userId)])
-                : null;
+            $reportUrl = rtrim($this->frontendBaseUrl, '/') . '/sicherheit/das-war-ich-nicht?' . http_build_query(['token' => $this->tokens->issue($mailId, $userId)]);
             $this->mails->sendSecurityNotification($user, $to, $event, $vars, $facts, $reportUrl, $mailId);
         } catch (\Throwable $e) {
             // Versandfehler blockieren die Aktion nicht; AppMailer hat den Fehler bereits in log_system_mail geschrieben.

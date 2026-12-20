@@ -54,11 +54,11 @@ class SecurityNotificationServiceTest extends TestCase
         $this->service($mails, $this->log(0), false)->notifyForAuditEvent($this->event('login_success', ['auth_method' => ['old' => null, 'new' => 'password']]));
     }
 
-    public function testThrottledMailHasCountAndNoReportLink(): void
+    public function testThrottledMailHasCountAndReportLink(): void
     {
         $mails = $this->createMock(VerificationEmailService::class);
         $mails->expects(self::once())->method('sendSecurityNotification')
-            ->with(self::isInstanceOf(User::class), 'user@example.org', 'login_throttled', ['count' => '7'], self::anything(), null, 'sml0000000000000000m');
+            ->with(self::isInstanceOf(User::class), 'user@example.org', 'login_throttled', ['count' => '7'], self::anything(), self::stringContains('/sicherheit/das-war-ich-nicht?token=sml0000000000000000m.'), 'sml0000000000000000m');
         $log = $this->createMock(MailSendLogStore::class);
         $log->expects(self::once())->method('countRecentSent')->with('security.login_throttled', 'ous0000000000000000u', 'user@example.org', 60)->willReturn(0);
         $log->method('newMailId')->willReturn('sml0000000000000000m');
