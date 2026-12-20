@@ -11,7 +11,7 @@ use App\Service\Grossanlass\GrossanlassClockOriginResolver;
 
 final class GrossanlassSetupScenario extends AbstractCatalogScenario
 {
-    public function __construct(DemoOrganisationSeeder $organisationSeeder, private GrossanlassClockOriginResolver $grossanlassOrigin, private DemoSetupResetter $resetter)
+    public function __construct(DemoOrganisationSeeder $organisationSeeder, private GrossanlassClockOriginResolver $grossanlassOrigin, private DemoSetupResetter $resetter, private DemoTimelinePlayer $player)
     {
         parent::__construct($organisationSeeder);
     }
@@ -26,7 +26,7 @@ final class GrossanlassSetupScenario extends AbstractCatalogScenario
         return 'Grossanlass Einrichtung';
     }
 
-    /** Als einziges Szenario zurücksetzbar (nur dieses Department, nur über den Runner; siehe DemoSetupResetter). */
+    /** Zurücksetzbar (nur dieses Department, nur über den Runner; siehe DemoSetupResetter), auch über den Knopf im Demo-Balken. */
     public function supportsReset(): bool
     {
         return true;
@@ -34,6 +34,10 @@ final class GrossanlassSetupScenario extends AbstractCatalogScenario
 
     public function reset(SeedContext $context): SeedResult
     {
+        // Schritte zuerst vergessen: der Reset stellt den Stand am Ausgangspunkt her, die Zeitleiste spielt danach neu ab
+        // (sonst gelten Ort, Ressort und Freigabe nach dem Knopf «Zurücksetzen» als abgespielt und kämen nie wieder).
+        $this->player->forgetSteps($this);
+
         return $this->resetter->apply($context, $this);
     }
 
