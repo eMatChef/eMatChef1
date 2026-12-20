@@ -7,6 +7,7 @@ namespace App\Service\Auth;
 use App\Entity\Membership;
 use App\Entity\User;
 use App\Service\Grossanlass\GrossanlassDepartmentSerializer;
+use App\Service\Security\DepartmentPermissionChecker;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -16,11 +17,13 @@ use Doctrine\ORM\EntityManagerInterface;
  * Startkontext: gültiges last_used_department → primäres Department → erstes Department → null.
  * `primary_department` nennt nur eine ausdrücklich als primär markierte Mitgliedschaft; das Ausweich-Department ohne Markierung
  * steht allein in `last_used_department` (bei stabiler Reihenfolge nach Name).
+ * `departments[].permissions`: effektive Rechte im Department ({@see DepartmentPermissionChecker::grantedFor()}).
  */
 final class SessionContextResolver
 {
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
+        private readonly DepartmentPermissionChecker $permissions,
     ) {
     }
 
@@ -67,6 +70,7 @@ final class SessionContextResolver
             if (isset($deptSerialized['grossanlass_config'])) {
                 $deptData['grossanlass_config'] = $deptSerialized['grossanlass_config'];
             }
+            $deptData['permissions'] = $this->permissions->grantedForRole($user, $m->getDepartment(), $m->getRole());
             $departments[] = $deptData;
 
             $firstDepartment ??= $deptData;

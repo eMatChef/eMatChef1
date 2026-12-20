@@ -11,6 +11,7 @@ use App\Entity\Profile;
 use App\Entity\User;
 use App\Security\Permission\DepartmentPermission;
 use App\Security\Permission\DepartmentPermissionMatrix;
+use App\Security\Permission\GrossanlassPermission;
 use App\Service\Admin\AdminCapabilityChecker;
 use App\Service\Admin\AdminCapabilityDepartmentScope;
 use App\Service\MembershipRoleCatalog;
@@ -128,6 +129,77 @@ final class DepartmentPermissionCheckerTest extends TestCase
 
         self::assertSame('dep-mw', $this->checker()->membershipRole($user, self::PLAIN));
         self::assertNull($this->checker()->membershipRole($user, self::GA));
+    }
+
+    /** Erwartete `ga.*`-Schlüssel je GA-Rolle (Default-Regeln aus GrossanlassAccessRoles), ohne Präfix `ga.`. */
+    private const GA_EXPECTED = [
+        'ga-mw' => ['ausgabe.operate', 'company_contacts.view', 'desk_shift.manage', 'drive_card.verify', 'einsatz.approve', 'gmail.connect', 'inquiry.take', 'mail.draft', 'mail.send', 'mail_settings.view', 'mailbox.work', 'overview.view', 'procurement.manage', 'setup.manage', 'setup.release', 'staffing.manage', 'staffing.view', 'struktur.manage', 'trip.release'],
+        'ga-cmw' => ['ausgabe.operate', 'company_contacts.view', 'desk_shift.manage', 'drive_card.verify', 'einsatz.approve', 'gmail.connect', 'inquiry.take', 'mail_settings.view', 'mailbox.work', 'overview.view', 'procurement.manage', 'setup.manage', 'staffing.view', 'struktur.manage', 'trip.release'],
+        'ga-dc' => ['company_contacts.view', 'drive_card.verify', 'gmail.connect', 'mail_settings.view', 'overview.view', 'setup.manage', 'setup.release', 'staffing.manage', 'staffing.view', 'struktur.manage'],
+        'ga-komm' => ['company_contacts.view', 'gmail.connect', 'mail_settings.view', 'mailbox.work'],
+        'ga-spon' => ['company_contacts.view', 'gmail.connect', 'mail_settings.view', 'mailbox.work'],
+        'ga-lw' => ['desk_shift.manage', 'drive_card.verify', 'einsatz.approve', 'gmail.connect', 'overview.view', 'staffing.view', 'trip.release'],
+        'ga-clw' => ['desk_shift.manage', 'drive_card.verify', 'einsatz.approve', 'gmail.connect', 'overview.view', 'staffing.view', 'trip.release'],
+        'ga-bl' => ['gmail.connect'],
+        'ga-hv' => ['drive_card.verify', 'gmail.connect', 'staffing.manage', 'staffing.view'],
+        'ga-subhv' => ['drive_card.verify', 'gmail.connect', 'staffing.manage', 'staffing.view'],
+        'ga-u' => ['gmail.connect'],
+        'ga-b' => ['gmail.connect'],
+        'ga-h' => ['gmail.connect'],
+        'ga-archiveviewer' => ['gmail.connect'],
+    ];
+
+    public function testGrantedForListsExactlyTheRightsOfEveryRole(): void
+    {
+        $users = [];
+        foreach ([[self::PLAIN, MembershipRoleCatalog::DEPARTMENT_ROLES], [self::GA, MembershipRoleCatalog::GA_ROLES]] as [$departmentId, $roles]) {
+            foreach ($roles as $role) {
+                $user = $this->user('g' . $role);
+                $this->memberships[] = $this->membership($user, $departmentId, $role);
+                $users[] = [$user, $departmentId, $role];
+            }
+        }
+        $checker = $this->checker();
+        foreach ($users as [$user, $departmentId, $role]) {
+            $expected = array_values(array_filter(DepartmentPermission::all(), static fn (string $p): bool => $checker->can($user, $departmentId, $p)));
+            if ($departmentId === self::GA) {
+                $expected = [...$expected, ...array_map(static fn (string $k): string => 'ga.' . $k, self::GA_EXPECTED[$role])];
+            }
+            sort($expected);
+            self::assertSame($expected, $checker->grantedFor($user, $departmentId), $role);
+        }
+        self::assertSame(MembershipRoleCatalog::GA_ROLES, array_keys(self::GA_EXPECTED), 'jede GA-Rolle steht in der Tabelle');
+    }
+
+    public function testGrantedForSuperadminHasAllDepartmentRightsButNoGaRightsWithoutMembership(): void
+    {
+        $sa = $this->user('sa', ['ROLE_USER', 'ROLE_SUPERADMIN']);
+        $all = DepartmentPermission::all();
+        sort($all);
+
+        self::assertSame($all, $this->checker()->grantedFor($sa, self::GA));
+    }
+
+    public function testGrantedForAdminInScopeWithoutMembershipAndAsMember(): void
+    {
+        $admin = $this->user('adm', ['ROLE_USER', 'ROLE_ORGANISATIONSCHEF'], ['orga00000001']);
+        self::assertSame(DepartmentPermissionMatrix::adminScopePermissions(), $this->checker()->grantedFor($admin, self::PLAIN));
+        self::assertSame([], $this->checker()->grantedFor($admin, self::OTHER));
+
+        $this->memberships[] = $this->membership($admin, self::GA, 'ga-komm');
+        $granted = $this->checker()->grantedFor($admin, self::GA);
+        foreach ([...DepartmentPermissionMatrix::adminScopePermissions(), GrossanlassPermission::MAILBOX_WORK, DepartmentPermission::MATERIAL_MANAGE] as $permission) {
+            self::assertContains($permission, $granted);
+        }
+        self::assertNotContains(GrossanlassPermission::SETUP_MANAGE, $granted);
+    }
+
+    public function testRoleOfTheOtherAreaGrantsNothingInGrantedFor(): void
+    {
+        $user = $this->user('mix2');
+        $this->memberships[] = $this->membership($user, self::GA, 'dep-mw');
+
+        self::assertSame([], $this->checker()->grantedFor($user, self::GA));
     }
 
     private function checker(): DepartmentPermissionChecker
