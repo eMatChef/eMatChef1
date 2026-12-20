@@ -1,4 +1,7 @@
 {
+  "department": {
+    "materials": "### Scanning in the list\n\nThe search field of the materials overview has a scan button next to the magnifier. It opens the camera (webcam, phone or tablet camera). With a handheld scanner you simply scan into the search field without clicking anything first.\n\nWhat a code does:\n\n- **eMatChef QR of a batch or item:** The item opens, for a batch directly with that batch.\n- **EAN or own barcode of a batch:** The matching item opens. If the code fits several batches, it stays as search text.\n- **QR of a storage location, shelf or compartment:** The list only shows items stocked there. A note above the list names the place; «Clear» shows everything again.\n- **QR of an activity or repair:** The activity or repair ticket opens.\n- **Unknown code:** The message «No match for this code» appears and the text stays as a normal search.\n\nThe search in the header also has the scan button next to the magnifier. There eMatChef does not jump directly but shows the match as a suggestion; a click opens it.\n\n**Camera:** eMatChef uses the rear camera first. If your device has several cameras, switch below the camera picture with «Switch camera»; the browser remembers your choice. eMatChef releases the camera when you close it. The camera only works over HTTPS and once you allow it in the browser."
+  },
   "pages": {
     "start": {
       "index": {

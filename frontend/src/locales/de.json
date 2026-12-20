@@ -12192,7 +12192,8 @@
           "summary": "Das Inventar deines Departments: einzelne Artikel, Kombos, Verbrauchsmaterial, Esswaren und Regale.",
           "p1": "Die Reiter trennen Alle Materialien, Kombos, virtuelle Kombis, Verbrauchsmaterial, Esswaren und Regale.",
           "p2": "Im Materialdetail siehst du Bestand, Standort, QR-Code, Reservationen und Zustand.",
-          "p3": "Neues Material legst du über Vorlagen an; Etiketten druckst du direkt aus der Liste."
+          "p3": "Neues Material legst du über Vorlagen an; Etiketten druckst du direkt aus der Liste.",
+          "p4": "Mit dem Scan-Knopf neben der Lupe oder einem Hand-Scanner scannst du direkt ins Suchfeld: Codes öffnen den Artikel, ein Regal-Code filtert die Liste."
         },
         "accounting": {
           "title": "Buchhaltung",

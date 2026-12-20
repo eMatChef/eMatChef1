@@ -9358,7 +9358,8 @@
           "summary": "The inventory of your department: single items, combos, consumables, food and shelves.",
           "p1": "The tabs separate all materials, combos, virtual combos, consumables, food and shelves.",
           "p2": "The material detail shows stock, location, QR code, reservations and condition.",
-          "p3": "Create new material from templates; print labels directly from the list."
+          "p3": "Create new material from templates; print labels directly from the list.",
+          "p4": "Use the scan button next to the magnifier or a handheld scanner to scan straight into the search field: codes open the item, a shelf code filters the list."
         },
         "accounting": {
           "title": "Accounting",
