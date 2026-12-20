@@ -6579,16 +6579,14 @@
       "loadErrorFallback": "Could not load department details"
     },
     "departmentModal": {
-      "lifecycleTitle": "Deactivate and delete",
-      "lifecycleTitleArchiveOnly": "Deactivate",
+      "lifecycleTitle": "Deactivate, merge and delete",
       "archivedHint": "This department is deactivated: hidden from members and read-only.",
       "archive": "Deactivate",
       "unarchive": "Reactivate",
       "archiveConfirm": "Deactivate department \"{name}\"? Members will no longer see it or be able to change anything.",
       "delete": "Delete permanently",
-      "deleteWillRemove": "This also deletes {materials} materials, {activities} activities, {groups} groups and all other data of the department.",
+      "deleteWillRemove": "Also deleted: {members} memberships, {materials} materials, {activities} activities, {groups} groups and all other data of the department. User accounts are kept.",
       "deleteBlockedNotArchived": "Deactivate it first before deleting.",
-      "deleteBlockedMembers": "Can only be deleted without members ({n} members).",
       "deleteBlockedSubDepartments": "Can only be deleted without sub-departments ({n}).",
       "deleteBlockedDeliveries": "Cannot be deleted: there are {n} deliveries.",
       "deleteConfirmLabel": "Type the name to confirm: {name}",
@@ -6631,7 +6629,27 @@
       "pendingMemberHint": "The selected user will be added when you click «Add» or «Save». Department assignment to teams happens later in Planning by the material manager.",
       "grossanlassMemberHint": "Major event: only material manager (MW) and member (U). The MW assigns members to departments in Planning later.",
       "validationFillAll": "Please fill in all fields",
-      "saveErrorFallback": "Could not save department"
+      "saveErrorFallback": "Could not save department",
+      "deleteTitle": "Delete permanently",
+      "deleteBlockedArchivePeriod": "Deleting is possible 12 months after deactivation, from {date}.",
+      "mergeTitle": "Merge into another department",
+      "mergeHint": "Members, material, activities, finances and sub-departments move to the selected department. This department remains empty and deactivated.",
+      "mergeTargetLabel": "Target department",
+      "mergeWillMove": "Moving to \"{target}\": {members} members, {materials} materials, {activities} activities, {groups} groups, {sub_departments} sub-departments and all other data.",
+      "mergeConflictMemberships": "{n} people are in both departments: their membership in the target is kept.",
+      "mergeConflictChiefs": "{n} chief roles are already filled in the target: these people stay as regular members.",
+      "mergeConflictRacks": "{n} racks with the same name get this department's name added.",
+      "mergeConflictOther": "{n} duplicate entries (e.g. settings) are dropped; the target's entry applies.",
+      "mergeConfirmLabel": "To confirm, type the target's name: {name}",
+      "merge": "Merge",
+      "mergedToast": "Departments merged",
+      "mergeBlocked": {
+        "same_department": "A department cannot be merged with itself.",
+        "grossanlass": "Large events cannot be merged.",
+        "target_archived": "The target is deactivated.",
+        "target_below_source": "The target is below this department.",
+        "linked_records": "This department has large-event data (staffing, helpers) that cannot be transferred."
+      }
     },
     "globalSearch": {
       "placeholderDefault": "Search materials, activities, repairs (optional material:, aktivität:, reparatur:)",

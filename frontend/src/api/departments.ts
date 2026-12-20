@@ -266,14 +266,41 @@ export async function getAvailableUsersForDepartment(departmentId: string, query
   return response.data
 }
 // ========================================
-// Deaktivieren / Löschen (nur Superadmin)
+// Lebenszyklus: Deaktivieren, Löschen, Zusammenführen
+// (Superadmin überall, Org- und Suborgchef im eigenen Baum; knowledge/03_department/10_Abschluss.md)
 // ========================================
+
+export type DepartmentDeleteBlocker = 'not_archived' | 'archive_period' | 'sub_departments' | 'deliveries'
+export type DepartmentLifecycleCounts = Record<'members' | 'sub_departments' | 'deliveries' | 'materials' | 'activities' | 'groups', number>
 
 export interface DepartmentDeleteCheck {
   archived: boolean
+  archived_at: string | null
+  /** Frühestes Löschdatum: 12 Monate nach dem Deaktivieren. */
+  deletable_from: string | null
+  merged_into_id: string | null
   can_delete: boolean
-  blockers: Array<'not_archived' | 'members' | 'sub_departments' | 'deliveries'>
-  counts: Record<'members' | 'sub_departments' | 'deliveries' | 'materials' | 'activities' | 'groups', number>
+  blockers: DepartmentDeleteBlocker[]
+  counts: DepartmentLifecycleCounts
+}
+
+export type DepartmentMergeBlocker = 'same_department' | 'grossanlass' | 'target_archived' | 'target_below_source' | 'linked_records'
+
+export interface DepartmentMergeCheck {
+  can_merge: boolean
+  blockers: DepartmentMergeBlocker[]
+  counts: DepartmentLifecycleCounts
+  conflicts: { memberships: number; chiefs: number; racks_renamed: number; other: number }
+  moved_rows: number
+}
+
+export async function getDepartmentMergeCheck(id: string, targetId: string): Promise<DepartmentMergeCheck> {
+  const response = await apiClient.get<DepartmentMergeCheck>(`/api/departments/${id}/merge-check`, { params: { target: targetId } })
+  return response.data
+}
+
+export async function mergeDepartment(id: string, targetId: string, confirmName: string): Promise<void> {
+  await apiClient.post(`/api/departments/${id}/merge`, { target_id: targetId, confirm_name: confirmName })
 }
 
 export async function getDepartmentDeleteCheck(id: string): Promise<DepartmentDeleteCheck> {

@@ -8367,16 +8367,14 @@
       "loadErrorFallback": "Fehler beim Laden der Department-Details"
     },
     "departmentModal": {
-      "lifecycleTitle": "Deaktivieren und Löschen",
-      "lifecycleTitleArchiveOnly": "Deaktivieren",
+      "lifecycleTitle": "Deaktivieren, zusammenführen und löschen",
       "archivedHint": "Dieses Department ist deaktiviert: Es ist für Mitglieder ausgeblendet und schreibgeschützt.",
       "archive": "Deaktivieren",
       "unarchive": "Reaktivieren",
       "archiveConfirm": "Department «{name}» deaktivieren? Mitglieder sehen es danach nicht mehr und können nichts mehr ändern.",
       "delete": "Endgültig löschen",
-      "deleteWillRemove": "Mitgelöscht werden: {materials} Materialien, {activities} Aktivitäten, {groups} Gruppen und alle weiteren Daten des Departments.",
+      "deleteWillRemove": "Mitgelöscht werden: {members} Mitgliedschaften, {materials} Materialien, {activities} Aktivitäten, {groups} Gruppen und alle weiteren Daten des Departments. Die Benutzerkonten bleiben.",
       "deleteBlockedNotArchived": "Zum Löschen zuerst deaktivieren.",
-      "deleteBlockedMembers": "Löschen erst ohne Mitglieder möglich ({n} Mitglieder).",
       "deleteBlockedSubDepartments": "Löschen erst ohne Unter-Departments möglich ({n}).",
       "deleteBlockedDeliveries": "Löschen nicht möglich: Es gibt {n} Lieferungen.",
       "deleteConfirmLabel": "Zur Bestätigung Namen eingeben: {name}",
@@ -8421,7 +8419,27 @@
       "pendingMemberHint": "Ausgewählter Benutzer wird mit «Hinzufügen» oder «Speichern» dem Department zugeordnet. Ressort-Zuweisung erfolgt später durch den Materialchef in der Planung.",
       "grossanlassMemberHint": "Grossanlass: Nur Materialchef (MW) und Mitglied (U). Mitglieder werden vom Materialchef später den Ressorts in der Planung zugeordnet.",
       "validationFillAll": "Bitte füllen Sie alle Felder aus",
-      "saveErrorFallback": "Fehler beim Speichern des Departments"
+      "saveErrorFallback": "Fehler beim Speichern des Departments",
+      "deleteTitle": "Endgültig löschen",
+      "deleteBlockedArchivePeriod": "Löschen erst 12 Monate nach dem Deaktivieren möglich, ab {date}.",
+      "mergeTitle": "Mit einem anderen Department zusammenführen",
+      "mergeHint": "Mitglieder, Material, Aktivitäten, Finanzen und Unter-Departments wechseln ins gewählte Department. Dieses Department bleibt leer und deaktiviert zurück.",
+      "mergeTargetLabel": "Ziel-Department",
+      "mergeWillMove": "Wechseln zu «{target}»: {members} Mitglieder, {materials} Materialien, {activities} Aktivitäten, {groups} Gruppen, {sub_departments} Unter-Departments und alle weiteren Daten.",
+      "mergeConflictMemberships": "{n} Personen sind in beiden Departments: Ihre Mitgliedschaft im Ziel bleibt.",
+      "mergeConflictChiefs": "{n} Chef-Funktionen sind im Ziel schon besetzt: Die Personen bleiben als normale Mitglieder.",
+      "mergeConflictRacks": "{n} Gestelle mit gleichem Namen erhalten den Namen dieses Departments als Zusatz.",
+      "mergeConflictOther": "{n} doppelte Einträge (z. B. Einstellungen) fallen weg; es gilt der Eintrag des Ziels.",
+      "mergeConfirmLabel": "Zur Bestätigung Namen des Ziels eingeben: {name}",
+      "merge": "Zusammenführen",
+      "mergedToast": "Departments zusammengeführt",
+      "mergeBlocked": {
+        "same_department": "Ein Department kann nicht mit sich selbst zusammengeführt werden.",
+        "grossanlass": "Grossanlässe können nicht zusammengeführt werden.",
+        "target_archived": "Das Ziel ist deaktiviert.",
+        "target_below_source": "Das Ziel liegt unterhalb dieses Departments.",
+        "linked_records": "Dieses Department hat Grossanlass-Daten (Personalplanung, Helfende), die sich nicht überführen lassen."
+      }
     },
     "globalSearch": {
       "placeholderDefault": "Suchen… Material, Aktivität, Reparatur (optional material:, aktivität:, reparatur:)",
