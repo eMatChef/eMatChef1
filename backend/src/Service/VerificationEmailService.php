@@ -76,7 +76,7 @@ class VerificationEmailService
                 'footer_note' => (string) ($htmlCfg['footer_note'] ?? ''),
             ], ['extra_block'], $locale));
 
-        $this->mailer->send(MailLogKind::stamp($email, 'auth.verify_email'));
+        $this->mailer->send(MailLogKind::context(MailLogKind::stamp($email, 'auth.verify_email'), $user->getId()));
     }
 
     public function sendPendingEmailChangeVerification(User $user, string $newEmail, string $token, \DateTime $expiresAt): void
@@ -125,7 +125,7 @@ class VerificationEmailService
                 'footer_note' => (string) ($htmlCfg['footer_note'] ?? ''),
             ], ['extra_block'], $locale));
 
-        $this->mailer->send(MailLogKind::stamp($email, 'auth.pending_email_change'));
+        $this->mailer->send(MailLogKind::context(MailLogKind::stamp($email, 'auth.pending_email_change'), $user->getId()));
     }
 
     public function sendDepartmentInviteEmail(
@@ -244,7 +244,7 @@ class VerificationEmailService
                 'footer_note' => (string) ($htmlCfg['footer_note'] ?? ''),
             ], ['added_lead_html', 'role_line_html'], $locale));
 
-        $this->mailer->send(MailLogKind::stamp($email, 'department.member_added'));
+        $this->mailer->send(MailLogKind::context(MailLogKind::stamp($email, 'department.member_added'), null, $departmentId));
     }
 
     public function sendJoinRequestManagerNotification(
@@ -447,7 +447,7 @@ class VerificationEmailService
                 'footer_note' => (string) ($htmlCfg['footer_note'] ?? ''),
             ], [], $locale));
 
-        $this->mailer->send(MailLogKind::stamp($email, 'auth.password_reset_code'));
+        $this->mailer->send(MailLogKind::context(MailLogKind::stamp($email, 'auth.password_reset_code'), $user->getId()));
     }
 
     private function vex(string $key, string $locale): \RuntimeException

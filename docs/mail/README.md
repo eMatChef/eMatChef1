@@ -31,7 +31,7 @@ Cloudflare DNS     →  DKIM + SPF für ematchef.ch
 DigitalOcean API   →  MAILER_DSN + MAILER_FROM in .env / Compose-Override
 ```
 
-**Versandprotokoll:** Superadmin → E-Mail → **Log** (`backend/var/app/mail_send_log.json`, max. 500 Einträge). Erfolg und Fehler (z. B. `auth.verify_email` / `auth.verify_email.failed`).
+**Versandprotokoll:** Superadmin → E-Mail → **Log** (Tabelle `log_system_mail`, 180 Tage). Jede Mail hat eine Mail-ID (`sml…`, Header `X-eMatChef-Mail-ID`, klein im Mail-Fuss); im Log danach suchen. Status `sent` oder `failed` mit gekürztem Fehlertext.
 
 ---
 
@@ -208,7 +208,10 @@ In der Sandbox nur an verifizierte Adressen senden, solange kein Production Acce
 | Ort | Inhalt |
 |-----|--------|
 | App | Superadmin → E-Mail → **Log** |
-| Server | `backend/var/app/mail_send_log.json` |
+| Datenbank | Tabelle `log_system_mail`: Mail-ID, Zeitpunkt (reale Systemzeit, UTC, nie Geschäftszeit), Art, Empfänger, Betreff, Status, Fehler (gekürzt), Bezug User/Department/Organisation; kein Mailinhalt |
+| Aufbewahrung | 180 Tage; `php bin/console app:mail-log:purge [--dry-run]` per Host-Cron (siehe `deploy/SERVER-UPDATE.md`) |
+
+Die Mail-ID steht im Header `X-eMatChef-Mail-ID` und im Fuss jeder Mail mit `_frame.html`; im Log lässt sich danach suchen. Den Bezug setzen die Mail-Services über `MailLogKind::context()`, wo sie ihn kennen. `var/app/mail_send_log.json` wird nicht mehr geschrieben; alte Einträge wurden nicht übernommen.
 
 Beispiel-Arten:
 
@@ -218,7 +221,7 @@ Beispiel-Arten:
 | `auth.password_reset_code` | Passwort-Reset |
 | `department.invite` | Department-Einladung |
 | `mail.test` | Testmail aus Einstellungen |
-| `*.failed` | Versand fehlgeschlagen (Fehlertext im Betreff) |
+| Status `failed` | Versand fehlgeschlagen (Fehlertext gekürzt in `error`) |
 
 ---
 

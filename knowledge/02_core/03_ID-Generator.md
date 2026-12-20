@@ -244,6 +244,7 @@ Lücken: keine Tests für `IdGenerator` (Formate, Längen, Kollisionswiederholun
 | `sds` | demo seed record | `DemoSeedRecord` | nein |
 | `sim` | inbox message | `InboxMessage` | Entstehung |
 | `smc` | MFA challenge | `MfaChallenge` | nein |
+| `sml` | system mail log (Mail-ID) | `LogSystemMail` | nein |
 | `sob` | onboarding sandbox | `OnboardingSandboxState` | nein |
 | `spk` | passkey | `UserPasskey` | nein |
 | `spl` | passkey login challenge | `PasskeyLoginChallenge` | nein |

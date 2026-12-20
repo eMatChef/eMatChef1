@@ -2,121 +2,106 @@
 
 namespace App\Service\Mail;
 
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use App\Entity\LogSystemMail;
+use App\Util\Id\EntityIdFactory;
+use Doctrine\DBAL\Connection;
+use Psr\Log\LoggerInterface;
 
 /**
- * Append-only Log in var/app/mail_send_log.json (Array, max. Eintraege begrenzt).
+ * Versandprotokoll der System-Mails in log_system_mail (ohne Mailinhalt), Aufbewahrung {@see self::RETENTION_DAYS} Tage.
+ * Schreibt über DBAL statt über den EntityManager: ein flush() würde sonst offene Änderungen des Aufrufers mitspeichern.
  */
 class MailSendLogStore
 {
-    private const MAX_ENTRIES = 500;
-
-    private string $filePath;
+    public const RETENTION_DAYS = 180;
 
     public function __construct(
-        #[Autowire('%kernel.project_dir%')]
-        private string $projectDir
+        private Connection $connection,
+        private EntityIdFactory $ids,
+        private LoggerInterface $logger,
     ) {
-        $this->filePath = $this->projectDir . '/var/app/mail_send_log.json';
+    }
+
+    /** Neue Mail-ID, z. B. für einen Link in der Mail, bevor sie versendet wird. */
+    public function newMailId(): string
+    {
+        return $this->ids->create(new LogSystemMail());
     }
 
     /**
-     * @param string|null $from Absender-Adresse (kein Passwort); optional für Nachvollziehbarkeit.
+     * @param array<string, ?string> $context target_user_id, department_id, organisation_id
      */
-    public function append(string $kind, string $to, string $subject, ?string $from = null): void
+    public function append(string $mailId, string $kind, string $to, string $subject, string $status, ?string $error = null, array $context = []): void
     {
         try {
             $to = trim($to);
-            if ($to === '') {
-                $to = '(unbekannt)';
-            }
-            $subject = mb_substr(trim($subject), 0, 200);
-            $fromLog = trim((string) $from);
-            if ($fromLog !== '') {
-                $fromLog = mb_substr($fromLog, 0, 200);
-            }
-
-            $entries = $this->readAll();
-            $entries[] = [
-                'at' => (new \DateTimeImmutable())->format(\DateTimeInterface::ATOM),
-                'kind' => $kind,
-                'to' => $to,
-                'subject' => $subject,
-                'from' => $fromLog,
-            ];
-            if (\count($entries) > self::MAX_ENTRIES) {
-                $entries = \array_slice($entries, -self::MAX_ENTRIES);
-            }
-            $this->writeAll($entries);
-        } catch (\Throwable) {
-            // Mailversand nicht blockieren, wenn Log-Datei nicht beschreibbar ist
+            $error = $error !== null ? mb_substr(trim($error), 0, 255) : null;
+            $this->connection->insert('log_system_mail', [
+                'id' => $mailId,
+                'occurred_at' => (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->format('Y-m-d H:i:s'),
+                'kind' => mb_substr($kind, 0, 64),
+                'recipient' => mb_substr($to !== '' ? $to : '(unbekannt)', 0, 190),
+                'subject' => mb_substr(trim($subject), 0, 200),
+                'status' => $status,
+                'error' => $error !== '' ? $error : null,
+                'target_user_id' => $context['target_user_id'] ?? null,
+                'department_id' => $context['department_id'] ?? null,
+                'organisation_id' => $context['organisation_id'] ?? null,
+            ]);
+        } catch (\Throwable $e) {
+            // Mailversand nicht blockieren, wenn das Protokoll nicht geschrieben werden kann
+            $this->logger->warning('log_system_mail konnte nicht geschrieben werden', ['mail_id' => $mailId, 'error' => $e->getMessage()]);
         }
     }
 
     /**
-     * @return list<array{at: string, kind: string, to: string, subject: string, from: string}>
+     * Neueste Einträge; mit $mailId nur der Eintrag mit dieser Mail-ID.
+     *
+     * @return list<array{id: string, at: string, kind: string, status: string, to: string, subject: string, error: ?string, target_user_id: ?string, department_id: ?string, organisation_id: ?string}>
      */
-    public function getRecent(int $limit = 100): array
+    public function getRecent(int $limit = 100, ?string $mailId = null): array
     {
-        $all = $this->readAll();
-        $limit = max(1, min(500, $limit));
-        if (\count($all) <= $limit) {
-            return array_reverse($all);
+        $qb = $this->connection->createQueryBuilder()
+            ->select('id', 'occurred_at', 'kind', 'status', 'recipient', 'subject', 'error', 'target_user_id', 'department_id', 'organisation_id')
+            ->from('log_system_mail')
+            ->orderBy('occurred_at', 'DESC')
+            ->addOrderBy('id', 'DESC')
+            ->setMaxResults(max(1, min(500, $limit)));
+        $mailId = trim((string) $mailId);
+        if ($mailId !== '') {
+            $qb->where('id = :id')->setParameter('id', strtolower($mailId));
         }
 
-        return array_reverse(\array_slice($all, -$limit));
+        $utc = new \DateTimeZone('UTC');
+
+        return array_map(static fn (array $row): array => [
+            'id' => (string) $row['id'],
+            'at' => (new \DateTimeImmutable((string) $row['occurred_at'], $utc))->format(\DateTimeInterface::ATOM),
+            'kind' => (string) $row['kind'],
+            'status' => (string) $row['status'],
+            'to' => (string) $row['recipient'],
+            'subject' => (string) $row['subject'],
+            'error' => $row['error'] !== null ? (string) $row['error'] : null,
+            'target_user_id' => $row['target_user_id'] !== null ? (string) $row['target_user_id'] : null,
+            'department_id' => $row['department_id'] !== null ? (string) $row['department_id'] : null,
+            'organisation_id' => $row['organisation_id'] !== null ? (string) $row['organisation_id'] : null,
+        ], $qb->executeQuery()->fetchAllAssociative());
     }
 
-    /**
-     * @return list<array{at: string, kind: string, to: string, subject: string, from: string}>
-     */
-    private function readAll(): array
+    public function countExpired(): int
     {
-        if (!is_readable($this->filePath)) {
-            return [];
-        }
-        $raw = file_get_contents($this->filePath);
-        if ($raw === false || trim($raw) === '') {
-            return [];
-        }
-        try {
-            $decoded = json_decode($raw, true, 512, JSON_THROW_ON_ERROR);
-        } catch (\JsonException) {
-            return [];
-        }
-        if (!\is_array($decoded)) {
-            return [];
-        }
-
-        $out = [];
-        foreach ($decoded as $row) {
-            if (!\is_array($row)) {
-                continue;
-            }
-            $out[] = [
-                'at' => (string) ($row['at'] ?? ''),
-                'kind' => (string) ($row['kind'] ?? ''),
-                'to' => (string) ($row['to'] ?? ''),
-                'subject' => (string) ($row['subject'] ?? ''),
-                'from' => (string) ($row['from'] ?? ''),
-            ];
-        }
-
-        return $out;
+        return (int) $this->connection->fetchOne('SELECT COUNT(*) FROM log_system_mail WHERE occurred_at < ?', [$this->cutoff()]);
     }
 
-    /**
-     * @param list<array{at: string, kind: string, to: string, subject: string, from: string}> $entries
-     */
-    private function writeAll(array $entries): void
+    public function purgeExpired(): int
     {
-        $dir = \dirname($this->filePath);
-        if (!is_dir($dir) && !mkdir($dir, 0775, true) && !is_dir($dir)) {
-            throw new \RuntimeException('Verzeichnis var/app konnte nicht angelegt werden.');
-        }
-        $json = json_encode($entries, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
-        if (file_put_contents($this->filePath, $json, LOCK_EX) === false) {
-            throw new \RuntimeException('mail_send_log.json konnte nicht geschrieben werden.');
-        }
+        return (int) $this->connection->executeStatement('DELETE FROM log_system_mail WHERE occurred_at < ?', [$this->cutoff()]);
+    }
+
+    private function cutoff(): string
+    {
+        return (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))
+            ->modify('-' . self::RETENTION_DAYS . ' days')
+            ->format('Y-m-d H:i:s');
     }
 }

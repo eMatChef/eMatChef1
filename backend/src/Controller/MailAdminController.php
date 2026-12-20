@@ -124,7 +124,7 @@ class MailAdminController extends AbstractController
         $limit = (int) $request->query->get('limit', 100);
 
         return new JsonResponse([
-            'entries' => $this->mailSendLogStore->getRecent($limit),
+            'entries' => $this->mailSendLogStore->getRecent($limit, (string) $request->query->get('mail_id', '')),
         ]);
     }
 

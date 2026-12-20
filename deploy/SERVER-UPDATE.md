@@ -337,7 +337,7 @@ Das Backend versendet ueber **Symfony Mailer** mit **`MAILER_DSN`** (HTTPS-API).
 
 Nach jeder Änderung an **Mail-Env** (`MAILER_DSN`, ggf. `MAILER_FROM`/`MAILER_REPLY_TO`) oder outbounds JSON: **`cache:clear --env=prod`** (Abschnitt 3) bzw. Backend neu starten. **API-Check:** `GET /api/mail/settings` — `mailer_transport_mode` ist typischerweise **`env`**; wenn `MAILER_DSN` fehlt, **`env_missing`**. Testmail: Superadmin → E-Mail → Einstellungen, oder `POST /api/mail/test-send` mit `{"to":"…"}` (Superadmin / JWT je nach eurem Setup).
 
-**Versandprotokoll:** Superadmin → E-Mail → Log (`var/app/mail_send_log.json`) — protokolliert alle Versuche inkl. Registrierung, Passwort-Reset und fehlgeschlagene Sends.
+**Versandprotokoll:** Superadmin → E-Mail → Log (Tabelle `log_system_mail`, Suche nach Mail-ID) — protokolliert alle Versuche inkl. Registrierung, Passwort-Reset und fehlgeschlagene Sends.
 
 ### Testmail / Log: typische Fehlerbilder
 
@@ -801,6 +801,18 @@ docker compose -p ematchef-prod exec backend php bin/console app:security-activi
 
 ```cron
 10 3 * * * cd /opt/ematchef/prod && docker compose -p ematchef-prod exec -T backend php bin/console app:security-activity:purge-context --env=prod >> /var/log/ematchef-security-purge.log 2>&1
+```
+
+## Cron: Mail-Versandprotokoll (Einträge nach 180 Tagen löschen)
+
+`log_system_mail` enthält keine Mailinhalte; Einträge älter als 180 Tage (`MailSendLogStore::RETENTION_DAYS`) löscht der Command.
+
+```bash
+docker compose -p ematchef-prod exec backend php bin/console app:mail-log:purge --dry-run --env=prod
+```
+
+```cron
+20 3 * * * cd /opt/ematchef/prod && docker compose -p ematchef-prod exec -T backend php bin/console app:mail-log:purge --env=prod >> /var/log/ematchef-mail-log-purge.log 2>&1
 ```
 
 ## Client-IP und `TRUSTED_PROXIES`
