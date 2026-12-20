@@ -357,9 +357,6 @@ class GrossanlassGroupService
         if ($memberUser === null) {
             throw new \InvalidArgumentException('User nicht gefunden');
         }
-        if ($memberUser->hasSuperAdminProfile()) {
-            throw new \InvalidArgumentException('Superadmin-Konten können keiner Gruppe zugewiesen werden');
-        }
         if (!$this->groupAccess->userHasDepartmentMembership((string) $data['user_id'], $department->getId())) {
             throw new \InvalidArgumentException('Benutzer ist kein Mitglied dieser Abteilung');
         }
@@ -417,9 +414,6 @@ class GrossanlassGroupService
             throw new \InvalidArgumentException('Mitgliedschaft nicht gefunden');
         }
 
-        if ($membership->getUser()->hasSuperAdminProfile()) {
-            throw new \RuntimeException('Superadmin-Konten haben keine Gruppenrollen in der Verwaltung');
-        }
 
         if (isset($data['role'])) {
             if (!in_array($data['role'], ['leader', 'member'], true)) {
@@ -504,10 +498,6 @@ class GrossanlassGroupService
         $byGroup = [];
         foreach ($memberships as $membership) {
             if (!$membership instanceof GroupMembership) {
-                continue;
-            }
-            $user = $membership->getUser();
-            if ($user->hasSuperAdminProfile()) {
                 continue;
             }
             $gid = $membership->getGroupId();

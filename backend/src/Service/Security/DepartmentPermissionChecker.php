@@ -13,8 +13,9 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 
 /**
- * Zentrale Prüfstelle für Department-Rechte (Matrix: {@see DepartmentPermissionMatrix}). Superadmin darf alles,
- * Admin im Scope nur, wo die Matrix es vorsieht; sonst zählt die Mitgliedschaftsrolle im Department.
+ * Zentrale Prüfstelle für Department-Rechte (Matrix: {@see DepartmentPermissionMatrix}). Superadmin, Orgchef und
+ * Suborgchef haben im Scope nur die Struktur- und Mitgliederrechte der Matrix (`admin`); alles andere kommt aus der
+ * Mitgliedschaftsrolle im Department (Entscheid PO, 2026-10-27/2026-12-18).
  */
 final class DepartmentPermissionChecker
 {
@@ -28,9 +29,6 @@ final class DepartmentPermissionChecker
     {
         if (!$user instanceof User || $departmentId === null || $departmentId === '') {
             return false;
-        }
-        if ($this->adminCapabilities->isSuperAdmin($user)) {
-            return true;
         }
         if (DepartmentPermissionMatrix::adminScopeGrants($permission)
             && $this->adminCapabilities->canAdministerDepartment($user, $departmentId)) {
