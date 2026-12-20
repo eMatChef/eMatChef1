@@ -6,9 +6,10 @@ Nur Module, die im Code nachweisbar von mehreren Bereichen genutzt werden. «Nut
 
 | Modul | Pfad | Nutzer (Auszug) | Erweiterungspunkt |
 | --- | --- | --- | --- |
-| Department-Zugriff | `backend/src/Service/Security/DepartmentAccessGuard.php`, `Service/Admin/AdminCapabilityChecker.php`, `Service/MembershipRoleCatalog.php` | Department-Controller, Verwaltung | neue Rolle: Katalog; neuer Endpunkt: Guard aufrufen |
+| Department-Zugriff | `backend/src/Service/Security/DepartmentAccessGuard.php`, `DepartmentPermissionChecker.php`, `Security/Permission/DepartmentPermissionMatrix.php`, `Service/Admin/AdminCapabilityChecker.php`, `Service/MembershipRoleCatalog.php` | Department-Controller, Verwaltung | neue Rolle: Katalog und Matrix; neuer Endpunkt: Checker/Guard aufrufen |
 | Authentifizierung & Sitzungen | `backend/src/Service/Auth/`, `Security/`, `EventSubscriber/JwtSessionSubscriber.php` | alle `/api`-Aufrufe, Profil | Provider-Klassen (`GoogleOAuth*`, `HitobitoOAuthClient`), `AuthIntent` |
-| Admin-MFA / Step-up | `Service/Auth/AdminMfaPolicy.php`, `AdminMfaGuard.php`, `StepUpService.php`, `EventSubscriber/AdminMfaGuardSubscriber.php` | Admin-Endpunkte | Eintrag in `AdminMfaPolicy` |
+| Admin-MFA / Step-up / Passkeys | `Service/Auth/AdminMfaPolicy.php`, `AdminMfaGuard.php`, `StepUpService.php`, `PasskeyService.php`, `TotpService.php`, `EventSubscriber/AdminMfaGuardSubscriber.php` | Admin-Endpunkte, Profil → Sicherheit, Login | Eintrag in `AdminMfaPolicy` |
+| Sicherheits-Monitoring | `Service/Security/SecurityMetricsStore.php`, `SecurityAlertingStore.php`, `EventSubscriber/SecurityMetricsSubscriber.php` | Verwaltung (Recht `security_monitoring.view`) | – |
 | Audit | `backend/src/Service/AuditLogger.php`, `Entity/AuditEvent.php` | Auth, Benutzer, Grossanlass (≈20 Dateien) | neue Aktion loggen; Anzeige-Allowlist in `Service/Auth/SecurityActivityService.php` |
 | Mail | `backend/src/Service/Mail/` (`AppMailer`, `MailTransportResolver`, `MailTemplateContentStore`, `MailOutboundSettingsStore`) | Verifikation, J+S-Coach-Mail, Fundmeldungen, Admin | Vorlagen über `MailTemplateController` |
 | Nachrichtenzentrale | `Service/InboxMessageService.php` (+ Traits), `Entity/InboxMessage.php` | Workshop, Einladungen, Direktnachrichten, Grossanlass (≈25 Dateien) | neue Nachrichtenart: `InboxMessageKindsTrait` |
@@ -19,7 +20,7 @@ Nur Module, die im Code nachweisbar von mehreren Bereichen genutzt werden. «Nut
 | Buchhaltung | `backend/src/Service/Accounting/`, `Entity/Accounting*.php` | Department, Aktivitäten, Grossanlass-Anlage, Demo | per Department-Bootstrap (`AccountingCostCenterBootstrapService`) |
 | Integrationen (Einstellungen) | `Service/Integration/IntegrationSettingsStore.php`, `Controller/IntegrationAdminController.php` | Admin (Step-up-pflichtig, siehe [07](../07_Sicherheit-und-Berechtigungen.md)) | – |
 | Demo/Bootstrap | `Service/Demo/` (Scenario, Reset, Organisation), `Service/Bootstrap/`, `Command/Demo*` | Entwicklung, Testumgebung | `DemoScenarioInterface` + `DemoScenarioRegistry` |
-| Lieferantenportal | `backend/src/Service/Supplier/`, `Security/Voter/SupplierCompanyVoter.php` | `Supplier*Controller` | Voter-Attribut `ACCESS` |
+| Firmenportal | `backend/src/Service/Supplier/`, `Security/Voter/SupplierCompanyVoter.php` | `Supplier*Controller`, `DepartmentSupplier*Controller`, Werkstatt | Voter; Details [02_core/13](../../02_core/13_Firmenportal.md) |
 
 Bereichsspezifisch (nicht zentral): `Service/Grossanlass/` (88 Dateien), `Service/Activity/`, `Service/Workshop/`, `Service/Material/`, `Service/Onboarding/`, `Service/Support/`.
 
@@ -29,12 +30,12 @@ Bereichsspezifisch (nicht zentral): `Service/Grossanlass/` (88 Dateien), `Servic
 | --- | --- | --- |
 | HTTP-Schicht | `frontend/src/api/apiClient.ts` + 120 Dateien in `frontend/src/api/` | einziger Axios-Client, Fachmodule pro Bereich ([06](../06_API-Architektur.md)) |
 | Auth-Store | `frontend/src/stores/auth.ts`, `utils/adminContext.ts`, `utils/authStorage.ts` | Sitzung, aktives Department, Verwaltungskontexte |
-| Berechtigungs-UI | `stores/permissions.ts`, `utils/departmentMemberRoles.ts`, `utils/grossanlassAccess.ts`, `composables/useDepartmentMemberRole.ts` | Sichtbarkeit/Navigation (keine Autorisierung) |
+| Berechtigungs-UI | `utils/departmentMemberRoles.ts`, `utils/grossanlassAccess.ts`, `composables/useDepartmentMemberRole.ts` | Sichtbarkeit/Navigation (keine Autorisierung) |
 | Router & Guards | `frontend/src/router/index.ts`, `utils/departmentRoute.ts`, `utils/departmentSwitch.ts` | Route-Meta, Host-Weichen, Redirect-Bereinigung |
 | UI-Basis | `components/form/base/` (`ETextField`, `ESelect`, `EDialog`, `EButton`, `ECard` …), `components/layout/` (`AppLayout`, `PageShell`, `EEmptyState` …) | einheitliche Formulare/Layouts |
 | Globale Dienste | `components/common/Global*.vue`, `stores/toast.ts`, `confirm.ts`, `prompt.ts`, `stepUp.ts` | Toast, Bestätigung, Eingabe, Step-up-Dialog |
 | i18n | `frontend/src/i18n.ts`, `frontend/src/locales/*.json` | Sprachen und Organisationsvarianten (`de-pfadi`, `de-cevi`, `de-jubla`, `fr-*`, `it-*`, `en`) |
-| Scanner/QR | `components/common/BarcodeScannerPanel.vue`, `PublicQrTag.vue`, `utils/displayPairingLink.ts` | Barcode/QR |
+| Scanner/QR | `components/common/scan/ScanButton.vue`, `composables/scan/` (`useScanResolve`, `useScanKeyTiming`), `components/common/BarcodeScannerPanel.vue`, `PublicQrTag.vue`, `utils/displayPairingLink.ts` | Kamera- und Hand-Scanner, zentrale Scan-Auflösung ([02_core/12](../../02_core/12_Geraete-und-Scannen.md)) |
 | Infoscreen-Engine | `views/DepartmentDisplayView.vue`, `components/display/` | Kiosk und Vorschau für Department und GA |
 | Kartenansicht | `components/MapView.vue`, `utils/geoSearch.ts` | Adress-/Kartensuche (nutzt `fetch` für externe Geodienste, siehe [06](../06_API-Architektur.md)) |
 
