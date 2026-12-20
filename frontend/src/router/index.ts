@@ -23,9 +23,14 @@ import {
 } from '@/utils/devicesHost'
 import {
   DEPARTMENT_BASIC_MEMBER_ROLES,
-  DEPARTMENT_MW_DC_ROLES,
   isDepartmentBasicMemberRole,
 } from '@/composables/useDepartmentMemberRole'
+import {
+  DepartmentPermission as DP,
+  GrossanlassPermission as GP,
+  departmentPermissionsFor,
+} from '@/composables/useDepartmentPermissions'
+import { requirePermissionRedirect } from './permissionGuard'
 import { isDevToolsEnvironment } from '@/utils/devEnvironmentBanner'
 import {
   canUseHelpTours,
@@ -34,20 +39,10 @@ import {
 } from '@/utils/onboardingGate'
 import { isGrossanlassSetupAllowedPath } from '@/utils/grossanlassSetupRoutes'
 import {
-  gaCanManageDepartmentUsers,
-  gaCanSeeAnlassOverview,
   gaIsGrossanlassHelper,
   gaIsMailboxOnly,
   GA_HELPER_ROUTE_ROLES,
   GA_CLOSURE_ROUTE_ROLES,
-  GA_MAILBOX_ROUTE_ROLES,
-  GA_MAIL_SETTINGS_ROUTE_ROLES,
-  GA_HELFERPOOL_ROUTE_ROLES,
-  GA_MATERIAL_ROUTE_ROLES,
-  GA_MATERIALS_ROUTE_ROLES,
-  GA_PLANUNG_ROUTE_ROLES,
-  GA_PROCUREMENT_ROUTE_ROLES,
-  GA_UEBERSICHT_ROUTE_ROLES,
 } from '@/utils/grossanlassAccess'
 import { gaHomePath, gaResolveHomePath } from '@/utils/grossanlassHome'
 import { resolveVerwaltungLandingPath } from '@/utils/verwaltungNavigation'
@@ -258,7 +253,7 @@ function buildSettingsChildren(prefix: string): RouteRecordRaw[] {
       component: () => import('@/views/settings/MyDepartmentFixedDatesView.vue'),
       meta: {
         ...routeHead('settingsFixedDates'),
-        requireDepartmentRoles: [...DEPARTMENT_MW_DC_ROLES],
+        requirePermission: DP.CALENDAR_MANAGE,
         denyRedirectTo: { name: prefix + 'SettingsMyDepartment' },
       }
     },
@@ -278,7 +273,7 @@ function buildSettingsChildren(prefix: string): RouteRecordRaw[] {
       component: () => import('@/views/grossanlass/GrossanlassUserKartenView.vue'),
       meta: {
         requiresGrossanlassDepartment: true,
-        requiredRoles: [...GA_UEBERSICHT_ROUTE_ROLES],
+        requirePermission: GP.OVERVIEW_VIEW,
         ...routeHead('grossanlassUserKarten'),
       }
     },
@@ -1294,7 +1289,7 @@ const routes: RouteRecordRaw[] = [
             component: () => import('@/views/grossanlass/GrossanlassFahrzeugWuenscheView.vue'),
             meta: {
               requiresGrossanlassDepartment: true,
-              requiredRoles: [...GA_MATERIAL_ROUTE_ROLES],
+              requirePermission: GP.MATERIAL_VIEW,
               ...routeHead('grossanlassRoundDetail'),
             },
           },
@@ -1304,7 +1299,7 @@ const routes: RouteRecordRaw[] = [
             component: () => import('@/views/grossanlass/GrossanlassRoundDetailView.vue'),
             meta: {
               requiresGrossanlassDepartment: true,
-              requiredRoles: [...GA_MATERIAL_ROUTE_ROLES],
+              requirePermission: GP.MATERIAL_VIEW,
               ...routeHead('grossanlassRoundDetail'),
             },
           },
@@ -1314,7 +1309,7 @@ const routes: RouteRecordRaw[] = [
             component: () => import('@/views/grossanlass/GrossanlassGastVorschauView.vue'),
             meta: {
               requiresGrossanlassDepartment: true,
-              requiredRoles: [...GA_UEBERSICHT_ROUTE_ROLES],
+              requirePermission: GP.OVERVIEW_VIEW,
               ...routeHead('grossanlassGastVorschau'),
             },
           },
@@ -1332,7 +1327,7 @@ const routes: RouteRecordRaw[] = [
             component: () => import('@/views/grossanlass/GrossanlassPlanungView.vue'),
             meta: {
               requiresGrossanlassDepartment: true,
-              requiredRoles: [...GA_MATERIAL_ROUTE_ROLES],
+              requirePermission: GP.MATERIAL_VIEW,
               ...routeHead('grossanlassPlanung'),
             },
             children: [
@@ -1347,7 +1342,7 @@ const routes: RouteRecordRaw[] = [
                 component: () => import('@/views/grossanlass/GrossanlassPlanungRoundsPane.vue'),
                 meta: {
                   requiresGrossanlassDepartment: true,
-                  requiredRoles: [...GA_MATERIAL_ROUTE_ROLES],
+                  requirePermission: GP.MATERIAL_VIEW,
                   planungTab: 'requests',
                   ...routeHead('grossanlassPlanungWuensche'),
                 },
@@ -1358,7 +1353,7 @@ const routes: RouteRecordRaw[] = [
                 component: () => import('@/views/grossanlass/auftraege/GrossanlassAuftraegeView.vue'),
                 meta: {
                   requiresGrossanlassDepartment: true,
-                  requiredRoles: [...GA_MATERIAL_ROUTE_ROLES],
+                  requirePermission: GP.MATERIAL_VIEW,
                   planungTab: 'jobs',
                   ...routeHead('grossanlassPlanungAuftraege'),
                 },
@@ -1369,7 +1364,7 @@ const routes: RouteRecordRaw[] = [
                 component: () => import('@/views/grossanlass/GrossanlassFahrauftraegeView.vue'),
                 meta: {
                   requiresGrossanlassDepartment: true,
-                  requiredRoles: [...GA_MATERIAL_ROUTE_ROLES],
+                  requirePermission: GP.MATERIAL_VIEW,
                   planungTab: 'transports',
                   ...routeHead('grossanlassPlanungTransporte'),
                 },
@@ -1380,7 +1375,7 @@ const routes: RouteRecordRaw[] = [
                 component: () => import('@/views/grossanlass/GrossanlassMaterialEinsaetzeView.vue'),
                 meta: {
                   requiresGrossanlassDepartment: true,
-                  requiredRoles: [...GA_MATERIAL_ROUTE_ROLES],
+                  requirePermission: GP.MATERIAL_VIEW,
                   planungTab: 'occupancy',
                   ...routeHead('grossanlassPlanungBelegung'),
                 },
@@ -1391,7 +1386,7 @@ const routes: RouteRecordRaw[] = [
                 component: () => import('@/views/grossanlass/GrossanlassMaterialKonflikteView.vue'),
                 meta: {
                   requiresGrossanlassDepartment: true,
-                  requiredRoles: [...GA_MATERIAL_ROUTE_ROLES],
+                  requirePermission: GP.MATERIAL_VIEW,
                   planungTab: 'conflicts',
                   ...routeHead('grossanlassPlanungKonflikte'),
                 },
@@ -1423,7 +1418,7 @@ const routes: RouteRecordRaw[] = [
                 component: () => import('@/views/grossanlass/GrossanlassPlanungStammdatenView.vue'),
                 meta: {
                   requiresGrossanlassDepartment: true,
-                  requiredRoles: [...GA_UEBERSICHT_ROUTE_ROLES],
+                  requirePermission: GP.STRUKTUR_MANAGE,
                   einstellungenTab: 'general',
                   ...routeHead('grossanlassPlanungStammdaten'),
                 },
@@ -1434,7 +1429,7 @@ const routes: RouteRecordRaw[] = [
                 component: () => import('@/views/grossanlass/GrossanlassRessortsTab.vue'),
                 meta: {
                   requiresGrossanlassDepartment: true,
-                  requiredRoles: [...GA_UEBERSICHT_ROUTE_ROLES],
+                  requirePermission: GP.STRUKTUR_MANAGE,
                   einstellungenTab: 'units',
                   ...routeHead('grossanlassRessorts'),
                 },
@@ -1445,7 +1440,7 @@ const routes: RouteRecordRaw[] = [
                 component: () => import('@/views/grossanlass/GrossanlassEinstellungenStandorteView.vue'),
                 meta: {
                   requiresGrossanlassDepartment: true,
-                  requiredRoles: [...GA_UEBERSICHT_ROUTE_ROLES],
+                  requirePermission: GP.STRUKTUR_MANAGE,
                   einstellungenTab: 'locations',
                   ...routeHead('grossanlassEinstellungenStandorte'),
                 },
@@ -1456,7 +1451,7 @@ const routes: RouteRecordRaw[] = [
                 component: () => import('@/views/grossanlass/GrossanlassEinstellungenKategorienView.vue'),
                 meta: {
                   requiresGrossanlassDepartment: true,
-                  requiredRoles: [...GA_PROCUREMENT_ROUTE_ROLES],
+                  requirePermission: GP.PROCUREMENT_MANAGE,
                   einstellungenTab: 'categories',
                   ...routeHead('grossanlassEinstellungenKategorien'),
                 },
@@ -1467,7 +1462,7 @@ const routes: RouteRecordRaw[] = [
                 component: () => import('@/views/grossanlass/GrossanlassEinstellungenAnfragenEmailView.vue'),
                 meta: {
                   requiresGrossanlassDepartment: true,
-                  requiredRoles: [...GA_MAIL_SETTINGS_ROUTE_ROLES],
+                  requirePermission: GP.MAIL_SETTINGS_VIEW,
                   einstellungenTab: 'inquiry-email',
                   ...routeHead('grossanlassEinstellungenAnfragenEmail'),
                 },
@@ -1478,7 +1473,7 @@ const routes: RouteRecordRaw[] = [
                 component: () => import('@/views/grossanlass/GrossanlassPlanungStrukturView.vue'),
                 meta: {
                   requiresGrossanlassDepartment: true,
-                  requiredRoles: [...GA_UEBERSICHT_ROUTE_ROLES],
+                  requirePermission: GP.STRUKTUR_MANAGE,
                   einstellungenTab: 'participants',
                   ...routeHead('grossanlassPlanungStruktur'),
                 },
@@ -1489,7 +1484,7 @@ const routes: RouteRecordRaw[] = [
                 component: () => import('@/views/grossanlass/GrossanlassPlanungFreigabeView.vue'),
                 meta: {
                   requiresGrossanlassDepartment: true,
-                  requiredRoles: [...GA_UEBERSICHT_ROUTE_ROLES],
+                  requirePermission: GP.STRUKTUR_MANAGE,
                   einstellungenTab: 'approval',
                   ...routeHead('grossanlassPlanungFreigabe'),
                 },
@@ -1500,7 +1495,7 @@ const routes: RouteRecordRaw[] = [
                 component: () => import('@/views/grossanlass/GrossanlassEinstellungenBenutzerView.vue'),
                 meta: {
                   requiresGrossanlassDepartment: true,
-                  requiredRoles: [...GA_UEBERSICHT_ROUTE_ROLES],
+                  requirePermission: DP.MEMBERS_MANAGE,
                   einstellungenTab: 'users',
                   ...routeHead('settingsUsers'),
                 },
@@ -1529,7 +1524,7 @@ const routes: RouteRecordRaw[] = [
             component: () => import('@/views/grossanlass/GrossanlassBeschaffungFinanzenView.vue'),
             meta: {
               requiresGrossanlassDepartment: true,
-              requiredRoles: [...GA_PROCUREMENT_ROUTE_ROLES],
+              requirePermission: GP.PROCUREMENT_MANAGE,
               ...routeHead('grossanlassKosten'),
             },
           },
@@ -1558,7 +1553,7 @@ const routes: RouteRecordRaw[] = [
                 component: () => import('@/views/grossanlass/GrossanlassBeschaffungBedarfView.vue'),
                 meta: {
                   requiresGrossanlassDepartment: true,
-                  requiredRoles: [...GA_PROCUREMENT_ROUTE_ROLES],
+                  requirePermission: GP.PROCUREMENT_MANAGE,
                   beschaffungTab: 'demand',
                   ...routeHead('grossanlassBeschaffungBedarf'),
                 },
@@ -1569,7 +1564,7 @@ const routes: RouteRecordRaw[] = [
                 component: () => import('@/views/grossanlass/GrossanlassBeschaffungAnfragenView.vue'),
                 meta: {
                   requiresGrossanlassDepartment: true,
-                  requiredRoles: [...GA_MAILBOX_ROUTE_ROLES],
+                  requirePermission: GP.COMPANY_CONTACTS_VIEW,
                   beschaffungTab: 'inquiries',
                   ...routeHead('grossanlassBeschaffungAnfragen'),
                 },
@@ -1590,7 +1585,7 @@ const routes: RouteRecordRaw[] = [
                 component: () => import('@/views/grossanlass/GrossanlassBeschaffungZusagenView.vue'),
                 meta: {
                   requiresGrossanlassDepartment: true,
-                  requiredRoles: [...GA_PROCUREMENT_ROUTE_ROLES],
+                  requirePermission: GP.PROCUREMENT_MANAGE,
                   beschaffungTab: 'commitments',
                   ...routeHead('grossanlassBeschaffungZusagen'),
                 },
@@ -1601,7 +1596,7 @@ const routes: RouteRecordRaw[] = [
                 component: () => import('@/views/grossanlass/GrossanlassBeschaffungBestellungenView.vue'),
                 meta: {
                   requiresGrossanlassDepartment: true,
-                  requiredRoles: [...GA_PROCUREMENT_ROUTE_ROLES],
+                  requirePermission: GP.PROCUREMENT_MANAGE,
                   beschaffungTab: 'orders',
                   ...routeHead('grossanlassBeschaffungBestellungen'),
                 },
@@ -1619,7 +1614,7 @@ const routes: RouteRecordRaw[] = [
             component: () => import('@/views/grossanlass/GrossanlassFahrzeugeShell.vue'),
             meta: {
               requiresGrossanlassDepartment: true,
-              requiredRoles: [...GA_MATERIALS_ROUTE_ROLES],
+              requirePermission: GP.MATERIAL_VIEW,
               ...routeHead('grossanlassFahrzeuge'),
             },
             children: [
@@ -1633,7 +1628,7 @@ const routes: RouteRecordRaw[] = [
                 component: () => import('@/views/grossanlass/GrossanlassFahrzeugWuenscheView.vue'),
                 meta: {
                   requiresGrossanlassDepartment: true,
-                  requiredRoles: [...GA_MATERIALS_ROUTE_ROLES],
+                  requirePermission: GP.MATERIAL_VIEW,
                   fahrzeugeTab: 'requests',
                   ...routeHead('grossanlassFahrzeuge'),
                 },
@@ -1644,7 +1639,7 @@ const routes: RouteRecordRaw[] = [
                 component: () => import('@/views/grossanlass/GrossanlassFahrzeugeView.vue'),
                 meta: {
                   requiresGrossanlassDepartment: true,
-                  requiredRoles: [...GA_MATERIALS_ROUTE_ROLES],
+                  requirePermission: GP.MATERIAL_VIEW,
                   fahrzeugeTab: 'fleet',
                   ...routeHead('grossanlassFahrzeuge'),
                 },
@@ -1655,7 +1650,7 @@ const routes: RouteRecordRaw[] = [
                 component: () => import('@/views/grossanlass/GrossanlassMaterialsPreviewDetail.vue'),
                 meta: {
                   requiresGrossanlassDepartment: true,
-                  requiredRoles: [...GA_MATERIALS_ROUTE_ROLES],
+                  requirePermission: GP.MATERIAL_VIEW,
                   ...routeHead('grossanlassFahrzeuge'),
                 },
               },
@@ -1666,7 +1661,7 @@ const routes: RouteRecordRaw[] = [
             component: () => import('@/views/grossanlass/GrossanlassMaterialView.vue'),
             meta: {
               requiresGrossanlassDepartment: true,
-              requiredRoles: [...GA_MATERIAL_ROUTE_ROLES],
+              requirePermission: GP.MATERIAL_VIEW,
               ...routeHead('grossanlassMaterial'),
             },
             children: [
@@ -1682,7 +1677,7 @@ const routes: RouteRecordRaw[] = [
                 component: () => import('@/views/grossanlass/GrossanlassMaterialBestandView.vue'),
                 meta: {
                   requiresGrossanlassDepartment: true,
-                  requiredRoles: [...GA_MATERIAL_ROUTE_ROLES],
+                  requirePermission: GP.MATERIAL_VIEW,
                   materialTab: 'stock',
                   ...routeHead('grossanlassMaterial'),
                 },
@@ -1693,7 +1688,7 @@ const routes: RouteRecordRaw[] = [
                     component: () => import('@/views/grossanlass/GrossanlassMaterialBestandAllesView.vue'),
                     meta: {
                       requiresGrossanlassDepartment: true,
-                      requiredRoles: [...GA_MATERIAL_ROUTE_ROLES],
+                      requirePermission: GP.MATERIAL_VIEW,
                       materialTab: 'stock',
                       bestandSubTab: 'alles',
                       ...routeHead('grossanlassMaterial'),
@@ -1705,7 +1700,7 @@ const routes: RouteRecordRaw[] = [
                     component: () => import('@/views/grossanlass/GrossanlassMaterialsTab.vue'),
                     meta: {
                       requiresGrossanlassDepartment: true,
-                      requiredRoles: [...GA_MATERIAL_ROUTE_ROLES],
+                      requirePermission: GP.MATERIAL_VIEW,
                       materialTab: 'stock',
                       materialsTab: 'eigen',
                       bestandSubTab: 'eigen',
@@ -1718,7 +1713,7 @@ const routes: RouteRecordRaw[] = [
                     component: () => import('@/views/grossanlass/GrossanlassMaterialsTab.vue'),
                     meta: {
                       requiresGrossanlassDepartment: true,
-                      requiredRoles: [...GA_MATERIAL_ROUTE_ROLES],
+                      requirePermission: GP.MATERIAL_VIEW,
                       materialTab: 'stock',
                       materialsTab: 'leihweise',
                       bestandSubTab: 'leihweise',
@@ -1731,7 +1726,7 @@ const routes: RouteRecordRaw[] = [
                     component: () => import('@/views/grossanlass/GrossanlassMaterialsGaesteView.vue'),
                     meta: {
                       requiresGrossanlassDepartment: true,
-                      requiredRoles: [...GA_MATERIAL_ROUTE_ROLES],
+                      requirePermission: GP.MATERIAL_VIEW,
                       materialTab: 'stock',
                       materialsTab: 'gaeste',
                       bestandSubTab: 'gaeste',
@@ -1744,7 +1739,7 @@ const routes: RouteRecordRaw[] = [
                     component: () => import('@/views/grossanlass/GrossanlassMaterialsJsView.vue'),
                     meta: {
                       requiresGrossanlassDepartment: true,
-                      requiredRoles: [...GA_MATERIAL_ROUTE_ROLES],
+                      requirePermission: GP.MATERIAL_VIEW,
                       materialTab: 'stock',
                       materialsTab: 'js',
                       bestandSubTab: 'js',
@@ -1759,7 +1754,7 @@ const routes: RouteRecordRaw[] = [
                 component: () => import('@/views/grossanlass/GrossanlassMaterialsPreviewDetail.vue'),
                 meta: {
                   requiresGrossanlassDepartment: true,
-                  requiredRoles: [...GA_MATERIAL_ROUTE_ROLES],
+                  requirePermission: GP.MATERIAL_VIEW,
                   materialsTab: 'detail',
                   ...routeHead('grossanlassMaterialsArtikel'),
                 },
@@ -1770,7 +1765,7 @@ const routes: RouteRecordRaw[] = [
                 component: () => import('@/views/grossanlass/GrossanlassMaterialWareneingangView.vue'),
                 meta: {
                   requiresGrossanlassDepartment: true,
-                  requiredRoles: [...GA_MATERIAL_ROUTE_ROLES],
+                  requirePermission: GP.MATERIAL_VIEW,
                   materialTab: 'goods-receipt',
                   ...routeHead('grossanlassMaterialWareneingang'),
                 },
@@ -1781,7 +1776,7 @@ const routes: RouteRecordRaw[] = [
                 component: () => import('@/views/grossanlass/GrossanlassMaterialAusgabeView.vue'),
                 meta: {
                   requiresGrossanlassDepartment: true,
-                  requiredRoles: [...GA_PROCUREMENT_ROUTE_ROLES],
+                  requirePermission: GP.AUSGABE_OPERATE,
                   materialTab: 'issue',
                   ...routeHead('grossanlassMaterialAusgabe'),
                 },
@@ -1792,7 +1787,7 @@ const routes: RouteRecordRaw[] = [
                 component: () => import('@/views/grossanlass/GrossanlassMaterialPackView.vue'),
                 meta: {
                   requiresGrossanlassDepartment: true,
-                  requiredRoles: [...GA_MATERIAL_ROUTE_ROLES],
+                  requirePermission: GP.MATERIAL_VIEW,
                   materialTab: 'pack',
                   ...routeHead('grossanlassMaterialPack'),
                 },
@@ -1803,7 +1798,7 @@ const routes: RouteRecordRaw[] = [
                 component: () => import('@/views/grossanlass/weiterverkauf/GrossanlassMaterialWeiterverkaufView.vue'),
                 meta: {
                   requiresGrossanlassDepartment: true,
-                  requiredRoles: [...GA_MATERIAL_ROUTE_ROLES],
+                  requirePermission: GP.MATERIAL_VIEW,
                   materialTab: 'resale',
                   ...routeHead('grossanlassMaterialWeiterverkauf'),
                 },
@@ -1814,7 +1809,7 @@ const routes: RouteRecordRaw[] = [
                 component: () => import('@/views/grossanlass/weiterverkauf/GrossanlassShopView.vue'),
                 meta: {
                   requiresGrossanlassDepartment: true,
-                  requiredRoles: [...GA_MATERIAL_ROUTE_ROLES],
+                  requirePermission: GP.MATERIAL_VIEW,
                   materialTab: 'shop',
                   ...routeHead('grossanlassMaterialShop'),
                 },
@@ -1825,7 +1820,7 @@ const routes: RouteRecordRaw[] = [
                 component: () => import('@/views/grossanlass/GrossanlassMaterialRueckbauView.vue'),
                 meta: {
                   requiresGrossanlassDepartment: true,
-                  requiredRoles: [...GA_MATERIAL_ROUTE_ROLES],
+                  requirePermission: GP.MATERIAL_VIEW,
                   materialTab: 'teardown',
                   ...routeHead('grossanlassMaterialRueckbau'),
                 },
@@ -1839,7 +1834,7 @@ const routes: RouteRecordRaw[] = [
             component: () => import('@/views/settings/MyDepartmentDisplayScreensView.vue'),
             meta: {
               requiresGrossanlassDepartment: true,
-              requiredRoles: [...GA_MATERIAL_ROUTE_ROLES],
+              requirePermission: GP.MATERIAL_VIEW,
               ...routeHead('grossanlassDisplays'),
             },
           },
@@ -1850,7 +1845,7 @@ const routes: RouteRecordRaw[] = [
             component: () => import('@/views/settings/DisplayLayoutEditorView.vue'),
             meta: {
               requiresGrossanlassDepartment: true,
-              requiredRoles: [...GA_MATERIAL_ROUTE_ROLES],
+              requirePermission: GP.MATERIAL_VIEW,
               studio: true,
               ...routeHead('displayLayoutEditor'),
             },
@@ -1862,7 +1857,7 @@ const routes: RouteRecordRaw[] = [
             component: () => import('@/views/grossanlass/displays/GrossanlassDisplaysView.vue'),
             meta: {
               requiresGrossanlassDepartment: true,
-              requiredRoles: [...GA_MATERIAL_ROUTE_ROLES],
+              requirePermission: GP.MATERIAL_VIEW,
               ...routeHead('grossanlassDisplays'),
             },
           },
@@ -1872,7 +1867,7 @@ const routes: RouteRecordRaw[] = [
             component: () => import('@/views/grossanlass/helferpool/GrossanlassHelferpoolView.vue'),
             meta: {
               requiresGrossanlassDepartment: true,
-              requiredRoles: [...GA_HELFERPOOL_ROUTE_ROLES],
+              requirePermission: GP.STAFFING_VIEW,
               ...routeHead('grossanlassHelferpool'),
             },
           },
@@ -1881,7 +1876,7 @@ const routes: RouteRecordRaw[] = [
             component: () => import('@/views/grossanlass/GrossanlassLogistikView.vue'),
             meta: {
               requiresGrossanlassDepartment: true,
-              requiredRoles: [...GA_UEBERSICHT_ROUTE_ROLES],
+              requirePermission: GP.OVERVIEW_VIEW,
               denyDepartmentRoles: DENY_BASIC_MEMBER_ROLES,
               ...routeHead('grossanlassLogistik'),
             },
@@ -1908,7 +1903,7 @@ const routes: RouteRecordRaw[] = [
             component: () => import('@/views/grossanlass/GrossanlassWerkstattView.vue'),
             meta: {
               requiresGrossanlassDepartment: true,
-              requiredRoles: [...GA_UEBERSICHT_ROUTE_ROLES],
+              requirePermission: GP.OVERVIEW_VIEW,
               denyDepartmentRoles: DENY_BASIC_MEMBER_ROLES,
               ...routeHead('grossanlassWerkstatt'),
             },
@@ -2928,6 +2923,9 @@ router.beforeEach(async (to, from, nextRaw) => {
     roleLabelsStore.load(authStore.activeDepartmentId)
   }
 
+  const permissionRedirect = requirePermissionRedirect(to, authStore)
+  if (permissionRedirect) return next(permissionRedirect)
+
   if (to.meta.requireDepartmentRoles && Array.isArray(to.meta.requireDepartmentRoles)) {
     const allowedRoles = (to.meta.requireDepartmentRoles as string[]).map((r) => r.toLowerCase())
     const currentRole = String(authStore.currentDepartmentRole || '').toLowerCase().trim()
@@ -2998,8 +2996,9 @@ router.beforeEach(async (to, from, nextRaw) => {
       .replace(/\/$/, '')
     const role = String(authStore.currentDepartmentRole || '').toLowerCase().trim()
     const isBasicUser = isDepartmentBasicMemberRole(role)
-    const canStructureSettings = gaCanSeeAnlassOverview(role)
-    const canUsers = gaCanManageDepartmentUsers(role)
+    const settingsPermissions = departmentPermissionsFor(authStore, deptIdForSettings)
+    const canStructureSettings = settingsPermissions.has(GP.OVERVIEW_VIEW)
+    const canUsers = settingsPermissions.has(DP.MEMBERS_MANAGE)
     const allowed =
       settingsTail === '' ||
       settingsTail === 'my-department' ||

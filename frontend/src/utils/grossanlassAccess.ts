@@ -171,9 +171,6 @@ export function gaCanReleaseTrip(role: string | null | undefined, logisticsSepar
   return (logisticsSeparate ? ['lw', 'clw'] : ['lw', 'clw', 'mw', 'cmw']).includes(gaRole(role))
 }
 
-/** Router `requiredRoles` für Beschaffung ohne Postfach. */
-export const GA_PROCUREMENT_ROUTE_ROLES = ['matwart', 'mw', 'cmw'] as const
-
 /** Abschluss und Archivierung: sehen darf die Leitung (Freigeben nur mw, dc und der Rollenchef von lw). */
 export const GA_CLOSURE_ROUTE_ROLES = ['matwart', 'mw', 'cmw', 'dc', 'lw', 'clw', 'hv', 'subhv'] as const
 
@@ -181,30 +178,9 @@ export function gaCanSeeClosure(role: string | null | undefined): boolean {
   return (GA_CLOSURE_ROUTE_ROLES as readonly string[]).includes(gaRole(role))
 }
 
-/** Router: Anfragen / Vorlagen / Gmail-Inbox (`dc` nur lesend: Überblick über die Firmenkontakte). */
-export const GA_MAILBOX_ROUTE_ROLES = ['matwart', 'mw', 'cmw', 'komm', 'spon', 'dc'] as const
-
-/** Router: Standard-Mailtexte in Einstellungen (Postfach + OK-Überblick). */
-export const GA_MAIL_SETTINGS_ROUTE_ROLES = [...GA_MAILBOX_ROUTE_ROLES, 'depchef', 'dc'] as const
-
 export function gaCanSeeMailSettings(role: string | null | undefined): boolean {
   return gaCanWorkMailbox(role) || ['mw', 'cmw', 'dc'].includes(gaRole(role))
 }
-
-/** Router: Materialübersicht / Einsätze. */
-export const GA_UEBERSICHT_ROUTE_ROLES = ['matwart', 'mw', 'cmw', 'depchef', 'dc'] as const
-
-/** Router: Materialübersicht (MW/CMW/OK + Bereichsleitung). */
-export const GA_MATERIAL_ROUTE_ROLES = [...GA_UEBERSICHT_ROUTE_ROLES, 'bl'] as const
-
-/** Router: Stammdaten-Materialien — Ansicht wie Materialübersicht, Schreiben bleibt MW/CMW. */
-export const GA_MATERIALS_ROUTE_ROLES = [...GA_MATERIAL_ROUTE_ROLES] as const
-
-/** Router: Planung / Struktur / Freigabe. */
-export const GA_PLANUNG_ROUTE_ROLES = [...GA_UEBERSICHT_ROUTE_ROLES] as const
-
-/** Router: Helferpool (Verwaltung hv/subhv, Personalbedarf lesen auch MW/CMW/OK-Leitung). */
-export const GA_HELFERPOOL_ROUTE_ROLES = ['matwart', 'mw', 'cmw', 'depchef', 'dc', 'hv', 'subhv', 'lw', 'clw'] as const
 
 /** Router: Meine Einsätze (Helfer). */
 export const GA_HELPER_ROUTE_ROLES = ['user', 'u', 'h'] as const
