@@ -659,6 +659,7 @@ import { getGroups, type Group } from '@/api/groups'
 import { getGrossanlassUserCards } from '@/api/grossanlassUserCards'
 import { getGrossanlassGroups, type GrossanlassGroup } from '@/api/grossanlassGroups'
 import { resolveIsGrossanlassDepartmentId } from '@/utils/departmentSwitch'
+import { DepartmentPermission, useDepartmentPermissions } from '@/composables/useDepartmentPermissions'
 import {
   flattenGrossanlassGroupsWithLevel,
   grossanlassGroupSelectTitle,
@@ -731,7 +732,6 @@ const {
   getRoleLabel,
   getRoleColor,
   getRoleShort,
-  isGlobalAdmin,
   removeFromDepartment,
 } = useDepartmentMemberAdmin(departmentId, () => isGrossanlassDept.value)
 
@@ -811,11 +811,9 @@ const addUserUnitLabels = computed(() => {
 
 // === Department Rollen-Konfiguration ===
 
-const canManagePendingInvites = computed(() => {
-  if (isGlobalAdmin.value) return true
-  const role = String(authStore.currentDepartmentRole || '').toLowerCase().trim()
-  return ['mw', 'dc', 'cmw', 'sa', 'superadmin', 'org', 'organisationschef', 'sub', 'suborgchef'].includes(role)
-})
+const { can } = useDepartmentPermissions()
+/** Einladungen, Beitrittsanfragen und Rollenbezeichnungen: Recht `join_requests.manage` im Department. */
+const canManagePendingInvites = computed(() => can(DepartmentPermission.JOIN_REQUESTS_MANAGE, departmentId.value))
 
 const canEditRoleLabels = computed(() => canManagePendingInvites.value)
 

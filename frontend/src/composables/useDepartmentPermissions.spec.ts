@@ -7,7 +7,7 @@ vi.mock('@/api/departmentSettings', () => ({ getGeneralSettings: vi.fn().mockRes
 import * as api from '@/api/auth'
 import type { ServerSessionResponse } from '@/api/auth'
 import { useAuthStore } from '@/stores/auth'
-import { DepartmentPermission as DP, GrossanlassPermission as GP, useDepartmentPermissions } from './useDepartmentPermissions'
+import { ADMIN_SCOPE_PERMISSIONS, DepartmentPermission as DP, GrossanlassPermission as GP, useDepartmentPermissions } from './useDepartmentPermissions'
 
 type Dept = ServerSessionResponse['departments'][number]
 
@@ -76,12 +76,13 @@ describe('useDepartmentPermissions', () => {
     expect(can(DP.MEMBERS_MANAGE, 'ga2')).toBe(false)
   })
 
-  it('gives the superadmin every department right but GA rights only from a membership', async () => {
+  it('gives the superadmin the admin rights everywhere and everything else only from a membership', async () => {
     const { can } = await load(session(['ROLE_USER', 'ROLE_SUPERADMIN'], [{ ...ga, permissions: [GP.MATERIAL_VIEW] }], {
       admin_contexts: { global: true, role: 'superadmin', scopes: [] },
     }))
 
-    expect(can(DP.MEMBERS_MANAGE, 'fremd')).toBe(true)
+    for (const key of ADMIN_SCOPE_PERMISSIONS) expect(can(key, 'fremd')).toBe(true)
+    expect(can(DP.INVENTORY_MANAGE, 'fremd')).toBe(false)
     expect(can(GP.STRUKTUR_MANAGE, 'fremd')).toBe(false)
     expect(can(GP.MATERIAL_VIEW, 'ga1')).toBe(true)
   })

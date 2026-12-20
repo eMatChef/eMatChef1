@@ -58,26 +58,39 @@ export const GrossanlassPermission = {
   TRIP_RELEASE: 'ga.trip.release',
 } as const
 
+/**
+ * Rechte eines Admins im Scope ohne Mitgliedschaft (Spiegel von `DepartmentPermissionMatrix::adminScopePermissions()`).
+ * Der Superadmin hat sie in jedem Department; sein globaler Kontext liefert keine Scopes.
+ */
+export const ADMIN_SCOPE_PERMISSIONS = [
+  DepartmentPermission.DEPARTMENT_DATA_RESET,
+  DepartmentPermission.DEPARTMENT_MANAGE,
+  DepartmentPermission.GROUPS_MANAGE_ALL,
+  DepartmentPermission.GROUPS_VIEW_ALL,
+  DepartmentPermission.JOIN_REQUESTS_MANAGE,
+  DepartmentPermission.MEMBERS_MANAGE,
+] as const
+
 export type PermissionKey =
   | (typeof DepartmentPermission)[keyof typeof DepartmentPermission]
   | (typeof GrossanlassPermission)[keyof typeof GrossanlassPermission]
 
 type PermissionSource = Pick<
   ReturnType<typeof useAuthStore>,
-  'departmentPermissions' | 'adminContexts' | 'accessibleDepartmentIds' | 'userRoles'
+  'departmentPermissions' | 'adminContexts' | 'accessibleDepartmentIds' | 'globalAdminRole'
 >
 
 /**
  * Rechte der Person in einem Department: Mitgliedschafts-Rechte aus der Session, vereinigt mit den Rechten der
  * Verwaltungs-Scopes, die das Department abdecken (`accessible_department_ids` = aufgelöster Scope). Der Superadmin hat
- * alle Department-Rechte, `ga.*` aber nur als Mitglied (wie im Backend).
+ * überall die Admin-Zusätze, alles Weitere (auch `ga.*`) nur über eine Mitgliedschaft.
  */
 export function departmentPermissionsFor(source: PermissionSource, departmentId: string | null | undefined): Set<string> {
   const granted = new Set<string>()
   if (!departmentId) return granted
   for (const key of source.departmentPermissions[departmentId] ?? []) granted.add(key)
-  if (source.userRoles.includes('ROLE_SUPERADMIN')) {
-    for (const key of Object.values(DepartmentPermission)) granted.add(key)
+  if (source.globalAdminRole === 'superadmin') {
+    for (const key of ADMIN_SCOPE_PERMISSIONS) granted.add(key)
     return granted
   }
   const scopes = source.adminContexts?.scopes ?? []

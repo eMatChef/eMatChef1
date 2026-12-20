@@ -78,11 +78,13 @@ final class DepartmentPermissionChecker
         $prefix = $department->isGrossanlass() ? 'ga-' : 'dep-';
         $memberRole = $role !== null && str_starts_with($role, $prefix) ? $role : null;
 
+        // Superadmin: can() ist die Quelle (seine Sonderregel steht nur dort); für alle anderen dieselbe Regel ohne Abfrage je Schlüssel.
         $granted = array_filter(
             DepartmentPermission::all(),
-            static fn (string $permission): bool => $superAdmin
-                || ($admin && DepartmentPermissionMatrix::adminScopeGrants($permission))
-                || DepartmentPermissionMatrix::allows($memberRole, $permission),
+            fn (string $permission): bool => $superAdmin
+                ? $this->can($user, $department->getId(), $permission)
+                : ($admin && DepartmentPermissionMatrix::adminScopeGrants($permission))
+                    || DepartmentPermissionMatrix::allows($memberRole, $permission),
         );
         if ($department->isGrossanlass() && $memberRole !== null) {
             $granted = [...$granted, ...GrossanlassPermission::grantedFor($memberRole)];
