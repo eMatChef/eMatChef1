@@ -1,6 +1,6 @@
 # 09 Umsetzungsplan Materialumbau (ein Bestandsmodell)
 
-Status: **Entwurf** (2026-12-18), Freigabe PO offen. Task 4 im [Arbeitsvorrat](./03_Architektur-Arbeitsvorrat.md). Fachliche Entscheide stehen in [02_core/07](../02_core/07_Material-Bestand-und-Chargen.md) und werden hier nicht wiederholt; das Protokoll in [02_core/11](../02_core/11_Protokoll-und-Verlauf.md).
+Status: **Freigegeben** (Entscheid PO, 2026-12-20). Task 4 im [Arbeitsvorrat](./03_Architektur-Arbeitsvorrat.md). Fachliche Entscheide stehen in [02_core/07](../02_core/07_Material-Bestand-und-Chargen.md) und werden hier nicht wiederholt; das Protokoll in [02_core/11](../02_core/11_Protokoll-und-Verlauf.md).
 
 **Ziel:** Department und Grossanlass führen Material in **einem** Modell (`MaterialItem`, `MaterialBatch`) mit Eigentümer, Herkunft und Wert an der Charge, einem gemeinsamen Bewegungsbuch und einem Leihvorgang zwischen Departments. `DepartmentGrossanlassCommitment`, `DepartmentGrossanlassChargeMovement`, `DepartmentGrossanlassGuestShare` und `DepartmentGrossanlassWorkshopCase` gehen darin auf.
 
@@ -54,12 +54,12 @@ Voraussetzung: «Log-Grundlage und Verlauf für Material» (`log_dep_material`, 
 | Nr. | Issue | Inhalt | hängt ab von | Grösse |
 | --- | --- | --- | --- | --- |
 | M1 | Eigentümer, Herkunft und Wert an der Charge | Spalten an `material_batch`, Übernahme aus `batch_type`/`unit_price`, Chargenformular und -anzeige im Department | – | mittel |
-| M2 | Bewegungsbuch und Bestand aus Buchungen | `material_movement`, `MaterialStockService` (buchen, gegenbuchen, Menge auf Chargen verteilen: älteste bzw. früher ablaufende zuerst, manuell änderbar), Eröffnungsbuchung je bestehender Charge, alle direkten `qty`-Schreibstellen umgestellt, Tab «Bewegungen» an Artikel und Charge, Log-Eintrag je Buchung | Log-Grundlage, M1, Entscheid F1 | gross |
+| M2 | Bewegungsbuch und Bestand aus Buchungen | `material_movement`, `MaterialStockService` (buchen, gegenbuchen, Menge auf Chargen verteilen: älteste bzw. früher ablaufende zuerst, manuell änderbar), Eröffnungsbuchung je bestehender Charge, alle direkten `qty`-Schreibstellen umgestellt, Tab «Bewegungen» an Artikel und Charge, Log-Eintrag je Buchung | Log-Grundlage, M1 | gross |
 | M3 | Verkauf, Entsorgung, Verbrauch und Verlust buchen | Buchungsdialog im Department (Teilmengen über mehrere Chargen), Käufer und Preis, Statistik Einkaufswert/Erlös/Differenz, Rechte `dep-mw` | M2 | mittel |
-| M4 | Grossanlass führt Artikel und Chargen | GA-Department erhält `MaterialItem`/`MaterialBatch`; Migration Commitment → Artikel (aus Stem-Gruppen) + Charge + Bewegungen (aus `charge_movement`); `material_batch_id` an `Cost`, `Offer`, `PackLine`, `Tour`, `Einsatz`; lesende GA-Services und Chargen-Panel auf die Charge | M2, Entscheide F2, F3 | gross |
+| M4 | Grossanlass führt Artikel und Chargen | GA-Department erhält `MaterialItem`/`MaterialBatch`; Migration Commitment → Artikel (aus Stem-Gruppen) + Charge + Bewegungen (aus `charge_movement`); `material_batch_id` an `Cost`, `Offer`, `PackLine`, `Tour`, `Einsatz`; lesende GA-Services und Chargen-Panel auf die Charge | M2 | gross |
 | M5 | GA-Wareneingang und Beschaffung auf das Bewegungsbuch | Kauf-Charge je Bestellung als `MaterialBatch`, Eingang/Gegenbuchung über `MaterialStockService`, Kostenregister verweist auf die Charge, Wert an der Charge | M4 | mittel |
 | M6 | GA-Packen, Ausgabe, Rücknahme und Rückbau auf das Bewegungsbuch | alle Arten buchbar, Teilmengen; übernimmt die offenen Punkte aus #372 und #371; Shop-Übergabe bucht `sold` | M4, M5 | gross |
-| M7 | Leihvorgang zwischen Departments | `material_loan`, zwei Chargen, Rückmeldung an den Verleiher, Leih-Charge beim Empfänger; ersetzt `GuestShare`; externe Leihen im GA (Firmen) als Leihvorgang mit Adresse als Verleiher | M4, Entscheid F2 | gross |
+| M7 | Leihvorgang zwischen Departments | `material_loan`, zwei Chargen, Rückmeldung an den Verleiher, Leih-Charge beim Empfänger; ersetzt `GuestShare`; externe Leihen im GA (Firmen) als Leihvorgang mit Adresse als Verleiher | M4 | gross |
 | M8 | Material offenstellen und Ausleihe anfragen | `rental_scope` um `ematchef` ergänzen, departmentübergreifende Suche, Anfrage GA → Department, Entscheid `dep-mw`, Zusage legt externe Aktivität mit dem GA als Empfänger an und reserviert | M7, Klärung UNKLAR «Externe Aktivität» | mittel |
 | M9 | Werkstatt-Ticket im Grossanlass | `WorkshopTicket` an der GA-Charge, auch an Leih-Chargen; Verleiher sieht Schaden über den Leihvorgang; ersetzt `WorkshopCase` | M4, M7, Klärung UNKLAR «Verursacher» | mittel |
 | M10 | Teilnehmendes Department: Material verschiedener Herkunft in Camp/Event | Aktivität zeigt eigenes und vom GA geliehenes/bestelltes Material; GA zählt fremdes Material nur für Statistik | M7 | mittel |
@@ -74,10 +74,11 @@ Parallel möglich: M3 neben M4; M9 und M10 nach M7 nebeneinander. #382 (öffentl
 - `log_dep_material` erhält Aktionen `movement.booked`, `movement.reversed`, `loan.*`; `related` verweist auf Charge, Artikel und Bezug (Aktivität, Ticket, Leihvorgang).
 - `occurred_at` im Log ist Systemzeit, im Bewegungsbuch die Fachzeit (BusinessClock); beides wird gespeichert.
 
-## Offene Entscheide vor dem Bau
+## Entscheide
 
-- **F1** Bestand «aus Buchungen berechnet, nicht separat gespeichert» (07): Vorschlag, `material_batch.qty` als Zwischenspeicher zu behalten, den nur `MaterialStockService` schreibt, plus Prüfbefehl, der ihn gegen die Summe der Buchungen abgleicht. Grund: Verfügbarkeit, Listen und Reservierung lesen `qty` heute an vielen Stellen; jede Abfrage über Summen wäre langsamer und ein grosser Umbau. Fachlich bleibt das Buch die Quelle.
-- **F2** Externe Leihen (Firmen) im GA: auch als Leihvorgang mit Adresse als Verleiher (Vorschlag), damit Zeitfenster und Rückgabe an einem Ort stehen.
-- **F3** Fahrzeug-Zusagen (`commitment.family = vehicle`): Vorschlag, sie zu `DepartmentGrossanlassVehicleNeed`/`DepartmentVehicle` zu verschieben statt ins Materialmodell.
-- **F4** Gibt es auf prod echte GA-Chargen? Davon hängt ab, wie vorsichtig M4 migrieren muss (sonst genügen Seeds).
-- Aus [07](../02_core/07_Material-Bestand-und-Chargen.md#offen) weiter offen: wer Eigentümer/Herkunft nachträglich ändern darf (betrifft M1, Vorschlag `dep-mw`), Verkauf von Leihmaterial (M3/M6, Vorschlag gesperrt), Schwund und Aufteilen/Zusammenlegen (M2), externe Aktivität für den GA (M8), Verursacher und Kosten (M9), Ausleihe Department ↔ Department direkt (M7 technisch möglich, Freischaltung offen).
+- **F1** `ENTSCHIEDEN` (Entscheid PO, 2026-12-20) `material_batch.qty` bleibt als Zwischenspeicher, geschrieben nur vom `MaterialStockService`; ein Prüfbefehl gleicht ihn mit der Summe der Buchungen ab. Fachlich bleibt das Buch die Quelle ([07](../02_core/07_Material-Bestand-und-Chargen.md)).
+- **F2** `ENTSCHIEDEN` (Entscheid PO, 2026-12-20) Externe Leihen (Firmen, Personen) sind ebenfalls ein Leihvorgang mit der Adresse als Verleiher.
+- **F3** `ENTSCHIEDEN` (Entscheid PO, 2026-12-20) Fahrzeug-Zusagen (`commitment.family = vehicle`) wandern zu `DepartmentGrossanlassVehicleNeed`/`DepartmentVehicle`, nicht ins Materialmodell.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-12-20) Eigentümer/Herkunft nachträglich ändern: `dep-mw` bzw. `ga-mw` (M1). Leihmaterial ist für den Verkauf gesperrt (M3, M6).
+- **F4** `UNKLAR` Gibt es auf prod echte GA-Chargen? Bis zur Klärung migriert M4 die bestehenden Daten vollständig (nicht nur über Seeds) und wird vorher auf einer Kopie der Prod-Daten geprüft.
+- Weiter offen aus [07](../02_core/07_Material-Bestand-und-Chargen.md#offen): Schwund und Aufteilen/Zusammenlegen (M2), externe Aktivität für den GA (vor M8), Verursacher und Kosten (vor M9), Ausleihe Department ↔ Department direkt (M7 baut sie technisch mit, Freischaltung offen).
