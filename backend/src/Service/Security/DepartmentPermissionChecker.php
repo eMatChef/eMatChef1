@@ -7,7 +7,9 @@ namespace App\Service\Security;
 use App\Entity\Department;
 use App\Entity\Membership;
 use App\Entity\User;
+use App\Security\Permission\DepartmentPermission;
 use App\Security\Permission\DepartmentPermissionMatrix;
+use App\Security\Permission\GrossanlassPermission;
 use App\Service\Admin\AdminCapabilityChecker;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -42,6 +44,50 @@ final class DepartmentPermissionChecker
 
         return DepartmentPermissionMatrix::allows($role, $permission)
             && str_starts_with($role, $department->isGrossanlass() ? 'ga-' : 'dep-');
+    }
+
+    /**
+     * Alle Rechte der Person im Department (sortiert), wie {@see can()} sie je Schlüssel gewährt; im Grossanlass dazu die
+     * `ga.*`-Schlüssel der Mitgliedsrolle ({@see GrossanlassPermission}). Für Anzeige und Menü (GET /api/auth/session).
+     *
+     * @return list<string>
+     */
+    public function grantedFor(User $user, string $departmentId): array
+    {
+        $department = $this->entityManager->getRepository(Department::class)->find($departmentId);
+        if (!$department instanceof Department) {
+            return $this->adminCapabilities->isSuperAdmin($user) ? DepartmentPermission::all() : [];
+        }
+
+        return $this->grantedForRole($user, $department, $this->membershipRole($user, $departmentId));
+    }
+
+    /**
+     * Wie {@see grantedFor()}, mit bereits geladener Mitgliedsrolle (null = keine Mitgliedschaft), ohne weitere Abfrage
+     * der Mitgliedschaft.
+     *
+     * @return list<string>
+     */
+    public function grantedForRole(User $user, Department $department, ?string $role): array
+    {
+        $role = $role !== null ? strtolower(trim($role)) : null;
+        $superAdmin = $this->adminCapabilities->isSuperAdmin($user);
+        $admin = !$superAdmin && $this->adminCapabilities->canAdministerDepartment($user, $department->getId());
+        $prefix = $department->isGrossanlass() ? 'ga-' : 'dep-';
+        $memberRole = $role !== null && str_starts_with($role, $prefix) ? $role : null;
+
+        $granted = array_filter(
+            DepartmentPermission::all(),
+            static fn (string $permission): bool => $superAdmin
+                || ($admin && DepartmentPermissionMatrix::adminScopeGrants($permission))
+                || DepartmentPermissionMatrix::allows($memberRole, $permission),
+        );
+        if ($department->isGrossanlass() && $memberRole !== null) {
+            $granted = [...$granted, ...GrossanlassPermission::grantedFor($memberRole)];
+        }
+        sort($granted);
+
+        return $granted;
     }
 
     public function deny(?User $user, ?string $departmentId, string $permission): ?JsonResponse

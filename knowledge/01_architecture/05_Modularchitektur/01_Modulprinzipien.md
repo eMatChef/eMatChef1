@@ -28,7 +28,7 @@ Controller sollen nur HTTP-Belange behandeln; die Realität ist gemischt (`Categ
 5. `IMPLEMENTIERT` Ein Infoscreen-System für Department **und** Grossanlass (`DepartmentDisplayScreen`; keine GA-eigene Variante, `docs/devices/infoscreen.md`).
 6. `IMPLEMENTIERT` Eine Tabelle für Admin-MFA/Step-up-Regeln (`Service/Auth/AdminMfaPolicy.php`), durchgesetzt zentral in `EventSubscriber/AdminMfaGuardSubscriber.php`, nicht in Controllern.
 7. `IMPLEMENTIERT` Ein Audit-Ziel: `AuditEvent` über `Service/AuditLogger.php`.
-8. `IMPLEMENTIERT` Ein Ort für Rollenvergabe-Regeln: `Service/MembershipRoleCatalog.php`; Frontend-Spiegel `frontend/src/utils/departmentMemberRoles.ts`, `stores/permissions.ts` (UI-Sichtbarkeit, keine Autorisierung).
+8. `IMPLEMENTIERT` Ein Ort für Rollenvergabe-Regeln: `Service/MembershipRoleCatalog.php`; Rechte je Rolle: `Security/Permission/DepartmentPermissionMatrix.php` und `GrossanlassPermission.php`; das Frontend erhält die effektiven Rechte je Department aus `GET /api/auth/session` (`departments[].permissions`) und hat Rollenkürzel in `frontend/src/utils/departmentMemberRoles.ts` (UI-Sichtbarkeit, keine Autorisierung).
 9. `IMPLEMENTIERT` Wiederverwendbare Frontend-Bausteine statt Eigenbau pro View: `components/form/base/E*.vue` (siehe `components/form/base/README.md`), `components/layout/PageShell.vue`, `EEmptyState`, `ELoadingState`, `EResponsiveDataList`; globale Dialoge/Toasts über Stores (`stores/confirm.ts`, `prompt.ts`, `toast.ts`, `stepUp.ts`). Katalog (teils veraltet, Status gegen Code prüfen): `docs/wiederverwendbare-komponenten.md`.
 10. `ENTSCHIEDEN` Vuetify/projekteigenes CSS bleibt führend; Tailwind nicht als Ersatz (`AGENTS.md`).
 
