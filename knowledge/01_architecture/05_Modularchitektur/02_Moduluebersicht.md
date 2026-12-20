@@ -6,7 +6,7 @@ Nur Module, die im Code nachweisbar von mehreren Bereichen genutzt werden. «Nut
 
 | Modul | Pfad | Nutzer (Auszug) | Erweiterungspunkt |
 | --- | --- | --- | --- |
-| Department-Zugriff | `backend/src/Service/Security/DepartmentAccessGuard.php`, `DepartmentPermissionChecker.php`, `Security/Permission/DepartmentPermissionMatrix.php`, `Service/Admin/AdminCapabilityChecker.php`, `Service/MembershipRoleCatalog.php` | Department-Controller, Verwaltung | neue Rolle: Katalog und Matrix; neuer Endpunkt: Checker/Guard aufrufen |
+| Department-Zugriff | `backend/src/Service/Security/DepartmentAccessGuard.php`, `DepartmentPermissionChecker.php`, `Security/Permission/DepartmentPermissionMatrix.php`, `Security/Permission/GrossanlassPermission.php`, `Service/Admin/AdminCapabilityChecker.php`, `Service/MembershipRoleCatalog.php` | Department-Controller, Verwaltung | neue Rolle: Katalog und Matrix; neuer Endpunkt: Checker/Guard aufrufen |
 | Authentifizierung & Sitzungen | `backend/src/Service/Auth/`, `Security/`, `EventSubscriber/JwtSessionSubscriber.php` | alle `/api`-Aufrufe, Profil | Provider-Klassen (`GoogleOAuth*`, `HitobitoOAuthClient`), `AuthIntent` |
 | Admin-MFA / Step-up / Passkeys | `Service/Auth/AdminMfaPolicy.php`, `AdminMfaGuard.php`, `StepUpService.php`, `PasskeyService.php`, `TotpService.php`, `EventSubscriber/AdminMfaGuardSubscriber.php` | Admin-Endpunkte, Profil → Sicherheit, Login | Eintrag in `AdminMfaPolicy` |
 | Sicherheits-Monitoring | `Service/Security/SecurityMetricsStore.php`, `SecurityAlertingStore.php`, `EventSubscriber/SecurityMetricsSubscriber.php` | Verwaltung (Recht `security_monitoring.view`) | – |

@@ -9,7 +9,11 @@ use App\Entity\DepartmentGrossanlassConfig;
 use App\Entity\Membership;
 use App\Entity\Profile;
 use App\Entity\User;
+use App\Security\Permission\GrossanlassPermission;
+use App\Service\Admin\AdminCapabilityChecker;
+use App\Service\Admin\AdminCapabilityDepartmentScope;
 use App\Service\Auth\SessionContextResolver;
+use App\Service\Security\DepartmentPermissionChecker;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\EntityRepository;
 use Doctrine\ORM\Query;
@@ -143,15 +147,20 @@ final class SessionContextResolverTest extends TestCase
         $user = $this->user(null);
 
         $context = $this->resolve($user, [$this->membership($user, $a, 'dep-dc', true)]);
+        $entry = $context['departments'][0];
+        $permissions = $entry['permissions'];
+        unset($entry['permissions']);
 
-        self::assertSame([[
+        self::assertSame([
             'id' => 'dep_a',
             'name' => 'Department dep_a',
             'organisation_id' => 'org_1',
             'role' => 'dep-dc',
             'is_primary' => true,
             'is_grossanlass' => false,
-        ]], $context['departments']);
+        ], $entry);
+        self::assertContains('department.manage', $permissions);
+        self::assertNotContains(GrossanlassPermission::SETUP_MANAGE, $permissions, 'ga.* nur im Grossanlass');
     }
 
     public function testGrossanlassDepartmentKeepsFlagAndConfig(): void
@@ -172,9 +181,11 @@ final class SessionContextResolverTest extends TestCase
 
         $entry = $context['departments'][0];
         self::assertSame(
-            ['id', 'name', 'organisation_id', 'role', 'is_primary', 'is_grossanlass', 'grossanlass_config'],
+            ['id', 'name', 'organisation_id', 'role', 'is_primary', 'is_grossanlass', 'grossanlass_config', 'permissions'],
             array_keys($entry)
         );
+        self::assertContains(GrossanlassPermission::SETUP_MANAGE, $entry['permissions']);
+        self::assertNotContains(GrossanlassPermission::SETUP_RELEASE, $entry['permissions']);
         self::assertTrue($entry['is_grossanlass']);
         self::assertSame('draft', $entry['grossanlass_config']['status']);
         self::assertSame('verschachtelt', $entry['grossanlass_config']['struktur_modus']);
@@ -218,7 +229,9 @@ final class SessionContextResolverTest extends TestCase
         $entityManager = $this->createMock(EntityManagerInterface::class);
         $entityManager->method('getRepository')->with(Membership::class)->willReturn($repository);
 
-        return (new SessionContextResolver($entityManager))->resolve($user);
+        $checker = new DepartmentPermissionChecker($entityManager, new AdminCapabilityChecker($entityManager, new AdminCapabilityDepartmentScope($entityManager)));
+
+        return (new SessionContextResolver($entityManager, $checker))->resolve($user);
     }
 
     private function user(?Department $lastUsed): User
