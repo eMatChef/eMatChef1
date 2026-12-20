@@ -53,6 +53,26 @@ export function mapPointFromClick(
   }
 }
 
+/**
+ * Position auf dem Geländeplan (0–1, y oben), berechnet aus Koordinate und Plan-Ausrichtung.
+ * Die Planposition wird nicht gespeichert (Entscheid PO, 2026-10-26); gleiche Rechnung wie
+ * `GrossanlassPlaceCodes::mapPointFromLatLng` im Backend. Liegt der Punkt ausserhalb des Plans, null.
+ */
+export function mapPointFromLatLng(
+  lat: number | null | undefined,
+  lng: number | null | undefined,
+  bounds: GaMapBounds | null | undefined,
+): { x: number; y: number } | null {
+  if (lat == null || lng == null || !Number.isFinite(lat) || !Number.isFinite(lng) || !bounds) return null
+  const spanLng = bounds.east - bounds.west
+  const spanLat = bounds.north - bounds.south
+  if (!(spanLng > 0) || !(spanLat > 0)) return null
+  const x = (lng - bounds.west) / spanLng
+  const y = (bounds.north - lat) / spanLat
+  if (x < -0.02 || x > 1.02 || y < -0.02 || y > 1.02) return null
+  return { x: clampMapAxis(x), y: clampMapAxis(y) }
+}
+
 /** Zugeordnete Gruppen eines Standorts (group_ids, sonst der Übergangswert group_id). */
 export function gaPlaceGroupIds(place: { group_id?: string | null; group_ids?: string[] } | null | undefined): string[] {
   if (!place) return []

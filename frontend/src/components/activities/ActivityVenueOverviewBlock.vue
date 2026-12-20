@@ -1021,8 +1021,6 @@ async function resetGaPlacePosition() {
     const saved = await updateGrossanlassPlace(departmentId, id, {
       latitude: null,
       longitude: null,
-      map_x: null,
-      map_y: null,
     })
     gaDraftLat.value = null
     gaDraftLng.value = null
