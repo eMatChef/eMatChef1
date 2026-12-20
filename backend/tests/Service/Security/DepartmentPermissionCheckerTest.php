@@ -197,13 +197,19 @@ final class DepartmentPermissionCheckerTest extends TestCase
         self::assertSame(MembershipRoleCatalog::GA_ROLES, array_keys(self::GA_EXPECTED), 'jede GA-Rolle steht in der Tabelle');
     }
 
-    public function testGrantedForSuperadminHasAllDepartmentRightsButNoGaRightsWithoutMembership(): void
+    public function testGrantedForSuperadminWithoutMembershipHasOnlyStructureAndMemberRights(): void
     {
         $sa = $this->user('sa', ['ROLE_USER', 'ROLE_SUPERADMIN']);
-        $all = DepartmentPermission::all();
-        sort($all);
 
-        self::assertSame($all, $this->checker()->grantedFor($sa, self::GA));
+        self::assertSame(DepartmentPermissionMatrix::adminScopePermissions(), $this->checker()->grantedFor($sa, self::GA));
+        self::assertSame([], $this->checker()->grantedFor($sa, 'unbekannt0001'));
+
+        $this->memberships[] = $this->membership($sa, self::PLAIN, 'dep-mw');
+        $checker = $this->checker();
+        $expected = array_values(array_filter(DepartmentPermission::all(), static fn (string $p): bool => $checker->can($sa, self::PLAIN, $p)));
+        sort($expected);
+        self::assertSame($expected, $checker->grantedFor($sa, self::PLAIN));
+        self::assertContains(DepartmentPermission::ACCOUNTING_MANAGE, $expected);
     }
 
     public function testGrantedForAdminInScopeWithoutMembershipAndAsMember(): void

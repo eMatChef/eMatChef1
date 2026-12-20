@@ -56,7 +56,7 @@ final class DepartmentPermissionChecker
     {
         $department = $this->entityManager->getRepository(Department::class)->find($departmentId);
         if (!$department instanceof Department) {
-            return $this->adminCapabilities->isSuperAdmin($user) ? DepartmentPermission::all() : [];
+            return [];
         }
 
         return $this->grantedForRole($user, $department, $this->membershipRole($user, $departmentId));
@@ -71,15 +71,13 @@ final class DepartmentPermissionChecker
     public function grantedForRole(User $user, Department $department, ?string $role): array
     {
         $role = $role !== null ? strtolower(trim($role)) : null;
-        $superAdmin = $this->adminCapabilities->isSuperAdmin($user);
-        $admin = !$superAdmin && $this->adminCapabilities->canAdministerDepartment($user, $department->getId());
+        $admin = $this->adminCapabilities->canAdministerDepartment($user, $department->getId());
         $prefix = $department->isGrossanlass() ? 'ga-' : 'dep-';
         $memberRole = $role !== null && str_starts_with($role, $prefix) ? $role : null;
 
         $granted = array_filter(
             DepartmentPermission::all(),
-            static fn (string $permission): bool => $superAdmin
-                || ($admin && DepartmentPermissionMatrix::adminScopeGrants($permission))
+            static fn (string $permission): bool => ($admin && DepartmentPermissionMatrix::adminScopeGrants($permission))
                 || DepartmentPermissionMatrix::allows($memberRole, $permission),
         );
         if ($department->isGrossanlass() && $memberRole !== null) {
