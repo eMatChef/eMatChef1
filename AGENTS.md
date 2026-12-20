@@ -71,9 +71,10 @@ In Worktrees: `bash scripts/hooks/docker-checks.sh frontend|backend` (prüft den
 
 ## Doku
 
-- Ändert sich dauerhaftes Wissen, nur die betroffene Datei in `docs/` bzw. `knowledge/` nachführen; Veraltetes ersetzen statt daneben schreiben. Geplantes klar als `GEPLANT` markieren.
+- Pflicht: Ändert ein PR Verhalten, Rollen, Datenmodell oder Abläufe, führt er im selben PR die betroffene Datei unter `knowledge/` nach: Ist-Stand, Statuslabels (`IMPLEMENTIERT` mit Code-Beleg, `ENTSCHIEDEN`, `GEPLANT`, `UNKLAR`) und den Arbeitsvorrat (`knowledge/06_development/03_Architektur-Arbeitsvorrat.md`). Kein Nachtrag in einem späteren PR.
+- Nur die betroffene Datei in `docs/` bzw. `knowledge/` ändern; Veraltetes ersetzen statt daneben schreiben. Geplantes klar als `GEPLANT` markieren.
 - Ändert sich sichtbares Verhalten (Seite, Ablauf, Rollen), die Hilfe und die Seite in `eMatChef/documentation` im selben Schritt nachführen oder die nötige Änderung im Bericht nennen.
 
 ## Bericht
 
-Kurz: was umgesetzt, was geprüft (mit Ergebnis), was offen. Für den Menschen: konkrete Testschritte und der fertige `gh pr create`-Befehl.
+Kurz: was umgesetzt, was geprüft (mit Ergebnis), was offen, welche `knowledge/`-Datei nachgeführt ist (oder warum keine nötig ist). Für den Menschen: konkrete Testschritte und der fertige `gh pr create`-Befehl.
