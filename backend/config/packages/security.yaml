@@ -96,6 +96,7 @@ security:
         - { path: ^/api/auth/resend-verification, roles: PUBLIC_ACCESS }
         - { path: ^/api/auth/password-reset/request, roles: PUBLIC_ACCESS }
         - { path: ^/api/auth/password-reset/confirm, roles: PUBLIC_ACCESS }
+        - { path: ^/api/auth/security-alert/report, roles: PUBLIC_ACCESS }
         - { path: ^/api/auth/logout, roles: PUBLIC_ACCESS }
         - { path: ^/api/auth/mfa, roles: PUBLIC_ACCESS }
         - { path: ^/api/auth/passkey, roles: PUBLIC_ACCESS }

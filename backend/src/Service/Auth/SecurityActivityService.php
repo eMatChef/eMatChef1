@@ -61,6 +61,8 @@ class SecurityActivityService
         'membership_role_changed' => 'role',
         'membership_removed' => 'role',
         'membership_notification_email_changed' => null,
+        'security_alert_reported' => null,
+        'security_alert_resolved' => null,
     ];
 
     /** Aktionen, bei denen die MFA-Quelle aus dem Ereignistyp selbst folgt. */
