@@ -404,7 +404,10 @@ class GrossanlassGroupService
         $this->access->assertGrossanlassDepartment($department);
         $this->assertGroupBelongsToDepartment($group, $department);
 
-        if (!$this->access->canManageGroupMembers($user, $department, $group)) {
+        // Wer in dieser Gruppe selbst beschaffen darf, darf das Beschaffungsrecht weitergeben, sonst nichts (Entscheid PO, 2026-12-21).
+        $onlyCanProcure = array_key_exists('can_procure', $data) && !isset($data['role']) && !isset($data['is_primary']);
+        if (!$this->access->canManageGroupMembers($user, $department, $group)
+            && !($onlyCanProcure && $this->access->canProcureInGroup($user, $department, $group))) {
             throw new \RuntimeException('Keine Berechtigung, Gruppenmitglieder zu bearbeiten');
         }
 
@@ -413,7 +416,6 @@ class GrossanlassGroupService
         if ($membership === null) {
             throw new \InvalidArgumentException('Mitgliedschaft nicht gefunden');
         }
-
 
         if (isset($data['role'])) {
             if (!in_array($data['role'], ['leader', 'member'], true)) {
