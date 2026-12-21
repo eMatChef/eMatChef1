@@ -443,7 +443,7 @@
           class="dropdown-item dropdown-item--link"
           target="_blank"
           rel="noopener noreferrer"
-          @click="showUserDropdown = false"
+          @click="openDevicesScanner"
         >
           <v-icon icon="mdi-barcode-scan" class="item-icon item-icon--mdi" size="18" />
           <span class="dept-switch-text">
@@ -479,6 +479,7 @@
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter, useRoute } from 'vue-router'
+import { listWarehouseDevices } from '@/api/warehouseDevices'
 import { useDisplay } from 'vuetify'
 import { useAuthStore } from '../../stores/auth'
 import {
@@ -552,6 +553,7 @@ import { useUnreadDocumentTitleAlert } from '@/composables/useUnreadDocumentTitl
 import { getSenderPrimaryLine } from '@/utils/notificationSender'
 import {
   canAccessDevicesWarehouse,
+  canManageWarehouseDevices,
   getDevicesHomeUrl,
   isDevicesHost,
 } from '@/utils/devicesHost'
@@ -642,6 +644,21 @@ const showDevicesScannerLink = computed(() => {
   if (!authStore.activeDepartmentId) return false
   return canAccessDevicesWarehouse(authStore.currentDepartmentRole)
 })
+
+/** Noch kein Gerät gekoppelt (nur mw/dc sehen die Liste): Einstellungen → Lager-Geräte statt eines leeren Lagers. */
+async function openDevicesScanner(event: MouseEvent) {
+  showUserDropdown.value = false
+  const deptId = authStore.activeDepartmentId || ''
+  if (!deptId || !canManageWarehouseDevices(authStore.currentDepartmentRole)) return
+  event.preventDefault()
+  const devices = await listWarehouseDevices(deptId).catch(() => null)
+  if (devices && devices.length === 0) {
+    const area = authStore.isDepartmentGrossanlass(deptId) ? 'ga' : 'dep'
+    await router.push(`/${deptId}/${area}/settings/my-department/warehouse-devices`)
+    return
+  }
+  window.open(devicesHomeUrl.value, '_blank', 'noopener')
+}
 
 const devicesHomeUrl = computed(() => {
   const id = authStore.activeDepartmentId || ''

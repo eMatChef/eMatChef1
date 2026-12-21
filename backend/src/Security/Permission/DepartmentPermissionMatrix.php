@@ -65,6 +65,13 @@ final class DepartmentPermissionMatrix
             DepartmentPermission::ISSUE_PHOTOS_MANAGE => $mwDc + ['admin' => false],
             DepartmentPermission::PRINT_CATALOG_MANAGE => $mwDc + ['admin' => false],
             DepartmentPermission::DISPLAYS_MANAGE => $mwDc + ['admin' => false],
+            // Lager-Geräte (Entscheid PO, 2026-12-17): koppeln nur mw/dc, nutzen alle Lagerrollen; Admins nicht automatisch.
+            DepartmentPermission::WAREHOUSE_DEVICES_MANAGE => $mwDc + ['admin' => false],
+            DepartmentPermission::WAREHOUSE_DEVICES_USE => [
+                'dep' => ['dep-mw', 'dep-dc'],
+                'ga' => ['ga-mw', 'ga-cmw', 'ga-dc', 'ga-lw', 'ga-clw'],
+                'admin' => false,
+            ],
             // Aktivitäten: alle Aktivitäten des Departments sehen und verwalten, externe anlegen
             DepartmentPermission::ACTIVITIES_MANAGE_ALL => $mwDc + ['admin' => false],
             DepartmentPermission::ACTIVITIES_CREATE_CAMP_EVENT => [

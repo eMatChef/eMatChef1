@@ -60,6 +60,9 @@ final class AdminMfaPolicyTest extends TestCase
         yield 'start linking Google needs sensitive-self level' => ['POST', '/api/auth/link/google', '', AdminMfaPolicy::LEVEL_SELF_SENSITIVE];
         yield 'start linking MiData needs sensitive-self level' => ['POST', '/api/auth/link/midata', '', AdminMfaPolicy::LEVEL_SELF_SENSITIVE];
         yield 'unlinking an identity needs sensitive-self level' => ['DELETE', '/api/profiles/p1/security/external-identities/idn1', '', AdminMfaPolicy::LEVEL_SELF_SENSITIVE];
+        yield 'approving a warehouse device needs sensitive-self level' => ['POST', '/api/warehouse-devices/pairing/tok/approve', '', AdminMfaPolicy::LEVEL_SELF_SENSITIVE];
+        yield 'setting the devices PIN needs sensitive-self level' => ['PUT', '/api/warehouse-devices/pin', '', AdminMfaPolicy::LEVEL_SELF_SENSITIVE];
+        yield 'reading the devices PIN status only needs the admin setup level' => ['GET', '/api/warehouse-devices/pin', '', AdminMfaPolicy::LEVEL_SETUP];
         yield 'listing identities' => ['GET', '/api/profiles/p1/security/external-identities', '', AdminMfaPolicy::LEVEL_SETUP];
         yield 'google callback is not step-up gated' => ['GET', '/api/auth/google/callback', '', null];
         yield 'reserved admin 2FA reset path' => ['POST', '/api/admin/security/users/u1/totp-reset', '', AdminMfaPolicy::LEVEL_STEP_UP];

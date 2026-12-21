@@ -1,7 +1,7 @@
 # Geräte-Kopplung, User-PIN & Zugriffs-Tracking
 
-**Stand:** August 2026  
-**Status:** Produktidee / Spezifikation — noch nicht umgesetzt  
+**Stand:** Dezember 2026  
+**Status:** Fachlich entschieden (PO, 2026-12-17), Umsetzung läuft — siehe §10  
 **Kontext:** Lager-Handhelds (`devices.ematchef.ch`), später optional auch normale App-Logins
 
 Verwandte Doku:
@@ -232,16 +232,19 @@ Oder signierte Kurzform über bestehende QR-Infrastruktur — Detail offen; wich
 
 ---
 
-## 10. Offene Entscheidungen
+## 10. Entscheide (PO, 2026-12-17)
 
-1. PIN nur Ziffern oder alphanumerisch? Länge?
-2. Wer darf Geräte koppeln/widerrufen (MW, DC, DepChef, Org-Admin)?
-3. Dürfen User ohne gesetzten PIN das Gerät sehen (Liste grau) oder gar nicht?
-4. Retention für Session-Liste und IP/UA (Datenschutz / Org-Policy)?
-5. Soll dasselbe Session-Tracking auch für normales `app.`-Login in v1 mitkommen, oder zuerst nur `devices.`?
-6. PowerScan-PC: gleiches Kopplungsmodell oder weiterhin Passwort-Login + Abteilungspin?
-
----
+1. **Koppeln ist Pflicht.** `devices.` ist nur auf einem gekoppelten Gerät nutzbar, auch auf dem eigenen Smartphone. Ohne gültiges Geräte-Cookie zeigt `devices.` nur «Gerät koppeln».
+2. **PIN:** nur Ziffern, 6 Stellen, nur gehasht gespeichert. Nach 5 Fehlversuchen 15 Minuten Sperre (je User und je Gerät).
+3. **Koppeln und widerrufen** dürfen `mw` und `dc` des Departments. Superadmin nicht automatisch.
+4. **User ohne PIN** erscheinen auf dem Gerät nicht in der Auswahl.
+5. **Aufbewahrung** von Zugriffsliste, IP und Browser-Info: 90 Tage, danach löschen.
+6. **«Aktive Zugriffe»** im Profil gilt für alle Logins (`app.` und `devices.`), aufbauend auf `UserSession`.
+7. **Lager-PC mit Pistole** nutzt dasselbe Kopplungsmodell wie Handheld und Smartphone.
+8. **Zugang zu `devices.`** nur für Lagerrollen (`mw`, `cmw`, `dc`, `lw`, `clw`). Andere sehen eine Meldung statt einer leeren Seite.
+9. **Inaktivität** auf `devices.`: nach 15 Minuten Sperre (zurück zu User + PIN), kein Logout. Das Geräte-Cookie bleibt.
+10. **Sitzungsdauer:** User-Session wie heute (Refresh 30 Tage); Geräte-Cookie 90 Tage, versioniert, Widerruf sofort.
+11. **Passkey** ist später eine zusätzliche Entsperr-Möglichkeit auf gekoppelten Geräten, ersetzt die Kopplung nicht.
 
 ## 11. Vorgeschlagene Umsetzungsreihenfolge
 

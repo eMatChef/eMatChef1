@@ -14,7 +14,7 @@ final class DepartmentPermissionMatrixTest extends TestCase
     public function testEveryPermissionHasARow(): void
     {
         $all = DepartmentPermission::all();
-        self::assertCount(28, $all);
+        self::assertCount(30, $all);
         self::assertEqualsCanonicalizing($all, array_keys(DepartmentPermissionMatrix::all()));
     }
 
@@ -58,6 +58,8 @@ final class DepartmentPermissionMatrixTest extends TestCase
             'issue.photos.manage | dep-mw,dep-dc | ga-mw,ga-dc | -',
             'print_catalog.manage | dep-mw,dep-dc | ga-mw,ga-dc | -',
             'displays.manage | dep-mw,dep-dc | ga-mw,ga-dc | -',
+            'warehouse_devices.manage | dep-mw,dep-dc | ga-mw,ga-dc | -',
+            'warehouse_devices.use | dep-mw,dep-dc | ga-mw,ga-cmw,ga-dc,ga-lw,ga-clw | -',
             'activities.manage_all | dep-mw,dep-dc | ga-mw,ga-dc | -',
             'activities.create_camp_event | dep-mw,dep-dc,dep-l1,dep-l2,dep-l3 | ga-mw,ga-dc | -',
             'activities.select_group_level | dep-mw,dep-dc,dep-l1,dep-l2,dep-l3 | ga-mw,ga-dc | -',

@@ -2,6 +2,8 @@
  * Lager-Subdomain devices.ematchef.ch (lokal: devices.ematchef.test).
  */
 
+import { normalizeDeptRole } from '@/utils/departmentMemberRoles'
+
 const devicesHost = (import.meta.env.VITE_DEVICES_HOST || '').trim().toLowerCase()
 
 export function getDevicesHost(): string {
@@ -46,22 +48,17 @@ export function getDevicesPackSessionUrl(departmentId: string, activityId: strin
   return buildDevicesUrl(`/${encodeURIComponent(dept)}/dep/pack/${encodeURIComponent(act)}`)
 }
 
-/** Abteilungsrollen mit Lager-/Pack-Zugriff auf devices. */
-export const DEVICES_WAREHOUSE_ROLES = [
-  'dc',
-  'depchef',
-  'mw',
-  'matwart',
-  'sa',
-  'superadmin',
-  'org',
-  'organisationschef',
-  'sub',
-  'suborgchef',
-] as const
+/** Lagerrollen mit Zugriff auf devices. (Entscheid PO, 2026-12-17); Admins nicht automatisch. */
+export const DEVICES_WAREHOUSE_ROLES = ['mw', 'cmw', 'dc', 'lw', 'clw'] as const
+
+/** Lager-Geräte koppeln und verwalten: nur mw und dc. */
+export function canManageWarehouseDevices(departmentRole: string | null | undefined): boolean {
+  return ['mw', 'dc'].includes(normalizeDeptRole(String(departmentRole || '')))
+}
 
 export function canAccessDevicesWarehouse(departmentRole: string | null | undefined): boolean {
-  const role = String(departmentRole || '').toLowerCase().trim()
+  // Neuaufbau-Rollen kommen mit Präfix (`dep-mw`, `ga-dc`), die Liste rechnet in Kurzform.
+  const role = normalizeDeptRole(String(departmentRole || ''))
   return DEVICES_WAREHOUSE_ROLES.some((r) => r === role)
 }
 

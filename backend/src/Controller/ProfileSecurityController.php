@@ -6,6 +6,7 @@ namespace App\Controller;
 
 use App\Entity\User;
 use App\Entity\UserSession;
+use App\Entity\WarehouseDevice;
 use App\Repository\UserSessionRepository;
 use App\Service\Auth\CurrentAuthSession;
 use App\Service\Auth\ExternalIdentityException;
@@ -338,6 +339,10 @@ final class ProfileSecurityController extends AbstractController
         return array_map(function (UserSession $session) use ($user, $currentId): array {
             $ua = UserAgentSummary::describe($session->getUserAgent());
             $device = $session->getTrustedDevice();
+            // Lager-Gerät: der Gerätename sagt mehr als der Browser («Lager · Scanner 1»).
+            $warehouseDevice = $session->getWarehouseDeviceId() !== null
+                ? $this->entityManager->getRepository(WarehouseDevice::class)->find($session->getWarehouseDeviceId())
+                : null;
 
             return [
                 'id' => $session->getId(),
@@ -345,7 +350,7 @@ final class ProfileSecurityController extends AbstractController
                 'auth_method' => $session->getAuthMethod()->value,
                 'browser' => $ua['browser'],
                 'os' => $ua['os'],
-                'label' => $ua['label'],
+                'label' => $warehouseDevice instanceof WarehouseDevice ? 'Lager · ' . $warehouseDevice->getName() : $ua['label'],
                 'created_at' => $session->getCreatedAt()->format(\DateTimeInterface::ATOM),
                 'last_seen_at' => $session->getLastSeenAt()->format(\DateTimeInterface::ATOM),
                 'mfa_verified' => $session->getMfaVerifiedAt() !== null,

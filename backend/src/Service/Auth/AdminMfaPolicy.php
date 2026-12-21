@@ -65,6 +65,9 @@ final class AdminMfaPolicy
         ['methods' => ['DELETE'], 'pattern' => '#^/api/profiles/[^/]+/security/external-identities/[^/]+$#', 'level' => self::LEVEL_SELF_SENSITIVE],
         // Eigenes Konto: eMatChef-Passwort festlegen oder entfernen
         ['methods' => ['PUT', 'DELETE'], 'pattern' => '#^/api/profiles/[^/]+/security/password$#', 'level' => self::LEVEL_SELF_SENSITIVE],
+        // Lager-Gerät freigeben und eigenen Geräte-PIN setzen/löschen: Passkey/TOTP-Bestätigung oder frische Anmeldung (Entscheid PO, 2026-12-18)
+        ['methods' => ['POST'], 'pattern' => '#^/api/warehouse-devices/pairing/[^/]+/approve$#', 'level' => self::LEVEL_SELF_SENSITIVE],
+        ['methods' => ['PUT', 'DELETE'], 'pattern' => '#^/api/warehouse-devices/pin$#', 'level' => self::LEVEL_SELF_SENSITIVE],
 
         // Adminfunktionen
         ['methods' => null, 'pattern' => '#^/api/admin/#', 'level' => self::LEVEL_ADMIN],
