@@ -232,11 +232,9 @@ class MediaFileAccessService
         }
     }
 
+    /** Buchhaltung nur über die Mitgliedschaft, auch für Superadmin und Orgchef/Suborgchef (Entscheid PO, 2026-10-27). */
     private function assertAccountingMwOrDc(User $user, string $departmentId): void
     {
-        if ($this->adminCapabilities->canAdministerDepartment($user, $departmentId)) {
-            return;
-        }
         $membership = $this->entityManager->getRepository(Membership::class)
             ->findOneBy(['userId' => $user->getId(), 'departmentId' => $departmentId]);
         if (!$membership instanceof Membership) {

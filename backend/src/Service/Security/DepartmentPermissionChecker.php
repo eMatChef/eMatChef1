@@ -15,8 +15,9 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 
 /**
- * Zentrale Prüfstelle für Department-Rechte (Matrix: {@see DepartmentPermissionMatrix}). Superadmin darf alles,
- * Admin im Scope nur, wo die Matrix es vorsieht; sonst zählt die Mitgliedschaftsrolle im Department.
+ * Zentrale Prüfstelle für Department-Rechte (Matrix: {@see DepartmentPermissionMatrix}). Superadmin, Orgchef und
+ * Suborgchef haben im Scope nur die Struktur- und Mitgliederrechte der Matrix (`admin`); alles andere kommt aus der
+ * Mitgliedschaftsrolle im Department (Entscheid PO, 2026-10-27/2026-12-18).
  */
 final class DepartmentPermissionChecker
 {
@@ -30,9 +31,6 @@ final class DepartmentPermissionChecker
     {
         if (!$user instanceof User || $departmentId === null || $departmentId === '') {
             return false;
-        }
-        if ($this->adminCapabilities->isSuperAdmin($user)) {
-            return true;
         }
         if (DepartmentPermissionMatrix::adminScopeGrants($permission)
             && $this->adminCapabilities->canAdministerDepartment($user, $departmentId)) {
@@ -58,7 +56,7 @@ final class DepartmentPermissionChecker
     {
         $department = $this->entityManager->getRepository(Department::class)->find($departmentId);
         if (!$department instanceof Department) {
-            return $this->adminCapabilities->isSuperAdmin($user) ? DepartmentPermission::all() : [];
+            return [];
         }
 
         return $this->grantedForRole($user, $department, $this->membershipRole($user, $departmentId));
@@ -73,15 +71,13 @@ final class DepartmentPermissionChecker
     public function grantedForRole(User $user, Department $department, ?string $role): array
     {
         $role = $role !== null ? strtolower(trim($role)) : null;
-        $superAdmin = $this->adminCapabilities->isSuperAdmin($user);
-        $admin = !$superAdmin && $this->adminCapabilities->canAdministerDepartment($user, $department->getId());
+        $admin = $this->adminCapabilities->canAdministerDepartment($user, $department->getId());
         $prefix = $department->isGrossanlass() ? 'ga-' : 'dep-';
         $memberRole = $role !== null && str_starts_with($role, $prefix) ? $role : null;
 
         $granted = array_filter(
             DepartmentPermission::all(),
-            static fn (string $permission): bool => $superAdmin
-                || ($admin && DepartmentPermissionMatrix::adminScopeGrants($permission))
+            static fn (string $permission): bool => ($admin && DepartmentPermissionMatrix::adminScopeGrants($permission))
                 || DepartmentPermissionMatrix::allows($memberRole, $permission),
         );
         if ($department->isGrossanlass() && $memberRole !== null) {
