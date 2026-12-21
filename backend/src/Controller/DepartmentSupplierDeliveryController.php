@@ -118,10 +118,6 @@ class DepartmentSupplierDeliveryController extends AbstractController
 
     private function canReadDepartmentDeliveries(User $user, string $departmentId): bool
     {
-        if ($this->isGranted('ROLE_SUPERADMIN')) {
-            return true;
-        }
-
         $membership = $this->entityManager->getRepository(Membership::class)->findOneBy([
             'userId' => $user->getId(),
             'departmentId' => $departmentId,

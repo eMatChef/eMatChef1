@@ -76,7 +76,7 @@ class VerificationEmailService
                 'footer_note' => (string) ($htmlCfg['footer_note'] ?? ''),
             ], ['extra_block'], $locale));
 
-        $this->mailer->send(MailLogKind::stamp($email, 'auth.verify_email'));
+        $this->mailer->send(MailLogKind::context(MailLogKind::stamp($email, 'auth.verify_email'), $user->getId()));
     }
 
     public function sendPendingEmailChangeVerification(User $user, string $newEmail, string $token, \DateTime $expiresAt): void
@@ -125,7 +125,7 @@ class VerificationEmailService
                 'footer_note' => (string) ($htmlCfg['footer_note'] ?? ''),
             ], ['extra_block'], $locale));
 
-        $this->mailer->send(MailLogKind::stamp($email, 'auth.pending_email_change'));
+        $this->mailer->send(MailLogKind::context(MailLogKind::stamp($email, 'auth.pending_email_change'), $user->getId()));
     }
 
     public function sendDepartmentInviteEmail(
@@ -244,7 +244,7 @@ class VerificationEmailService
                 'footer_note' => (string) ($htmlCfg['footer_note'] ?? ''),
             ], ['added_lead_html', 'role_line_html'], $locale));
 
-        $this->mailer->send(MailLogKind::stamp($email, 'department.member_added'));
+        $this->mailer->send(MailLogKind::context(MailLogKind::stamp($email, 'department.member_added'), null, $departmentId));
     }
 
     public function sendJoinRequestManagerNotification(
@@ -447,7 +447,102 @@ class VerificationEmailService
                 'footer_note' => (string) ($htmlCfg['footer_note'] ?? ''),
             ], [], $locale));
 
-        $this->mailer->send(MailLogKind::stamp($email, 'auth.password_reset_code'));
+        $this->mailer->send(MailLogKind::context(MailLogKind::stamp($email, 'auth.password_reset_code'), $user->getId()));
+    }
+
+    /**
+     * Sicherheitsmail (Vorlage `security.notification`, docs/authentication-security.md §19). Die Mail-ID setzt der
+     * Aufrufer, weil sie im Link «Das war ich nicht» steckt.
+     *
+     * @param array<string, string> $vars Platzhalter der Ereignistexte (detail, email, count)
+     * @param array{occurred_at: \DateTimeInterface, device: ?string, auth_method: ?string} $facts
+     */
+    public function sendSecurityNotification(
+        User $user,
+        string $to,
+        string $event,
+        array $vars,
+        array $facts,
+        ?string $reportUrl,
+        string $mailId,
+    ): void {
+        $profile = $user->getProfile();
+        if (!$profile) {
+            throw $this->vex('no_profile', 'de');
+        }
+        $locale = $this->mailTemplateContent->resolveMailLocale($profile->getLanguage());
+        $tpl = $this->mailTemplateContent->getTemplate('security.notification', $locale);
+        if ($tpl === null) {
+            throw $this->vex('tpl_security', $locale);
+        }
+        $htmlCfg = is_array($tpl['html'] ?? null) ? $tpl['html'] : [];
+        $cfg = static fn (string $key): string => (string) ($htmlCfg[$key] ?? '');
+
+        $vars['display_name'] = $profile->getDisplayName();
+        $title = $this->mailTemplateContent->interpolate($cfg('event_' . $event . '_title'), $vars);
+        $text = $this->mailTemplateContent->interpolate($cfg('event_' . $event . '_text'), $vars);
+
+        // Reale Systemzeit, angezeigt in APP_MAIL_TIMEZONE wie die übrigen Mails («18.12.2026, 07:28 Uhr»).
+        $at = \DateTimeImmutable::createFromInterface($facts['occurred_at'])->setTimezone(new \DateTimeZone($this->resolveMailTimezone($locale)));
+        $rows = [[$cfg('label_time'), trim($at->format('d.m.Y, H:i') . ' ' . $cfg('time_suffix'))]];
+        if ($facts['device'] !== null) {
+            $rows[] = [$cfg('label_device'), $facts['device']];
+        }
+        if ($facts['auth_method'] !== null) {
+            $method = $cfg('auth_method_' . $facts['auth_method']);
+            $rows[] = [$cfg('label_auth_method'), $method !== '' ? $method : $facts['auth_method']];
+        }
+        $footer = $cfg($event === 'new_device' ? 'footer_note_new_device' : 'footer_note');
+        $reportText = $reportUrl !== null
+            ? $cfg('report_intro') . "\n" . $reportUrl
+            : $cfg('report_intro_without_link');
+
+        $textVars = [
+            'display_name' => $profile->getDisplayName(),
+            'event_title' => $title,
+            'event_text' => $text,
+            'details' => implode("\n", array_map(static fn (array $r): string => $r[0] . ' ' . $r[1], $rows)),
+            'report_block' => $reportText,
+            'footer_note' => $footer,
+        ];
+
+        $esc = static fn (string $v): string => htmlspecialchars($v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $detailsHtml = '';
+        foreach ($rows as [$label, $value]) {
+            $detailsHtml .= '<tr><td style="padding:10px 16px;font-size:13px;color:#64748b;white-space:nowrap;vertical-align:top;">' . $esc($label)
+                . '</td><td style="padding:10px 16px;font-size:14px;font-weight:600;color:#0f172a;">' . $esc($value) . '</td></tr>';
+        }
+        if ($reportUrl !== null) {
+            $url = $esc($reportUrl);
+            $reportHtml = '<p style="margin:0 0 14px 0;font-size:15px;line-height:1.55;color:#334155;">' . $esc($cfg('report_intro')) . '</p>'
+                . '<p style="margin:0 0 18px 0;"><a href="' . $url . '" style="display:inline-block;padding:14px 26px;background:#e11d48;color:#ffffff;text-decoration:none;border-radius:999px;font-weight:700;font-size:15px;">'
+                . $esc($cfg('report_cta')) . '</a></p>'
+                . '<p style="margin:0 0 6px 0;font-size:12px;line-height:1.5;color:#94a3b8;">' . $esc($cfg('link_hint')) . '</p>'
+                . '<p style="margin:0;font-size:12px;line-height:1.5;word-break:break-all;"><a href="' . $url . '" style="color:#e11d48;text-decoration:none;">' . $url . '</a></p>';
+        } else {
+            $reportHtml = '<p style="margin:0;font-size:15px;line-height:1.55;color:#334155;">' . $esc($cfg('report_intro_without_link')) . '</p>';
+        }
+
+        $email = (new Email())
+            ->from($this->mailOutboundSettings->getFromAddressObject())
+            ->to($to)
+            ->subject($this->mailTemplateContent->interpolate((string) ($tpl['subject'] ?? ''), $textVars))
+            ->text($this->mailTemplateContent->interpolate((string) ($tpl['text_body'] ?? ''), $textVars))
+            ->html($this->renderFramedMail('security_notification.html', [
+                'preheader' => $title,
+                'accent' => '#e11d48',
+                'eyebrow' => $cfg('eyebrow'),
+                'headline' => $title,
+                'greeting_word' => $cfg('greeting_word'),
+                'display_name' => $profile->getDisplayName(),
+                'intro' => $text,
+                'details_html' => $detailsHtml,
+                'report_html' => $reportHtml,
+                'footer_note' => $footer,
+            ], ['details_html', 'report_html'], $locale));
+        $email->getHeaders()->addTextHeader(MailLogKind::MAIL_ID_HEADER, $mailId);
+
+        $this->mailer->send(MailLogKind::context(MailLogKind::stamp($email, 'security.' . $event), $user->getId()));
     }
 
     private function vex(string $key, string $locale): \RuntimeException

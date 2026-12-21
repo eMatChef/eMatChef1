@@ -501,7 +501,7 @@ final class GrossanlassHelperPoolService
         $out = [];
         foreach ($this->entityManager->getRepository(Membership::class)->findBy(['departmentId' => $department->getId()]) as $m) {
             $u = $m->getUser();
-            if ($u->getState() !== 'active' || $u->hasSuperAdminProfile() || isset($out[$u->getId()])) {
+            if ($u->getState() !== 'active' || isset($out[$u->getId()])) {
                 continue;
             }
             $p = $u->getProfile();

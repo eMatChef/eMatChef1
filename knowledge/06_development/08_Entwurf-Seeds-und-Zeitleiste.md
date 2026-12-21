@@ -1,13 +1,14 @@
 # 08 Entwurf Seeds und Zeitleiste
 
-Stand 2026-10-29, Chat A. Entwurf zu Plan Task 9 (Ergänzung) und Arbeitsvorrat Task 13; **nichts davon ist gebaut**, Freigabe durch den Master offen. Fragen: [06](./06_Offene-Fragen.md).
+Stand 2026-10-29, Chat A. Entwurf zu Plan Task 9 (Ergänzung) und Arbeitsvorrat Task 13, inzwischen grösstenteils gebaut (Stand 2026-12-18 im Abschnitt «Ist-Stand»). Fragen: [06](./06_Offene-Fragen.md).
 
 ## Ist-Stand (gemessen)
 
 - `IMPLEMENTIERT` Vier Szenarien in `Service/Demo/Scenario/`: `GrossanlassEventScenario` (voll: Struktur, Jobs, Prozess, Logistik), `GrossanlassCampScenario` (nur Struktur, Uhr vorläufig wie Event), `GrossanlassSetupScenario` (Einrichtung, bewusst leer), `MaterialverwaltungScenario` (normales Department, nur Struktur). Inhalt aus `backend/data/seeds/dev-demo/organisations.json` (`scenarios.*`).
 - `IMPLEMENTIERT` Der Event-Inhalt besteht aus drei Seed-Diensten (`DemoGrossanlassEvent{Jobs,Process,Logistics}SeedService`, zusammen rund 3400 Zeilen), die **einen** Zustand am Ausgangspunkt herstellen (Event: 04.04.2027 16:00). Sie schreiben Zeiten fest; ein Zeitsprung erfindet nichts (`BUSINESS-CLOCK.md` §3).
 - `IMPLEMENTIERT` `BusinessClock` verschiebt nur Demo-Departments (`demo_mode`) oder, ausserhalb von prod, per Entwickler-Zeitreise; in prod wirkt ein Versatz an Nicht-Demo-Departments nicht. `DepartmentClockController` setzt die Uhr, `DemoSeedLedger` hält angewendete Seed-Schlüssel fest, `DemoEventResetter` stellt das Event zurück (nur Konsole `app:demo:reset`).
-- `UNKLAR` Camp, Einrichtung und normales Department haben keine Prozessdaten und keine Zeitleiste; die Rollen `dep-`/`ga-`, IDs und QR laufen über den Katalog, `app:demo:verify` ist die Prüfung.
+- `IMPLEMENTIERT` (Stand 2026-12-18) Alle vier Szenarien haben eine Zeitleiste im Katalog (`scenarios.<key>.timeline`) und lassen sich über die Uhr vor- und zurückspulen (`DemoTimelineJump`, Rückwärts nur nach Bestätigung): Event (Organisationsphase, Shop, Bildschirme; `DemoEventRewindIntegrationTest`), Camp (Shop, Bildschirm, Ressort «Sanität», Anreise-Hinweis; Reset `DemoCampResetter`, `DemoCampTimelineIntegrationTest`), Einrichtung (Ort, Ressort, Freigabe; Reset `DemoSetupResetter`, `DemoSetupTimelineIntegrationTest`), Materialverwaltung (Ausgabe und Rücknahme; `DemoDepartmentActivitiesIntegrationTest`). Jeder Szenario-Reset vergisst zuerst die abgespielten Schritte (`DemoTimelinePlayer::forgetSteps`); bei der Einrichtung fehlte das bis 2026-12-18, sodass nach dem Knopf im Demo-Balken Ort, Ressort und Freigabe beim Vorspringen nicht mehr kamen.
+- `GEPLANT` Camp-Inhalt laut Tabelle unten (Lagerinfrastruktur, Zelte und Küche, Materialverteilung, Transporte, Retouren) ist noch nicht als Schritte gebaut; den Knopf im Demo-Balken gibt es nur für die Einrichtung (siehe «Knopf und Hard-Reset»).
 
 ## Entwurf: Seed als Zeitleiste
 
@@ -73,7 +74,7 @@ Der Entwurf entspricht dem Wunsch des PO (Zeit nur an Seed-Departments, nur sehe
 
 ## Ergänzung Chat A: Knopf und Hard-Reset (Entwurf, 2026-10-29)
 
-- `IMPLEMENTIERT` Der Knopf existiert schon: `frontend/src/components/common/DemoResetControl.vue` im gelben Balken, Backend `DemoResetController`/`DemoResetService` (Status, Vorschau mit Plan-Hash, Ausführung mit Szenario-Bestätigung; Umgebungsschutz `DemoEnvironmentGuard`). Heute ist nur `grossanlass-setup` freigegeben (`DemoResetService::SUPPORTED`). Kein neuer Ort im Frontend nötig.
+- `IMPLEMENTIERT` Der Knopf existiert schon: `frontend/src/components/common/DemoResetControl.vue` im gelben Balken, Backend `DemoResetController`/`DemoResetService` (Status, Vorschau mit Plan-Hash, Ausführung mit Szenario-Bestätigung; Umgebungsschutz `DemoEnvironmentGuard`). Heute ist nur `grossanlass-setup` freigegeben (`DemoResetService::SUPPORTED`, Stand 2026-12-18); der Dialog zeigt den Plan der Einrichtung (Gruppen, Orte, Adressen, Beitrittsanfragen) und müsste für Camp und Event einen eigenen Plan bekommen. Kein neuer Ort im Frontend nötig.
 - `VORSCHLAG` Umsetzung: `SUPPORTED` wächst mit jedem Szenario, dessen Resetter die Zeitleiste kennt. Jeder Resetter stellt Seed-Daten und Uhr (`BusinessClock::reset`) wieder her und ruft danach `DemoTimelinePlayer::forgetSteps`; die Zeitleiste spielt dann bis zur Ausgangszeit neu ab. Zurückgesetzt wird nur, was im Ledger steht; Fremdes bleibt (bestehendes Verhalten der Resetter).
 - `VORSCHLAG` Hard-Reset: nur Konsolenbefehl `app:demo:hard-reset <szenario|all>`, Standard ist Vorschau (Plan und Plan-Hash), Ausführung nur mit `--execute --plan-hash=… --confirm=<szenario>`. Rechte: wer Konsolenzugriff auf die Umgebung hat (kein Knopf in der Oberfläche; die Administration löst ihn bei Bedarf über die Betreuung aus). Entfernt zusätzlich alle Grossanlass- und Departments in der Demo-Organisation ohne Ledger-Eintrag samt ihrer Daten (`DemoGrossanlassWipeService`-Weg), nie ausserhalb der Demo-Organisation, nie in Umgebungen, die `DemoEnvironmentGuard` sperrt. Pro Umgebung vorher Freigabe des PO. Offen für den PO: soll der Hard-Reset später auch als Knopf für Superadmins erscheinen?
 
@@ -99,7 +100,7 @@ Alle Zeiten sind lokale Wandzeit und stehen im Katalog (`backend/data/seeds/dev-
 | Grossanlass Camp | 2027-05-12 09:00 | 2027-07-12 08:00 bis 2027-08-02 17:00 (Aufbau bis 07-17 10:00, Lagerbetrieb bis 07-31 12:00, Abbau bis 08-02) | 2027-05-20 Ressort «Sanität» mit Leitung `camp-bereich`; 2027-06-15 Anreise-Hinweis in den Notizen |
 | Grossanlass Einrichtung | Anlassbeginn minus 5 Tage, 09:00 (relativ, kein festes Datum) | relativ zum Seed-Tag | +1 h Ort, +2 h Ressort mit Leitung, +1 Tag Freigabe (`after_origin`) |
 
-Schnellwahl Camp: 5 Monate vorher 2027-02-12, 2 Monate vorher 2027-05-12, Aufbau 2027-07-14, Lagerbetrieb 2027-07-24, Abbau 2027-07-31 14:00, 2 Monate danach 2027-10-02. Das Camp hat noch keinen Reset (`supportsReset` false): ein Rückwärtssprung wird nach der Rückfrage mit einer Fehlermeldung verweigert.
+Schnellwahl Camp: 5 Monate vorher 2027-02-12, 2 Monate vorher 2027-05-12, Aufbau 2027-07-14, Lagerbetrieb 2027-07-24, Abbau 2027-07-31 14:00, 2 Monate danach 2027-10-02. Das Camp hat einen Reset (`DemoCampResetter`: löscht Gruppen ausserhalb des Katalogs, Bildschirme, Shop-Angebote und Inbox, Uhr auf den Ausgangspunkt); ein Rückwärtssprung setzt nach der Rückfrage zurück und spielt bis zum Ziel neu ab. Die Tabelle oben ist der Stand vom 2026-10-29; heute stehen im Katalog zusätzlich der Shop (05-01) und der Bildschirm «Lagerübersicht» (05-12).
 
 ## Event: Aufteilung der Organisationsphase in Schritte (Entwurf, nur gelesen, Chat A, 2026-10-29)
 

@@ -76,10 +76,6 @@ class GroupController extends AbstractController
             if (!isset($membershipsByGroup[$gid])) {
                 $membershipsByGroup[$gid] = [];
             }
-            $user = $m->getUser();
-            if ($user->hasSuperAdminProfile()) {
-                continue;
-            }
             $membershipsByGroup[$gid][] = $this->serializeGroupMember($m);
         }
 
@@ -136,10 +132,6 @@ class GroupController extends AbstractController
 
         $members = [];
         foreach ($memberships as $m) {
-            $user = $m->getUser();
-            if ($user->hasSuperAdminProfile()) {
-                continue;
-            }
             $members[] = $this->serializeGroupMember($m);
         }
 
@@ -365,10 +357,6 @@ class GroupController extends AbstractController
             return new JsonResponse(['error' => 'User nicht gefunden'], 404);
         }
 
-        if ($user->hasSuperAdminProfile()) {
-            return new JsonResponse(['error' => 'Superadmin-Konten können keiner Gruppe zugewiesen werden'], 400);
-        }
-
         if (!$this->groupAccess->userHasDepartmentMembership($data['user_id'], $group->getDepartmentId())) {
             return new JsonResponse(['error' => 'Benutzer ist kein Mitglied dieser Abteilung'], 400);
         }
@@ -438,11 +426,6 @@ class GroupController extends AbstractController
         
         if (!$membership) {
             return new JsonResponse(['error' => 'Mitgliedschaft nicht gefunden'], 404);
-        }
-
-        $memberUser = $membership->getUser();
-        if ($memberUser->hasSuperAdminProfile()) {
-            return new JsonResponse(['error' => 'Superadmin-Konten haben keine Gruppenrollen in der Verwaltung'], 403);
         }
 
         $data = json_decode($request->getContent(), true);

@@ -48,6 +48,8 @@
               default-type="material"
               v-model="searchQuery"
               :placeholder="t('materialsView.searchListPlaceholder')"
+              scan="all"
+              @scan="handleScan($event.text)"
             />
           </v-col>
           <v-col v-if="activeTab === 'combos'" cols="auto" class="materials-view-combo-toggle">
@@ -91,6 +93,21 @@
             </EButton>
           </v-col>
         </EFilterRow>
+
+        <v-alert
+          v-if="scanStorageFilter && activeTab !== 'storage'"
+          type="info"
+          variant="tonal"
+          density="compact"
+          class="materials-view-scan-filter mb-3"
+        >
+          {{ t('materialsView.scan.storageFiltered', { label: scanStorageFilter.label }) }}
+          <template #append>
+            <EButton variant="text" size="small" @click="scanStorageFilter = null">
+              {{ t('materialsView.scan.clearStorageFilter') }}
+            </EButton>
+          </template>
+        </v-alert>
 
         <!-- Esswaren: Verfall-Filter + Sortierung auf zweiter Zeile -->
         <div v-if="activeTab === 'food'" class="materials-view-food-filters">
@@ -370,6 +387,7 @@ import ELoadingState from '@/components/layout/ELoadingState.vue'
 import EResponsiveDataList from '@/components/layout/EResponsiveDataList.vue'
 import StorageTreeView from '@/components/storage/StorageTreeView.vue'
 import GlobalSearchInput from '@/components/common/GlobalSearchInput.vue'
+import { useScanShowMaterial, type ScanStorageFilter } from '@/composables/scan/useScanShowMaterial'
 import { EButton, EDialog, ESelect, ETextField } from '@/components/form/base'
 import { useDetailTabsStore } from '@/stores/detailTabs'
 import { useToast } from '@/composables/useToast'
@@ -482,6 +500,16 @@ function onMaterialTabChange(tab: unknown) {
 
 // Filter State
 const searchQuery = ref('')
+const scanStorageFilter = ref<ScanStorageFilter | null>(null)
+const { handleScan } = useScanShowMaterial({
+  departmentId: () => currentDepartmentId.value,
+  setSearchText: (text) => {
+    searchQuery.value = text
+  },
+  setStorageFilter: (filter) => {
+    scanStorageFilter.value = filter
+  },
+})
 const selectedCategory = ref('')
 const selectedCondition = ref('')
 const comboFilter = ref<'all' | 'physical' | 'virtual'>('physical')
@@ -710,6 +738,12 @@ const filteredMaterials = computed(() => {
     )
   }
   
+  // 2b. Gescanntes Regal/Fach
+  const storageFilter = scanStorageFilter.value
+  if (storageFilter) {
+    result = result.filter(m => storageFilter.materialIds.has(m.id))
+  }
+
   // 3. Kategorie
   if (selectedCategory.value) {
     result = result.filter(m => m.category?.id === selectedCategory.value)
@@ -733,6 +767,7 @@ const filteredMaterials = computed(() => {
 
 const hasActiveFilters = computed(() => {
   const baseFilters = searchQuery.value
+    || scanStorageFilter.value
     || (!isUserMaterialsBrowseOnly.value && selectedCategory.value)
     || (!isUserMaterialsBrowseOnly.value && selectedCondition.value)
   const comboTypeFilter = activeTab.value === 'combos' && comboFilter.value !== 'all'
@@ -868,6 +903,7 @@ const { clearSearchFromRoute, stripQueryFromDetailRoute } = useListSearchQueryRo
 
 function resetFilters() {
   clearSearchFromRoute()
+  scanStorageFilter.value = null
   selectedCategory.value = ''
   selectedCondition.value = ''
   comboFilter.value = 'physical'
@@ -1032,6 +1068,7 @@ watch(
 
 // Watchers
 watch(currentDepartmentId, (deptId) => {
+  scanStorageFilter.value = null
   if (selectedMaterialId.value) {
     router.replace({
       name: materialTabRouteNames[activeTab.value],

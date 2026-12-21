@@ -60,3 +60,12 @@ export function toScanTarget(response: QrResolveResponse, departmentId: string):
 export async function resolveScanTarget(code: string, departmentId: string): Promise<ScanTarget> {
   return toScanTarget(await resolveQr(code), departmentId)
 }
+
+/** Wie resolveScanTarget, liefert zusätzlich die rohe Antwort (z. B. für qrInternalTarget). */
+export async function resolveScanTargetWithResponse(
+  code: string,
+  departmentId: string,
+): Promise<{ target: ScanTarget; response: QrResolveResponse }> {
+  const response = await resolveQr(code)
+  return { target: toScanTarget(response, departmentId), response }
+}
