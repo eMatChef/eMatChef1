@@ -283,6 +283,26 @@ final class ProfileSecurityController extends AbstractController
         return $this->noStore(new JsonResponse(['trusted_devices' => $this->serializeDevices($user, $request)]));
     }
 
+    /** Abschaltbare Sicherheitsmails; nur die Mail bei Anmeldung auf neuem Gerät (die übrigen sind Pflicht). */
+    #[Route('/notifications', name: 'notifications', methods: ['GET', 'PUT'])]
+    public function notifications(string $id, Request $request): JsonResponse
+    {
+        $user = $this->requireOwnUser($id);
+        if ($user instanceof JsonResponse) {
+            return $user;
+        }
+        if ($request->isMethod('PUT')) {
+            $data = json_decode($request->getContent(), true);
+            if (!\is_array($data) || !\is_bool($data['new_device_login'] ?? null)) {
+                return new JsonResponse(['error' => 'new_device_login (true/false) fehlt'], 400);
+            }
+            $user->setNotifyNewDeviceLogin($data['new_device_login']);
+            $this->entityManager->flush();
+        }
+
+        return $this->noStore(new JsonResponse(['new_device_login' => $user->isNotifyNewDeviceLogin()]));
+    }
+
     #[Route('/activity', name: 'activity', methods: ['GET'])]
     public function activity(string $id, Request $request): JsonResponse
     {

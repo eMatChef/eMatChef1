@@ -30,6 +30,7 @@ class TrustedDeviceService
     public const REASON_TOTP_CHANGED = 'totp_changed';
     public const REASON_PASSWORD = 'password_changed';
     public const REASON_ACCOUNT_DISABLED = 'account_disabled';
+    public const REASON_SECURITY_ALERT = 'security_alert';
 
     public function __construct(
         private readonly EntityManagerInterface $entityManager,

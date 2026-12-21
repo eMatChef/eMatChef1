@@ -166,7 +166,8 @@
         "settingsFixedDates": "Settings · Fixed dates · eMatChef",
         "globalSearch": "Search · eMatChef",
         "helpOverview": "Help · Documentation · eMatChef",
-        "helpDocsEditor": "Edit docs pages · eMatChef"
+        "helpDocsEditor": "Edit docs pages · eMatChef",
+        "securityAlert": "Security report · eMatChef"
       },
       "descriptions": {
         "publicLookup": "Public material and serial number information in eMatChef.",
@@ -3431,7 +3432,9 @@
           "membership_created": "Department assignment added",
           "membership_role_changed": "Role changed",
           "membership_removed": "Department assignment removed",
-          "membership_notification_email_changed": "Notification address changed"
+          "membership_notification_email_changed": "Notification address changed",
+          "security_alert_reported": "“This wasn't me” reported",
+          "security_alert_resolved": "Report resolved (password changed)"
         },
         "loadMore": "Load more",
         "loading": "Loading …",
@@ -3651,7 +3654,15 @@
       "driveSave": "Save licences",
       "driveSaved": "Driving licences saved.",
       "driveLoadError": "Could not load driving licences.",
-      "driveSaveError": "Could not save driving licences."
+      "driveSaveError": "Could not save driving licences.",
+      "securityMails": {
+        "title": "Security emails",
+        "hint": "You always receive an email for important changes to your account (password, email addresses, passkeys, two-factor sign-in, connected sign-ins). Only the email for a sign-in on a new device can be turned off.",
+        "newDevice": "Email when signing in on a new device",
+        "loadError": "Setting could not be loaded.",
+        "saved": "Setting saved.",
+        "saveError": "Setting could not be saved."
+      }
     },
     "confirm": {
       "unsavedTitle": "Unsaved changes",
@@ -3808,7 +3819,8 @@
     "exampleFirstName": "Alex",
     "exampleLastName": "Sample",
     "subtitleForgotRequest": "Enter your email address. We will send you a security code.",
-    "subtitleForgotConfirm": "Enter the code from your email and choose a new password."
+    "subtitleForgotConfirm": "Enter the code from your email and choose a new password.",
+    "securityAlertHint": "All sessions have been ended. Sign in and then change your password."
   },
   "activities": {
     "opening": "Opening activity…",
@@ -14539,5 +14551,14 @@
     "saved": "Company saved",
     "errorLoad": "Companies could not be loaded.",
     "errorSave": "Company could not be saved."
+  },
+  "securityAlert": {
+    "title": "This wasn't me",
+    "confirmText": "You chose “This wasn't me” in a security email. If you confirm, eMatChef immediately ends all sessions of your account and the trust of all devices. Then sign in again and change your password.",
+    "confirm": "End all sessions now",
+    "done": "All sessions and trusted devices have been ended. Sign in now and change your password under Profile → Sign-in. If you no longer know your password, use “Forgot password”.",
+    "login": "Sign in",
+    "forgotPassword": "Forgot password",
+    "invalid": "The link is invalid or has expired (valid for 7 days). Sign in and change your password, or use “Forgot password”."
   }
 }
