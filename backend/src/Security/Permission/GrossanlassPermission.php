@@ -34,6 +34,11 @@ final class GrossanlassPermission
     public const DRIVE_CARD_VERIFY = 'ga.drive_card.verify';
     public const DESK_SHIFT_MANAGE = 'ga.desk_shift.manage';
     public const TRIP_RELEASE = 'ga.trip.release';
+    /**
+     * Kontextabhängig, nicht aus der Rolle: mindestens eine Ressort-Mitgliedschaft mit `can_procure` im GA (Beschaffung im
+     * eigenen Zweig, `GrossanlassAccessService::resolveProcurementGroupScope`). Vergibt `DepartmentPermissionChecker`.
+     */
+    public const PROCUREMENT_DELEGATE = 'ga.procurement.delegate';
 
     /**
      * @return array<string, \Closure(string): bool>

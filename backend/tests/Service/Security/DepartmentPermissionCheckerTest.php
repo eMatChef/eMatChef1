@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\Service\Security;
 
 use App\Entity\Department;
+use App\Entity\Group;
+use App\Entity\GroupMembership;
 use App\Entity\Membership;
 use App\Entity\Organisation;
 use App\Entity\Profile;
@@ -30,6 +32,8 @@ final class DepartmentPermissionCheckerTest extends TestCase
     private array $departments = [];
     /** @var list<Membership> */
     private array $memberships = [];
+    /** @var list<GroupMembership> */
+    private array $groupMemberships = [];
 
     protected function setUp(): void
     {
@@ -205,6 +209,25 @@ final class DepartmentPermissionCheckerTest extends TestCase
         self::assertSame([], $this->checker()->grantedFor($user, self::GA));
     }
 
+    public function testProcurementDelegateKeyComesFromCanProcureInThisGrossanlass(): void
+    {
+        $delegate = $this->user('del');
+        $plain = $this->user('pla');
+        foreach ([$delegate, $plain] as $user) {
+            $this->memberships[] = $this->membership($user, self::GA, 'ga-u');
+        }
+        $group = (new Group())->setId('grp000000001')->setName('Bau')->setDepartment($this->departments[self::GA]);
+        $foreignGroup = (new Group())->setId('grp000000002')->setName('Fremd')->setDepartment($this->departments[self::PLAIN]);
+        $this->groupMemberships[] = (new GroupMembership())->setUser($delegate)->setGroup($group)->setCanProcure(true);
+        $this->groupMemberships[] = (new GroupMembership())->setUser($plain)->setGroup($group)->setCanProcure(false);
+        $this->groupMemberships[] = (new GroupMembership())->setUser($plain)->setGroup($foreignGroup)->setCanProcure(true);
+        $checker = $this->checker();
+
+        self::assertContains(GrossanlassPermission::PROCUREMENT_DELEGATE, $checker->grantedFor($delegate, self::GA));
+        self::assertNotContains(GrossanlassPermission::PROCUREMENT_DELEGATE, $checker->grantedFor($plain, self::GA));
+        self::assertNotContains(GrossanlassPermission::PROCUREMENT_MANAGE, $checker->grantedFor($delegate, self::GA));
+    }
+
     private function checker(): DepartmentPermissionChecker
     {
         $em = $this->entityManager();
@@ -262,10 +285,25 @@ final class DepartmentPermissionCheckerTest extends TestCase
                 return array_values(array_filter($this->memberships, static fn (Membership $m): bool => $m->getUserId() === ($criteria['userId'] ?? null)));
             }
         };
+        $groupMemberships = new class($this->groupMemberships) extends EntityRepository {
+            /** @param list<GroupMembership> $memberships */
+            public function __construct(private array $memberships)
+            {
+            }
+
+            public function findBy(array $criteria, ?array $orderBy = null, $limit = null, $offset = null): array
+            {
+                return array_values(array_filter(
+                    $this->memberships,
+                    static fn (GroupMembership $m): bool => $m->getUserId() === $criteria['userId'] && $m->getCanProcure() === $criteria['canProcure'],
+                ));
+            }
+        };
         $em = $this->createStub(EntityManagerInterface::class);
         $em->method('getRepository')->willReturnCallback(static fn (string $class) => match ($class) {
             Department::class => $departments,
             Membership::class => $memberships,
+            GroupMembership::class => $groupMemberships,
             default => new class extends EntityRepository {
                 public function __construct()
                 {

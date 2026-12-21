@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 
@@ -73,5 +75,25 @@ describe('route meta requirePermission', () => {
       name: 'SettingsMyDepartment',
       params: { departmentId: 'ga1' },
     })
+  })
+
+  it('uses the same permissions for the «Kosten» menu entry as for its route', () => {
+    const sidebar = readFileSync(resolve(__dirname, '../components/layout/SidebarNavigation.vue'), 'utf8')
+    const start = sidebar.indexOf('const showGrossanlassKostenMenu')
+    const block = sidebar.slice(start, sidebar.indexOf('\n})', start))
+    const keys = [...block.matchAll(/GP\.([A-Z_]+)/g)].map((m) => GP[m[1] as keyof typeof GP])
+    expect(keys).toEqual(router.resolve('/ga1/ga/costs').meta.requirePermission)
+    expect(keys).toEqual([GP.PROCUREMENT_MANAGE, GP.PROCUREMENT_DELEGATE])
+  })
+
+  it('opens costs and offers for a procurement delegate but not for a role without the right', async () => {
+    const delegate = await storeWith(session('ga-u', [GP.GMAIL_CONNECT, GP.PROCUREMENT_DELEGATE]))
+    expect(requirePermissionRedirect(router.resolve('/ga1/ga/costs'), delegate)).toBeNull()
+    expect(requirePermissionRedirect(router.resolve('/ga1/ga/procurement/offers'), delegate)).toBeNull()
+    expect(requirePermissionRedirect(router.resolve('/ga1/ga/procurement/orders'), delegate)).not.toBeNull()
+
+    const other = await storeWith(session('ga-lw', [GP.OVERVIEW_VIEW, GP.MATERIAL_VIEW]))
+    expect(requirePermissionRedirect(router.resolve('/ga1/ga/costs'), other)).not.toBeNull()
+    expect(requirePermissionRedirect(router.resolve('/ga1/ga/procurement/offers'), other)).not.toBeNull()
   })
 })

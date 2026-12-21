@@ -661,12 +661,11 @@ import {
 import EmcLogoMark from '@/components/brand/EmcLogoMark.vue'
 import { isDevToolsEnvironment } from '@/utils/devEnvironmentBanner'
 import { getSupplierShopAvailability } from '@/api/supplierShop'
-import { getGrossanlassGroups } from '@/api/grossanlassGroups'
 const route = useRoute()
 const { t } = useI18n()
 const authStore = useAuthStore()
 const { isUserRole, canManageQrContact } = useDepartmentMemberRole()
-const { can: canIn } = useDepartmentPermissions()
+const { can: canIn, canAny: canAnyIn } = useDepartmentPermissions()
 const { count: printCartCount, refresh: refreshPrintCart } = usePrintCart()
 const { mdAndUp } = useDisplay()
 const drawerOpen = defineModel<boolean>({ default: false })
@@ -696,6 +695,7 @@ const myCompanyExpanded = ref(false)
 // Department-ID aus Route oder Store
 /** Recht im angezeigten Department laut Session (nur Menü; das Backend autorisiert). */
 const can = (key: PermissionKey) => canIn(key, departmentId.value)
+const canAny = (keys: PermissionKey[]) => canAnyIn(keys, departmentId.value)
 
 const departmentId = computed(() => {
   return (route.params.departmentId as string) || authStore.activeDepartmentId || ''
@@ -1106,39 +1106,14 @@ const showStatisticsMenu = computed(() => !isDepartmentBasicMemberRole(authStore
 /** Buchhaltung: MW/DC voller Zugriff; L1–L3 nur Gruppenkosten */
 const showAccountingMenu = computed(() => !isSuperAdmin.value && can(DP.ACCOUNTING_VIEW))
 
-/** Grossanlass-Beschaffung: MW/CMW, Mailbox-only oder freigegebene Ressort-Delegierte */
-const procurementDelegateVisible = ref(false)
 const isBereichsleitung = computed(() => gaIsBereichsleitung(authStore.currentDepartmentRole))
+/** Beschaffung im eigenen Ressort-Zweig (`can_procure`), ohne volles Beschaffungsrecht. */
+const isProcurementDelegate = computed(() => !can(GP.PROCUREMENT_MANAGE) && can(GP.PROCUREMENT_DELEGATE))
 
-async function refreshProcurementDelegateVisibility() {
-  const depId = departmentId.value
-  if (!depId || !isGrossanlassDept.value || isSuperAdmin.value) {
-    procurementDelegateVisible.value = false
-    return
-  }
-  if (can(GP.PROCUREMENT_MANAGE) || can(GP.COMPANY_CONTACTS_VIEW)) {
-    procurementDelegateVisible.value = true
-    return
-  }
-  const userId = authStore.userId
-  if (!userId) {
-    procurementDelegateVisible.value = false
-    return
-  }
-  try {
-    const groups = await getGrossanlassGroups(depId)
-    procurementDelegateVisible.value = groups.some((group) =>
-      group.members?.some((member) => member.user_id === userId && member.can_procure),
-    )
-  } catch {
-    procurementDelegateVisible.value = false
-  }
-}
-
+/** Grossanlass-Beschaffung: MW/CMW oder freigegebene Ressort-Delegierte (gleiche Rechte wie die Routen). */
 const showGrossanlassBeschaffungMenu = computed(() => {
   if (isSuperAdmin.value || !isGrossanlassDept.value) return false
-  if (can(GP.PROCUREMENT_MANAGE)) return true
-  return procurementDelegateVisible.value
+  return can(GP.PROCUREMENT_MANAGE) || can(GP.PROCUREMENT_DELEGATE)
 })
 
 const showGrossanlassMailboxOnlyMenu = computed(() => {
@@ -1151,18 +1126,13 @@ const showGrossanlassClosureMenu = computed(() => !isSuperAdmin.value && isGross
 
 const showGrossanlassKostenMenu = computed(() => {
   if (isSuperAdmin.value || !isGrossanlassDept.value) return false
-  return can(GP.OVERVIEW_VIEW)
+  // gleiche Rechte wie die Route `costs` (Entscheid PO, 2026-12-21; Delegierte sehen ihren Zweig)
+  return canAny([GP.PROCUREMENT_MANAGE, GP.PROCUREMENT_DELEGATE])
 })
 
-const grossanlassBeschaffungLink = computed(() => {
-  if (can(GP.PROCUREMENT_MANAGE)) {
-    return getLink('/ga/procurement')
-  }
-  if (procurementDelegateVisible.value) {
-    return getLink('/ga/procurement/offers')
-  }
-  return getLink('/ga/procurement')
-})
+const grossanlassBeschaffungLink = computed(() =>
+  getLink(isProcurementDelegate.value ? '/ga/procurement/offers' : '/ga/procurement'),
+)
 
 /** Stammdaten-Materialien: MW/CMW, Beschaffungs-Delegierte oder Bereichsleitung (Ansicht). */
 const showGrossanlassMaterialsMenu = computed(
@@ -1221,7 +1191,6 @@ watch(
   [departmentId, showSupplierShopLink, isGrossanlassDept],
   () => {
     void refreshSupplierShopAvailability()
-    void refreshProcurementDelegateVisibility()
   },
   { immediate: true },
 )

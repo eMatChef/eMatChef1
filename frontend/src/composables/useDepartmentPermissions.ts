@@ -56,6 +56,8 @@ export const GrossanlassPermission = {
   DRIVE_CARD_VERIFY: 'ga.drive_card.verify',
   DESK_SHIFT_MANAGE: 'ga.desk_shift.manage',
   TRIP_RELEASE: 'ga.trip.release',
+  /** Kontextabhängig: Ressort-Mitgliedschaft mit `can_procure` (Beschaffung im eigenen Zweig). */
+  PROCUREMENT_DELEGATE: 'ga.procurement.delegate',
 } as const
 
 /**

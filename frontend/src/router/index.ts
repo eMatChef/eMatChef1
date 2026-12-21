@@ -1524,7 +1524,7 @@ const routes: RouteRecordRaw[] = [
             component: () => import('@/views/grossanlass/GrossanlassBeschaffungFinanzenView.vue'),
             meta: {
               requiresGrossanlassDepartment: true,
-              requirePermission: GP.PROCUREMENT_MANAGE,
+              requirePermission: [GP.PROCUREMENT_MANAGE, GP.PROCUREMENT_DELEGATE],
               ...routeHead('grossanlassKosten'),
             },
           },
@@ -1575,6 +1575,7 @@ const routes: RouteRecordRaw[] = [
                 component: () => import('@/views/grossanlass/GrossanlassBeschaffungOffertenView.vue'),
                 meta: {
                   requiresGrossanlassDepartment: true,
+                  requirePermission: [GP.PROCUREMENT_MANAGE, GP.PROCUREMENT_DELEGATE],
                   beschaffungTab: 'offers',
                   ...routeHead('grossanlassBeschaffungOfferten'),
                 },
