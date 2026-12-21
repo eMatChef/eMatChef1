@@ -1111,6 +1111,16 @@ const routes: RouteRecordRaw[] = [
         },
       },
       {
+        path: 'repair-orders',
+        name: 'SupplierRepairOrders',
+        component: () => import('@/views/supplier/SupplierRepairOrdersView.vue'),
+        meta: {
+          requiresSupplierAccess: true,
+          requiresSupplierRepairs: true,
+          ...routeHead('supplierRepairOrders'),
+        },
+      },
+      {
         path: 'repair-templates',
         name: 'SupplierRepairTemplates',
         component: () => import('@/views/supplier/SupplierRepairTemplatesView.vue'),

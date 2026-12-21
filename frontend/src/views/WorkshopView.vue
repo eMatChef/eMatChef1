@@ -3,6 +3,10 @@
     <template #title>{{ t('workshop.title') }}</template>
     <template #subtitle>{{ workshopSubtitle }}</template>
     <template #actions>
+      <EButton v-if="canManageWorkshopQr" variant="secondary" @click="showRepairOrders = true">
+        <v-icon icon="mdi-truck-delivery-outline" start size="20" />
+        {{ t('repairOrders.title') }}
+      </EButton>
       <EButton variant="primary" @click="showCreateModal = true">
         <v-icon icon="mdi-plus" start size="20" />
         {{ t('workshop.newTicket') }}
@@ -1007,6 +1011,12 @@
       @writeoff="onTriageWriteoff"
       @resolve-ok="onTriageResolveOk"
     />
+    <WorkshopRepairOrdersDialog
+      v-if="showRepairOrders"
+      :department-id="currentDepartmentId"
+      @close="showRepairOrders = false"
+      @changed="loadData"
+    />
   </PageShell>
 </template>
 
@@ -1059,6 +1069,7 @@ import type { MediaPhoto } from '@/api/media'
 import PhotoGallery from '@/components/media/PhotoGallery.vue'
 import PhotoUpload from '@/components/media/PhotoUpload.vue'
 import WorkshopTriageDialog from '@/components/workshop/WorkshopTriageDialog.vue'
+import WorkshopRepairOrdersDialog from '@/components/workshop/WorkshopRepairOrdersDialog.vue'
 import WorkshopTicketRepairSheetPanel from '@/components/workshop/WorkshopTicketRepairSheetPanel.vue'
 import WorkshopCostSummary from '@/components/workshop/WorkshopCostSummary.vue'
 import WorkshopExternalCleaningPanel from '@/components/workshop/WorkshopExternalCleaningPanel.vue'
@@ -1187,6 +1198,7 @@ const canManageWorkshopQr = computed(() =>
   ['mw', 'dc', 'matwart', 'depchef'].includes(departmentRole.value)
 )
 const canUploadWorkshopPhotos = computed(() => canManageWorkshopQr.value)
+const showRepairOrders = ref(false)
 
 const ticketPhotos = computed((): MediaPhoto[] => {
   return filterMediaPhotos(selectedTicket.value?.photos)

@@ -187,6 +187,7 @@
         "supplierTemplates": "Meine Firma · Vorlagen · eMatChef",
         "supplierRepairs": "Meine Firma · Reparaturen · eMatChef",
         "supplierRepairTemplates": "Meine Firma · Reparatur-Vorlagen · eMatChef",
+        "supplierRepairOrders": "Meine Firma · Reparaturaufträge · eMatChef",
         "settingsSupplierDeliveries": "Einstellungen · Lieferanten-Übergaben · eMatChef",
         "accountingGroupCosts": "Gruppenkosten · eMatChef",
         "accountingAmortization": "Abschreibung · eMatChef",
@@ -2202,6 +2203,7 @@
     "myCompanyDeliveries": "Übergaben",
     "myCompanyTemplates": "Vorlagen",
     "myCompanyRepairs": "Reparaturen",
+    "myCompanyRepairOrders": "Reparaturaufträge",
     "myCompanyRepairTemplates": "Reparatur-Vorlagen",
     "devUiPlayground": "UI Sandbox",
     "planung": "Planung",
@@ -2577,6 +2579,66 @@
     },
     "errors": {
       "nameRequired": "Name ist erforderlich."
+    }
+  },
+  "repairOrders": {
+    "title": "Reparaturaufträge",
+    "hint": "Ein Auftrag bündelt mehrere externe Werkstatt-Tickets an eine Firma. Die Firma repariert bis zum Kostendach ohne Rückfrage.",
+    "supplierHint": "Aufträge von Vereinen mit mehreren Materialien. Liegt deine Schätzung über dem Kostendach, wartet der Auftrag auf die Freigabe des Vereins. Vor dem Versand alle Tickets unter «Reparaturen» abschliessen.",
+    "empty": "Noch keine Reparaturaufträge",
+    "new": "Neuer Auftrag",
+    "noEligibleTickets": "Keine passenden Tickets. In den Auftrag kommen externe Reparatur- oder Reinigungs-Tickets, die noch nicht an eine Firma gesendet wurden.",
+    "deliveryMethod": "Lieferart",
+    "delivery": {
+      "shipping": "Versand",
+      "dropoff": "Abgabe vor Ort"
+    },
+    "returnAddress": "Rücksendeadresse",
+    "costCap": "Kostendach (CHF)",
+    "costCapHint": "Bis zu diesem Betrag repariert die Firma ohne Rückfrage. Leer = kein Kostendach.",
+    "note": "Bemerkung",
+    "contact": "Kontakt",
+    "estimatedTotal": "Schätzung (CHF)",
+    "estimateHint": "Über dem Kostendach wartet der Auftrag auf die Freigabe des Vereins.",
+    "finalAmount": "Schlussbetrag (CHF)",
+    "invoice": "Rechnung (PDF)",
+    "uploadInvoice": "Rechnung hochladen (PDF)",
+    "replaceInvoice": "Rechnung ersetzen",
+    "ticketsHint": "Positionen, Fotos und Abschluss je Material unter «Reparaturen».",
+    "saveDraft": "Als Entwurf speichern",
+    "saveAndSubmit": "Auftrag erteilen",
+    "submitted": "Auftrag erteilt",
+    "saved": "Gespeichert",
+    "cancelTitle": "Auftrag stornieren",
+    "cancelMessage": "Die Tickets gehen zurück in die Werkstatt. Bereits gesendete Tickets bleiben der Firma zugewiesen.",
+    "errorLoad": "Aufträge konnten nicht geladen werden",
+    "errorSave": "Aktion fehlgeschlagen",
+    "columns": {
+      "company": "Firma",
+      "status": "Status",
+      "tickets": "Material",
+      "amounts": "Beträge"
+    },
+    "status": {
+      "draft": "Entwurf",
+      "submitted": "Erteilt",
+      "received": "Eingetroffen",
+      "in_progress": "In Arbeit",
+      "quote_needed": "Freigabe nötig",
+      "shipped": "Zurückgesendet",
+      "completed": "Abgeschlossen",
+      "cancelled": "Storniert"
+    },
+    "departmentAction": {
+      "submitted": "Erteilen",
+      "cancelled": "Stornieren",
+      "in_progress": "Schätzung freigeben",
+      "completed": "Zurückerhalten"
+    },
+    "supplierAction": {
+      "received": "Material erhalten",
+      "in_progress": "Arbeit beginnen",
+      "shipped": "Zurücksenden"
     }
   },
   "supplierRepairs": {
