@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Service\Workshop;
 
 use App\Entity\MaterialBatch;
-use App\Entity\MaterialHistory;
 use App\Entity\MaterialItem;
+use App\Service\Log\LogService;
 use App\Entity\User;
 use App\Entity\WorkshopTicket;
 use Doctrine\ORM\EntityManagerInterface;
@@ -18,6 +18,7 @@ final class WorkshopWriteoffRepurposeService
 {
     public function __construct(
         private EntityManagerInterface $entityManager,
+        private LogService $logService,
         private WorkshopSparePartsCategoryBootstrapService $sparePartsCategoryBootstrap,
     ) {
     }
@@ -99,13 +100,13 @@ final class WorkshopWriteoffRepurposeService
                 'quantity_unit' => $quantityUnit,
                 'source_material_id' => $sourceMaterial->getId(),
                 'source_ticket_id' => $ticket->getId(),
-            ], $actor);
+            ], $actor, $ticket);
         } else {
             $this->createMaterialHistoryEntry($targetMaterial, 'stock_adjustment', [
                 'source_material_id' => $sourceMaterial->getId(),
                 'source_ticket_id' => $ticket->getId(),
                 'stock_already_booked' => true,
-            ], $actor);
+            ], $actor, $ticket);
         }
 
         $ticketBatch = $ticket->getMaterialBatch();
@@ -126,25 +127,20 @@ final class WorkshopWriteoffRepurposeService
         ];
     }
 
+    /** Verlaufseintrag am Material; `reason` wird zur Notiz, Charge und Ticket erscheinen in `related`. */
     private function createMaterialHistoryEntry(
         MaterialItem $material,
         string $action,
         array $changes,
         ?User $actor,
+        WorkshopTicket $ticket,
     ): void {
-        $history = new MaterialHistory();
-        $history->setMaterialItem($material);
-        $history->setAction($action);
-        $history->setSnapshot([
-            'condition' => $material->getCondition(),
-            'name' => $material->getName(),
-        ]);
-        $history->setChanges($changes);
-
-        if ($actor instanceof User) {
-            $history->setUser($actor);
+        $related = [['type' => 'workshop_ticket', 'id' => (string) $ticket->getId()]];
+        if (is_string($changes['batch_id'] ?? null)) {
+            $related[] = ['type' => 'batch', 'id' => $changes['batch_id']];
         }
-
-        $this->entityManager->persist($history);
+        $note = is_string($changes['reason'] ?? null) ? $changes['reason'] : null;
+        unset($changes['reason']);
+        $this->logService->material($material, 'material.' . $action, $changes, $related, $note, $actor);
     }
 }

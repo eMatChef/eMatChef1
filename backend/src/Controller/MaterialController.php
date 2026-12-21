@@ -3,11 +3,11 @@
 namespace App\Controller;
 
 use App\Entity\MaterialItem;
+use App\Service\Log\LogService;
 use App\Security\Permission\DepartmentPermission;
 use App\Service\Security\DepartmentPermissionChecker;
 use App\Entity\MaterialBatch;
 use App\Entity\BatchStorageAllocation;
-use App\Entity\MaterialHistory;
 use App\Entity\MaterialComboComponent;
 use App\Entity\MaterialComboOption;
 use App\Entity\MaterialComboOptionDelta;
@@ -48,6 +48,7 @@ class MaterialController extends AbstractController
         private JsPdfCatalogSyncService $jsPdfCatalogSync,
         private JsLeihkatalogCatalogService $jsLeihkatalogCatalog,
         private DepartmentPermissionChecker $permissions,
+        private LogService $logService,
     ) {}
 
     /**
@@ -630,7 +631,10 @@ class MaterialController extends AbstractController
             $this->entityManager->flush();
 
             // History-Eintrag: Erstellung
-            $this->createHistoryEntry($material, 'created');
+            $this->createHistoryEntry($material, 'material.created', array_map(
+                static fn (mixed $value): array => ['old' => null, 'new' => $value],
+                array_filter($this->buildSnapshot($material), static fn (mixed $value): bool => $value !== null),
+            ));
             $this->entityManager->flush();
 
             // Bei serialisierten Materialien: Seriennummern als einzelne Batches erstellen
@@ -1837,7 +1841,7 @@ class MaterialController extends AbstractController
             $newSnapshot = $this->buildSnapshot($material);
             $changes = $this->computeChanges($oldSnapshot, $newSnapshot);
             if (!empty($changes)) {
-                $this->createHistoryEntry($material, 'updated', $changes);
+                $this->createHistoryEntry($material, 'material.updated', $changes);
             }
 
             $this->entityManager->flush();
@@ -1890,7 +1894,7 @@ class MaterialController extends AbstractController
 
         $material->setComboStatus('ready');
         $material->updateTimestamps();
-        $this->createHistoryEntry($material, 'updated', ['combo_status' => ['old' => 'draft', 'new' => 'ready']]);
+        $this->createHistoryEntry($material, 'material.updated', ['combo_status' => ['old' => 'draft', 'new' => 'ready']]);
         $this->entityManager->flush();
 
         return new JsonResponse($this->serializeMaterial($material, true));
@@ -1922,7 +1926,7 @@ class MaterialController extends AbstractController
 
         $material->setComboStatus('draft');
         $material->updateTimestamps();
-        $this->createHistoryEntry($material, 'updated', ['combo_status' => ['old' => 'ready', 'new' => 'draft']]);
+        $this->createHistoryEntry($material, 'material.updated', ['combo_status' => ['old' => 'ready', 'new' => 'draft']]);
         $this->entityManager->flush();
 
         return new JsonResponse($this->serializeMaterial($material, true));
@@ -2241,7 +2245,7 @@ class MaterialController extends AbstractController
             }
 
             // History-Eintrag für Batch-Hinzufügung
-            $this->createHistoryEntry($material, 'batch_added', [
+            $this->createHistoryEntry($material, 'batch.added', [
                 'batch_id' => ['old' => null, 'new' => $batch->getId()],
                 'qty' => ['old' => null, 'new' => $batch->getQty()],
                 'acquired_on' => ['old' => null, 'new' => $acquiredOnDate->format('Y-m-d')],
@@ -2251,7 +2255,7 @@ class MaterialController extends AbstractController
                 'slot_id' => ['old' => null, 'new' => $batch->getSlotId()],
                 'batch.ean' => ['old' => null, 'new' => $batch->getEan()],
                 'batch.barcode_tag' => ['old' => null, 'new' => $batch->getBarcodeTag()],
-            ]);
+            ], $batch->getId());
 
             $this->entityManager->flush();
 
@@ -2518,13 +2522,13 @@ class MaterialController extends AbstractController
                     $this->entityManager->persist($batch);
                 }
 
-                $this->createHistoryEntry($material, 'batch_added', [
+                $this->createHistoryEntry($material, 'batch.added', [
                     'batch_id' => ['old' => null, 'new' => $batch->getId()],
                     'qty' => ['old' => null, 'new' => 1],
                     'serial_number' => ['old' => null, 'new' => $sn],
                     'batch.ean' => ['old' => null, 'new' => $batch->getEan()],
                     'batch.barcode_tag' => ['old' => null, 'new' => $batch->getBarcodeTag()],
-                ]);
+                ], $batch->getId());
 
                 if (!$this->shouldSkipBatchPublicCode($material, $batch)) {
                     $this->publicCodeService->ensureMaterialPublicCode($material, $this->getActorUserId());
@@ -2729,7 +2733,7 @@ class MaterialController extends AbstractController
             // History-Eintrag nur wenn sich etwas geändert hat
             if (!empty($batchChanges)) {
                 $batchChanges['batch_id'] = ['old' => $batch->getId(), 'new' => $batch->getId()];
-                $this->createHistoryEntry($material, 'batch_updated', $batchChanges);
+                $this->createHistoryEntry($material, 'batch.updated', $batchChanges, $batch->getId());
             }
 
             $this->entityManager->flush();
@@ -2939,13 +2943,13 @@ class MaterialController extends AbstractController
             return new JsonResponse(['error' => 'Charge hat keinen Lagerplatz oder from_allocation_id fehlt bei Allokationen'], 400);
         }
 
-        $this->createHistoryEntry($material, 'batch_moved', [
+        $this->createHistoryEntry($material, 'batch.moved', [
             'batch_id' => ['old' => $batchId, 'new' => $batchId],
             'qty_moved' => ['old' => null, 'new' => $moveQty],
             'to_rack_id' => ['old' => null, 'new' => $toRackId],
             'to_slot_id' => ['old' => null, 'new' => $toSlotId],
             'to_container_batch_id' => ['old' => null, 'new' => $toContainerBatchId],
-        ]);
+        ], $batchId);
 
         $this->entityManager->flush();
 
@@ -3246,11 +3250,11 @@ class MaterialController extends AbstractController
                 $material->updateTimestamps();
             }
 
-            $this->createHistoryEntry($material, 'split_serialized', [
+            $this->createHistoryEntry($material, 'batch.split', [
                 'source_batch_id' => ['old' => null, 'new' => $sourceBatch->getId()],
                 'split_quantity' => ['old' => 0, 'new' => $quantity],
                 'conversion_group_id' => ['old' => null, 'new' => $conversionGroupId],
-            ]);
+            ], $sourceBatch->getId());
 
             $em->flush();
             $connection->commit();
@@ -3296,55 +3300,6 @@ class MaterialController extends AbstractController
         $this->entityManager->flush();
 
         return new JsonResponse(['success' => true]);
-    }
-
-    /**
-     * History Log für ein Material abrufen
-     */
-    #[Route('/{id}/history', name: 'history', methods: ['GET'])]
-    #[IsGranted('ROLE_USER')]
-    public function history(string $id): JsonResponse
-    {
-        $material = $this->entityManager->getRepository(MaterialItem::class)->find($id);
-        
-        if (!$material) {
-            return new JsonResponse(['error' => 'Material nicht gefunden'], 404);
-        }
-        $accessCheck = $this->assertDepartmentAccess($material->getDepartmentId());
-        if ($accessCheck instanceof JsonResponse) {
-            return $accessCheck;
-        }
-
-        $entries = $this->entityManager->getRepository(MaterialHistory::class)
-            ->createQueryBuilder('h')
-            ->leftJoin('h.user', 'u')
-            ->leftJoin('u.profile', 'p')
-            ->addSelect('u', 'p')
-            ->where('h.materialItemId = :materialId')
-            ->setParameter('materialId', $id)
-            ->orderBy('h.createdAt', 'DESC')
-            ->getQuery()
-            ->getResult();
-
-        $result = [];
-        foreach ($entries as $entry) {
-            $user = $entry->getUser();
-            $profile = $user?->getProfile();
-            
-            $result[] = [
-                'id' => $entry->getId(),
-                'action' => $entry->getAction(),
-                'snapshot' => $entry->getSnapshot(),
-                'changes' => $entry->getChanges(),
-                'created_at' => $entry->getCreatedAt()->format('c'),
-                'user' => $user ? [
-                    'id' => $user->getId(),
-                    'name' => $profile ? trim($profile->getFirstName() . ' ' . $profile->getLastName()) : 'Unbekannt',
-                ] : null,
-            ];
-        }
-
-        return new JsonResponse($result);
     }
 
     // ==========================================
@@ -4574,23 +4529,11 @@ class MaterialController extends AbstractController
     }
 
     /**
-     * Erstellt einen History-Eintrag für ein Material
+     * Eintrag im Materialverlauf (log_dep_material); die Charge erscheint zusätzlich in ihrem eigenen Verlauf.
      */
-    private function createHistoryEntry(MaterialItem $material, string $action, array $changes = []): void
+    private function createHistoryEntry(MaterialItem $material, string $action, array $changes = [], ?string $batchId = null): void
     {
-        $history = new MaterialHistory();
-        $history->setMaterialItem($material);
-        $history->setAction($action);
-        $history->setSnapshot($this->buildSnapshot($material));
-        $history->setChanges($changes);
-
-        // User aus Security-Context
-        $user = $this->getUser();
-        if ($user instanceof User) {
-            $history->setUser($user);
-        }
-
-        $this->entityManager->persist($history);
+        $this->logService->material($material, $action, $changes, $batchId !== null ? [['type' => 'batch', 'id' => $batchId]] : []);
     }
 
     /**

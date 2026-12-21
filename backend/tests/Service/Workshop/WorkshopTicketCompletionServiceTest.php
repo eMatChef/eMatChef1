@@ -6,6 +6,7 @@ namespace App\Tests\Service\Workshop;
 
 use App\Entity\MaterialItem;
 use App\Entity\WorkshopTicket;
+use App\Service\Log\LogService;
 use App\Service\Workshop\WorkshopPartsUsedValidator;
 use App\Service\Workshop\WorkshopTicketCompletionService;
 use App\Service\Workshop\WorkshopWriteoffRepurposeService;
@@ -140,6 +141,7 @@ class WorkshopTicketCompletionServiceTest extends TestCase
         return new WorkshopTicketCompletionService(
             $em,
             $this->createMock(WorkshopWriteoffRepurposeService::class),
+            new LogService($em),
         );
     }
 

@@ -6,7 +6,6 @@ use App\Entity\WorkshopTicket;
 use App\Entity\WorkshopTicketHistory;
 use App\Entity\MaterialItem;
 use App\Entity\MaterialBatch;
-use App\Entity\MaterialHistory;
 use App\Entity\Activity;
 use App\Entity\ActivityIssueReport;
 use App\Entity\Department;
@@ -1169,28 +1168,6 @@ class WorkshopController extends AbstractController
             ];
         }
         $history->setSnapshot($snapshot);
-        $history->setChanges($changes);
-
-        $user = $this->getUser();
-        if ($user instanceof User) {
-            $history->setUser($user);
-        }
-
-        $this->entityManager->persist($history);
-    }
-
-    /**
-     * Erstellt einen MaterialHistory-Eintrag (für Material-Zustandsänderungen)
-     */
-    private function createMaterialHistoryEntry(MaterialItem $material, string $action, array $changes): void
-    {
-        $history = new MaterialHistory();
-        $history->setMaterialItem($material);
-        $history->setAction($action);
-        $history->setSnapshot([
-            'condition' => $material->getCondition(),
-            'name' => $material->getName(),
-        ]);
         $history->setChanges($changes);
 
         $user = $this->getUser();

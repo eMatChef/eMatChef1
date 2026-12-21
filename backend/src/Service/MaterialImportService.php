@@ -8,13 +8,13 @@ use App\Entity\Address;
 use App\Entity\BatchStorageAllocation;
 use App\Entity\Department;
 use App\Entity\MaterialBatch;
-use App\Entity\MaterialHistory;
 use App\Entity\MaterialItem;
 use App\Entity\StorageRack;
 use App\Entity\StorageSlot;
 use App\Entity\User;
 use App\Security\Permission\DepartmentPermission;
 use App\Security\Permission\DepartmentPermissionMatrix;
+use App\Service\Log\LogService;
 use App\Service\Public\PublicCodeService;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -28,6 +28,7 @@ class MaterialImportService
         private EntityManagerInterface $entityManager,
         private PublicCodeService $publicCodeService,
         private MaterialWizardSupplierService $materialWizardSupplierService,
+        private LogService $logService,
     ) {
     }
 
@@ -498,7 +499,7 @@ class MaterialImportService
         }
 
         $this->entityManager->persist($material);
-        $this->createHistoryEntry($material, 'created', [], $actor);
+        $this->logService->material($material, 'material.created', [], [], null, $actor);
 
         $acquiredOn = new \DateTime($parsed['acquired_on']);
         $batch = new MaterialBatch();
@@ -1445,17 +1446,5 @@ class MaterialImportService
         }
 
         return number_format((float) $s, 2, '.', '');
-    }
-
-    private function createHistoryEntry(MaterialItem $material, string $action, array $changes, ?User $user): void
-    {
-        $history = new MaterialHistory();
-        $history->setMaterialItem($material);
-        $history->setAction($action);
-        $history->setChanges($changes);
-        if ($user) {
-            $history->setUser($user);
-        }
-        $this->entityManager->persist($history);
     }
 }

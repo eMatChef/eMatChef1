@@ -55,6 +55,7 @@ class DemoSetupResetter
         'demo_seed_record' => 'Seed-Ledger',
         'audit_event' => 'Audit-Protokoll',
         'log_system_mail' => 'Mail-Versandprotokoll',
+        'log_dep_material' => 'Materialverlauf',
         'supplier_favorite' => 'Favoriten Verein ↔ Firma (keine Einrichtungsdaten)',
     ];
 
