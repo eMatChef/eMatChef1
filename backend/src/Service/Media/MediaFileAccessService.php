@@ -13,6 +13,7 @@ use App\Entity\ActivityIssueReport;
 use App\Entity\ActivityJsOrder;
 use App\Entity\Department;
 use App\Entity\Membership;
+use App\Entity\RepairOrder;
 use App\Entity\User;
 use App\Security\Permission\DepartmentPermission;
 use App\Security\Permission\DepartmentPermissionMatrix;
@@ -21,6 +22,8 @@ use App\Service\ActivityAccessService;
 use App\Service\Grossanlass\GrossanlassAccessService;
 use App\Service\Issue\IssuePhotoAccessService;
 use App\Service\Material\MaterialPhotoAccessService;
+use App\Service\Supplier\SupplierCompanyAccessService;
+use App\Service\Workshop\RepairOrderService;
 use App\Service\Workshop\WorkshopPhotoAccessService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
@@ -37,6 +40,8 @@ class MediaFileAccessService
         private ActivityAccessService $activityAccess,
         private GrossanlassAccessService $grossanlassAccess,
         private AdminCapabilityChecker $adminCapabilities,
+        private RepairOrderService $repairOrders,
+        private SupplierCompanyAccessService $supplierAccess,
     ) {
     }
 
@@ -55,8 +60,28 @@ class MediaFileAccessService
             MediaStorageService::CONTEXT_GROSSANLASS_MAP => $this->assertGrossanlassMap($user, $departmentId, $contextId),
             MediaStorageService::CONTEXT_GROSSANLASS_REPORT => $this->assertGrossanlassReport($user, $departmentId, $contextId),
             MediaStorageService::CONTEXT_USER_DRIVE_LICENSE => $this->assertOwnDriveLicense($user, $contextId),
+            MediaStorageService::CONTEXT_REPAIR_ORDER => $this->assertRepairOrder($user, $departmentId, $contextId),
             default => throw new \InvalidArgumentException('Ungültiger Medien-Kontext'),
         };
+    }
+
+    /** Rechnung am Reparaturauftrag: Werkstatt des Vereins oder Mitglied der beauftragten Firma. */
+    private function assertRepairOrder(User $user, string $departmentId, string $orderId): void
+    {
+        $order = $this->entityManager->find(RepairOrder::class, $orderId);
+        if (!$order instanceof RepairOrder || $order->getDepartment()->getId() !== $departmentId) {
+            throw new \InvalidArgumentException('Datei nicht gefunden');
+        }
+        if ($this->repairOrders->canManage($user, $departmentId)) {
+            return;
+        }
+        $companyId = $order->getSupplierCompany()?->getId();
+        if ($companyId !== null && !$order->isDraft()) {
+            $this->supplierAccess->requireRepairsAccess($user, $companyId);
+
+            return;
+        }
+        throw new AccessDeniedHttpException('Kein Zugriff auf diese Datei');
     }
 
     private function assertMaterial(User $user, string $departmentId, string $materialId): void

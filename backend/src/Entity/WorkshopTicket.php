@@ -207,6 +207,11 @@ class WorkshopTicket
     #[ORM\JoinColumn(name: 'assigned_to_supplier_company_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
     private ?SupplierCompany $assignedToSupplierCompany = null;
 
+    /** Reparaturauftrag, in dem das Ticket an die Firma geht (null = Einzelticket). */
+    #[ORM\ManyToOne(targetEntity: RepairOrder::class, inversedBy: 'tickets')]
+    #[ORM\JoinColumn(name: 'repair_order_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
+    private ?RepairOrder $repairOrder = null;
+
     /** Geschätzte Kosten */
     #[ORM\Column(name: 'estimated_cost', type: 'decimal', precision: 10, scale: 2, nullable: true)]
     private ?string $estimatedCost = null;
@@ -420,6 +425,21 @@ class WorkshopTicket
 
     public function getUpdatedAt(): \DateTime { return $this->updatedAt; }
     public function setUpdatedAt(\DateTime $updatedAt): self { $this->updatedAt = $updatedAt; return $this; }
+
+    public function getRepairOrder(): ?RepairOrder
+    {
+        return $this->repairOrder;
+    }
+
+    public function setRepairOrder(?RepairOrder $repairOrder): self
+    {
+        $this->repairOrder?->getTickets()->removeElement($this);
+        $this->repairOrder = $repairOrder;
+        if ($repairOrder !== null && !$repairOrder->getTickets()->contains($this)) {
+            $repairOrder->getTickets()->add($this);
+        }
+        return $this;
+    }
 
     public function updateTimestamps(): void
     {

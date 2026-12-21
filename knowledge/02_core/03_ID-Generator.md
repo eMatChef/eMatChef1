@@ -253,6 +253,7 @@ Lücken: keine Tests für `IdGenerator` (Formate, Längen, Kollisionswiederholun
 | `sto` | TOTP secret | `UserTotp` | nein |
 | `wdr` | department repair template | `DepartmentRepairTemplate` | nein |
 | `whi` | workshop ticket history | `WorkshopTicketHistory` | Entstehung |
+| `wro` | repair order | `RepairOrder` | Entstehung |
 | `wrt` | repair template | `RepairTemplate` | nein |
 | `wtk` | workshop ticket | `WorkshopTicket` | Entstehung |
 | `xci` | catalogue item | `SupplierCatalogItem` | nein |

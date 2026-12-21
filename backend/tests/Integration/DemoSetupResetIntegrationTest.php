@@ -379,7 +379,7 @@ final class DemoSetupResetIntegrationTest extends TestCase
                 'department_grossanlass_mail_template', 'department_grossanlass_map', 'department_grossanlass_order_archive_log', 'department_grossanlass_order_event', 'department_grossanlass_pack', 'department_grossanlass_participant', 'department_grossanlass_staffing_assignment', 'department_grossanlass_staffing_log', 'department_grossanlass_staffing_need', 'department_grossanlass_task',
                 'department_display_block', 'department_grossanlass_change_request', 'department_grossanlass_ext_payload', 'department_grossanlass_ext_record', 'department_grossanlass_ext_run', 'department_grossanlass_ext_source', 'department_grossanlass_dispatch_event', 'department_grossanlass_skill', 'department_grossanlass_tour', 'department_grossanlass_unterlager', 'department_grossanlass_vehicle_need', 'department_grossanlass_workshop_case', 'department_print_preset', 'department_repair_template',
                 'department_vehicle', 'external_structure_identity', 'inbox_message', 'inventory_task', 'material_item', 'material_template', 'onboarding_sandbox_state', 'print_layout',
-                'print_task_item', 'public_code', 'public_found_item_message', 'storage_rack', 'supplier_delivery', 'workshop_ticket',
+                'print_task_item', 'public_code', 'public_found_item_message', 'repair_order', 'storage_rack', 'supplier_delivery', 'workshop_ticket',
             ];
             $unknown = array_diff($c->resetter->departmentScopedTables(), $classified, $known);
             self::assertSame([], array_values($unknown), 'Neue Tabelle mit Department-Bezug: im DemoSetupResetter als BEHALTEN oder ZURÜCKSETZEN einordnen, sonst bleibt sie blockierend (sicher).');

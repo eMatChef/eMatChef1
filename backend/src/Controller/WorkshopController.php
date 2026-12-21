@@ -1359,6 +1359,7 @@ class WorkshopController extends AbstractController
             'strategy_label' => $ticket->getStrategyLabel(),
             'phase' => $ticket->getPhase(),
             'phase_label' => $ticket->getPhaseLabel(),
+            'repair_order_id' => $ticket->getRepairOrder()?->getId(),
             'title' => $ticket->getTitle(),
             'description' => $ticket->getDescription(),
             'estimated_cost' => $ticket->getEstimatedCost(),
