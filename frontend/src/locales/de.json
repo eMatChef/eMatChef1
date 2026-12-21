@@ -8267,18 +8267,20 @@
     },
     "log": {
       "title": "Versandprotokoll",
-      "hint": "Kurzprotokoll ohne sensiblen Inhalt: Zeitpunkt, Art, Absender-Adresse, Empfänger, Betreff — auch fehlgeschlagene Versuche. Keine Passwörter, kein Link-Token, kein Mailtext. Maximal 500 Einträge in var/app/mail_send_log.json.",
+      "hint": "Protokoll ohne Mailinhalt: Mail-ID, Zeitpunkt, Art, Empfänger, Betreff, Status, Fehler. Keine Passwörter, kein Link-Token, kein Mailtext. Einträge werden nach 180 Tagen gelöscht.",
       "loading": "Lade Log...",
       "empty": "Noch keine Einträge.",
       "dash": "—",
       "loadError": "Log konnte nicht geladen werden.",
       "columns": {
         "time": "Zeit",
+        "id": "Mail-ID",
         "kind": "Art",
-        "from": "Von",
         "to": "An",
-        "subject": "Betreff"
+        "subject": "Betreff",
+        "error": "Fehler"
       },
+      "searchLabel": "Mail-ID suchen",
       "failedSuffix": "fehlgeschlagen",
       "kinds": {
         "authVerifyEmail": "Registrierung · E-Mail bestätigen",
@@ -8293,8 +8295,7 @@
         "jsOrderCoach": "J+S · Coach-Bestellung",
         "publicFoundItem": "Öffentlich · Fund-Hinweis",
         "mailOutbound": "Systemmail",
-        "mailTest": "Testmail (Einstellungen)",
-        "mailTestFailed": "Testmail fehlgeschlagen"
+        "mailTest": "Testmail (Einstellungen)"
       }
     }
   },

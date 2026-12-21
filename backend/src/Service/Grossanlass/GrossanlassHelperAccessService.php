@@ -60,7 +60,7 @@ final class GrossanlassHelperAccessService
                 . "Der Link gilt bis {$until} und nur für dich. Gib ihn nicht weiter.\n\n"
                 . "Hello {$name}\n\nThis is your personal link for “{$department->getName()}”: you can see your assignments and tasks and enter when you are available. The link is valid until {$until} and only for you.\n",
             );
-        $this->mailer->send(MailLogKind::stamp($message, 'ga.helper_access'));
+        $this->mailer->send(MailLogKind::context(MailLogKind::stamp($message, 'ga.helper_access'), null, $department->getId(), $department->getOrganisationId()));
 
         return ['sent' => true, 'expires_at' => $row->getExpiresAt()->format(\DateTimeInterface::ATOM)];
     }
