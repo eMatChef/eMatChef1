@@ -7,6 +7,7 @@
     :label="label"
     :clearable="clearable"
     :clear-aria-label="clearAriaLabel"
+    :scan="scan"
     class="e-search-field"
     @update:model-value="onUpdate"
     @focus="$emit('focus', $event)"
@@ -14,6 +15,7 @@
     @input="$emit('input', $event)"
     @keydown="$emit('keydown', $event)"
     @clear="$emit('clear')"
+    @scan="$emit('scan', $event)"
   >
     <slot />
   </SearchFieldInput>
@@ -21,7 +23,7 @@
 
 <script setup lang="ts">
 import { computed, ref, useAttrs, useId } from 'vue'
-import SearchFieldInput from '@/components/common/SearchFieldInput.vue'
+import SearchFieldInput, { type SearchFieldScanEvent } from '@/components/common/SearchFieldInput.vue'
 
 defineOptions({ inheritAttrs: false, name: 'ESearchField' })
 
@@ -31,9 +33,11 @@ const props = withDefaults(
     label?: string
     clearable?: boolean
     clearAriaLabel?: string
+    scan?: false | 'qr' | '1d' | 'all'
   }>(),
   {
     clearable: true,
+    scan: false,
   },
 )
 
@@ -51,6 +55,7 @@ defineEmits<{
   input: [event: Event]
   keydown: [event: KeyboardEvent]
   clear: []
+  scan: [payload: SearchFieldScanEvent]
 }>()
 
 function onUpdate(value: string) {

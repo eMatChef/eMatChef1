@@ -1,6 +1,6 @@
-# 04 Superadmin und Zugriff im Department (Denkvorlage)
+# 04 Superadmin und Zugriff im Department
 
-Stand 2026-10-27. Offener Task nach dem Neuaufbau ([02](./02_Umsetzungsplan-Neuaufbau.md)): Der Superadmin soll im Department oder Grossanlass nicht mehr automatisch alles dürfen. Dieses Dokument hält Entscheide, den Ist-Stand und die offenen Fragen fest, damit sie vor der Umsetzung durchdacht werden. Umgesetzt ist davon nur die Matrix für Orgchef und Suborgchef; nichts davon ohne Freigabe PO bauen.
+Stand 2026-12-18. Offener Task nach dem Neuaufbau ([02](./02_Umsetzungsplan-Neuaufbau.md)): Der Superadmin soll im Department oder Grossanlass nicht mehr automatisch alles dürfen. Die offenen Fragen vom 2026-10-27 sind seit 2026-12-18 entschieden. Umgesetzt ist davon nur die Matrix für Orgchef und Suborgchef; der Rest ist `GEPLANT` und wird erst nach Freigabe des Issues gebaut.
 
 ## Zwei Rollenbilder
 
@@ -11,9 +11,14 @@ Stand 2026-10-27. Offener Task nach dem Neuaufbau ([02](./02_Umsetzungsplan-Neua
 ## Zielbild Superadmin
 
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) Der Superadmin ist die oberste Stufe: In der Struktur kann er alles (wie Orgchef/Suborgchef, die er ersetzt).
-- `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) Will er im Department arbeiten, braucht er die **Freigabe** von `mw` oder `dc` dieses Departments oder Grossanlasses. Hat das Department keinen `mw`/`dc` mehr, kann der Superadmin einen einsetzen (wie Orgchef/Suborgchef).
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) Will er im Department arbeiten, braucht er die **Freigabe** von `mw` oder `dc` dieses Departments oder Grossanlasses.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-12-18) Fehlen `mw` und `dc`, setzt der Superadmin einen ein (wie Orgchef/Suborgchef). Sich selbst eintragen darf ein Admin nur in diesem Fall und nur als `mw`/`dc`; sonst tragen ihn `mw`/`dc` ein.
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) Der Superadmin ist ein Flag am Profil (`ROLE_SUPERADMIN` in `profile.roles`), kein eigener Kontotyp. Er kann also zugleich Mitglied eines Departments sein.
-- `GEPLANT` (Vorschlag, nicht bestätigt) Die Freigabe ist eine **normale Mitgliedschaft**: `mw`/`dc` tragen den Superadmin mit einer Rolle ein; dann hat er dort die Rechte dieser Rolle, sonst nur die Zusätze der Struktur. Kein neuer Datensatz, keine Ablaufzeit. Die Alternative (zeitlich begrenzte Support-Freigabe mit Audit-Eintrag) ist verworfen, solange die Mitgliedschaft genügt.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-12-18) Die Freigabe ist eine **normale Mitgliedschaft**: `mw`/`dc` tragen den Superadmin mit einer Rolle ein; dann hat er dort die Rechte dieser Rolle, sonst nur die Zusätze der Struktur. Kein neuer Datensatz, keine Ablaufzeit, keine befristete Support-Freigabe. Das genügt auch für Support und gilt gleich für Orgchef und Suborgchef (sie sind die ersten Ansprechpartner).
+- `ENTSCHIEDEN` (Entscheid PO, 2026-12-18) Der Superadmin darf **dauerhaft Mitglied** sein; er hat dann die Rechte seiner Rolle und zusätzlich seine Adminsachen (Struktur, Mitglieder), wie Orgchef/Suborgchef.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-12-18) Department-Reset (`department.data_reset`) gibt es nur in der Demo (`DemoEnvironmentGuard` bleibt). In Prod gibt es keinen Reset; dort archivieren Admins ein Department, löschen es nach einer Frist im Archiv oder führen es mit einem anderen zusammen (eigenes Thema).
+- `ENTSCHIEDEN` (Entscheid PO, 2026-12-18) Mitgliederlisten, Gruppen und Helferpool blenden Superadmins nicht mehr aus; wer Mitglied ist, erscheint dort wie jedes Mitglied.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-12-18) Ohne Mitgliedschaft sieht der Superadmin (wie Orgchef/Suborgchef) im Department nur eine eingeschränkte **Verwaltungsansicht** (Struktur, Mitglieder), nicht das Department-Menü. Das Menü kommt aus den Backend-Rechten (Rollenmenü-Umbau).
 
 ## Ist (Stand Code 2026-10-27)
 
@@ -23,20 +28,15 @@ Stand 2026-10-27. Offener Task nach dem Neuaufbau ([02](./02_Umsetzungsplan-Neua
 - `IMPLEMENTIERT` Das Demo-Konto `superadmin` hat Mitgliedschaften (`u` in der Materialverwaltung, `lw` im Grossanlass Event), angelegt von den Seeds und nicht über die API.
 - `IMPLEMENTIERT` Globale Verwaltung ausserhalb von Departments bleibt beim Superadmin: Druckkatalog, Mail-Administration, Seiten, Integrationen, Lieferanten-Prüfung, Jobs, Benutzerverwaltung (`AdminCapabilityRegistry`).
 
-## Umsetzungsskizze (nicht freigegeben)
+## Umsetzung (Issue, nicht freigegeben)
 
-1. `GEPLANT` Suche nach allen Superadmin-Sonderfällen (Liste oben) und je Stelle entscheiden: Struktur/Mitglieder (bleibt) oder Arbeit im Department (läuft über die Prüfstelle).
-2. `GEPLANT` `DepartmentPermissionChecker::can`: Zweig `isSuperAdmin` entfernen; der Superadmin erhält dieselben Zusätze wie Orgchef/Suborgchef (`adminScopeGrants`) und ansonsten die Rechte seiner Mitgliedsrolle. `AdminCapabilityChecker::canAdministerDepartment` bleibt für Struktur.
-3. `GEPLANT` Sperren gegen Superadmin als Mitglied aufheben (`addMember`, GA-Anlage, Gruppen, Helferpool); Seeds und Tests anpassen.
-4. `GEPLANT` Die direkten Abfragen (`isGranted('ROLE_SUPERADMIN')` in Controllern für Department-Funktionen) auf `DepartmentPermissionChecker` umstellen.
-5. `GEPLANT` Tests: Superadmin ohne Mitgliedschaft kann Struktur und Mitglieder verwalten, nicht Buchhaltung/Postfach/Aktivitäten; mit Mitgliedschaft `dep-mw` hat er die `mw`-Rechte; ohne `mw`/`dc` kann er einen einsetzen. Integritätsprüfung (`app:integrity:check`) bleibt grün.
-6. `GEPLANT` Oberfläche: Der Superadmin sieht im Department nur die Funktionen, die er tatsächlich darf (Menü kommt aus den Rechten, nicht aus der Rolle).
+1. `GEPLANT` `DepartmentPermissionChecker::can`: Zweig `isSuperAdmin` entfernen; der Superadmin erhält über `canAdministerDepartment` dieselben Zusätze wie Orgchef/Suborgchef (`adminScopeGrants`) und sonst die Rechte seiner Mitgliedsrolle. Test `testSuperadminMayDoEverythingWithoutMembership` ersetzen. `AdminCapabilityChecker::canAdministerDepartment`/`canAccessDepartment` bleiben (Struktur).
+2. `GEPLANT` Direkte Superadmin-Zulassungen für Arbeit im Department entfernen, damit die Mitgliedschaft zählt: `DepartmentSupplierShopController`, `DepartmentSupplierDeliveryController`, `DepartmentDisplayScreenService` (2), `MaterialImportService::assertCanImport`. Buchhaltungsdateien in `MediaFileAccessService` nur über die Mitgliedschaft (heute lässt `canAdministerDepartment` auch Orgchef/Suborgchef zu).
+3. `GEPLANT` Bleiben beim Superadmin, weil global oder Struktur: zentrale Vorlagen (`RepairTemplateController`, `TemplateController`, `TemplateImportExportService`), J&S-Flags am Material (`MaterialController`), `UserPickerScope`, `JoinRequestController`, Department-Liste, `DepartmentLifecycleController`, Führerausweis-Dateien (`MediaFileAccessService`).
+4. `GEPLANT` Sperren gegen Superadmin als Mitglied aufheben: `DepartmentController` (`addMember`, `updateMember`, `listMembers`, beide Verfügbare-Benutzer-Listen), `GrossanlassDepartmentCreateService`, `GroupController` (4), `GrossanlassGroupService` (3), `GrossanlassHelperService`, `GrossanlassHelperPoolService`, `GrossanlassHelperAccountSync`. **Nicht** aufheben: Profil bearbeiten und Passwort-Reset eines Superadmins durch `mw`/`dc` (`updateMemberProfile`, `sendMemberPasswordReset`), sonst könnte ein Department-Mitglied das Superadmin-Konto übernehmen.
+5. `GEPLANT` Selbstfreigabe sperren (`addMember`, `updateMember`): Ein Admin im Scope (Superadmin, Orgchef, Suborgchef) darf sich selbst nur als `mw`/`dc` eintragen und nur, wenn das Department keinen `mw`/`dc` hat; als Mitglied gilt für die eigene Rolle die normale Hierarchie.
+6. `GEPLANT` Department-Reset: `resetDb` prüft den Superadmin heute zusätzlich direkt (`isGranted`); das entfällt, `canAdministerDepartment` und `DemoEnvironmentGuard` genügen.
+7. `GEPLANT` Oberfläche: Verwaltungsansicht ohne Mitgliedschaft (Struktur, Mitglieder); Menü und Ausblendungen im Frontend (`SidebarNavigation`, `useDepartmentSettingsManagerAccess`, `departmentMemberRoles`, `adminContext`) aus den Backend-Rechten, abgestimmt mit dem Rollenmenü-Umbau.
+8. `GEPLANT` Seeds und Tests: Demo-Konto `superadmin` behält seine Mitgliedschaften; Tests für Superadmin ohne Mitgliedschaft (Struktur und Mitglieder ja, Buchhaltung/Postfach/Aktivitäten nein), mit `dep-mw` (Rechte `mw`), Selbstfreigabe (nur bei fehlendem `mw`/`dc`). `app:integrity:check` bleibt grün.
 
-## Offene Fragen
-
-- `UNKLAR` Wer gibt frei, wenn `mw` und `dc` fehlen? Vorschlag: der Superadmin setzt einen ein (Sonderfall «leeres Department» in `DepartmentController::canAssignRole` besteht für `mw`/`dc`).
-- `UNKLAR` Zugriff für Support: Der Superadmin braucht für Hilfe in einem Department die Mitgliedschaft; ist das für den Alltag genügend, oder braucht es eine befristete Freigabe (Ablauf, Widerruf, Audit)?
-- `UNKLAR` Darf ein Superadmin dauerhaft Mitglied sein (z. B. Demo-Konto), oder soll die Mitgliedschaft nach Abschluss entfernt werden?
-- `UNKLAR` `department.data_reset` bleibt heute bei Admin im Scope und beim Superadmin; Entscheid PO offen, ob das Struktur ist.
-- `UNKLAR` Bestehende Mitgliedschaften von Superadmins in Daten (Seeds, Demo): was passiert mit `hasSuperAdminProfile()`-Ausschlüssen in Listen und im Helferpool?
-- `UNKLAR` Wie verhält sich die Auswahl «aktives Department» im Benutzermenü, wenn der Superadmin kein Mitglied ist (Verwaltung vs. Mitgliedschaft)?
+Ein Entwurf für die Backend-Schritte 1, 2, 4, 5 liegt bereit (nicht im Repository); er wird mit dem Issue umgesetzt.

@@ -27,10 +27,10 @@ Wie eine Anfrage autorisiert wird und welche Ebenen von Rechten es gibt. Überbl
 
 `ENTSCHIEDEN` (Entscheid PO, 2026-10-25) Stand 2026-10-25 gibt es in keiner Umgebung produktive Daten; Daten aller Umgebungen dürfen gelöscht werden. Die Umstellung der Rollenkürzel braucht daher keine Datenmigration bestehender Mitgliedschaften (Neuaufbau bzw. Seeds genügen).
 
-| Bereich | Rollen (Ziel) | Rollen im Code heute | Unterschied |
+| Bereich | Rollen (Ziel) | Rollen im Code heute (Stand 2026-12-18) | Unterschied |
 | --- | --- | --- | --- |
-| Normales Department | `dep-mw`, `dep-dc`, `dep-l1`, `dep-l2`, `dep-l3`, `dep-u` | `mw`, `dc`, `l1`, `l2`, `l3`, `u` (`MembershipRoleCatalog::PFADI`) | Präfix `dep-` |
-| Grossanlass | `ga-mw`, `ga-cmw`, `ga-dc`, `ga-komm`, `ga-spon`, `ga-lw`, `ga-clw`, `ga-bl`, `ga-hv`, `ga-subhv`, `ga-b` (GA-Benutzer), `ga-h` (Helfer), `ga-u` (siehe offen) | `mw`, `cmw`, `dc`, `komm`, `spon`, `lw`, `clw`, `bl`, `hv`, `subhv`, `u`, `h` (`MembershipRoleCatalog::GROSSANLASS`) | Präfix `ga-`; `ga-b` als GA-Benutzer; Verhältnis `ga-u` ↔ `ga-b` offen |
+| Normales Department | `dep-mw`, `dep-dc`, `dep-l1`, `dep-l2`, `dep-l3`, `dep-u` | gleich (`MembershipRoleCatalog`, `Entity/Membership.php`) | keiner |
+| Grossanlass | `ga-mw`, `ga-cmw`, `ga-dc`, `ga-komm`, `ga-spon`, `ga-lw`, `ga-clw`, `ga-bl`, `ga-hv`, `ga-subhv`, `ga-u`, `ga-b` (GA-Benutzer), `ga-h` (Helfer) | gleich, dazu `ga-archiveviewer` (Lesezugriff auf archivierte Anlässe, `GrossanlassArchiveGateSubscriber`) | keiner |
 | Admin | `org`, `sub` | `ROLE_ORGANISATIONSCHEF`, `ROLE_SUBORGCHEF` in `profile.roles`, globale Rolle `org`/`sub` (`AdminCapabilityRegistry`) | keiner fachlich |
 | Superadmin | globales Zusatzrecht, unbeschränkt («kann alles»); wie Webadmin keine Adminrolle im Sinne von «höchstens eine Adminrolle» | `ROLE_SUPERADMIN`, im Code als eigene globale Rolle `superadmin` neben `org`/`sub` geführt (`AdminCapabilityRegistry::resolveGlobalRole`) | Einordnung als Zusatzrecht; siehe Abweichung unten |
 | Zusatzrecht | Webadmin: nur öffentliches Webprojekt | `ROLE_WEBADMIN` | keiner |
@@ -41,27 +41,28 @@ Wie eine Anfrage autorisiert wird und welche Ebenen von Rechten es gibt. Überbl
 - `UNKLAR` Abweichung: Im Code haben `hv` und `subhv` dieselben Rechte (`GrossanlassAccessRoles::canManageStaffing`, `canSeeStaffingOverview`); welche Rechte `ga-subhv` nicht haben soll, ist festzulegen.
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-25) `ga-u` und `ga-b` sind zwei verschiedene Rollen; beide können einem Ressort oder Bauprojekt zugeordnet werden. Verantwortung für Ressorts/Bauprojekte tragen auch Externe, die daran bauen und Material vom Grossanlass benötigen.
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-25) `ga-u` = GA-Mitglied (intern, Organisationsteam): sieht das eigene Ressort bzw. Bauprojekt und arbeitet darin mit. `ga-b` = GA-Benutzer (extern, z. B. Verein oder Firma, die ein Bauprojekt umsetzt): sieht nur das zugeordnete Ressort bzw. Bauprojekt, meldet dort Materialbedarf, kein Einblick in den übrigen Anlass.
-- `IMPLEMENTIERT` Abweichung: Eine externe Rolle `ga-b` gibt es im Code nicht; für Externe stünde heute nur die Rolle `u` (Mitglied) zur Verfügung, deren Sicht auf den eigenen Ressort-Zweig über `GrossanlassAccessService::resolveAssignedGroupBranchIds` bzw. `seesOnlyReleasedWork` begrenzt wird. Die genauen Rechte von `ga-b` werden mit der Funktion festgelegt.
-- `IMPLEMENTIERT` Hinweis zur Umstellung: Rollenkürzel stehen u. a. in `MembershipRoleCatalog`, `Enum/DepartmentRole.php`, `GrossanlassAccessRoles`, den lokalen Rollenlisten, `MiDataSupportedRoleCatalog` (MiData → `mw`/`dc`), Demo-Katalogen, `locales/*.json` (Labels je Kürzel) und im Frontend (`utils/departmentMemberRoles.ts`, `utils/grossanlassAccess.ts`).
+- `IMPLEMENTIERT` `ga-b` ist im Katalog (`MembershipRoleCatalog`) und vergebbar; die Sicht auf den eigenen Ressort-Zweig begrenzt `GrossanlassAccessService::resolveAssignedGroupBranchIds` bzw. `seesOnlyReleasedWork`. Die genauen Fachrechte von `ga-b` werden mit der jeweiligen Funktion festgelegt.
+- `IMPLEMENTIERT` Die Umstellung auf `dep-`/`ga-` ist abgeschlossen (Neuaufbau, PR #378). Gespeichert und über die API ausgetauscht werden nur qualifizierte Codes; `GrossanlassAccessRoles` und das Frontend rechnen intern mit der Kurzform (`normalize`, `normalizeDeptRole`). Rollenkürzel stehen in `MembershipRoleCatalog`, `Entity/Membership.php`, `Security/Permission/DepartmentPermissionMatrix.php`, `GrossanlassAccessRoles`, `MiDataSupportedRoleCatalog`, `DepartmentRoleLabelService`, `locales/*.json` und im Frontend (`utils/departmentMemberRoles.ts`, `utils/grossanlassAccess.ts`).
 - `UNKLAR` Abweichung Superadmin: Er darf im allgemeinen Code alles, erhält aber bei allen GA-Endpunkten 403 (Mitgliedschaftsprüfung), und `DepartmentController` verhindert, dass ein Superadmin-Konto Mitglied wird. Damit kann er den Grossanlass heute nicht bedienen.
 
-### Abgleich Ist ↔ Zielbild (Stand Code 2026-10-25)
+### Abgleich Ist ↔ Zielbild (Stand Code 2026-12-18)
 
 | Grundsatz | Ist | Bewertung |
 | --- | --- | --- |
 | Eine Rolle je Benutzer und Department | Primärschlüssel `membership (user_id, department_id)`, Rolle als einzelnes Feld | erfüllt (DB-erzwungen) |
-| Höchstens eine Adminrolle | `profile.roles` ist eine JSON-Liste; Auflösung nach Priorität (`AdminCapabilityRegistry::resolveGlobalRole`). Verwaltungs-UI ersetzt die Liste vollständig (`UserController`, `profileRolesForGlobalRole`); Befehle und Seeds schreiben direkt. Daten (Entwicklung): Kombination `ROLE_SUPERADMIN` + `ROLE_WEBADMIN` vorhanden | nur im UI-Pfad erfüllt, nicht technisch erzwungen |
-| Rollen je Department-Typ getrennt | Katalog getrennt (`MembershipRoleCatalog::PFADI`, `GROSSANLASS`); geprüft in `DepartmentController`, `JoinRequestController`, `UserController`; **nicht** geprüft in `DepartmentJoinFlowService`, MiData-Provisionierung/-Synchronisierung, `GrossanlassDepartmentCreateService`, `GrossanlassHelperService`, Demo-Seeds, Konsolenbefehlen. Daten (Entwicklung): `l2` in «Demo Grossanlass Camp»; Demo-Katalog `DemoOrganisationCatalog::MEMBERSHIP_ROLES` erlaubt alle Rollen | teilweise erfüllt |
-| Keine Vermischung der Bereiche | `Enum/DepartmentRole.php` enthält Admin-Kürzel (`sa`, `org`, `sub`) neben Department- und GA-Rollen; mehrere Rollenlisten behandeln `sa`/`org`/`sub` als Mitgliedschaftsrolle; Kürzel `mw`/`dc` sind in beiden Typen gleich, daher greifen allgemeine Listen auch im GA | nicht erfüllt |
+| Höchstens eine Adminrolle | Jeder Schreibweg auf `profile.roles` läuft durch `EventListener/ProfileAdminRoleGuardSubscriber` (`AdminCapabilityRegistry::withGlobalRole`); der Superadmin ersetzt `org`/`sub`, `ROLE_WEBADMIN` bleibt frei kombinierbar | erfüllt (technisch erzwungen) |
+| Rollen je Department-Typ getrennt | `EventListener/MembershipRoleGuardSubscriber` prüft jede gespeicherte Mitgliedschaft gegen den Katalog des Department-Typs (`InvalidMembershipRoleException`), unabhängig vom Schreibweg (Controller, Beitritt, MiData, Seeds, Befehle) | erfüllt |
+| Keine Vermischung der Bereiche | `Enum/DepartmentRole.php` ist entfernt; Department- und GA-Rollen tragen getrennte Präfixe; Adminrollen liegen nur in `profile.roles`. Rest: `Entity/Activity.php` (Übergangsregeln) führt noch `org`/`sa` und `leader` in derselben Liste wie `mw`/`dc` | weitgehend erfüllt |
 | GA-Fachrollen ohne automatische allgemeine Verwaltungsrechte | Stand 2026-12-09: Rechte nur über `DepartmentPermissionMatrix` (`DepartmentAccessGuard::canManage` nur mit `department.manage`, im GA `ga-mw`, `ga-cmw`, `ga-dc`); `MembershipRoleCatalog::canAssign` vergibt je GA-Rolle nur die festgelegten Rollen. GA-Rollen wirken nur im eigenen GA-Department: `GrossanlassRolesGrantNoDepartmentRightsTest` prüft alle 14 GA-Rollen gegen Parent, Geschwister und fremdes Department (keine Rechte, kein Zugriff, 403) und dass eine zusätzliche `dep-u` genau ihre eigenen Rechte bringt | erfüllt |
-| Allgemeine Verwaltungsrechte zentral definiert | ca. 15 lokale Rollenlisten im Backend (z. B. `MANAGER_ROLES` in `InventoryTaskController`, `DepartmentCalendarPeriodController`, `JoinRequestController`, `AccountingMwOrDcTrait`, `ActivityAccessService`) mit uneinheitlichem Inhalt (mit/ohne `cmw`, Altnamen `matwart`/`depchef`/`user`); im Frontend 43 Fundstellen von Rollenlisten | nicht erfüllt |
+| Allgemeine Verwaltungsrechte zentral definiert | Backend: `DepartmentPermissionMatrix` + `DepartmentPermissionChecker`; die früheren `MANAGER_ROLES`-Listen sind entfernt. Einzelne lokale Listen bleiben (`Entity/Activity.php` Übergangsregeln, `GrossanlassPlanungService` Zeile ~786, `AdminJoinRequestManagerScope::VIEW_ROLES`, `MiDataGroupImportService::ALLOWED_ROLES`). Frontend: Rollenlisten noch in rund 18 Dateien (z. B. `SidebarNavigation.vue`, `MaterialsView.vue`, `DashboardView.vue`, `useActivityCreateWizard.ts`), nur UX | Backend weitgehend erfüllt, Frontend offen |
+| Superadmin kann den Grossanlass bedienen | GA-Controller prüfen in `handle()`/`requireMember()` nur die Mitgliedschaft; `DepartmentController` lehnt Superadmin-Konten als Mitglied ab | nicht erfüllt (siehe `UNKLAR` oben) |
 
 ## Fünf Ebenen von Rechten
 
 | Ebene | Speicher | Frage | Prüfstelle |
 | --- | --- | --- | --- |
 | 1. Mitgliedschaft | `membership` (`user_id`, `department_id`, `is_primary`, `is_helper`, `is_js_coach`, `notification_email`, `role` mit Default `u`) | Gehört die Person zum Department? | `GroupAccessService::userHasDepartmentMembership`, `DepartmentAccessGuard::canAccess` |
-| 2. Department-Rolle | `membership.role` (`Enum/DepartmentRole.php`) | Was darf sie im Department? | `DepartmentAccessGuard::canManage`, Fachservices |
+| 2. Department-Rolle | `membership.role` (Katalog `MembershipRoleCatalog`) | Was darf sie im Department? | `DepartmentPermissionChecker`, `DepartmentAccessGuard::canManage`, Fachservices |
 | 3. Gruppenrolle | `group_membership` (Rolle `leader`/`member`, `is_primary`, `can_procure`) | Leitet sie eine Gruppe / ein Ressort? | `GroupAccessService::isGroupLeaderOfGroup`, `canManageGroupMembers`; GA: Zweig-Regeln in `GrossanlassAccessService` |
 | 4. Globale Verwaltung | `profile.roles` (globale Rolle `superadmin`/`org`/`sub`), `profile.admin_capabilities` (Rechte + Scope) | Darf sie systemweit oder in einem Organisations-/Department-Baum verwalten? | `Service/Admin/AdminCapabilityChecker.php`, `AdminCapabilityRegistry.php` |
 | 5. GA-Fachrechte | abgeleitet aus Ebene 2 (+3) des GA-Departments und `department_grossanlass_config` | Darf sie z. B. planen, beschaffen, disponieren? | `Service/Grossanlass/GrossanlassAccessRoles.php`, `GrossanlassAccessService.php` |
@@ -80,7 +81,7 @@ Wie eine Anfrage autorisiert wird und welche Ebenen von Rechten es gibt. Überbl
 
 | Muster | Lesen | Schreiben | Verwaltung ohne Mitgliedschaft | Verwendet in |
 | --- | --- | --- | --- | --- |
-| `DepartmentAccessGuard` | `canAccess`: Verwaltungsrecht im Scope **oder** Mitgliedschaft | `canManage`: Verwaltungsrecht **oder** Mitgliedschaft mit Rolle ausserhalb `BASIC_MEMBER_ROLES` = `u`, `user`, `h`, `l1`, `l2`, `l3` | ja (`canAdministerDepartment`) | `CategoryController`, `DepartmentController`, `DepartmentSettingController`, `TemplateController` |
+| `DepartmentAccessGuard` | `canAccess`: Verwaltungsrecht im Scope **oder** Mitgliedschaft | `canManage`: Verwaltungsrecht **oder** Mitgliedschaft mit Recht `department.manage` (`DepartmentPermissionMatrix`: `dep-mw`, `dep-dc`; GA `ga-mw`, `ga-cmw`, `ga-dc`) | ja (`canAdministerDepartment`) | `CategoryController`, `DepartmentController`, `DepartmentSettingController`, `TemplateController` |
 | Direkte Membership-Abfrage | je Controller/Service | je Controller/Service | je Implementierung | ca. 28 Controller, `ActivityAccessService`, `GroupAccessService` ([01/04](../01_architecture/04_Mandantenstruktur.md#datentrennung)) |
 | GA-`handle()` / `requireMember()` | Mitgliedschaft (`userHasDepartmentMembership`) + GA-Department | wie Lesen; Rolle prüft der Service | **nein** – globale Admins ohne Mitgliedschaft erhalten 403; die Einrichtungssperre nimmt Admins im Scope zwar aus, die Mitgliedschaftsprüfung im Controller gilt trotzdem | alle `Grossanlass*Controller` ausser OAuth-Callbacks |
 
@@ -88,12 +89,12 @@ Wie eine Anfrage autorisiert wird und welche Ebenen von Rechten es gibt. Überbl
 
 - `IMPLEMENTIERT` Massgebliche Vergaberegel ist `MembershipRoleCatalog::canAssign()` (verwendet in `DepartmentController` für Hinzufügen, Ändern, Entfernen von Mitgliedern und in `AdminJoinRequestManagerScope`). Department: nur Rollen mit höherem Rang (`dep-mw` 0, `dep-dc` 1, `dep-l1`–`dep-l3` 2–4, `dep-u` 5). Grossanlass gemäss festgelegter Tabelle ([04_grossanlass/01](../04_grossanlass/01_Grundstruktur-und-Berechtigungen.md#festgelegte-rechte-mitgliederverwaltung-zielbild)): `ga-mw`/`ga-dc` alle, `ga-cmw` alle ausser `ga-mw`/`ga-dc`, `ga-hv`/`ga-subhv` nur `ga-h`; mehrere `ga-mw` sind erlaubt. Aussperrschutz (`canRemoveHolder`, im `DepartmentController` beim Entfernen und Herabstufen): der letzte `ga-mw` und der letzte `ga-dc` bleiben für GA-Rollen unantastbar, Admin im Scope und Superadmin dürfen eingreifen. Globale Admins im Scope dürfen immer vergeben.
 - `IMPLEMENTIERT` (Entscheid PO, 2026-10-27) API-Eingaben mit Rollen (Mitglieder, Beitritt, Einladung, Benutzerverwaltung) tragen nur qualifizierte Codes (`dep-…`/`ga-…`); `MembershipRoleCatalog::normalizeInput` bereinigt nur Leerraum und Schreibweise, Kurzformen lehnt die Prüfung mit 400 ab. Das Frontend rechnet intern mit der Kurzform (`normalizeDeptRole`) und sendet über `toRoleCode(role, isGrossanlass)`. Die Bereichsleitung (`ga-bl`) verwaltet nur Mitglieder im eigenen Ressort-Zweig.
-- `UNKLAR` `ga-bl` darf laut Festlegung `ga-u`/`ga-b` im eigenen Ressort-Zweig vergeben; die Zweigprüfung gibt es noch nicht, deshalb bleibt `ga-bl` im `DepartmentController` gesperrt (`mayAssignAsMember`).
+- `IMPLEMENTIERT` `ga-bl` vergibt `ga-u`/`ga-b` nur im eigenen Ressort-Zweig (`MembershipRoleCatalog::canAssign` + `DepartmentController::branchDenies` mit `GrossanlassAccessService::isMemberInAssignedBranch`/`isGroupInAssignedBranch`).
 - `IMPLEMENTIERT` `Enum/DepartmentRole.php` und `Service/RoleHierarchyService.php` (zweite, ungenutzte Stufung) sind entfernt.
 - `IMPLEMENTIERT` Welche Rollen ein Department-Typ kennt, legt `MembershipRoleCatalog` fest (`dep-mw`, `dep-dc`, `dep-l1`–`dep-l3`, `dep-u`; GA: `ga-mw`, `ga-cmw`, `ga-dc`, `ga-komm`, `ga-spon`, `ga-lw`, `ga-clw`, `ga-bl`, `ga-hv`, `ga-subhv`, `ga-u`, `ga-b`, `ga-h`). Jeder Schreibweg ist durch `EventListener/MembershipRoleGuardSubscriber` geschützt (falscher Typ → `InvalidMembershipRoleException`); ein Profil hat höchstens eine Adminrolle (`ProfileAdminRoleGuardSubscriber`, `AdminCapabilityRegistry::withGlobalRole`; der Superadmin ersetzt `org`/`sub`, `ROLE_WEBADMIN` bleibt frei kombinierbar).
 - `IMPLEMENTIERT` Gruppen voll verwalten (alle Gruppen eines Departments): Recht `groups.manage_all` (`dep-mw`, `dep-dc`; GA `ga-mw`, `ga-cmw`, `ga-dc`) über `GroupAccessService` und `DepartmentPermissionMatrix`; sonst nur als `leader` der Gruppe.
 
-- `IMPLEMENTIERT` (Task 3/6) Neue Prüfstelle für Department-Rechte: `Security/Permission/DepartmentPermission` (Schlüssel), `DepartmentPermissionMatrix` (Rolle je Recht, getrennt für Department und GA, Admin-im-Scope-Flag) und `Service/Security/DepartmentPermissionChecker::can()/deny()`. Superadmin darf alles; Admin im Scope nur, wo die Matrix es vorsieht; leere Department-ID liefert `false`. Rollen mit Zielkürzeln und Vergaberegeln inkl. Aussperrschutz: `MembershipRoleCatalog` (`rolesFor`, `assertAllowed`, `canAssign`, `canRemoveHolder`). Die lokalen Rollenlisten der Controller und Services sind darauf umgestellt (Aufruf `DepartmentPermissionMatrix::allows($rolle, DepartmentPermission::…)`); `DepartmentAccessGuard::canManage` entspricht `department.manage`, im GA also nicht mehr jede Nicht-Basisrolle.
+- `IMPLEMENTIERT` (Task 3/6) Neue Prüfstelle für Department-Rechte: `Security/Permission/DepartmentPermission` (Schlüssel), `DepartmentPermissionMatrix` (Rolle je Recht, getrennt für Department und GA, Admin-im-Scope-Flag) und `Service/Security/DepartmentPermissionChecker::can()/deny()`. Superadmin darf alles; Admin im Scope nur, wo die Matrix es vorsieht; leere Department-ID liefert `false`. `grantedFor($user, $departmentId)` liefert alle Schlüssel, die `can()` gewährt, sortiert (Mitgliedsrolle einmal geladen; `grantedForRole()` mit bereits bekannter Rolle). Rollen mit Zielkürzeln und Vergaberegeln inkl. Aussperrschutz: `MembershipRoleCatalog` (`rolesFor`, `assertAllowed`, `canAssign`, `canRemoveHolder`). Die lokalen Rollenlisten der Controller und Services sind darauf umgestellt (Aufruf `DepartmentPermissionMatrix::allows($rolle, DepartmentPermission::…)`); `DepartmentAccessGuard::canManage` entspricht `department.manage`, im GA also nicht mehr jede Nicht-Basisrolle.
 
 ### Globale Verwaltung
 
@@ -105,10 +106,17 @@ Wie eine Anfrage autorisiert wird und welche Ebenen von Rechten es gibt. Überbl
 
 - `IMPLEMENTIERT` GA-Rollen sind normale Department-Rollen im selben Katalog; die fachliche Bedeutung steht ausschliesslich in `GrossanlassAccessRoles` (statische Regeln je Rolle) und `GrossanlassAccessService` (Regeln mit Kontext: Zweig im Ressort-Baum, `can_procure`, Schalter in `department_grossanlass_config`). Rollentabelle: [04_grossanlass/01](../04_grossanlass/01_Grundstruktur-und-Berechtigungen.md#rollen).
 - `IMPLEMENTIERT` Die GA-Regeln gelten nur in GA-Departments (`gaRole()` liefert sonst leer); dieselbe Rolle `mw` hat im Pfadi-Department keine GA-Fachrechte.
+- `IMPLEMENTIERT` Schlüssel `ga.*` für die statischen Regeln: `Security/Permission/GrossanlassPermission.php` (`ga.setup.manage`, `ga.setup.release`, `ga.staffing.manage`, `ga.staffing.view`, `ga.mailbox.work`, `ga.company_contacts.view`, `ga.inquiry.take`, `ga.mail.draft`, `ga.mail.send`, `ga.gmail.connect`, `ga.einsatz.approve`, `ga.procurement.manage`, `ga.overview.view`, `ga.struktur.manage`, `ga.mail_settings.view`, `ga.ausgabe.operate`, `ga.drive_card.verify`, `ga.desk_shift.manage`, `ga.trip.release`). Jeder Schlüssel ruft die passende `GrossanlassAccessRoles::can*`-Methode mit ihren Default-Parametern auf (keine zweite Rollenliste). Kontext (Ressort-Zweig, `can_procure`, GA-Einstellungen wie `staffing_mw_allowed` oder `material_logistics_separate`, Rollenchef) bildet der Schlüssel nicht ab; massgeblich bleibt `GrossanlassAccessService` je Anfrage. Nur GA-Mitglieder erhalten `ga.*`, auch der Superadmin nicht ohne Mitgliedschaft.
+
+### Rechte in der Sitzung
+
+- `IMPLEMENTIERT` `GET /api/auth/session` (und die Login-/Refresh-Antwort, gleicher `SessionContextResolver`) liefert je Eintrag in `departments[]` das Feld `permissions`: sortierte Liste aus `DepartmentPermissionChecker::grantedFor()` (Department-Schlüssel nach Matrix inkl. Superadmin und Admin im Scope, im GA dazu `ga.*` der Mitgliedsrolle).
+- `IMPLEMENTIERT` `admin_contexts.scopes[].permissions`: Rechte, die ein Admin im Scope ohne Mitgliedschaft in jedem Department dieses Scopes hat (`DepartmentPermissionMatrix::adminScopePermissions()`). Der globale Superadmin-Kontext hat keine Scopes; er darf alles.
+- Die Felder steuern Anzeige und Menü. Das Backend autorisiert weiterhin jede Anfrage selbst.
 
 ### Erweiterung
 
-- Neue Rolle: `Enum/DepartmentRole.php` (Wert, Stufe, Label), `MembershipRoleCatalog`, `locales/*.json`; für GA zusätzlich `GrossanlassAccessRoles` und betroffene `GrossanlassAccessService`-Methoden; Frontend-Spiegel in `utils/departmentMemberRoles.ts` bzw. `utils/grossanlassAccess.ts`.
+- Neue Rolle: `MembershipRoleCatalog` (Katalog, Vergaberegeln), `Entity/Membership.php` (erlaubte Werte), `DepartmentPermissionMatrix` (Rechte), `DepartmentRoleLabelService`, `locales/*.json`, neue Migration bei geänderter Werteliste; für GA zusätzlich `GrossanlassAccessRoles` und betroffene `GrossanlassAccessService`-Methoden; Frontend-Spiegel in `utils/departmentMemberRoles.ts` bzw. `utils/grossanlassAccess.ts`.
 - Neuer Endpunkt: Muster des Nachbar-Controllers übernehmen (Department-Prüfung im Controller, Fachrecht im Service).
 
 ## Invarianten und Sicherheitsregeln
@@ -132,18 +140,19 @@ Wie eine Anfrage autorisiert wird und welche Ebenen von Rechten es gibt. Überbl
 
 Am 2026-10-25 ausgeführt, grün: `tests/Service/Admin/AdminDepartmentScopeAuthorizationTest.php`, `AdminJoinRequestManagerScopeTest`, `tests/Controller/JoinRequestControllerAdminScopeTest.php`, `tests/Integration/InboxMessageIsolationIntegrationTest.php`; GA: `GrossanlassAccessRolesTest`, `GrossanlassSetupIntegrationTest`, `GrossanlassStaffingApiTest` (Isolation je Department), `GrossanlassTourIntegrationTest`, `GrossanlassDispatchIntegrationTest`.
 
-Lücken: kein Unit-Test für `DepartmentAccessGuard`; kein Test, der systematisch alle Endpunkte auf Department-Prüfung abdeckt; keine Tests für `RoleHierarchyService`.
+Seit 2026-12: `GrossanlassRolesGrantNoDepartmentRightsTest` (GA-Rollen ohne Rechte ausserhalb des eigenen GA) und Tests zu `DepartmentPermissionMatrix`/`MembershipRoleCatalog` aus dem Neuaufbau.
+
+Lücke: kein Test, der systematisch alle Endpunkte auf Department-Prüfung abdeckt.
 
 ## Entscheidungen und Geplantes
 
 - `ENTSCHIEDEN` (`AGENTS.md`) Backend autorisiert; keine Token im Browser-Speicher.
-- `ENTSCHIEDEN` (Entscheid PO, 2026-10-25) GA-Fachrollen gelten im Grossanlass und erhalten keine automatischen allgemeinen Department-Verwaltungsrechte. Umsetzung offen; Abweichungen siehe [Abgleich](#abgleich-ist--zielbild-stand-code-2026-10-25).
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-25) GA-Fachrollen gelten im Grossanlass und erhalten keine automatischen allgemeinen Department-Verwaltungsrechte. Umgesetzt (Stand 2026-12-09, siehe [Abgleich](#abgleich-ist--zielbild-stand-code-2026-12-18)).
 - Rollenarchitektur insgesamt: [Zielbild](#rollenarchitektur-zielbild-entscheid-po-2026-10-25).
 - `GEPLANT` (Konzept `docs/grossanlass/rollen-postfach-fahrten.md` §3.5a, nicht bestätigt) Logistikrechte für `lw`/`clw`.
 
 ## Offen
 
 - `UNKLAR` **Prüfauftrag (Organisationsphase, vor 2026-11-08):** Prüfen, ob jede schreibende GA-Aktion zusätzlich zur Mitgliedschaft das passende Fachrecht prüft (21 GA-Controller). Belegt sind Stichproben ohne Befund; eine Sicherheitslücke ist **nicht** nachgewiesen.
-- `UNKLAR` **Prüfauftrag:** `DepartmentAccessGuard::canManage` zählt jede Rolle ausser `u`, `user`, `h`, `l1`–`l3` als Verwaltungsrolle. Im Grossanlass dürfen damit auch `komm`, `spon`, `lw`, `clw`, `bl`, `hv`, `subhv` z. B. `PUT /api/departments/{id}/settings` (`DepartmentSettingController::update`), Kategorien und Vorlagen schreiben. Ob das fachlich gewollt ist, ist nicht entschieden.
 - `UNKLAR` Ob globale Admins (Scope) ohne Mitgliedschaft GA-Endpunkte nutzen können sollen; heute nicht (403).
-- `UNKLAR` `frontend/src/stores/permissions.ts` verwendet Rollennamen (`user`, `editor`, `manager`, `owner`, `admin`), die nicht `DepartmentRole` entsprechen; der Router lädt die Sichtbarkeiten (`loadVisibility`), die Wirkung ist nicht geprüft.
+- `GEPLANT` Frontend-Rollenlisten (`utils/grossanlassAccess.ts`, `composables/useDepartmentMemberRole.ts`, `requireDepartmentRoles`/`requiredRoles` im Router, rund 18 weitere Dateien, siehe Abgleich) durch die Rechte aus der Sitzung (`departments[].permissions`) ersetzen.

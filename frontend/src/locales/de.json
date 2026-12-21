@@ -1622,6 +1622,11 @@
     }
   },
   "materialsView": {
+    "scan": {
+      "noMatch": "Kein Treffer für diesen Code",
+      "storageFiltered": "{label} gescannt: Liste zeigt nur Artikel mit Bestand dort",
+      "clearStorageFilter": "Aufheben"
+    },
     "title": "Materialien",
     "description": "Verwalten Sie Ihr gesamtes Material-Inventar",
     "newMaterial": "Neues Material",
@@ -8294,6 +8299,11 @@
     }
   },
   "components": {
+    "scanButton": {
+      "openCamera": "Kamera zum Scannen öffnen",
+      "cameraTitle": "Code scannen",
+      "cameraHint": "QR- oder Barcode in den Rahmen halten"
+    },
     "damageReportWizard": {
       "title": "Schaden melden",
       "closeTitle": "Schliessen",
@@ -8531,6 +8541,8 @@
       "toastQrLinkCopied": "QR-Link kopiert."
     },
     "barcodeScanner": {
+      "switchCamera": "Kamera wechseln",
+      "trySwitchCamera": "Mit «Kamera wechseln» eine andere Kamera versuchen.",
       "hintDefault": "Scanner aktiv",
       "cameraStartError": "Kamera konnte nicht gestartet werden.",
       "errorPermission": "Kein Zugriff auf die Kamera. Bitte Berechtigung erteilen.",

@@ -590,10 +590,11 @@ Gemeinsame Props: `label`, `disabled`, `readonly`, `hint`, `rules`, `errorMessag
 | `GlobalPromptDialog`                 | App-weiter Eingabe-Dialog (`usePrompt`)            |
 | `GlobalToastContainer`               | Toasts (`useToast`)                                |
 | `GlobalSearchInput`                  | Zentrale Suche mit Prefix/Navigation (Header, Material, Workshop) |
-| `SearchFieldInput`                   | Outlined Listen-Suche: Lupe links (grün bei Hover), Label auf dem Rahmen |
+| `SearchFieldInput`                   | Outlined Listen-Suche: Lupe links (grün bei Hover), Label auf dem Rahmen. Prop `scan` (`'qr'`/`'1d'`/`'all'`) bindet `ScanButton` ein und meldet Kamera- und Hand-Scanner-Scans als Event `scan` `{ text, source }` (Scan-Enter geht nicht an den Parent); auch über `ESearchField` und `GlobalSearchInput` |
 | `MaterialLookupInput`                | Material-Suche/Autocomplete                        |
 | `CategoryAutocompleteInput`          | Kategorie-Autocomplete                             |
 | `BarcodeScannerPanel`                | Barcode/QR-Scanner                                 |
+| `scan/ScanButton`                    | Kamera-Scan als Knopf plus Dialog (`BarcodeScannerPanel`); Props `mode`, `disabled`, `hint`, `ariaLabel`; Event `detected(text)`, `open()` per Ref. Weiss nicht, was ein Scan bewirkt |
 | `PublicQrTag`                        | QR-Badge für öffentliche Material-Links            |
 | `DevEnvironmentBanner`               | Hinweis Testumgebung                               |
 | `PhysicalComboContainerWarningModal` | Warnung physische Combo in Container               |
@@ -689,6 +690,10 @@ SVG-Icons als Vue-Komponenten (`IconDashboard`, `IconMaterials`, `IconActivities
 | `useActivityDatePresets`             | Schnellauswahl-Liste für Datepicker (single/range)                            |
 | `useActivityDateRangePicker`         | Range-Hover, Menü-Schliessen nach 2. Klick                                    |
 | `confirmWorkflowStatusTransition`    | Confirm vor Pack-Workflow-Status `at_event` / `returned` (siehe `usePackWorkflowConfirm.ts`) |
+| `scan/useScanResolve`                | `resolveScanInput(raw, departmentId)`: leer, QR (Ziel + rohe Antwort), Material-Code (EAN/Barcode), mehrdeutiger Code oder Text. Ohne Router/Toast; die Reaktion macht der Bildschirm |
+| `scan/useScanShowMaterial`           | Scan-Wirkung der Inventarübersicht: Artikel/Charge, Aktivität, Reparatur öffnen; Regal/Fach filtert die Liste; sonst Hinweis «Kein Treffer» |
+| `scan/scanSuggestion`                | Header-Suche: aufgelösten Scan als Vorschlag (`SearchSuggestion`) statt Sprung |
+| `scan/useScanKeyTiming`              | Erkennt Hand-Scanner an der Tippgeschwindigkeit (Enter nach ≥ 6 Zeichen, Mittel < 35 ms); zusammen mit `isScanLikeInput` |
 | `useMediaUpload` *(geplant)*         | FormData-Foto-Upload für kontextspezifische Routes — siehe [media/plan.md](./media/plan.md) Paket 6 |
 
 
