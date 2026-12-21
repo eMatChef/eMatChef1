@@ -228,6 +228,20 @@ final class DepartmentPermissionCheckerTest extends TestCase
         self::assertNotContains(GrossanlassPermission::PROCUREMENT_MANAGE, $checker->grantedFor($delegate, self::GA));
     }
 
+    /**
+     * Gruppenleiter ohne `can_procure` dürfen laut canProcureInGroup beschaffen, aber resolveProcurementGroupScope (Offerten-Liste)
+     * liefert ihnen nichts: darum kein Delegierten-Schlüssel, solange das Backend das so hält.
+     */
+    public function testGroupLeaderWithoutCanProcureIsNoProcurementDelegate(): void
+    {
+        $leader = $this->user('lea');
+        $this->memberships[] = $this->membership($leader, self::GA, 'ga-u');
+        $group = (new Group())->setId('grp000000003')->setName('Bau')->setDepartment($this->departments[self::GA]);
+        $this->groupMemberships[] = (new GroupMembership())->setUser($leader)->setGroup($group)->setRole('leader')->setCanProcure(false);
+
+        self::assertNotContains(GrossanlassPermission::PROCUREMENT_DELEGATE, $this->checker()->grantedFor($leader, self::GA));
+    }
+
     private function checker(): DepartmentPermissionChecker
     {
         $em = $this->entityManager();
