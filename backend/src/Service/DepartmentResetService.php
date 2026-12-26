@@ -79,6 +79,7 @@ class DepartmentResetService
                 'DELETE FROM material_history WHERE material_item_id IN (SELECT id FROM material_item WHERE department_id = ?)',
                 [$departmentId]
             );
+            $deleted['log_dep_material'] = $conn->executeStatement('DELETE FROM log_dep_material WHERE department_id = ?', [$departmentId]);
 
             // 6b. MaterialComboComponent (referenziert material_item)
             $deleted['material_combo_component'] = $conn->executeStatement(

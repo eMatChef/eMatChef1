@@ -2963,7 +2963,7 @@
                   />
                   <div class="form-grid-details">
                     <div class="form-group">
-                      <label>{{ t('components.materialDetail.historyFields.rental_price_day') }}</label>
+                      <label>{{ t('components.logHistoryPanel.fields.rental_price_day') }}</label>
                       <div class="price-input">
                         <span class="currency">{{ t('components.materialDetail.currencyFr') }}</span>
                         <input
@@ -2975,7 +2975,7 @@
                       </div>
                     </div>
                     <div class="form-group">
-                      <label>{{ t('components.materialDetail.historyFields.rental_price_week') }}</label>
+                      <label>{{ t('components.logHistoryPanel.fields.rental_price_week') }}</label>
                       <div class="price-input">
                         <span class="currency">{{ t('components.materialDetail.currencyFr') }}</span>
                         <input
@@ -2987,7 +2987,7 @@
                       </div>
                     </div>
                     <div class="form-group">
-                      <label>{{ t('components.materialDetail.historyFields.rental_price_month') }}</label>
+                      <label>{{ t('components.logHistoryPanel.fields.rental_price_month') }}</label>
                       <div class="price-input">
                         <span class="currency">{{ t('components.materialDetail.currencyFr') }}</span>
                         <input
@@ -2999,7 +2999,7 @@
                       </div>
                     </div>
                     <div class="form-group">
-                      <label>{{ t('components.materialDetail.historyFields.rental_deposit') }}</label>
+                      <label>{{ t('components.logHistoryPanel.fields.rental_deposit') }}</label>
                       <div class="price-input">
                         <span class="currency">{{ t('components.materialDetail.currencyFr') }}</span>
                         <input
@@ -3011,7 +3011,7 @@
                       </div>
                     </div>
                     <div class="form-group">
-                      <label>{{ t('components.materialDetail.historyFields.rental_lead_days') }}</label>
+                      <label>{{ t('components.logHistoryPanel.fields.rental_lead_days') }}</label>
                       <input
                         v-model.number="formData.rental_lead_days"
                         type="number"
@@ -3020,7 +3020,7 @@
                       />
                     </div>
                     <div class="form-group">
-                      <label>{{ t('components.materialDetail.historyFields.rental_max_days') }}</label>
+                      <label>{{ t('components.logHistoryPanel.fields.rental_max_days') }}</label>
                       <input
                         v-model.number="formData.rental_max_days"
                         type="number"
@@ -3050,7 +3050,7 @@
                       </select>
                     </div>
                     <div class="form-group rental-options__field">
-                      <label>{{ t('components.materialDetail.historyFields.rental_notes') }}</label>
+                      <label>{{ t('components.logHistoryPanel.fields.rental_notes') }}</label>
                       <textarea
                         v-model="formData.rental_notes"
                         class="form-textarea"

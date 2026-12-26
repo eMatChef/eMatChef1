@@ -11,6 +11,7 @@ use App\Entity\User;
 use App\Entity\WorkshopTicket;
 use App\Security\Permission\DepartmentPermission;
 use App\Security\Permission\DepartmentPermissionMatrix;
+use App\Service\Inventory\InventoryTaskLinkService;
 use App\Service\Inventory\InventoryTaskValidator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -26,6 +27,7 @@ class InventoryTaskController extends AbstractController
     public function __construct(
         private EntityManagerInterface $entityManager,
         private InventoryTaskValidator $validator,
+        private InventoryTaskLinkService $inventoryTasks,
     ) {
     }
 
@@ -140,6 +142,9 @@ class InventoryTaskController extends AbstractController
         }
 
         $this->entityManager->persist($task);
+        if ($status === InventoryTask::STATUS_COMPLETED) {
+            $this->inventoryTasks->logCounts($task);
+        }
         $this->entityManager->flush();
 
         return new JsonResponse(['task' => $this->serialize($task, true), 'message' => 'Inventur-Aufgabe erstellt'], 201);
@@ -160,6 +165,7 @@ class InventoryTaskController extends AbstractController
         }
 
         $data = json_decode($request->getContent(), true) ?? [];
+        $loggedLines = $task->getStatus() === InventoryTask::STATUS_COMPLETED ? ($task->getLinesJson()['lines'] ?? []) : [];
 
         try {
             if (\array_key_exists('title', $data)) {
@@ -196,6 +202,9 @@ class InventoryTaskController extends AbstractController
         }
 
         $task->updateTimestamps();
+        if ($task->getStatus() === InventoryTask::STATUS_COMPLETED) {
+            $this->inventoryTasks->logCounts($task, $loggedLines);
+        }
         $this->entityManager->flush();
 
         return new JsonResponse(['task' => $this->serialize($task, true), 'message' => 'Inventur-Aufgabe aktualisiert']);
