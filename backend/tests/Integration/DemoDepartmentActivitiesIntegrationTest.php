@@ -87,7 +87,7 @@ final class DemoDepartmentActivitiesIntegrationTest extends TestCase
                 self::assertSame(2, (int) $conn->fetchOne("SELECT count(*) FROM material_item WHERE department_id = ? AND material_type = 'virtual_combo'", [$dept]));
                 self::assertSame(\count(array_filter($inv['materials'], static fn (array $m): bool => $m['food'] ?? false)), (int) $conn->fetchOne('SELECT count(*) FROM material_item WHERE department_id = ? AND is_food = true', [$dept]));
                 self::assertSame(8, (int) $conn->fetchOne("SELECT count(*) FROM material_batch b JOIN material_item m ON m.id = b.material_item_id WHERE m.department_id = ? AND m.name = 'Spatz-Zelt 4 Personen' AND b.serial_number IS NOT NULL AND b.slot_id IS NOT NULL", [$dept]));
-                self::assertSame(2, (int) $conn->fetchOne("SELECT count(*) FROM material_batch b JOIN material_item m ON m.id = b.material_item_id WHERE m.department_id = ? AND b.status = 'defect'", [$dept]));
+                self::assertSame(4, (int) $conn->fetchOne("SELECT count(*) FROM material_batch b JOIN material_item m ON m.id = b.material_item_id WHERE m.department_id = ? AND b.status = 'defect'", [$dept]));
                 self::assertSame(\count($inv['reservations']['camp']), (int) $conn->fetchOne("SELECT count(*) FROM activity_item i JOIN activity a ON a.id = i.activity_id WHERE a.department_id = ? AND a.name LIKE 'Beispiel %' AND a.type = 'camp' AND a.status = 'approved' AND i.status = 'confirmed'", [$dept]));
                 self::assertSame(0, (int) $conn->fetchOne("SELECT count(*) FROM activity_item i JOIN activity a ON a.id = i.activity_id WHERE a.department_id = ? AND a.status NOT IN ('draft','submitted','approved')", [$dept]));
                 self::assertSame(\count($inv['reservations']['camp']), (int) $conn->fetchOne("SELECT item_count FROM activity WHERE department_id = ? AND type = 'camp' AND status = 'draft'", [$dept]));
@@ -107,6 +107,8 @@ final class DemoDepartmentActivitiesIntegrationTest extends TestCase
                 // Werkstatt und Buchhaltung
                 self::assertSame(\count($inv['workshop']), (int) $conn->fetchOne('SELECT count(*) FROM workshop_ticket WHERE department_id = ?', [$dept]));
                 self::assertSame(1, (int) $conn->fetchOne("SELECT count(*) FROM workshop_ticket t JOIN material_batch b ON b.id = t.material_batch_id WHERE t.department_id = ? AND b.serial_number = 'SP-07' AND t.status = 'open'", [$dept]));
+                self::assertSame(['status' => 'quote_needed', 'cost_cap' => '150.00', 'estimated_total' => '170.00', 'tickets' => 2, 'tickets_total' => '170.00'], $conn->fetchAssociative(
+                    'SELECT o.status, o.cost_cap, o.estimated_total, count(t.id)::int AS tickets, sum(t.estimated_cost) AS tickets_total FROM repair_order o JOIN workshop_ticket t ON t.repair_order_id = o.id WHERE o.department_id = ? GROUP BY o.id', [$dept]));
                 self::assertSame(5, (int) $conn->fetchOne('SELECT count(*) FROM accounting_cost_center WHERE department_id = ?', [$dept]));
                 self::assertSame('5800.00', $conn->fetchOne('SELECT sum(amount_chf) FROM accounting_budget_line WHERE department_id = ? AND calendar_year = 2027', [$dept]));
                 self::assertSame(\count($inv['accounting']['bookings']), (int) $conn->fetchOne('SELECT count(*) FROM accounting_booking WHERE department_id = ?', [$dept]));

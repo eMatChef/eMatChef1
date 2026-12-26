@@ -19,6 +19,7 @@ use App\Entity\MaterialComboComponent;
 use App\Entity\MaterialItem;
 use App\Entity\PrintTaskItem;
 use App\Entity\PublicFoundItemMessage;
+use App\Entity\RepairOrder;
 use App\Entity\StorageRack;
 use App\Entity\StorageSlot;
 use App\Entity\SupplierCompany;
@@ -300,13 +301,15 @@ class DemoDepartmentInventorySeedService
 
     /**
      * Werkstatt-Fälle an Material bzw. Seriennummer, je ein Fall pro Arbeitsweise und Stand (offen, intern in Arbeit, extern mit
-     * Offerte, Kontrolle, erledigt).
+     * Offerte, Kontrolle, erledigt); zwei externe Fälle stecken im Reparaturauftrag an «Demo Lieferant».
      *
      * @param array<string, MaterialItem>       $materials
      * @param array<string, MaterialBatch|null> $batches
      */
     private function workshop(SeedContext $context, SyncReport $report, string $p, Department $department, array $materials, array $batches, string $version): void
     {
+        $order = $this->repairOrder($context, $report, $p, $department, $version);
+        $templateKeys = array_column($this->def()['materials'], 'repairTemplate', 'key');
         foreach ($this->def()['workshop'] as $w) {
             $material = $materials[$w['material']] ?? null;
             $batch = isset($w['serial']) ? ($batches[$w['material'] . ':' . strtolower($w['serial'])] ?? null) : null;
@@ -314,6 +317,16 @@ class DemoDepartmentInventorySeedService
                 continue;
             }
             $user = isset($w['assigned']) ? $this->activities->userFor($w['assigned']) : null;
+            $repair = [];
+            if (isset($w['checklist'])) {
+                $repair['checklist'] = [
+                    'template_key' => $templateKeys[$w['material']], 'scope' => 'partial', 'active_section_key' => null, 'marker_ids' => [],
+                    'items' => array_map(static fn (int $n): array => ['quantity' => $n], $w['checklist']), 'notes' => '',
+                ];
+            }
+            if (($w['inRepairOrder'] ?? false) && $order instanceof RepairOrder) {
+                $repair['order'] = $order->getId();
+            }
             $this->ensure($context, $report, $p . 'werkstatt:' . $w['key'], WorkshopTicket::class, $version,
                 static fn (): WorkshopTicket => (new WorkshopTicket())->setDepartment($department)->setMaterialItem($material)->setMaterialBatch($batch),
                 [
@@ -322,30 +335,73 @@ class DemoDepartmentInventorySeedService
                     'estimated' => isset($w['estimated']) ? number_format((float) $w['estimated'], 2, '.', '') : null,
                     'actual' => isset($w['actual']) ? number_format((float) $w['actual'], 2, '.', '') : null,
                     'started' => $w['started'] ?? null, 'completed' => $w['completed'] ?? null, 'resolution' => $w['resolution'] ?? null,
-                ],
+                ] + $repair,
                 static fn (WorkshopTicket $e): array => [
                     'title' => $e->getTitle(), 'description' => $e->getDescription(), 'type' => $e->getType(), 'priority' => $e->getPriority(), 'status' => $e->getStatus(),
                     'strategy' => $e->getStrategy(), 'phase' => $e->getPhase(), 'quantity' => $e->getAffectedQuantity(), 'assigned' => $e->getAssignedToUserId(),
                     'estimated' => $e->getEstimatedCost(), 'actual' => $e->getActualCost(), 'started' => $e->getStartedAt()?->format('Y-m-d H:i:s'),
                     'completed' => $e->getCompletedAt()?->format('Y-m-d H:i:s'), 'resolution' => $e->getResolutionNotes(),
-                ],
+                ] + ($e->getRepairChecklist() !== null ? ['checklist' => $e->getRepairChecklist()] : [])
+                    + ($e->getRepairOrder() !== null ? ['order' => $e->getRepairOrder()->getId()] : []),
                 function (WorkshopTicket $e, array $d): void {
                     $e->setTitle($d['title'])->setDescription($d['description'])->setType($d['type'])->setPriority($d['priority'])->setStatus($d['status'])
                         ->setStrategy($d['strategy'])->setPhase($d['phase'])->setAffectedQuantity($d['quantity'])
                         ->setAssignedToUser($d['assigned'] !== null ? $this->entityManager->find(User::class, $d['assigned']) : null)
                         ->setEstimatedCost($d['estimated'])->setActualCost($d['actual'])
                         ->setStartedAt($d['started'] !== null ? new \DateTime($d['started']) : null)
-                        ->setCompletedAt($d['completed'] !== null ? new \DateTime($d['completed']) : null)->setResolutionNotes($d['resolution']);
+                        ->setCompletedAt($d['completed'] !== null ? new \DateTime($d['completed']) : null)->setResolutionNotes($d['resolution'])
+                        ->setRepairChecklist($d['checklist'] ?? null);
+                    $order = isset($d['order']) ? $this->entityManager->find(RepairOrder::class, $d['order']) : null;
+                    $e->setRepairOrder($order);
+                    if ($order instanceof RepairOrder) {
+                        $e->setAssignedToSupplierCompany($order->getSupplierCompany());
+                    }
                 },
             );
         }
     }
 
+    /** Auftrag an «Demo Lieferant», der wegen der Schätzung über dem Kostendach auf die Freigabe des Vereins wartet. */
+    private function repairOrder(SeedContext $context, SyncReport $report, string $p, Department $department, string $version): ?object
+    {
+        $def = $this->def()['repairOrder'];
+
+        return $this->ensure($context, $report, $p . 'reparaturauftrag', RepairOrder::class, $version,
+            function () use ($department): RepairOrder {
+                $order = new RepairOrder($department, $this->demoSupplier(), $this->activities->userFor('matwart'));
+                $order->transition('department', RepairOrder::STATUS_SUBMITTED);
+                $order->transition('supplier', RepairOrder::STATUS_RECEIVED);
+                $order->transition('supplier', RepairOrder::STATUS_IN_PROGRESS);
+
+                return $order;
+            },
+            [
+                'status' => RepairOrder::STATUS_QUOTE_NEEDED, 'company' => $this->demoSupplier()?->getId(), 'delivery' => $def['delivery'], 'note' => $def['note'],
+                'cap' => number_format((float) $def['costCap'], 2, '.', ''), 'estimated' => number_format((float) $def['estimatedTotal'], 2, '.', ''),
+            ],
+            static fn (RepairOrder $e): array => [
+                'status' => $e->getStatus(), 'company' => $e->getSupplierCompany()?->getId(), 'delivery' => $e->getDeliveryMethod(), 'note' => $e->getNote(),
+                'cap' => $e->getCostCap(), 'estimated' => $e->getEstimatedTotal(),
+            ],
+            function (RepairOrder $e, array $d): void {
+                $e->setSupplierCompany($this->demoSupplier())->setDeliveryMethod($d['delivery'])->setNote($d['note'])->setCostCap($d['cap']);
+                // shortcut: ein zurückgesendeter, abgeschlossener oder stornierter Auftrag bleibt so (kein Rückweg in RepairOrder), erst nötig, wenn die Demo ihn zurückspielen soll
+                if (\in_array($e->getStatus(), [RepairOrder::STATUS_IN_PROGRESS, RepairOrder::STATUS_QUOTE_NEEDED], true)) {
+                    $e->applyEstimate($d['estimated']);
+                }
+            },
+        );
+    }
+
+    private function demoSupplier(): ?SupplierCompany
+    {
+        return $this->entityManager->getRepository(SupplierCompany::class)->findOneBy(['manufacturerKey' => DemoSupplierSeedService::MANUFACTURER_KEY]);
+    }
+
     /** Demo-Abteilung und «Demo Lieferant» sind gegenseitig Favoriten (reparaturen-firmen.md, 4.1); idempotent. */
     private function supplierFavorites(Department $department): void
     {
-        $company = $this->entityManager->getRepository(SupplierCompany::class)
-            ->findOneBy(['manufacturerKey' => DemoSupplierSeedService::MANUFACTURER_KEY]);
+        $company = $this->demoSupplier();
         if (!$company instanceof SupplierCompany) {
             return;
         }
@@ -538,6 +594,7 @@ class DemoDepartmentInventorySeedService
         foreach ($def['workshop'] as $w) {
             $plan['werkstatt:' . $w['key']] = WorkshopTicket::class;
         }
+        $plan['reparaturauftrag'] = RepairOrder::class;
         foreach ($def['accounting']['budget'] as $ccKey => $_) {
             $plan['budget:' . $def['accounting']['budgetYear'] . ':' . $ccKey] = AccountingBudgetLine::class;
         }
@@ -612,14 +669,15 @@ class DemoDepartmentInventorySeedService
                 'food' => (bool) ($m['food'] ?? false),
                 'min_stock' => $m['minStock'] ?? null,
                 'pack_unit' => $m['packUnit'] ?? null,
-            ],
+            ] + (isset($m['repairTemplate']) ? ['repair_template' => $m['repairTemplate']] : []),
             static fn (MaterialItem $e): array => [
                 'name' => $e->getName(), 'description' => $e->getDescription(), 'category' => $e->getCategoryId(), 'consumable' => $e->getIsConsumable(),
                 'food' => $e->getIsFood(), 'min_stock' => $e->getMinStock(), 'pack_unit' => $e->getPackUnit(),
-            ],
+                // nur wenn gesetzt, damit der gespeicherte Vergleichswert früherer Syncs gültig bleibt
+            ] + ($e->getRepairTemplateKey() !== null ? ['repair_template' => $e->getRepairTemplateKey()] : []),
             function (MaterialItem $e, array $d): void {
                 $e->setName($d['name'])->setDescription($d['description'])->setIsConsumable($d['consumable'])->setIsFood($d['food'])
-                    ->setMinStock($d['min_stock'])->setPackUnit($d['pack_unit'])
+                    ->setMinStock($d['min_stock'])->setPackUnit($d['pack_unit'])->setRepairTemplateKey($d['repair_template'] ?? null)
                     ->setCategory($d['category'] !== null ? $this->entityManager->find(Category::class, $d['category']) : null);
             },
         );
