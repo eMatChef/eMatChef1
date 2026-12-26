@@ -7925,6 +7925,7 @@
       "logErrorLoadUsedIn": "Error loading “used in”:"
     },
     "logHistoryPanel": {
+      "loadFailed": "Could not load history.",
       "valueUpdated": "changed",
       "stockChange": "stock {old} → {new}",
       "origin": {

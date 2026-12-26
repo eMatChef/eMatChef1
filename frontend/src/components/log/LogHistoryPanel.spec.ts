@@ -47,7 +47,9 @@ async function mount(subject = 'material:m1', props = {}) {
 }
 
 describe('LogHistoryPanel', () => {
-  beforeEach(() => api.getLog.mockReset())
+  beforeEach(() => {
+    api.getLog.mockReset()
+  })
 
   it('lists entries and shows old → new of the selected entry', async () => {
     api.getLog.mockResolvedValue({
@@ -165,6 +167,13 @@ describe('LogHistoryPanel', () => {
     el.querySelector<HTMLElement>('[data-testid="log-history-filter-pack"]')!.click()
     await flush()
     expect(api.getLog).toHaveBeenLastCalledWith('activity:a1', null, 'activity.pack_')
+  })
+
+  it('shows an error instead of the empty state when loading fails', async () => {
+    api.getLog.mockRejectedValue(new Error('500'))
+    const el = await mount()
+    expect(el.querySelector('[role="alert"]')?.textContent).toContain('konnte nicht geladen werden')
+    expect(el.textContent).not.toContain('Noch keine Änderungen')
   })
 
   it('shows the empty state', async () => {

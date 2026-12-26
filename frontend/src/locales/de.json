@@ -9770,6 +9770,7 @@
       "thCompositionStateHint": "Zeigt, ob der Artikel Teil einer Kombination ist."
     },
     "logHistoryPanel": {
+      "loadFailed": "Verlauf konnte nicht geladen werden.",
       "valueUpdated": "geändert",
       "stockChange": "Bestand {old} → {new}",
       "origin": {

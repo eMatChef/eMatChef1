@@ -19,6 +19,8 @@
       <p>{{ t('components.logHistoryPanel.loading') }}</p>
     </div>
 
+    <p v-else-if="loadFailed" class="log-history-loading" role="alert">{{ t('components.logHistoryPanel.loadFailed') }}</p>
+
     <div v-else-if="entries.length === 0" class="empty-history">
       <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#d1d5db" stroke-width="1.5">
         <circle cx="12" cy="12" r="10"/>
@@ -199,6 +201,7 @@ const packOnly = ref(false)
 const names = ref<Record<string, string>>({})
 const nextCursor = ref<string | null>(null)
 const isLoading = ref(false)
+const loadFailed = ref(false)
 
 const groups = computed(() => groupLogEntries(entries.value))
 const selectedGroup = computed(() => groups.value.find((group) => group[0].id === selectedId.value) ?? null)
@@ -229,6 +232,7 @@ async function load(more = false) {
   const action = packOnly.value ? 'activity.pack_' : undefined
   const isStale = () => subject !== props.subject || action !== (packOnly.value ? 'activity.pack_' : undefined)
   isLoading.value = true
+  loadFailed.value = false
   if (!more) selectedId.value = null
   try {
     const page = await getLog(subject, more ? nextCursor.value : null, action)
@@ -238,7 +242,10 @@ async function load(more = false) {
     nextCursor.value = page.next_cursor
   } catch (err) {
     console.error(t('components.logHistoryPanel.logErrorLoad'), err)
-    if (!more && !isStale()) entries.value = []
+    if (!more && !isStale()) {
+      entries.value = []
+      loadFailed.value = true
+    }
   } finally {
     if (!isStale()) isLoading.value = false
   }
