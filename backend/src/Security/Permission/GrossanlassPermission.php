@@ -27,12 +27,18 @@ final class GrossanlassPermission
     public const EINSATZ_APPROVE = 'ga.einsatz.approve';
     public const PROCUREMENT_MANAGE = 'ga.procurement.manage';
     public const OVERVIEW_VIEW = 'ga.overview.view';
+    public const MATERIAL_VIEW = 'ga.material.view';
     public const STRUKTUR_MANAGE = 'ga.struktur.manage';
     public const MAIL_SETTINGS_VIEW = 'ga.mail_settings.view';
     public const AUSGABE_OPERATE = 'ga.ausgabe.operate';
     public const DRIVE_CARD_VERIFY = 'ga.drive_card.verify';
     public const DESK_SHIFT_MANAGE = 'ga.desk_shift.manage';
     public const TRIP_RELEASE = 'ga.trip.release';
+    /**
+     * Kontextabhängig, nicht aus der Rolle: mindestens eine Ressort-Mitgliedschaft mit `can_procure` im GA (Beschaffung im
+     * eigenen Zweig, `GrossanlassAccessService::resolveProcurementGroupScope`). Vergibt `DepartmentPermissionChecker`.
+     */
+    public const PROCUREMENT_DELEGATE = 'ga.procurement.delegate';
 
     /**
      * @return array<string, \Closure(string): bool>
@@ -53,6 +59,7 @@ final class GrossanlassPermission
             self::EINSATZ_APPROVE => GrossanlassAccessRoles::canApproveEinsatz(...),
             self::PROCUREMENT_MANAGE => GrossanlassAccessRoles::canManageProcurement(...),
             self::OVERVIEW_VIEW => GrossanlassAccessRoles::canSeeAnlassOverview(...),
+            self::MATERIAL_VIEW => GrossanlassAccessRoles::canSeeMaterialUebersicht(...),
             self::STRUKTUR_MANAGE => GrossanlassAccessRoles::canManageStruktur(...),
             self::MAIL_SETTINGS_VIEW => GrossanlassAccessRoles::canSeeMailSettings(...),
             self::AUSGABE_OPERATE => GrossanlassAccessRoles::canOperateAusgabe(...),

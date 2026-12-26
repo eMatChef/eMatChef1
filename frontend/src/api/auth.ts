@@ -63,6 +63,8 @@ export interface AdminContextScope {
   department_id: string | null
   name: string
   parent_id: string | null
+  /** Rechte eines Admins im Scope ohne Mitgliedschaft (Schlüssel wie `departments[].permissions`). */
+  permissions?: string[]
 }
 
 /**
@@ -113,6 +115,8 @@ export interface LoginResponse {
     is_primary: boolean
     is_grossanlass?: boolean
     parent_id?: string | null
+    /** Effektive Rechte im Department laut Backend (`department.manage`, `ga.overview.view` …); nur Anzeige und Menü. */
+    permissions?: string[]
     grossanlass_config?: {
       status: string
       planned_event_start: string

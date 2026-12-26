@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\Service\Security;
 
 use App\Entity\Department;
+use App\Entity\Group;
+use App\Entity\GroupMembership;
 use App\Entity\Membership;
 use App\Entity\Organisation;
 use App\Entity\Profile;
@@ -30,6 +32,8 @@ final class DepartmentPermissionCheckerTest extends TestCase
     private array $departments = [];
     /** @var list<Membership> */
     private array $memberships = [];
+    /** @var list<GroupMembership> */
+    private array $groupMemberships = [];
 
     protected function setUp(): void
     {
@@ -159,14 +163,14 @@ final class DepartmentPermissionCheckerTest extends TestCase
 
     /** Erwartete `ga.*`-Schlüssel je GA-Rolle (Default-Regeln aus GrossanlassAccessRoles), ohne Präfix `ga.`. */
     private const GA_EXPECTED = [
-        'ga-mw' => ['ausgabe.operate', 'company_contacts.view', 'desk_shift.manage', 'drive_card.verify', 'einsatz.approve', 'gmail.connect', 'inquiry.take', 'mail.draft', 'mail.send', 'mail_settings.view', 'mailbox.work', 'overview.view', 'procurement.manage', 'setup.manage', 'setup.release', 'staffing.manage', 'staffing.view', 'struktur.manage', 'trip.release'],
-        'ga-cmw' => ['ausgabe.operate', 'company_contacts.view', 'desk_shift.manage', 'drive_card.verify', 'einsatz.approve', 'gmail.connect', 'inquiry.take', 'mail_settings.view', 'mailbox.work', 'overview.view', 'procurement.manage', 'setup.manage', 'staffing.view', 'struktur.manage', 'trip.release'],
-        'ga-dc' => ['company_contacts.view', 'drive_card.verify', 'gmail.connect', 'mail_settings.view', 'overview.view', 'setup.manage', 'setup.release', 'staffing.manage', 'staffing.view', 'struktur.manage'],
+        'ga-mw' => ['ausgabe.operate', 'company_contacts.view', 'desk_shift.manage', 'drive_card.verify', 'einsatz.approve', 'gmail.connect', 'inquiry.take', 'mail.draft', 'mail.send', 'mail_settings.view', 'mailbox.work', 'material.view', 'overview.view', 'procurement.manage', 'setup.manage', 'setup.release', 'staffing.manage', 'staffing.view', 'struktur.manage', 'trip.release'],
+        'ga-cmw' => ['ausgabe.operate', 'company_contacts.view', 'desk_shift.manage', 'drive_card.verify', 'einsatz.approve', 'gmail.connect', 'inquiry.take', 'mail_settings.view', 'mailbox.work', 'material.view', 'overview.view', 'procurement.manage', 'setup.manage', 'staffing.view', 'struktur.manage', 'trip.release'],
+        'ga-dc' => ['company_contacts.view', 'drive_card.verify', 'gmail.connect', 'mail_settings.view', 'material.view', 'overview.view', 'setup.manage', 'setup.release', 'staffing.manage', 'staffing.view', 'struktur.manage'],
         'ga-komm' => ['company_contacts.view', 'gmail.connect', 'mail_settings.view', 'mailbox.work'],
         'ga-spon' => ['company_contacts.view', 'gmail.connect', 'mail_settings.view', 'mailbox.work'],
-        'ga-lw' => ['desk_shift.manage', 'drive_card.verify', 'einsatz.approve', 'gmail.connect', 'overview.view', 'staffing.view', 'trip.release'],
-        'ga-clw' => ['desk_shift.manage', 'drive_card.verify', 'einsatz.approve', 'gmail.connect', 'overview.view', 'staffing.view', 'trip.release'],
-        'ga-bl' => ['gmail.connect'],
+        'ga-lw' => ['desk_shift.manage', 'drive_card.verify', 'einsatz.approve', 'gmail.connect', 'material.view', 'overview.view', 'staffing.view', 'trip.release'],
+        'ga-clw' => ['desk_shift.manage', 'drive_card.verify', 'einsatz.approve', 'gmail.connect', 'material.view', 'overview.view', 'staffing.view', 'trip.release'],
+        'ga-bl' => ['gmail.connect', 'material.view'],
         'ga-hv' => ['drive_card.verify', 'gmail.connect', 'staffing.manage', 'staffing.view'],
         'ga-subhv' => ['drive_card.verify', 'gmail.connect', 'staffing.manage', 'staffing.view'],
         'ga-u' => ['gmail.connect'],
@@ -234,6 +238,39 @@ final class DepartmentPermissionCheckerTest extends TestCase
         self::assertSame([], $this->checker()->grantedFor($user, self::GA));
     }
 
+    public function testProcurementDelegateKeyComesFromCanProcureInThisGrossanlass(): void
+    {
+        $delegate = $this->user('del');
+        $plain = $this->user('pla');
+        foreach ([$delegate, $plain] as $user) {
+            $this->memberships[] = $this->membership($user, self::GA, 'ga-u');
+        }
+        $group = (new Group())->setId('grp000000001')->setName('Bau')->setDepartment($this->departments[self::GA]);
+        $foreignGroup = (new Group())->setId('grp000000002')->setName('Fremd')->setDepartment($this->departments[self::PLAIN]);
+        $this->groupMemberships[] = (new GroupMembership())->setUser($delegate)->setGroup($group)->setCanProcure(true);
+        $this->groupMemberships[] = (new GroupMembership())->setUser($plain)->setGroup($group)->setCanProcure(false);
+        $this->groupMemberships[] = (new GroupMembership())->setUser($plain)->setGroup($foreignGroup)->setCanProcure(true);
+        $checker = $this->checker();
+
+        self::assertContains(GrossanlassPermission::PROCUREMENT_DELEGATE, $checker->grantedFor($delegate, self::GA));
+        self::assertNotContains(GrossanlassPermission::PROCUREMENT_DELEGATE, $checker->grantedFor($plain, self::GA));
+        self::assertNotContains(GrossanlassPermission::PROCUREMENT_MANAGE, $checker->grantedFor($delegate, self::GA));
+    }
+
+    /**
+     * Gruppenleiter ohne `can_procure` dürfen laut canProcureInGroup beschaffen, aber resolveProcurementGroupScope (Offerten-Liste)
+     * liefert ihnen nichts: darum kein Delegierten-Schlüssel, solange das Backend das so hält.
+     */
+    public function testGroupLeaderWithoutCanProcureIsNoProcurementDelegate(): void
+    {
+        $leader = $this->user('lea');
+        $this->memberships[] = $this->membership($leader, self::GA, 'ga-u');
+        $group = (new Group())->setId('grp000000003')->setName('Bau')->setDepartment($this->departments[self::GA]);
+        $this->groupMemberships[] = (new GroupMembership())->setUser($leader)->setGroup($group)->setRole('leader')->setCanProcure(false);
+
+        self::assertNotContains(GrossanlassPermission::PROCUREMENT_DELEGATE, $this->checker()->grantedFor($leader, self::GA));
+    }
+
     private function checker(): DepartmentPermissionChecker
     {
         $em = $this->entityManager();
@@ -291,10 +328,25 @@ final class DepartmentPermissionCheckerTest extends TestCase
                 return array_values(array_filter($this->memberships, static fn (Membership $m): bool => $m->getUserId() === ($criteria['userId'] ?? null)));
             }
         };
+        $groupMemberships = new class($this->groupMemberships) extends EntityRepository {
+            /** @param list<GroupMembership> $memberships */
+            public function __construct(private array $memberships)
+            {
+            }
+
+            public function findBy(array $criteria, ?array $orderBy = null, $limit = null, $offset = null): array
+            {
+                return array_values(array_filter(
+                    $this->memberships,
+                    static fn (GroupMembership $m): bool => $m->getUserId() === $criteria['userId'] && $m->getCanProcure() === $criteria['canProcure'],
+                ));
+            }
+        };
         $em = $this->createStub(EntityManagerInterface::class);
         $em->method('getRepository')->willReturnCallback(static fn (string $class) => match ($class) {
             Department::class => $departments,
             Membership::class => $memberships,
+            GroupMembership::class => $groupMemberships,
             default => new class extends EntityRepository {
                 public function __construct()
                 {
