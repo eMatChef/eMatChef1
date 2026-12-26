@@ -6,6 +6,7 @@
     <ProfilePasswordSection />
     <ProfileSecurityTotpSection :open="true" />
     <ProfileSecurityPasskeySection :open="true" />
+    <ProfileDevicesPinSection />
   </div>
 </template>
 
@@ -23,6 +24,7 @@ import ProfileSecurityExternalIdentitiesSection from '@/components/layout/Profil
 import ProfilePasswordSection from '@/components/layout/ProfilePasswordSection.vue'
 import ProfileSecurityTotpSection from '@/components/layout/ProfileSecurityTotpSection.vue'
 import ProfileSecurityPasskeySection from '@/components/layout/ProfileSecurityPasskeySection.vue'
+import ProfileDevicesPinSection from '@/components/layout/ProfileDevicesPinSection.vue'
 
 const { t } = useI18n()
 const route = useRoute()

@@ -134,7 +134,9 @@ export function isAppOrigin(): boolean {
  * Haupt-/Marketing-Origin → Startseite „/“.
  */
 export function getPostLogoutPath(): string {
-  if (isDevicesHost() || isAppOrigin()) {
+  // Lager-Gerät: zurück zum Entsperren (Person + PIN); ungekoppelte Geräte leitet der Router zur Kopplung.
+  if (isDevicesHost()) return '/unlock'
+  if (isAppOrigin()) {
     return '/login'
   }
   return '/'

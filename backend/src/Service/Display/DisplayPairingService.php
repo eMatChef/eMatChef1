@@ -80,7 +80,8 @@ class DisplayPairingService
         $request = $this->entityManager->getRepository(DisplayPairingRequest::class)->findOneBy([
             'tokenHash' => self::hash($token),
         ]);
-        if ($request === null || $request->getStatus() !== DisplayPairingRequest::STATUS_PENDING || $request->isExpired()) {
+        if ($request === null || $request->getKind() !== DisplayPairingRequest::KIND_DISPLAY
+            || $request->getStatus() !== DisplayPairingRequest::STATUS_PENDING || $request->isExpired()) {
             return null;
         }
 
@@ -180,7 +181,7 @@ class DisplayPairingService
     public function poll(string $requestId, string $pollSecret): ?array
     {
         $request = $this->entityManager->getRepository(DisplayPairingRequest::class)->find($requestId);
-        if (!$request instanceof DisplayPairingRequest) {
+        if (!$request instanceof DisplayPairingRequest || $request->getKind() !== DisplayPairingRequest::KIND_DISPLAY) {
             return null;
         }
         if (!hash_equals($request->getPollSecretHash(), self::hash($pollSecret))) {

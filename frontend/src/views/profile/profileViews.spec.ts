@@ -48,6 +48,7 @@ vi.mock('@/components/layout/ProfileEmailsSection.vue', () => ({ default: { temp
 vi.mock('@/components/layout/ProfilePasswordSection.vue', () => ({ default: { template: '<div />' } }))
 vi.mock('@/components/layout/ProfileSecurityTotpSection.vue', () => ({ default: { template: '<div />' } }))
 vi.mock('@/components/layout/ProfileSecurityPasskeySection.vue', () => ({ default: { template: '<div />' } }))
+vi.mock('@/components/layout/ProfileDevicesPinSection.vue', () => ({ default: { template: '<div />' } }))
 
 import ProfileLoginView from './ProfileLoginView.vue'
 import { useProfileForm } from '@/composables/useProfileForm'

@@ -7,8 +7,15 @@ import { useConfirmStore } from '@/stores/confirm'
 import { useToastStore } from '@/stores/toast'
 import { getPublicRuntimeConfig } from '@/api/publicRuntimeConfig'
 import { getPostLogoutPath } from '@/utils/appLoginUrl'
+import { isDevicesHost } from '@/utils/devicesHost'
 
 const LAST_ACTIVITY_KEY = 'session_last_activity_at'
+/** Lager-Geräte (devices.) sperren nach 15 Minuten; Entsperren mit PIN (Entscheid PO, 2026-12-17). */
+const DEVICES_LOCK_MS = 15 * 60 * 1000
+
+function capForDevices(ms: number): number {
+  return isDevicesHost() ? Math.min(ms, DEVICES_LOCK_MS) : ms
+}
 const DEFAULT_ACTIVITY_EVENTS = ['click', 'keydown', 'scroll'] as const
 const ALLOWED_ACTIVITY_EVENTS = ['click', 'keydown', 'scroll', 'mousemove', 'wheel', 'touchmove'] as const
 
@@ -58,7 +65,7 @@ export function useAutoLogout() {
   const ACTIVITY_THROTTLE = readEnvMs('VITE_AUTOLOGOUT_ACTIVITY_THROTTLE_MS', 5000, 500)
   const PERIODIC_REFRESH_INTERVAL = readEnvMs('VITE_AUTOLOGOUT_REFRESH_INTERVAL_MS', 25 * 60 * 1000, 60 * 1000)
   const ACTIVITY_EVENTS = readEnvEvents()
-  const inactivityTimeoutMs = ref(INACTIVITY_TIMEOUT)
+  const inactivityTimeoutMs = ref(capForDevices(INACTIVITY_TIMEOUT))
   const warningBeforeLogoutMs = ref(WARNING_BEFORE_LOGOUT)
   const activityThrottleMs = ref(ACTIVITY_THROTTLE)
   const periodicRefreshIntervalMs = ref(PERIODIC_REFRESH_INTERVAL)
@@ -216,7 +223,7 @@ export function useAutoLogout() {
     try {
       const cfg = await getPublicRuntimeConfig()
       if (!cfg.autologout) return
-      inactivityTimeoutMs.value = Math.max(60 * 1000, cfg.autologout.timeoutMs || inactivityTimeoutMs.value)
+      inactivityTimeoutMs.value = capForDevices(Math.max(60 * 1000, cfg.autologout.timeoutMs || inactivityTimeoutMs.value))
       warningBeforeLogoutMs.value = Math.max(15 * 1000, cfg.autologout.warningMs || warningBeforeLogoutMs.value)
       activityThrottleMs.value = Math.max(500, cfg.autologout.activityThrottleMs || activityThrottleMs.value)
       periodicRefreshIntervalMs.value = Math.max(60 * 1000, cfg.autologout.refreshIntervalMs || periodicRefreshIntervalMs.value)

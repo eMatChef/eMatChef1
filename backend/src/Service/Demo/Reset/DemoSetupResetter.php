@@ -52,6 +52,8 @@ class DemoSetupResetter
         'category' => 'Kategorien (Seed-Grundausstattung)',
         'department_setting' => 'Department-Einstellungen',
         'department_display_screen' => 'Infoscreen-Geräte (Kopplungen bleiben bestehen)',
+        'warehouse_device' => 'Lager-Geräte (Kopplungen bleiben bestehen)',
+        'display_pairing_request' => 'Kopplungsanfragen von Infoscreens und Lager-Geräten (laufen von selbst ab)',
         'demo_seed_record' => 'Seed-Ledger',
         'audit_event' => 'Audit-Protokoll',
         'log_system_mail' => 'Mail-Versandprotokoll',

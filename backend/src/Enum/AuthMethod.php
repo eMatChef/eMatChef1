@@ -15,5 +15,7 @@ enum AuthMethod: string
     case GOOGLE = 'google';
     case MIDATA = 'midata';
     case PASSKEY = 'passkey';
+    /** Entsperren auf einem gekoppelten Lager-Gerät mit persönlichem PIN. */
+    case DEVICE_PIN = 'device_pin';
     case LEGACY = 'legacy';
 }
