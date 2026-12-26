@@ -7,6 +7,7 @@ namespace App\Controller;
 use App\Entity\User;
 use App\Entity\WarehouseDevice;
 use App\Service\Devices\WarehouseDeviceService;
+use App\Service\Display\DisplayRateLimiter;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -22,8 +23,13 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted('ROLE_USER')]
 final class WarehouseDeviceController extends AbstractController
 {
+    /** Kurzcodes sind erratbar: Fehlversuche je User begrenzen. */
+    private const CODE_FAIL_MAX = 10;
+    private const CODE_FAIL_WINDOW = 900;
+
     public function __construct(
         private readonly WarehouseDeviceService $devices,
+        private readonly DisplayRateLimiter $rateLimiter,
         private readonly EntityManagerInterface $entityManager,
     ) {
     }
@@ -32,8 +38,13 @@ final class WarehouseDeviceController extends AbstractController
     #[Route('/pairing/{token}', name: 'pairing_show', methods: ['GET'])]
     public function showPairing(string $token): JsonResponse
     {
+        if ($this->codeLimited($token)) {
+            return new JsonResponse(['error' => 'Zu viele Versuche. Bitte später erneut.'], 429);
+        }
         $pairing = $this->devices->findOpenByToken($token);
         if ($pairing === null) {
+            $this->codeFailed($token);
+
             return new JsonResponse(['error' => 'Kopplungsanfrage abgelaufen oder bereits verwendet'], 410);
         }
 
@@ -51,11 +62,19 @@ final class WarehouseDeviceController extends AbstractController
     #[Route('/pairing/{token}/approve', name: 'pairing_approve', methods: ['POST'])]
     public function approve(string $token, Request $request): JsonResponse
     {
+        if ($this->codeLimited($token)) {
+            return new JsonResponse(['error' => 'Zu viele Versuche. Bitte später erneut.'], 429);
+        }
         $data = json_decode($request->getContent(), true);
         $departmentId = \is_array($data) ? (string) ($data['department_id'] ?? '') : '';
         $name = \is_array($data) ? (string) ($data['name'] ?? '') : '';
 
-        return match ($this->devices->approve($token, $this->user(), $departmentId, $name)) {
+        $result = $this->devices->approve($token, $this->user(), $departmentId, $name);
+        if ($result === WarehouseDeviceService::APPROVE_GONE) {
+            $this->codeFailed($token);
+        }
+
+        return match ($result) {
             WarehouseDeviceService::APPROVE_OK => new JsonResponse(['status' => 'approved']),
             WarehouseDeviceService::APPROVE_FORBIDDEN => new JsonResponse(['error' => 'Keine Berechtigung für dieses Department'], 403),
             default => new JsonResponse(['error' => 'Kopplungsanfrage abgelaufen oder bereits verwendet'], 410),
@@ -126,6 +145,19 @@ final class WarehouseDeviceController extends AbstractController
         $this->devices->setPin($this->user(), null);
 
         return new JsonResponse(['has_pin' => false]);
+    }
+
+    private function codeLimited(string $token): bool
+    {
+        return WarehouseDeviceService::isUserCode($token)
+            && $this->rateLimiter->isLimited('wh_pair_code_fail', $this->user()->getId(), self::CODE_FAIL_MAX);
+    }
+
+    private function codeFailed(string $token): void
+    {
+        if (WarehouseDeviceService::isUserCode($token)) {
+            $this->rateLimiter->hit('wh_pair_code_fail', $this->user()->getId(), self::CODE_FAIL_WINDOW);
+        }
     }
 
     private function user(): User

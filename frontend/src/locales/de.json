@@ -7080,7 +7080,9 @@
     "warehouseDevices": {
       "title": "Lager-Geräte",
       "description": "Handys, Handscanner und Lager-PCs, die für das Lager dieses Departments freigegeben sind. Gearbeitet wird darauf mit Person + PIN.",
-      "howTo": "Neues Gerät koppeln: Auf dem Gerät diese Adresse öffnen und den QR-Code mit der App scannen:",
+      "howTo": "Neues Gerät koppeln: Auf dem Gerät diese Adresse öffnen und den QR-Code mit dem Handy scannen oder den angezeigten Kontrollcode hier eingeben:",
+      "codeLabel": "Kontrollcode vom Gerät",
+      "codeContinue": "Weiter",
       "noPermission": "Lager-Geräte verwalten dürfen Materialchef und Departementschef.",
       "empty": "Noch keine Geräte gekoppelt.",
       "pairedBy": "Gekoppelt von {name} am {date}",

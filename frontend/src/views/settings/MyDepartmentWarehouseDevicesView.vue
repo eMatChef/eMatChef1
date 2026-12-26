@@ -9,6 +9,13 @@
       </p>
     </div>
 
+    <form v-if="!forbidden && !loading" class="card" @submit.prevent="pairByCode">
+      <ETextField v-model="pairCode" :label="t('settings.warehouseDevices.codeLabel')" maxlength="4" autocomplete="off" />
+      <EButton type="submit" variant="primary" :disabled="pairCode.trim().length !== 4">
+        {{ t('settings.warehouseDevices.codeContinue') }}
+      </EButton>
+    </form>
+
     <div v-if="forbidden" class="card">
       <p class="muted">{{ t('settings.warehouseDevices.noPermission') }}</p>
     </div>
@@ -38,16 +45,17 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import ELoadingState from '@/components/layout/ELoadingState.vue'
-import { EButton } from '@/components/form/base'
+import { EButton, ETextField } from '@/components/form/base'
 import { useConfirm } from '@/composables/useConfirm'
 import { useToast } from '@/composables/useToast'
 import { listWarehouseDevices, revokeWarehouseDevice, type WarehouseDeviceRow } from '@/api/warehouseDevices'
 import { buildDevicesUrl } from '@/utils/devicesHost'
 
 const route = useRoute()
+const router = useRouter()
 const { t } = useI18n()
 const confirm = useConfirm()
 const toast = useToast()
@@ -56,6 +64,7 @@ const departmentId = computed(() => String(route.params.departmentId || ''))
 const devicesUrl = computed(() => buildDevicesUrl('/'))
 const devices = ref<WarehouseDeviceRow[]>([])
 const loading = ref(true)
+const pairCode = ref('')
 const forbidden = ref(false)
 const revoking = ref<string | null>(null)
 
@@ -72,6 +81,11 @@ async function load() {
   } finally {
     loading.value = false
   }
+}
+
+/** Kurzcode statt QR-Token: gleiche Freigabeseite wie nach dem Scannen. */
+function pairByCode() {
+  return router.push(`/connect-device/${encodeURIComponent(pairCode.value.trim().toUpperCase())}`)
 }
 
 async function revoke(deviceId: string) {

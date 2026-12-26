@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Service\Devices;
 
+use App\Entity\DisplayPairingRequest;
 use App\Entity\User;
 use App\Entity\WarehouseDevice;
 use App\Security\Permission\DepartmentPermission;
@@ -63,6 +64,26 @@ final class WarehouseDeviceServiceTest extends TestCase
 
         $device->revoke();
         self::assertNull($service->identify($this->requestWithCookie($device->getId() . '.secret')));
+    }
+
+    public function testShortCodeFindsOnlyOneOpenRequest(): void
+    {
+        $open = (new DisplayPairingRequest())->setExpiresAt(new \DateTime('+5 minutes'));
+        $expired = (new DisplayPairingRequest())->setExpiresAt(new \DateTime('-1 minute'));
+        $find = function (array $rows): ?DisplayPairingRequest {
+            $repo = $this->createMock(EntityRepository::class);
+            $repo->expects(self::once())->method('findBy')
+                ->with(['userCode' => 'AB23', 'kind' => 'warehouse', 'status' => 'pending'])->willReturn($rows);
+            $em = $this->createMock(EntityManagerInterface::class);
+            $em->method('getRepository')->willReturn($repo);
+
+            return (new WarehouseDeviceService($em, new DisplayRateLimiter(new ArrayAdapter()), 'https://app.test', true))->findOpenByToken('ab23');
+        };
+
+        self::assertSame($open, $find([$expired, $open]));
+        self::assertNull($find([$expired]));
+        self::assertNull($find([$open, clone $open]), 'mehrdeutiger Code');
+        self::assertFalse(WarehouseDeviceService::isUserCode('AB20'), '0 kommt in Codes nicht vor');
     }
 
     public function testPinMustBeSixDigits(): void

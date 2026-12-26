@@ -245,6 +245,7 @@ Oder signierte Kurzform über bestehende QR-Infrastruktur — Detail offen; wich
 9. **Inaktivität** auf `devices.`: nach 15 Minuten Sperre (zurück zu User + PIN), kein Logout. Das Geräte-Cookie bleibt.
 10. **Sitzungsdauer:** User-Session wie heute (Refresh 30 Tage); Geräte-Cookie 90 Tage, versioniert, Widerruf sofort.
 11. **Passkey** ist später eine zusätzliche Entsperr-Möglichkeit auf gekoppelten Geräten, ersetzt die Kopplung nicht.
+12. **Kontrollcode statt Scan:** Unter Einstellungen → Lager-Geräte lässt sich der am Gerät angezeigte 4-stellige Code eintippen (PC ohne Kamera). Danach folgt dieselbe Freigabeseite wie nach dem Scannen. 10 Fehlversuche je User sperren die Code-Eingabe 15 Minuten.
 
 ## 11. Vorgeschlagene Umsetzungsreihenfolge
 
