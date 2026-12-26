@@ -10,7 +10,6 @@ use App\Entity\UserSession;
 use App\Enum\AuthMethod;
 use App\Entity\TrustedDevice;
 use App\Service\AuditLogger;
-use App\Service\Auth\LegacySessionCutoff;
 use App\Service\Auth\RefreshTokenRevoker;
 use App\Service\Auth\TrustedDeviceService;
 use App\Service\Auth\UserSessionManager;
@@ -36,8 +35,6 @@ final class UserSessionManagerTest extends TestCase
 
     /** @var list<array{string, mixed...}> */
     private array $revokerCalls = [];
-
-    private bool $legacyAllowed = false;
 
     /** @var list<string> reasons of TrustedDeviceService::revokeAllForUser */
     private array $trustRevocations = [];
@@ -93,21 +90,8 @@ final class UserSessionManagerTest extends TestCase
         $this->manager()->resolveForRefresh((new RefreshToken())->setSession($session), $this->user('u1'));
     }
 
-    public function testLegacyRefreshTokenWithinTransitionCreatesLegacySession(): void
+    public function testRefreshTokenWithoutSessionIsRejected(): void
     {
-        $this->legacyAllowed = true;
-        $user = $this->user('u1');
-
-        $session = $this->manager()->resolveForRefresh(new RefreshToken(), $user);
-
-        self::assertSame(AuthMethod::LEGACY, $session->getAuthMethod());
-        self::assertSame([$session], $this->persisted);
-    }
-
-    public function testLegacyRefreshTokenOutsideTransitionIsRejected(): void
-    {
-        $this->legacyAllowed = false;
-
         $this->expectException(CustomUserMessageAuthenticationException::class);
         $this->manager()->resolveForRefresh(new RefreshToken(), $this->user('u1'));
     }
@@ -205,11 +189,10 @@ final class UserSessionManagerTest extends TestCase
         self::assertGreaterThan(new \DateTime('-1 minute'), $session->getLastSeenAt());
     }
 
-    public function testLoginIsAuditedButLegacySessionsAreNot(): void
+    public function testLoginIsAudited(): void
     {
         $manager = $this->manager();
         $manager->startSession($this->user('u1'), AuthMethod::GOOGLE);
-        $manager->startSession($this->user('u1'), AuthMethod::LEGACY);
 
         self::assertSame(['login_success'], $this->audits);
     }
@@ -335,9 +318,6 @@ final class UserSessionManagerTest extends TestCase
             return 1;
         });
 
-        $cutoff = $this->createMock(LegacySessionCutoff::class);
-        $cutoff->method('allowsRefreshTokenWithoutSession')->willReturnCallback(fn (): bool => $this->legacyAllowed);
-
         $requestStack = new RequestStack();
         $request = new Request();
         if ($userAgent !== null) {
@@ -357,7 +337,7 @@ final class UserSessionManagerTest extends TestCase
             $this->auditChanges[] = $changes;
         });
 
-        return new UserSessionManager($entityManager, $revoker, $cutoff, $requestStack, $trusted, $audit);
+        return new UserSessionManager($entityManager, $revoker, $requestStack, $trusted, $audit);
     }
 
     private function user(string $id, string $state = 'active'): User

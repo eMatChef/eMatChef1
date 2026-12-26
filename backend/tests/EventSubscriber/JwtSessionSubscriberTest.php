@@ -11,7 +11,6 @@ use App\Enum\AuthMethod;
 use App\EventSubscriber\JwtSessionSubscriber;
 use App\Repository\UserSessionRepository;
 use App\Service\Auth\CurrentAuthSession;
-use App\Service\Auth\LegacySessionCutoff;
 use App\Service\Auth\UserSessionManager;
 use Gesdinet\JWTRefreshTokenBundle\Security\Http\Authenticator\Token\PostRefreshTokenAuthenticationToken;
 use Lexik\Bundle\JWTAuthenticationBundle\Event\JWTAuthenticatedEvent;
@@ -42,8 +41,6 @@ final class JwtSessionSubscriberTest extends TestCase
 
     /** @var array<string, UserSession> */
     private array $sessions = [];
-
-    private bool $legacyJwtAllowed = false;
 
     protected function setUp(): void
     {
@@ -178,12 +175,9 @@ final class JwtSessionSubscriberTest extends TestCase
         self::assertFalse($this->decode(['username' => 'p_u1', 'sid' => ['x'], 'iat' => time()])->isValid());
     }
 
-    public function testJwtWithoutSidIsAcceptedOnlyWithinTransition(): void
+    public function testJwtWithoutSidIsRejected(): void
     {
-        $this->legacyJwtAllowed = true;
-        self::assertTrue($this->decode(['username' => 'p_u1', 'iat' => 1])->isValid());
-
-        $this->legacyJwtAllowed = false;
+        self::assertFalse($this->decode(['username' => 'p_u1', 'iat' => 1])->isValid());
         self::assertFalse($this->decode(['username' => 'p_u1', 'iat' => time()])->isValid());
     }
 
@@ -237,14 +231,10 @@ final class JwtSessionSubscriberTest extends TestCase
         $repository = $this->createMock(UserSessionRepository::class);
         $repository->method('findOneById')->willReturnCallback(fn (string $sid): ?UserSession => $this->sessions[$sid] ?? null);
 
-        $cutoff = $this->createMock(LegacySessionCutoff::class);
-        $cutoff->method('allowsJwtWithoutSid')->willReturnCallback(fn (): bool => $this->legacyJwtAllowed);
-
         return new JwtSessionSubscriber(
             $manager,
             $repository,
             $this->current,
-            $cutoff,
             $this->tokenStorage,
             $this->requestStack,
         );
