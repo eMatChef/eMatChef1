@@ -1,7 +1,7 @@
 # Weblate → develop (Auto-Sync)
 
 # Wenn Weblate auf Branch `weblate` pusht: Locale-Dateien nach `develop` übernehmen.
-# Nur `frontend/src/locales/**` — kein Blind-Merge des ganzen weblate-Branches.
+# Nur `frontend/src/locales/**` und die übersetzten Mailtexte — kein Blind-Merge des ganzen weblate-Branches.
 # Die öffentliche Dokumentation (eMatChef/documentation) wird nicht über Weblate übersetzt.
 # Direct push auf develop ist durch Branch-Protection blockiert → PR + Auto-Merge.
 
@@ -52,6 +52,12 @@ jobs:
 
           # Nur Locale-JSON aus weblate übernehmen
           git checkout origin/weblate -- frontend/src/locales/
+          # Mailtexte: nur die Zielsprachen, die Quelle de.json bleibt die von develop
+          MAIL_FILES="$(git ls-tree --name-only origin/weblate backend/config/mail_templates/ | grep -E '/(en|fr|it)\.json$' || true)"
+          if [[ -n "$MAIL_FILES" ]]; then
+            # shellcheck disable=SC2086
+            git checkout origin/weblate -- $MAIL_FILES
+          fi
 
           # Orphan-/Doppel-Präfix-Müll nie mergen
           git rm -f --ignore-unmatch \
@@ -66,10 +72,10 @@ jobs:
             frontend/src/locales/it-it-*.json \
             2>/dev/null || true
 
-          git add frontend/src/locales/
+          git add frontend/src/locales/ backend/config/mail_templates/
 
-          # Sicherheit: nur unter locales/
-          BAD="$(git diff --cached --name-only | grep -v '^frontend/src/locales/' || true)"
+          # Sicherheit: nur Übersetzungsdateien
+          BAD="$(git diff --cached --name-only | grep -vE '^(frontend/src/locales/|backend/config/mail_templates/(en|fr|it)\.json$)' || true)"
           if [[ -n "$BAD" ]]; then
             echo "::error::Unerlaubte Dateien im Staging:"
             echo "$BAD"
