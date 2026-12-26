@@ -14,8 +14,6 @@ export type GaPlace = {
   unterlager_id: string | null
   kind?: GaPlaceKind
   map_id?: string | null
-  map_x?: number | null
-  map_y?: number | null
   latitude?: number | null
   longitude?: number | null
   polygon?: GaPolygonPoint[] | null
@@ -91,8 +89,6 @@ export async function createGrossanlassPlace(
     group_id?: string | null
     kind?: GaPlaceKind
     map_id?: string | null
-    map_x?: number | null
-    map_y?: number | null
     latitude?: number | null
     longitude?: number | null
     polygon?: GaPolygonPoint[] | null
@@ -113,8 +109,6 @@ export async function updateGrossanlassPlace(
     name?: string
     kind?: GaPlaceKind
     map_id?: string | null
-    map_x?: number | null
-    map_y?: number | null
     latitude?: number | null
     longitude?: number | null
     polygon?: GaPolygonPoint[] | null
