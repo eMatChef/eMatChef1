@@ -8,6 +8,7 @@ use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity]
 #[ORM\Table(name: 'department')]
+#[ORM\Index(name: 'idx_department_merged_into', columns: ['merged_into_id'])]
 #[ORM\UniqueConstraint(name: 'uniq_department_demo_scenario_key', columns: ['demo_scenario_key'])]
 class Department
 {
@@ -70,6 +71,10 @@ class Department
     /** Begründung, wenn der Anlass mit offenen Punkten abgeschlossen wurde. */
     #[ORM\Column(name: 'archive_reason', type: 'text', nullable: true)]
     private ?string $archiveReason = null;
+
+    /** Zusammengeführt in dieses Department (knowledge/03_department/10_Abschluss.md); die Quelle ist danach leer und archiviert. */
+    #[ORM\Column(name: 'merged_into_id', type: 'string', length: 25, nullable: true)]
+    private ?string $mergedIntoId = null;
 
     /** Demo-Department: eigene, verstellbare Fachzeit (siehe BusinessClock). */
     #[ORM\Column(name: 'demo_mode', type: 'boolean', options: ['default' => false])]
@@ -289,6 +294,18 @@ class Department
         $this->archiveReason = null;
 
         return $this;
+    }
+
+    public function getMergedIntoId(): ?string
+    {
+        return $this->mergedIntoId;
+    }
+
+    public function markMergedInto(Department $target, \DateTime $at, ?User $by, string $reason): self
+    {
+        $this->mergedIntoId = $target->getId();
+
+        return $this->archive($at, $by, $reason);
     }
 
     public function isGrossanlass(): bool

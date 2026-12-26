@@ -46,6 +46,28 @@
             @update:model-value="toggleCapability(option.value, $event)"
           />
         </fieldset>
+        <fieldset v-if="showBilling" class="capabilities-fieldset">
+          <legend>{{ t('globalAddressesPage.supplierAdminModal.billingSection') }}</legend>
+          <ESelect
+            v-model="form.billing_tier"
+            :items="billingTierItems"
+            :label="t('globalAddressesPage.supplierAdminModal.billingTier')"
+            clearable
+            hide-details="auto"
+          />
+          <ETextField
+            v-model="form.contract_until"
+            type="date"
+            :label="t('globalAddressesPage.supplierAdminModal.contractUntil')"
+            hide-details="auto"
+          />
+          <ETextarea
+            v-model="form.billing_note"
+            :label="t('globalAddressesPage.supplierAdminModal.billingNote')"
+            rows="2"
+            hide-details="auto"
+          />
+        </fieldset>
         <div class="company-actions">
           <EButton
             variant="primary"
@@ -199,11 +221,12 @@ import {
   type AdminSupplierCompany,
   type AdminSupplierMembership,
   type LegacyTemplatePreview,
+  type SupplierBillingTier,
 } from '@/api/adminSupplierCompanies'
 import type { SupplierCompanyStatus, SupplierMembershipRole } from '@/api/supplier'
 import { useConfirm } from '@/composables/useConfirm'
 import { useToast } from '@/composables/useToast'
-import { EButton, ECheckbox, EDialog, ESelect, ETextField } from '@/components/form/base'
+import { EButton, ECheckbox, EDialog, ESelect, ETextarea, ETextField } from '@/components/form/base'
 import ELoadingState from '@/components/layout/ELoadingState.vue'
 
 const props = defineProps<{
@@ -227,7 +250,18 @@ const form = reactive({
   manufacturer_key: props.company.manufacturer_key || '',
   status: props.company.status as SupplierCompanyStatus,
   capabilities: [...(props.company.capabilities || [])],
+  billing_tier: (props.company.billing_tier ?? null) as SupplierBillingTier | null,
+  contract_until: props.company.contract_until ?? '',
+  billing_note: props.company.billing_note ?? '',
 })
+
+// Das Backend liefert die Tariffelder nur dem Superadmin.
+const showBilling = 'billing_tier' in props.company
+
+const billingTierItems = computed(() => [
+  { title: t('globalAddressesPage.supplierAdminModal.billingTierNonprofit'), value: 'nonprofit' as const },
+  { title: t('globalAddressesPage.supplierAdminModal.billingTierContribution'), value: 'contribution' as const },
+])
 
 const capabilityOptions = computed(() => [
   { value: 'catalog', label: t('globalAddressesPage.supplierAdminModal.capabilityCatalog') },
@@ -336,6 +370,13 @@ async function saveCompany() {
       manufacturer_key: form.manufacturer_key || null,
       status: form.status,
       capabilities: form.capabilities,
+      ...(showBilling
+        ? {
+            billing_tier: form.billing_tier,
+            contract_until: form.contract_until || null,
+            billing_note: form.billing_note || null,
+          }
+        : {}),
     })
     toast.success(t('globalAddressesPage.supplierAdminModal.saveSuccess'))
     emit('saved')

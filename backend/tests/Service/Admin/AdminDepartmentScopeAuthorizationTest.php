@@ -17,6 +17,7 @@ use App\Service\ActivityAccessService;
 use App\Security\Permission\DepartmentPermissionMatrix;
 use App\Service\Auth\AdminContextResolver;
 use App\Service\AuditLogger;
+use App\Service\Department\DepartmentLifecycleService;
 use App\Service\Grossanlass\GrossanlassAccessService;
 use App\Service\Issue\IssuePhotoAccessService;
 use App\Service\Material\MaterialPhotoAccessService;
@@ -27,6 +28,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\EntityRepository;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DependencyInjection\Container;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
@@ -399,16 +401,31 @@ final class AdminDepartmentScopeAuthorizationTest extends TestCase
         self::assertFalse($this->departments[self::FOREIGN]->isArchived());
     }
 
-    public function testDeletingADepartmentStaysWithTheSuperadmin(): void
+    /** Löschen und Zusammenführen: gleiche Zuständigkeit wie Deaktivieren (Entscheid PO, 2026-12-18). */
+    public function testOrgAndSuborgchefDeleteAndMergeOnlyInTheirOwnTree(): void
     {
         $attributes = (new \ReflectionMethod(DepartmentLifecycleController::class, 'delete'))->getAttributes(IsGranted::class);
-        self::assertCount(1, $attributes);
-        self::assertSame('ROLE_SUPERADMIN', $attributes[0]->newInstance()->attribute);
+        self::assertCount(0, $attributes, 'Löschen ist nicht mehr auf den Superadmin beschränkt');
+
+        $orgchef = $this->user('org', ['ROLE_USER', 'ROLE_ORGANISATIONSCHEF'], [self::KV]);
+        $suborgchef = $this->user('sub', ['ROLE_USER', 'ROLE_SUBORGCHEF'], [self::SUED]);
+        $mw = $this->user('mw', ['ROLE_USER', 'ROLE_MATWART']);
+        $this->memberships[] = $this->membership($mw, self::MAT, 'dep-mw');
+
+        self::assertSame(403, $this->lifecycle($orgchef)->delete(self::FOREIGN, new Request())->getStatusCode(), 'fremde Organisation');
+        self::assertSame(403, $this->lifecycle($suborgchef)->delete(self::MAT, new Request())->getStatusCode(), 'Geschwister-Zweig');
+        self::assertSame(403, $this->lifecycle($mw)->delete(self::MAT, new Request())->getStatusCode(), 'operative Rolle reicht nicht');
+
+        $merge = static fn (string $target): Request => new Request([], [], [], [], [], [], (string) json_encode(['target_id' => $target]));
+        self::assertSame(403, $this->lifecycle($orgchef)->merge(self::MAT, $merge(self::FOREIGN))->getStatusCode(), 'Ziel in fremder Organisation');
+        self::assertSame(403, $this->lifecycle($suborgchef)->merge(self::AUSSEN, $merge(self::MAT))->getStatusCode(), 'Ziel im Geschwister-Zweig');
+        self::assertSame(403, $this->lifecycle($suborgchef)->merge(self::MAT, $merge(self::AUSSEN))->getStatusCode(), 'Quelle im Geschwister-Zweig');
+        self::assertSame(403, $this->lifecycle($mw)->mergeCheck(self::MAT, new Request(['target' => self::KV]))->getStatusCode());
     }
 
     private function lifecycle(User $user): DepartmentLifecycleController
     {
-        $controller = new DepartmentLifecycleController($this->entityManager(), $this->createMock(AuditLogger::class), $this->checker());
+        $controller = new DepartmentLifecycleController($this->entityManager(), $this->createMock(AuditLogger::class), $this->checker(), $this->createMock(DepartmentLifecycleService::class));
         $tokens = new TokenStorage();
         $tokens->setToken(new UsernamePasswordToken($user, 'main', $user->getRoles()));
         $container = new Container();

@@ -79,6 +79,10 @@ class WorkshopController extends AbstractController
             return new JsonResponse(['error' => 'department_id ist erforderlich'], 400);
         }
 
+        if ($denied = $this->denyUnlessDepartmentMember((string) $departmentId)) {
+            return $denied;
+        }
+
         $qb = $this->entityManager->createQueryBuilder();
         $qb->select('t', 'm', 'a', 'ir', 'au', 'cu')
             ->from(WorkshopTicket::class, 't')
@@ -176,6 +180,10 @@ class WorkshopController extends AbstractController
             return new JsonResponse(['error' => 'Ticket nicht gefunden'], 404);
         }
 
+        if ($denied = $this->denyUnlessDepartmentMember($ticket->getDepartmentId())) {
+            return $denied;
+        }
+
         return new JsonResponse($this->serializeTicket($ticket, true));
     }
 
@@ -190,6 +198,10 @@ class WorkshopController extends AbstractController
 
         if (!$ticket) {
             return new JsonResponse(['error' => 'Ticket nicht gefunden'], 404);
+        }
+
+        if ($denied = $this->denyUnlessDepartmentMember($ticket->getDepartmentId())) {
+            return $denied;
         }
 
         $currentUser = $this->getUser();
@@ -228,10 +240,14 @@ class WorkshopController extends AbstractController
             return new JsonResponse(['error' => 'Department nicht gefunden'], 404);
         }
 
+        if ($denied = $this->denyUnlessDepartmentMember((string) $department->getId())) {
+            return $denied;
+        }
+
         // Material prüfen
         $material = $this->entityManager->getRepository(MaterialItem::class)
             ->find($data['material_item_id']);
-        if (!$material) {
+        if (!$material || $material->getDepartmentId() !== $department->getId()) {
             return new JsonResponse(['error' => 'Material nicht gefunden'], 404);
         }
 
@@ -368,6 +384,10 @@ class WorkshopController extends AbstractController
 
         if (!$ticket) {
             return new JsonResponse(['error' => 'Ticket nicht gefunden'], 404);
+        }
+
+        if ($denied = $this->denyUnlessDepartmentMember($ticket->getDepartmentId())) {
+            return $denied;
         }
 
         $data = json_decode($request->getContent(), true);
@@ -584,6 +604,10 @@ class WorkshopController extends AbstractController
             return new JsonResponse(['error' => 'Ticket nicht gefunden'], 404);
         }
 
+        if ($denied = $this->denyUnlessDepartmentMember($ticket->getDepartmentId())) {
+            return $denied;
+        }
+
         if (!$ticket->isInTriage()) {
             return new JsonResponse([
                 'error' => 'Triage ist nur möglich, solange strategy=triage ist.',
@@ -777,6 +801,10 @@ class WorkshopController extends AbstractController
             return new JsonResponse(['error' => 'Ticket nicht gefunden'], 404);
         }
 
+        if ($denied = $this->denyUnlessDepartmentMember($ticket->getDepartmentId())) {
+            return $denied;
+        }
+
         $data = json_decode($request->getContent(), true);
         $newStatus = $data['status'] ?? null;
 
@@ -952,6 +980,10 @@ class WorkshopController extends AbstractController
             return new JsonResponse(['error' => 'Ticket nicht gefunden'], 404);
         }
 
+        if ($denied = $this->denyUnlessDepartmentMember($ticket->getDepartmentId())) {
+            return $denied;
+        }
+
         if (!in_array($ticket->getStatus(), ['open', 'cancelled'])) {
             return new JsonResponse(['error' => 'Nur offene oder abgebrochene Tickets können gelöscht werden'], 400);
         }
@@ -976,6 +1008,10 @@ class WorkshopController extends AbstractController
         $ticket = $this->entityManager->getRepository(WorkshopTicket::class)->find($id);
         if (!$ticket) {
             return new JsonResponse(['error' => 'Ticket nicht gefunden'], 404);
+        }
+
+        if ($denied = $this->denyUnlessDepartmentMember($ticket->getDepartmentId())) {
+            return $denied;
         }
 
         $entries = $this->entityManager->getRepository(WorkshopTicketHistory::class)
@@ -1023,6 +1059,10 @@ class WorkshopController extends AbstractController
 
         if (!$departmentId) {
             return new JsonResponse(['error' => 'department_id ist erforderlich'], 400);
+        }
+
+        if ($denied = $this->denyUnlessDepartmentMember((string) $departmentId)) {
+            return $denied;
         }
 
         $conn = $this->entityManager->getConnection();
@@ -1279,7 +1319,21 @@ class WorkshopController extends AbstractController
         return $qty;
     }
 
-    private function loadTicketForMutation(string $id): WorkshopTicket|JsonResponse
+    /** Werkstatt-Daten nur für Mitglieder des Departments oder dessen Admins (sonst 403). */
+    private function denyUnlessDepartmentMember(string $departmentId): ?JsonResponse
+    {
+        $user = $this->getUser();
+        if ($user instanceof User && (
+            $this->adminCapabilities->canAdministerDepartment($user, $departmentId)
+            || $this->entityManager->getRepository(Membership::class)->findOneBy(['userId' => $user->getId(), 'departmentId' => $departmentId]) instanceof Membership
+        )) {
+            return null;
+        }
+
+        return new JsonResponse(['error' => 'Keine Berechtigung für dieses Department'], 403);
+    }
+
+        private function loadTicketForMutation(string $id): WorkshopTicket|JsonResponse
     {
         $ticket = $this->entityManager->getRepository(WorkshopTicket::class)
             ->createQueryBuilder('t')
@@ -1292,6 +1346,10 @@ class WorkshopController extends AbstractController
 
         if (!$ticket instanceof WorkshopTicket) {
             return new JsonResponse(['error' => 'Ticket nicht gefunden'], 404);
+        }
+
+        if ($denied = $this->denyUnlessDepartmentMember($ticket->getDepartmentId())) {
+            return $denied;
         }
 
         return $ticket;

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service\Security;
 
 use App\Entity\Department;
+use App\Entity\GroupMembership;
 use App\Entity\Membership;
 use App\Entity\User;
 use App\Security\Permission\DepartmentPermission;
@@ -82,6 +83,9 @@ final class DepartmentPermissionChecker
         );
         if ($department->isGrossanlass() && $memberRole !== null) {
             $granted = [...$granted, ...GrossanlassPermission::grantedFor($memberRole)];
+            if ($this->isProcurementDelegate($user, (string) $department->getId())) {
+                $granted[] = GrossanlassPermission::PROCUREMENT_DELEGATE;
+            }
         }
         sort($granted);
 
@@ -110,6 +114,20 @@ final class DepartmentPermissionChecker
             ->findOneBy(['userId' => $user->getId(), 'departmentId' => $departmentId]);
 
         return $membership instanceof Membership ? strtolower(trim((string) $membership->getRole())) : null;
+    }
+
+    /** Gleiche Quelle wie `GrossanlassAccessService::resolveProcurementGroupScope`: Ressort-Mitgliedschaft mit `can_procure`. */
+    private function isProcurementDelegate(User $user, string $departmentId): bool
+    {
+        $memberships = $this->entityManager->getRepository(GroupMembership::class)
+            ->findBy(['userId' => $user->getId(), 'canProcure' => true]);
+        foreach ($memberships as $membership) {
+            if ($membership instanceof GroupMembership && $membership->getGroup()->getDepartmentId() === $departmentId) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function hasMembership(User $user, ?string $departmentId): bool
