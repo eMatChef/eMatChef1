@@ -23,6 +23,7 @@ Firmen (Lieferanten, Reparaturbetriebe) arbeiten mit eigenem Firmenkonto in eMat
 | Shop für den MW (Katalog und Vorlagen importieren) | `IMPLEMENTIERT` | `DepartmentSupplierShopController` (`/api/departments/{id}/supplier-shop`) |
 | Reparaturen: Werkstatt-Ticket an Firma, Datenminimierung | `IMPLEMENTIERT` | `SupplierRepairController`, `Service/Supplier/SupplierRepairTicketService` (Firma sieht Material, Schaden, Fotos, Kontakt; keine Aktivität, keine Teilnehmenden) |
 | Nur aktive Firmen mit `repairs` erhalten Aufträge | `IMPLEMENTIERT` (PR #441) | `DepartmentSupplierShopController` `/repair-companies`, `WorkshopController` |
+| Firmen-API für Firmen mit eigenem Tool, Zugriffsschlüssel je Firma ([docs/supplier/firmen-api.md](../../docs/supplier/firmen-api.md)) | `IMPLEMENTIERT` (#433) | `PublicSupplierApiController`, `SupplierApiKeyService` |
 | Favoriten Verein ↔ Firma, je Richtung, ohne Bestätigung | `IMPLEMENTIERT` (PR #442) | `Entity/SupplierFavorite.php`, `/repair-companies/{companyId}/favorite`, `SupplierCompanyController` `/{id}/favorite-departments` |
 | Eigene Reparaturvorlagen der Firma (Zeltblatt kopieren und bearbeiten) | `IMPLEMENTIERT` (PR #444) | `SupplierRepairTemplateController`, `repair_template.owner_supplier_company_id` |
 | Operator (eigener Vermietungsbetrieb mit verknüpftem Department) | Capability und `linked_department_id` vorhanden (Paket 7); Vermietungsbetrieb als Ablauf nicht umgesetzt | `docs/supplier/plan.md` |

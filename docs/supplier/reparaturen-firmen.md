@@ -26,6 +26,7 @@ mehrere Zelte zu einem Auftrag bündeln, Lieferdetails angeben, Fortschritt verf
 | Material ↔ Vorlage über `material_item.repair_template_key` | `IMPLEMENTIERT` |
 | Eigene Vorlagen der Firma (`repair_template.owner_supplier_company_id`, Hersteller), Kopie aus Plattform-Vorlage, Teile/Positionen im Portal bearbeiten | `IMPLEMENTIERT` (#430) |
 | Reparaturauftrag mit mehreren Tickets, Kostendach, Freigabe bei Überschreitung, Rechnung als PDF (`repair_order`) | `IMPLEMENTIERT` (#431) |
+| Firmen-API mit Zugriffsschlüssel je Firma ([firmen-api.md](./firmen-api.md)) | `IMPLEMENTIERT` (#433) |
 | Tarif der Firma gegenüber der Plattform (`billing_tier`, `contract_until`, Notiz), nur Superadmin | `IMPLEMENTIERT` (#434) |
 
 Lücken: Bilder und Diagramm-Markierungen eigener Vorlagen noch nicht im Portal editierbar; Favoriten-Konditionen (#432).
@@ -187,6 +188,7 @@ Hat eine Firma bereits ein eigenes Bestell-Tool (wie `zelthangar-test.ch`), gibt
 `ENTSCHIEDEN` (PO, 14.12.2026, F6): **Portal und API.** Firmen arbeiten im eMatChef-Firmenportal (Weg 1). Zusätzlich gibt
 es eine allgemeine, dokumentierte Firmen-API (Weg 2) für Firmen mit eigenem Tool: Aufträge abholen, Status und Beträge
 zurückmelden, Vorlagen und Preise pflegen. Die API ist nicht auf ein bestimmtes Tool zugeschnitten.
+`IMPLEMENTIERT` (#433): [firmen-api.md](./firmen-api.md).
 
 Hinweis: «Onlinemattool»/OMC ist das alte Tool von Zelthangar (`omc3.zelthangar.ch`); daher stammt die OMC-orientierte
 Zeltblatt-Struktur in `repair_template`. Ein Import aus OMC ist ein eigenes, separates Thema und nicht Teil dieses Konzepts.

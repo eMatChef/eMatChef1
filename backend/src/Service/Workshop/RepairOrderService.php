@@ -365,7 +365,7 @@ class RepairOrderService
         if ($value === null || $value === '') {
             return null;
         }
-        if (!is_numeric($value) || (float) $value < 0) {
+        if (!is_numeric($value) || (float) $value < 0 || (float) $value >= 1e8) {
             throw new \InvalidArgumentException($field . ' muss ein Betrag ≥ 0 sein');
         }
 

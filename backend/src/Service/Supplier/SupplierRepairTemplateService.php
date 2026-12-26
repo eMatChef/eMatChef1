@@ -10,6 +10,7 @@ use App\Entity\SupplierRepairTemplate;
 use App\Repository\RepairTemplateRepository;
 use App\Repository\SupplierRepairTemplateRepository;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 /**
  * Reparaturvorlagen einer Firma: Preise/Dienste zu Plattform-Vorlagen und eigene Vorlagen
@@ -45,6 +46,106 @@ final class SupplierRepairTemplateService
         }
 
         return $result;
+    }
+
+    /** @return array<string, mixed> */
+    public function serialize(SupplierRepairTemplate $supplierTemplate): array
+    {
+        $template = $this->repairTemplateRepository->findOneByTemplateKey($supplierTemplate->getTemplateKey());
+        if (!$template instanceof RepairTemplate) {
+            throw new \OutOfBoundsException('Vorlage nicht gefunden');
+        }
+
+        return $this->serializeMerged($supplierTemplate, $template, true);
+    }
+
+    /**
+     * Preise, Dienste, Pauschale und Aktiv-Status einer Vorlage der Firma ändern; bei eigenen Vorlagen auch Name, Hersteller und
+     * Struktur. Der Aufrufer speichert (flush).
+     *
+     * @param array<string, mixed> $data
+     *
+     * @throws \OutOfBoundsException      Vorlage nicht gefunden
+     * @throws AccessDeniedHttpException Struktur einer Plattform-Vorlage
+     * @throws \InvalidArgumentException  ungültige Daten
+     */
+    public function update(SupplierCompany $company, string $templateKey, array $data): SupplierRepairTemplate
+    {
+        $companyId = (string) $company->getId();
+        $templateKey = strtolower(trim($templateKey));
+        $supplierTemplate = $this->supplierRepairTemplateRepository->findOneByCompanyAndKey($companyId, $templateKey);
+        if (!$supplierTemplate instanceof SupplierRepairTemplate) {
+            throw new \OutOfBoundsException('Supplier-Vorlage nicht gefunden');
+        }
+        $platform = $this->repairTemplateRepository->findOneByTemplateKey($templateKey);
+        if (!$platform instanceof RepairTemplate) {
+            throw new \OutOfBoundsException('Plattform-Vorlage nicht gefunden');
+        }
+
+        // Zuerst alles prüfen: ein Fehler darf keine halb geänderte Vorlage hinterlassen.
+        if (array_key_exists('prices_json', $data)) {
+            if (!\is_array($data['prices_json'])) {
+                throw new \InvalidArgumentException('prices_json muss ein Objekt sein');
+            }
+            foreach ($data['prices_json'] as $entry) {
+                $this->assertPriceEntry($entry, 'prices_json');
+            }
+        }
+        if (array_key_exists('services_json', $data)) {
+            $services = \is_array($data['services_json']) ? ($data['services_json']['services'] ?? []) : null;
+            if (!\is_array($services)) {
+                throw new \InvalidArgumentException('services_json muss ein Objekt mit der Liste services sein');
+            }
+            foreach ($services as $entry) {
+                $this->assertPriceEntry($entry, 'services_json');
+                $this->requireKey($entry['key'] ?? null, 'Dienst');
+                $this->requireLabel($entry['label'] ?? null, 'Dienst');
+            }
+        }
+        $flat = $data['flat_rate_chf'] ?? null;
+        $this->assertPriceEntry(['unit_price_chf' => $flat], 'flat_rate_chf');
+
+        $structureFields = array_intersect_key(
+            $data,
+            array_flip(['name', 'manufacturer', 'material_class', 'structure_json', 'diagram_json']),
+        );
+        if ($structureFields !== []) {
+            if (!$platform->isOwnedBy($companyId)) {
+                throw new AccessDeniedHttpException('Plattform-Vorlagen können nicht verändert werden; bitte kopieren');
+            }
+            $this->updateOwnTemplate($company, $platform, $supplierTemplate, $structureFields);
+        }
+
+        if (array_key_exists('prices_json', $data)) {
+            $supplierTemplate->setPricesJson($data['prices_json']);
+        }
+        if (array_key_exists('services_json', $data)) {
+            $supplierTemplate->setServicesJson($data['services_json']);
+        }
+        if (array_key_exists('flat_rate_chf', $data)) {
+            $supplierTemplate->setFlatRateChf($flat !== null && $flat !== '' ? str_replace(',', '.', (string) $flat) : null);
+        }
+        if (array_key_exists('is_active', $data)) {
+            $supplierTemplate->setIsActive((bool) $data['is_active']);
+        }
+        $supplierTemplate->updateTimestamps();
+
+        return $supplierTemplate;
+    }
+
+    private function assertPriceEntry(mixed $entry, string $field): void
+    {
+        if (!\is_array($entry)) {
+            throw new \InvalidArgumentException($field . ': jeder Eintrag muss ein Objekt sein');
+        }
+        $price = $entry['unit_price_chf'] ?? null;
+        if ($price === null || $price === '') {
+            return;
+        }
+        $number = \is_scalar($price) ? str_replace(',', '.', (string) $price) : '';
+        if (!is_numeric($number) || (float) $number < 0 || (float) $number >= 1e8) {
+            throw new \InvalidArgumentException($field . ': Preis muss eine Zahl ≥ 0 sein');
+        }
     }
 
     public function importFromPlatform(SupplierCompany $company, RepairTemplate $platform): SupplierRepairTemplate
