@@ -32,10 +32,33 @@
     <p v-if="!departments.length" class="form-hint">{{ t('supplierProfile.favorites.empty') }}</p>
     <ul v-else class="favorite-list">
       <li v-for="d in departments" :key="d.id" class="favorite-row">
-        <span>
+        <span class="favorite-name">
           <v-icon icon="mdi-star" size="16" color="amber-darken-2" aria-hidden="true" />
           {{ d.name }} <span class="favorite-org">({{ d.organisation_name }})</span>
         </span>
+        <ETextField
+          :model-value="d.discount_percent ?? ''"
+          type="number"
+          min="0"
+          max="100"
+          step="0.01"
+          :label="t('supplierProfile.favorites.discountPercent')"
+          :disabled="!canEdit || saving"
+          hide-details
+          class="favorite-condition"
+          @change="saveCondition(d, 'discount_percent', $event)"
+        />
+        <ETextField
+          :model-value="d.default_cost_cap ?? ''"
+          type="number"
+          min="0"
+          step="0.01"
+          :label="t('supplierProfile.favorites.defaultCostCap')"
+          :disabled="!canEdit || saving"
+          hide-details
+          class="favorite-condition"
+          @change="saveCondition(d, 'default_cost_cap', $event)"
+        />
         <EButton
           v-if="canEdit"
           variant="text"
@@ -59,10 +82,11 @@ import {
   listSupplierFavoriteDepartments,
   patchSupplierCompany,
   setSupplierFavoriteDepartment,
+  type SupplierFavoriteConditions,
   type SupplierFavoriteDepartment,
 } from '@/api/supplierCompanies'
 import { searchPublicDepartmentsGlobal } from '@/api/publicDepartments'
-import { EAutocomplete, EButton, ESwitch } from '@/components/form/base'
+import { EAutocomplete, EButton, ESwitch, ETextField } from '@/components/form/base'
 
 const props = defineProps<{
   companyId: string
@@ -115,10 +139,15 @@ async function run(action: () => Promise<void>) {
   }
 }
 
-function setFavorite(departmentId: string, favorite: boolean) {
+function setFavorite(departmentId: string, favorite: boolean, conditions: SupplierFavoriteConditions = {}) {
   return run(async () => {
-    departments.value = await setSupplierFavoriteDepartment(props.companyId, departmentId, favorite)
+    departments.value = await setSupplierFavoriteDepartment(props.companyId, departmentId, favorite, conditions)
   })
+}
+
+function saveCondition(d: SupplierFavoriteDepartment, field: keyof SupplierFavoriteConditions, event: Event) {
+  const value = (event.target as HTMLInputElement).value.trim()
+  void setFavorite(d.id, true, { [field]: value === '' ? null : value })
 }
 
 function onPick(value: unknown) {
@@ -180,10 +209,18 @@ onMounted(async () => {
 .favorite-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  flex-wrap: wrap;
   gap: 8px;
-  padding: 4px 0;
+  padding: 8px 0;
   border-bottom: 1px solid #e5e7eb;
+}
+
+.favorite-name {
+  flex: 1 1 200px;
+}
+
+.favorite-condition {
+  flex: 0 1 170px;
 }
 
 .favorite-org {

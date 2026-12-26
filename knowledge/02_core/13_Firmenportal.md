@@ -24,12 +24,13 @@ Firmen (Lieferanten, Reparaturbetriebe) arbeiten mit eigenem Firmenkonto in eMat
 | Reparaturen: Werkstatt-Ticket an Firma, Datenminimierung | `IMPLEMENTIERT` | `SupplierRepairController`, `Service/Supplier/SupplierRepairTicketService` (Firma sieht Material, Schaden, Fotos, Kontakt; keine Aktivität, keine Teilnehmenden) |
 | Nur aktive Firmen mit `repairs` erhalten Aufträge | `IMPLEMENTIERT` (PR #441) | `DepartmentSupplierShopController` `/repair-companies`, `WorkshopController` |
 | Favoriten Verein ↔ Firma, je Richtung, ohne Bestätigung | `IMPLEMENTIERT` (PR #442) | `Entity/SupplierFavorite.php`, `/repair-companies/{companyId}/favorite`, `SupplierCompanyController` `/{id}/favorite-departments` |
+| Konditionen je Favorit der Firma (Rabatt in % auf Reparaturpreise, Standard-Kostendach als Vorschlag); Katalog und Vorlagen mit Sichtbarkeit `departments` nur für Favoriten | `IMPLEMENTIERT` (#432) | `SupplierFavoriteService`, `SupplierShopService`, `SupplierRepairTemplateService` |
 | Eigene Reparaturvorlagen der Firma (Zeltblatt kopieren und bearbeiten) | `IMPLEMENTIERT` (PR #444) | `SupplierRepairTemplateController`, `repair_template.owner_supplier_company_id` |
 | Operator (eigener Vermietungsbetrieb mit verknüpftem Department) | Capability und `linked_department_id` vorhanden (Paket 7); Vermietungsbetrieb als Ablauf nicht umgesetzt | `docs/supplier/plan.md` |
 
 ## Geplant
 
-- `GEPLANT` (`docs/supplier/reparaturen-firmen.md`) Sammelauftrag über mehrere Tickets mit Kostendach; Konditionen (Rabatt, Standard-Kostendach) für Favoriten; Bilder und Diagramm-Markierungen eigener Vorlagen im Portal bearbeiten; Übernahme in die Buchhaltung des Vereins.
+- `GEPLANT` (`docs/supplier/reparaturen-firmen.md`) Sammelauftrag über mehrere Tickets mit Kostendach; Bilder und Diagramm-Markierungen eigener Vorlagen im Portal bearbeiten; Übernahme in die Buchhaltung des Vereins.
 
 ## Invarianten
 

@@ -25,6 +25,7 @@ class SupplierTemplateImportService
         private EntityManagerInterface $entityManager,
         private SupplierMaterialTemplateRepository $templateRepository,
         private PublicCodeService $publicCodeService,
+        private SupplierFavoriteService $favoriteService,
     ) {
     }
 
@@ -38,7 +39,11 @@ class SupplierTemplateImportService
     public function importTemplate(string $departmentId, string $templateId, array $options = []): array
     {
         $template = $this->templateRepository->findShopVisibleById($templateId);
-        if (!$template instanceof SupplierMaterialTemplate) {
+        if (
+            !$template instanceof SupplierMaterialTemplate
+            || ($template->getVisibility() === SupplierMaterialTemplate::VISIBILITY_DEPARTMENTS
+                && !$this->favoriteService->companyFavors((string) $template->getSupplierCompany()->getId(), $departmentId))
+        ) {
             throw new \InvalidArgumentException('Vorlage nicht gefunden oder nicht im Shop verfügbar');
         }
 

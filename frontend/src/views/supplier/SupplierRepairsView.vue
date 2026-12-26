@@ -327,7 +327,7 @@ async function loadRepairSheet(ticket: SupplierRepairTicket) {
 
   sheetLoading.value = true
   try {
-    const templates = await getSupplierRepairTemplates(companyId.value)
+    const templates = await getSupplierRepairTemplates(companyId.value, ticket.department.id)
 
     if (ticket.strategy === 'external_cleaning') {
       const serviceKey = getCleaningServiceKey(ticket.repair_checklist)
@@ -372,7 +372,7 @@ async function openTicket(ticketId: string) {
     await loadRepairSheet(ticket)
     if (!formEstimatedCost.value) {
       if (ticket.strategy === 'external_cleaning') {
-        const templates = await getSupplierRepairTemplates(companyId.value)
+        const templates = await getSupplierRepairTemplates(companyId.value, ticket.department.id)
         const service = resolveCleaningServiceOption(
           templates,
           getCleaningServiceKey(ticket.repair_checklist),

@@ -128,7 +128,11 @@ export interface SupplierFavoriteDepartment {
   id: string
   name: string
   organisation_name: string
+  discount_percent: string | null
+  default_cost_cap: string | null
 }
+
+export type SupplierFavoriteConditions = Partial<Pick<SupplierFavoriteDepartment, 'discount_percent' | 'default_cost_cap'>>
 
 /** Favoriten-Vereine der Firma (nur für die Firma sichtbar). */
 export async function listSupplierFavoriteDepartments(companyId: string): Promise<SupplierFavoriteDepartment[]> {
@@ -138,15 +142,16 @@ export async function listSupplierFavoriteDepartments(companyId: string): Promis
   return data.departments
 }
 
-/** Department als Favorit markieren oder entfernen; liefert die neue Liste. */
+/** Department als Favorit markieren (mit Konditionen) oder entfernen; liefert die neue Liste. */
 export async function setSupplierFavoriteDepartment(
   companyId: string,
   departmentId: string,
   favorite: boolean,
+  conditions: SupplierFavoriteConditions = {},
 ): Promise<SupplierFavoriteDepartment[]> {
   const url = `/api/supplier-companies/${companyId}/favorite-departments/${departmentId}`
   const { data } = favorite
-    ? await apiClient.put<{ departments: SupplierFavoriteDepartment[] }>(url)
+    ? await apiClient.put<{ departments: SupplierFavoriteDepartment[] }>(url, conditions)
     : await apiClient.delete<{ departments: SupplierFavoriteDepartment[] }>(url)
   return data.departments
 }

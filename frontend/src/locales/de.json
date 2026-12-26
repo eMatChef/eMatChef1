@@ -2322,7 +2322,9 @@
   "supplierProfile": {
     "favorites": {
       "title": "Favoriten-Vereine",
-      "intro": "Vereine, mit denen ihr bevorzugt zusammenarbeitet. Die Vereine sehen nicht, dass sie Favorit sind.",
+      "intro": "Vereine, mit denen ihr bevorzugt zusammenarbeitet. Sie sehen eure Katalog-Artikel und Vorlagen mit Sichtbarkeit «Favoriten-Vereine», die Reparaturpreise mit eurem Rabatt und euer Standard-Kostendach als Vorschlag. Dass sie Favorit sind, wird ihnen nicht angezeigt.",
+      "discountPercent": "Rabatt (%)",
+      "defaultCostCap": "Kostendach (CHF)",
       "onlyFavoriteOrders": "Nur Aufträge von meinen Favoriten",
       "onlyFavoriteOrdersHint": "Andere Vereine sehen eure Firma dann nicht mehr bei «Firma beauftragen».",
       "addLabel": "Verein hinzufügen",
@@ -2436,7 +2438,7 @@
     },
     "visibility": {
       "private": "Nur Entwurf (Firma)",
-      "departments": "Bestimmte Departments",
+      "departments": "Favoriten-Vereine",
       "global": "Global (Prüfung)"
     },
     "status": {
@@ -2601,7 +2603,7 @@
     },
     "visibility": {
       "private": "Entwurf (nur Firma)",
-      "departments": "Ausgewählte Departments",
+      "departments": "Favoriten-Vereine",
       "global": "Global (Review)"
     },
     "status": {

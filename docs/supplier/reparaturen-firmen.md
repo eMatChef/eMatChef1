@@ -28,7 +28,7 @@ mehrere Zelte zu einem Auftrag bündeln, Lieferdetails angeben, Fortschritt verf
 | Reparaturauftrag mit mehreren Tickets, Kostendach, Freigabe bei Überschreitung, Rechnung als PDF (`repair_order`) | `IMPLEMENTIERT` (#431) |
 | Tarif der Firma gegenüber der Plattform (`billing_tier`, `contract_until`, Notiz), nur Superadmin | `IMPLEMENTIERT` (#434) |
 
-Lücken: Bilder und Diagramm-Markierungen eigener Vorlagen noch nicht im Portal editierbar; Favoriten-Konditionen (#432).
+Lücken: Bilder und Diagramm-Markierungen eigener Vorlagen noch nicht im Portal editierbar.
 
 ## 3. Entscheide (PO, 14.12.2026)
 
@@ -61,7 +61,7 @@ Lücken: Bilder und Diagramm-Markierungen eigener Vorlagen noch nicht im Portal 
 - `IMPLEMENTIERT` Meldung, Ticket, Triage und die Strategien gibt es schon (`WorkshopTicket::STRATEGY_*`). Neu sind nur
   die Firmenauswahl mit Favoriten, das Zeltblatt der Firma und der Sammelauftrag.
 
-### 4.1 Favoriten statt Partnerschaftsvertrag `IMPLEMENTIERT` (ohne Konditionen)
+### 4.1 Favoriten statt Partnerschaftsvertrag `IMPLEMENTIERT`
 
 `ENTSCHIEDEN` (PO, 14.12.2026): «Partner» sind **Favoriten**, keine gegenseitig bestätigte Partnerschaft. Jede Seite
 markiert für sich, ohne Anfrage und ohne Annahme durch die andere Seite.
@@ -74,13 +74,13 @@ Neue Entity `supplier_favorite` (eine Zeile je Richtung):
 | `supplier_company_id` | Firma |
 | `owner_side` | `department` (Verein hat die Firma als Favorit) oder `supplier` (Firma hat den Verein als Favorit) |
 | `created_by`, `created_at` | Nachvollziehbarkeit |
+| `discount_percent`, `default_cost_cap` | Konditionen der Firma (nur `owner_side = supplier`), leer = keine |
 
 Regeln:
 - Verein (`mw`/`dc`): Firma als Favorit markieren oder entfernen. Favoriten stehen im Werkstatt-Dialog «Firma beauftragen»
   oben, alle anderen aktiven Firmen darunter.
 - Firma (`admin`): Vereine als Favoriten markieren. Damit kann sie Konditionen (Rabatt in %, Standard-Kostendach) für
-  ihre Favoriten hinterlegen und Katalog/Vorlagen mit Sichtbarkeit `departments` für sie freigeben (füllt die heute
-  wirkungslose Sichtbarkeit).
+  ihre Favoriten hinterlegen und Katalog/Vorlagen mit Sichtbarkeit `departments` für sie freigeben.
 - Die andere Seite sieht nicht, dass sie Favorit ist, ausser über die Wirkung (z. B. Rabatt im Preis).
 - `ENTSCHIEDEN` (PO, 14.12.2026, F2): Ein Verein darf jeder aktiven Firma einen Auftrag geben, Favorit oder nicht; die
   Firma nimmt an oder lehnt ab. Die Firma kann in ihrem Profil «nur Aufträge von meinen Favoriten» einstellen.
@@ -95,7 +95,17 @@ Umsetzung (`IMPLEMENTIERT`, #429):
 - «Nur Favoriten»: Firmen, die das Department nicht als Favorit haben, fehlen in `…/repair-companies` (ausgeblendet statt
   ausgegraut, damit der Verein nicht erfährt, wer ihn ablehnt) und die Zuweisung (`PATCH /api/workshop/{id}`, `POST …/triage`)
   antwortet 422 `supplier_only_favorites`. Bereits zugewiesene Tickets bleiben unberührt.
-- `GEPLANT` (Issue 6): Konditionen und Sichtbarkeit `departments` für Favoriten.
+
+Konditionen und Sichtbarkeit (`IMPLEMENTIERT`, #432):
+- `PUT …/favorite-departments/{department}` nimmt `discount_percent` (0–100) und `default_cost_cap` (CHF) an; fehlende Felder
+  bleiben, leer löscht. Entfernen des Favoriten löscht auch die Konditionen. UI: «Meine Firma» → «Favoriten-Vereine».
+- Der Rabatt gilt auf Positionspreise, Pauschale und Dienste der Reparaturvorlagen. Der Verein erhält in
+  `GET …/supplier-shop/repair-templates` direkt die reduzierten Preise, ohne Hinweis auf den Rabatt; die Firma rechnet im
+  Ticket mit denselben Preisen (`GET …/repair-templates?department_id=`). Katalogpreise bleiben unverändert.
+- Das Standard-Kostendach steht als `default_cost_cap` in `GET …/repair-companies` und wird im Auftragsformular
+  vorgeschlagen. Der Verein kann es ändern oder leeren; massgebend ist das Kostendach des Auftrags.
+- Sichtbarkeit `departments` («Favoriten-Vereine»): Katalog-Artikel und Vorlagen sind im Shop nur für Favoriten der Firma
+  sichtbar und importierbar. Vorher sahen sie alle Departments.
 
 ### 4.2 Reparaturangebot der Firma
 

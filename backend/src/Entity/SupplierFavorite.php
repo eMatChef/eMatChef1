@@ -47,6 +47,14 @@ class SupplierFavorite
     #[ORM\Column(name: 'created_at', type: 'datetime_immutable')]
     private \DateTimeImmutable $createdAt;
 
+    /** Rabatt der Firma auf ihre Reparaturpreise; nur bei OWNER_SUPPLIER. */
+    #[ORM\Column(name: 'discount_percent', type: 'decimal', precision: 5, scale: 2, nullable: true)]
+    private ?string $discountPercent = null;
+
+    /** Vorschlag für das Kostendach neuer Reparaturaufträge (CHF); nur bei OWNER_SUPPLIER. */
+    #[ORM\Column(name: 'default_cost_cap', type: 'decimal', precision: 10, scale: 2, nullable: true)]
+    private ?string $defaultCostCap = null;
+
     public function __construct(Department $department, SupplierCompany $supplierCompany, string $ownerSide, ?User $createdBy = null)
     {
         if (!\in_array($ownerSide, [self::OWNER_DEPARTMENT, self::OWNER_SUPPLIER], true)) {
@@ -94,5 +102,29 @@ class SupplierFavorite
     public function getCreatedAt(): \DateTimeImmutable
     {
         return $this->createdAt;
+    }
+
+    public function getDiscountPercent(): ?string
+    {
+        return $this->discountPercent;
+    }
+
+    public function setDiscountPercent(?string $discountPercent): self
+    {
+        $this->discountPercent = $discountPercent;
+
+        return $this;
+    }
+
+    public function getDefaultCostCap(): ?string
+    {
+        return $this->defaultCostCap;
+    }
+
+    public function setDefaultCostCap(?string $defaultCostCap): self
+    {
+        $this->defaultCostCap = $defaultCostCap;
+
+        return $this;
     }
 }
