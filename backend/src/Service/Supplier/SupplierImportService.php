@@ -257,13 +257,13 @@ class SupplierImportService
             $batch->setSerialNumber($serialNumber);
         }
         if ($unitPrice !== null && $unitPrice !== '') {
-            $batch->setUnitPrice($unitPrice);
+            $batch->setUnitValue($unitPrice);
         }
         if ($supplier instanceof Address) {
             $batch->setSupplier($supplier);
         }
         if ($invoiceNumber) {
-            $batch->setInvoiceNumber($invoiceNumber);
+            $batch->setReceiptRef($invoiceNumber);
         }
         $batch->setNotes($notes);
         $this->entityManager->persist($batch);

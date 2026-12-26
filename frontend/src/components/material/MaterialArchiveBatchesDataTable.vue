@@ -22,6 +22,9 @@
           : emDash
       }}
     </template>
+    <template #item.origin="{ item }">
+      <BatchOriginCell :batch="item" />
+    </template>
     <template #item.status="{ item }">
       <span class="status-badge" :class="item.status">
         {{ statusLabels[item.status] ?? item.status }}
@@ -38,6 +41,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { MaterialBatch } from '@/api/materials'
+import BatchOriginCell from '@/components/material/BatchOriginCell.vue'
 
 defineOptions({ name: 'MaterialArchiveBatchesDataTable' })
 
@@ -56,6 +60,7 @@ const headers = computed(() => [
   { title: t('components.materialDetail.thAcquiredOn'), key: 'acquired_on', sortable: false },
   { title: t('components.materialDetail.thQty'), key: 'qty', sortable: false, width: '72px' },
   { title: t('components.materialDetail.thPricePerPc'), key: 'unit_price', sortable: false },
+  { title: t('components.batchOwnership.origin'), key: 'origin', sortable: false },
   { title: t('components.materialDetail.thReason'), key: 'status', sortable: false },
   { title: t('components.materialDetail.thNote'), key: 'notes', sortable: false },
   { title: '', key: 'actions', sortable: false, width: '24px' },

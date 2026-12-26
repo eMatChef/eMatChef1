@@ -53,7 +53,7 @@ Voraussetzung: «Log-Grundlage und Verlauf für Material» (`log_dep_material`, 
 
 | Nr. | Issue | Inhalt | hängt ab von | Grösse |
 | --- | --- | --- | --- | --- |
-| M1 | Eigentümer, Herkunft und Wert an der Charge | Spalten an `material_batch`, Übernahme aus `batch_type`/`unit_price`, Chargenformular und -anzeige im Department | – | mittel |
+| M1 | Eigentümer, Herkunft und Wert an der Charge | Spalten an `material_batch`, Übernahme aus `batch_type`/`unit_price`, Chargenformular und -anzeige im Department. Umgesetzt mit #505, Stand in [07](../02_core/07_Material-Bestand-und-Chargen.md); im Erfassungsassistenten für neue Artikel fehlt die Auswahl noch | – | mittel |
 | M2 | Bewegungsbuch und Bestand aus Buchungen | `material_movement`, `MaterialStockService` (buchen, gegenbuchen, Menge auf Chargen verteilen: älteste bzw. früher ablaufende zuerst, manuell änderbar), Eröffnungsbuchung je bestehender Charge, alle direkten `qty`-Schreibstellen umgestellt, Tab «Bewegungen» an Artikel und Charge, Log-Eintrag je Buchung | Log-Grundlage, M1 | gross |
 | M3 | Verkauf, Entsorgung, Verbrauch und Verlust buchen | Buchungsdialog im Department (Teilmengen über mehrere Chargen), Käufer und Preis, Statistik Einkaufswert/Erlös/Differenz, Rechte `dep-mw` | M2 | mittel |
 | M4 | Grossanlass führt Artikel und Chargen | GA-Department erhält `MaterialItem`/`MaterialBatch`; Migration Commitment → Artikel (aus Stem-Gruppen) + Charge + Bewegungen (aus `charge_movement`); `material_batch_id` an `Cost`, `Offer`, `PackLine`, `Tour`, `Einsatz`; lesende GA-Services und Chargen-Panel auf die Charge | M2 | gross |

@@ -7753,6 +7753,7 @@ async function handleSubmit() {
         initial_expiry_date: expiryDatePayload,
         initial_unit_price: resolveWizardStoredUnitPrice() ?? undefined,
         initial_supplier_id: formData.supplier_id || undefined,
+        initial_receipt_ref: formData.invoice_number.trim() || undefined,
         ...(formData.split_allocations && hasRelevantAllocationRows.value && allocationSumValid.value && !hasInvalidAllocationRows.value
           ? {
               initial_allocations: initialAllocations.value

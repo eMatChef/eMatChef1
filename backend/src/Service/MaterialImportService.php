@@ -509,7 +509,7 @@ class MaterialImportService
         $batch->setBatchType('initial');
         $batch->setAcquiredOn($acquiredOn);
         if ($parsed['unit_price'] !== null) {
-            $batch->setUnitPrice($parsed['unit_price']);
+            $batch->setUnitValue($parsed['unit_price']);
         }
         if ($supplier) {
             $batch->setSupplier($supplier);
@@ -548,7 +548,7 @@ class MaterialImportService
         $batch->setBatchType('purchase');
         $batch->setAcquiredOn($acquiredOn);
         if ($parsed['unit_price'] !== null) {
-            $batch->setUnitPrice($parsed['unit_price']);
+            $batch->setUnitValue($parsed['unit_price']);
         }
         if ($supplier) {
             $batch->setSupplier($supplier);

@@ -51,17 +51,19 @@ class AccountingAmortizationController extends AbstractController
         $sqlValue = <<<'SQL'
             SELECT mi.id AS material_id,
                    mi.name AS material_name,
-                   COALESCE(SUM(mb.qty * COALESCE(mb.unit_price, 0)), 0)::numeric(12,2)::text AS acquisition_value_chf
+                   COALESCE(SUM(mb.qty * COALESCE(mb.unit_value, 0)), 0)::numeric(12,2)::text AS acquisition_value_chf
             FROM material_item mi
             INNER JOIN material_batch mb ON mb.material_item_id = mi.id
             WHERE mi.department_id = :d
               AND mb.batch_type IN ('initial', 'purchase')
               AND mb.status = 'active'
-              AND mb.unit_price IS NOT NULL
-              AND mb.unit_price::numeric > 0
+              AND mb.owner_kind = 'self'
+              AND mb.value_kind = 'purchase'
+              AND mb.unit_value IS NOT NULL
+              AND mb.unit_value::numeric > 0
             GROUP BY mi.id, mi.name
-            HAVING SUM(mb.qty * COALESCE(mb.unit_price, 0)) > 0
-            ORDER BY SUM(mb.qty * COALESCE(mb.unit_price, 0)) DESC, mi.name ASC
+            HAVING SUM(mb.qty * COALESCE(mb.unit_value, 0)) > 0
+            ORDER BY SUM(mb.qty * COALESCE(mb.unit_value, 0)) DESC, mi.name ASC
             SQL;
 
         $valueRows = $conn->executeQuery($sqlValue, ['d' => $departmentId], ['d' => ParameterType::STRING])

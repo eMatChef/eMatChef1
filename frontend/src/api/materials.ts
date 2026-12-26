@@ -43,6 +43,9 @@ export interface BatchStorageAllocation {
   slot?: { id: string; name: string } | null
 }
 
+export type BatchOrigin = 'purchase' | 'loan' | 'donation' | 'own'
+export type BatchOwnerKind = 'self' | 'department' | 'external'
+
 export interface MaterialBatch {
   id: string
   qty: number
@@ -76,6 +79,18 @@ export interface MaterialBatch {
   conversion_group_id?: string | null
   public_code?: string | null
   public_url?: string | null
+  origin?: BatchOrigin
+  owner_kind?: BatchOwnerKind
+  owner_department_id?: string | null
+  owner_address_id?: string | null
+  receipt_ref?: string | null
+  resale_price?: string | null
+  owner_name?: string | null
+  /** Gehört jemand anderem und muss zurück (aus dem Eigentümer abgeleitet) */
+  return_required?: boolean
+  currency?: string
+  /** Art des Werts in `unit_price`: Einkaufs-, Leih- oder Geschenkwert */
+  value_kind?: 'purchase' | 'loan' | 'gift'
 }
 
 /** Eintrag in der Stückliste einer physischen/virtuellen Kombination */
@@ -327,6 +342,7 @@ export interface CreateMaterialRequest {
   initial_expiry_date?: string
   initial_unit_price?: string | null
   initial_supplier_id?: string | null
+  initial_receipt_ref?: string | null
   initial_ean?: string | null
   initial_barcode_tag?: string | null
   initial_rack_id?: string | null
@@ -684,6 +700,12 @@ export interface AddBatchRequest {
   serial_allocations?: { serial_number: string; rack_id?: string; slot_id?: string; container_batch_id?: string }[]
   create_slot_per_serial?: boolean
   container_batch_id?: string
+  origin?: BatchOrigin
+  owner_kind?: BatchOwnerKind
+  owner_department_id?: string | null
+  owner_address_id?: string | null
+  receipt_ref?: string | null
+  resale_price?: string | null
 }
 
 export interface UpdateBatchRequest {
@@ -700,6 +722,12 @@ export interface UpdateBatchRequest {
   slot_id?: string | null
   expiry_date?: string | null
   is_container?: boolean
+  origin?: BatchOrigin
+  owner_kind?: BatchOwnerKind
+  owner_department_id?: string | null
+  owner_address_id?: string | null
+  receipt_ref?: string | null
+  resale_price?: string | null
 }
 
 export interface SplitToSerializedRequest {

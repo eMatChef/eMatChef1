@@ -9933,6 +9933,35 @@
       "thCompositionState": "Kombi-Status",
       "thCompositionStateHint": "Zeigt, ob der Artikel Teil einer Kombination ist."
     },
+    "batchOwnership": {
+      "title": "Herkunft und Eigentümer",
+      "origin": "Herkunft",
+      "origins": {
+        "purchase": "Kauf",
+        "loan": "Leihe",
+        "donation": "Spende/Sponsoring",
+        "own": "Eigenbestand"
+      },
+      "owner": "Eigentümer",
+      "owners": {
+        "self": "Dieses Department",
+        "department": "Anderes Department",
+        "external": "Firma oder Person"
+      },
+      "ownerDepartment": "Department",
+      "ownerDepartmentSearch": "Name eingeben (mind. 2 Zeichen)",
+      "ownerAddress": "Firma oder Person",
+      "ownerAddressSearch": "Im Adressbuch suchen",
+      "ownerMissing": "Eigentümer wählen",
+      "receiptRef": "Beleg-/Rechnungsnummer",
+      "resalePrice": "Geplanter Verkaufspreis je Stück (CHF)",
+      "lockedHint": "Eigentümer und Herkunft ändert der Materialchef.",
+      "returnHint": "Dieses Material muss zurückgegeben werden und kann nicht verkauft werden.",
+      "belongsTo": "gehört {name}",
+      "forSale": "Verkauf geplant: {price}",
+      "valueLoan": "Leihwert je Stück",
+      "valueGift": "Geschenkwert je Stück"
+    },
     "logHistoryPanel": {
       "loading": "Historie wird geladen...",
       "empty": "Noch keine Änderungen protokolliert",
@@ -9995,6 +10024,11 @@
         "batch.rack_id": "Gestell",
         "batch.slot_id": "Platz",
         "batch.supplier": "Lieferant",
+        "batch.origin": "Herkunft",
+        "batch.owner_kind": "Art des Eigentümers",
+        "batch.owner": "Eigentümer",
+        "batch.receipt_ref": "Beleg-/Rechnungsnummer",
+        "batch.resale_price": "Geplanter Verkaufspreis",
         "acquired_on": "Kaufdatum",
         "qty": "Menge",
         "unit_price": "Stückpreis",

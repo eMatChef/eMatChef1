@@ -335,7 +335,7 @@ final class WorkshopTicketCompletionService
             $consumptionBatch->setNotes('Verbrauch via Workshop-Ticket #' . $ticket->getId());
             $consumptionBatch->setAcquiredOn($now);
             if (is_numeric($line['unit_cost'] ?? null)) {
-                $consumptionBatch->setUnitPrice(number_format((float) $line['unit_cost'], 2, '.', ''));
+                $consumptionBatch->setUnitValue(number_format((float) $line['unit_cost'], 2, '.', ''));
             }
 
             $this->entityManager->persist($consumptionBatch);
@@ -351,7 +351,7 @@ final class WorkshopTicketCompletionService
                 $surplusBatch->setNotes('Rest Workshop-Ticket #' . $ticket->getId());
                 $surplusBatch->setAcquiredOn($now);
                 if (is_numeric($line['unit_cost'] ?? null)) {
-                    $surplusBatch->setUnitPrice((string) $line['unit_cost']);
+                    $surplusBatch->setUnitValue((string) $line['unit_cost']);
                 }
                 $this->entityManager->persist($surplusBatch);
                 $line['surplus_qty'] = $surplusQty;

@@ -74,7 +74,7 @@ final class WorkshopPurchaseLineService
         $batch->setNotes('Einkauf Workshop-Ticket #' . $ticket->getId());
         $batch->setAcquiredOn($acquiredOn);
         if ($unitPrice !== null && $unitPrice !== '') {
-            $batch->setUnitPrice((string) $unitPrice);
+            $batch->setUnitValue((string) $unitPrice);
         }
 
         $supplierId = trim((string) ($line['supplier_id'] ?? ''));
