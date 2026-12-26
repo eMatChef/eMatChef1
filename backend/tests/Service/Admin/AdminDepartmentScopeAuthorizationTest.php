@@ -14,6 +14,7 @@ use App\Entity\User;
 use App\Service\Admin\AdminCapabilityChecker;
 use App\Service\Admin\AdminCapabilityDepartmentScope;
 use App\Service\ActivityAccessService;
+use App\Security\Permission\DepartmentPermissionMatrix;
 use App\Service\Auth\AdminContextResolver;
 use App\Service\AuditLogger;
 use App\Service\Department\DepartmentLifecycleService;
@@ -262,6 +263,9 @@ final class AdminDepartmentScopeAuthorizationTest extends TestCase
         self::assertSame(['organisation', 'department'], array_column($combined['scopes'], 'kind'));
         self::assertNull($combined['scopes'][0]['department_id']);
         self::assertSame('orga00000002', $combined['scopes'][0]['organisation_id']);
+        foreach ($combined['scopes'] as $scope) {
+            self::assertSame(DepartmentPermissionMatrix::adminScopePermissions(), $scope['permissions'], 'Rechte im Scope ohne Mitgliedschaft');
+        }
 
         // ohne Zuweisung: Rolle bekannt, aber kein wählbarer Kontext
         $none = $resolver->resolve($this->user('org', ['ROLE_USER', 'ROLE_ORGANISATIONSCHEF']));

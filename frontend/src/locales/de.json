@@ -194,7 +194,8 @@
         "globalSearch": "Suche · eMatChef",
         "devUiSandbox": "UI Sandbox · eMatChef",
         "helpOverview": "Hilfe · Dokumentation · eMatChef",
-        "helpDocsEditor": "Doku-Seiten bearbeiten · eMatChef"
+        "helpDocsEditor": "Doku-Seiten bearbeiten · eMatChef",
+        "securityAlert": "Sicherheitsmeldung · eMatChef"
       },
       "descriptions": {
         "landingHome": "eMatChef hält Bestände, Lager, Buchungen und Aktivitäten im Griff – für Vereine, Pfadi und Materialverleihe. Läuft im Browser, ohne Installation.",
@@ -3653,7 +3654,9 @@
           "membership_created": "Abteilungszuordnung hinzugefügt",
           "membership_role_changed": "Rolle geändert",
           "membership_removed": "Abteilungszuordnung entfernt",
-          "membership_notification_email_changed": "Benachrichtigungsadresse geändert"
+          "membership_notification_email_changed": "Benachrichtigungsadresse geändert",
+          "security_alert_reported": "«Das war ich nicht» gemeldet",
+          "security_alert_resolved": "Meldung erledigt (Passwort geändert)"
         },
         "loadMore": "Mehr laden",
         "loading": "Lädt …",
@@ -3875,7 +3878,15 @@
       "driveSave": "Ausweise speichern",
       "driveSaved": "Fahrausweise gespeichert.",
       "driveLoadError": "Fahrausweise konnten nicht geladen werden.",
-      "driveSaveError": "Fahrausweise konnten nicht gespeichert werden."
+      "driveSaveError": "Fahrausweise konnten nicht gespeichert werden.",
+      "securityMails": {
+        "title": "Sicherheitsmails",
+        "hint": "Bei wichtigen Änderungen an deinem Konto (Passwort, E-Mail-Adressen, Passkeys, Zwei-Faktor-Anmeldung, verbundene Anmeldungen) erhältst du immer eine Mail. Nur die Mail bei einer Anmeldung auf einem neuen Gerät lässt sich abschalten.",
+        "newDevice": "Mail bei Anmeldung auf einem neuen Gerät",
+        "loadError": "Einstellung konnte nicht geladen werden.",
+        "saved": "Einstellung gespeichert.",
+        "saveError": "Einstellung konnte nicht gespeichert werden."
+      }
     },
     "confirm": {
       "unsavedTitle": "Ungespeicherte Änderungen",
@@ -4065,7 +4076,8 @@
     "exampleFirstName": "Max",
     "exampleLastName": "Muster",
     "subtitleForgotRequest": "Geben Sie Ihre E-Mail-Adresse ein. Wir senden Ihnen einen Sicherheitscode.",
-    "subtitleForgotConfirm": "Geben Sie den Code aus der E-Mail ein und waehlen Sie ein neues Passwort."
+    "subtitleForgotConfirm": "Geben Sie den Code aus der E-Mail ein und waehlen Sie ein neues Passwort.",
+    "securityAlertHint": "Alle Sitzungen wurden beendet. Melde dich an und ändere danach dein Passwort."
   },
   "activities": {
     "opening": "Aktivität wird geöffnet…",
@@ -8267,18 +8279,20 @@
     },
     "log": {
       "title": "Versandprotokoll",
-      "hint": "Kurzprotokoll ohne sensiblen Inhalt: Zeitpunkt, Art, Absender-Adresse, Empfänger, Betreff — auch fehlgeschlagene Versuche. Keine Passwörter, kein Link-Token, kein Mailtext. Maximal 500 Einträge in var/app/mail_send_log.json.",
+      "hint": "Protokoll ohne Mailinhalt: Mail-ID, Zeitpunkt, Art, Empfänger, Betreff, Status, Fehler. Keine Passwörter, kein Link-Token, kein Mailtext. Einträge werden nach 180 Tagen gelöscht.",
       "loading": "Lade Log...",
       "empty": "Noch keine Einträge.",
       "dash": "—",
       "loadError": "Log konnte nicht geladen werden.",
       "columns": {
         "time": "Zeit",
+        "id": "Mail-ID",
         "kind": "Art",
-        "from": "Von",
         "to": "An",
-        "subject": "Betreff"
+        "subject": "Betreff",
+        "error": "Fehler"
       },
+      "searchLabel": "Mail-ID suchen",
       "failedSuffix": "fehlgeschlagen",
       "kinds": {
         "authVerifyEmail": "Registrierung · E-Mail bestätigen",
@@ -8293,8 +8307,7 @@
         "jsOrderCoach": "J+S · Coach-Bestellung",
         "publicFoundItem": "Öffentlich · Fund-Hinweis",
         "mailOutbound": "Systemmail",
-        "mailTest": "Testmail (Einstellungen)",
-        "mailTestFailed": "Testmail fehlgeschlagen"
+        "mailTest": "Testmail (Einstellungen)"
       }
     }
   },
@@ -17589,5 +17602,14 @@
     "saved": "Firma gespeichert",
     "errorLoad": "Firmen konnten nicht geladen werden.",
     "errorSave": "Firma konnte nicht gespeichert werden."
+  },
+  "securityAlert": {
+    "title": "Das war ich nicht",
+    "confirmText": "Du hast in einer Sicherheitsmail «Das war ich nicht» gewählt. Wenn du bestätigst, beendet eMatChef sofort alle Sitzungen deines Kontos und das Vertrauen aller Geräte. Danach meldest du dich neu an und änderst dein Passwort.",
+    "confirm": "Alle Sitzungen jetzt beenden",
+    "done": "Alle Sitzungen und vertrauten Geräte wurden beendet. Melde dich jetzt an und ändere dein Passwort unter Profil → Anmeldung. Kennst du dein Passwort nicht mehr, nutze «Passwort vergessen».",
+    "login": "Anmelden",
+    "forgotPassword": "Passwort vergessen",
+    "invalid": "Der Link ist ungültig oder abgelaufen (gültig 7 Tage). Melde dich an und ändere dein Passwort, oder nutze «Passwort vergessen»."
   }
 }

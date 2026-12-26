@@ -497,18 +497,26 @@ Das Security-Audit-Log darf keine Secrets, TOTP-Secrets, Recovery Codes oder OAu
 
 Bei wesentlichen Security-Änderungen sendet eMatChef zusätzlich eine Sicherheitsbenachrichtigung an die Primary-Adresse.
 
-Dazu gehören insbesondere:
+`IMPLEMENTIERT` (2026-12-20) Auslöser sind die Ereignisse des `AuditLogger` (keine eigene Ereignistabelle): `EventListener/SecurityNotificationListener` sammelt die gespeicherten `AuditEvent` und versendet erst nach dem erfolgreichen `flush()`; die Zuordnung Aktion → Mail steht in `Service/Auth/SecurityNotificationService::ACTION_EVENTS`.
 
-- Passwort geändert/zurückgesetzt;
-- neue Login-E-Mail-Adresse;
-- Login-E-Mail-Adresse entfernt;
-- Passkey hinzugefügt/entfernt;
-- TOTP eingerichtet/zurückgesetzt;
-- OAuth-Identität verbunden/getrennt;
-- Admin-Recovery;
-- relevante Account-Recovery-Ereignisse.
+| Ereignis | Audit-Aktion | Abschaltbar |
+|---|---|---|
+| Anmeldung auf neuem Gerät | `login_success` | ja (Profil → Geräte & Aktivität, Standard an, `user.notify_new_device_login`) |
+| Login-Drosselung hat gegriffen | – (`LoginFailureEvent` mit `TooManyLoginAttemptsAuthenticationException`) | nein |
+| Passwort geändert / zurückgesetzt | `user_password_changed`, `user_password_reset` | nein |
+| neue Login-E-Mail-Adresse / entfernt | `profile_email_verified`, `profile_email_removed` | nein |
+| Primary-Adresse geändert (bisherige **und** neue Adresse) | `profile_primary_email_changed`, `profile_email_change_confirmed` | nein |
+| Passkey hinzugefügt / entfernt | `passkey_added`, `passkey_removed` | nein |
+| TOTP eingerichtet / neu eingerichtet / ausgeschaltet | `totp_enabled`, `totp_reset`, `totp_disabled` | nein |
+| OAuth-Identität verbunden / getrennt | `external_identity_linked`, `external_identity_unlinked` | nein |
+| Recovery Code verwendet / neu erzeugt | `recovery_code_used`, `recovery_codes_regenerated` | nein |
 
-Bei Änderung der Primary-Adresse sollen sowohl die bisherige als auch die neue Adresse informiert werden.
+- **Neues Gerät:** Browser- und Betriebssystem-Familie aus dem User-Agent (`Util/UserAgentSummary`, kein Fingerprint); bekannt ist ein Gerät, wenn es in den letzten 90 Tagen eine Anmeldung (`login_success`) mit gleichem Browser und Betriebssystem gab. Keine Mail bei der ersten Anmeldung überhaupt (z. B. nach der Registrierung). Keine GeoIP.
+- **Inhalt:** Zeitpunkt («18.12.2026, 07:28 Uhr»; reale Systemzeit, angezeigt in `APP_MAIL_TIMEZONE`), Gerät («Android, Chrome»), bei Anmeldungen die Anmeldeart (Passwort, Passkey, Google, MiData). Eine Vorlage `security.notification` (`templates/emails/security_notification.html`, Texte in `config/mail_templates/{de,en,fr,it}.json`, im Superadmin-Editor überschreibbar; je Ereignis `event_<ereignis>_title/_text`).
+- **Deduplizierung:** dieselbe Mail an denselben Empfänger höchstens einmal in 5 Minuten; die Mail zu Fehlversuchen höchstens einmal pro Stunde, mit der Zahl der Fehlversuche der letzten Stunde (Zähler im Cache, `EventSubscriber/LoginThrottleNotificationSubscriber`). Grundlage ist das Versandprotokoll `log_system_mail` (`docs/mail/README.md`).
+- **Versandfehler** blockieren die auslösende Aktion nie (protokolliert in `log_system_mail` mit Status `failed`).
+- **«Das war ich nicht»:** Jede Sicherheitsmail enthält einen signierten Link (`Service/Auth/SecurityAlertToken`: Mail-ID + User, HMAC mit `kernel.secret`, 7 Tage) auf `/sicherheit/das-war-ich-nicht`. Nach einer Bestätigung auf der Seite (Mail-Scanner, die Links vorab öffnen, lösen nichts aus) ruft das Frontend `POST /api/auth/security-alert/report` auf: Audit `security_alert_reported` (Mail-ID, Mail-Art), alle Sitzungen und alle Trusted Devices sofort beendet (`UserSessionManager::REASON_SECURITY_ALERT`). Danach Login mit Redirect auf Profil → Anmeldung; die Login-Seite zeigt einen Hinweis und bei fehlgeschlagener Anmeldung «Passwort vergessen». Die nächste Passwortänderung oder der nächste Reset protokolliert `security_alert_resolved` (`AuditLogger`). Beide Aktionen stehen in der Allowlist von `SecurityActivityService` (Profil → Sicherheitsaktivität).
+- `GEPLANT` Admin-Recovery (§13) hat noch keinen Ablauf und damit keine Audit-Aktion; die Mail folgt mit der Umsetzung.
 
 ---
 

@@ -230,10 +230,6 @@ class MaterialImportService
             return 'Nicht authentifiziert';
         }
 
-        if ($this->isGrantedSuperadmin($user)) {
-            return null;
-        }
-
         $membership = $this->entityManager->getRepository(\App\Entity\Membership::class)->findOneBy([
             'userId' => $user->getId(),
             'departmentId' => $departmentId,
@@ -1461,16 +1457,5 @@ class MaterialImportService
             $history->setUser($user);
         }
         $this->entityManager->persist($history);
-    }
-
-    private function isGrantedSuperadmin(User $user): bool
-    {
-        foreach ($user->getRoles() as $role) {
-            if ($role === 'ROLE_SUPERADMIN') {
-                return true;
-            }
-        }
-
-        return false;
     }
 }

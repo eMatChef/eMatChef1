@@ -40,7 +40,7 @@ Was am Ende eines Jahres, einer Aktivität oder eines ganzen Departments geschie
 - `ENTSCHIEDEN` (Entscheid PO, 2026-12-20, Vorschläge übernommen) Bei Doppelten gewinnt das Ziel. Mitglied in beiden: die Mitgliedschaft (Rolle) im Ziel bleibt; war die Quelle primär, wird das Ziel primär. Chef derselben Rolle in beiden: der Chef des Ziels bleibt, der der Quelle wird normales Mitglied. Die MiData-Zuordnung geht zum Ziel mit.
 - `IMPLEMENTIERT` Umsetzung «Ziel gewinnt» generisch über die eindeutigen Indizes: Zeilen der Quelle, die nach dem Wechsel einen Index verletzen würden (z. B. Einstellung mit gleichem Schlüssel, Mitgliedschaft derselben Person), fallen weg. Ausnahmen vorher: Chef-Markierung (s. oben) und Gestelle mit gleichem Namen am selben Lagerort (bekommen den Namen der Quelle als Zusatz).
 - `IMPLEMENTIERT` Danach ist die Quelle leer, archiviert, mit `department.merged_into_id` auf das Ziel und dem Grund «Zusammengeführt in …»; löschbar nach der normalen Frist.
-- `IMPLEMENTIERT` Alte Audit-Einträge bleiben bei der Quelle; neu `department_merged` bei Quelle und Ziel mit Zählern und Konflikten.
+- `IMPLEMENTIERT` Alte Audit-Einträge und das Mail-Protokoll (`log_system_mail`) bleiben bei der Quelle; neu `department_merged` bei Quelle und Ziel mit Zählern und Konflikten.
 
 ### Zurücksetzen
 

@@ -105,4 +105,17 @@ final class DepartmentPermissionMatrix
     {
         return (self::all()[$permission] ?? throw new \InvalidArgumentException('Unbekanntes Recht: ' . $permission))['admin'];
     }
+
+    /**
+     * Rechte, die ein Admin im Scope ohne Mitgliedschaft hat (sortiert).
+     *
+     * @return list<string>
+     */
+    public static function adminScopePermissions(): array
+    {
+        $permissions = array_keys(array_filter(self::all(), static fn (array $row): bool => $row['admin']));
+        sort($permissions);
+
+        return $permissions;
+    }
 }

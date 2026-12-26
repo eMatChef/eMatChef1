@@ -16,7 +16,7 @@ use Doctrine\ORM\EntityManagerInterface;
  *
  * Zusammenführen arbeitet über den DB-Katalog: Jede Spalte mit Fremdschlüssel auf `department(id)` und jede weitere
  * Spalte `*department_id` wechselt von der Quelle aufs Ziel; so geht keine neue Tabelle vergessen. Ausnahme ist das
- * Audit-Log (Historie bleibt bei der Quelle). Würde ein eindeutiger Index verletzt, gewinnt die Zeile des Ziels und die
+ * Audit-Log und das Mail-Protokoll (Historie bleibt bei der Quelle). Würde ein eindeutiger Index verletzt, gewinnt die Zeile des Ziels und die
  * doppelte Zeile der Quelle fällt weg. Sonderfälle vorher: Chef-Markierung, primäres Department, Gestellnamen.
  */
 final class DepartmentLifecycleService
@@ -24,7 +24,7 @@ final class DepartmentLifecycleService
     public const DELETE_AFTER_MONTHS = 12;
 
     /** Spalten, die beim Zusammenführen bei der Quelle bleiben. */
-    private const KEEP_WITH_SOURCE = ['audit_event.department_id'];
+    private const KEEP_WITH_SOURCE = ['audit_event.department_id', 'log_system_mail.department_id'];
 
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
@@ -182,6 +182,9 @@ final class DepartmentLifecycleService
                 $connection->executeStatement(sprintf('UPDATE %s SET %s = :tgt WHERE %s = :src', $this->q($table), $this->q($column), $this->q($column)), ['src' => $src, 'tgt' => $tgt]);
             }
 
+            // Neu laden: die Objekte des Aufrufers können nach einem clear() losgelöst sein.
+            $source = $this->entityManager->find(Department::class, $src) ?? throw new \LogicException('Quelle fehlt');
+            $target = $this->entityManager->find(Department::class, $tgt) ?? throw new \LogicException('Ziel fehlt');
             $this->entityManager->refresh($source);
             $this->entityManager->refresh($target);
             $source->markMergedInto($target, new \DateTime(), $actor, 'Zusammengeführt in ' . $target->getName());
