@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Entity\Activity;
 use App\Entity\MaterialBatch;
 use App\Entity\MaterialItem;
 use App\Entity\User;
+use App\Entity\WorkshopTicket;
+use App\Service\ActivityAccessService;
+use App\Service\Admin\AdminCapabilityChecker;
 use App\Service\Log\LogService;
 use App\Service\Security\DepartmentPermissionChecker;
 use Doctrine\ORM\EntityManagerInterface;
@@ -29,6 +33,8 @@ class LogController extends AbstractController
         private EntityManagerInterface $entityManager,
         private LogService $logService,
         private DepartmentPermissionChecker $permissions,
+        private AdminCapabilityChecker $adminCapabilities,
+        private ActivityAccessService $activityAccess,
     ) {}
 
     #[Route('', name: 'list', methods: ['GET'])]
@@ -48,13 +54,28 @@ class LogController extends AbstractController
         if ($departmentId === null) {
             return new JsonResponse(['error' => 'Objekt nicht gefunden'], 404);
         }
-        // Material und Charge sieht, wer Mitglied im Department ist (wie MaterialController::get)
-        if ($this->permissions->membershipRole($user, $departmentId) === null) {
+        // Aktivitäten eines Departments sieht nicht jedes Mitglied; das gilt auch für ihre Einträge am Material
+        $visible = [];
+        $canSeeActivity = function (string $activityId) use ($user, &$visible): bool {
+            if (!isset($visible[$activityId])) {
+                $activity = $this->entityManager->find(Activity::class, $activityId);
+                $visible[$activityId] = $activity !== null && $this->activityAccess->canUserViewActivity($user, $activity);
+            }
+
+            return $visible[$activityId];
+        };
+        $allowed = match ($type) {
+            'activity' => $canSeeActivity($id), // wie ActivityController::history
+            'workshop_ticket' => $this->permissions->membershipRole($user, $departmentId) !== null // wie WorkshopController
+                || $this->adminCapabilities->canAdministerDepartment($user, $departmentId),
+            default => $this->permissions->membershipRole($user, $departmentId) !== null, // wie MaterialController::get
+        };
+        if (!$allowed) {
             return new JsonResponse(['error' => 'Keine Berechtigung fuer dieses Department'], 403);
         }
 
         try {
-            return new JsonResponse($this->logService->forSubject($type, $id, $departmentId, $request->query->get('cursor'), self::PAGE_SIZE));
+            return new JsonResponse($this->logService->forSubject($type, $id, $departmentId, $request->query->get('cursor'), self::PAGE_SIZE, (string) $request->query->get('action', ''), $canSeeActivity));
         } catch (\InvalidArgumentException $e) {
             return new JsonResponse(['error' => $e->getMessage()], 400);
         }
@@ -65,6 +86,8 @@ class LogController extends AbstractController
         return match ($type) {
             'material' => $this->entityManager->find(MaterialItem::class, $id)?->getDepartmentId(),
             'batch' => $this->entityManager->find(MaterialBatch::class, $id)?->getMaterialItem()->getDepartmentId(),
+            'activity' => $this->entityManager->find(Activity::class, $id)?->getDepartmentId(),
+            'workshop_ticket' => $this->entityManager->find(WorkshopTicket::class, $id)?->getDepartment()->getId(),
             default => null,
         };
     }

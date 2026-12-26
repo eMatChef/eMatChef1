@@ -8,7 +8,6 @@ use App\Entity\ActivityPackItem;
 use App\Entity\ActivityReturnItem;
 use App\Entity\ActivityIssueReport;
 use App\Entity\ActivitySurplusReport;
-use App\Entity\ActivityHistory;
 use App\Entity\MaterialBatch;
 use App\Entity\MaterialItem;
 use App\Entity\User;
@@ -24,6 +23,7 @@ use App\Service\InboxMessageService;
 use App\Service\Issue\IssuePhotoAccessService;
 use App\Service\Issue\IssueReportPhotoService;
 use App\Service\PackPipelineService;
+use App\Service\Log\LogService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -54,6 +54,7 @@ class ActivityWorkflowController extends AbstractController
         private IssuePhotoAccessService $issuePhotoAccess,
         private ActivityPackEventHistoryService $packEventHistory,
         private ActivityWetDryingService $wetDrying,
+        private LogService $logService,
     ) {}
 
     // ═══════════════════════════════════════════════
@@ -843,8 +844,7 @@ class ActivityWorkflowController extends AbstractController
                 'type' => $type,
                 'material_item_id' => $data['material_item_id'] ?? null,
                 'quantity' => $report->getQuantity(),
-                'description' => $report->getDescription(),
-            ]);
+            ], $report->getDescription());
 
             // ── Auto-Erstellung Workshop-Ticket bei repair/damage/loss ──
             $workshopTicket = null;
@@ -852,6 +852,7 @@ class ActivityWorkflowController extends AbstractController
                 $currentUser = $this->getUser();
                 $workshopTicket = WorkshopController::autoCreateFromIssueReport(
                     $this->entityManager,
+                    $this->logService,
                     $report,
                     $activity,
                     $currentUser instanceof User ? $currentUser : null
@@ -1010,8 +1011,7 @@ class ActivityWorkflowController extends AbstractController
         $this->createHistoryEntry($activity, 'consumption_updated', [
             'issue_id' => $report->getId(),
             'material_item_id' => $materialItemId,
-            'quantity_old' => $oldQty,
-            'quantity_new' => $newQty,
+            'quantity' => ['old' => $oldQty, 'new' => $newQty],
         ]);
 
         $this->entityManager->flush();
@@ -1570,6 +1570,7 @@ class ActivityWorkflowController extends AbstractController
         if ($conditionIn && in_array($conditionIn, ['defekt', 'beschaedigt'])) {
             $workshopTicket = WorkshopController::autoCreateFromReturnItem(
                 $this->entityManager,
+                $this->logService,
                 $returnItem,
                 $activity,
                 $user instanceof User ? $user : null
@@ -2106,20 +2107,9 @@ AND (r.id IS NOT NULL OR s.id IS NOT NULL)";
             ->getSingleScalarResult();
     }
 
-    private function createHistoryEntry(Activity $activity, string $action, array $changes = []): void
+    private function createHistoryEntry(Activity $activity, string $action, array $changes = [], ?string $note = null): void
     {
-        $history = new ActivityHistory();
-        $history->setActivity($activity);
-        $history->setAction($action);
-        $history->setSnapshot([]);
-        $history->setChanges($changes);
-
-        $user = $this->getUser();
-        if ($user instanceof User) {
-            $history->setUser($user);
-        }
-
-        $this->entityManager->persist($history);
+        $this->logService->activity($activity, 'activity.' . $action, $changes, $note);
     }
 
     private function userDisplayName(?User $user): ?string

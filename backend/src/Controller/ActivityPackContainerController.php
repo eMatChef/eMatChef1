@@ -706,8 +706,6 @@ class ActivityPackContainerController extends AbstractController
         $updatedLines += $shell['lines'];
         $appliedTotal += $shell['units'];
 
-        $this->flushWithPipelineSync($activity);
-
         $this->packEventHistory->logContainerBulk(
             $activity,
             $container,
@@ -718,6 +716,8 @@ class ActivityPackContainerController extends AbstractController
             $user,
             $source,
         );
+
+        $this->flushWithPipelineSync($activity);
 
         return new JsonResponse([
             'success' => true,

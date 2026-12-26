@@ -6,7 +6,6 @@ namespace App\Service\Workshop;
 
 use App\Entity\MaterialBatch;
 use App\Entity\MaterialItem;
-use App\Service\Log\LogService;
 use App\Entity\User;
 use App\Entity\WorkshopTicket;
 use Doctrine\ORM\EntityManagerInterface;
@@ -19,7 +18,6 @@ final class WorkshopTicketCompletionService
     public function __construct(
         private EntityManagerInterface $entityManager,
         private WorkshopWriteoffRepurposeService $writeoffRepurposeService,
-        private LogService $logService,
     ) {
     }
 
@@ -122,11 +120,6 @@ final class WorkshopTicketCompletionService
                 $material->setCondition('ok');
                 $material->updateTimestamps();
                 $historyChanges['material_condition'] = ['old' => $oldCondition, 'new' => 'ok'];
-
-                $this->createMaterialHistoryEntry($material, 'condition_changed', [
-                    'condition' => ['old' => $oldCondition, 'new' => 'ok'],
-                    'reason' => 'Workshop-Ticket #' . $ticket->getId() . ' abgeschlossen (repariert)',
-                ], $actor, $ticket);
             }
 
             if ($ticket->getStrategy() === WorkshopTicket::STRATEGY_INTERNAL_REPAIR) {
@@ -357,11 +350,6 @@ final class WorkshopTicketCompletionService
                 $line['surplus_qty'] = $surplusQty;
             }
 
-            $this->createMaterialHistoryEntry($spareMaterial, 'stock_adjustment', [
-                'qty' => ['old' => $available, 'new' => $available - (int) ceil($qty)],
-                'batch_id' => $consumptionBatch->getId(),
-                'reason' => 'Workshop-Ticket #' . $ticket->getId() . ' – Ersatzteil-Verbrauch',
-            ], $actor, $ticket);
 
             $line['status'] = WorkshopPartsUsedValidator::STATUS_CONSUMED;
             $updatedParts[] = $line;
@@ -371,6 +359,7 @@ final class WorkshopTicketCompletionService
                 'material_name' => $line['material_name'] ?? null,
                 'quantity' => $qty,
                 'batch_id' => $consumptionBatch->getId(),
+                'stock' => ['old' => $available, 'new' => $available - (int) ceil($qty)],
             ];
         }
 
@@ -412,13 +401,6 @@ final class WorkshopTicketCompletionService
         $writeoffBatch->setAcquiredOn($now);
 
         $this->entityManager->persist($writeoffBatch);
-
-        $this->createMaterialHistoryEntry($material, 'writeoff', [
-            'condition' => ['old' => $oldCondition, 'new' => 'defect'],
-            'writeoff_qty' => $writeoffQty,
-            'batch_id' => $writeoffBatch->getId(),
-            'reason' => 'Workshop-Ticket #' . $ticket->getId() . ' – Abschreibung',
-        ], $actor, $ticket);
 
         return [
             'material_condition' => ['old' => $oldCondition, 'new' => 'defect'],
@@ -500,22 +482,5 @@ final class WorkshopTicketCompletionService
         }
 
         return rtrim(rtrim(number_format($qty, 2, '.', ''), '0'), '.');
-    }
-
-    /** Verlaufseintrag am Material; `reason` wird zur Notiz, Charge und Ticket erscheinen in `related`. */
-    private function createMaterialHistoryEntry(
-        MaterialItem $material,
-        string $action,
-        array $changes,
-        ?User $actor,
-        WorkshopTicket $ticket,
-    ): void {
-        $related = [['type' => 'workshop_ticket', 'id' => (string) $ticket->getId()]];
-        if (is_string($changes['batch_id'] ?? null)) {
-            $related[] = ['type' => 'batch', 'id' => $changes['batch_id']];
-        }
-        $note = is_string($changes['reason'] ?? null) ? $changes['reason'] : null;
-        unset($changes['reason']);
-        $this->logService->material($material, 'material.' . $action, $changes, $related, $note, $actor);
     }
 }

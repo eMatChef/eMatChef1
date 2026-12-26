@@ -777,9 +777,10 @@
             </div>
           </ActivityDetailTabPane>
 
-          <ActivityDetailTabPane tab-id="history" :active-tab="activeTab" eager>
+          <ActivityDetailTabPane tab-id="history" :active-tab="activeTab">
             <div class="activity-detail-tab-panel tab-content">
-              <ActivityHistoryTab :activity-id="activityId" />
+              <!-- v-if: beim Öffnen des Tabs neu laden, sonst fehlen die Buchungen seit dem letzten Besuch -->
+              <ActivityHistoryTab v-if="activeTab === 'history'" :activity-id="activityId" />
             </div>
           </ActivityDetailTabPane>
       </div>

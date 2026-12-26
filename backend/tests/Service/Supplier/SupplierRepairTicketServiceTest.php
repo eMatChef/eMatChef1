@@ -10,6 +10,7 @@ use App\Entity\User;
 use App\Entity\WorkshopTicket;
 use App\Repository\SupplierCompanyRepository;
 use App\Service\ActivityAccountingCostService;
+use App\Service\Log\LogService;
 use App\Service\Media\MediaPhotoNormalizer;
 use App\Service\Supplier\SupplierRepairTicketService;
 use App\Service\Workshop\WorkshopPhotoStorageService;
@@ -129,6 +130,7 @@ class SupplierRepairTicketServiceTest extends TestCase
             $this->createMock(MediaPhotoNormalizer::class),
             $completionService,
             $accounting,
+            new LogService($em),
         );
 
         $actor = $this->createMock(User::class);

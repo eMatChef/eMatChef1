@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Service\Demo\Scenario\Action;
 
 use App\Entity\Activity;
-use App\Entity\ActivityHistory;
 use App\Entity\ActivityItem;
 use App\Entity\ActivityPackItem;
+use App\Entity\LogDepActivity;
 use App\Entity\User;
 use App\Service\ActivityItemPipelineStatusService;
 use App\Service\ActivityPackEventHistoryService;
@@ -17,6 +17,7 @@ use App\Service\Demo\Organisation\SyncReport;
 use App\Service\Demo\Scenario\DemoScenarioException;
 use App\Service\Demo\Scenario\DemoTimelineAction;
 use App\Service\Demo\Scenario\SeedContext;
+use App\Service\Log\LogService;
 use App\Service\PackPipelineService;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -37,6 +38,7 @@ final class DepartmentActivityMaterialAction implements DemoTimelineAction
         private ActivityItemPipelineStatusService $itemStatus,
         private DemoEnvironmentGuard $guard,
         private DemoActors $actors,
+        private LogService $logService,
     ) {
     }
 
@@ -92,9 +94,7 @@ final class DepartmentActivityMaterialAction implements DemoTimelineAction
             }
         }
         foreach ($statuses as $status) {
-            $history = (new ActivityHistory())->setActivity($activity)->setAction('status_changed')->setSnapshot([])
-                ->setChanges(['status' => ['old' => $activity->getStatus(), 'new' => $status]])->setUser($user)->setCreatedAt(\DateTime::createFromImmutable($at));
-            $this->entityManager->persist($history);
+            $this->logService->activity($activity, 'activity.status_changed', ['status' => ['old' => $activity->getStatus(), 'new' => $status]], null, $user);
             $activity->setStatus($status);
         }
         $params['step'] === 'issue' ? $activity->setIssuedAt(\DateTime::createFromImmutable($at)) : $activity->setReturnedAt(\DateTime::createFromImmutable($at));
@@ -114,7 +114,7 @@ final class DepartmentActivityMaterialAction implements DemoTimelineAction
         $activity = $this->activity($context, $activityKey);
         $id = $activity->getId();
         $this->entityManager->createQuery('DELETE FROM ' . ActivityPackItem::class . ' p WHERE p.activityId = :id')->setParameter('id', $id)->execute();
-        $this->entityManager->createQuery('DELETE FROM ' . ActivityHistory::class . " h WHERE h.activityId = :id AND (h.action = 'status_changed' OR h.action LIKE 'pack_%')")->setParameter('id', $id)->execute();
+        $this->entityManager->createQuery('DELETE FROM ' . LogDepActivity::class . " l WHERE l.subjectType = 'activity' AND l.subjectId = :id AND (l.action = 'activity.status_changed' OR l.action LIKE 'activity.pack_%')")->setParameter('id', $id)->execute();
         $activity->setStatus(Activity::STATUS_APPROVED)->setIssuedAt(null)->setReturnedAt(null);
         foreach ($this->entityManager->getRepository(ActivityItem::class)->findBy(['activityId' => $id]) as $item) {
             $item->setStatus('confirmed');

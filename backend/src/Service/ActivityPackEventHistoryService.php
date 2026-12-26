@@ -3,20 +3,22 @@
 namespace App\Service;
 
 use App\Entity\Activity;
-use App\Entity\ActivityHistory;
 use App\Entity\ActivityPackContainer;
+use App\Entity\ActivityPackContainerItem;
 use App\Entity\ActivityPackItem;
 use App\Entity\User;
+use App\Service\Log\LogService;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
- * Pack-Pipeline-Buchungen in activity_history (Phase 8 — §20.2).
+ * Pack-Pipeline-Buchungen im Verlauf der Aktivität, log_dep_activity (Phase 8 — §20.2). Der Aufrufer flusht.
  */
 class ActivityPackEventHistoryService
 {
     public function __construct(
         private EntityManagerInterface $entityManager,
         private PackPipelineService $packPipeline,
+        private LogService $logService,
     ) {}
 
     public function logPackMove(
@@ -34,7 +36,7 @@ class ActivityPackEventHistoryService
         $profile = $this->packPipeline->profileForActivityType($activity->getType());
         $material = $packItem->getMaterialItem();
 
-        $this->persist($activity, 'pack_move', [
+        $this->logService->activity($activity, 'activity.pack_move', [
             'pack_item_id' => $packItem->getId(),
             'material_item_id' => $packItem->getMaterialItemId(),
             'material_name' => $material?->getName(),
@@ -42,7 +44,7 @@ class ActivityPackEventHistoryService
             'journey_step' => $this->journeyStepForStage($stage, $profile),
             'quantity' => $quantity,
             'source' => $this->normalizeSource($source),
-        ], $user);
+        ], null, $user);
     }
 
     public function logPackMoveBack(
@@ -60,7 +62,7 @@ class ActivityPackEventHistoryService
         $profile = $this->packPipeline->profileForActivityType($activity->getType());
         $material = $packItem->getMaterialItem();
 
-        $this->persist($activity, 'pack_moveback', [
+        $this->logService->activity($activity, 'activity.pack_moveback', [
             'pack_item_id' => $packItem->getId(),
             'material_item_id' => $packItem->getMaterialItemId(),
             'material_name' => $material?->getName(),
@@ -68,7 +70,7 @@ class ActivityPackEventHistoryService
             'journey_step' => $this->journeyStepForStage($stage, $profile),
             'quantity' => $quantity,
             'source' => $this->normalizeSource($source),
-        ], $user);
+        ], null, $user);
     }
 
     public function logContainerBulk(
@@ -87,7 +89,16 @@ class ActivityPackEventHistoryService
 
         $profile = $this->packPipeline->profileForActivityType($activity->getType());
 
-        $this->persist($activity, 'pack_container_bulk', [
+        // Inhalt und Kiste, damit die Buchung auch bei diesen Materialien erscheint
+        $related = $container->getContainerBatchId() !== null ? [['type' => 'batch', 'id' => $container->getContainerBatchId()]] : [];
+        foreach ($this->entityManager->getRepository(ActivityPackContainerItem::class)->findBy(['packContainerId' => $container->getId()]) as $item) {
+            $related[] = ['type' => 'material', 'id' => $item->getMaterialItemId()];
+            if ($item->getMaterialBatchId() !== null) {
+                $related[] = ['type' => 'batch', 'id' => $item->getMaterialBatchId()];
+            }
+        }
+
+        $this->logService->activity($activity, 'activity.pack_container_bulk', [
             'pack_container_id' => $container->getId(),
             'container_label' => $container->getLabel(),
             'mode' => $mode,
@@ -96,7 +107,7 @@ class ActivityPackEventHistoryService
             'applied_units' => $appliedUnits,
             'updated_lines' => $updatedLines,
             'source' => $this->normalizeSource($source ?? 'bulk'),
-        ], $user);
+        ], null, $user, $related);
     }
 
     private function journeyStepForStage(string $stage, string $profile): ?string
@@ -125,20 +136,5 @@ class ActivityPackEventHistoryService
     private function normalizeSource(?string $source): string
     {
         return \in_array($source, ['scan', 'tap', 'bulk'], true) ? $source : 'tap';
-    }
-
-    private function persist(Activity $activity, string $action, array $changes, ?User $user): void
-    {
-        $history = new ActivityHistory();
-        $history->setActivity($activity);
-        $history->setAction($action);
-        $history->setSnapshot([]);
-        $history->setChanges($changes);
-
-        if ($user !== null) {
-            $history->setUser($user);
-        }
-
-        $this->entityManager->persist($history);
     }
 }

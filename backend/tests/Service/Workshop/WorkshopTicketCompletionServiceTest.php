@@ -6,7 +6,6 @@ namespace App\Tests\Service\Workshop;
 
 use App\Entity\MaterialItem;
 use App\Entity\WorkshopTicket;
-use App\Service\Log\LogService;
 use App\Service\Workshop\WorkshopPartsUsedValidator;
 use App\Service\Workshop\WorkshopTicketCompletionService;
 use App\Service\Workshop\WorkshopWriteoffRepurposeService;
@@ -134,6 +133,7 @@ class WorkshopTicketCompletionServiceTest extends TestCase
 
         $this->assertArrayHasKey('parts_consumed', $changes);
         $this->assertSame('2.00', $changes['parts_material_cost']);
+        $this->assertSame(['old' => 5, 'new' => 3], $changes['parts_consumed'][0]['stock']);
     }
 
     private function createCompletionService(EntityManagerInterface $em): WorkshopTicketCompletionService
@@ -141,7 +141,6 @@ class WorkshopTicketCompletionServiceTest extends TestCase
         return new WorkshopTicketCompletionService(
             $em,
             $this->createMock(WorkshopWriteoffRepurposeService::class),
-            new LogService($em),
         );
     }
 

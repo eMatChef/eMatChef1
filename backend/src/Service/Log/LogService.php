@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 namespace App\Service\Log;
 
+use App\Entity\Activity;
 use App\Entity\Department;
 use App\Entity\Log\AbstractLogEntry;
+use App\Entity\LogDepActivity;
 use App\Entity\LogDepMaterial;
+use App\Entity\LogDepWorkshop;
 use App\Entity\MaterialItem;
 use App\Entity\User;
+use App\Entity\WorkshopTicket;
 use App\Service\AuditLogger;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\EntityManagerInterface;
@@ -23,11 +27,15 @@ class LogService
 {
     private const REQUEST_ATTRIBUTE = '_log_request_id';
 
-    /** Lesbare Tabellen je Objekttyp der API: Typ => Tabelle. */
+    /** Gelesene Tabellen je Objekttyp der API: Material und Charge erscheinen über `related` auch in Aktivität und Werkstatt. */
     public const SUBJECT_TABLES = [
-        'material' => 'log_dep_material',
-        'batch' => 'log_dep_material',
+        'material' => ['log_dep_material', 'log_dep_activity', 'log_dep_workshop'],
+        'batch' => ['log_dep_material', 'log_dep_activity', 'log_dep_workshop'],
+        'activity' => ['log_dep_activity'],
+        'workshop_ticket' => ['log_dep_workshop'],
     ];
+
+    private const COLUMNS = 'id, occurred_at, actor_user_id, actor_kind, action, subject_type, subject_id, department_id, related, changes, note';
 
     /** Request-ID ausserhalb einer HTTP-Anfrage (Command, Worker): eine je Prozess. */
     private ?string $processRequestId = null;
@@ -53,6 +61,65 @@ class LogService
         return $entry;
     }
 
+    /**
+     * Eintrag im Verlauf der Aktivität; Materialien und Chargen aus `$changes` kommen automatisch in `related`.
+     *
+     * @param array<string, mixed> $changes
+     */
+    public function activity(Activity $activity, string $action, array $changes = [], ?string $note = null, ?User $actor = null, array $related = []): LogDepActivity
+    {
+        $entry = new LogDepActivity($action, 'activity', (string) $activity->getId(), self::unique([...$related, ...self::materialRefs($changes)]), AuditLogger::redact($action, $changes), $note);
+        $this->complete($entry, $activity->getDepartmentId(), $actor);
+
+        return $entry;
+    }
+
+    /**
+     * Eintrag im Verlauf des Werkstatt-Tickets; `related` enthält Material, Charge und Aktivität des Tickets sowie
+     * Materialien und Chargen aus `$changes` (verbrauchte Ersatzteile, Abschreibung).
+     *
+     * @param array<string, mixed> $changes
+     */
+    public function workshop(WorkshopTicket $ticket, string $action, array $changes = [], ?string $note = null, ?User $actor = null): LogDepWorkshop
+    {
+        $related = [['type' => 'material', 'id' => (string) $ticket->getMaterialItem()->getId()]];
+        if ($ticket->getMaterialBatch() !== null) {
+            $related[] = ['type' => 'batch', 'id' => (string) $ticket->getMaterialBatch()->getId()];
+        }
+        if ($ticket->getActivity() !== null) {
+            $related[] = ['type' => 'activity', 'id' => (string) $ticket->getActivity()->getId()];
+        }
+        $entry = new LogDepWorkshop($action, 'workshop_ticket', (string) $ticket->getId(), self::unique([...$related, ...self::materialRefs($changes)]), AuditLogger::redact($action, $changes), $note);
+        $this->complete($entry, $ticket->getDepartment()->getId(), $actor);
+
+        return $entry;
+    }
+
+    /**
+     * @param array<string, mixed> $changes
+     * @return list<array{type: string, id: string}>
+     */
+    private static function materialRefs(array $changes): array
+    {
+        $refs = [];
+        array_walk_recursive($changes, static function (mixed $value, int|string $key) use (&$refs): void {
+            if (is_string($value) && $value !== '' && preg_match('/(?:^|_)(?:(material)_(?:item_)?|(batch)_)id$/', (string) $key, $m) === 1) {
+                $refs[] = ['type' => $m[1] !== '' ? 'material' : 'batch', 'id' => $value];
+            }
+        });
+
+        return $refs;
+    }
+
+    /**
+     * @param list<array{type: string, id: string}> $refs
+     * @return list<array{type: string, id: string}>
+     */
+    private static function unique(array $refs): array
+    {
+        return array_values(array_unique($refs, SORT_REGULAR));
+    }
+
     /** Ohne `$actor` gilt der angemeldete Benutzer, sonst `system`; die Organisation folgt aus dem Department. */
     public function complete(AbstractLogEntry $entry, ?string $departmentId, ?User $actor = null, ?string $actorKind = null): void
     {
@@ -66,17 +133,19 @@ class LogService
 
     /**
      * Einträge, in denen das Objekt Hauptobjekt ist oder in `related` steht, neueste zuerst.
-     * Keine Rechteprüfung: das tut der Aufrufer anhand des Objekts.
+     * Keine Rechteprüfung am Objekt: das tut der Aufrufer. `$canSeeActivity` blendet fremde Einträge aus Aktivitäten aus,
+     * die der Benutzer nicht sehen darf.
      *
+     * @param (callable(string): bool)|null $canSeeActivity
      * @return array{items: list<array<string, mixed>>, names: object, next_cursor: ?string}
      */
-    public function forSubject(string $type, string $id, string $departmentId, ?string $cursor, int $limit = 50): array
+    public function forSubject(string $type, string $id, string $departmentId, ?string $cursor, int $limit = 50, string $actionPrefix = '', ?callable $canSeeActivity = null): array
     {
-        $table = self::SUBJECT_TABLES[$type] ?? throw new \InvalidArgumentException('Unbekannter Objekttyp: ' . $type);
-        $conn = $this->entityManager->getConnection();
-        $qb = $conn->createQueryBuilder()
-            ->select('l.id', 'l.occurred_at', 'l.actor_user_id', 'l.actor_kind', 'l.action', 'l.subject_type', 'l.subject_id', 'l.related', 'l.changes', 'l.note')
-            ->from($table, 'l')
+        $tables = self::SUBJECT_TABLES[$type] ?? throw new \InvalidArgumentException('Unbekannter Objekttyp: ' . $type);
+        $union = implode(' UNION ALL ', array_map(static fn (string $table): string => 'SELECT ' . self::COLUMNS . ' FROM ' . $table, $tables));
+        $qb = $this->entityManager->getConnection()->createQueryBuilder()
+            ->select('l.*')
+            ->from('(' . $union . ')', 'l')
             // related @> nur mit Department-Filter, damit der Department-Index greift
             ->where('(l.subject_type = :type AND l.subject_id = :id) OR (l.department_id = :dep AND l.related @> CAST(:rel AS jsonb))')
             ->setParameter('type', $type)
@@ -87,20 +156,26 @@ class LogService
             ->addOrderBy('l.id', 'DESC')
             ->setMaxResults($limit + 1);
 
-        if ($cursor !== null && $cursor !== '') {
-            [$at, $cursorId] = self::decodeCursor($cursor);
-            $qb->andWhere('(l.occurred_at, l.id) < (:cAt, :cId)')
-                ->setParameter('cAt', $at)
-                ->setParameter('cId', $cursorId);
+        if ($actionPrefix !== '') {
+            $qb->andWhere('starts_with(l.action, :prefix)')->setParameter('prefix', $actionPrefix);
         }
-
-        $rows = $qb->executeQuery()->fetchAllAssociative();
-        $next = null;
-        if (count($rows) > $limit) {
-            $rows = array_slice($rows, 0, $limit);
-            $last = $rows[$limit - 1];
-            $next = base64_encode($last['occurred_at'] . '|' . $last['id']);
-        }
+        $next = $cursor;
+        do {
+            if ($next !== null && $next !== '') {
+                [$at, $cursorId] = self::decodeCursor($next);
+                $qb->andWhere('(l.occurred_at, l.id) < (:cAt, :cId)')->setParameter('cAt', $at)->setParameter('cId', $cursorId);
+            }
+            $rows = $qb->executeQuery()->fetchAllAssociative();
+            $next = null;
+            if (count($rows) > $limit) {
+                $rows = array_slice($rows, 0, $limit);
+                $last = $rows[$limit - 1];
+                $next = base64_encode($last['occurred_at'] . '|' . $last['id']);
+            }
+            if ($canSeeActivity !== null) {
+                $rows = array_values(array_filter($rows, static fn (array $r): bool => $r['subject_type'] !== 'activity' || $r['subject_id'] === $id || $canSeeActivity($r['subject_id'])));
+            }
+        } while ($rows === [] && $next !== null); // Seite nur aus ausgeblendeten Einträgen: weiterblättern
 
         $names = $this->actorNames(array_values(array_unique(array_filter(array_column($rows, 'actor_user_id')))));
         $items = array_map(static fn (array $r): array => [
@@ -115,38 +190,49 @@ class LogService
             'note' => $r['note'],
         ], $rows);
 
-        return ['items' => $items, 'names' => (object) $this->locationNames($items), 'next_cursor' => $next];
+        return ['items' => $items, 'names' => (object) $this->names($items), 'next_cursor' => $next];
     }
 
+    /** Heutige Namen zu IDs in den Änderungen: Endung des Feldnamens => SQL; `subject:` gilt für das Hauptobjekt. */
+    private const NAME_QUERIES = [
+        'rack_id' => 'SELECT id, name FROM storage_rack WHERE id IN (?)',
+        'slot_id' => 'SELECT id, name FROM storage_slot WHERE id IN (?)',
+        'batch_id' => 'SELECT b.id, m.name FROM material_batch b JOIN material_item m ON m.id = b.material_item_id WHERE b.id IN (?)',
+        'material_item_id' => 'SELECT id, name FROM material_item WHERE id IN (?)',
+        'user_id' => "SELECT u.id, TRIM(COALESCE(p.first_name, '') || ' ' || COALESCE(p.last_name, '')) FROM \"user\" u JOIN profile p ON p.id = u.profile_id WHERE u.id IN (?)",
+        'group_id' => 'SELECT id, name FROM "group" WHERE id IN (?)',
+        'address_id' => 'SELECT id, name FROM address WHERE id IN (?) AND name IS NOT NULL',
+        'supplier_company_id' => 'SELECT id, name FROM supplier_company WHERE id IN (?)',
+        'subject:activity' => 'SELECT id, name FROM activity WHERE id IN (?)',
+        'subject:workshop_ticket' => 'SELECT id, title FROM workshop_ticket WHERE id IN (?)',
+    ];
+
     /**
-     * Heutige Namen der Regale, Fächer und Kisten, die in den Änderungen als ID stehen; Gelöschtes fehlt.
+     * Heutige Namen der Objekte, die in den Änderungen als ID stehen, und der Hauptobjekte aus Aktivität und Werkstatt; Gelöschtes fehlt.
      *
      * @param list<array<string, mixed>> $items
      * @return array<string, string> ID => Name
      */
-    private function locationNames(array $items): array
+    private function names(array $items): array
     {
+        $pattern = '/(' . implode('|', array_filter(array_keys(self::NAME_QUERIES), static fn (string $k): bool => !str_starts_with($k, 'subject:'))) . ')$/';
         $ids = [];
         foreach ($items as $item) {
+            $ids['subject:' . $item['subject']['type']][$item['subject']['id']] = true;
             foreach ((array) $item['changes'] as $field => $change) {
-                if (is_array($change) && preg_match('/(rack|slot|container_batch)_id$/', (string) $field, $m) === 1) {
-                    foreach (['old', 'new'] as $side) {
-                        if (is_string($change[$side] ?? null) && $change[$side] !== '') {
-                            $ids[$m[1]][$change[$side]] = true;
-                        }
+                if (preg_match($pattern, (string) $field, $m) !== 1) {
+                    continue;
+                }
+                foreach (is_array($change) ? [$change['old'] ?? null, $change['new'] ?? null] : [$change] as $value) {
+                    if (is_string($value) && $value !== '') {
+                        $ids[$m[1]][$value] = true;
                     }
                 }
             }
         }
         $names = [];
-        foreach ([
-            'rack' => 'SELECT id, name FROM storage_rack WHERE id IN (?)',
-            'slot' => 'SELECT id, name FROM storage_slot WHERE id IN (?)',
-            'container_batch' => 'SELECT b.id, m.name FROM material_batch b JOIN material_item m ON m.id = b.material_item_id WHERE b.id IN (?)',
-        ] as $kind => $sql) {
-            if (isset($ids[$kind])) {
-                $names += $this->entityManager->getConnection()->executeQuery($sql, [array_map('strval', array_keys($ids[$kind]))], [ArrayParameterType::STRING])->fetchAllKeyValue();
-            }
+        foreach (array_intersect_key(self::NAME_QUERIES, $ids) as $kind => $sql) {
+            $names += $this->entityManager->getConnection()->executeQuery($sql, [array_map('strval', array_keys($ids[$kind]))], [ArrayParameterType::STRING])->fetchAllKeyValue();
         }
 
         return $names;

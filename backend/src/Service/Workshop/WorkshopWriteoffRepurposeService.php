@@ -6,7 +6,6 @@ namespace App\Service\Workshop;
 
 use App\Entity\MaterialBatch;
 use App\Entity\MaterialItem;
-use App\Service\Log\LogService;
 use App\Entity\User;
 use App\Entity\WorkshopTicket;
 use Doctrine\ORM\EntityManagerInterface;
@@ -18,7 +17,6 @@ final class WorkshopWriteoffRepurposeService
 {
     public function __construct(
         private EntityManagerInterface $entityManager,
-        private LogService $logService,
         private WorkshopSparePartsCategoryBootstrapService $sparePartsCategoryBootstrap,
     ) {
     }
@@ -93,20 +91,6 @@ final class WorkshopWriteoffRepurposeService
 
             $this->entityManager->persist($repurposeBatch);
             $repurposeBatchId = $repurposeBatch->getId();
-
-            $this->createMaterialHistoryEntry($targetMaterial, 'stock_adjustment', [
-                'batch_id' => $repurposeBatchId,
-                'qty_added' => (int) round($quantity),
-                'quantity_unit' => $quantityUnit,
-                'source_material_id' => $sourceMaterial->getId(),
-                'source_ticket_id' => $ticket->getId(),
-            ], $actor, $ticket);
-        } else {
-            $this->createMaterialHistoryEntry($targetMaterial, 'stock_adjustment', [
-                'source_material_id' => $sourceMaterial->getId(),
-                'source_ticket_id' => $ticket->getId(),
-                'stock_already_booked' => true,
-            ], $actor, $ticket);
         }
 
         $ticketBatch = $ticket->getMaterialBatch();
@@ -125,22 +109,5 @@ final class WorkshopWriteoffRepurposeService
                 'stock_already_booked' => $stockAlreadyBooked,
             ],
         ];
-    }
-
-    /** Verlaufseintrag am Material; `reason` wird zur Notiz, Charge und Ticket erscheinen in `related`. */
-    private function createMaterialHistoryEntry(
-        MaterialItem $material,
-        string $action,
-        array $changes,
-        ?User $actor,
-        WorkshopTicket $ticket,
-    ): void {
-        $related = [['type' => 'workshop_ticket', 'id' => (string) $ticket->getId()]];
-        if (is_string($changes['batch_id'] ?? null)) {
-            $related[] = ['type' => 'batch', 'id' => $changes['batch_id']];
-        }
-        $note = is_string($changes['reason'] ?? null) ? $changes['reason'] : null;
-        unset($changes['reason']);
-        $this->logService->material($material, 'material.' . $action, $changes, $related, $note, $actor);
     }
 }

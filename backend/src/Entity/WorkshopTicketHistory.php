@@ -5,22 +5,7 @@ namespace App\Entity;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * WorkshopTicketHistory - Protokolliert alle Änderungen an Workshop-Tickets
- * 
- * Jeder Eintrag enthält:
- * - Den vollständigen Zustand (snapshot) zum Zeitpunkt der Speicherung
- * - Die konkreten Änderungen (changes) als Diff zum vorherigen Zustand
- * - Wer die Änderung durchgeführt hat
- * 
- * Actions:
- * - created: Ticket erstellt (manuell oder automatisch)
- * - updated: Felder geändert (Titel, Beschreibung, Kosten, etc.)
- * - status_changed: Status-Übergang (open → in_progress, etc.)
- * - assigned: Zuweisung geändert
- * - completed: Ticket abgeschlossen (mit resolution_action)
- * - cancelled: Ticket abgebrochen
- * - auto_created_issue: Automatisch aus IssueReport erstellt
- * - auto_created_return: Automatisch aus Rückgabe erstellt
+ * Früherer Ticketverlauf, wird nicht mehr beschrieben; ersetzt durch {@see LogDepWorkshop} (Version20261226180000).
  */
 #[ORM\Entity]
 #[ORM\Table(name: 'workshop_ticket_history')]
@@ -106,14 +91,4 @@ class WorkshopTicketHistory
 
     public function getCreatedAt(): \DateTime { return $this->createdAt; }
     public function setCreatedAt(\DateTime $createdAt): self { $this->createdAt = $createdAt; return $this; }
-
-    // === Action Constants ===
-    public const ACTION_CREATED = 'created';
-    public const ACTION_UPDATED = 'updated';
-    public const ACTION_STATUS_CHANGED = 'status_changed';
-    public const ACTION_ASSIGNED = 'assigned';
-    public const ACTION_COMPLETED = 'completed';
-    public const ACTION_CANCELLED = 'cancelled';
-    public const ACTION_AUTO_CREATED_ISSUE = 'auto_created_issue';
-    public const ACTION_AUTO_CREATED_RETURN = 'auto_created_return';
 }

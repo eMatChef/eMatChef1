@@ -15,7 +15,7 @@ Aufgaben (Inventar, Druck), Werkstatt, Nachrichten, Benachrichtigungen, Statisti
 
 ## Fachliche Regeln
 
-- `IMPLEMENTIERT` Werkstatt-Ticket mit Triage, Phasenwechsel, Verlauf, öffentlichem Code für das Etikett, Statistik (`WorkshopController`, `WorkshopTicket`, `WorkshopTicketHistory`, Reparaturvorlagen `DepartmentRepairTemplateController`).
+- `IMPLEMENTIERT` Werkstatt-Ticket mit Triage, Phasenwechsel, Verlauf, öffentlichem Code für das Etikett, Statistik (`WorkshopController`, `WorkshopTicket`, `LogDepWorkshop`, Reparaturvorlagen `DepartmentRepairTemplateController`).
 - `IMPLEMENTIERT` Rechte: Werkstatt, Inventar, Postfach `dep-mw` und `dep-dc` ([02](./02_Mitglieder-und-Rollen.md)).
 
 ## Ist

@@ -35,11 +35,11 @@ async function flush() {
   await nextTick()
 }
 
-async function mount(subject = 'material:m1') {
+async function mount(subject = 'material:m1', props = {}) {
   const el = document.createElement('div')
   document.body.appendChild(el)
   const i18n = createI18n({ legacy: false, locale: 'de', messages: { de } as never })
-  const app = createApp({ render: () => h(LogHistoryPanel, { subject }) }).use(i18n)
+  const app = createApp({ render: () => h(LogHistoryPanel, { subject, ...props }) }).use(i18n)
   apps.push(app)
   app.mount(el)
   await flush()
@@ -56,7 +56,7 @@ describe('LogHistoryPanel', () => {
       next_cursor: null,
     })
     const el = await mount()
-    expect(api.getLog).toHaveBeenCalledWith('material:m1', null)
+    expect(api.getLog).toHaveBeenCalledWith('material:m1', null, undefined)
     const row = el.querySelector<HTMLElement>('[data-testid="log-history-row"]')!
     expect(row.textContent).toContain('Anna Muster')
 
@@ -102,9 +102,69 @@ describe('LogHistoryPanel', () => {
     const el = await mount()
     el.querySelector<HTMLElement>('.more')!.click()
     await flush()
-    expect(api.getLog).toHaveBeenLastCalledWith('material:m1', 'c1')
+    expect(api.getLog).toHaveBeenLastCalledWith('material:m1', 'c1', undefined)
     expect(el.querySelectorAll('[data-testid="log-history-row"]')).toHaveLength(2)
     expect(el.querySelector('.more')).toBeNull()
+  })
+
+  it('groups pack moves of one step and shows where a material entry comes from', async () => {
+    const move = (id: string, at: string, name: string) => ({
+      ...entry(id, 'activity.pack_move', { material_name: name, quantity: 2, journey_step: 'pack', source: 'scan' }),
+      occurred_at: at,
+      subject: { type: 'activity', id: 'a1' },
+    })
+    api.getLog.mockResolvedValue({
+      items: [
+        move('p3', '2026-12-21T10:01:30+00:00', 'Seil'),
+        move('p2', '2026-12-21T10:00:00+00:00', 'Zelt'),
+        move('p1', '2026-12-21T09:00:00+00:00', 'Lampe'),
+      ],
+      names: { a1: 'Pfila' },
+      next_cursor: null,
+    })
+    const el = await mount()
+    const rows = el.querySelectorAll<HTMLElement>('[data-testid="log-history-row"]')
+    expect(rows).toHaveLength(2)
+    expect(rows[0].textContent).toContain('2 Positionen')
+    rows[0].click()
+    await nextTick()
+    const lines = [...el.querySelectorAll('.log-history-lines li')].map((li) => li.textContent)
+    expect(lines).toHaveLength(2)
+    expect(lines[0]).toContain('Seil · ×2')
+    expect(lines[0]).toContain('(Scan)')
+    expect(el.querySelector('[data-testid="log-history-origin"]')?.textContent).toContain('Pfila')
+  })
+
+  it('translates workshop values, resolves names and hides technical fields', async () => {
+    api.getLog.mockResolvedValue({
+      items: [
+        entry('w1', 'workshop.completed', {
+          status: { old: 'in_progress', new: 'completed' },
+          phase: { old: 'in_progress', new: 'completed' },
+          assigned_to_user_id: { old: null, new: 'u9' },
+          writeoff_batch_id: 'mba1',
+          parts_consumed: [{ material_name: 'Schraube', quantity: 2, stock: { old: 5, new: 3 } }],
+        }),
+      ],
+      names: { u9: 'Berta Beispiel' },
+      next_cursor: null,
+    })
+    const el = await mount('workshop_ticket:t1')
+    el.querySelector<HTMLElement>('[data-testid="log-history-row"]')!.click()
+    await nextTick()
+    const text = [...el.querySelectorAll('[data-testid="log-history-change"]')].map((c) => c.textContent)
+    expect(text).toHaveLength(3)
+    expect(text[0]).toContain('Abgeschlossen')
+    expect(text[1]).toContain('Berta Beispiel')
+    expect(text[2]).toContain('2× Schraube (Bestand 5 → 3)')
+  })
+
+  it('filters pack entries through the API', async () => {
+    api.getLog.mockResolvedValue({ items: [], names: {}, next_cursor: null })
+    const el = await mount('activity:a1', { packFilter: true })
+    el.querySelector<HTMLElement>('[data-testid="log-history-filter-pack"]')!.click()
+    await flush()
+    expect(api.getLog).toHaveBeenLastCalledWith('activity:a1', null, 'activity.pack_')
   })
 
   it('shows the empty state', async () => {

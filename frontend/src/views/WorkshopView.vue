@@ -552,55 +552,11 @@
         <div v-show="detailTab === 'verlauf'" class="workshop-detail-tab-panel">
           <div class="modal-section">
             <div class="modal-section-title">{{ t('workshop.sectionHistory') }}</div>
-            <div v-if="isLoadingHistory" style="text-align: center; padding: 16px; color: #9ca3af; font-size: 13px;">
-              {{ t('workshop.loadingHistory') }}
-            </div>
-            <div v-else-if="ticketHistory.length > 0" class="status-timeline">
-              <div
-                v-for="entry in ticketHistory"
-                :key="entry.id"
-                class="timeline-item"
-              >
-                <div class="timeline-dot" :class="getHistoryDotClass(entry.action)"></div>
-                <div class="timeline-content">
-                  <div class="timeline-header">
-                    <span class="timeline-icon">{{ getHistoryIcon(entry.action) }}</span>
-                    <span class="timeline-label">{{ entry.action_label }}</span>
-                  </div>
-                  <div v-if="getHistoryDescription(entry)" class="timeline-description">
-                    {{ getHistoryDescription(entry) }}
-                  </div>
-                  <div class="timeline-meta">
-                    <span v-if="entry.user" class="timeline-user">{{ entry.user.name }}</span>
-                    <span class="timeline-date">{{ formatDateTime(entry.created_at) }}</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div v-else class="status-timeline">
-              <!-- Fallback: statische Timeline wenn keine History-Daten -->
-              <div class="timeline-item">
-                <div class="timeline-dot created"></div>
-                <div class="timeline-content">
-                  <div class="timeline-label">{{ t('workshop.timelineCreated') }}</div>
-                  <div class="timeline-date">{{ formatDateTime(selectedTicket.created_at) }}</div>
-                </div>
-              </div>
-              <div v-if="selectedTicket.started_at" class="timeline-item">
-                <div class="timeline-dot active"></div>
-                <div class="timeline-content">
-                  <div class="timeline-label">{{ t('workshop.timelineStarted') }}</div>
-                  <div class="timeline-date">{{ formatDateTime(selectedTicket.started_at) }}</div>
-                </div>
-              </div>
-              <div v-if="selectedTicket.completed_at" class="timeline-item">
-                <div class="timeline-dot completed"></div>
-                <div class="timeline-content">
-                  <div class="timeline-label">{{ t('workshop.timelineCompleted') }}</div>
-                  <div class="timeline-date">{{ formatDateTime(selectedTicket.completed_at) }}</div>
-                </div>
-              </div>
-            </div>
+            <LogHistoryPanel
+              v-if="detailTab === 'verlauf'"
+              :key="selectedTicket.updated_at"
+              :subject="`workshop_ticket:${selectedTicket.id}`"
+            />
           </div>
 
           <div v-if="selectedTicket.resolution_notes" class="modal-section">
@@ -1027,12 +983,10 @@ import {
   setWorkshopTicketPhase,
   sendWorkshopTicketToSupplier,
   getWorkshopStats,
-  getWorkshopTicketHistory,
   ensureWorkshopPublicCode,
   uploadWorkshopTicketPhoto,
   type WorkshopTicket,
   type WorkshopStats,
-  type WorkshopHistoryEntry,
   type TicketStatus,
   type TicketType,
   type TicketPriority,
@@ -1040,6 +994,7 @@ import {
 import { ticketHasRepairSheet, ticketUsesPartsList } from '@/composables/useWorkshopTriageOptions'
 import { getMaterial, type Material, type MaterialBatch } from '@/api/materials'
 import GlobalSearchInput from '@/components/common/GlobalSearchInput.vue'
+import LogHistoryPanel from '@/components/log/LogHistoryPanel.vue'
 import { useListSearchQueryRoute } from '@/composables/useListSearchQueryRoute'
 import { parseSearchQuery, type SearchSuggestion } from '@/composables/useSearchNavigation'
 import PublicQrTag from '@/components/common/PublicQrTag.vue'
@@ -1130,8 +1085,6 @@ const selectedTicket = ref<WorkshopTicket | null>(null)
 const showCreateModal = ref(false)
 const showCompleteModal = ref(false)
 const showLossAcceptModal = ref(false)
-const ticketHistory = ref<WorkshopHistoryEntry[]>([])
-const isLoadingHistory = ref(false)
 const isAcceptingLoss = ref(false)
 const lossAcceptQty = ref(1)
 const lossAcceptActualCost = ref('')
@@ -1650,18 +1603,12 @@ async function openTicketDetail(ticket: WorkshopTicket) {
     router.replace({ path: route.path, query: { ...route.query, ticket: ticket.id } })
   }
   try {
-    // Lade Ticket-Details und History parallel
     selectedTicket.value = ticket // Sofort zeigen
-    isLoadingHistory.value = true
 
-    const [detailed, history] = await Promise.all([
-      getWorkshopTicket(ticket.id),
-      getWorkshopTicketHistory(ticket.id),
-    ])
+    const detailed = await getWorkshopTicket(ticket.id)
 
     selectedTicket.value = await ensureTicketPublicCodeQuiet(detailed)
     registerWorkshopDetailTab(selectedTicket.value)
-    ticketHistory.value = history
     detailTab.value = selectedTicket.value.strategy === 'triage' ? 'meldung' : 'arbeit'
 
     if (
@@ -1674,9 +1621,6 @@ async function openTicketDetail(ticket: WorkshopTicket) {
   } catch (err) {
     console.error('Failed to load ticket details:', err)
     selectedTicket.value = ticket
-    ticketHistory.value = []
-  } finally {
-    isLoadingHistory.value = false
   }
 }
 
@@ -1770,13 +1714,9 @@ async function focusPostTriageWork(ticket: WorkshopTicket) {
 }
 
 async function refreshTicketAfterTriage(ticketId: string) {
-  const [detailed, history] = await Promise.all([
-    getWorkshopTicket(ticketId),
-    getWorkshopTicketHistory(ticketId),
-  ])
+  const detailed = await getWorkshopTicket(ticketId)
   selectedTicket.value = await ensureTicketPublicCodeQuiet(detailed)
   registerWorkshopDetailTab(selectedTicket.value)
-  ticketHistory.value = history
   detailTab.value = 'arbeit'
 
   const idx = tickets.value.findIndex((t) => t.id === ticketId)
@@ -1894,7 +1834,6 @@ async function tryOpenTicketFromQuery() {
 function closeSelectedTicketDetail() {
   // Modal schliessen: Tab im Header bleibt (nur × im Header entfernt Chip)
   selectedTicket.value = null
-  ticketHistory.value = []
   detailTab.value = 'meldung'
   if (route.query.ticket) {
     const nextQuery = { ...route.query }
@@ -1971,12 +1910,8 @@ async function transitionTicket(ticketId: string, newStatus: TicketStatus) {
 
     // Detail-Ansicht + History aktualisieren
     if (selectedTicket.value?.id === ticketId) {
-      const [detailed, history] = await Promise.all([
-        getWorkshopTicket(ticketId),
-        getWorkshopTicketHistory(ticketId),
-      ])
+      const detailed = await getWorkshopTicket(ticketId)
       selectedTicket.value = detailed
-      ticketHistory.value = history
     }
 
     // Stats neu laden
@@ -2088,12 +2023,8 @@ async function completeTicket() {
 
     // Detail + History aktualisieren
     if (selectedTicket.value) {
-      const [detailed, history] = await Promise.all([
-        getWorkshopTicket(selectedTicket.value.id),
-        getWorkshopTicketHistory(selectedTicket.value.id),
-      ])
+      const detailed = await getWorkshopTicket(selectedTicket.value.id)
       selectedTicket.value = detailed
-      ticketHistory.value = history
     }
     toast.success(t('workshop.toast.completed'))
   } catch (err: any) {
@@ -2231,12 +2162,8 @@ async function acceptLossTicket() {
     closeLossAcceptModal()
     await loadData()
 
-    const [detailed, history] = await Promise.all([
-      getWorkshopTicket(ticketId),
-      getWorkshopTicketHistory(ticketId),
-    ])
+    const detailed = await getWorkshopTicket(ticketId)
     selectedTicket.value = detailed
-    ticketHistory.value = history
     toast.success(t('workshop.toast.lossAccepted', { qty: String(writeoffQty) }))
   } catch (err: any) {
     console.error('Loss acceptance failed:', err)
@@ -2306,152 +2233,6 @@ function clearSelectedMaterial() {
 
 // === Helpers ===
 
-/**
- * Formatiert die Änderungen eines History-Eintrags als lesbaren Text
- */
-function getHistoryDescription(entry: WorkshopHistoryEntry): string {
-  const changes = entry.changes
-  const parts: string[] = []
-  const pl = phaseLabels.value as Record<string, string>
-  const plPriority = priorityLabels.value as Record<string, string>
-  const rl = resolutionLabels.value as Record<string, string>
-  const cl = conditionLabels.value as Record<string, string>
-  const il = issueTypeLabels.value as Record<string, string>
-
-  if (changes.phase) {
-    const oldLabel = pl[String(changes.phase.old ?? 'triage')] || String(changes.phase.old ?? 'triage')
-    const newLabel = pl[String(changes.phase.new ?? 'triage')] || String(changes.phase.new ?? 'triage')
-    parts.push(t('workshop.history.phaseChange', { old: oldLabel, new: newLabel }))
-  } else if (changes.status) {
-    const statusToPhase: Record<string, string> = {
-      open: 'triage',
-      in_progress: 'in_progress',
-      waiting_parts: 'awaiting_quote',
-      completed: 'completed',
-      cancelled: 'cancelled',
-    }
-    const oldLabel = pl[statusToPhase[String(changes.status.old)] ?? String(changes.status.old)] || String(changes.status.old)
-    const newLabel = pl[statusToPhase[String(changes.status.new)] ?? String(changes.status.new)] || String(changes.status.new)
-    parts.push(t('workshop.history.phaseChange', { old: oldLabel, new: newLabel }))
-  }
-
-  if (changes.priority) {
-    if (typeof changes.priority === 'object' && changes.priority.old) {
-      const oldLabel = plPriority[String(changes.priority.old)] || changes.priority.old
-      const newLabel = plPriority[String(changes.priority.new)] || changes.priority.new
-      parts.push(t('workshop.history.priorityChange', { old: oldLabel, new: newLabel }))
-    }
-  }
-
-  if (changes.title && typeof changes.title === 'object') {
-    parts.push(t('workshop.history.titleChanged'))
-  }
-
-  if (changes.assigned_to_user_id) {
-    parts.push(changes.assigned_to_user_id.new ? t('workshop.history.assigned') : t('workshop.history.assignmentRemoved'))
-  }
-
-  if (changes.resolution_action) {
-    const label = rl[String(changes.resolution_action)] || changes.resolution_action
-    parts.push(t('workshop.history.outcome', { label }))
-  }
-
-  if (changes.material_condition) {
-    const oldLabel = cl[String(changes.material_condition.old)] || changes.material_condition.old
-    const newLabel = cl[String(changes.material_condition.new)] || changes.material_condition.new
-    parts.push(t('workshop.history.materialCondition', { old: oldLabel, new: newLabel }))
-  }
-
-  if (changes.actual_cost) {
-    parts.push(t('workshop.history.cost', { amount: String(changes.actual_cost) }))
-  }
-
-  if (changes.cost_breakdown && typeof changes.cost_breakdown === 'object') {
-    const breakdown = changes.cost_breakdown as Record<string, unknown>
-    const breakdownParts: string[] = []
-    if (breakdown.labor_enabled && breakdown.labor_total_chf) {
-      breakdownParts.push(t('workshop.history.costLabor', {
-        hours: String(breakdown.labor_hours ?? 0),
-        amount: String(breakdown.labor_total_chf),
-      }))
-    }
-    if (breakdown.flat_rate_enabled && breakdown.flat_rate_chf) {
-      breakdownParts.push(t('workshop.history.costFlatRate', { amount: String(breakdown.flat_rate_chf) }))
-    }
-    if (breakdown.material_enabled && breakdown.material_total_chf) {
-      breakdownParts.push(t('workshop.history.costMaterial', { amount: String(breakdown.material_total_chf) }))
-    }
-    if (breakdownParts.length) {
-      parts.push(t('workshop.history.costBreakdown', { parts: breakdownParts.join(' + ') }))
-    }
-  }
-
-  if (changes.writeoff_qty) {
-    parts.push(t('workshop.history.writeoffQty', { qty: String(changes.writeoff_qty) }))
-  }
-
-  if (changes.issue_report_resolved) {
-    parts.push(t('workshop.history.issueResolved'))
-  }
-
-  if (changes.source === 'issue_report') {
-    parts.push(t('workshop.history.fromActivity', { name: changes.activity_name || '?' }))
-    if (changes.issue_report_type) {
-      const typeLabel = il[String(changes.issue_report_type)] || changes.issue_report_type
-      parts.push(t('workshop.history.reportType', { type: typeLabel }))
-    }
-  }
-  if (changes.source === 'return_item') {
-    parts.push(t('workshop.history.fromReturnActivity', { name: changes.activity_name || '?' }))
-    if (changes.condition_in) {
-      parts.push(t('workshop.history.conditionReturn', { condition: changes.condition_in }))
-    }
-  }
-
-  if (changes.resolution_notes && typeof changes.resolution_notes === 'string') {
-    parts.push(t('workshop.history.note', { text: changes.resolution_notes }))
-  }
-
-  return parts.join(' · ')
-}
-
-/**
- * Icon für History-Action
- */
-function getHistoryIcon(action: string): string {
-  switch (action) {
-    case 'created': return '🆕'
-    case 'auto_created_issue': return '⚠️'
-    case 'auto_created_return': return '📦'
-    case 'status_changed': return '🔄'
-    case 'assigned': return '👤'
-    case 'updated': return '✏️'
-    case 'completed': return '✅'
-    case 'cancelled': return '❌'
-    default: return '📋'
-  }
-}
-
-/**
- * CSS-Klasse für History-Dot
- */
-function getHistoryDotClass(action: string): string {
-  switch (action) {
-    case 'created':
-    case 'auto_created_issue':
-    case 'auto_created_return':
-      return 'created'
-    case 'completed':
-      return 'completed'
-    case 'cancelled':
-      return 'cancelled'
-    case 'status_changed':
-      return 'active'
-    default:
-      return ''
-  }
-}
-
 function materialTypeIcon(type: string): string {
   switch (type) {
     case 'physical': return '📦'
@@ -2507,7 +2288,6 @@ watch(
     if (!ticketId || typeof ticketId !== 'string') {
       if (selectedTicket.value) {
         selectedTicket.value = null
-        ticketHistory.value = []
       }
       return
     }

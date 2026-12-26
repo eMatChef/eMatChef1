@@ -230,15 +230,6 @@ export interface PurchaseLineRequest {
   receipt_url?: string | null
 }
 
-export interface WorkshopHistoryEntry {
-  id: string
-  action: string
-  action_label: string
-  changes: Record<string, any>
-  user: WorkshopUserInfo | null
-  created_at: string
-}
-
 // ============== API Functions ==============
 
 /**
@@ -345,14 +336,6 @@ export async function deleteWorkshopTicket(id: string): Promise<void> {
  */
 export async function getWorkshopStats(departmentId: string): Promise<WorkshopStats> {
   const response = await apiClient.get<WorkshopStats>(`/api/workshop/stats?department_id=${departmentId}`)
-  return response.data
-}
-
-/**
- * Lädt die History eines Tickets (chronologisch)
- */
-export async function getWorkshopTicketHistory(ticketId: string): Promise<WorkshopHistoryEntry[]> {
-  const response = await apiClient.get<WorkshopHistoryEntry[]>(`/api/workshop/${ticketId}/history`)
   return response.data
 }
 

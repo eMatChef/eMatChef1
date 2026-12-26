@@ -20,7 +20,7 @@ Ereignis (Backend)  →  InboxMessageService  →  Tabelle inbox_message
 
 Alle Benachrichtigungstypen für Glocke und Nachrichtenzentrale liegen in der Tabelle **`inbox_message`** (siehe Tabelle unten).
 
-Bei **Abschluss oder Storno** einer Aktivität (`completed` / `cancelled`) werden aktivitätsbezogene Einträge in `inbox_message` **gelöscht**; der Verlauf bleibt in `activity_history`.
+Bei **Abschluss oder Storno** einer Aktivität (`completed` / `cancelled`) werden aktivitätsbezogene Einträge in `inbox_message` **gelöscht**; der Verlauf bleibt in `log_dep_activity`.
 
 **Migration alter JSON-Daten:** nach `doctrine:migrations:migrate` einmal  
 `php bin/console app:migrate-inbox-legacy`

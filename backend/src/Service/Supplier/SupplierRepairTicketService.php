@@ -8,13 +8,13 @@ use App\Entity\MaterialBatch;
 use App\Entity\SupplierCompany;
 use App\Entity\User;
 use App\Entity\WorkshopTicket;
-use App\Entity\WorkshopTicketHistory;
 use App\Repository\SupplierCompanyRepository;
 use App\Service\ActivityAccountingCostService;
 use App\Service\Media\MediaPhotoNormalizer;
 use App\Service\Workshop\WorkshopPhotoStorageService;
 use App\Service\Workshop\WorkshopTicketCompletionException;
 use App\Service\Workshop\WorkshopTicketCompletionService;
+use App\Service\Log\LogService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
@@ -30,6 +30,7 @@ class SupplierRepairTicketService
         private MediaPhotoNormalizer $photoNormalizer,
         private WorkshopTicketCompletionService $ticketCompletionService,
         private ActivityAccountingCostService $activityAccountingCost,
+        private LogService $logService,
     ) {
     }
 
@@ -163,7 +164,8 @@ class SupplierRepairTicketService
         $historyChanges = [
             'status' => ['old' => $oldStatus, 'new' => $newStatus],
         ];
-        $historyAction = WorkshopTicketHistory::ACTION_STATUS_CHANGED;
+        $historyAction = 'workshop.status_changed';
+        $note = null;
 
         if ($newStatus === WorkshopTicket::STATUS_IN_PROGRESS && !$ticket->getStartedAt()) {
             $ticket->setStartedAt($now);
@@ -173,7 +175,7 @@ class SupplierRepairTicketService
         if ($newStatus === WorkshopTicket::STATUS_COMPLETED) {
             $ticket->setCompletedAt($now);
             $historyChanges['completed_at'] = ['new' => $now->format(\DateTimeInterface::ATOM)];
-            $historyAction = WorkshopTicketHistory::ACTION_COMPLETED;
+            $historyAction = 'workshop.completed';
 
             $resolutionAction = (string) ($data['resolution_action'] ?? 'repaired');
             $ticket->setResolutionAction($resolutionAction);
@@ -181,7 +183,7 @@ class SupplierRepairTicketService
 
             if (\array_key_exists('resolution_notes', $data)) {
                 $ticket->setResolutionNotes($this->nullableString($data['resolution_notes']));
-                $historyChanges['resolution_notes'] = $data['resolution_notes'];
+                $note = $ticket->getResolutionNotes();
             }
             if (\array_key_exists('actual_cost', $data)) {
                 $historyChanges['actual_cost'] = $data['actual_cost'];
@@ -205,7 +207,7 @@ class SupplierRepairTicketService
         }
         $ticket->updateTimestamps();
 
-        $this->createHistoryEntry($ticket, $historyAction, [], $historyChanges, $actor);
+        $this->logService->workshop($ticket, $historyAction, $historyChanges, $note, $actor);
         $this->entityManager->flush();
 
         if ($newStatus === WorkshopTicket::STATUS_COMPLETED) {
@@ -361,39 +363,5 @@ class SupplierRepairTicketService
         }
 
         return (string) $value;
-    }
-
-    /** @param array<string, mixed> $snapshot @param array<string, mixed> $changes */
-    private function createHistoryEntry(
-        WorkshopTicket $ticket,
-        string $action,
-        array $snapshot,
-        array $changes,
-        ?User $actor,
-    ): void {
-        $history = new WorkshopTicketHistory();
-        $history->setWorkshopTicket($ticket);
-        $history->setAction($action);
-
-        if ($snapshot === []) {
-            $snapshot = [
-                'status' => $ticket->getStatus(),
-                'type' => $ticket->getType(),
-                'priority' => $ticket->getPriority(),
-                'title' => $ticket->getTitle(),
-                'assigned_to_user_id' => $ticket->getAssignedToUserId(),
-                'estimated_cost' => $ticket->getEstimatedCost(),
-                'actual_cost' => $ticket->getActualCost(),
-                'resolution_action' => $ticket->getResolutionAction(),
-            ];
-        }
-        $history->setSnapshot($snapshot);
-        $history->setChanges($changes);
-
-        if ($actor instanceof User) {
-            $history->setUser($actor);
-        }
-
-        $this->entityManager->persist($history);
     }
 }
