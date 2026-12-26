@@ -45,6 +45,7 @@ class WarehouseDeviceService
     public const UNLOCK_INVALID = 'invalid';
     public const UNLOCK_LOCKED = 'locked';
 
+    private const USER_CODE_LENGTH = 4;
     private const USER_CODE_CHARSET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 
     public function __construct(
@@ -81,10 +82,27 @@ class WarehouseDeviceService
         return rtrim(trim($this->appFrontendUrl), '/') . '/connect-device/' . rawurlencode($token);
     }
 
+    /** Vier Zeichen sind der am Gerät angezeigte Kurzcode (Eingabe von Hand), alles andere das QR-Token. */
+    public static function isUserCode(string $token): bool
+    {
+        return preg_match('/^[' . self::USER_CODE_CHARSET . ']{' . self::USER_CODE_LENGTH . '}$/iD', $token) === 1;
+    }
+
+    /** Offene Anfrage zum QR-Token oder zum Kurzcode; ein mehrfach offener Kurzcode gilt als nicht gefunden. */
     public function findOpenByToken(string $token): ?DisplayPairingRequest
     {
         if ($token === '' || \strlen($token) > 128) {
             return null;
+        }
+        if (self::isUserCode($token)) {
+            $matches = $this->entityManager->getRepository(DisplayPairingRequest::class)->findBy([
+                'userCode' => strtoupper($token),
+                'kind' => DisplayPairingRequest::KIND_WAREHOUSE,
+                'status' => DisplayPairingRequest::STATUS_PENDING,
+            ]);
+            $open = array_values(array_filter($matches, static fn (DisplayPairingRequest $r): bool => !$r->isExpired()));
+
+            return \count($open) === 1 ? $open[0] : null;
         }
         $request = $this->entityManager->getRepository(DisplayPairingRequest::class)->findOneBy(['tokenHash' => self::hash($token)]);
         if ($request === null || $request->getKind() !== DisplayPairingRequest::KIND_WAREHOUSE
@@ -348,7 +366,7 @@ class WarehouseDeviceService
     {
         $max = \strlen(self::USER_CODE_CHARSET) - 1;
         $out = '';
-        for ($i = 0; $i < 4; $i++) {
+        for ($i = 0; $i < self::USER_CODE_LENGTH; $i++) {
             $out .= self::USER_CODE_CHARSET[random_int(0, $max)];
         }
 

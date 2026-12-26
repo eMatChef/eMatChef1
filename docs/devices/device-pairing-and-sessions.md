@@ -78,7 +78,7 @@ Auf einem Zebra TC700H (Touch, oft Handschuhe, Schichtbetrieb) ist das umständl
 3. App zeigt **Kopplungs-QR** (kurzlebig, z. B. 5–15 Min, einmalig nutzbar)
 4. Handheld öffnet `devices.` (oder Enterprise-Browser Start-URL) und scannt den QR **oder** tippt/öffnet die Pair-URL
 5. Gerät setzt langlebiges **Geräte-Cookie** / Device-Token (HttpOnly), erscheint in der Geräteliste als «aktiv»
-6. Optional beim ersten Setup: Hinweis «PIN in den persönlichen Einstellungen setzen», falls User noch keinen hat
+6. Optional beim ersten Setup: Hinweis «PIN unter Einstellungen → Lager-Geräte setzen», falls User noch keinen hat
 
 ```text
 app.…/settings/devices  →  QR: devices.…/pair/{oneTimeToken}
@@ -245,6 +245,8 @@ Oder signierte Kurzform über bestehende QR-Infrastruktur — Detail offen; wich
 9. **Inaktivität** auf `devices.`: nach 15 Minuten Sperre (zurück zu User + PIN), kein Logout. Das Geräte-Cookie bleibt.
 10. **Sitzungsdauer:** User-Session wie heute (Refresh 30 Tage); Geräte-Cookie 90 Tage, versioniert, Widerruf sofort.
 11. **Passkey** ist später eine zusätzliche Entsperr-Möglichkeit auf gekoppelten Geräten, ersetzt die Kopplung nicht.
+12. **Kontrollcode statt Scan:** Unter Einstellungen → Lager-Geräte lässt sich der am Gerät angezeigte 4-stellige Code eintippen (PC ohne Kamera). Danach folgt dieselbe Freigabeseite wie nach dem Scannen. 10 Fehlversuche je User sperren die Code-Eingabe 15 Minuten.
+13. **PIN-Verwaltung** (PO, 2026-12-26): Der persönliche PIN wird unter Einstellungen → Lager-Geräte gesetzt, geändert und gelöscht, nicht im Profil (Verwechslungsgefahr mit dem Login). Alle Lagerrollen sehen die Seite; Geräteliste und «Gerät hinzufügen» nur `mw`/`dc`.
 
 ## 11. Vorgeschlagene Umsetzungsreihenfolge
 

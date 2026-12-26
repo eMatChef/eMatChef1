@@ -9,6 +9,7 @@
 
     <ECard v-else-if="done" variant="outlined" class="devices-gate-panel">
       <p class="devices-gate-lead">{{ t('devices.pairConfirm.done') }}</p>
+      <EButton variant="secondary" block @click="toList">{{ t('devices.pairConfirm.toList') }}</EButton>
     </ECard>
 
     <ECard v-else-if="requestError" variant="outlined" class="devices-gate-panel">
@@ -88,6 +89,11 @@ async function confirm() {
   } finally {
     submitting.value = false
   }
+}
+
+function toList() {
+  const area = authStore.isDepartmentGrossanlass(departmentId.value) ? 'ga' : 'dep'
+  return router.push(`/${departmentId.value}/${area}/settings/my-department/warehouse-devices?paired=1`)
 }
 
 async function reauth() {
