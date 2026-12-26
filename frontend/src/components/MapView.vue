@@ -112,6 +112,7 @@ import type { ActivityMapOverlay } from '@/components/activities/ActivityDualLoc
 import { googleMapsCoordinatesUrl, swisstopoMapUrl, openStreetMapUrl, geoAdminZoomFromLv95LeafletZoom } from '@/utils/mapExternalLinks'
 import { gaMapOverlayOpacity } from '@/utils/grossanlassGaMap'
 import { stripGeoSearchLabel } from '@/utils/geoSearch'
+import { BASE_LAYERS, SWISSTOPO_ATTRIBUTION, createBaseTileLayer, swisstopoWmtsUrl, type MapBaseLayer } from '@/utils/mapTiles'
 import 'leaflet/dist/leaflet.css'
 
 void proj4
@@ -196,13 +197,7 @@ let unbindCtrlScroll: (() => void) | null = null
 type Projection = 'lv95' | 'webmercator'
 let activeProjection: Projection = 'webmercator'
 
-const WMTS_BASE = 'https://wmts.geo.admin.ch/1.0.0'
-const SWISSTOPO_ATTRIBUTION =
-  '&copy; <a href="https://www.swisstopo.admin.ch">swisstopo</a>'
 const MAP_MAX_ZOOM = 22
-
-/** Kleinster sinnvoller Zoom für die Swisstopo-Landeskarte (EPSG:3857). */
-const SWISSTOPO_MIN_ZOOM = 7
 
 /* ---- Schweizer Projektion LV95 (EPSG:2056), identisch zu map.geo.admin.ch ---- */
 const SWISS_LV95_PROJ4 =
@@ -232,8 +227,6 @@ function getSwissCrs(): L.CRS {
 
 const hasCoordinates = ref(false)
 const isLoading = ref(false)
-type MapBaseLayer = 'swisstopo' | 'swissimage' | 'osm'
-
 const foundAddress = ref<string | null>(null)
 const currentLayer = ref<MapBaseLayer>('swisstopo')
 /** Nutzer hat Layer per Karten-UI gewählt – kein automatisches Zurückschalten in setMarker. */
@@ -373,48 +366,8 @@ function formatWGS84(lat: number | null | undefined, lng: number | null | undefi
   return `${lat.toFixed(6)}° N, ${lng.toFixed(6)}° E`
 }
 
-// Karten-Limits pro Modus (maxNativeZoom: echte Kacheln; höheres maxZoom: Leaflet skaliert letzte Kachel)
-const tileLayers: Record<
-  MapBaseLayer,
-  { options: L.TileLayerOptions }
-> = {
-  swisstopo: {
-    options: {
-      attribution: SWISSTOPO_ATTRIBUTION,
-      // Nahtlose Landeskarte (wie map.geo.admin.ch): wählt je nach Zoom
-      // automatisch die passende Karte (u. a. 1:25'000). Native Kacheln bis
-      // Zoom 18, darüber skaliert Leaflet.
-      maxNativeZoom: 18,
-      maxZoom: MAP_MAX_ZOOM,
-      minZoom: SWISSTOPO_MIN_ZOOM,
-    },
-  },
-  swissimage: {
-    options: {
-      attribution: SWISSTOPO_ATTRIBUTION,
-      // Orthophoto bis ca. 0,5 m (Zoom 18); kein separates 1:25k/1:50k-WMTS
-      maxNativeZoom: 18,
-      maxZoom: 21,
-      minZoom: 7,
-    },
-  },
-  osm: {
-    options: {
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-      maxNativeZoom: 19,
-      maxZoom: 19,
-      referrerPolicy: 'origin',
-    },
-  },
-}
-
-function wmtsUrl(
-  layerId: string,
-  format: 'jpeg' | 'png' = 'jpeg',
-  grid: '2056' | '3857' = '3857'
-): string {
-  return `${WMTS_BASE}/${layerId}/default/current/${grid}/{z}/{x}/{y}.${format}`
-}
+/** Diese Karte lässt die Landeskarte weiter vergrössern als die übrigen. */
+const SWISSTOPO_OPTIONS: L.TileLayerOptions = { maxZoom: MAP_MAX_ZOOM }
 
 function swissTileOptions(maxNativeZoom: number): L.TileLayerOptions {
   return {
@@ -435,14 +388,14 @@ function buildTileLayerInstances(projection: Projection): Partial<Record<MapBase
   if (projection === 'lv95') {
     // LV95-Kachelgitter (wie map.geo.admin.ch). OSM existiert hier nicht.
     return {
-      swisstopo: L.tileLayer(wmtsUrl('ch.swisstopo.pixelkarte-farbe', 'jpeg', '2056'), swissTileOptions(26)),
-      swissimage: L.tileLayer(wmtsUrl('ch.swisstopo.swissimage', 'jpeg', '2056'), swissTileOptions(28)),
+      swisstopo: L.tileLayer(swisstopoWmtsUrl('ch.swisstopo.pixelkarte-farbe', 'jpeg', '2056'), swissTileOptions(26)),
+      swissimage: L.tileLayer(swisstopoWmtsUrl('ch.swisstopo.swissimage', 'jpeg', '2056'), swissTileOptions(28)),
     }
   }
   return {
-    swisstopo: L.tileLayer(wmtsUrl('ch.swisstopo.pixelkarte-farbe', 'jpeg', '3857'), tileLayers.swisstopo.options),
-    swissimage: L.tileLayer(wmtsUrl('ch.swisstopo.swissimage', 'jpeg', '3857'), tileLayers.swissimage.options),
-    osm: L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', tileLayers.osm.options),
+    swisstopo: createBaseTileLayer('swisstopo', SWISSTOPO_OPTIONS),
+    swissimage: createBaseTileLayer('swissimage'),
+    osm: createBaseTileLayer('osm'),
   }
 }
 
@@ -453,7 +406,7 @@ function applyMapZoomLimitsForLayer(layerName: MapBaseLayer) {
     map.setMinZoom(SWISS_LV95_MIN_ZOOM)
     return
   }
-  const opts = tileLayers[layerName].options
+  const opts = { ...BASE_LAYERS[layerName].options, ...(layerName === 'swisstopo' ? SWISSTOPO_OPTIONS : {}) }
   const layerMax = opts.maxZoom ?? MAP_MAX_ZOOM
   const layerMin = opts.minZoom ?? 1
   map.setMaxZoom(Math.min(MAP_MAX_ZOOM, layerMax))
