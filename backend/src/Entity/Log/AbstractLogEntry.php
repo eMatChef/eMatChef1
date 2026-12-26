@@ -63,7 +63,7 @@ abstract class AbstractLogEntry
     #[ORM\Column(type: 'text', nullable: true)]
     protected ?string $note = null;
 
-    #[ORM\Column(name: 'request_id', type: 'string', length: 32, nullable: true)]
+    #[ORM\Column(name: 'request_id', type: 'string', length: 25, nullable: true)]
     protected ?string $requestId = null;
 
     /**

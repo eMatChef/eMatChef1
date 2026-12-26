@@ -21,7 +21,7 @@ final class Version20261221190000 extends AbstractMigration
 
     public function up(Schema $schema): void
     {
-        $this->addSql("CREATE TABLE log_dep_material (id VARCHAR(25) NOT NULL, occurred_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, actor_user_id VARCHAR(25) DEFAULT NULL, actor_kind VARCHAR(16) NOT NULL, action VARCHAR(64) NOT NULL, subject_type VARCHAR(32) NOT NULL, subject_id VARCHAR(25) NOT NULL, related JSONB NOT NULL, organisation_id VARCHAR(25) DEFAULT NULL, department_id VARCHAR(25) DEFAULT NULL, target_user_id VARCHAR(25) DEFAULT NULL, changes JSON NOT NULL, note TEXT DEFAULT NULL, request_id VARCHAR(32) DEFAULT NULL, PRIMARY KEY(id))");
+        $this->addSql("CREATE TABLE log_dep_material (id VARCHAR(25) NOT NULL, occurred_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, actor_user_id VARCHAR(25) DEFAULT NULL, actor_kind VARCHAR(16) NOT NULL, action VARCHAR(64) NOT NULL, subject_type VARCHAR(32) NOT NULL, subject_id VARCHAR(25) NOT NULL, related JSONB NOT NULL, organisation_id VARCHAR(25) DEFAULT NULL, department_id VARCHAR(25) DEFAULT NULL, target_user_id VARCHAR(25) DEFAULT NULL, changes JSON NOT NULL, note TEXT DEFAULT NULL, request_id VARCHAR(25) DEFAULT NULL, PRIMARY KEY(id))");
         $this->addSql('CREATE INDEX idx_log_dep_material_subject ON log_dep_material (subject_type, subject_id, occurred_at)');
         $this->addSql('CREATE INDEX idx_log_dep_material_department ON log_dep_material (department_id, occurred_at)');
         $this->addSql('CREATE INDEX idx_log_dep_material_actor ON log_dep_material (actor_user_id, occurred_at)');
