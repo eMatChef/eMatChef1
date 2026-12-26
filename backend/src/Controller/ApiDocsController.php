@@ -15,15 +15,15 @@ use Symfony\Component\Routing\RouterInterface;
  * Interaktive API-Dokumentation (Swagger UI) für die lokale Entwicklung.
  *
  * Nur aktiv mit API_DOCS_ENABLED=1 (Standard: aus; lokal per docker-compose.override gesetzt),
- * sonst 404. Die Swagger-UI-Assets stammen aus api-platform/core (keine zusätzliche Abhängigkeit).
- * Die OpenAPI-Beschreibung wird aus den Symfony-Routen der Controller erzeugt, weil eMatChef
- * keine API-Platform-Ressourcen verwendet. Authentifizierung: bestehendes BEARER-Cookie.
+ * sonst 404. Die Swagger-UI-Assets stammen aus dem Entwicklungspaket swagger-api/swagger-ui.
+ * Die OpenAPI-Beschreibung wird aus den Symfony-Routen der Controller erzeugt.
+ * Authentifizierung: bestehendes BEARER-Cookie.
  */
 class ApiDocsController extends AbstractController
 {
     private const ASSETS = [
-        'swagger-ui.css' => ['swagger-ui/swagger-ui.css', 'text/css'],
-        'swagger-ui-bundle.js' => ['swagger-ui/swagger-ui-bundle.js', 'application/javascript'],
+        'swagger-ui.css' => 'text/css',
+        'swagger-ui-bundle.js' => 'application/javascript',
     ];
 
     public function __construct(
@@ -96,14 +96,13 @@ JS;
     {
         $this->assertEnabled();
 
-        [$relative, $type] = self::ASSETS[$file];
-        $path = $this->projectDir.'/vendor/api-platform/core/src/Symfony/Bundle/Resources/public/'.$relative;
+        $path = $this->projectDir.'/vendor/swagger-api/swagger-ui/dist/'.$file;
         if (!is_file($path)) {
             throw new NotFoundHttpException();
         }
 
         $response = new BinaryFileResponse($path);
-        $response->headers->set('Content-Type', $type);
+        $response->headers->set('Content-Type', self::ASSETS[$file]);
 
         return $response;
     }

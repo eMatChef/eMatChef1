@@ -10,9 +10,9 @@
 | Reverse Proxy lokal | nginx | `docker/nginx/default.conf` |
 | CI | GitHub Actions, PHP 8.4 / Node 22 | `.github/workflows/ci.yml` |
 
-`IMPLEMENTIERT` Backend-Pakete mit Architekturwirkung (`backend/composer.json`): Doctrine ORM 2 + Migrations, `lexik/jwt-authentication-bundle`, `gesdinet/jwt-refresh-token-bundle`, `nelmio/cors-bundle`, `symfony/rate-limiter`, `symfony/mailer` (+ Amazon-Transport), `symfony/http-client`, `spomky-labs/otphp` (TOTP), `dompdf/dompdf`, `endroid/qr-code`, `mikehaertl/php-pdftk`, `api-platform/core`.
+`IMPLEMENTIERT` Backend-Pakete mit Architekturwirkung (`backend/composer.json`): Doctrine ORM 2 + Migrations, `lexik/jwt-authentication-bundle`, `gesdinet/jwt-refresh-token-bundle`, `nelmio/cors-bundle`, `symfony/rate-limiter`, `symfony/mailer` (+ Amazon-Transport), `symfony/http-client`, `spomky-labs/otphp` (TOTP), `dompdf/dompdf`, `endroid/qr-code`, `mikehaertl/php-pdftk`.
 
-`IMPLEMENTIERT` API Platform ist installiert und unter `/api` geroutet (`backend/config/routes.yaml`), die Endpunkte sind aber attributbasierte Controller (`#[Route('/api/…')]`). `ENTSCHIEDEN` (`AGENTS.md`): keine API-Platform-Ressourcen für Funktionen, die Controller nutzen.
+`IMPLEMENTIERT` Die Endpunkte sind attributbasierte Controller (`#[Route('/api/…')]`, `backend/config/routes.yaml`). API Platform war ungenutzt und ist entfernt (#504). `ENTSCHIEDEN` (`AGENTS.md`): keine API-Platform-Ressourcen.
 
 ## Verzeichnisstruktur (Auszug)
 
