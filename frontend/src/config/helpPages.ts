@@ -51,6 +51,7 @@ export const HELP_PAGES: Record<string, HelpPage> = {
   SitePageEditor: { area: 'admin' },
   SiteGeneralEditor: { area: 'admin' },
   VerifyEmail: { area: 'public' },
+  SecurityAlertReport: { area: 'public' },
   PendingAssignment: { area: 'account', topic: 'profile' },
   SuperadminHomeDashboard: { area: 'admin' },
   AdminGlobalAddresses: { area: 'admin' },

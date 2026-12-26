@@ -89,6 +89,19 @@ export async function revokeTrustedDevice(profileId: string, deviceId: string): 
   return data.trusted_devices
 }
 
+/** Abschaltbare Sicherheitsmails (nur «Anmeldung auf neuem Gerät»; die übrigen sind Pflicht). */
+export async function getSecurityNotifications(profileId: string): Promise<{ new_device_login: boolean }> {
+  const { data } = await apiClient.get<{ new_device_login: boolean }>(`${base(profileId)}/notifications`)
+  return data
+}
+
+export async function setSecurityNotifications(profileId: string, newDeviceLogin: boolean): Promise<{ new_device_login: boolean }> {
+  const { data } = await apiClient.put<{ new_device_login: boolean }>(`${base(profileId)}/notifications`, {
+    new_device_login: newDeviceLogin,
+  })
+  return data
+}
+
 export async function getSecurityActivity(
   profileId: string,
   limit = 20,

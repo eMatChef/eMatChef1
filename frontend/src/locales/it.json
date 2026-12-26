@@ -109,7 +109,8 @@
         "settingsGroups": "Impostazioni · Gruppi · eMatChef",
         "settingsActivities": "Impostazioni · Attività · eMatChef",
         "settingsStorage": "Impostazioni · Magazzino · eMatChef",
-        "settingsTemplates": "Impostazioni · Modelli · eMatChef"
+        "settingsTemplates": "Impostazioni · Modelli · eMatChef",
+        "securityAlert": "Segnalazione di sicurezza · eMatChef"
       },
       "descriptions": {
         "landingHome": "eMatChef tiene sotto controllo scorte, magazzino, prenotazioni e attività – per associazioni, scout e noleggi. Nel browser, senza installazione.",
@@ -395,7 +396,9 @@
           "external_identity_unlinked": "Accesso scollegato",
           "membership_created": "Assegnazione al reparto aggiunta",
           "membership_role_changed": "Ruolo modificato",
-          "membership_removed": "Assegnazione al reparto rimossa"
+          "membership_removed": "Assegnazione al reparto rimossa",
+          "security_alert_reported": "«Non sono stato io» segnalato",
+          "security_alert_resolved": "Segnalazione risolta (password cambiata)"
         },
         "loadMore": "Carica altri",
         "loading": "Caricamento …",
@@ -558,7 +561,15 @@
       "backgroundColor": "Colore di sfondo",
       "textColor": "Colore del testo",
       "unsavedChanges": "Modifiche non salvate",
-      "saving": "Salvataggio…"
+      "saving": "Salvataggio…",
+      "securityMails": {
+        "title": "E-mail di sicurezza",
+        "hint": "Ricevi sempre un'e-mail per le modifiche importanti al tuo account (password, indirizzi e-mail, passkey, accesso a due fattori, accessi collegati). Solo l'e-mail per un accesso da un nuovo dispositivo può essere disattivata.",
+        "newDevice": "E-mail per l'accesso da un nuovo dispositivo",
+        "loadError": "Impossibile caricare l'impostazione.",
+        "saved": "Impostazione salvata.",
+        "saveError": "Impossibile salvare l'impostazione."
+      }
     },
     "confirm": {
       "unsavedTitle": "Modifiche non salvate",
@@ -698,7 +709,8 @@
     "forgotRequestFailedFallback": "Impossibile richiedere il codice di reset",
     "forgotConfirmSuccessFallback": "Password reimpostata con successo",
     "forgotConfirmFailedFallback": "Impossibile reimpostare la password",
-    "languageRestrictedHint": "La scelta e limitata alle lingue di questa organizzazione."
+    "languageRestrictedHint": "La scelta e limitata alle lingue di questa organizzazione.",
+    "securityAlertHint": "Tutte le sessioni sono state terminate. Accedi e poi cambia la password."
   },
   "settings": {
     "myDepartment": {
@@ -1463,5 +1475,14 @@
     "saved": "Azienda salvata",
     "errorLoad": "Impossibile caricare le aziende.",
     "errorSave": "Impossibile salvare l'azienda."
+  },
+  "securityAlert": {
+    "title": "Non sono stato io",
+    "confirmText": "Hai scelto «Non sono stato io» in un'e-mail di sicurezza. Se confermi, eMatChef termina subito tutte le sessioni del tuo account e la fiducia di tutti i dispositivi. Poi accedi di nuovo e cambia la password.",
+    "confirm": "Termina tutte le sessioni ora",
+    "done": "Tutte le sessioni e i dispositivi attendibili sono stati terminati. Accedi ora e cambia la password in Profilo → Accesso. Se non ricordi più la password, usa «Password dimenticata».",
+    "login": "Accedi",
+    "forgotPassword": "Password dimenticata",
+    "invalid": "Il link non è valido o è scaduto (valido 7 giorni). Accedi e cambia la password, oppure usa «Password dimenticata»."
   }
 }

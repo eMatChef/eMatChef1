@@ -762,6 +762,16 @@ const routes: RouteRecordRaw[] = [
     }
   },
   {
+    // «Das war ich nicht» aus einer Sicherheitsmail (signierter Link, 7 Tage gültig).
+    path: '/sicherheit/das-war-ich-nicht',
+    name: 'SecurityAlertReport',
+    component: () => import('@/views/SecurityAlertReportView.vue'),
+    meta: {
+      requiresAuth: false,
+      ...routeHead('securityAlert'),
+    }
+  },
+  {
     path: '/pending-assignment',
     component: () => import('@/components/layout/AppLayout.vue'),
     meta: { requiresAuth: true },

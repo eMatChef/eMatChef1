@@ -109,7 +109,8 @@
         "settingsGroups": "Paramètres · Groupes · eMatChef",
         "settingsActivities": "Paramètres · Activités · eMatChef",
         "settingsStorage": "Paramètres · Entrepôt · eMatChef",
-        "settingsTemplates": "Paramètres · Modèles · eMatChef"
+        "settingsTemplates": "Paramètres · Modèles · eMatChef",
+        "securityAlert": "Signalement de sécurité · eMatChef"
       },
       "descriptions": {
         "landingHome": "eMatChef centralise stocks, entrepôt, réservations et activités – pour associations, scouts et locations. Dans le navigateur, sans installation.",
@@ -511,7 +512,9 @@
           "external_identity_unlinked": "Connexion déconnectée",
           "membership_created": "Affectation à un département ajoutée",
           "membership_role_changed": "Rôle modifié",
-          "membership_removed": "Affectation à un département supprimée"
+          "membership_removed": "Affectation à un département supprimée",
+          "security_alert_reported": "« Ce n'était pas moi » signalé",
+          "security_alert_resolved": "Signalement réglé (mot de passe modifié)"
         },
         "loadMore": "Charger plus",
         "loading": "Chargement …",
@@ -674,7 +677,15 @@
       "backgroundColor": "Couleur de fond",
       "textColor": "Couleur du texte",
       "unsavedChanges": "Modifications non enregistrées",
-      "saving": "Enregistrement…"
+      "saving": "Enregistrement…",
+      "securityMails": {
+        "title": "E-mails de sécurité",
+        "hint": "Tu reçois toujours un e-mail lors de modifications importantes de ton compte (mot de passe, adresses e-mail, passkeys, connexion à deux facteurs, connexions associées). Seul l'e-mail lors d'une connexion depuis un nouvel appareil peut être désactivé.",
+        "newDevice": "E-mail lors d'une connexion depuis un nouvel appareil",
+        "loadError": "Le réglage n'a pas pu être chargé.",
+        "saved": "Réglage enregistré.",
+        "saveError": "Le réglage n'a pas pu être enregistré."
+      }
     },
     "confirm": {
       "unsavedTitle": "Modifications non enregistrées",
@@ -814,7 +825,8 @@
     "forgotRequestFailedFallback": "Impossible de demander le code de reinitialisation",
     "forgotConfirmSuccessFallback": "Le mot de passe a ete reinitialise avec succes",
     "forgotConfirmFailedFallback": "Impossible de reinitialiser le mot de passe",
-    "languageRestrictedHint": "Le choix est limite aux langues de cette organisation."
+    "languageRestrictedHint": "Le choix est limite aux langues de cette organisation.",
+    "securityAlertHint": "Toutes les sessions ont été terminées. Connecte-toi, puis change ton mot de passe."
   },
   "settings": {
     "myDepartment": {
@@ -1599,5 +1611,14 @@
     "saved": "Entreprise enregistrée",
     "errorLoad": "Impossible de charger les entreprises.",
     "errorSave": "Impossible d'enregistrer l'entreprise."
+  },
+  "securityAlert": {
+    "title": "Ce n'était pas moi",
+    "confirmText": "Tu as choisi « Ce n'était pas moi » dans un e-mail de sécurité. Si tu confirmes, eMatChef termine immédiatement toutes les sessions de ton compte et la confiance de tous les appareils. Ensuite, reconnecte-toi et change ton mot de passe.",
+    "confirm": "Terminer toutes les sessions",
+    "done": "Toutes les sessions et tous les appareils de confiance ont été terminés. Connecte-toi maintenant et change ton mot de passe sous Profil → Connexion. Si tu ne connais plus ton mot de passe, utilise « Mot de passe oublié ».",
+    "login": "Se connecter",
+    "forgotPassword": "Mot de passe oublié",
+    "invalid": "Le lien est invalide ou a expiré (valable 7 jours). Connecte-toi et change ton mot de passe, ou utilise « Mot de passe oublié »."
   }
 }

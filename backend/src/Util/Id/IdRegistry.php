@@ -119,6 +119,7 @@ use App\Entity\GroupMembership;
 use App\Entity\InboxMessage;
 use App\Entity\InventoryTask;
 use App\Entity\JoinRequest;
+use App\Entity\LogSystemMail;
 use App\Entity\MaterialBatch;
 use App\Entity\MaterialComboComponent;
 use App\Entity\MaterialComboOption;
@@ -321,6 +322,7 @@ final class IdRegistry
         DemoSeedRecord::class => ['sds', self::NONE],
         InboxMessage::class => ['sim', self::CREATED],
         MfaChallenge::class => ['smc', self::NONE],
+        LogSystemMail::class => ['sml', self::NONE],
         OnboardingSandboxState::class => ['sob', self::NONE],
         UserPasskey::class => ['spk', self::NONE],
         PasskeyLoginChallenge::class => ['spl', self::NONE],

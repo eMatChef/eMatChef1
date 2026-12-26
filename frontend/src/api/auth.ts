@@ -437,6 +437,11 @@ export async function confirmPasswordReset(
   return data
 }
 
+/** «Das war ich nicht» aus einer Sicherheitsmail: beendet serverseitig alle Sitzungen und vertrauten Geräte. */
+export async function reportSecurityAlert(token: string): Promise<void> {
+  await apiClient.post('/api/auth/security-alert/report', { token })
+}
+
 /**
  * Logout - invalidiert Refresh Token auf dem Server und löscht lokale Daten
  */

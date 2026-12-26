@@ -114,9 +114,6 @@ class GrossanlassDepartmentCreateService
             if (!$chiefMwUser) {
                 throw new \InvalidArgumentException('Chief-MW User nicht gefunden');
             }
-            if ($chiefMwUser->hasSuperAdminProfile()) {
-                throw new \InvalidArgumentException('Superadmin-Konten sind keiner Abteilung zuordenbar');
-            }
         }
 
         return $this->entityManager->wrapInTransaction(function () use (
