@@ -112,6 +112,13 @@ import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { searchGeoLocations, type GeoSearchResult } from '@/utils/geoSearch'
 import {
+  BASE_LAYERS,
+  SWISSTOPO_ATTRIBUTION,
+  createBaseTileLayer,
+  swisstopoWmtsUrl,
+  type MapBaseLayer as SharedBaseLayer,
+} from '@/utils/mapTiles'
+import {
   boundsFromCornerDragWithAspect,
   GA_MAP_DETAIL_MIN_ZOOM,
   gaMapOverlayOpacity,
@@ -146,7 +153,7 @@ export type ActivityMapPolygon = {
   muted?: boolean
 }
 
-type MapBaseLayer = 'swisstopo' | 'swissimage' | 'swissimage-labels' | 'osm'
+type MapBaseLayer = SharedBaseLayer | 'swissimage-labels'
 
 export type ActivityMapOverlay = {
   url: string
@@ -159,10 +166,6 @@ export type ActivityMapOverlay = {
   /** 0–1, wie deckend der Plan über der Basiskarte liegt. */
   opacity?: number
 }
-
-const WMTS_BASE = 'https://wmts.geo.admin.ch/1.0.0'
-const SWISSTOPO_ATTRIBUTION =
-  '&copy; <a href="https://www.swisstopo.admin.ch">swisstopo</a>'
 
 const props = withDefaults(
   defineProps<{
@@ -283,10 +286,6 @@ function isDetailFeatureVisible(detailOnly: boolean | undefined, id: string, hig
   return showsDetailLayer()
 }
 
-function wmtsUrl(layerId: string, format: 'jpeg' | 'png' = 'jpeg'): string {
-  return `${WMTS_BASE}/${layerId}/default/current/3857/{z}/{x}/{y}.${format}`
-}
-
 /** Passive Karten (Infoscreen) zeigen die Quellenangabe als Text ohne Links. */
 function attribution(html: string): string {
   if (props.interactive || props.overlayEditable) return html
@@ -298,7 +297,7 @@ function createTileLayer(layer: MapBaseLayer): L.Layer {
   if (layer === 'swissimage-labels') {
     // Luftbild + Beschriftungen: Orthofoto mit der transparenten swisstopo-Namensebene (swissNAMES3D: Orte, Strassen, Gelände).
     const base = createTileLayer('swissimage') as L.TileLayer
-    const labels = L.tileLayer(wmtsUrl('ch.swisstopo.swissnames3d', 'png'), {
+    const labels = L.tileLayer(swisstopoWmtsUrl('ch.swisstopo.swissnames3d', 'png'), {
       attribution: attribution(SWISSTOPO_ATTRIBUTION),
       maxNativeZoom: 17,
       maxZoom: 21,
@@ -306,28 +305,7 @@ function createTileLayer(layer: MapBaseLayer): L.Layer {
     })
     return L.layerGroup([base, labels])
   }
-  if (layer === 'swissimage') {
-    return L.tileLayer(wmtsUrl('ch.swisstopo.swissimage', 'jpeg'), {
-      attribution: attribution(SWISSTOPO_ATTRIBUTION),
-      maxNativeZoom: 18,
-      maxZoom: 21,
-      minZoom: 7,
-    })
-  }
-  if (layer === 'swisstopo') {
-    return L.tileLayer(wmtsUrl('ch.swisstopo.pixelkarte-farbe', 'jpeg'), {
-      attribution: attribution(SWISSTOPO_ATTRIBUTION),
-      maxNativeZoom: 18,
-      maxZoom: 20,
-      minZoom: 7,
-    })
-  }
-  return L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    attribution: attribution('&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'),
-    maxNativeZoom: 19,
-    maxZoom: 19,
-    referrerPolicy: 'origin',
-  })
+  return createBaseTileLayer(layer, { attribution: attribution(String(BASE_LAYERS[layer].options.attribution)) })
 }
 
 function setLayer(layer: MapBaseLayer) {

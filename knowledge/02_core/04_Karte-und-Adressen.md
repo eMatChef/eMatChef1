@@ -65,7 +65,7 @@ Gemeinsamer Kartenkern, Adressen und Geocoding sowie die Karten-Erweiterung des 
 ### Abweichungen vom Zielbild
 
 - `IMPLEMENTIERT` Der Kern hängt vom GA ab: `MapView.vue` und `ActivityDualLocationMap.vue` importieren `utils/grossanlassGaMap.ts` und GA-API-Typen (`api/grossanlassLogistics`); `grossanlassGaMap.ts` mischt allgemeine Geometrie (Overlay-Grenzen, Seitenverhältnis, Klickpunkt, Polygon normalisieren) mit GA-Fachlichem (Ortsarten, Farben).
-- `IMPLEMENTIERT` Vier eigene Leaflet-Instanzen mit je eigener Kachelkonfiguration (swisstopo, OSM als Ersatz).
+- `IMPLEMENTIERT` Vier eigene Leaflet-Instanzen; Kacheln und Grundkarten (swisstopo, Luftbild, OSM) kommen gemeinsam aus `frontend/src/utils/mapTiles.ts` (#368). Kartenaufbau, Marker und Overlay bleiben je Komponente, bis der Kartenkern (Arbeitsvorrat Task 3) umgesetzt ist.
 - `IMPLEMENTIERT` Zwei Projektionen: LV95 nur in `MapView.vue`, sonst Web-Mercator.
 - `IMPLEMENTIERT` Linien (Polylinien) gibt es nicht; Polygone nur für GA-Orte der Art `area`.
 - `IMPLEMENTIERT` Aufgaben haben keinen eigenen Ort; Orte hängen an Gruppen bzw. Bauprojekten (`department_grossanlass_place_group`).
