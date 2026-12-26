@@ -160,8 +160,9 @@ class DemoDepartmentInventorySeedService
             $materials[$m['key']] = $material;
             $slot = isset($m['slot']) ? ($slots[$m['slot']] ?? null) : null;
             $supplier = isset($m['supplier']) ? ($contacts[$m['supplier']] ?? null) : null;
+            $owner = isset($m['owner']) ? ($contacts[$m['owner']] ?? null) : null;
             foreach ($this->batchesOf($m) as $suffix => $b) {
-                $batches[$m['key'] . $suffix] = $this->batch($context, $report, $p . 'bestand:' . $m['key'] . $suffix, $material, $b + ['supplier' => $supplier?->getId()], $slot, $department, $sk, $version);
+                $batches[$m['key'] . $suffix] = $this->batch($context, $report, $p . 'bestand:' . $m['key'] . $suffix, $material, $b + ['supplier' => $supplier?->getId(), 'owner' => $owner?->getId()], $slot, $department, $sk, $version);
             }
         }
 
@@ -234,7 +235,7 @@ class DemoDepartmentInventorySeedService
             $material = $this->material($context, $report, $pp, $partner, $m, $category, $storage, $version);
             if ($material instanceof MaterialItem) {
                 $materials[$partnerDef['prefix'] . ':' . $m['key']] = $material;
-                $this->batch($context, $report, $pp . 'bestand:' . $m['key'], $material, $this->batchesOf($m)[''] + ['supplier' => null], null, $partner, $context->scenarioKey(), $version);
+                $this->batch($context, $report, $pp . 'bestand:' . $m['key'], $material, $this->batchesOf($m)[''] + ['supplier' => null, 'owner' => null], null, $partner, $context->scenarioKey(), $version);
             }
         }
 
@@ -576,7 +577,7 @@ class DemoDepartmentInventorySeedService
         if ($type === 'virtual_combo') {
             return [];
         }
-        $base = ['unit_price' => isset($m['unitPrice']) ? number_format((float) $m['unitPrice'], 2, '.', '') : null, 'expiry' => $m['expiry'] ?? null];
+        $base = ['unit_price' => isset($m['unitPrice']) ? number_format((float) $m['unitPrice'], 2, '.', '') : null, 'expiry' => $m['expiry'] ?? null, 'origin' => $m['origin'] ?? MaterialBatch::ORIGIN_PURCHASE];
         if (isset($m['serials'])) {
             $out = [];
             foreach ($m['serials'] as $serial) {
@@ -638,15 +639,17 @@ class DemoDepartmentInventorySeedService
                 ->setAcquiredOn(new \DateTime(self::ACQUIRED_ON))->setLabel('Demo-Anfangsbestand'),
             $b + ['slot' => $slot?->getId()],
             static fn (MaterialBatch $e): array => [
-                'qty' => $e->getQty(), 'serial' => $e->getSerialNumber(), 'status' => $e->getStatus(), 'unit_price' => $e->getUnitPrice(),
+                'qty' => $e->getQty(), 'serial' => $e->getSerialNumber(), 'status' => $e->getStatus(), 'unit_price' => $e->getUnitValue(),
                 'expiry' => $e->getExpiryDate()?->format('Y-m-d'), 'slot' => $e->getSlotId(), 'supplier' => $e->getSupplierId(),
+                'origin' => $e->getOrigin(), 'owner' => $e->getOwnerAddress()?->getId(),
             ],
             function (MaterialBatch $e, array $d): void {
                 $slot = $d['slot'] !== null ? $this->entityManager->find(StorageSlot::class, $d['slot']) : null;
-                $e->setQty($d['qty'])->setSerialNumber($d['serial'])->setStatus($d['status'])->setUnitPrice($d['unit_price'])
+                $e->setQty($d['qty'])->setSerialNumber($d['serial'])->setStatus($d['status'])->setUnitValue($d['unit_price'])
                     ->setExpiryDate($d['expiry'] !== null ? new \DateTime($d['expiry']) : null)
                     ->setSlot($slot)->setRack($slot?->getRack())
-                    ->setSupplier($d['supplier'] !== null ? $this->entityManager->find(Address::class, $d['supplier']) : null);
+                    ->setSupplier($d['supplier'] !== null ? $this->entityManager->find(Address::class, $d['supplier']) : null)
+                    ->setOrigin($d['origin'])->setOwner($d['owner'] !== null ? $this->entityManager->find(Address::class, $d['owner']) : null);
             },
         );
         if (!$batch instanceof MaterialBatch) {
@@ -791,6 +794,9 @@ class DemoDepartmentInventorySeedService
         }
         $contactKeys = array_column($def['contacts'], 'key');
         foreach ($def['materials'] as $m) {
+            if (isset($m['owner']) && !\in_array($m['owner'], $contactKeys, true)) {
+                throw new DemoScenarioException(sprintf('Demo-Inventar: Material «%s» nennt unbekannten Eigentümer «%s».', $m['key'], $m['owner']));
+            }
             if (isset($m['supplier']) && !\in_array($m['supplier'], $contactKeys, true)) {
                 throw new DemoScenarioException(sprintf('Demo-Inventar: Material «%s» nennt unbekannten Lieferanten «%s».', $m['key'], $m['supplier']));
             }

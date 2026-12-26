@@ -1,4 +1,5 @@
 import type { Material } from '@/api/materials'
+import { hasPurchaseValue } from '@/utils/rentalPriceAmortization'
 
 function parseMaterialChf(value: string | number | null | undefined): number {
   const n = Number(String(value ?? '').replace(',', '.'))
@@ -17,6 +18,7 @@ export function resolveRepairPartUnitCost(material: Material): string | null {
   if (reference > 0) return reference.toFixed(2)
 
   const batchPrices = (material.batches ?? [])
+    .filter(hasPurchaseValue)
     .map((batch) => parseMaterialChf(batch.unit_price))
     .filter((price) => price > 0)
   if (batchPrices.length > 0) {

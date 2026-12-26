@@ -831,7 +831,7 @@ class TemplateController extends AbstractController
                             $componentBatch->setSerialNumber($input['serial_number']);
                         }
                         if (isset($input['unit_price'])) {
-                            $componentBatch->setUnitPrice($input['unit_price']);
+                            $componentBatch->setUnitValue($input['unit_price']);
                         }
                         if ($supplier) {
                             $componentBatch->setSupplier($supplier);
@@ -848,7 +848,7 @@ class TemplateController extends AbstractController
                         $componentBatch->setBatchType('initial');
                         $componentBatch->setAcquiredOn($acquiredOn);
                         if (isset($input['unit_price'])) {
-                            $componentBatch->setUnitPrice($input['unit_price']);
+                            $componentBatch->setUnitValue($input['unit_price']);
                         }
                         if ($supplier) {
                             $componentBatch->setSupplier($supplier);

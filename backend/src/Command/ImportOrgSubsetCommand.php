@@ -149,6 +149,9 @@ class ImportOrgSubsetCommand extends Command
                     if ($table === 'address') {
                         $row = $this->normalizeAddressSeedRow($row);
                     }
+                    if ($table === 'material_batch') {
+                        $row = $this->normalizeBatchSeedRow($row);
+                    }
                     $normalized = $this->normalizeRowForInsert($row, $jsonColumns[$table]);
                     $this->upsertRow($conn, $table, $normalized, $conflicts[$table], $table === 'user');
                     $imported++;
@@ -187,6 +190,24 @@ class ImportOrgSubsetCommand extends Command
             $row['department_id'] = null;
         } elseif (!isset($row['scope'])) {
             $row['scope'] = AddressScopeDefaults::SCOPE_DEPARTMENT;
+        }
+
+        return $row;
+    }
+
+    /**
+     * Spaltennamen aus Exporten vor dem Materialumbau (M1).
+     *
+     * @param array<string, mixed> $row
+     * @return array<string, mixed>
+     */
+    private function normalizeBatchSeedRow(array $row): array
+    {
+        foreach (['unit_price' => 'unit_value', 'invoice_number' => 'receipt_ref'] as $old => $new) {
+            if (array_key_exists($old, $row)) {
+                $row[$new] ??= $row[$old];
+                unset($row[$old]);
+            }
         }
 
         return $row;

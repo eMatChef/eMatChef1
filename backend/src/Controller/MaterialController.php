@@ -26,6 +26,7 @@ use App\Service\JsDotationRulesService;
 use App\Service\Onboarding\OnboardingSandboxVisibility;
 use App\Service\JsLeihkatalogCatalogService;
 use App\Service\JsPdfCatalogSyncService;
+use App\Service\Material\MaterialBatchOwnershipService;
 use App\Service\Material\MaterialItemPhotoService;
 use App\Service\Media\MediaPhotoNormalizer;
 use App\Service\Public\PublicCodeService;
@@ -49,6 +50,7 @@ class MaterialController extends AbstractController
         private JsLeihkatalogCatalogService $jsLeihkatalogCatalog,
         private DepartmentPermissionChecker $permissions,
         private LogService $logService,
+        private MaterialBatchOwnershipService $batchOwnership,
     ) {}
 
     /**
@@ -747,8 +749,9 @@ class MaterialController extends AbstractController
                     }
                     
                     if (isset($data['initial_unit_price'])) {
-                        $batch->setUnitPrice($data['initial_unit_price']);
+                        $batch->setUnitValue($data['initial_unit_price']);
                     }
+                    $batch->setReceiptRef($this->initialReceiptRef($data));
                     
                     if ($supplier) {
                         $batch->setSupplier($supplier);
@@ -783,8 +786,9 @@ class MaterialController extends AbstractController
                 }
                 
                 if (isset($data['initial_unit_price'])) {
-                    $batch->setUnitPrice($data['initial_unit_price']);
+                    $batch->setUnitValue($data['initial_unit_price']);
                 }
+                $batch->setReceiptRef($this->initialReceiptRef($data));
 
                 $initialAllocations = $data['initial_allocations'] ?? null;
                 if (is_array($initialAllocations) && count($initialAllocations) > 0) {
@@ -1377,7 +1381,7 @@ class MaterialController extends AbstractController
                             $componentBatch->setSerialNumber($serialNumber);
                             $componentBatch->setAcquiredOn($acquiredOn);
                             if (isset($input['unit_price']) && $input['unit_price'] !== '') {
-                                $componentBatch->setUnitPrice((string) $input['unit_price']);
+                                $componentBatch->setUnitValue((string) $input['unit_price']);
                             }
                             if ($supplier) {
                                 $componentBatch->setSupplier($supplier);
@@ -1393,7 +1397,7 @@ class MaterialController extends AbstractController
                             $componentBatch->setBatchType('purchase');
                             $componentBatch->setAcquiredOn($acquiredOn);
                             if (isset($input['unit_price']) && $input['unit_price'] !== '') {
-                                $componentBatch->setUnitPrice((string) $input['unit_price']);
+                                $componentBatch->setUnitValue((string) $input['unit_price']);
                             }
                             if ($supplier) {
                                 $componentBatch->setSupplier($supplier);
@@ -2161,7 +2165,7 @@ class MaterialController extends AbstractController
             }
             
             if (isset($data['unit_price'])) {
-                $batch->setUnitPrice($data['unit_price']);
+                $batch->setUnitValue($data['unit_price']);
             }
             
             if (isset($data['supplier_id']) && $data['supplier_id']) {
@@ -2177,6 +2181,11 @@ class MaterialController extends AbstractController
             }
             if (array_key_exists('label', $data)) {
                 $batch->setLabel($data['label'] ? (string) $data['label'] : null);
+            }
+
+            $ownershipError = $this->batchOwnership->apply($batch, $data, $material->getDepartmentId());
+            if ($ownershipError !== null) {
+                return new JsonResponse(['error' => $ownershipError], 400);
             }
 
             $this->applyBatchScanCodesFromPayload($batch, $data);
@@ -2250,7 +2259,8 @@ class MaterialController extends AbstractController
                 'qty' => ['old' => null, 'new' => $batch->getQty()],
                 'acquired_on' => ['old' => null, 'new' => $acquiredOnDate->format('Y-m-d')],
                 'expiry_date' => ['old' => null, 'new' => $batch->getExpiryDate()?->format('Y-m-d')],
-                'unit_price' => ['old' => null, 'new' => $batch->getUnitPrice()],
+                'unit_price' => ['old' => null, 'new' => $batch->getUnitValue()],
+                ...$this->batchOwnershipHistory($batch),
                 'rack_id' => ['old' => null, 'new' => $batch->getRackId()],
                 'slot_id' => ['old' => null, 'new' => $batch->getSlotId()],
                 'batch.ean' => ['old' => null, 'new' => $batch->getEan()],
@@ -2266,7 +2276,7 @@ class MaterialController extends AbstractController
             $response = [
                 'id' => $batch->getId(),
                 'qty' => $batch->getQty(),
-                'unit_price' => $batch->getUnitPrice(),
+                'unit_price' => $batch->getUnitValue(),
                 'acquired_on' => $batch->getAcquiredOn()->format('Y-m-d'),
                 'expiry_date' => $batch->getExpiryDate()?->format('Y-m-d'),
                 'status' => $batch->getStatus(),
@@ -2282,6 +2292,7 @@ class MaterialController extends AbstractController
                 'public_code' => $batchPublicCode,
                 'public_url' => $batchPublicUrl,
                 'is_container' => $batch->getIsContainer(),
+                ...$this->batchOwnership->serialize($batch),
             ];
             $allocations = $batch->getAllocations();
             if ($allocations->count() > 0) {
@@ -2428,13 +2439,18 @@ class MaterialController extends AbstractController
                     $batch->setExpiryDate($expiryDate);
                 }
                 if (isset($data['unit_price'])) {
-                    $batch->setUnitPrice($data['unit_price']);
+                    $batch->setUnitValue($data['unit_price']);
                 }
                 if ($supplier) {
                     $batch->setSupplier($supplier);
                 }
                 if ($data['notes'] ?? '') {
                     $batch->setNotes($data['notes']);
+                }
+                $ownershipError = $this->batchOwnership->apply($batch, $data, $material->getDepartmentId());
+                if ($ownershipError !== null) {
+                    $connection->rollBack();
+                    return new JsonResponse(['error' => $ownershipError], 400);
                 }
 
                 if (array_key_exists('is_container', $entry)) {
@@ -2526,6 +2542,7 @@ class MaterialController extends AbstractController
                     'batch_id' => ['old' => null, 'new' => $batch->getId()],
                     'qty' => ['old' => null, 'new' => 1],
                     'serial_number' => ['old' => null, 'new' => $sn],
+                    ...$this->batchOwnershipHistory($batch),
                     'batch.ean' => ['old' => null, 'new' => $batch->getEan()],
                     'batch.barcode_tag' => ['old' => null, 'new' => $batch->getBarcodeTag()],
                 ], $batch->getId());
@@ -2594,7 +2611,7 @@ class MaterialController extends AbstractController
             // Alten Zustand merken für History
             $oldValues = [
                 'qty' => $batch->getQty(),
-                'unit_price' => $batch->getUnitPrice(),
+                'unit_price' => $batch->getUnitValue(),
                 'status' => $batch->getStatus(),
                 'notes' => $batch->getNotes(),
                 'label' => $batch->getLabel(),
@@ -2606,7 +2623,20 @@ class MaterialController extends AbstractController
                 'slot_id' => $batch->getSlotId(),
                 'supplier' => $batch->getSupplier() ? ($batch->getSupplier()->getName() ?: $batch->getSupplier()->getCompany()) : null,
                 'is_container' => $batch->getIsContainer(),
+                ...$this->batchOwnership->historyValues($batch),
             ];
+
+            if ($this->batchOwnership->changesOwnership($batch, $data)) {
+                $user = $this->getUser();
+                $denied = $this->permissions->deny($user instanceof User ? $user : null, (string) $material->getDepartmentId(), DepartmentPermission::MATERIAL_OWNERSHIP_CHANGE);
+                if ($denied instanceof JsonResponse) {
+                    return $denied;
+                }
+            }
+            $ownershipError = $this->batchOwnership->apply($batch, $data, (string) $material->getDepartmentId());
+            if ($ownershipError !== null) {
+                return new JsonResponse(['error' => $ownershipError], 400);
+            }
 
             if (isset($data['qty'])) {
                 $qty = (int)$data['qty'];
@@ -2617,7 +2647,7 @@ class MaterialController extends AbstractController
             }
 
             if (isset($data['unit_price'])) {
-                $batch->setUnitPrice($data['unit_price']);
+                $batch->setUnitValue($data['unit_price']);
             }
 
             if (isset($data['status'])) {
@@ -2706,7 +2736,7 @@ class MaterialController extends AbstractController
             // Neuen Zustand erfassen und Diff berechnen
             $newValues = [
                 'qty' => $batch->getQty(),
-                'unit_price' => $batch->getUnitPrice(),
+                'unit_price' => $batch->getUnitValue(),
                 'status' => $batch->getStatus(),
                 'notes' => $batch->getNotes(),
                 'label' => $batch->getLabel(),
@@ -2718,6 +2748,7 @@ class MaterialController extends AbstractController
                 'slot_id' => $batch->getSlotId(),
                 'supplier' => $batch->getSupplier() ? ($batch->getSupplier()->getName() ?: $batch->getSupplier()->getCompany()) : null,
                 'is_container' => $batch->getIsContainer(),
+                ...$this->batchOwnership->historyValues($batch),
             ];
 
             $batchChanges = [];
@@ -2745,7 +2776,7 @@ class MaterialController extends AbstractController
             return new JsonResponse([
                 'id' => $batch->getId(),
                 'qty' => $batch->getQty(),
-                'unit_price' => $batch->getUnitPrice(),
+                'unit_price' => $batch->getUnitValue(),
                 'acquired_on' => $batch->getAcquiredOn()->format('Y-m-d'),
                 'expiry_date' => $batch->getExpiryDate()?->format('Y-m-d'),
                 'status' => $batch->getStatus(),
@@ -2761,6 +2792,7 @@ class MaterialController extends AbstractController
                 'public_code' => $batchPublicCode,
                 'public_url' => $batchPublicUrl,
                 'is_container' => $batch->getIsContainer(),
+                ...$this->batchOwnership->serialize($batch),
             ]);
 
         } catch (\Exception $e) {
@@ -3165,8 +3197,10 @@ class MaterialController extends AbstractController
                 }
                 $newBatch->setSourceBatch($sourceBatch);
                 $newBatch->setConversionGroupId($conversionGroupId);
-                $newBatch->setUnitPrice($sourceBatch->getUnitPrice());
+                $newBatch->setUnitValue($sourceBatch->getUnitValue());
                 $newBatch->setSupplier($sourceBatch->getSupplier());
+                $newBatch->setOrigin($sourceBatch->getOrigin())->setOwner($sourceBatch->getOwnerDepartment() ?? $sourceBatch->getOwnerAddress())
+                    ->setReceiptRef($sourceBatch->getReceiptRef())->setResalePrice($sourceBatch->getResalePrice());
                 $newBatch->setExpiryDate($sourceBatch->getExpiryDate());
 
                 $batchRack = $rack ?: $sourceBatch->getRack();
@@ -4537,6 +4571,25 @@ class MaterialController extends AbstractController
         $this->logService->material($material, $action, $changes, $batchId !== null ? [['type' => 'batch', 'id' => $batchId]] : []);
     }
 
+    /** @return array<string, array{old: null, new: string|null}> */
+    private function batchOwnershipHistory(MaterialBatch $batch): array
+    {
+        $changes = [];
+        foreach ($this->batchOwnership->historyValues($batch) as $field => $value) {
+            if ($value !== null) {
+                $changes['batch.' . $field] = ['old' => null, 'new' => $value];
+            }
+        }
+
+        return $changes;
+    }
+
+    /** @param array<string, mixed> $data */
+    private function initialReceiptRef(array $data): ?string
+    {
+        return mb_substr(trim((string) ($data['initial_receipt_ref'] ?? '')), 0, 100) ?: null;
+    }
+
     /**
      * Verbrauchsmaterial und Esswaren: Verkaufs- und Referenz-Einkaufspreis (je Stück) sind Pflicht.
      */
@@ -4875,7 +4928,7 @@ class MaterialController extends AbstractController
                 $batchData = [
                     'id' => $batch->getId(),
                     'qty' => $batch->getQty(),
-                    'unit_price' => $batch->getUnitPrice(),
+                    'unit_price' => $batch->getUnitValue(),
                     'acquired_on' => $batch->getAcquiredOn()->format('Y-m-d'),
                     'expiry_date' => $batch->getExpiryDate()?->format('Y-m-d'),
                     'status' => $batch->getStatus(),
@@ -4905,6 +4958,7 @@ class MaterialController extends AbstractController
                     'public_code' => $batchPublicCode,
                     'public_url' => $batchPublicUrl,
                     'is_container' => $batch->getIsContainer(),
+                    ...$this->batchOwnership->serialize($batch),
                 ];
                 // Allokationen mitsenden, falls vorhanden (Batch auf mehrere Lagerplätze verteilt)
                 $allocations = $batch->getAllocations();

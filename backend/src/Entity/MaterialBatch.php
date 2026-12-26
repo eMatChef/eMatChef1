@@ -10,12 +10,24 @@ use Doctrine\ORM\Mapping as ORM;
  * Jedes Material hat mindestens 1 Batch (initial)
  */
 #[ORM\Entity]
+#[ORM\HasLifecycleCallbacks]
 #[ORM\Table(name: 'material_batch')]
 #[ORM\Index(name: 'idx_material_batch_acquired', columns: ['acquired_on'])]
 #[ORM\Index(name: 'idx_material_batch_conversion_group', columns: ['conversion_group_id'])]
 #[ORM\Index(name: 'idx_material_batch_status', columns: ['status'])]
 class MaterialBatch
 {
+    public const OWNER_SELF = 'self';
+    public const OWNER_DEPARTMENT = 'department';
+    public const OWNER_EXTERNAL = 'external';
+    public const OWNER_KINDS = [self::OWNER_SELF, self::OWNER_DEPARTMENT, self::OWNER_EXTERNAL];
+
+    public const ORIGIN_PURCHASE = 'purchase';
+    public const ORIGIN_LOAN = 'loan';
+    public const ORIGIN_DONATION = 'donation';
+    public const ORIGIN_OWN = 'own';
+    public const ORIGINS = [self::ORIGIN_PURCHASE, self::ORIGIN_LOAN, self::ORIGIN_DONATION, self::ORIGIN_OWN];
+
     #[ORM\Id]
     #[ORM\Column(type: 'string', length: 25)]
     #[ORM\GeneratedValue(strategy: 'NONE')]
@@ -44,8 +56,36 @@ class MaterialBatch
     #[ORM\Column(type: 'integer')]
     private int $qty;
 
-    #[ORM\Column(name: 'unit_price', type: 'decimal', precision: 12, scale: 2, nullable: true)]
-    private ?string $unitPrice = null;
+    /** Tatsächlicher Wert je Stück: Einkaufs-, Leih- oder Geschenkwert (siehe valueKind). In API und Verlauf heisst er `unit_price`. */
+    #[ORM\Column(name: 'unit_value', type: 'decimal', precision: 12, scale: 2, nullable: true)]
+    private ?string $unitValue = null;
+
+    #[ORM\Column(type: 'string', length: 3, options: ['default' => 'CHF'])]
+    private string $currency = 'CHF';
+
+    /** Art des Werts, folgt aus der Herkunft: purchase, loan, gift. */
+    #[ORM\Column(name: 'value_kind', type: 'string', length: 20, options: ['default' => 'purchase'])]
+    private string $valueKind = 'purchase';
+
+    /** Geplanter Verkaufspreis je Stück; leer = nicht zum Verkauf. */
+    #[ORM\Column(name: 'resale_price', type: 'decimal', precision: 12, scale: 2, nullable: true)]
+    private ?string $resalePrice = null;
+
+    /** Wem gehört die Charge? Rückgabepflicht = Eigentümer ist nicht dieses Department (kein eigenes Feld). */
+    #[ORM\Column(name: 'owner_kind', type: 'string', length: 20, options: ['default' => self::OWNER_SELF])]
+    private string $ownerKind = self::OWNER_SELF;
+
+    #[ORM\ManyToOne(targetEntity: Department::class)]
+    #[ORM\JoinColumn(name: 'owner_department_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
+    private ?Department $ownerDepartment = null;
+
+    #[ORM\ManyToOne(targetEntity: Address::class)]
+    #[ORM\JoinColumn(name: 'owner_address_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
+    private ?Address $ownerAddress = null;
+
+    /** Wie kam die Charge zu uns? Ohne Angabe setzt {@see self::fillOrigin()} sie beim Anlegen. */
+    #[ORM\Column(type: 'string', length: 20, options: ['default' => self::ORIGIN_OWN])]
+    private ?string $origin = null;
 
     #[ORM\Column(name: 'external_ref', type: 'string', length: 120, nullable: true)]
     private ?string $externalRef = null;
@@ -62,8 +102,9 @@ class MaterialBatch
     #[ORM\Column(type: 'string', length: 20, options: ['default' => 'active'])]
     private string $status = 'active'; // active, inactive, defect, lost
 
-    #[ORM\Column(name: 'invoice_number', type: 'string', length: 100, nullable: true)]
-    private ?string $invoiceNumber = null;
+    /** Beleg- bzw. Rechnungsnummer */
+    #[ORM\Column(name: 'receipt_ref', type: 'string', length: 100, nullable: true)]
+    private ?string $receiptRef = null;
 
     #[ORM\Column(name: 'serial_number', type: 'string', length: 100, nullable: true)]
     private ?string $serialNumber = null;
@@ -237,15 +278,94 @@ class MaterialBatch
         return $this;
     }
 
-    public function getUnitPrice(): ?string
+    public function getUnitValue(): ?string
     {
-        return $this->unitPrice;
+        return $this->unitValue;
     }
 
-    public function setUnitPrice(?string $unitPrice): self
+    public function setUnitValue(?string $unitValue): self
     {
-        $this->unitPrice = $unitPrice;
+        $this->unitValue = $unitValue;
         return $this;
+    }
+
+    public function getCurrency(): string
+    {
+        return $this->currency;
+    }
+
+    public function getValueKind(): string
+    {
+        return $this->valueKind;
+    }
+
+    public function getResalePrice(): ?string
+    {
+        return $this->resalePrice;
+    }
+
+    public function setResalePrice(?string $resalePrice): self
+    {
+        $this->resalePrice = $resalePrice;
+        return $this;
+    }
+
+    public function getOwnerKind(): string
+    {
+        return $this->ownerKind;
+    }
+
+    public function getOwnerDepartment(): ?Department
+    {
+        return $this->ownerDepartment;
+    }
+
+    public function getOwnerAddress(): ?Address
+    {
+        return $this->ownerAddress;
+    }
+
+    /** Ohne Angabe gehört die Charge dem eigenen Department. */
+    public function setOwner(Department|Address|null $owner): self
+    {
+        $this->ownerDepartment = $owner instanceof Department ? $owner : null;
+        $this->ownerAddress = $owner instanceof Address ? $owner : null;
+        $this->ownerKind = match (true) {
+            $owner instanceof Department => self::OWNER_DEPARTMENT,
+            $owner instanceof Address => self::OWNER_EXTERNAL,
+            default => self::OWNER_SELF,
+        };
+        return $this;
+    }
+
+    /** Gehört die Charge jemand anderem, muss sie zurück. */
+    public function isReturnRequired(): bool
+    {
+        return $this->ownerKind !== self::OWNER_SELF;
+    }
+
+    public function getOrigin(): string
+    {
+        return $this->origin ?? ($this->batchType === 'purchase' || (float) $this->unitValue > 0 || $this->supplier !== null
+            ? self::ORIGIN_PURCHASE
+            : self::ORIGIN_OWN);
+    }
+
+    public function setOrigin(string $origin): self
+    {
+        $this->origin = $origin;
+        $this->valueKind = match ($origin) {
+            self::ORIGIN_LOAN => 'loan',
+            self::ORIGIN_DONATION => 'gift',
+            default => 'purchase',
+        };
+        return $this;
+    }
+
+    #[ORM\PrePersist]
+    public function fillOrigin(): void
+    {
+        $this->setOrigin($this->getOrigin());
     }
 
     public function getExternalRef(): ?string
@@ -303,14 +423,14 @@ class MaterialBatch
         return $this;
     }
 
-    public function getInvoiceNumber(): ?string
+    public function getReceiptRef(): ?string
     {
-        return $this->invoiceNumber;
+        return $this->receiptRef;
     }
 
-    public function setInvoiceNumber(?string $invoiceNumber): self
+    public function setReceiptRef(?string $receiptRef): self
     {
-        $this->invoiceNumber = $invoiceNumber;
+        $this->receiptRef = $receiptRef;
         return $this;
     }
 
@@ -576,13 +696,13 @@ class MaterialBatch
     }
 
     /**
-     * Berechnet den Gesamtpreis (qty * unitPrice)
+     * Berechnet den Gesamtpreis (qty * unitValue)
      */
     public function getTotalPrice(): ?float
     {
-        if ($this->unitPrice === null) {
+        if ($this->unitValue === null) {
             return null;
         }
-        return $this->qty * (float) $this->unitPrice;
+        return $this->qty * (float) $this->unitValue;
     }
 }

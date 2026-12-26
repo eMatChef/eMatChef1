@@ -96,7 +96,7 @@
                 <div class="change-field">{{ fieldLabel(field) }}</div>
                 <div class="change-values">
                   <div class="change-new-only">
-                    <span class="change-value">{{ formatValue(change.new) }}</span>
+                    <span class="change-value">{{ formatValue(change.new, field) }}</span>
                   </div>
                 </div>
               </div>
@@ -113,7 +113,7 @@
               <div class="change-values">
                 <div class="change-old">
                   <span class="change-label">{{ t('components.logHistoryPanel.labelBefore') }}</span>
-                  <span class="change-value">{{ formatValue(change.old) }}</span>
+                  <span class="change-value">{{ formatValue(change.old, field) }}</span>
                 </div>
                 <div class="change-arrow">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -123,7 +123,7 @@
                 </div>
                 <div class="change-new">
                   <span class="change-label">{{ t('components.logHistoryPanel.labelAfter') }}</span>
-                  <span class="change-value">{{ formatValue(change.new) }}</span>
+                  <span class="change-value">{{ formatValue(change.new, field) }}</span>
                 </div>
               </div>
             </div>
@@ -220,10 +220,18 @@ function formatTime(iso: string): string {
   return new Date(iso).toLocaleTimeString(intlLocale(), { hour: '2-digit', minute: '2-digit', second: '2-digit' })
 }
 
-function formatValue(val: unknown): string {
+/** Felder mit festen Werten, die übersetzt werden */
+const VALUE_LABELS: Record<string, string> = {
+  'batch.origin': 'components.batchOwnership.origins',
+  'batch.owner_kind': 'components.batchOwnership.owners',
+}
+
+function formatValue(val: unknown, field = ''): string {
   if (val === null || val === undefined || val === '') return t('components.materialDetail.emDash')
   if (typeof val === 'boolean') return val ? t('components.materialDetail.yes') : t('components.materialDetail.no')
   if (typeof val === 'object') return JSON.stringify(val)
+  const label = `${VALUE_LABELS[field]}.${String(val)}`
+  if (field in VALUE_LABELS && te(label)) return t(label)
   return names.value[String(val)] ?? String(val)
 }
 </script>

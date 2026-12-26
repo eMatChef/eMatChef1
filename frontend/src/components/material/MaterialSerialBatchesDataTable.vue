@@ -141,6 +141,9 @@
         </div>
       </div>
     </template>
+    <template #item.origin="{ item }">
+      <BatchOriginCell :batch="item" />
+    </template>
     <template #item.status="{ item }">
       <span class="status-badge" :class="item.status">
         {{ statusLabels[item.status] ?? item.status }}
@@ -163,6 +166,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { MaterialBatch } from '@/api/materials'
+import BatchOriginCell from '@/components/material/BatchOriginCell.vue'
 import PublicQrTag from '@/components/common/PublicQrTag.vue'
 import TableIconButton from '@/components/common/TableIconButton.vue'
 import SortHeaderButton from '@/components/material/SortHeaderButton.vue'
@@ -199,6 +203,7 @@ const headers = computed(() => [
   { title: '', key: 'label', sortable: false },
   { title: '', key: 'is_container', sortable: false, width: '88px' },
   { title: '', key: 'acquired_on', sortable: false, width: '110px' },
+  { title: t('components.batchOwnership.origin'), key: 'origin', sortable: false },
   { title: '', key: 'location', sortable: false },
   { title: '', key: 'status', sortable: false, width: '100px' },
   { title: '', key: 'notes', sortable: false },

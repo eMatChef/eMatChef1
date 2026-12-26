@@ -26,6 +26,8 @@ final class DepartmentPermission
     public const SUPPLIER_SHOP_USE = 'supplier_shop.use';
     public const SUPPLIER_DELIVERIES_VIEW = 'supplier_deliveries.view';
     public const MATERIAL_MANAGE = 'material.manage';
+    /** Eigentümer oder Herkunft einer bestehenden Charge ändern. */
+    public const MATERIAL_OWNERSHIP_CHANGE = 'material.ownership.change';
     public const MATERIAL_PHOTOS_MANAGE = 'material.photos.manage';
     public const MATERIAL_IMPORT = 'material.import';
     public const TEMPLATES_IMPORT_EXPORT = 'templates.import_export';

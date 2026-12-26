@@ -2,6 +2,7 @@ import type { MaterialBatch } from '@/api/materials'
 import {
   sumAcquisitionBasisFromBatches,
   sumAcquisitionPieceCountFromBatches,
+  hasPurchaseValue,
   roundChfToFiveRappen,
   formatChfFiveRappenString,
 } from '@/utils/rentalPriceAmortization'
@@ -25,7 +26,7 @@ export function batchPurchaseHistory(batches: MaterialBatch[] | null | undefined
   const rows: BatchPurchaseHistoryRow[] = []
   for (const b of batches) {
     const unit = parseBatchUnitPrice(b.unit_price)
-    if (unit == null) continue
+    if (unit == null || !hasPurchaseValue(b)) continue
     rows.push({
       id: b.id,
       acquired_on: b.acquired_on,

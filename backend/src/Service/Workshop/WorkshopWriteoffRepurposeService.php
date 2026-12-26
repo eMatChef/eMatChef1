@@ -88,7 +88,7 @@ final class WorkshopWriteoffRepurposeService
 
             $unitCost = $raw['unit_cost'] ?? $sourceMaterial->getReferencePurchaseUnitChf();
             if ($unitCost !== null && $unitCost !== '' && is_numeric($unitCost)) {
-                $repurposeBatch->setUnitPrice(number_format((float) $unitCost, 2, '.', ''));
+                $repurposeBatch->setUnitValue(number_format((float) $unitCost, 2, '.', ''));
             }
 
             $this->entityManager->persist($repurposeBatch);

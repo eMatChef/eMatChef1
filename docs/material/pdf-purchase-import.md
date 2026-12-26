@@ -116,11 +116,11 @@ Alles was erkannt wurde, ist Vorschlag. Speichern erst nach expliziter Bestätig
 | Erkannt / eingegeben | Ziel |
 |----------------------|------|
 | Lieferant Name, Strasse, PLZ, Ort, Tel, E-Mail | `Address` (`type=supplier`) → `MaterialBatch.supplier_id` |
-| Rechnungsnr. | `MaterialBatch.invoice_number` (API ggf. nachziehen, falls Create/Batch sie heute nicht setzt) |
+| Rechnungsnr. | `MaterialBatch.receipt_ref` (API: `receipt_ref`, beim Anlegen `initial_receipt_ref`) |
 | Datum | `MaterialBatch.acquired_on` |
 | Positionsname | `MaterialItem.name` (bei Neu) bzw. Suche |
 | Menge | `MaterialBatch.qty` (bulk) bzw. N× Batch qty=1 (serialized) |
-| Einzelpreis | `MaterialBatch.unit_price` |
+| Einzelpreis | `MaterialBatch.unit_value` (API: `unit_price`) |
 | Tracking bulk / serialized | `MaterialItem.tracking_type` (bei Neu); SN → `MaterialBatch.serial_number` nur wenn gesetzt |
 | Hersteller-Text (optional) | `MaterialItem.manufacturer` — **nicht** der Lieferant |
 
@@ -270,7 +270,7 @@ OCR ist MVP-Scope („auch Scans“), darf hinter dem Text-PDF-Pfad folgen; Capt
 | Thema | Hinweis |
 |-------|---------|
 | OCR-Engine | Tesseract vs. externer Dienst — Entscheidung bei Umsetzung |
-| `invoice_number` an Create/Batch-API | prüfen/nachziehen falls UI-Feld heute nicht persistiert |
+| Belegnummer an Create/Batch-API | wird gespeichert (`receipt_ref`) |
 | Übersprungene Positionen | Session merken vs. verwerfen |
 | Sehr lange Rechnungen (20+ Zeilen) | Fortschritt + Skip reichen; kein CSV-Ersatz |
 | Combo-Material aus PDF | bewusst später |
