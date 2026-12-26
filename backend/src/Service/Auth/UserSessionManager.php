@@ -27,6 +27,8 @@ class UserSessionManager
     public const REASON_ACCOUNT_DISABLED = 'account_disabled';
     public const REASON_USER_REVOKED = 'user_revoked';
     public const REASON_USER_REVOKED_OTHERS = 'user_revoked_others';
+    /** «Das war ich nicht» in einer Sicherheitsmail. */
+    public const REASON_SECURITY_ALERT = 'security_alert';
 
     /** last_seen_at höchstens alle 5 Minuten schreiben. */
     public const LAST_SEEN_THROTTLE_SECONDS = 300;
@@ -178,10 +180,11 @@ class UserSessionManager
 
         $this->refreshTokenRevoker->revokeAllForUser($user, $keepRefreshToken, $keep?->getId());
 
-        // Passwortwechsel/-reset und Deaktivierung: auch das Login-MFA-Vertrauen aller Geräte endet.
+        // Passwortwechsel/-reset, Deaktivierung und «Das war ich nicht»: auch das Login-MFA-Vertrauen aller Geräte endet.
         $trustReason = match ($reason) {
             self::REASON_PASSWORD_CHANGE, self::REASON_PASSWORD_RESET => TrustedDeviceService::REASON_PASSWORD,
             self::REASON_ACCOUNT_DISABLED => TrustedDeviceService::REASON_ACCOUNT_DISABLED,
+            self::REASON_SECURITY_ALERT => TrustedDeviceService::REASON_SECURITY_ALERT,
             default => null,
         };
         if ($trustReason !== null) {

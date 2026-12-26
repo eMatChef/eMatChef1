@@ -195,7 +195,8 @@
         "globalSearch": "Suche · eMatChef",
         "devUiSandbox": "UI Sandbox · eMatChef",
         "helpOverview": "Hilfe · Dokumentation · eMatChef",
-        "helpDocsEditor": "Doku-Seiten bearbeiten · eMatChef"
+        "helpDocsEditor": "Doku-Seiten bearbeiten · eMatChef",
+        "securityAlert": "Sicherheitsmeldung · eMatChef"
       },
       "descriptions": {
         "landingHome": "eMatChef hält Bestände, Lager, Buchungen und Aktivitäten im Griff – für Vereine, Pfadi und Materialverleihe. Läuft im Browser, ohne Installation.",
@@ -1623,6 +1624,11 @@
     }
   },
   "materialsView": {
+    "scan": {
+      "noMatch": "Kein Treffer für diesen Code",
+      "storageFiltered": "{label} gescannt: Liste zeigt nur Artikel mit Bestand dort",
+      "clearStorageFilter": "Aufheben"
+    },
     "title": "Materialien",
     "description": "Verwalten Sie Ihr gesamtes Material-Inventar",
     "newMaterial": "Neues Material",
@@ -3710,7 +3716,9 @@
           "membership_created": "Abteilungszuordnung hinzugefügt",
           "membership_role_changed": "Rolle geändert",
           "membership_removed": "Abteilungszuordnung entfernt",
-          "membership_notification_email_changed": "Benachrichtigungsadresse geändert"
+          "membership_notification_email_changed": "Benachrichtigungsadresse geändert",
+          "security_alert_reported": "«Das war ich nicht» gemeldet",
+          "security_alert_resolved": "Meldung erledigt (Passwort geändert)"
         },
         "loadMore": "Mehr laden",
         "loading": "Lädt …",
@@ -3932,7 +3940,15 @@
       "driveSave": "Ausweise speichern",
       "driveSaved": "Fahrausweise gespeichert.",
       "driveLoadError": "Fahrausweise konnten nicht geladen werden.",
-      "driveSaveError": "Fahrausweise konnten nicht gespeichert werden."
+      "driveSaveError": "Fahrausweise konnten nicht gespeichert werden.",
+      "securityMails": {
+        "title": "Sicherheitsmails",
+        "hint": "Bei wichtigen Änderungen an deinem Konto (Passwort, E-Mail-Adressen, Passkeys, Zwei-Faktor-Anmeldung, verbundene Anmeldungen) erhältst du immer eine Mail. Nur die Mail bei einer Anmeldung auf einem neuen Gerät lässt sich abschalten.",
+        "newDevice": "Mail bei Anmeldung auf einem neuen Gerät",
+        "loadError": "Einstellung konnte nicht geladen werden.",
+        "saved": "Einstellung gespeichert.",
+        "saveError": "Einstellung konnte nicht gespeichert werden."
+      }
     },
     "confirm": {
       "unsavedTitle": "Ungespeicherte Änderungen",
@@ -4122,7 +4138,8 @@
     "exampleFirstName": "Max",
     "exampleLastName": "Muster",
     "subtitleForgotRequest": "Geben Sie Ihre E-Mail-Adresse ein. Wir senden Ihnen einen Sicherheitscode.",
-    "subtitleForgotConfirm": "Geben Sie den Code aus der E-Mail ein und waehlen Sie ein neues Passwort."
+    "subtitleForgotConfirm": "Geben Sie den Code aus der E-Mail ein und waehlen Sie ein neues Passwort.",
+    "securityAlertHint": "Alle Sitzungen wurden beendet. Melde dich an und ändere danach dein Passwort."
   },
   "activities": {
     "opening": "Aktivität wird geöffnet…",
@@ -8324,18 +8341,20 @@
     },
     "log": {
       "title": "Versandprotokoll",
-      "hint": "Kurzprotokoll ohne sensiblen Inhalt: Zeitpunkt, Art, Absender-Adresse, Empfänger, Betreff — auch fehlgeschlagene Versuche. Keine Passwörter, kein Link-Token, kein Mailtext. Maximal 500 Einträge in var/app/mail_send_log.json.",
+      "hint": "Protokoll ohne Mailinhalt: Mail-ID, Zeitpunkt, Art, Empfänger, Betreff, Status, Fehler. Keine Passwörter, kein Link-Token, kein Mailtext. Einträge werden nach 180 Tagen gelöscht.",
       "loading": "Lade Log...",
       "empty": "Noch keine Einträge.",
       "dash": "—",
       "loadError": "Log konnte nicht geladen werden.",
       "columns": {
         "time": "Zeit",
+        "id": "Mail-ID",
         "kind": "Art",
-        "from": "Von",
         "to": "An",
-        "subject": "Betreff"
+        "subject": "Betreff",
+        "error": "Fehler"
       },
+      "searchLabel": "Mail-ID suchen",
       "failedSuffix": "fehlgeschlagen",
       "kinds": {
         "authVerifyEmail": "Registrierung · E-Mail bestätigen",
@@ -8350,8 +8369,7 @@
         "jsOrderCoach": "J+S · Coach-Bestellung",
         "publicFoundItem": "Öffentlich · Fund-Hinweis",
         "mailOutbound": "Systemmail",
-        "mailTest": "Testmail (Einstellungen)",
-        "mailTestFailed": "Testmail fehlgeschlagen"
+        "mailTest": "Testmail (Einstellungen)"
       }
     }
   },
@@ -8424,16 +8442,14 @@
       "loadErrorFallback": "Fehler beim Laden der Department-Details"
     },
     "departmentModal": {
-      "lifecycleTitle": "Deaktivieren und Löschen",
-      "lifecycleTitleArchiveOnly": "Deaktivieren",
+      "lifecycleTitle": "Deaktivieren, zusammenführen und löschen",
       "archivedHint": "Dieses Department ist deaktiviert: Es ist für Mitglieder ausgeblendet und schreibgeschützt.",
       "archive": "Deaktivieren",
       "unarchive": "Reaktivieren",
       "archiveConfirm": "Department «{name}» deaktivieren? Mitglieder sehen es danach nicht mehr und können nichts mehr ändern.",
       "delete": "Endgültig löschen",
-      "deleteWillRemove": "Mitgelöscht werden: {materials} Materialien, {activities} Aktivitäten, {groups} Gruppen und alle weiteren Daten des Departments.",
+      "deleteWillRemove": "Mitgelöscht werden: {members} Mitgliedschaften, {materials} Materialien, {activities} Aktivitäten, {groups} Gruppen und alle weiteren Daten des Departments. Die Benutzerkonten bleiben.",
       "deleteBlockedNotArchived": "Zum Löschen zuerst deaktivieren.",
-      "deleteBlockedMembers": "Löschen erst ohne Mitglieder möglich ({n} Mitglieder).",
       "deleteBlockedSubDepartments": "Löschen erst ohne Unter-Departments möglich ({n}).",
       "deleteBlockedDeliveries": "Löschen nicht möglich: Es gibt {n} Lieferungen.",
       "deleteConfirmLabel": "Zur Bestätigung Namen eingeben: {name}",
@@ -8478,7 +8494,27 @@
       "pendingMemberHint": "Ausgewählter Benutzer wird mit «Hinzufügen» oder «Speichern» dem Department zugeordnet. Ressort-Zuweisung erfolgt später durch den Materialchef in der Planung.",
       "grossanlassMemberHint": "Grossanlass: Nur Materialchef (MW) und Mitglied (U). Mitglieder werden vom Materialchef später den Ressorts in der Planung zugeordnet.",
       "validationFillAll": "Bitte füllen Sie alle Felder aus",
-      "saveErrorFallback": "Fehler beim Speichern des Departments"
+      "saveErrorFallback": "Fehler beim Speichern des Departments",
+      "deleteTitle": "Endgültig löschen",
+      "deleteBlockedArchivePeriod": "Löschen erst 12 Monate nach dem Deaktivieren möglich, ab {date}.",
+      "mergeTitle": "Mit einem anderen Department zusammenführen",
+      "mergeHint": "Mitglieder, Material, Aktivitäten, Finanzen und Unter-Departments wechseln ins gewählte Department. Dieses Department bleibt leer und deaktiviert zurück.",
+      "mergeTargetLabel": "Ziel-Department",
+      "mergeWillMove": "Wechseln zu «{target}»: {members} Mitglieder, {materials} Materialien, {activities} Aktivitäten, {groups} Gruppen, {sub_departments} Unter-Departments und alle weiteren Daten.",
+      "mergeConflictMemberships": "{n} Personen sind in beiden Departments: Ihre Mitgliedschaft im Ziel bleibt.",
+      "mergeConflictChiefs": "{n} Chef-Funktionen sind im Ziel schon besetzt: Die Personen bleiben als normale Mitglieder.",
+      "mergeConflictRacks": "{n} Gestelle mit gleichem Namen erhalten den Namen dieses Departments als Zusatz.",
+      "mergeConflictOther": "{n} doppelte Einträge (z. B. Einstellungen) fallen weg; es gilt der Eintrag des Ziels.",
+      "mergeConfirmLabel": "Zur Bestätigung Namen des Ziels eingeben: {name}",
+      "merge": "Zusammenführen",
+      "mergedToast": "Departments zusammengeführt",
+      "mergeBlocked": {
+        "same_department": "Ein Department kann nicht mit sich selbst zusammengeführt werden.",
+        "grossanlass": "Grossanlässe können nicht zusammengeführt werden.",
+        "target_archived": "Das Ziel ist deaktiviert.",
+        "target_below_source": "Das Ziel liegt unterhalb dieses Departments.",
+        "linked_records": "Dieses Department hat Grossanlass-Daten (Personalplanung, Helfende), die sich nicht überführen lassen."
+      }
     },
     "globalSearch": {
       "placeholderDefault": "Suchen… Material, Aktivität, Reparatur (optional material:, aktivität:, reparatur:)",
@@ -11988,7 +12024,13 @@
       "legacyTemplatesImport": "Alle übernehmen",
       "legacyTemplatesImporting": "Übernehme …",
       "legacyTemplatesSuccess": "Globale Vorlagen übernommen.",
-      "legacyTemplatesError": "Übernahme fehlgeschlagen."
+      "legacyTemplatesError": "Übernahme fehlgeschlagen.",
+      "billingSection": "Tarif (Kostenbeitrag)",
+      "billingTier": "Tarif",
+      "billingTierNonprofit": "Gemeinnützig (gratis)",
+      "billingTierContribution": "Kostenbeitrag",
+      "contractUntil": "Vertrag bis",
+      "billingNote": "Notiz zur Abrechnung"
     }
   },
   "landingClassic": {
@@ -17628,5 +17670,14 @@
     "saved": "Firma gespeichert",
     "errorLoad": "Firmen konnten nicht geladen werden.",
     "errorSave": "Firma konnte nicht gespeichert werden."
+  },
+  "securityAlert": {
+    "title": "Das war ich nicht",
+    "confirmText": "Du hast in einer Sicherheitsmail «Das war ich nicht» gewählt. Wenn du bestätigst, beendet eMatChef sofort alle Sitzungen deines Kontos und das Vertrauen aller Geräte. Danach meldest du dich neu an und änderst dein Passwort.",
+    "confirm": "Alle Sitzungen jetzt beenden",
+    "done": "Alle Sitzungen und vertrauten Geräte wurden beendet. Melde dich jetzt an und ändere dein Passwort unter Profil → Anmeldung. Kennst du dein Passwort nicht mehr, nutze «Passwort vergessen».",
+    "login": "Anmelden",
+    "forgotPassword": "Passwort vergessen",
+    "invalid": "Der Link ist ungültig oder abgelaufen (gültig 7 Tage). Melde dich an und ändere dein Passwort, oder nutze «Passwort vergessen»."
   }
 }

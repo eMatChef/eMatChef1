@@ -26,6 +26,7 @@ mehrere Zelte zu einem Auftrag bündeln, Lieferdetails angeben, Fortschritt verf
 | Material ↔ Vorlage über `material_item.repair_template_key` | `IMPLEMENTIERT` |
 | Eigene Vorlagen der Firma (`repair_template.owner_supplier_company_id`, Hersteller), Kopie aus Plattform-Vorlage, Teile/Positionen im Portal bearbeiten | `IMPLEMENTIERT` (#430) |
 | Reparaturauftrag mit mehreren Tickets, Kostendach, Freigabe bei Überschreitung, Rechnung als PDF (`repair_order`) | `IMPLEMENTIERT` (#431) |
+| Tarif der Firma gegenüber der Plattform (`billing_tier`, `contract_until`, Notiz), nur Superadmin | `IMPLEMENTIERT` (#434) |
 
 Lücken: Bilder und Diagramm-Markierungen eigener Vorlagen noch nicht im Portal editierbar; Favoriten-Konditionen (#432).
 
@@ -173,6 +174,9 @@ Umsetzung (#431):
   `SupplierCompany`: `billing_tier` (z. B. `nonprofit`, `contribution`), `contract_until`, Notiz; nur Superadmin.
   Abrechnung von Hand. `ENTSCHIEDEN` (PO, 14.12.2026, F5): Betrag wird zuerst direkt mit den Firmen vereinbart (Pilot
   Zelthangar); gebaut werden jetzt nur diese Felder. Ein Abrechnungsmodell im System erst nach den ersten Erfahrungen.
+- `IMPLEMENTIERT` (#434): `supplier_company.billing_tier` (`nonprofit` | `contribution`, leer = nicht festgelegt),
+  `contract_until` (Datum), `billing_note`. Setzen per `PATCH /api/admin/supplier-companies/{id}` und Ausgabe in der
+  Firmenverwaltung nur für den Superadmin; Org-/Suborg-Admins sehen und ändern die Felder nicht.
 
 ### 4.6 Firmen mit eigenem Tool
 

@@ -25,7 +25,7 @@ backend/
   src/Security/        UserProvider, UserChecker, LoginSuccessHandler, Voter/SupplierCompanyVoter
   src/EventSubscriber/ Admin-MFA-Guard, Security-Header, Rate-Limit, JWT-Sitzung, GA-Gates
   src/Command/         Konsolen-Commands (Demo, Bootstrap, Retention, Import/Export)
-  src/Enum/            DepartmentRole, AuthMethod
+  src/Enum/            AuthMethod
   migrations/          Doctrine-Migrationen (Namensschema VersionYYYYMMDDHHMMSS)
   config/packages/     security.yaml, doctrine.yaml, lexik_jwt…, gesdinet…, nelmio_cors.yaml, mailer.yaml
   tests/               PHPUnit (Command, Controller, Entity, Service, Security, Integration, Wiring …)

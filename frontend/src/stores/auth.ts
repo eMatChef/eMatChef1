@@ -42,6 +42,10 @@ import {
   type SupplierCompanySession,
 } from '@/api/supplier'
 
+function permissionsByDepartment(rows: LoginResponse['departments'] | undefined): Record<string, string[]> {
+  return Object.fromEntries((rows ?? []).map((d) => [d.id, d.permissions ?? []]))
+}
+
 export const useAuthStore = defineStore('auth', () => {
   const user = ref<UserResponse | null>(null)
   const profile = ref<ProfileResponse | null>(null)
@@ -51,6 +55,8 @@ export const useAuthStore = defineStore('auth', () => {
   const activeDepartmentId = ref<string | null>(localStorage.getItem('active_department_id'))
   /** Verwaltungskontexte laut Session (Auswahlhilfe; Rechte prüft das Backend). */
   const adminContexts = ref<AdminContextsResponse | null>(null)
+  /** Effektive Rechte je Department-ID aus der Session (`departments[].permissions`); nur Anzeige und Menü. */
+  const departmentPermissions = ref<Record<string, string[]>>({})
   /** Aktiver Verwaltungskontext (`global` | `admin-org:<id>` | `admin-dept:<id>`); null = Department-Kontext. */
   const activeAdminContextKey = ref<string | null>(null)
   const loadingUser = ref(false)
@@ -303,6 +309,7 @@ export const useAuthStore = defineStore('auth', () => {
     )
 
     adminContexts.value = session.admin_contexts ?? null
+    departmentPermissions.value = permissionsByDepartment(session.departments)
     applyInitialContext(
       session.last_used_department ||
         session.primary_department ||
@@ -321,6 +328,7 @@ export const useAuthStore = defineStore('auth', () => {
     profile.value = normalizeProfile(response.profile)
 
     adminContexts.value = response.admin_contexts ?? null
+    departmentPermissions.value = permissionsByDepartment(response.departments)
     if (response.departments && response.departments.length > 0) {
       departments.value = response.departments.map((d) => ({
         department_id: d.id,
@@ -423,6 +431,7 @@ export const useAuthStore = defineStore('auth', () => {
       activeDepartmentId.value = null
       activeSupplierCompanyId.value = null
       adminContexts.value = null
+      departmentPermissions.value = {}
       activeAdminContextKey.value = null
       localStorage.removeItem('active_department_id')
       localStorage.removeItem('active_supplier_company_id')
@@ -481,6 +490,7 @@ export const useAuthStore = defineStore('auth', () => {
     supplierCompanies.value = []
     activeDepartmentId.value = null
     adminContexts.value = null
+    departmentPermissions.value = {}
     activeAdminContextKey.value = null
     activeSupplierCompanyId.value = null
     lastSessionStartTime.value = 0
@@ -532,6 +542,9 @@ export const useAuthStore = defineStore('auth', () => {
 
       const memberships = await loadUserMemberships(userId.value)
       departments.value = memberships.departments
+      // Die Mitgliedschafts-API liefert keine Rechte: neue oder geänderte Mitgliedschaften aus der Session nachladen.
+      const session = await loadSessionFromServer().catch(() => null)
+      if (session) departmentPermissions.value = permissionsByDepartment(session.departments)
 
       if (memberships.departments.length === 0) {
         activeDepartmentId.value = null
@@ -678,6 +691,7 @@ export const useAuthStore = defineStore('auth', () => {
     activeSupplierCompanyId,
     activeDepartmentId,
     adminContexts,
+    departmentPermissions,
     availableAdminContexts,
     activeAdminContext,
     isAdminContextActive,

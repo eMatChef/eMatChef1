@@ -17,6 +17,9 @@ class AuditLogger
     /** Aktionen, bei denen nur die Namen der geänderten Felder, nie deren Werte gespeichert werden. */
     private const FIELD_NAMES_ONLY_ACTIONS = ['profile_updated'];
 
+    /** Eine Passwortänderung erledigt eine offene Meldung «Das war ich nicht» aus einer Sicherheitsmail. */
+    private const RESOLVES_SECURITY_ALERT = ['user_password_changed', 'user_password_reset'];
+
     public function __construct(
         private EntityManagerInterface $entityManager,
         private ?RequestStack $requestStack = null,
@@ -46,6 +49,30 @@ class AuditLogger
         }
 
         $this->entityManager->persist($event);
+
+        if ($targetUser !== null && \in_array($action, self::RESOLVES_SECURITY_ALERT, true) && $this->hasOpenSecurityAlert($targetUser)) {
+            $this->log('user', (string) $targetUser->getId(), 'security_alert_resolved', $actor, $targetUser, null, [
+                'resolved_by' => ['old' => null, 'new' => $action],
+            ]);
+        }
+    }
+
+    /** Letzte Meldung «Das war ich nicht» ist noch nicht durch eine Passwortänderung erledigt. */
+    private function hasOpenSecurityAlert(User $user): bool
+    {
+        $last = $this->entityManager->createQueryBuilder()
+            ->select('e.action')
+            ->from(AuditEvent::class, 'e')
+            ->where('e.targetUserId = :user')
+            ->andWhere('e.action IN (:actions)')
+            ->setParameter('user', $user->getId())
+            ->setParameter('actions', ['security_alert_reported', 'security_alert_resolved'])
+            ->orderBy('e.createdAt', 'DESC')
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult();
+
+        return \is_array($last) && $last['action'] === 'security_alert_reported';
     }
 
     public static function buildMembershipEntityId(string $userId, string $departmentId): string

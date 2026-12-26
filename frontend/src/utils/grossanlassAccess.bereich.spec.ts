@@ -8,7 +8,6 @@ import {
   gaIsBereichsleitung,
   gaIsChefFromGroups,
   gaIsHelperHomeView,
-  GA_MATERIALS_ROUTE_ROLES,
 } from '@/utils/grossanlassAccess'
 
 describe('ga Bereichsleitung access', () => {
@@ -43,11 +42,6 @@ describe('ga Bereichsleitung access', () => {
     expect(gaCanSeeMaterial('bl')).toBe(true)
     expect(gaCanSeeMaterial('u', true)).toBe(false)
     expect(gaCanSeeMaterial('u', false)).toBe(false)
-  })
-
-  it('opens Stammdaten-Materialien routes for Bereichsleitung', () => {
-    expect(GA_MATERIALS_ROUTE_ROLES).toContain('bl')
-    expect(GA_MATERIALS_ROUTE_ROLES).not.toContain('u')
   })
 
   it('skips group flags for top department roles', () => {

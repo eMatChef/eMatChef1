@@ -180,8 +180,7 @@ class GrossanlassAccessService
     /** Materialübersicht: anlassweit (MW/CMW/OK) oder Bereichsleitung. */
     public function canSeeMaterialUebersicht(User $user, Department $department): bool
     {
-        return $this->canSeeAnlassOverview($user, $department)
-            || $this->isBereichsleitung($user, $department);
+        return GrossanlassAccessRoles::canSeeMaterialUebersicht($this->gaRole($user, $department));
     }
 
     public function canReleaseTrip(User $user, Department $department): bool

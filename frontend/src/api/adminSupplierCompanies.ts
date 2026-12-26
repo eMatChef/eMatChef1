@@ -15,6 +15,18 @@ export interface AdminSupplierCompany {
   updated_at: string
   address?: Record<string, unknown> | null
   membership_count?: number
+  /** Nur für den Superadmin geliefert. */
+  billing_tier?: SupplierBillingTier | null
+  contract_until?: string | null
+  billing_note?: string | null
+}
+
+export type SupplierBillingTier = 'nonprofit' | 'contribution'
+
+export interface SupplierBillingPayload {
+  billing_tier?: SupplierBillingTier | null
+  contract_until?: string | null
+  billing_note?: string | null
 }
 
 export interface AdminSupplierMembership {
@@ -75,7 +87,7 @@ export async function promoteGlobalAddressToSupplierCompany(
 
 export async function patchAdminSupplierCompany(
   id: string,
-  payload: Partial<CreateSupplierCompanyPayload>
+  payload: Partial<CreateSupplierCompanyPayload> & SupplierBillingPayload
 ): Promise<{ supplier_company: AdminSupplierCompany; message: string }> {
   const { data } = await apiClient.patch(`/api/admin/supplier-companies/${id}`, payload)
   return data

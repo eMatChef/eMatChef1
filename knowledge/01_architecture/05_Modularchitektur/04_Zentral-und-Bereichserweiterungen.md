@@ -16,7 +16,7 @@ Je Modul: was zentral ist, wie das normale Department und der Grossanlass (GA) e
 
 | Modul | Zentraler Kern | Department | Grossanlass | Typ | Detail |
 | --- | --- | --- | --- | --- | --- |
-| Benutzer, Rollen, Zugriff | `Membership`, `DepartmentRole`, `MembershipRoleCatalog`, `GroupAccessService`, `DepartmentAccessGuard`, `AdminCapabilityChecker` | Rollen `mw`/`dc`/`l1–l3`/`u`, Guard bzw. direkte Membership-Prüfung | GA-Rollen im selben Katalog, Regeln in `GrossanlassAccessRoles` / `GrossanlassAccessService`, Einrichtungssperre | **B** | [02_core/01](../../02_core/01_Benutzer-Rollen-und-Zugriffspruefung.md) |
+| Benutzer, Rollen, Zugriff | `Membership`, `MembershipRoleCatalog`, `DepartmentPermissionMatrix`, `GroupAccessService`, `DepartmentAccessGuard`, `AdminCapabilityChecker` | Rollen `dep-mw`/`dep-dc`/`dep-l1`–`dep-l3`/`dep-u`, Guard bzw. direkte Membership-Prüfung | GA-Rollen im selben Katalog, Regeln in `GrossanlassAccessRoles` / `GrossanlassAccessService`, Einrichtungssperre | **B** | [02_core/01](../../02_core/01_Benutzer-Rollen-und-Zugriffspruefung.md) |
 | Public Codes / QR | Tabelle `public_code`, `PublicCodeService`, `/api/public/lookup`, Frontend `/i/…` | Material+Charge, Aktivität, Werkstatt, Lager (intern) | GA-Orte, Packs, Benutzerkarten mit **eigener** Spalte `public_code` und eigenen Resolvern; Lookup-Routen im zentralen Controller | **C** (Codes), **A** (Lookup-Controller, Routing) | [02_core/02](../../02_core/02_Public-Codes-und-QR.md) |
 | ID-Generator | `Util/IdGenerator`, `EventListener/IdGeneratorSubscriber` | automatisch beim `prePersist` | `Util/GrossanlassIdGenerator` (Präfixe), setzt IDs explizit über den zentralen Generator | **B** | [02_core/03](../../02_core/03_ID-Generator.md) |
 | Adressen | `Address`, `components/AddressModal.vue`, `AddressForm.vue` | Lager, Kontakte, Aktivitäten, Material | GA-Stammdaten, Standorte-Einstellungen, Offerten-Dialog nutzen `AddressModal` | **A** | folgt (02_core/04) |
@@ -42,7 +42,7 @@ Alle Zielbilder sind noch nicht umgesetzt; jedes wird als eigenes Architekturthe
 
 ## Was zentral geändert werden muss
 
-- Neue Department- oder GA-Rolle: `Enum/DepartmentRole.php`, `MembershipRoleCatalog`, Labels in `locales/*.json`; GA-Rechte zusätzlich in `GrossanlassAccessRoles` ([02_core/01](../../02_core/01_Benutzer-Rollen-und-Zugriffspruefung.md#erweiterung)).
+- Neue Department- oder GA-Rolle: `MembershipRoleCatalog`, `Entity/Membership.php`, `DepartmentPermissionMatrix`, Labels in `locales/*.json`; GA-Rechte zusätzlich in `GrossanlassAccessRoles` ([02_core/01](../../02_core/01_Benutzer-Rollen-und-Zugriffspruefung.md#erweiterung)).
 - Neuer öffentlicher Code-Typ (Zielbild nach Neuaufbau): neuer Typ in der zentralen Tabelle und Ansicht in der zentralen Auflösung; URL-Format und Codeformat bleiben gleich ([02_core/02](../../02_core/02_Public-Codes-und-QR.md#invarianten)).
 - Neue Entity: ID-Strategie gemäss [02_core/03](../../02_core/03_ID-Generator.md#neue-entity); GA-Entities mit Präfix in `GrossanlassIdGenerator`.
 - Ausschliesslich im Fachmodul: GA-Rechte je Aktion, GA-Orte, Chargen, Touren, Helferpool.

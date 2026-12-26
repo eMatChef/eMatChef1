@@ -1,6 +1,6 @@
 # 02 Umsetzungsplan Neuaufbau (Rollen, Berechtigungen, IDs, QR, Ausgangsschema)
 
-Status: **Freigegeben** (Entscheid PO, 2026-10-26; Umsetzung auf Zweig `feat/neuaufbau`). Ersetzt den früheren Entwurf «Umsetzungsplan Berechtigungsarchitektur». Keine Umsetzung ohne Freigabe; Commits nur nach Freigabe und ohne KI-Hinweise (`AGENTS.md`).
+Status: **Umgesetzt** – auf `develop` seit 2026-12-06 (PR #378); freigegeben durch Entscheid PO, 2026-10-26. Das Dokument bleibt als Begründung der Entscheide; der Ist-Stand steht in [02_core/01](../02_core/01_Benutzer-Rollen-und-Zugriffspruefung.md). Ersetzt den früheren Entwurf «Umsetzungsplan Berechtigungsarchitektur». Keine Umsetzung ohne Freigabe; Commits nur nach Freigabe und ohne KI-Hinweise (`AGENTS.md`).
 
 **Ziel:** Rollen, Berechtigungen, ID-Format, QR-System und Datenbankschema werden in **einem** Neuaufbau auf die bestätigten Zielbilder umgestellt; die Daten aller Umgebungen werden gelöscht und über die Seeds neu erzeugt.
 

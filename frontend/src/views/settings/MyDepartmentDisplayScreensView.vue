@@ -340,7 +340,7 @@
 </template>
 
 <script setup lang="ts">
-import { normalizeDeptRole } from '@/utils/departmentMemberRoles'
+import { DepartmentPermission, useDepartmentPermissions } from '@/composables/useDepartmentPermissions'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -552,18 +552,8 @@ async function deletePermanently() {
   }
 }
 
-const currentRole = computed(() => {
-  if (!selectedDepartmentId.value) return 'user'
-  const dept = userDepartments.value.find((d) => d.department_id === selectedDepartmentId.value)
-  return dept?.role ? normalizeDeptRole(dept.role) : 'user'
-})
-const canManage = computed(() => {
-  if ((authStore.userRoles || []).includes('ROLE_SUPERADMIN')) return true
-  const normalizedRole = String(currentRole.value || '').toLowerCase().trim()
-  return ['dc', 'depchef', 'mw', 'matwart', 'sa', 'superadmin', 'org', 'organisationschef', 'sub', 'suborgchef'].includes(
-    normalizedRole,
-  )
-})
+const { can } = useDepartmentPermissions()
+const canManage = computed(() => can(DepartmentPermission.DISPLAYS_MANAGE, selectedDepartmentId.value))
 const activeScreens = computed(() => screens.value)
 const useAccordion = computed(() => activeScreens.value.length >= 1)
 

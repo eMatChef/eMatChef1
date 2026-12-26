@@ -5,6 +5,19 @@
       {{ t('mail.log.hint') }}
     </p>
 
+    <v-text-field
+      v-model="mailIdSearch"
+      class="search"
+      :label="t('mail.log.searchLabel')"
+      density="compact"
+      variant="outlined"
+      clearable
+      hide-details
+      prepend-inner-icon="mdi-magnify"
+      @keyup.enter="load"
+      @click:clear="clearSearch"
+    />
+
     <div v-if="isLoading" class="state">{{ t('mail.log.loading') }}</div>
     <div v-else-if="error" class="state error">{{ error }}</div>
 
@@ -15,21 +28,23 @@
         <thead>
           <tr>
             <th>{{ t('mail.log.columns.time') }}</th>
+            <th>{{ t('mail.log.columns.id') }}</th>
             <th>{{ t('mail.log.columns.kind') }}</th>
-            <th>{{ t('mail.log.columns.from') }}</th>
             <th>{{ t('mail.log.columns.to') }}</th>
             <th>{{ t('mail.log.columns.subject') }}</th>
+            <th>{{ t('mail.log.columns.error') }}</th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="(row, idx) in entries" :key="idx">
+          <tr v-for="row in entries" :key="row.id">
             <td class="cell-time">{{ formatAt(row.at) }}</td>
+            <td class="cell-id">{{ row.id }}</td>
             <td class="cell-kind">
-              <span class="kind-pill" :class="{ 'kind-pill--failed': row.kind.endsWith('.failed') }" :title="row.kind">{{ kindLabel(row.kind) }}</span>
+              <span class="kind-pill" :class="{ 'kind-pill--failed': row.status === 'failed' }" :title="row.kind">{{ kindLabel(row) }}</span>
             </td>
-            <td class="cell-from">{{ row.from || t('mail.log.dash') }}</td>
             <td class="cell-to">{{ row.to }}</td>
             <td class="cell-subject">{{ row.subject }}</td>
+            <td class="cell-error">{{ row.error || t('mail.log.dash') }}</td>
           </tr>
         </tbody>
       </table>
@@ -65,19 +80,12 @@ const KIND_LABELS: Record<string, string> = {
   'public.found_item_contact': 'mail.log.kinds.publicFoundItem',
   'mail.outbound': 'mail.log.kinds.mailOutbound',
   'mail.test': 'mail.log.kinds.mailTest',
-  'mail.test.failed': 'mail.log.kinds.mailTestFailed',
 }
 
-function kindLabel(kind: string): string {
-  if (kind.endsWith('.failed')) {
-    const base = kind.slice(0, -'.failed'.length)
-    const baseKey = KIND_LABELS[base]
-    if (baseKey) {
-      return `${t(baseKey)} (${t('mail.log.failedSuffix')})`
-    }
-  }
-  const key = KIND_LABELS[kind]
-  return key ? t(key) : kind
+function kindLabel(row: MailSendLogEntry): string {
+  const key = KIND_LABELS[row.kind]
+  const label = key ? t(key) : row.kind
+  return row.status === 'failed' ? `${label} (${t('mail.log.failedSuffix')})` : label
 }
 
 function formatAt(iso: string): string {
@@ -93,18 +101,24 @@ function formatAt(iso: string): string {
 const isLoading = ref(true)
 const error = ref('')
 const entries = ref<MailSendLogEntry[]>([])
+const mailIdSearch = ref<string | null>('')
 
 async function load() {
   isLoading.value = true
   error.value = ''
   try {
-    entries.value = await getMailSendLog(150, departmentId.value)
+    entries.value = await getMailSendLog(150, departmentId.value, mailIdSearch.value?.trim() || undefined)
   } catch (err: any) {
     error.value = err.response?.data?.error || t('mail.log.loadError')
     entries.value = []
   } finally {
     isLoading.value = false
   }
+}
+
+function clearSearch() {
+  mailIdSearch.value = ''
+  load()
 }
 
 onMounted(() => {
@@ -206,6 +220,24 @@ watch(departmentId, () => {
 .kind-pill--failed {
   background: #fef2f2;
   color: #b91c1c;
+}
+
+.search {
+  max-width: 360px;
+  margin-bottom: 14px;
+}
+
+.cell-id {
+  white-space: nowrap;
+  font-family: ui-monospace, monospace;
+  font-size: 12px;
+  color: #475569;
+}
+
+.cell-error {
+  color: #b91c1c;
+  word-break: break-word;
+  max-width: 260px;
 }
 
 .cell-to {

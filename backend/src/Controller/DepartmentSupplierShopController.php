@@ -213,10 +213,6 @@ class DepartmentSupplierShopController extends AbstractController
         if (!$user instanceof User) {
             return false;
         }
-        if ($this->isGranted('ROLE_SUPERADMIN')) {
-            return true;
-        }
-
         $membership = $this->entityManager->getRepository(Membership::class)->findOneBy([
             'userId' => $user->getId(),
             'departmentId' => $departmentId,

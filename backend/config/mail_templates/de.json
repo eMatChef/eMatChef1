@@ -47,7 +47,8 @@
       "tpl_admin_join_mgr": "Mailvorlage admin_join_request.manager_notify fehlt.",
       "tpl_pwd": "Mailvorlage auth.password_reset_code fehlt.",
       "html_not_found": "Mail-Template nicht gefunden: {{file}}",
-      "html_unreadable": "Mail-Template konnte nicht geladen werden: {{file}}"
+      "html_unreadable": "Mail-Template konnte nicht geladen werden: {{file}}",
+      "tpl_security": "Mailvorlage security.notification fehlt."
     }
   },
   "admin": {
@@ -107,6 +108,11 @@
       "title": "Oeffentlich - Fund-Hinweis",
       "description": "Wird bei Kontakt ueber den oeffentlichen QR-/Material-Link versendet (an die Abteilungs-Kontaktadresse).",
       "body_preview": "Artikel, Abteilung, Public-Link, Nachricht des Absenders (Platzhalter: {{material_name}}, {{message}}, …)."
+    },
+    "security.notification": {
+      "title": "Sicherheit - Sicherheitsmail",
+      "description": "Eine Vorlage für alle Sicherheitsmails (docs/authentication-security.md §19): Anmeldung auf neuem Gerät, Fehlversuche, Passwort, E-Mail-Adressen, Passkeys, TOTP, verbundene Anmeldungen, Wiederherstellungscodes. Je Ereignis Titel und Text in event_<ereignis>_title/_text; Knopf «Das war ich nicht» mit signiertem Link (7 Tage).",
+      "body_preview": "Hallo {{display_name}},\n\n{{event_text}}\n\nZeitpunkt: 18.12.2026, 07:28 Uhr\nGerät: Android, Chrome\n\nWarst du das nicht? …"
     }
   },
   "auth.verify_email": {
@@ -238,5 +244,59 @@
     "subject": "[eMatChef] Hinweis: Artikel gefunden – {{material_name}}",
     "text_body": "Jemand hat ueber den oeffentlichen QR-Link einen Hinweis gesendet.\n\nArtikel: {{material_name}}\nAbteilung: {{department_name}}\n{{serial_block}}Public-Link: {{public_url}}\nPublic-Code: {{public_code}}\n\nNachricht:\n{{message}}\n\nAbsender:\n{{sender_lines}}",
     "html": {}
+  },
+  "security.notification": {
+    "subject": "{{event_title}} – eMatChef",
+    "text_body": "Hallo {{display_name}},\n\n{{event_text}}\n\n{{details}}\n\n{{report_block}}\n\n{{footer_note}}",
+    "html": {
+      "eyebrow": "Sicherheit",
+      "greeting_word": "Hallo",
+      "label_time": "Zeitpunkt:",
+      "time_suffix": "Uhr",
+      "label_device": "Gerät:",
+      "label_auth_method": "Anmeldeart:",
+      "auth_method_password": "Passwort",
+      "auth_method_passkey": "Passkey",
+      "auth_method_google": "Google",
+      "auth_method_midata": "MiData",
+      "report_intro": "Warst du das nicht? Dann beende sofort alle Sitzungen und ändere danach dein Passwort:",
+      "report_cta": "Das war ich nicht",
+      "report_intro_without_link": "Warst du das nicht? Dann ändere dein Passwort über «Passwort vergessen» auf der Anmeldeseite.",
+      "link_hint": "Falls der Button nicht funktioniert, nutze diesen Link (gültig 7 Tage):",
+      "footer_note": "Diese Sicherheitsmail wird bei jeder wichtigen Änderung an deinem Konto versendet und lässt sich nicht abbestellen.",
+      "footer_note_new_device": "Du kannst diese Mail im Profil unter «Geräte & Aktivität» abschalten.",
+      "event_new_device_title": "Anmeldung auf einem neuen Gerät",
+      "event_new_device_text": "Bei deinem eMatChef-Konto hat sich jemand auf einem Gerät angemeldet, das du in den letzten 90 Tagen nicht verwendet hast.",
+      "event_login_throttled_title": "Fehlgeschlagene Anmeldeversuche",
+      "event_login_throttled_text": "Für dein eMatChef-Konto gab es in der letzten Stunde {{count}} fehlgeschlagene Anmeldeversuche. Weitere Versuche sind vorübergehend gesperrt.",
+      "event_password_changed_title": "Passwort geändert",
+      "event_password_changed_text": "Das Passwort deines eMatChef-Kontos wurde geändert.",
+      "event_password_reset_title": "Passwort zurückgesetzt",
+      "event_password_reset_text": "Das Passwort deines eMatChef-Kontos wurde über «Passwort vergessen» zurückgesetzt.",
+      "event_email_added_title": "Neue Login-E-Mail-Adresse",
+      "event_email_added_text": "Die Adresse {{email}} kann jetzt zur Anmeldung bei deinem eMatChef-Konto verwendet werden.",
+      "event_email_removed_title": "Login-E-Mail-Adresse entfernt",
+      "event_email_removed_text": "Die Adresse {{email}} wurde von deinem eMatChef-Konto entfernt.",
+      "event_primary_email_changed_title": "Haupt-E-Mail-Adresse geändert",
+      "event_primary_email_changed_text": "Die Haupt-E-Mail-Adresse deines eMatChef-Kontos lautet jetzt {{email}}. Diese Mail geht an die bisherige und an die neue Adresse.",
+      "event_passkey_added_title": "Passkey hinzugefügt",
+      "event_passkey_added_text": "Zu deinem eMatChef-Konto wurde der Passkey «{{detail}}» hinzugefügt.",
+      "event_passkey_removed_title": "Passkey entfernt",
+      "event_passkey_removed_text": "Der Passkey «{{detail}}» wurde von deinem eMatChef-Konto entfernt.",
+      "event_totp_enabled_title": "Zwei-Faktor-Anmeldung eingerichtet",
+      "event_totp_enabled_text": "Für dein eMatChef-Konto wurde eine Authenticator-App (TOTP) eingerichtet.",
+      "event_totp_reset_title": "Zwei-Faktor-Anmeldung neu eingerichtet",
+      "event_totp_reset_text": "Die Authenticator-App (TOTP) deines eMatChef-Kontos wurde neu eingerichtet; die bisherige gilt nicht mehr.",
+      "event_totp_disabled_title": "Zwei-Faktor-Anmeldung ausgeschaltet",
+      "event_totp_disabled_text": "Die Authenticator-App (TOTP) deines eMatChef-Kontos wurde ausgeschaltet.",
+      "event_identity_linked_title": "Anmeldung über {{detail}} verbunden",
+      "event_identity_linked_text": "Dein eMatChef-Konto wurde mit einem {{detail}}-Konto verbunden. Damit ist eine Anmeldung über {{detail}} möglich.",
+      "event_identity_unlinked_title": "Anmeldung über {{detail}} getrennt",
+      "event_identity_unlinked_text": "Die Verbindung deines eMatChef-Kontos mit {{detail}} wurde getrennt.",
+      "event_recovery_code_used_title": "Wiederherstellungscode verwendet",
+      "event_recovery_code_used_text": "Bei der Anmeldung an deinem eMatChef-Konto wurde ein Wiederherstellungscode verwendet.",
+      "event_recovery_codes_regenerated_title": "Neue Wiederherstellungscodes",
+      "event_recovery_codes_regenerated_text": "Für dein eMatChef-Konto wurden neue Wiederherstellungscodes erzeugt; die bisherigen gelten nicht mehr."
+    }
   }
 }

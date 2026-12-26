@@ -131,6 +131,12 @@ final class GrossanlassAccessRoles
         return self::isOneOf($role, ['mw', 'cmw', 'dc', 'lw', 'clw']);
     }
 
+    /** Materialübersicht, Planung und Material: Anlass-Überblick sowie die Bereichsleitung. */
+    public static function canSeeMaterialUebersicht(string $role): bool
+    {
+        return self::canSeeAnlassOverview($role) || self::isBereichsleitung($role);
+    }
+
     /** Ressorts/Bauprojekte und Mitglieder anlassweit — nicht Planung/Postfach. */
     public static function canManageStruktur(string $role): bool
     {

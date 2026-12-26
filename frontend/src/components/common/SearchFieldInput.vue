@@ -5,6 +5,7 @@
       'is-focused': isFocused,
       'has-value': hasValue,
       'has-clear': clearable,
+      'has-scan': !!scan,
     }"
   >
     <div class="search-field__frame">
@@ -12,6 +13,12 @@
       <span class="search-field__icon" aria-hidden="true">
         <v-icon icon="mdi-magnify" size="18" />
       </span>
+      <ScanButton
+        v-if="scan"
+        class="search-field__scan"
+        :mode="scan"
+        @detected="onCameraScan"
+      />
       <input
         :id="inputId"
         ref="inputRef"
@@ -23,7 +30,7 @@
         @input="onInput"
         @focus="onFocus"
         @blur="onBlur"
-        @keydown="$emit('keydown', $event)"
+        @keydown="onKeydown"
       />
       <button
         v-if="clearable && hasValue"
@@ -43,6 +50,11 @@
 <script setup lang="ts">
 import { computed, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
+import ScanButton from '@/components/common/scan/ScanButton.vue'
+import { useScanKeyTiming } from '@/composables/scan/useScanKeyTiming'
+import { isScanLikeInput } from '@/utils/scanParser'
+
+export type SearchFieldScanEvent = { text: string; source: 'camera' | 'hid' }
 const props = withDefaults(
   defineProps<{
     modelValue?: string
@@ -51,11 +63,14 @@ const props = withDefaults(
     inputId?: string
     clearable?: boolean
     clearAriaLabel?: string
+    /** Scan-Knopf (Kamera) einbinden und Hand-Scanner erkennen; das Feld meldet nur `scan`, die Wirkung macht der Bildschirm. */
+    scan?: false | 'qr' | '1d' | 'all'
   }>(),
   {
     modelValue: '',
     label: '',
     clearable: true,
+    scan: false,
   },
 )
 
@@ -66,12 +81,14 @@ const emit = defineEmits<{
   (e: 'input', event: Event): void
   (e: 'keydown', event: KeyboardEvent): void
   (e: 'clear'): void
+  (e: 'scan', payload: SearchFieldScanEvent): void
 }>()
 
 const { t } = useI18n()
 
 const inputRef = ref<HTMLInputElement | null>(null)
 const isFocused = ref(false)
+const scanTiming = useScanKeyTiming()
 const fallbackInputId = useId()
 
 const inputId = computed(() => props.inputId ?? fallbackInputId)
@@ -82,8 +99,28 @@ const clearAriaLabel = computed(
 
 function onInput(e: Event) {
   const target = e.target as HTMLInputElement
+  scanTiming.onInput(target.value)
   emit('update:modelValue', target.value)
   emit('input', e)
+}
+
+function onKeydown(e: KeyboardEvent) {
+  if (props.scan) {
+    const timedScan = scanTiming.onKeydown(e.key, e.timeStamp)
+    const text = String(props.modelValue ?? '').trim()
+    if (e.key === 'Enter' && text && (timedScan || isScanLikeInput(text))) {
+      // Scan-Enter nicht weitergeben: sonst startet der Bildschirm zusätzlich die normale Suche.
+      e.preventDefault()
+      emit('scan', { text, source: 'hid' })
+      return
+    }
+  }
+  emit('keydown', e)
+}
+
+function onCameraScan(text: string) {
+  emit('update:modelValue', text)
+  emit('scan', { text, source: 'camera' })
 }
 
 function onFocus(e: FocusEvent) {
@@ -97,6 +134,7 @@ function onBlur(e: FocusEvent) {
 }
 
 function clear() {
+  scanTiming.reset()
   emit('update:modelValue', '')
   emit('clear')
   inputRef.value?.focus()

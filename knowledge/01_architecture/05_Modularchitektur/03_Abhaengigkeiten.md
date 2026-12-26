@@ -27,7 +27,7 @@ Frontend: View ──► Composable/Store ──► api/*.ts ──► apiClient
 ## Frontend-Abhängigkeiten
 
 - Alle Views/Stores → `api/*.ts` → `apiClient`. `apiClient` ruft Callbacks, die `main.ts` registriert (`setSessionExpiredHandler`, `setAdminMfaHandlers`, `setApiSuccessRefreshCallback`), statt Stores direkt zu importieren (`frontend/src/api/apiClient.ts`, `frontend/src/main.ts`).
-- Router → `stores/auth.ts`, `stores/permissions.ts`; Guards lesen Route-Meta.
+- Router → `stores/auth.ts`; Guards lesen Route-Meta.
 - GA-Frontend nutzt zentrale UI-Basis (`components/form/base`, `layout`) und eigene `components/grossanlass/`, `views/grossanlass/`, `api/grossanlass*.ts`, `composables/useGrossanlass*.ts`.
 
 ## Verhinderung von Doppelimplementierung (Zusammenfassung)

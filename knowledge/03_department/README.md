@@ -40,6 +40,6 @@ Wie in [04 Grossanlass](../04_grossanlass/README.md#statuslabels): `IMPLEMENTIER
 | 07 | [Alltag](./07_Alltag.md) | erstellt (Ist) |
 | 08 | [Finanzen](./08_Finanzen.md) | erstellt (Ist) |
 | 09 | [Zusammenarbeit](./09_Zusammenarbeit.md) | erstellt (Ist) |
-| 10 | [Abschluss](./10_Abschluss.md) | erstellt (Ist) |
+| 10 | [Abschluss](./10_Abschluss.md) | Lebenszyklus (archivieren, löschen, zusammenführen) |
 
 Pfade sind relativ zum Repository-Root.
