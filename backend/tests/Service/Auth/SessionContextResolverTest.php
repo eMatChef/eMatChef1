@@ -6,6 +6,7 @@ namespace App\Tests\Service\Auth;
 
 use App\Entity\Department;
 use App\Entity\DepartmentGrossanlassConfig;
+use App\Entity\GroupMembership;
 use App\Entity\Membership;
 use App\Entity\Profile;
 use App\Entity\User;
@@ -227,7 +228,12 @@ final class SessionContextResolverTest extends TestCase
         $repository->method('createQueryBuilder')->with('m')->willReturn($queryBuilder);
 
         $entityManager = $this->createMock(EntityManagerInterface::class);
-        $entityManager->method('getRepository')->with(Membership::class)->willReturn($repository);
+        $groupMemberships = $this->createStub(EntityRepository::class);
+        $groupMemberships->method('findBy')->willReturn([]);
+        $entityManager->method('getRepository')->willReturnMap([
+            [Membership::class, $repository],
+            [GroupMembership::class, $groupMemberships],
+        ]);
 
         $checker = new DepartmentPermissionChecker($entityManager, new AdminCapabilityChecker($entityManager, new AdminCapabilityDepartmentScope($entityManager)));
 

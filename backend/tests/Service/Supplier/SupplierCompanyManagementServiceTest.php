@@ -152,6 +152,30 @@ final class SupplierCompanyManagementServiceTest extends TestCase
         self::assertSame(SupplierCompany::STATUS_ACTIVE, $own->getStatus());
     }
 
+    public function testOnlySuperadminSetsBillingFields(): void
+    {
+        $service = $this->service();
+        $own = $this->company(self::ORG_A);
+        $billing = ['billing_tier' => 'contribution', 'contract_until' => '2027-12-31', 'billing_note' => 'Pilot'];
+
+        $service->update($this->orgchef(self::ORG_A), $own, $billing);
+        self::assertSame(['billing_tier' => null, 'contract_until' => null, 'billing_note' => null], $own->billingToArray());
+
+        $service->update($this->superadmin(), $own, $billing);
+        self::assertSame($billing, $own->billingToArray());
+
+        foreach ([['billing_tier' => 'gratis'], ['contract_until' => '31.12.2027'], ['contract_until' => '2027-02-30']] as $invalid) {
+            try {
+                $service->update($this->superadmin(), $own, $invalid);
+                self::fail('ungültig: ' . json_encode($invalid));
+            } catch (\InvalidArgumentException) {
+            }
+        }
+
+        $service->update($this->superadmin(), $own, ['billing_tier' => '', 'contract_until' => null, 'billing_note' => ' ']);
+        self::assertSame(['billing_tier' => null, 'contract_until' => null, 'billing_note' => null], $own->billingToArray());
+    }
+
     private function service(): SupplierCompanyManagementService
     {
         $em = $this->entityManager();

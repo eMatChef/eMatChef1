@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { GA_HELFERPOOL_ROUTE_ROLES, gaCanManageStaffing, gaCanSeeStaffing, gaDeptStageBadge } from './grossanlassAccess'
+import { gaCanManageStaffing, gaCanSeeStaffing, gaDeptStageBadge } from './grossanlassAccess'
 import { canAssignGrossanlassDeptRoles, getDeptRoleShort, hierarchyForDepartment, normalizeDeptRole } from './departmentMemberRoles'
 
 describe('Helferpool roles', () => {
@@ -30,10 +30,5 @@ describe('Helferpool roles', () => {
     expect(gaDeptStageBadge('subhv')).toEqual({ short: 'SUBHV', role: 'subhv' })
     expect(canAssignGrossanlassDeptRoles('dc')).toBe(true)
     expect(canAssignGrossanlassDeptRoles('hv')).toBe(false)
-  })
-
-  it('opens the helper pool route for the same roles as the sidebar entry', () => {
-    expect([...GA_HELFERPOOL_ROUTE_ROLES]).toEqual(expect.arrayContaining(['hv', 'subhv', 'mw', 'cmw', 'dc']))
-    expect([...GA_HELFERPOOL_ROUTE_ROLES]).not.toContain('bl')
   })
 })

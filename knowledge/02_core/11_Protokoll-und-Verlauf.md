@@ -74,7 +74,7 @@ Bereichsübergreifende Ansichten lesen über eine Datenbank-View `log_all` (`UNI
   4. Department-Protokoll und «Meine Aktivitäten»
   5. Doku
 - `GEPLANT` **Phase 2 Grossanlass**: `log_ga_*`.
-- `GEPLANT` Bestehende Daten werden per Migration übernommen; die alten Tabellen werden danach nicht mehr beschrieben und erst in einem späteren Schritt gelöscht. `IMPLEMENTIERT` für `material_history` (`Version20261221190000`, IDs mit Präfix `mhi` bleiben).
+- `GEPLANT` Bestehende Daten werden per Migration übernommen; die alten Tabellen werden danach nicht mehr beschrieben und erst in einem späteren Schritt gelöscht. `IMPLEMENTIERT` für `material_history` (`Version20261226170000`, IDs mit Präfix `mhi` bleiben).
 
 ## Offen
 
