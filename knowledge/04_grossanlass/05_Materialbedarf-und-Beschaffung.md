@@ -20,6 +20,7 @@ Vom Materialwunsch zur gedeckten Bedarfsposition: Bündelung, Anfragen bei Partn
 | --- | --- | --- |
 | Ressorts / Bauprojekte | melden Bedarf (Wunsch), beschaffen selbst bei `self_organized` / Zuständigkeit `department` | [02](./02_Planung-und-Fragerunden.md), `procurement_responsibility` |
 | Gruppenmitglieder mit `can_procure`, Leitung eines Zweigs | beschaffen innerhalb ihres Ressort-Zweigs | `GrossanlassAccessService::resolveProcurementGroupScope`, `canProcureInGroup` |
+| Wer in einer Gruppe beschaffen darf (`canProcureInGroup`) | setzt und entfernt dort `can_procure` bei anderen Mitgliedern, nichts anderes (Entscheid PO, 2026-12-21); Rolle, Primär-Flag, Hinzufügen und Entfernen bleiben bei `canManageGroupMembers`. Die Oberfläche dafür fehlt noch: die Spalte im Ressort-Tab zeigt nur die Struktur (`mw`/`cmw`/`dc`) | `GrossanlassGroupService::updateMember` |
 | Materialchef, Co-Materialchef (`mw`, `cmw`) | zentrale Beschaffung: bündeln, anfragen, Offerten wählen, Zusagen nehmen, bestellen, Budget | `canManageProcurement`, `canTakeInquiry` |
 | Nur Materialchef (`mw`) | Anfrage-Entwürfe (Welle) erzeugen, senden, Gmail verbinden | `canCreateMailDrafts`, `canSendMail`, `canConnectGmail` |
 | Kommunikation, Sponsoring (`komm`, `spon`) | arbeiten im Postfach (Antworten lesen, präzisieren, nachfassen), nehmen keine Zusagen | `canWorkMailbox` |

@@ -212,7 +212,7 @@ class PublicFoundItemContactService
                 $email->replyTo($senderEmail);
             }
 
-            $this->mailer->send(MailLogKind::stamp($email, 'public.found_item_contact'));
+            $this->mailer->send(MailLogKind::context(MailLogKind::stamp($email, 'public.found_item_contact'), null, $departmentId));
         }
 
         return ['ok' => true];

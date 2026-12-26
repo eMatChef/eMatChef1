@@ -550,9 +550,7 @@ class DepartmentController extends AbstractController
 
         $userIds = [];
         foreach ($users as $user) {
-            if (!$user->hasSuperAdminProfile()) {
-                $userIds[] = $user->getId();
-            }
+            $userIds[] = $user->getId();
         }
 
         $membershipsByUser = [];
@@ -578,7 +576,7 @@ class DepartmentController extends AbstractController
 
         $result = [];
         foreach ($users as $user) {
-            if (!$user instanceof User || $user->hasSuperAdminProfile()) {
+            if (!$user instanceof User) {
                 continue;
             }
             $profile = $user->getProfile();
@@ -629,14 +627,7 @@ class DepartmentController extends AbstractController
             return new JsonResponse(['error' => 'Department nicht gefunden'], 404);
         }
 
-        $count = (int) $this->entityManager->createQuery(
-            'SELECT COUNT(m.userId) FROM App\Entity\Membership m WHERE m.departmentId = :deptId AND (m.role = :mw OR m.role = :dc)'
-        )->setParameter('deptId', $departmentId)
-            ->setParameter('mw', $department->isGrossanlass() ? 'ga-mw' : 'dep-mw')
-            ->setParameter('dc', $department->isGrossanlass() ? 'ga-dc' : 'dep-dc')
-            ->getSingleScalarResult();
-
-        return new JsonResponse(['has_mw_or_dc' => $count > 0]);
+        return new JsonResponse(['has_mw_or_dc' => $this->hasMwOrDc($department)]);
     }
 
     /**
@@ -671,9 +662,6 @@ class DepartmentController extends AbstractController
         $result = [];
         foreach ($memberships as $m) {
             $user = $m->getUser();
-            if ($user->hasSuperAdminProfile()) {
-                continue;
-            }
             $profile = $user->getProfile();
             if ($profile) {
                 $result[] = [
@@ -758,6 +746,42 @@ class DepartmentController extends AbstractController
         }
 
         return $this->branchDenies($department, $currentUser, $myRole, $targetRole, $groupId, $targetUserId) ?? true;
+    }
+
+    /**
+     * Freigabe statt Selbstbedienung (Entscheid PO, 2026-12-18): Superadmin, Orgchef und Suborgchef dürfen Rollen anderer
+     * vergeben, sich selbst aber nur dann eine Rolle geben, wenn das Department keinen `mw`/`dc` hat, und dann nur `mw`/`dc`.
+     * Sonst trägt sie `mw`/`dc` des Departments ein. Als Mitglied gilt für die eigene Rolle die normale Hierarchie.
+     */
+    private function selfGrantDenies(User $actor, Department $department, string $targetUserId, string $targetRole): ?JsonResponse
+    {
+        if ($actor->getId() !== $targetUserId
+            || !$this->adminCapabilityChecker->canAdministerDepartment($actor, $department->getId())) {
+            return null;
+        }
+        $myRole = strtolower((string) ($this->entityManager->getRepository(Membership::class)
+            ->findOneBy(['userId' => $actor->getId(), 'departmentId' => $department->getId()])?->getRole() ?? ''));
+        if ($myRole !== '' && $this->mayAssignAsMember($myRole, $targetRole, $department->isGrossanlass())) {
+            return null;
+        }
+        $bootstrapRoles = $department->isGrossanlass() ? ['ga-mw', 'ga-dc'] : ['dep-mw', 'dep-dc'];
+        if (\in_array($targetRole, $bootstrapRoles, true) && !$this->hasMwOrDc($department)) {
+            return null;
+        }
+
+        return new JsonResponse([
+            'error' => 'Für die Arbeit im Department trägt dich der Materialwart oder Departmentchef ein. Selbst eintragen geht nur, wenn das Department keinen hat.',
+        ], 403);
+    }
+
+    private function hasMwOrDc(Department $department): bool
+    {
+        return (int) $this->entityManager->createQuery(
+            'SELECT COUNT(m.userId) FROM App\Entity\Membership m WHERE m.departmentId = :deptId AND (m.role = :mw OR m.role = :dc)'
+        )->setParameter('deptId', $department->getId())
+            ->setParameter('mw', $department->isGrossanlass() ? 'ga-mw' : 'dep-mw')
+            ->setParameter('dc', $department->isGrossanlass() ? 'ga-dc' : 'dep-dc')
+            ->getSingleScalarResult() > 0;
     }
 
     private function mayAssignAsMember(string $actorRole, string $targetRole, bool $grossanlass): bool
@@ -876,10 +900,6 @@ class DepartmentController extends AbstractController
             return new JsonResponse(['error' => 'User nicht gefunden'], 404);
         }
 
-        if ($user->hasSuperAdminProfile()) {
-            return new JsonResponse(['error' => 'Superadmin-Konten sind keiner Abteilung zuordenbar'], 400);
-        }
-
         // Prüfe ob User schon Mitglied ist
         $existing = $this->entityManager->getRepository(Membership::class)
             ->findOneBy(['userId' => $data['user_id'], 'departmentId' => $departmentId]);
@@ -898,6 +918,9 @@ class DepartmentController extends AbstractController
         $roleCheck = $this->canAssignRole($departmentId, $role, $groupId);
         if ($roleCheck instanceof JsonResponse) {
             return $roleCheck;
+        }
+        if (($selfGrant = $this->selfGrantDenies($currentUser, $department, $user->getId(), $role)) instanceof JsonResponse) {
+            return $selfGrant;
         }
 
         try {
@@ -1008,9 +1031,6 @@ class DepartmentController extends AbstractController
         }
 
         $targetUser = $membership->getUser();
-        if ($targetUser->hasSuperAdminProfile()) {
-            return new JsonResponse(['error' => 'Superadmin-Konten haben keine Abteilungsrollen in der Verwaltung'], 403);
-        }
 
         $manageCheck = $this->canManageMembershipTarget($departmentId, $membership->getRole(), $membership->getUserId());
         if ($manageCheck instanceof JsonResponse) {
@@ -1035,6 +1055,10 @@ class DepartmentController extends AbstractController
             $roleCheck = $this->canAssignRole($departmentId, $data['role'], null, $userId);
             if ($roleCheck instanceof JsonResponse) {
                 return $roleCheck;
+            }
+            if ($data['role'] !== $oldRole
+                && ($selfGrant = $this->selfGrantDenies($currentUser, $department, $userId, $data['role'])) instanceof JsonResponse) {
+                return $selfGrant;
             }
             if ($data['role'] !== $oldRole && ($lockout = $this->lockoutProtectionDenies($membership)) instanceof JsonResponse) {
                 return $lockout;
@@ -1603,9 +1627,7 @@ class DepartmentController extends AbstractController
 
         $userIds = [];
         foreach ($users as $user) {
-            if (!$user->hasSuperAdminProfile()) {
-                $userIds[] = $user->getId();
-            }
+            $userIds[] = $user->getId();
         }
 
         $membershipsByUser = [];
@@ -1631,9 +1653,6 @@ class DepartmentController extends AbstractController
 
         $result = [];
         foreach ($users as $user) {
-            if ($user->hasSuperAdminProfile()) {
-                continue;
-            }
             $profile = $user->getProfile();
             if (!$profile || E2eSmokeUser::isExcluded($profile->getEmail())) {
                 continue;
@@ -1734,14 +1753,13 @@ class DepartmentController extends AbstractController
             return new JsonResponse(['error' => 'Department nicht gefunden'], 404);
         }
 
-        $isSuperadmin = $this->isGranted('ROLE_SUPERADMIN');
         $membership = $this->entityManager->getRepository(Membership::class)
             ->findOneBy(['departmentId' => $departmentId, 'userId' => $currentUser->getId()]);
         $role = $membership?->getRole() ?? '';
         $isManager = DepartmentPermissionMatrix::allows(strtolower($role), DepartmentPermission::DEPARTMENT_DATA_RESET)
             || $this->adminCapabilityChecker->canAdministerDepartment($currentUser, $departmentId);
 
-        if (!$isSuperadmin && !$isManager) {
+        if (!$isManager) {
             return new JsonResponse(['error' => $forbiddenMessage], 403);
         }
 

@@ -94,6 +94,6 @@ class JsOrderCoachMailService
             ->text($textBody)
             ->attachFromPath($path, $filename, 'application/pdf');
 
-        $this->mailer->send(MailLogKind::stamp($email, 'js_order.coach'));
+        $this->mailer->send(MailLogKind::context(MailLogKind::stamp($email, 'js_order.coach'), null, $activity->getDepartmentId()));
     }
 }

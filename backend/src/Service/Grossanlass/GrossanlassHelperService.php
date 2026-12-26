@@ -50,9 +50,6 @@ class GrossanlassHelperService
             $user = $this->createUser($email, $name, $actor);
             $createdUser = true;
         }
-        if ($user->hasSuperAdminProfile()) {
-            throw new \InvalidArgumentException('Superadmin-Konten können keinem Ressort zugewiesen werden');
-        }
 
         $addedToDepartment = $this->ensureDepartmentMembership($department, $user, $actor);
         $addedToRessort = $this->ensureGroupMembership($group, $user);

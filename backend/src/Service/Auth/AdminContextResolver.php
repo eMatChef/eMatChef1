@@ -7,6 +7,7 @@ namespace App\Service\Auth;
 use App\Entity\Department;
 use App\Entity\Organisation;
 use App\Entity\User;
+use App\Security\Permission\DepartmentPermissionMatrix;
 use App\Service\Admin\AdminCapabilityChecker;
 use App\Service\Admin\AdminCapabilityRegistry;
 use Doctrine\ORM\EntityManagerInterface;
@@ -16,7 +17,7 @@ use Doctrine\ORM\EntityManagerInterface;
  *
  * Verwaltungskontexte sind keine Department-Mitgliedschaften und vergeben keine operative Rolle:
  *  - Superadmin: ein globaler Systemkontext (kein Department in der Datenbank).
- *  - Orgchef/Suborgchef: je ausdrücklich zugewiesener Organisation ein Organisationskontext und je zugewiesener
+ *  - Orgchef/Suborgchef (je Kontext `permissions`: Rechte im Scope ohne Mitgliedschaft): je ausdrücklich zugewiesener Organisation ein Organisationskontext und je zugewiesener
  *    Department-Wurzel ein Department-Verwaltungskontext (profile.admin_capabilities.scope); beides kombinierbar.
  *    Ohne Zuweisung gibt es keinen Kontext (kein «alles»).
  * Die Zugriffsprüfung bleibt im Backend (AdminCapabilityChecker); diese Liste steuert nur die Auswahl.
@@ -33,7 +34,7 @@ final class AdminContextResolver
      * @return array{
      *     global: bool,
      *     role: string,
-     *     scopes: list<array{kind: string, organisation_id: string, department_id: string|null, name: string, parent_id: string|null}>
+     *     scopes: list<array{kind: string, organisation_id: string, department_id: string|null, name: string, parent_id: string|null, permissions: list<string>}>
      * }
      */
     public function resolve(User $user): array
@@ -49,6 +50,7 @@ final class AdminContextResolver
 
         $scope = $this->adminCapabilities->getScope($user);
         $scopes = [];
+        $permissions = DepartmentPermissionMatrix::adminScopePermissions();
 
         if ($scope['organisation_ids'] !== []) {
             /** @var list<Organisation> $organisations */
@@ -61,6 +63,7 @@ final class AdminContextResolver
                     'department_id' => null,
                     'name' => $organisation->getName(),
                     'parent_id' => null,
+                    'permissions' => $permissions,
                 ];
             }
         }
@@ -75,6 +78,7 @@ final class AdminContextResolver
                     'department_id' => $department->getId(),
                     'name' => $department->getName(),
                     'parent_id' => $department->getParentId(),
+                    'permissions' => $permissions,
                 ];
             }
         }

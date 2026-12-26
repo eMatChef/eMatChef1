@@ -41,7 +41,7 @@ Drei getrennte Ebenen:
 | Lieferantenrolle | `SupplierMembership` | Lieferantenportal |
 
 - `IMPLEMENTIERT` `User::getRoles()` enthält bewusst **keine** Rollen aus Department-Mitgliedschaften (Kommentar in `Entity/User.php`); operative Rechte gelten nur je Department über `Membership::getRole()`.
-- `IMPLEMENTIERT` Rollenkatalog und Vergaberegeln: `Service/MembershipRoleCatalog.php` (getrennt für Department und Grossanlass); Rechte je Rolle: `Security/Permission/DepartmentPermissionMatrix.php` mit `Service/Security/DepartmentPermissionChecker.php`; GA-Fachrechte: `Service/Grossanlass/GrossanlassAccessRoles.php`. Details: [02_core/01](../02_core/01_Benutzer-Rollen-und-Zugriffspruefung.md).
+- `IMPLEMENTIERT` Rollenkatalog und Vergaberegeln: `Service/MembershipRoleCatalog.php` (getrennt für Department und Grossanlass); Rechte je Rolle: `Security/Permission/DepartmentPermissionMatrix.php` mit `Service/Security/DepartmentPermissionChecker.php`; GA-Fachrechte: `Service/Grossanlass/GrossanlassAccessRoles.php`, als Schlüssel `ga.*` in `Security/Permission/GrossanlassPermission.php`. Die Sitzung (`GET /api/auth/session`) liefert je Department die effektiven Rechte (`departments[].permissions`, `admin_contexts.scopes[].permissions`) für Anzeige und Menü. Details: [02_core/01](../02_core/01_Benutzer-Rollen-und-Zugriffspruefung.md).
 - `IMPLEMENTIERT` Superadmin/Org-/Suborgchef erhalten durch ihre globale Rolle keine operative Department-Rolle; Verwaltung im Scope-Baum prüft `Service/Admin/AdminCapabilityChecker.php` (`canAdministerDepartment`, `canAdministerOrganisation`).
 
 ## Berechtigungsprüfung im Backend

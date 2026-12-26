@@ -30,6 +30,10 @@ class SupplierCompany
     public const CAPABILITY_REPAIRS = 'repairs';
     public const CAPABILITY_OPERATOR = 'operator';
 
+    public const BILLING_TIER_NONPROFIT = 'nonprofit';
+    public const BILLING_TIER_CONTRIBUTION = 'contribution';
+    public const BILLING_TIERS = [self::BILLING_TIER_NONPROFIT, self::BILLING_TIER_CONTRIBUTION];
+
     #[ORM\Id]
     #[ORM\Column(type: 'string', length: 25)]
     #[ORM\GeneratedValue(strategy: 'NONE')]
@@ -69,6 +73,17 @@ class SupplierCompany
     /** Firma nimmt Reparaturaufträge nur von Departments an, die sie als Favorit markiert hat. */
     #[ORM\Column(name: 'only_favorite_orders', type: 'boolean', options: ['default' => false])]
     private bool $onlyFavoriteOrders = false;
+
+    /** Tarif gegenüber der Plattform (Kostenbeitrag); nur Superadmin, Abrechnung von Hand. */
+    #[ORM\Column(name: 'billing_tier', type: 'string', length: 20, nullable: true)]
+    #[Assert\Choice(choices: self::BILLING_TIERS)]
+    private ?string $billingTier = null;
+
+    #[ORM\Column(name: 'contract_until', type: 'date_immutable', nullable: true)]
+    private ?\DateTimeImmutable $contractUntil = null;
+
+    #[ORM\Column(name: 'billing_note', type: 'text', nullable: true)]
+    private ?string $billingNote = null;
 
     /** Wer die Firma angelegt hat; null bei Altdaten oder gelöschtem Benutzer. */
     #[ORM\ManyToOne(targetEntity: User::class)]
@@ -198,6 +213,49 @@ class SupplierCompany
     {
         $this->onlyFavoriteOrders = $onlyFavoriteOrders;
         return $this;
+    }
+
+    public function getBillingTier(): ?string
+    {
+        return $this->billingTier;
+    }
+
+    public function setBillingTier(?string $billingTier): self
+    {
+        $this->billingTier = $billingTier;
+        return $this;
+    }
+
+    public function getContractUntil(): ?\DateTimeImmutable
+    {
+        return $this->contractUntil;
+    }
+
+    public function setContractUntil(?\DateTimeImmutable $contractUntil): self
+    {
+        $this->contractUntil = $contractUntil;
+        return $this;
+    }
+
+    public function getBillingNote(): ?string
+    {
+        return $this->billingNote;
+    }
+
+    public function setBillingNote(?string $billingNote): self
+    {
+        $this->billingNote = $billingNote;
+        return $this;
+    }
+
+    /** @return array<string, mixed> Tariffelder, nur für den Superadmin ausliefern. */
+    public function billingToArray(): array
+    {
+        return [
+            'billing_tier' => $this->billingTier,
+            'contract_until' => $this->contractUntil?->format('Y-m-d'),
+            'billing_note' => $this->billingNote,
+        ];
     }
 
     public function getLinkedDepartmentId(): ?string

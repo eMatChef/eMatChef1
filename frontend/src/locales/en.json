@@ -166,7 +166,8 @@
         "settingsFixedDates": "Settings · Fixed dates · eMatChef",
         "globalSearch": "Search · eMatChef",
         "helpOverview": "Help · Documentation · eMatChef",
-        "helpDocsEditor": "Edit docs pages · eMatChef"
+        "helpDocsEditor": "Edit docs pages · eMatChef",
+        "securityAlert": "Security report · eMatChef"
       },
       "descriptions": {
         "publicLookup": "Public material and serial number information in eMatChef.",
@@ -3431,7 +3432,9 @@
           "membership_created": "Department assignment added",
           "membership_role_changed": "Role changed",
           "membership_removed": "Department assignment removed",
-          "membership_notification_email_changed": "Notification address changed"
+          "membership_notification_email_changed": "Notification address changed",
+          "security_alert_reported": "“This wasn't me” reported",
+          "security_alert_resolved": "Report resolved (password changed)"
         },
         "loadMore": "Load more",
         "loading": "Loading …",
@@ -3651,7 +3654,15 @@
       "driveSave": "Save licences",
       "driveSaved": "Driving licences saved.",
       "driveLoadError": "Could not load driving licences.",
-      "driveSaveError": "Could not save driving licences."
+      "driveSaveError": "Could not save driving licences.",
+      "securityMails": {
+        "title": "Security emails",
+        "hint": "You always receive an email for important changes to your account (password, email addresses, passkeys, two-factor sign-in, connected sign-ins). Only the email for a sign-in on a new device can be turned off.",
+        "newDevice": "Email when signing in on a new device",
+        "loadError": "Setting could not be loaded.",
+        "saved": "Setting saved.",
+        "saveError": "Setting could not be saved."
+      }
     },
     "confirm": {
       "unsavedTitle": "Unsaved changes",
@@ -3808,7 +3819,8 @@
     "exampleFirstName": "Alex",
     "exampleLastName": "Sample",
     "subtitleForgotRequest": "Enter your email address. We will send you a security code.",
-    "subtitleForgotConfirm": "Enter the code from your email and choose a new password."
+    "subtitleForgotConfirm": "Enter the code from your email and choose a new password.",
+    "securityAlertHint": "All sessions have been ended. Sign in and then change your password."
   },
   "activities": {
     "opening": "Opening activity…",
@@ -6579,16 +6591,14 @@
       "loadErrorFallback": "Could not load department details"
     },
     "departmentModal": {
-      "lifecycleTitle": "Deactivate and delete",
-      "lifecycleTitleArchiveOnly": "Deactivate",
+      "lifecycleTitle": "Deactivate, merge and delete",
       "archivedHint": "This department is deactivated: hidden from members and read-only.",
       "archive": "Deactivate",
       "unarchive": "Reactivate",
       "archiveConfirm": "Deactivate department \"{name}\"? Members will no longer see it or be able to change anything.",
       "delete": "Delete permanently",
-      "deleteWillRemove": "This also deletes {materials} materials, {activities} activities, {groups} groups and all other data of the department.",
+      "deleteWillRemove": "Also deleted: {members} memberships, {materials} materials, {activities} activities, {groups} groups and all other data of the department. User accounts are kept.",
       "deleteBlockedNotArchived": "Deactivate it first before deleting.",
-      "deleteBlockedMembers": "Can only be deleted without members ({n} members).",
       "deleteBlockedSubDepartments": "Can only be deleted without sub-departments ({n}).",
       "deleteBlockedDeliveries": "Cannot be deleted: there are {n} deliveries.",
       "deleteConfirmLabel": "Type the name to confirm: {name}",
@@ -6631,7 +6641,27 @@
       "pendingMemberHint": "The selected user will be added when you click «Add» or «Save». Department assignment to teams happens later in Planning by the material manager.",
       "grossanlassMemberHint": "Major event: only material manager (MW) and member (U). The MW assigns members to departments in Planning later.",
       "validationFillAll": "Please fill in all fields",
-      "saveErrorFallback": "Could not save department"
+      "saveErrorFallback": "Could not save department",
+      "deleteTitle": "Delete permanently",
+      "deleteBlockedArchivePeriod": "Deleting is possible 12 months after deactivation, from {date}.",
+      "mergeTitle": "Merge into another department",
+      "mergeHint": "Members, material, activities, finances and sub-departments move to the selected department. This department remains empty and deactivated.",
+      "mergeTargetLabel": "Target department",
+      "mergeWillMove": "Moving to \"{target}\": {members} members, {materials} materials, {activities} activities, {groups} groups, {sub_departments} sub-departments and all other data.",
+      "mergeConflictMemberships": "{n} people are in both departments: their membership in the target is kept.",
+      "mergeConflictChiefs": "{n} chief roles are already filled in the target: these people stay as regular members.",
+      "mergeConflictRacks": "{n} racks with the same name get this department's name added.",
+      "mergeConflictOther": "{n} duplicate entries (e.g. settings) are dropped; the target's entry applies.",
+      "mergeConfirmLabel": "To confirm, type the target's name: {name}",
+      "merge": "Merge",
+      "mergedToast": "Departments merged",
+      "mergeBlocked": {
+        "same_department": "A department cannot be merged with itself.",
+        "grossanlass": "Large events cannot be merged.",
+        "target_archived": "The target is deactivated.",
+        "target_below_source": "The target is below this department.",
+        "linked_records": "This department has large-event data (staffing, helpers) that cannot be transferred."
+      }
     },
     "globalSearch": {
       "placeholderDefault": "Search materials, activities, repairs (optional material:, aktivität:, reparatur:)",
@@ -9256,7 +9286,13 @@
       "legacyTemplatesImport": "Import all",
       "legacyTemplatesImporting": "Importing …",
       "legacyTemplatesSuccess": "Global templates imported.",
-      "legacyTemplatesError": "Import failed."
+      "legacyTemplatesError": "Import failed.",
+      "billingSection": "Tariff (cost contribution)",
+      "billingTier": "Tariff",
+      "billingTierNonprofit": "Non-profit (free)",
+      "billingTierContribution": "Cost contribution",
+      "contractUntil": "Contract until",
+      "billingNote": "Billing note"
     }
   },
   "verifyEmail": {
@@ -14540,5 +14576,14 @@
     "saved": "Company saved",
     "errorLoad": "Companies could not be loaded.",
     "errorSave": "Company could not be saved."
+  },
+  "securityAlert": {
+    "title": "This wasn't me",
+    "confirmText": "You chose “This wasn't me” in a security email. If you confirm, eMatChef immediately ends all sessions of your account and the trust of all devices. Then sign in again and change your password.",
+    "confirm": "End all sessions now",
+    "done": "All sessions and trusted devices have been ended. Sign in now and change your password under Profile → Sign-in. If you no longer know your password, use “Forgot password”.",
+    "login": "Sign in",
+    "forgotPassword": "Forgot password",
+    "invalid": "The link is invalid or has expired (valid for 7 days). Sign in and change your password, or use “Forgot password”."
   }
 }

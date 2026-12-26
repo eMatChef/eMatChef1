@@ -639,14 +639,13 @@ import { useDisplay } from 'vuetify'
 import { useAuthStore } from '@/stores/auth'
 import { isDepartmentBasicMemberRole, useDepartmentMemberRole } from '@/composables/useDepartmentMemberRole'
 import {
-  gaCanManagePlanung,
-  gaCanManageProcurement,
-  gaCanSeeAnlassOverview,
-  gaCanSeeMaterial,
-  gaCanSeeStaffing,
+  DepartmentPermission as DP,
+  GrossanlassPermission as GP,
+  useDepartmentPermissions,
+  type PermissionKey,
+} from '@/composables/useDepartmentPermissions'
+import {
   gaCanSeeClosure,
-  gaCanSeeCompanyContacts,
-  gaCanWorkMailbox,
   gaIsBereichsleitung,
   gaIsGrossanlassHelper,
 } from '@/utils/grossanlassAccess'
@@ -662,11 +661,11 @@ import {
 import EmcLogoMark from '@/components/brand/EmcLogoMark.vue'
 import { isDevToolsEnvironment } from '@/utils/devEnvironmentBanner'
 import { getSupplierShopAvailability } from '@/api/supplierShop'
-import { getGrossanlassGroups } from '@/api/grossanlassGroups'
 const route = useRoute()
 const { t } = useI18n()
 const authStore = useAuthStore()
 const { isUserRole, canManageQrContact } = useDepartmentMemberRole()
+const { can: canIn, canAny: canAnyIn } = useDepartmentPermissions()
 const { count: printCartCount, refresh: refreshPrintCart } = usePrintCart()
 const { mdAndUp } = useDisplay()
 const drawerOpen = defineModel<boolean>({ default: false })
@@ -694,6 +693,10 @@ watch(
 const myCompanyExpanded = ref(false)
 
 // Department-ID aus Route oder Store
+/** Recht im angezeigten Department laut Session (nur Menü; das Backend autorisiert). */
+const can = (key: PermissionKey) => canIn(key, departmentId.value)
+const canAny = (keys: PermissionKey[]) => canAnyIn(keys, departmentId.value)
+
 const departmentId = computed(() => {
   return (route.params.departmentId as string) || authStore.activeDepartmentId || ''
 })
@@ -1068,11 +1071,11 @@ const useGroupedGaNav = computed(
     isGrossanlassDept.value
     && showDeptContextSidebarLinks.value
     && !isSuperAdmin.value
-    && gaCanManagePlanung(authStore.currentDepartmentRole),
+    && can(GP.STRUKTUR_MANAGE),
 )
 
-/** Logistik-Shell: gleiche Rollen wie bisherige Transport-/Beschaffungssicht, keine neuen Rechte. */
-const showGrossanlassLogistikMenu = computed(() => showGrossanlassUebersichtMenu.value)
+/** Logistik-Shell: gleiches Recht wie die Route `logistics` (Anlass-Überblick). */
+const showGrossanlassLogistikMenu = computed(() => showGrossanlassUebersichtMenu.value && can(GP.OVERVIEW_VIEW))
 
 const isGrossanlassFahrzeugeNavActive = computed(() => route.path.includes('/vehicles'))
 
@@ -1094,78 +1097,42 @@ const showMaterialsMenu = computed(() => !isSuperAdmin.value)
 /** Werkstatt: nicht für Basissicht (u, l1–l3) — nur MW/DC */
 const showWorkshopMenu = computed(() => {
   if (isSuperAdmin.value) return false
-  return !isDepartmentBasicMemberRole(authStore.currentDepartmentRole)
+  return can(DP.WORKSHOP_MANAGE)
 })
 
 /** Statistik: wie Werkstatt — nicht für Basissicht */
 const showStatisticsMenu = computed(() => !isDepartmentBasicMemberRole(authStore.currentDepartmentRole))
 
-/** Buchhaltung: MW/DC voller Zugriff; L1–L3 und Gruppenchefs nur Gruppenkosten */
-const showAccountingMenu = computed(() => {
-  if (isSuperAdmin.value) return false
-  const r = String(authStore.currentDepartmentRole || '').toLowerCase().trim()
-  if (r === 'mw' || r === 'dc') return true
-  if (['l1', 'l2', 'l3'].includes(r)) return true
-  return false
-})
+/** Buchhaltung: MW/DC voller Zugriff; L1–L3 nur Gruppenkosten */
+const showAccountingMenu = computed(() => !isSuperAdmin.value && can(DP.ACCOUNTING_VIEW))
 
-/** Grossanlass-Beschaffung: MW/CMW, Mailbox-only oder freigegebene Ressort-Delegierte */
-const procurementDelegateVisible = ref(false)
 const isBereichsleitung = computed(() => gaIsBereichsleitung(authStore.currentDepartmentRole))
+/** Beschaffung im eigenen Ressort-Zweig (`can_procure`), ohne volles Beschaffungsrecht. */
+const isProcurementDelegate = computed(() => !can(GP.PROCUREMENT_MANAGE) && can(GP.PROCUREMENT_DELEGATE))
 
-async function refreshProcurementDelegateVisibility() {
-  const depId = departmentId.value
-  if (!depId || !isGrossanlassDept.value || isSuperAdmin.value) {
-    procurementDelegateVisible.value = false
-    return
-  }
-  if (gaCanManageProcurement(authStore.currentDepartmentRole) || gaCanSeeCompanyContacts(authStore.currentDepartmentRole)) {
-    procurementDelegateVisible.value = true
-    return
-  }
-  const userId = authStore.userId
-  if (!userId) {
-    procurementDelegateVisible.value = false
-    return
-  }
-  try {
-    const groups = await getGrossanlassGroups(depId)
-    procurementDelegateVisible.value = groups.some((group) =>
-      group.members?.some((member) => member.user_id === userId && member.can_procure),
-    )
-  } catch {
-    procurementDelegateVisible.value = false
-  }
-}
-
+/** Grossanlass-Beschaffung: MW/CMW oder freigegebene Ressort-Delegierte (gleiche Rechte wie die Routen). */
 const showGrossanlassBeschaffungMenu = computed(() => {
   if (isSuperAdmin.value || !isGrossanlassDept.value) return false
-  if (gaCanManageProcurement(authStore.currentDepartmentRole)) return true
-  return procurementDelegateVisible.value
+  return can(GP.PROCUREMENT_MANAGE) || can(GP.PROCUREMENT_DELEGATE)
 })
 
 const showGrossanlassMailboxOnlyMenu = computed(() => {
   if (isSuperAdmin.value || !isGrossanlassDept.value) return false
   if (showGrossanlassBeschaffungMenu.value) return false
-  return gaCanSeeCompanyContacts(authStore.currentDepartmentRole)
+  return can(GP.COMPANY_CONTACTS_VIEW)
 })
 
 const showGrossanlassClosureMenu = computed(() => !isSuperAdmin.value && isGrossanlassDept.value && gaCanSeeClosure(authStore.currentDepartmentRole))
 
 const showGrossanlassKostenMenu = computed(() => {
   if (isSuperAdmin.value || !isGrossanlassDept.value) return false
-  return gaCanSeeAnlassOverview(authStore.currentDepartmentRole)
+  // gleiche Rechte wie die Route `costs` (Entscheid PO, 2026-12-21; Delegierte sehen ihren Zweig)
+  return canAny([GP.PROCUREMENT_MANAGE, GP.PROCUREMENT_DELEGATE])
 })
 
-const grossanlassBeschaffungLink = computed(() => {
-  if (gaCanManageProcurement(authStore.currentDepartmentRole)) {
-    return getLink('/ga/procurement')
-  }
-  if (procurementDelegateVisible.value) {
-    return getLink('/ga/procurement/offers')
-  }
-  return getLink('/ga/procurement')
-})
+const grossanlassBeschaffungLink = computed(() =>
+  getLink(isProcurementDelegate.value ? '/ga/procurement/offers' : '/ga/procurement'),
+)
 
 /** Stammdaten-Materialien: MW/CMW, Beschaffungs-Delegierte oder Bereichsleitung (Ansicht). */
 const showGrossanlassMaterialsMenu = computed(
@@ -1174,12 +1141,12 @@ const showGrossanlassMaterialsMenu = computed(
 
 const showGrossanlassUebersichtMenu = computed(() => {
   if (isSuperAdmin.value || !isGrossanlassDept.value) return false
-  return gaCanSeeMaterial(authStore.currentDepartmentRole, isBereichsleitung.value)
+  return can(GP.MATERIAL_VIEW)
 })
 
 const showGrossanlassHelferpoolMenu = computed(() => {
   if (isSuperAdmin.value || !isGrossanlassDept.value) return false
-  return gaCanSeeStaffing(authStore.currentDepartmentRole)
+  return can(GP.STAFFING_VIEW)
 })
 
 const showGrossanlassAnfragenSidebarLink = computed(
@@ -1194,15 +1161,11 @@ const showGrossanlassPlanungMenu = computed(() => showGrossanlassUebersichtMenu.
 
 const showGrossanlassWorkshopMenu = computed(() => {
   if (isSuperAdmin.value || !isGrossanlassDept.value) return false
-  return gaCanManageProcurement(authStore.currentDepartmentRole)
+  return can(GP.PROCUREMENT_MANAGE)
 })
 
 /** Lieferanten-Shop: Materialwart / Departmentchef */
-const showSupplierShopLink = computed(() => {
-  if (isSuperAdmin.value) return false
-  const r = String(authStore.currentDepartmentRole || '').toLowerCase().trim()
-  return ['mw', 'dc', 'matwart', 'depchef'].includes(r)
-})
+const showSupplierShopLink = computed(() => !isSuperAdmin.value && can(DP.SUPPLIER_SHOP_USE))
 
 const supplierShopHasArticles = ref(false)
 
@@ -1228,7 +1191,6 @@ watch(
   [departmentId, showSupplierShopLink, isGrossanlassDept],
   () => {
     void refreshSupplierShopAvailability()
-    void refreshProcurementDelegateVisibility()
   },
   { immediate: true },
 )

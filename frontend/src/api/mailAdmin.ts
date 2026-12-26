@@ -23,13 +23,19 @@ export interface MailOutboundSettingsPatch {
   reply_to_address?: string
 }
 
+/** Eintrag aus log_system_mail (kein Mailinhalt). */
 export interface MailSendLogEntry {
+  /** Mail-ID (Header X-eMatChef-Mail-ID, Mail-Fuss) */
+  id: string
   at: string
   kind: string
-  /** Konfigurierter Absender (keine Passwörter, kein Mailtext) */
-  from: string
+  status: 'sent' | 'failed'
   to: string
   subject: string
+  error: string | null
+  target_user_id: string | null
+  department_id: string | null
+  organisation_id: string | null
 }
 
 export async function getMailSettings(departmentId?: string): Promise<MailOutboundSettingsDto> {
@@ -53,10 +59,11 @@ export async function patchMailSettings(
   return data
 }
 
-export async function getMailSendLog(limit: number, departmentId?: string): Promise<MailSendLogEntry[]> {
+export async function getMailSendLog(limit: number, departmentId?: string, mailId?: string): Promise<MailSendLogEntry[]> {
   const params = new URLSearchParams()
   params.set('limit', String(limit))
   if (departmentId) params.set('department_id', departmentId)
+  if (mailId) params.set('mail_id', mailId)
   const { data } = await apiClient.get<{ entries: MailSendLogEntry[] }>(`/api/mail/send-log?${params}`)
   return data.entries
 }
