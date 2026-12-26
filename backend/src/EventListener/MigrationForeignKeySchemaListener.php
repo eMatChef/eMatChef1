@@ -22,6 +22,7 @@ final class MigrationForeignKeySchemaListener
         ['address', 'fk_address_department', ['department_id'], 'department', ['id'], 'CASCADE'],
         ['address', 'fk_address_supplier_company', ['supplier_company_id'], 'supplier_company', ['id'], 'CASCADE'],
         ['batch_storage_allocation', 'fk_batch_alloc_department', ['department_id'], 'department', ['id'], 'CASCADE'],
+        ['department', 'fk_department_merged_into', ['merged_into_id'], 'department', ['id'], 'SET NULL'],
         ['department_grossanlass_budget_area', 'fk_ga_budget_area_dept', ['department_id'], 'department', ['id'], 'CASCADE'],
         ['department_grossanlass_ext_change', 'fk_ga_ext_change_record', ['record_id'], 'department_grossanlass_ext_record', ['id'], 'CASCADE'],
         ['department_grossanlass_ext_change', 'fk_ga_ext_change_run', ['run_id'], 'department_grossanlass_ext_run', ['id'], 'SET NULL'],
