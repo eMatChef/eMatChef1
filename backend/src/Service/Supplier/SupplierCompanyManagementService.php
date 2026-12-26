@@ -178,10 +178,34 @@ class SupplierCompanyManagementService
             if (array_key_exists('linked_department_id', $data)) {
                 $company->setLinkedDepartmentId($this->resolveDepartmentId($data['linked_department_id']));
             }
+            $this->applyBilling($company, $data);
         }
 
         $company->updateTimestamps();
         $this->entityManager->flush();
+    }
+
+    /** @param array<string, mixed> $data */
+    private function applyBilling(SupplierCompany $company, array $data): void
+    {
+        if (array_key_exists('billing_tier', $data)) {
+            $tier = $this->nullableString($data['billing_tier']);
+            if ($tier !== null && !\in_array($tier, SupplierCompany::BILLING_TIERS, true)) {
+                throw new \InvalidArgumentException('billing_tier ist ungültig');
+            }
+            $company->setBillingTier($tier);
+        }
+        if (array_key_exists('contract_until', $data)) {
+            $raw = $this->nullableString($data['contract_until']);
+            $date = $raw === null ? null : \DateTimeImmutable::createFromFormat('!Y-m-d', $raw);
+            if ($date === false || ($date !== null && $date->format('Y-m-d') !== $raw)) {
+                throw new \InvalidArgumentException('contract_until muss ein Datum (JJJJ-MM-TT) sein');
+            }
+            $company->setContractUntil($date);
+        }
+        if (array_key_exists('billing_note', $data)) {
+            $company->setBillingNote($this->nullableString($data['billing_note']));
+        }
     }
 
     /**

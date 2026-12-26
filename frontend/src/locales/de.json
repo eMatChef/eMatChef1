@@ -11944,7 +11944,13 @@
       "legacyTemplatesImport": "Alle übernehmen",
       "legacyTemplatesImporting": "Übernehme …",
       "legacyTemplatesSuccess": "Globale Vorlagen übernommen.",
-      "legacyTemplatesError": "Übernahme fehlgeschlagen."
+      "legacyTemplatesError": "Übernahme fehlgeschlagen.",
+      "billingSection": "Tarif (Kostenbeitrag)",
+      "billingTier": "Tarif",
+      "billingTierNonprofit": "Gemeinnützig (gratis)",
+      "billingTierContribution": "Kostenbeitrag",
+      "contractUntil": "Vertrag bis",
+      "billingNote": "Notiz zur Abrechnung"
     }
   },
   "landingClassic": {
