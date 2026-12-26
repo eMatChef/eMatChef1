@@ -8,7 +8,9 @@ use App\Entity\Department;
 use App\Entity\User;
 use App\Service\Admin\AdminCapabilityChecker;
 use App\Service\AuditLogger;
+use App\Service\Department\DepartmentLifecycleService;
 use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -17,11 +19,11 @@ use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
- * Department deaktivieren, reaktivieren und löschen (Entscheid PO 2026-12-07, erweitert 2026-12-15).
- * Deaktivieren und Reaktivieren: Superadmin überall, Org- und Suborgchef im eigenen Department-Baum
- * (`departments.edit` + AdminCapabilityChecker::canAdministerDepartment). Löschen bleibt beim Superadmin.
- * Löschen geht nur bei deaktiviertem Department ohne Mitgliedschaften, Unter-Departments und Lieferungen;
- * alles andere am Department (Material, Aktivitäten, Gruppen, ...) löscht die DB per ON DELETE CASCADE mit.
+ * Lebenszyklus eines Departments (Entscheide PO 2026-12-07, 2026-12-15, 2026-12-18; knowledge/03_department/10_Abschluss.md).
+ * Deaktivieren, Reaktivieren, Löschen und Zusammenführen: Superadmin überall, Org- und Suborgchef im eigenen
+ * Department-Baum (`departments.edit` + AdminCapabilityChecker::canAdministerDepartment), beim Zusammenführen für Quelle
+ * und Ziel. Löschen erst 12 Monate nach dem Deaktivieren und ohne Unter-Departments und Lieferungen; Mitgliedschaften
+ * und alles weitere am Department löscht die DB per ON DELETE CASCADE mit. Logik in DepartmentLifecycleService.
  */
 #[Route('/api/departments/{id}', name: 'api_department_lifecycle_')]
 #[IsGranted('ROLE_USER')]
@@ -31,6 +33,7 @@ final class DepartmentLifecycleController extends AbstractController
         private readonly EntityManagerInterface $entityManager,
         private readonly AuditLogger $auditLogger,
         private readonly AdminCapabilityChecker $adminCapabilityChecker,
+        private readonly DepartmentLifecycleService $lifecycleService,
     ) {
     }
 
@@ -49,7 +52,7 @@ final class DepartmentLifecycleController extends AbstractController
     #[Route('/delete-check', name: 'delete_check', methods: ['GET'])]
     public function deleteCheck(string $id): JsonResponse
     {
-        if (!$this->canArchive($id)) {
+        if (!$this->canAdminister($id)) {
             return new JsonResponse(['error' => 'Zugriff verweigert'], 403);
         }
         $department = $this->entityManager->getRepository(Department::class)->find($id);
@@ -57,18 +60,20 @@ final class DepartmentLifecycleController extends AbstractController
             return new JsonResponse(['error' => 'Department nicht gefunden'], 404);
         }
 
-        return new JsonResponse($this->deletionState($department));
+        return new JsonResponse($this->lifecycleService->deletionState($department));
     }
 
     #[Route('', name: 'delete', methods: ['DELETE'])]
-    #[IsGranted('ROLE_SUPERADMIN')]
     public function delete(string $id, Request $request): JsonResponse
     {
+        if (!$this->canAdminister($id)) {
+            return new JsonResponse(['error' => 'Zugriff verweigert'], 403);
+        }
         $department = $this->entityManager->getRepository(Department::class)->find($id);
         if (!$department instanceof Department) {
             return new JsonResponse(['error' => 'Department nicht gefunden'], 404);
         }
-        $state = $this->deletionState($department);
+        $state = $this->lifecycleService->deletionState($department);
         if (!$state['can_delete']) {
             return new JsonResponse(['error' => 'Department kann nicht gelöscht werden', 'blockers' => $state['blockers']], 409);
         }
@@ -77,31 +82,76 @@ final class DepartmentLifecycleController extends AbstractController
             return new JsonResponse(['error' => 'Zur Bestätigung den Namen des Departments eingeben'], 400);
         }
 
-        $user = $this->getUser();
-        $name = $department->getName();
-        $connection = $this->entityManager->getConnection();
-        $connection->beginTransaction();
         try {
-            $connection->executeStatement('DELETE FROM department WHERE id = ?', [$id]);
-            $this->auditLogger->log('department', $id, 'department_deleted', $user instanceof User ? $user : null, null, null, [
-                'name' => $name,
-                'counts' => $state['counts'],
-            ]);
-            $this->entityManager->flush();
-            $connection->commit();
+            $this->lifecycleService->delete($department, $this->currentUser(), $state['counts']);
         } catch (ForeignKeyConstraintViolationException) {
-            $connection->rollBack();
-
             return new JsonResponse(['error' => 'Department wird noch von anderen Daten verwendet und kann nicht gelöscht werden'], 409);
         }
-        $this->entityManager->clear();
 
         return new JsonResponse(['deleted' => true]);
     }
 
+    #[Route('/merge-check', name: 'merge_check', methods: ['GET'])]
+    public function mergeCheck(string $id, Request $request): JsonResponse
+    {
+        $pair = $this->mergePair($id, (string) $request->query->get('target', ''));
+        if ($pair instanceof JsonResponse) {
+            return $pair;
+        }
+
+        return new JsonResponse($this->lifecycleService->mergeState($pair[0], $pair[1]));
+    }
+
+    #[Route('/merge', name: 'merge', methods: ['POST'])]
+    public function merge(string $id, Request $request): JsonResponse
+    {
+        $body = json_decode($request->getContent(), true);
+        $body = \is_array($body) ? $body : [];
+        $pair = $this->mergePair($id, (string) ($body['target_id'] ?? ''));
+        if ($pair instanceof JsonResponse) {
+            return $pair;
+        }
+        [$source, $target] = $pair;
+        $state = $this->lifecycleService->mergeState($source, $target);
+        if (!$state['can_merge']) {
+            return new JsonResponse(['error' => 'Department kann nicht zusammengeführt werden', 'blockers' => $state['blockers']], 409);
+        }
+        if (trim((string) ($body['confirm_name'] ?? '')) !== $target->getName()) {
+            return new JsonResponse(['error' => 'Zur Bestätigung den Namen des Ziel-Departments eingeben'], 400);
+        }
+        $targetId = $target->getId();
+
+        try {
+            $this->lifecycleService->merge($source, $target, $this->currentUser());
+        } catch (ForeignKeyConstraintViolationException|UniqueConstraintViolationException) {
+            return new JsonResponse(['error' => 'Zusammenführen nicht möglich: Daten der beiden Departments widersprechen sich. Es wurde nichts geändert.'], 409);
+        }
+
+        return new JsonResponse(['merged' => true, 'source_id' => $id, 'target_id' => $targetId]);
+    }
+
+    /** @return array{0: Department, 1: Department}|JsonResponse */
+    private function mergePair(string $sourceId, string $targetId): array|JsonResponse
+    {
+        if ($targetId === '') {
+            return new JsonResponse(['error' => 'Ziel-Department fehlt'], 400);
+        }
+        if (!$this->canAdminister($sourceId) || !$this->canAdminister($targetId)) {
+            return new JsonResponse(['error' => 'Zugriff verweigert'], 403);
+        }
+        $repository = $this->entityManager->getRepository(Department::class);
+        $source = $repository->find($sourceId);
+        $target = $repository->find($targetId);
+        if (!$source instanceof Department || !$target instanceof Department) {
+            return new JsonResponse(['error' => 'Department nicht gefunden'], 404);
+        }
+
+        return [$source, $target];
+    }
+
     private function setArchived(string $id, bool $archived): JsonResponse
     {
-        if (!$this->canArchive($id)) {
+        if (!$this->canAdminister($id)) {
             return new JsonResponse(['error' => 'Zugriff verweigert'], 403);
         }
         $department = $this->entityManager->getRepository(Department::class)->find($id);
@@ -112,16 +162,16 @@ final class DepartmentLifecycleController extends AbstractController
         if ($department->isGrossanlass()) {
             return new JsonResponse(['error' => 'Grossanlässe werden über den Abschluss archiviert'], 400);
         }
-        $user = $this->getUser();
-        $archived ? $department->archive(new \DateTime(), $user instanceof User ? $user : null, null) : $department->unarchive();
-        $this->auditLogger->log('department', $id, $archived ? 'department_archived' : 'department_unarchived', $user instanceof User ? $user : null, null, $department);
+        $user = $this->currentUser();
+        $archived ? $department->archive(new \DateTime(), $user, null) : $department->unarchive();
+        $this->auditLogger->log('department', $id, $archived ? 'department_archived' : 'department_unarchived', $user, null, $department);
         $this->entityManager->flush();
 
         return new JsonResponse(['id' => $id, 'archived' => $department->isArchived()]);
     }
 
     /** Superadmin überall; Org-/Suborgchef mit `departments.edit` nur im eigenen Department-Baum. */
-    private function canArchive(string $departmentId): bool
+    private function canAdminister(string $departmentId): bool
     {
         $user = $this->getUser();
 
@@ -130,31 +180,10 @@ final class DepartmentLifecycleController extends AbstractController
             && $this->adminCapabilityChecker->canAdministerDepartment($user, $departmentId);
     }
 
-    /**
-     * @return array{archived: bool, can_delete: bool, blockers: list<string>, counts: array<string, int>}
-     */
-    private function deletionState(Department $department): array
+    private function currentUser(): ?User
     {
-        $connection = $this->entityManager->getConnection();
-        $count = static fn (string $sql): int => (int) $connection->fetchOne($sql, [$department->getId()]);
-        $counts = [
-            'members' => $count('SELECT COUNT(*) FROM membership WHERE department_id = ?'),
-            'sub_departments' => $count('SELECT COUNT(*) FROM department WHERE parent_id = ?'),
-            'deliveries' => $count('SELECT COUNT(*) FROM supplier_delivery WHERE department_id = ?'),
-            'materials' => $count('SELECT COUNT(*) FROM material_item WHERE department_id = ?'),
-            'activities' => $count('SELECT COUNT(*) FROM activity WHERE department_id = ?'),
-            'groups' => $count('SELECT COUNT(*) FROM "group" WHERE department_id = ?'),
-        ];
-        $blockers = [];
-        if (!$department->isArchived()) {
-            $blockers[] = 'not_archived';
-        }
-        foreach (['members', 'sub_departments', 'deliveries'] as $key) {
-            if ($counts[$key] > 0) {
-                $blockers[] = $key;
-            }
-        }
+        $user = $this->getUser();
 
-        return ['archived' => $department->isArchived(), 'can_delete' => $blockers === [], 'blockers' => $blockers, 'counts' => $counts];
+        return $user instanceof User ? $user : null;
     }
 }
