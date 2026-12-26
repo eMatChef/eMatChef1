@@ -76,7 +76,7 @@ class LogService
 
     /**
      * Eintrag im Verlauf des Werkstatt-Tickets; `related` enthält Material, Charge und Aktivität des Tickets sowie
-     * Materialien und Chargen aus `$changes` (verbrauchte Ersatzteile, Abschreibung).
+     * Materialien und Chargen aus `$changes` (verbrauchte Ersatzteile, Abschreibung), dazu Kombos mit diesem Teil bzw. die Teile der Kombo.
      *
      * @param array<string, mixed> $changes
      */
@@ -89,10 +89,41 @@ class LogService
         if ($ticket->getActivity() !== null) {
             $related[] = ['type' => 'activity', 'id' => (string) $ticket->getActivity()->getId()];
         }
-        $entry = new LogDepWorkshop($action, 'workshop_ticket', (string) $ticket->getId(), self::unique([...$related, ...self::materialRefs($changes)]), AuditLogger::redact($action, $changes), $note);
+        $entry = new LogDepWorkshop($action, 'workshop_ticket', (string) $ticket->getId(), self::unique([...$related, ...$this->comboRefs($ticket), ...self::materialRefs($changes)]), AuditLogger::redact($action, $changes), $note);
         $this->complete($entry, $ticket->getDepartment()->getId(), $actor);
 
         return $entry;
+    }
+
+    /**
+     * Kombos, zu denen das Material des Tickets gehört, bzw. die Teile, wenn es selbst eine Kombo ist (Zusammensetzung beim Eintrag).
+     * Ist einer Kombo eine bestimmte Charge zugewiesen, zählt nur diese; selbst mitgebrachte Teile zählen nicht.
+     *
+     * @return list<array{type: string, id: string}>
+     */
+    private function comboRefs(WorkshopTicket $ticket): array
+    {
+        $material = (string) $ticket->getMaterialItem()->getId();
+        $rows = $this->entityManager->getConnection()->fetchAllAssociative(
+            "SELECT parent_material_id, component_material_id, component_batch_id FROM material_combo_component
+             WHERE component_source = 'stock' AND (parent_material_id = :material
+                OR (component_material_id = :material AND (component_batch_id IS NULL OR component_batch_id = COALESCE(CAST(:batch AS VARCHAR), component_batch_id))))
+             ORDER BY sort_order, id",
+            ['material' => $material, 'batch' => $ticket->getMaterialBatch()?->getId()],
+        );
+        $refs = [];
+        foreach ($rows as $row) {
+            if ($row['parent_material_id'] !== $material) {
+                $refs[] = ['type' => 'material', 'id' => (string) $row['parent_material_id']];
+                continue;
+            }
+            $refs[] = ['type' => 'material', 'id' => (string) $row['component_material_id']];
+            if ($row['component_batch_id'] !== null) {
+                $refs[] = ['type' => 'batch', 'id' => (string) $row['component_batch_id']];
+            }
+        }
+
+        return $refs;
     }
 
     /**

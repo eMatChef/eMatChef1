@@ -111,6 +111,34 @@ final class LogDepActivityWorkshopIntegrationTest extends TestCase
                 self::assertSame($order->getCreatedAt()->format('d.m.Y'), ((array) $page['names'])[$order->getId()]);
                 $conn->executeStatement("DELETE FROM log_dep_workshop WHERE action = 'workshop.updated'");
 
+                // Kombo: Reparatur eines Teils erscheint bei der Kombo, Reparatur der Kombo bei ihren Teilen
+                foreach (['mitlogactkombo00000a' => 'Kombo', 'mitlogactandere0000a' => 'Kombo mit anderer Charge', 'mitlogactmast000000a' => 'Mast (selbst)'] as $id => $name) {
+                    $conn->executeStatement('INSERT INTO material_item (id,department_id,name,created_at,updated_at) VALUES (?,?,?,now(),now())', [$id, self::DEP, $name]);
+                }
+                $conn->executeStatement("INSERT INTO material_batch (id,material_item_id,qty,batch_type,status,acquired_on,created_at) VALUES ('mbalogactandere0000a',?,1,'purchase','active',now(),now())", [self::MAT]);
+                foreach ([
+                    ['mitlogactkombo00000a', self::MAT, self::BATCH, 'stock'],
+                    ['mitlogactkombo00000a', self::PART, null, 'stock'],
+                    ['mitlogactkombo00000a', 'mitlogactmast000000a', null, 'self_provided'],
+                    ['mitlogactandere0000a', self::MAT, 'mbalogactandere0000a', 'stock'],
+                ] as $i => $row) {
+                    $conn->executeStatement('INSERT INTO material_combo_component (id,parent_material_id,component_material_id,component_batch_id,component_source,created_at) VALUES (?,?,?,?,?,now())', ["mcclogact$i", ...$row]);
+                }
+                $kombo = $em->find(MaterialItem::class, 'mitlogactkombo00000a');
+                self::assertTrue($kombo instanceof MaterialItem);
+                $komboTicket = (new WorkshopTicket())->setDepartment($material->getDepartment())->setMaterialItem($kombo)->setTitle('Kombo prüfen')->setType(WorkshopTicket::TYPE_REPAIR);
+                $em->persist($komboTicket);
+                $logs->workshop($ticket, 'workshop.triaged', [], null, $mw);
+                $logs->workshop($komboTicket, 'workshop.created', [], null, $mw);
+                $em->flush();
+                self::assertSame(['workshop.created', 'workshop.triaged'], $actions('material', 'mitlogactkombo00000a'));
+                self::assertSame([], $actions('material', 'mitlogactandere0000a'), 'andere Charge ist verbaut');
+                self::assertSame([], $actions('material', 'mitlogactmast000000a'), 'selbst mitgebracht');
+                self::assertContains('workshop.created', $actions('material', self::PART));
+                self::assertNotContains('workshop.triaged', $actions('material', self::PART), 'Geschwister-Teile bleiben draussen');
+                self::assertContains('workshop.created', $actions('batch', self::BATCH));
+                $conn->executeStatement("DELETE FROM log_dep_workshop WHERE action IN ('workshop.triaged', 'workshop.created')");
+
                 // Nur aus ausgeblendeten Einträgen bestehende Seiten werden übersprungen
                 $page = $logs->forSubject('material', self::MAT, self::DEP, null, 1, '', static fn (): bool => false);
                 self::assertSame(['workshop.completed'], array_column($page['items'], 'action'));
