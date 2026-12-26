@@ -153,13 +153,13 @@ COMPOSE_PROJECT_NAME=ematchef-staging \
 
 ### Staging: Ops-Checkliste (Cloudflare / Hostpoint / Hetzner / AWS / GitHub)
 
-1. **Cloudflare DNS:** `staging`, `app-staging`, `qr-staging`, `devices-staging` → Hostpoint; `api-staging` → Develop-Droplet (gleiche IP wie `api-dev`).
-2. **Hostpoint:** Document Roots für `staging` und `app-staging`; `qr-staging`/`devices-staging` auf denselben Ordner wie `app-staging`; SSL; FTP-Pfade notieren.
+1. **Cloudflare DNS:** alle Staging-Hosts → Develop-Droplet ([docs/APP-ON-DROPLET.md](../docs/APP-ON-DROPLET.md)).
+2. **Caddy:** App-SPA aus `STAGING_APP_WEBROOT` ausliefern.
 3. **Hetzner:** Schritte oben (Ordner, Port ≠ develop, Nginx).
 4. **AWS SES:** nichts Neues — Domain bereits verifiziert; `MAILER_DSN` in Staging-`.env` übernehmen.
 5. **Turnstile:** Staging-Hosts im Widget erlauben (Cloudflare).
-6. **GitHub:** Branch `staging` + Protection (`CI ok`); Secrets `STAGING_DEPLOY_PATH`, `FTP_PATH_MAIN_STAGING`, `FTP_PATH_APP_STAGING`, `STAGING_BASIC_AUTH_USER`, `STAGING_BASIC_AUTH_PASSWORD` (optional `STAGING_SSH_*`, `STAGING_BASIC_AUTH_HTPASSWD_PATH_*`).
-7. Ersten Deploy: CD Staging + FTP Deploy Staging (`workflow_dispatch`), dann Browser: Basic Auth → App-Login.
+6. **GitHub:** Branch `staging` + Protection (`CI ok`); Secrets `STAGING_DEPLOY_PATH`, `STAGING_APP_WEBROOT` (optional `STAGING_SSH_*`).
+7. Ersten Deploy: CD Staging + Deploy Frontend Staging (Droplet), dann im Browser anmelden.
 
 **Prod-Droplet** (Reihenfolge wie in den Kommentaren der Beispieldateien):
 
@@ -367,24 +367,9 @@ Fuer Produktion:
   - `deploy/hostpoint/prod/home/` (**ematchef.ch**)
   - `deploy/hostpoint/prod/app/` (**app.ematchef.ch**)
 
-Fuer Staging (inkl. HTTP Basic Auth):
+Develop und Staging laufen vollständig auf dem Droplet (`deploy-frontend-develop.yml`, `deploy-frontend-staging.yml`), nicht mehr auf Hostpoint.
 
-- Script: **`scripts/build-hostpoint-deploy-staging.sh`**
-- Vorlage `.htaccess`: **`scripts/hostpoint-staging.htaccess`**
-- Ausgabeordner:
-  - `deploy/hostpoint/staging/home/` (**staging.ematchef.ch**)
-  - `deploy/hostpoint/staging/app/` (**app-staging.ematchef.ch**)
-- Basic Auth bevorzugt über **Hostpoint Passwortschutz** (User ohne `@`). `AuthUserFile` zeigt auf `/home/…/.htpasswds/htpasswd.…` — Secrets `STAGING_BASIC_AUTH_HTPASSWD_PATH_HOME` / `_APP` setzen. SPA-Rewrite steht nach `#@__HCP_END__@#` und bleibt bei Panel-Änderungen erhalten.
-- Fallback ohne Hostpoint-Panel: DocRoot-`.htpasswd` via `STAGING_BASIC_AUTH_USER` / `PASSWORD` (Apache-MD5, nicht bcrypt).
-
-Fuer Development:
-
-- Script: **`scripts/build-hostpoint-deploy-dev.sh`**
-- Ausgabeordner:
-  - `deploy/hostpoint/dev/home/` (**dev.ematchef.ch**)
-  - `deploy/hostpoint/dev/app/` (**app-dev.ematchef.ch**)
-
-**GitHub Actions FTP:** Secrets `FTP_PATH_MAIN_*` und `FTP_PATH_APP_*` muessen **zwei verschiedene Document Roots** sein (Hauptdomain vs. App-Subdomain). Wenn `FTP_PATH_APP_*` fehlt, auf die Hauptdomain zeigt oder in dieselbe Verzeichnisstruktur wie MAIN zeigt, wirkt die App-Seite leer oder falsch — trotz erfolgreichem Build von `prod/app`, `staging/app` bzw. `dev/app`.
+**GitHub Actions FTP:** Secrets `FTP_PATH_MAIN_*` und `FTP_PATH_APP_*` muessen **zwei verschiedene Document Roots** sein (Hauptdomain vs. App-Subdomain). Wenn `FTP_PATH_APP_*` fehlt, auf die Hauptdomain zeigt oder in dieselbe Verzeichnisstruktur wie MAIN zeigt, wirkt die App-Seite leer oder falsch — trotz erfolgreichem Build von `prod/app`.
 
 Produktion:
 
@@ -392,22 +377,6 @@ Produktion:
 |----------------------------------|-----------------------------------------|
 | **`deploy/hostpoint/prod/home/`** (Inhalt inkl. Unterordner) | die **Hauptdomain** bzw. den VHost fuer **`ematchef.ch`** |
 | **`deploy/hostpoint/prod/app/`** (Inhalt inkl. Unterordner) | die **Subdomain** / den VHost fuer **`app.ematchef.ch`** (und **`qr.ematchef.ch`**, **`devices.ematchef.ch`** — gleicher Document Root auf Hostpoint) |
-
-Staging:
-
-| Lokaler Ordner (nach dem Script) | Typisch ins Hostpoint-Webverzeichnis für |
-|----------------------------------|-----------------------------------------|
-| **`deploy/hostpoint/staging/home/`** | **`staging.ematchef.ch`** |
-| **`deploy/hostpoint/staging/app/`** | **`app-staging.ematchef.ch`** (und **`qr-staging.ematchef.ch`**, **`devices-staging.ematchef.ch`** — gleicher Document Root) |
-
-Development:
-
-| Lokaler Ordner (nach dem Script) | Typisch ins Hostpoint-Webverzeichnis für |
-|----------------------------------|-----------------------------------------|
-| **`deploy/hostpoint/dev/home/`** (Inhalt inkl. Unterordner) | die **Dev-Hauptdomain** / den VHost fuer **`dev.ematchef.ch`** |
-| **`deploy/hostpoint/dev/app/`** (Inhalt inkl. Unterordner) | die **Dev-App-Subdomain** / den VHost fuer **`app-dev.ematchef.ch`** (und **`qr-dev.ematchef.ch`**, **`devices-dev.ematchef.ch`** — gleicher Document Root) |
-
-**Hostpoint (einmalig):** Subdomains `devices*.ematchef.ch` / `qr*.ematchef.ch` anlegen und auf **denselben Webordner** wie `app` / `app-staging` / `app-dev` zeigen (kein separater FTP-Upload). Nach dem nächsten Frontend-Deploy reicht der bestehende `FTP_PATH_APP_*`-Lauf.
 
 **API (Droplet):** `CORS_ALLOW_ORIGIN` auf Prod, Staging und Develop um die jeweiligen `devices-*.ematchef.ch` erweitern (siehe `deploy/docker-compose.override.*.example.yml`), dann Backend neu starten.
 
@@ -431,13 +400,6 @@ Beide Zielordner (`home` und `app`) stammen von **derselben** Vue-Codebase (die 
    cd /opt/ematchef/prod
    # Produktion
    bash scripts/build-hostpoint-deploy-prod.sh
-
-   # Staging (Basic Auth: User/Pass als Env setzen, sonst Warnung ohne .htpasswd)
-   STAGING_BASIC_AUTH_USER=… STAGING_BASIC_AUTH_PASSWORD=… \
-     bash scripts/build-hostpoint-deploy-staging.sh
-
-   # Development
-   bash scripts/build-hostpoint-deploy-dev.sh
    ```
 
 3. Anschließend pro Hostpoint-Account die genannten Ordner **vollständig hoch synchronisieren** (bestehende alte `assets/`-Builds ersetzen). Wenn du nur eins der beiden Produkte änderst, reicht **ein** Zielordner; oft werden aber beide Läufe aus dem Skript frisch gebraucht, damit QR- vs. Main-Site-Build konsistent bleibt.
@@ -654,16 +616,16 @@ Das Skript setzt intern **`GIT_SSH_COMMAND`** über die Umgebungsvariable **`EMA
 
 **Pfad anders?** In den YAML-Workflows die Zeile `export EMATCHEF_GIT_SSH_IDENTITY=…` an euren echten Key-Pfad anpassen (oder denselben Dateinamen auf dem Server verwenden).
 
-### Develop / Staging Auto-Deploy: API vs Hostpoint
+### Develop / Staging Auto-Deploy
 
 | Was | Workflow | Wann |
 |-----|----------|------|
 | **API** (`api-dev`) | `.github/workflows/cd-develop.yml` | Push auf `develop`, plus alle **30 Minuten** (Cron). Ist der Server schon auf `origin/develop`, wird der Deploy übersprungen. |
-| **Frontend Dev** (Hostpoint `dev` / `app-dev`) | `.github/workflows/ftp-deploy-develop.yml` | Nur wenn sich `frontend/**` (oder die Hostpoint-Build-Skripte) ändern — **nicht** bei reinen Backend-Pushes. Manuell: `workflow_dispatch`. |
+| **Frontend Dev** | `.github/workflows/deploy-frontend-develop.yml` | Frontend-Änderungen auf `develop` (rsync auf das Droplet). |
 | **API** (`api-staging`, Pfad `/opt/ematchef/staging`) | `.github/workflows/cd-staging.yml` | Push auf `staging`, plus Cron; Skip wenn schon aktuell. Secrets: `STAGING_DEPLOY_PATH` (+ optional `STAGING_SSH_*`, sonst `DEVELOP_SSH_*`). |
-| **Frontend Staging** (Hostpoint + Basic Auth) | `.github/workflows/ftp-deploy-staging.yml` | Frontend-Pfade auf `staging`; braucht `FTP_PATH_*_STAGING` und Basic-Auth-Secrets. |
+| **Frontend Staging** | `.github/workflows/deploy-frontend-staging.yml` | Frontend-Änderungen auf `staging` (rsync auf das Droplet). |
 
-Hostpoint muss also **nicht** bei jedem API-Deploy erneuert werden. Ein SPA-Teilupdate einzelner Vue-Dateien geht nicht (Vite-Hashes); bei Frontend-Änderungen baut CI `home` + `app` neu und lädt die Ordner vollständig hoch.
+Ein SPA-Teilupdate einzelner Vue-Dateien geht nicht (Vite-Hashes); bei Frontend-Änderungen baut die CI alles neu.
 
 ---
 

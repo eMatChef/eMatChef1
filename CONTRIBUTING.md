@@ -201,9 +201,6 @@ Fuer `CD Staging` (API auf dem Develop-Droplet):
 
 - `STAGING_DEPLOY_PATH` (z. B. `/opt/ematchef/staging`) — Pflicht
 - Optional `STAGING_SSH_*` (sonst Fallback auf `DEVELOP_SSH_*`)
-- Hostpoint: `FTP_PATH_MAIN_STAGING`, `FTP_PATH_APP_STAGING`
-- Basic Auth: `STAGING_BASIC_AUTH_USER`, `STAGING_BASIC_AUTH_PASSWORD`
-- Optional absolute `.htpasswd`-Pfade: `STAGING_BASIC_AUTH_HTPASSWD_PATH_HOME`, `STAGING_BASIC_AUTH_HTPASSWD_PATH_APP`
 
 Fuer `CD Prod`:
 
