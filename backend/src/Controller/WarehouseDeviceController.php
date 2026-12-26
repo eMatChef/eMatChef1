@@ -17,7 +17,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
  * App-Seite der Lager-Geräte: Kopplung freigeben (mw/dc), Geräte des Departments auflisten und widerrufen,
- * eigenen PIN setzen oder löschen.
+ * PIN je Gerät setzen oder zurücksetzen.
  */
 #[Route('/api/warehouse-devices', name: 'api_warehouse_devices_')]
 #[IsGranted('ROLE_USER')]
@@ -81,27 +81,36 @@ final class WarehouseDeviceController extends AbstractController
         };
     }
 
+    /** Lagerrollen sehen die Geräte und ob sie dort einen PIN haben; wer einen PIN hat, sehen nur mw/dc (zum Zurücksetzen). */
     #[Route('/departments/{departmentId}', name: 'list', methods: ['GET'])]
     public function list(string $departmentId): JsonResponse
     {
-        if (!$this->devices->canManage($this->user(), $departmentId)) {
+        $user = $this->user();
+        $canManage = $this->devices->canManage($user, $departmentId);
+        if (!$canManage && !$this->devices->canUse($user->getId(), $departmentId)) {
             return new JsonResponse(['error' => 'Keine Berechtigung'], 403);
         }
 
         $names = $this->userNames();
-        $rows = array_map(static fn (WarehouseDevice $d): array => [
-            'id' => $d->getId(),
-            'name' => $d->getName(),
-            'created_at' => $d->getCreatedAt()->format('c'),
-            'created_by' => $names($d->getCreatedByUserId()),
-            'expires_at' => $d->getExpiresAt()->format('c'),
-            'last_seen_at' => $d->getLastSeenAt()?->format('c'),
-            'last_unlock_at' => $d->getLastUnlockAt()?->format('c'),
-            'last_unlock_by' => $names($d->getLastUnlockUserId()),
-            'active' => $d->isActive(),
-        ], $this->devices->listForDepartment($departmentId));
+        $rows = array_map(function (WarehouseDevice $d) use ($names, $canManage, $user): array {
+            $withPin = $this->devices->unlockCandidates($d);
 
-        return new JsonResponse($rows);
+            return [
+                'id' => $d->getId(),
+                'name' => $d->getName(),
+                'created_at' => $d->getCreatedAt()->format('c'),
+                'created_by' => $names($d->getCreatedByUserId()),
+                'expires_at' => $d->getExpiresAt()->format('c'),
+                'last_seen_at' => $d->getLastSeenAt()?->format('c'),
+                'last_unlock_at' => $d->getLastUnlockAt()?->format('c'),
+                'last_unlock_by' => $names($d->getLastUnlockUserId()),
+                'active' => $d->isActive(),
+                'has_my_pin' => \in_array($user->getId(), array_column($withPin, 'id'), true),
+                'pin_users' => $canManage ? $withPin : [],
+            ];
+        }, $this->devices->listForDepartment($departmentId));
+
+        return new JsonResponse(['can_manage' => $canManage, 'devices' => $rows]);
     }
 
     #[Route('/departments/{departmentId}/{deviceId}', name: 'revoke', methods: ['DELETE'])]
@@ -119,32 +128,45 @@ final class WarehouseDeviceController extends AbstractController
         return new JsonResponse(null, 204);
     }
 
-    #[Route('/pin', name: 'pin_show', methods: ['GET'])]
-    public function pinStatus(): JsonResponse
+    /** Eigener PIN für dieses Gerät. Body: {"pin": "123456"} – genau 6 Ziffern. */
+    #[Route('/departments/{departmentId}/{deviceId}/pin', name: 'pin_set', methods: ['PUT'])]
+    public function setPin(string $departmentId, string $deviceId, Request $request): JsonResponse
     {
-        return new JsonResponse(['has_pin' => $this->user()->getDevicesPinHash() !== null]);
-    }
-
-    /** Body: {"pin": "123456"} – genau 6 Ziffern. */
-    #[Route('/pin', name: 'pin_set', methods: ['PUT'])]
-    public function setPin(Request $request): JsonResponse
-    {
+        if (!$this->devices->canUse($this->user()->getId(), $departmentId)) {
+            return new JsonResponse(['error' => 'Keine Berechtigung'], 403);
+        }
+        $device = $this->devices->findActive($departmentId, $deviceId);
+        if ($device === null) {
+            return new JsonResponse(['error' => 'Gerät nicht gefunden'], 404);
+        }
         $data = json_decode($request->getContent(), true);
         $pin = \is_array($data) ? (string) ($data['pin'] ?? '') : '';
         if (!WarehouseDeviceService::isValidPinFormat($pin)) {
             return new JsonResponse(['error' => 'Der PIN muss aus genau 6 Ziffern bestehen.'], 400);
         }
-        $this->devices->setPin($this->user(), $pin);
+        $this->devices->setPin($device, $this->user(), $pin);
 
-        return new JsonResponse(['has_pin' => true]);
+        return new JsonResponse(null, 204);
     }
 
-    #[Route('/pin', name: 'pin_delete', methods: ['DELETE'])]
-    public function deletePin(): JsonResponse
+    /** Eigenen PIN löschen oder, als mw/dc, den PIN einer anderen Person zurücksetzen (sie setzt danach selbst einen neuen). */
+    #[Route('/departments/{departmentId}/{deviceId}/pins/{userId}', name: 'pin_delete', methods: ['DELETE'])]
+    public function deletePin(string $departmentId, string $deviceId, string $userId): JsonResponse
     {
-        $this->devices->setPin($this->user(), null);
+        $user = $this->user();
+        $allowed = $userId === $user->getId()
+            ? $this->devices->canUse($userId, $departmentId)
+            : $this->devices->canManage($user, $departmentId);
+        if (!$allowed) {
+            return new JsonResponse(['error' => 'Keine Berechtigung'], 403);
+        }
+        $device = $this->devices->findActive($departmentId, $deviceId);
+        if ($device === null) {
+            return new JsonResponse(['error' => 'Gerät nicht gefunden'], 404);
+        }
+        $this->devices->removePin($device, $userId);
 
-        return new JsonResponse(['has_pin' => false]);
+        return new JsonResponse(null, 204);
     }
 
     private function codeLimited(string $token): bool

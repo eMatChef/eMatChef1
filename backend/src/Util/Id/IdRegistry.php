@@ -113,6 +113,7 @@ use App\Entity\DepartmentSetting;
 use App\Entity\DepartmentVehicle;
 use App\Entity\DisplayPairingRequest;
 use App\Entity\WarehouseDevice;
+use App\Entity\WarehouseDevicePin;
 use App\Entity\ExternalIdentity;
 use App\Entity\ExternalStructureIdentity;
 use App\Entity\Group;
@@ -322,6 +323,7 @@ final class IdRegistry
         DisplayPairingRequest::class => ['ppq', self::NONE],
         DepartmentPrintPreset::class => ['ppr', self::NONE],
         WarehouseDevice::class => ['pwd', self::NONE],
+        WarehouseDevicePin::class => ['pwp', self::NONE],
         PrintTaskItem::class => ['ppt', self::CREATED],
         AuditEvent::class => ['sae', self::CREATED],
         DemoSeedRecord::class => ['sds', self::NONE],

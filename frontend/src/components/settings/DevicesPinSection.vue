@@ -1,19 +1,17 @@
 <template>
-  <!-- PIN für gekoppelte Lager-Geräte (devices.); ohne PIN erscheint man dort nicht zur Auswahl. -->
-  <section data-testid="devices-pin-section">
-    <div class="mb-1 flex flex-wrap items-center gap-2">
-      <h4 class="text-[0.82rem] font-bold text-slate-700">{{ t('settings.warehouseDevices.pin.title') }}</h4>
+  <!-- Eigener PIN für genau dieses Lager-Gerät; ohne PIN erscheint man dort nicht zur Auswahl. mw/dc setzen PINs anderer zurück. -->
+  <section class="mt-3 border-t border-slate-200 pt-3" data-testid="devices-pin-section">
+    <div class="mb-2 flex flex-wrap items-center gap-2">
+      <h4 class="text-[0.9rem] font-bold text-slate-700">{{ t('settings.warehouseDevices.pin.title') }}</h4>
       <span
-        v-if="hasPin !== null"
         class="rounded-full px-2 py-0.5 text-[0.72rem] font-semibold"
-        :class="hasPin ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-700'"
+        :class="device.has_my_pin ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-700'"
       >
-        {{ hasPin ? t('settings.warehouseDevices.pin.statusSet') : t('settings.warehouseDevices.pin.statusNone') }}
+        {{ device.has_my_pin ? t('settings.warehouseDevices.pin.statusSet') : t('settings.warehouseDevices.pin.statusNone') }}
       </span>
     </div>
-    <p class="mb-3 text-[0.82rem] text-slate-500">{{ t('settings.warehouseDevices.pin.hint') }}</p>
 
-    <form class="flex flex-col gap-2" @submit.prevent="save">
+    <form v-if="editing" class="flex flex-col gap-2" @submit.prevent="save">
       <ETextField
         v-model="pin"
         type="password"
@@ -24,66 +22,87 @@
         hide-details="auto"
       />
       <small v-if="pin && !valid" class="text-[0.78rem] text-red-700">{{ t('settings.warehouseDevices.pin.invalid') }}</small>
-      <div class="flex flex-wrap justify-end gap-2">
-        <EButton v-if="hasPin" variant="text" size="small" type="button" :disabled="busy" @click="remove">
-          {{ t('settings.warehouseDevices.pin.remove') }}
-        </EButton>
-        <EButton variant="primary" size="small" type="submit" :loading="busy" :disabled="!valid">
-          {{ hasPin ? t('settings.warehouseDevices.pin.change') : t('settings.warehouseDevices.pin.set') }}
-        </EButton>
+      <div class="flex flex-wrap gap-2">
+        <EButton variant="primary" size="small" type="submit" :loading="busy" :disabled="!valid">{{ t('common.save') }}</EButton>
+        <EButton variant="text" size="small" type="button" :disabled="busy" @click="close">{{ t('common.cancel') }}</EButton>
       </div>
     </form>
+    <div v-else class="flex flex-wrap gap-2">
+      <EButton variant="secondary" size="small" @click="editing = true">
+        {{ device.has_my_pin ? t('settings.warehouseDevices.pin.change') : t('settings.warehouseDevices.pin.set') }}
+      </EButton>
+      <EButton v-if="device.has_my_pin && userId" variant="text" size="small" :disabled="busy" @click="remove(userId)">
+        {{ t('settings.warehouseDevices.pin.remove') }}
+      </EButton>
+    </div>
+
+    <template v-if="others.length">
+      <h4 class="mb-1 mt-3 text-[0.9rem] font-bold text-slate-700">{{ t('settings.warehouseDevices.pin.others') }}</h4>
+      <ul class="m-0 list-none p-0">
+        <li v-for="u in others" :key="u.id" class="flex flex-wrap items-center justify-between gap-2">
+          <span>{{ u.name }}</span>
+          <EButton variant="text" size="small" :disabled="busy" @click="reset(u)">{{ t('settings.warehouseDevices.pin.reset') }}</EButton>
+        </li>
+      </ul>
+    </template>
   </section>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { EButton, ETextField } from '@/components/form/base'
+import { useConfirm } from '@/composables/useConfirm'
 import { useToast } from '@/composables/useToast'
-import { deleteDevicesPin, getDevicesPinStatus, setDevicesPin } from '@/api/warehouseDevices'
+import { deleteDevicePin, setDevicePin, type WarehouseDeviceRow } from '@/api/warehouseDevices'
+import { useAuthStore } from '@/stores/auth'
+
+const props = defineProps<{ departmentId: string; device: WarehouseDeviceRow }>()
+const emit = defineEmits<{ changed: [] }>()
 
 const { t } = useI18n()
 const toast = useToast()
+const confirm = useConfirm()
+const authStore = useAuthStore()
 
-const hasPin = ref<boolean | null>(null)
+const userId = computed(() => authStore.userId)
+const others = computed(() => props.device.pin_users.filter((u) => u.id !== userId.value))
+const editing = ref(false)
 const pin = ref('')
 const busy = ref(false)
 const valid = computed(() => /^\d{6}$/.test(pin.value))
 
+function close() {
+  editing.value = false
+  pin.value = ''
+}
+
+async function run(action: () => Promise<void>, success: string) {
+  busy.value = true
+  try {
+    await action()
+    close()
+    toast.success(success)
+    emit('changed')
+  } catch (err) {
+    const code = (err as { response?: { data?: { error?: string } } })?.response?.data?.error
+    toast.error(code === 'reauth_required' ? t('settings.warehouseDevices.pin.reauth') : t('settings.warehouseDevices.pin.failed'))
+  } finally {
+    busy.value = false
+  }
+}
+
 async function save() {
   if (!valid.value) return
-  busy.value = true
-  try {
-    await setDevicesPin(pin.value)
-    hasPin.value = true
-    pin.value = ''
-    toast.success(t('settings.warehouseDevices.pin.saved'))
-  } catch (err) {
-    toast.error(failText(err))
-  } finally {
-    busy.value = false
-  }
+  await run(() => setDevicePin(props.departmentId, props.device.id, pin.value), t('settings.warehouseDevices.pin.saved'))
 }
 
-function failText(err: unknown): string {
-  const code = (err as { response?: { data?: { error?: string } } })?.response?.data?.error
-  return code === 'reauth_required' ? t('settings.warehouseDevices.pin.reauth') : t('settings.warehouseDevices.pin.failed')
+async function remove(id: string) {
+  await run(() => deleteDevicePin(props.departmentId, props.device.id, id), t('settings.warehouseDevices.pin.removed'))
 }
 
-async function remove() {
-  busy.value = true
-  try {
-    await deleteDevicesPin()
-    hasPin.value = false
-  } catch (err) {
-    toast.error(failText(err))
-  } finally {
-    busy.value = false
-  }
+async function reset(u: { id: string; name: string }) {
+  const message = t('settings.warehouseDevices.pin.resetConfirm', { name: u.name, device: props.device.name })
+  if (await confirm.confirm({ title: t('settings.warehouseDevices.pin.reset'), message, variant: 'warning' })) await remove(u.id)
 }
-
-onMounted(async () => {
-  hasPin.value = await getDevicesPinStatus().catch(() => null)
-})
 </script>
