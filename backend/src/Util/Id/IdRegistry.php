@@ -177,6 +177,7 @@ use App\Entity\UserRecoveryCode;
 use App\Entity\UserSession;
 use App\Entity\UserPasskey;
 use App\Entity\UserTotp;
+use App\Entity\RepairOrder;
 use App\Entity\WorkshopTicket;
 use App\Entity\WorkshopTicketHistory;
 
@@ -336,6 +337,7 @@ final class IdRegistry
         UserTotp::class => ['sto', self::NONE],
         DepartmentRepairTemplate::class => ['wdr', self::NONE],
         WorkshopTicketHistory::class => ['whi', self::CREATED],
+        RepairOrder::class => ['wro', self::CREATED],
         RepairTemplate::class => ['wrt', self::NONE],
         WorkshopTicket::class => ['wtk', self::CREATED],
         SupplierCatalogItem::class => ['xci', self::NONE],

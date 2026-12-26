@@ -25,10 +25,10 @@ mehrere Zelte zu einem Auftrag bündeln, Lieferdetails angeben, Fortschritt verf
 | Preise je Firma `supplier_repair_template` und je Department `department_repair_template` (nur Preise, keine eigene Struktur) | `IMPLEMENTIERT` |
 | Material ↔ Vorlage über `material_item.repair_template_key` | `IMPLEMENTIERT` |
 | Eigene Vorlagen der Firma (`repair_template.owner_supplier_company_id`, Hersteller), Kopie aus Plattform-Vorlage, Teile/Positionen im Portal bearbeiten | `IMPLEMENTIERT` (#430) |
+| Reparaturauftrag mit mehreren Tickets, Kostendach, Freigabe bei Überschreitung, Rechnung als PDF (`repair_order`) | `IMPLEMENTIERT` (#431) |
 | Tarif der Firma gegenüber der Plattform (`billing_tier`, `contract_until`, Notiz), nur Superadmin | `IMPLEMENTIERT` (#434) |
 
-Lücken: keine Favoriten zwischen Verein und Firma; Bilder und Diagramm-Markierungen eigener Vorlagen noch nicht im Portal editierbar; ein Auftrag
-umfasst genau ein Ticket; kein Kostendach; Zuweisung prüft nicht, ob die Firma aktiv ist.
+Lücken: Bilder und Diagramm-Markierungen eigener Vorlagen noch nicht im Portal editierbar; Favoriten-Konditionen (#432).
 
 ## 3. Entscheide (PO, 14.12.2026)
 
@@ -124,7 +124,7 @@ Umsetzung (`IMPLEMENTIERT`, #429):
 `ENTSCHIEDEN` (PO, 14.12.2026, F3): Eine Firma darf Vorlagen für fremde Marken anlegen (z. B. Spatz-Zelte bei
 Zelthangar). Hersteller ist ein Feld der Vorlage, nicht die Firma.
 
-### 4.3 Reparaturauftrag `GEPLANT`
+### 4.3 Reparaturauftrag `IMPLEMENTIERT` (#431)
 
 Neue Entity `repair_order` bündelt mehrere Werkstatt-Tickets eines Departments an eine Firma:
 
@@ -138,6 +138,25 @@ Neue Entity `repair_order` bündelt mehrere Werkstatt-Tickets eines Departments 
 - `ENTSCHIEDEN` (PO, 14.12.2026, F7): Die Firma repariert bis zum Kostendach ohne Rückfrage. Nur wenn es überschritten
   wird, geht der Auftrag in `quote_needed` und wartet auf die Freigabe des MW.
 - Rückmeldung landet in der Reparaturhistorie des Materials beim Verein.
+
+Umsetzung (#431):
+- Tabelle `repair_order` (Department, Firma, Kontakt = Ersteller, Lieferart `shipping`/`dropoff`, Rücksendeadresse,
+  `cost_cap`, Bemerkung, `estimated_total`, `final_amount`, Rechnung als PDF); `workshop_ticket.repair_order_id` (SET NULL).
+  Logik in `RepairOrderService`, Übergänge je Seite in `RepairOrder`.
+- In einen Auftrag kommen nur externe Tickets (`external_repair`, `external_cleaning`) des Departments, die noch nicht
+  gesendet sind und in keinem anderen Auftrag stecken. Erteilen sendet jedes Ticket über den bestehenden Weg
+  «an Lieferant senden»; die Firma bearbeitet und schliesst jedes Ticket wie bisher unter «Reparaturen» ab.
+- Verein (Recht `workshop.manage`): `GET`/`POST /api/departments/{id}/repair-orders`, `PATCH …/{auftrag}` (nur Entwurf),
+  `POST …/{auftrag}/transition` mit `submitted`, `cancelled` (Entwurf, erteilt), `in_progress` (Freigabe: Schätzung wird
+  neues Kostendach), `completed` (Material zurückerhalten). UI: Werkstatt → «Reparaturaufträge».
+- Firma (Capability `repairs`): `GET /api/supplier-companies/{id}/repair-orders` (ohne Entwürfe), `PATCH …/{auftrag}` mit
+  `estimated_total` (über dem Kostendach → `quote_needed`, darunter zurück zu `in_progress`) und `final_amount`,
+  `POST …/{auftrag}/transition` mit `received`, `in_progress`, `shipped` (nur mit Schlussbetrag und wenn alle Tickets
+  abgeschlossen sind), `POST …/{auftrag}/invoice` (PDF, Feld `invoice`). UI: Firmenportal → «Reparaturaufträge».
+- Rechnung unter `/media/{department}/documents/repair-order/{auftrag}/…`; sehen dürfen sie die Werkstatt des Vereins und
+  Mitglieder der beauftragten Firma.
+- Stornieren löst die Tickets vom Auftrag; bereits gesendete Tickets bleiben der Firma zugewiesen und werden in der
+  Werkstatt weiterbearbeitet.
 
 ### 4.4 Datentrennung
 

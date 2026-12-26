@@ -91,6 +91,8 @@ export interface WorkshopTicket {
   strategy_label: string
   phase: TicketPhase | null
   phase_label: string | null
+  /** Reparaturauftrag, in dem das Ticket an die Firma geht */
+  repair_order_id?: string | null
   title: string
   description: string | null
   estimated_cost: string | null
