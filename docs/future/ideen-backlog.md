@@ -63,7 +63,8 @@ Bewertung: Impact und Aufwand je **1 (niedrig) … 5 (hoch)**. Priorität ≈ ho
 - Inventur
 - Fremde Barcodes scannen / suchen ob existent (z. B. Phönix)
 - EMC-ID und Barcode trennen (oder in Batch, nicht zentral am Mat)
-- Handheld erkennen → Scanseite anbieten; Multilogin; PIN-Login wenn freigegeben
+- Handheld erkennen → Scanseite anbieten; Multilogin; PIN-Login ist umgesetzt → [devices/](../devices/README.md)
+- Universal-Scan-Hub und Retour (D4) auf den Lager-Geräten → [devices/](../devices/README.md#universal-scan-hub-soll)
 
 ### Verbrauchsmat, Barcodes, QR
 
