@@ -10,6 +10,7 @@ import {
   gaPlaceCreateKinds,
   gaPlaceKind,
   mapPointFromClick,
+  mapPointFromLatLng,
   overlayImageAspectRatio,
 } from '@/utils/grossanlassGaMap'
 import type { GaMap } from '@/api/grossanlassLogistics'
@@ -85,5 +86,14 @@ describe('grossanlassGaMap', () => {
     expect(gaMapOverlayOpacity(0.92, true)).toBeCloseTo(0.78)
     expect(gaMapOverlayOpacity(null, false)).toBe(0.92)
     expect(gaMapOverlayOpacity(0.35, false)).toBe(0.35)
+  })
+
+  it('berechnet die Planposition aus Koordinate und Plan-Ausrichtung', () => {
+    const bounds = { north: 47.0, south: 46.0, east: 8.0, west: 7.0 }
+    expect(mapPointFromLatLng(46.5, 7.25, bounds)).toEqual({ x: 0.25, y: 0.5 })
+    expect(mapPointFromLatLng(47.01, 7.0, bounds)).toEqual({ x: 0, y: 0 })
+    expect(mapPointFromLatLng(45.0, 7.5, bounds)).toBeNull()
+    expect(mapPointFromLatLng(null, 7.5, bounds)).toBeNull()
+    expect(mapPointFromLatLng(46.5, 7.5, null)).toBeNull()
   })
 })

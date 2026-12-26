@@ -12,6 +12,7 @@ use App\Entity\PublicCode;
 use App\Entity\StorageRack;
 use App\Entity\StorageSlot;
 use App\Entity\WorkshopTicket;
+use App\Service\Log\LogService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
@@ -31,6 +32,7 @@ class PublicCodeService
         private EntityManagerInterface $entityManager,
         #[Autowire('%env(APP_FRONTEND_URL)%')] private string $appFrontendUrl,
         #[Autowire('%env(APP_PUBLIC_QR_URL)%')] private string $appPublicQrUrl,
+        private LogService $logService,
     ) {
         $trimmedQr = trim($this->appPublicQrUrl);
         $this->publicQrBaseUrl = $trimmedQr !== ''
@@ -439,7 +441,10 @@ class PublicCodeService
             return $existing;
         }
 
-        return $this->createEntry('material', $materialId, $material->getDepartmentId(), true, $createdByUserId);
+        $entry = $this->createEntry('material', $materialId, $material->getDepartmentId(), true, $createdByUserId);
+        $this->logService->material($material, 'material.qr_created', ['public_code' => ['old' => null, 'new' => $entry->getPublicCode()]]);
+
+        return $entry;
     }
 
     /**
@@ -471,7 +476,10 @@ class PublicCodeService
             );
         }
 
-        return $this->createEntry('batch', $batchId, $batch->getMaterialItem()->getDepartmentId(), true, $createdByUserId);
+        $entry = $this->createEntry('batch', $batchId, $batch->getMaterialItem()->getDepartmentId(), true, $createdByUserId);
+        $this->logService->material($batch->getMaterialItem(), 'batch.qr_created', ['public_code' => ['old' => null, 'new' => $entry->getPublicCode()]], [['type' => 'batch', 'id' => $batchId]]);
+
+        return $entry;
     }
 
     /**

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Integration;
 
 use App\Entity\User;
+use App\Service\Log\LogService;
 use App\Service\Public\PublicCodeFormat;
 use App\Service\Public\PublicCodeService;
 use App\Service\Public\QrResolver;
@@ -49,7 +50,7 @@ final class QrResolverIntegrationTest extends TestCase
 
         $admin = $this->createStub(AdminCapabilityChecker::class);
         $admin->method('canAdministerDepartment')->willReturn(false);
-        $publicCodes = new PublicCodeService($this->em, 'https://app.ematchef.test', 'https://qr.ematchef.test');
+        $publicCodes = new PublicCodeService($this->em, 'https://app.ematchef.test', 'https://qr.ematchef.test', new LogService($this->em));
         $this->resolver = new QrResolver($this->em, $publicCodes, new DepartmentAccessGuard($this->em, $admin));
     }
 

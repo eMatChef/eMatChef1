@@ -120,6 +120,7 @@ use App\Entity\GroupMembership;
 use App\Entity\InboxMessage;
 use App\Entity\InventoryTask;
 use App\Entity\JoinRequest;
+use App\Entity\LogDepMaterial;
 use App\Entity\LogSystemMail;
 use App\Entity\MaterialBatch;
 use App\Entity\MaterialComboComponent;
@@ -280,6 +281,7 @@ final class IdRegistry
         MaterialComboOption::class => ['mco', self::NONE],
         MaterialHistory::class => ['mhi', self::CREATED],
         InventoryTask::class => ['min', self::CREATED],
+        LogDepMaterial::class => ['mlg', self::CREATED],
         MaterialItem::class => ['mit', self::NONE],
         MaterialRelatedAccessory::class => ['mra', self::NONE],
         StorageRack::class => ['mrk', self::NONE],

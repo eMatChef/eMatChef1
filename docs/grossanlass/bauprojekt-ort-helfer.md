@@ -36,7 +36,7 @@ Ein **Bauprojekt** (Bühne, Wasserstelle) ist Ort + grobes Zeitfenster + zwei Li
 GA-Ort ─────────────────┬── kind (bauprojekt | unterlager | anfahrt | poi)
   QR /i/ga/{code}       ├── group_id? → Bauprojekt / Ressort
                         ├── unterlager_id?
-                        └── Position: WGS84; Stern = auf Stammdaten; map_x / map_y auf dem Geländeplan
+                        └── Position: WGS84; Stern = auf Stammdaten; Planposition berechnet
 
 Lagerstandort (Lagerplatz)  Address type=storage · QR /i/l/ sichtbar am Standort — kein Event-GA-Ort
 
@@ -103,7 +103,7 @@ Tab Standorte — alle Pins, inkl. Bauprojekt
   └── optional Overlay = eigener Hintergrund
 ```
 
-GA-Ort: `latitude` / `longitude` auf der Leaflet-Karte. Liegt ein Overlay mit Bounds, werden `map_id` + `map_x` / `map_y` (0–1 auf dem Bild) mitgeführt — für Druck und Scan-Ausschnitt.
+GA-Ort: `latitude` / `longitude` auf der Leaflet-Karte. Liegt ein Overlay mit Bounds, wird `map_id` mitgeführt; die Position auf dem Bild (0–1) rechnet das Frontend aus Koordinate und Bounds (`mapPointFromLatLng`) — für Druck und Scan-Ausschnitt. Gespeichert wird sie nicht.
 
 Nicht: zweite Bild-Karte neben Stammdaten, nicht `Address.event_poi` als Pack-Ziel, nicht Lager-QR. Punkte = GA-Orte.
 

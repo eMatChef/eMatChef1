@@ -6,8 +6,11 @@ use App\Security\Permission\DepartmentPermission;
 use App\Service\Security\DepartmentPermissionChecker;
 use App\Entity\Department;
 use App\Entity\Membership;
+use App\Entity\MaterialBatch;
+use App\Entity\MaterialItem;
 use App\Entity\PrintTaskItem;
 use App\Entity\User;
+use App\Service\Log\LogService;
 use App\Service\Print\MaterialQrExportCollector;
 use App\Service\Print\MaterialQrPdfService;
 use Doctrine\ORM\EntityManagerInterface;
@@ -28,6 +31,7 @@ class PrintTaskController extends AbstractController
         private MaterialQrPdfService $materialQrPdfService,
         private PdfResponseFactory $pdfResponses,
         private DepartmentPermissionChecker $permissions,
+        private LogService $logService,
     ) {}
 
     #[Route('', name: 'list', methods: ['GET'])]
@@ -180,6 +184,9 @@ class PrintTaskController extends AbstractController
         $accessCheck = $this->assertCanManageMaterial($item->getDepartmentId());
         if ($accessCheck instanceof JsonResponse) return $accessCheck;
 
+        if ($item->getStatus() !== 'printed') {
+            $this->logPrinted($item);
+        }
         $item->setStatus('printed');
         $item->setPrintedAt(new \DateTime());
         $this->entityManager->flush();
@@ -307,6 +314,22 @@ class PrintTaskController extends AbstractController
         );
 
         return new JsonResponse(['deleted' => $deleted]);
+    }
+
+    /** Nur Material und Charge haben einen Verlauf; die Objekt-ID stammt vom Client, darum muss das Department passen. */
+    private function logPrinted(PrintTaskItem $item): void
+    {
+        $batch = $item->getEntityType() === 'batch' ? $this->entityManager->find(MaterialBatch::class, $item->getEntityId()) : null;
+        $material = $item->getEntityType() === 'material' ? $this->entityManager->find(MaterialItem::class, $item->getEntityId()) : $batch?->getMaterialItem();
+        if ($material === null || $material->getDepartmentId() !== $item->getDepartmentId()) {
+            return;
+        }
+        $this->logService->material(
+            $material,
+            $item->getEntityType() . '.qr_printed',
+            $item->getPublicCode() !== null ? ['public_code' => ['old' => null, 'new' => $item->getPublicCode()]] : [],
+            $batch !== null ? [['type' => 'batch', 'id' => (string) $batch->getId()]] : [],
+        );
     }
 
     private function serializeItem(PrintTaskItem $item): array
