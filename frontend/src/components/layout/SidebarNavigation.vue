@@ -787,6 +787,7 @@ const isSupplierTemplatesActive = computed(
 const isSupplierRepairsActive = computed(
   () => isSupplierRoute.value && /\/repairs(\/|$)/.test(route.path) && !route.path.includes('/repair-templates'),
 )
+const isSupplierRepairOrdersActive = computed(() => isSupplierRoute.value && route.path.includes('/repair-orders'))
 const isSupplierRepairTemplatesActive = computed(
   () => isSupplierRoute.value && route.path.includes('/repair-templates'),
 )
@@ -828,6 +829,13 @@ const supplierNavItems = computed((): SupplierNavItem[] => {
       icon: 'mdi-hammer-wrench',
       label: t('sidebar.myCompanyRepairs'),
       active: isSupplierRepairsActive.value,
+    })
+    items.push({
+      id: 'repair-orders',
+      path: '/repair-orders',
+      icon: 'mdi-truck-delivery-outline',
+      label: t('sidebar.myCompanyRepairOrders'),
+      active: isSupplierRepairOrdersActive.value,
     })
     items.push({
       id: 'repair-templates',

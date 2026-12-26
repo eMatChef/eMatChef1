@@ -203,6 +203,7 @@ class LogService
         'group_id' => 'SELECT id, name FROM "group" WHERE id IN (?)',
         'address_id' => 'SELECT id, name FROM address WHERE id IN (?) AND name IS NOT NULL',
         'supplier_company_id' => 'SELECT id, name FROM supplier_company WHERE id IN (?)',
+        'repair_order_id' => "SELECT id, to_char(created_at, 'DD.MM.YYYY') FROM repair_order WHERE id IN (?)",
         'subject:activity' => 'SELECT id, name FROM activity WHERE id IN (?)',
         'subject:workshop_ticket' => 'SELECT id, title FROM workshop_ticket WHERE id IN (?)',
     ];

@@ -162,6 +162,7 @@
         "supplierTemplates": "My company · Templates · eMatChef",
         "supplierRepairs": "My company · Repairs · eMatChef",
         "supplierRepairTemplates": "My company · Repair templates · eMatChef",
+        "supplierRepairOrders": "My company · Repair orders · eMatChef",
         "settingsSupplierDeliveries": "Settings · Supplier deliveries · eMatChef",
         "settingsFixedDates": "Settings · Fixed dates · eMatChef",
         "globalSearch": "Search · eMatChef",
@@ -1986,6 +1987,7 @@
     "myCompanyDeliveries": "Deliveries",
     "myCompanyTemplates": "Templates",
     "myCompanyRepairs": "Repairs",
+    "myCompanyRepairOrders": "Repair orders",
     "myCompanyRepairTemplates": "Repair templates",
     "devUiPlayground": "UI Sandbox",
     "planung": "Planning",
@@ -2347,6 +2349,66 @@
     },
     "errors": {
       "nameRequired": "Name is required."
+    }
+  },
+  "repairOrders": {
+    "title": "Repair orders",
+    "hint": "An order bundles several external workshop tickets for one company. The company repairs up to the cost cap without asking.",
+    "supplierHint": "Orders from clubs with several items. If your estimate exceeds the cost cap, the order waits for the club's approval. Complete all tickets under \"Repairs\" before shipping.",
+    "empty": "No repair orders yet",
+    "new": "New order",
+    "noEligibleTickets": "No matching tickets. Orders take external repair or cleaning tickets that have not yet been sent to a company.",
+    "deliveryMethod": "Delivery",
+    "delivery": {
+      "shipping": "Shipping",
+      "dropoff": "Drop-off"
+    },
+    "returnAddress": "Return address",
+    "costCap": "Cost cap (CHF)",
+    "costCapHint": "The company repairs up to this amount without asking. Empty = no cost cap.",
+    "note": "Note",
+    "contact": "Contact",
+    "estimatedTotal": "Estimate (CHF)",
+    "estimateHint": "Above the cost cap, the order waits for the club's approval.",
+    "finalAmount": "Final amount (CHF)",
+    "invoice": "Invoice (PDF)",
+    "uploadInvoice": "Upload invoice (PDF)",
+    "replaceInvoice": "Replace invoice",
+    "ticketsHint": "Items, photos and completion per item under \"Repairs\".",
+    "saveDraft": "Save as draft",
+    "saveAndSubmit": "Place order",
+    "submitted": "Order placed",
+    "saved": "Saved",
+    "cancelTitle": "Cancel order",
+    "cancelMessage": "The tickets go back to the workshop. Tickets already sent stay assigned to the company.",
+    "errorLoad": "Orders could not be loaded",
+    "errorSave": "Action failed",
+    "columns": {
+      "company": "Company",
+      "status": "Status",
+      "tickets": "Items",
+      "amounts": "Amounts"
+    },
+    "status": {
+      "draft": "Draft",
+      "submitted": "Placed",
+      "received": "Received",
+      "in_progress": "In progress",
+      "quote_needed": "Approval needed",
+      "shipped": "Shipped back",
+      "completed": "Completed",
+      "cancelled": "Cancelled"
+    },
+    "departmentAction": {
+      "submitted": "Place",
+      "cancelled": "Cancel",
+      "in_progress": "Approve estimate",
+      "completed": "Received back"
+    },
+    "supplierAction": {
+      "received": "Items received",
+      "in_progress": "Start work",
+      "shipped": "Ship back"
     }
   },
   "supplierRepairs": {
@@ -7984,6 +8046,7 @@
         "priority": "Priority",
         "strategy": "Approach",
         "assigned_to_user_id": "Assigned to",
+        "repair_order_id": "Repair order from",
         "assigned_to_supplier_company_id": "Company",
         "estimated_cost": "Estimated cost (CHF)",
         "actual_cost": "Cost (CHF)",

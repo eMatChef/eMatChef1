@@ -9,7 +9,6 @@ use App\Entity\UserSession;
 use App\Enum\AuthMethod;
 use App\Repository\UserSessionRepository;
 use App\Service\Auth\CurrentAuthSession;
-use App\Service\Auth\LegacySessionCutoff;
 use App\Service\Auth\UserSessionManager;
 use Gesdinet\JWTRefreshTokenBundle\Security\Http\Authenticator\Token\PostRefreshTokenAuthenticationToken;
 use Lexik\Bundle\JWTAuthenticationBundle\Event\JWTAuthenticatedEvent;
@@ -31,7 +30,7 @@ use Symfony\Component\Security\Http\Authenticator\Token\PostAuthenticationToken;
  * - alles andere: kein JWT ohne bekannte Sitzung (LogicException).
  *
  * Prüfung (JWT_DECODED, vor dem Laden des Users und vor dem UserChecker): Sitzung muss existieren,
- * dem User des Tokens gehören und darf nicht widerrufen sein. JWTs ohne `sid` nur befristet (LegacySessionCutoff).
+ * dem User des Tokens gehören und darf nicht widerrufen sein. JWTs ohne `sid` sind ungültig.
  */
 final class JwtSessionSubscriber implements EventSubscriberInterface
 {
@@ -51,7 +50,6 @@ final class JwtSessionSubscriber implements EventSubscriberInterface
         private readonly UserSessionManager $sessionManager,
         private readonly UserSessionRepository $sessionRepository,
         private readonly CurrentAuthSession $currentSession,
-        private readonly LegacySessionCutoff $legacyCutoff,
         private readonly TokenStorageInterface $tokenStorage,
         private readonly RequestStack $requestStack,
     ) {
@@ -87,14 +85,6 @@ final class JwtSessionSubscriber implements EventSubscriberInterface
     {
         $payload = $event->getPayload();
         $sid = $payload[self::CLAIM] ?? null;
-
-        if ($sid === null) {
-            if (!$this->legacyCutoff->allowsJwtWithoutSid($payload)) {
-                $event->markAsInvalid();
-            }
-
-            return;
-        }
 
         $session = \is_string($sid) ? $this->sessionRepository->findOneById($sid) : null;
         if (

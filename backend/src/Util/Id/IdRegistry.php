@@ -112,6 +112,7 @@ use App\Entity\DepartmentRepairTemplate;
 use App\Entity\DepartmentSetting;
 use App\Entity\DepartmentVehicle;
 use App\Entity\DisplayPairingRequest;
+use App\Entity\WarehouseDevice;
 use App\Entity\ExternalIdentity;
 use App\Entity\ExternalStructureIdentity;
 use App\Entity\Group;
@@ -178,6 +179,7 @@ use App\Entity\UserRecoveryCode;
 use App\Entity\UserSession;
 use App\Entity\UserPasskey;
 use App\Entity\UserTotp;
+use App\Entity\RepairOrder;
 use App\Entity\WorkshopTicket;
 use App\Entity\WorkshopTicketHistory;
 
@@ -323,6 +325,7 @@ final class IdRegistry
         PublicCode::class => ['ppc', self::NONE],
         DisplayPairingRequest::class => ['ppq', self::NONE],
         DepartmentPrintPreset::class => ['ppr', self::NONE],
+        WarehouseDevice::class => ['pwd', self::NONE],
         PrintTaskItem::class => ['ppt', self::CREATED],
         AuditEvent::class => ['sae', self::CREATED],
         DemoSeedRecord::class => ['sds', self::NONE],
@@ -338,6 +341,7 @@ final class IdRegistry
         UserTotp::class => ['sto', self::NONE],
         DepartmentRepairTemplate::class => ['wdr', self::NONE],
         WorkshopTicketHistory::class => ['whi', self::CREATED],
+        RepairOrder::class => ['wro', self::CREATED],
         RepairTemplate::class => ['wrt', self::NONE],
         WorkshopTicket::class => ['wtk', self::CREATED],
         SupplierCatalogItem::class => ['xci', self::NONE],

@@ -36,7 +36,6 @@ class UserSessionManager
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
         private readonly RefreshTokenRevoker $refreshTokenRevoker,
-        private readonly LegacySessionCutoff $legacyCutoff,
         private readonly RequestStack $requestStack,
         private readonly TrustedDeviceService $trustedDevices,
         private readonly AuditLogger $auditLogger,
@@ -48,14 +47,12 @@ class UserSessionManager
         $userAgent = $this->requestStack->getCurrentRequest()?->headers->get('User-Agent');
         $session = new UserSession($user, $authMethod, $userAgent);
         $this->entityManager->persist($session);
-        if ($authMethod !== AuthMethod::LEGACY) {
-            $changes = ['auth_method' => ['old' => null, 'new' => $authMethod->value]];
-            if ($mfaSource !== null) {
-                // totp | recovery_code | trusted_device; ohne MFA-Schritt fehlt das Feld.
-                $changes['mfa_source'] = ['old' => null, 'new' => $mfaSource];
-            }
-            $this->auditLogger->log('user', $user->getId(), 'login_success', $user, $user, null, $changes);
+        $changes = ['auth_method' => ['old' => null, 'new' => $authMethod->value]];
+        if ($mfaSource !== null) {
+            // totp | recovery_code | trusted_device; ohne MFA-Schritt fehlt das Feld.
+            $changes['mfa_source'] = ['old' => null, 'new' => $mfaSource];
         }
+        $this->auditLogger->log('user', $user->getId(), 'login_success', $user, $user, null, $changes);
         $this->entityManager->flush();
 
         return $session;
@@ -80,6 +77,22 @@ class UserSessionManager
             ->findBy(['user' => $user, 'revokedAt' => null], ['lastSeenAt' => 'DESC'], 50);
 
         return $sessions;
+    }
+
+    /** Aufbewahrung der Zugriffsliste (Entscheid PO, 2026-12-17): beendete oder seit 90 Tagen ungenutzte Sitzungen löschen. */
+    public const RETENTION_DAYS = 90;
+
+    /** Löscht Sitzungen, die seit RETENTION_DAYS beendet oder ungenutzt sind (Refresh-Tokens fallen per FK mit). */
+    public function purgeExpired(?\DateTimeInterface $now = null): int
+    {
+        $cutoff = (\DateTime::createFromInterface($now ?? new \DateTime()))->modify('-' . self::RETENTION_DAYS . ' days');
+
+        return (int) $this->entityManager->createQueryBuilder()
+            ->delete(UserSession::class, 's')
+            ->where('s.lastSeenAt < :cutoff OR s.revokedAt < :cutoff')
+            ->setParameter('cutoff', $cutoff)
+            ->getQuery()
+            ->execute();
     }
 
     /**
@@ -116,23 +129,14 @@ class UserSessionManager
     }
 
     /**
-     * Sitzung für einen Refresh: bestehende Sitzung des Tokens, oder befristet eine Legacy-Sitzung
-     * für Tokens aus der Zeit vor UserSession.
+     * Sitzung des Refresh-Tokens; Tokens ohne Sitzung sind ungültig.
      *
      * @throws CustomUserMessageAuthenticationException
      */
     public function resolveForRefresh(RefreshToken $refreshToken, User $user): UserSession
     {
         $session = $refreshToken->getSession();
-        if ($session === null) {
-            if (!$this->legacyCutoff->allowsRefreshTokenWithoutSession($refreshToken)) {
-                throw new CustomUserMessageAuthenticationException('Sitzung ungültig.');
-            }
-
-            return $this->startSession($user, AuthMethod::LEGACY);
-        }
-
-        if ($session->isRevoked() || $session->getUser()->getId() !== $user->getId()) {
+        if ($session === null || $session->isRevoked() || $session->getUser()->getId() !== $user->getId()) {
             throw new CustomUserMessageAuthenticationException('Sitzung ungültig.');
         }
 

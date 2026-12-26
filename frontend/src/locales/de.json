@@ -187,6 +187,7 @@
         "supplierTemplates": "Meine Firma · Vorlagen · eMatChef",
         "supplierRepairs": "Meine Firma · Reparaturen · eMatChef",
         "supplierRepairTemplates": "Meine Firma · Reparatur-Vorlagen · eMatChef",
+        "supplierRepairOrders": "Meine Firma · Reparaturaufträge · eMatChef",
         "settingsSupplierDeliveries": "Einstellungen · Lieferanten-Übergaben · eMatChef",
         "accountingGroupCosts": "Gruppenkosten · eMatChef",
         "accountingAmortization": "Abschreibung · eMatChef",
@@ -217,7 +218,46 @@
   },
   "devices": {
     "brand": "eMatChef Lager",
-    "logout": "Abmelden",
+    "logout": "Sperren",
+    "pair": {
+      "title": "Gerät koppeln",
+      "lead": "Dieses Gerät ist noch nicht für das Lager freigegeben.",
+      "qrAlt": "QR-Code zum Koppeln",
+      "preparing": "Kopplung wird vorbereitet …",
+      "startError": "Kopplung konnte nicht gestartet werden. Neuer Versuch in Kürze.",
+      "verifyCode": "Kontrollcode",
+      "step1": "Materialchef oder Departementschef öffnet die App und scannt den QR-Code.",
+      "step2": "Department wählen, Gerät benennen und freigeben.",
+      "step3": "Danach meldest du dich hier mit deinem PIN an.",
+      "sameDevice": "Auf diesem Gerät freigeben (Login als Materialchef nötig)"
+    },
+    "pairConfirm": {
+      "title": "Lager-Gerät freigeben",
+      "verify": "Stimmt der Kontrollcode mit dem Gerät überein?",
+      "department": "Department",
+      "name": "Name des Geräts",
+      "namePlaceholder": "z. B. Handy Clara oder Scanner Lager 1",
+      "confirm": "Gerät freigeben",
+      "done": "Das Gerät ist gekoppelt. Auf dem Gerät geht es jetzt mit der PIN-Anmeldung weiter.",
+      "noDepartments": "Du darfst in keinem Department Lager-Geräte koppeln. Das dürfen Materialchef und Departementschef.",
+      "expired": "Die Kopplungsanfrage ist abgelaufen oder wurde schon verwendet. Auf dem Gerät erscheint ein neuer QR-Code.",
+      "forbidden": "Keine Berechtigung für dieses Department.",
+      "failed": "Freigabe fehlgeschlagen. Bitte erneut versuchen.",
+      "reauthHint": "Zur Sicherheit bitte zuerst neu anmelden (Passwort oder Passkey). Danach geht es hier weiter.",
+      "reauth": "Neu anmelden"
+    },
+    "unlock": {
+      "whoAreYou": "Wer arbeitet?",
+      "noUsers": "Noch niemand hat einen PIN gesetzt. Den PIN setzt man in der App unter Profil → Anmeldung.",
+      "noAccess": "Dieses Konto hat keine Lagerrolle in diesem Department.",
+      "pinFor": "PIN für {name}",
+      "pinLabel": "PIN (6 Ziffern)",
+      "submit": "Entsperren",
+      "otherPerson": "Andere Person",
+      "wrongPin": "PIN falsch.",
+      "locked": "Zu viele Fehlversuche. Bitte in 15 Minuten erneut.",
+      "failed": "Entsperren fehlgeschlagen. Bitte erneut versuchen."
+    },
     "scan": {
       "label": "Scan",
       "placeholder": "QR scannen oder URL einfügen …",
@@ -2208,6 +2248,7 @@
     "myCompanyDeliveries": "Übergaben",
     "myCompanyTemplates": "Vorlagen",
     "myCompanyRepairs": "Reparaturen",
+    "myCompanyRepairOrders": "Reparaturaufträge",
     "myCompanyRepairTemplates": "Reparatur-Vorlagen",
     "devUiPlayground": "UI Sandbox",
     "planung": "Planung",
@@ -2583,6 +2624,66 @@
     },
     "errors": {
       "nameRequired": "Name ist erforderlich."
+    }
+  },
+  "repairOrders": {
+    "title": "Reparaturaufträge",
+    "hint": "Ein Auftrag bündelt mehrere externe Werkstatt-Tickets an eine Firma. Die Firma repariert bis zum Kostendach ohne Rückfrage.",
+    "supplierHint": "Aufträge von Vereinen mit mehreren Materialien. Liegt deine Schätzung über dem Kostendach, wartet der Auftrag auf die Freigabe des Vereins. Vor dem Versand alle Tickets unter «Reparaturen» abschliessen.",
+    "empty": "Noch keine Reparaturaufträge",
+    "new": "Neuer Auftrag",
+    "noEligibleTickets": "Keine passenden Tickets. In den Auftrag kommen externe Reparatur- oder Reinigungs-Tickets, die noch nicht an eine Firma gesendet wurden.",
+    "deliveryMethod": "Lieferart",
+    "delivery": {
+      "shipping": "Versand",
+      "dropoff": "Abgabe vor Ort"
+    },
+    "returnAddress": "Rücksendeadresse",
+    "costCap": "Kostendach (CHF)",
+    "costCapHint": "Bis zu diesem Betrag repariert die Firma ohne Rückfrage. Leer = kein Kostendach.",
+    "note": "Bemerkung",
+    "contact": "Kontakt",
+    "estimatedTotal": "Schätzung (CHF)",
+    "estimateHint": "Über dem Kostendach wartet der Auftrag auf die Freigabe des Vereins.",
+    "finalAmount": "Schlussbetrag (CHF)",
+    "invoice": "Rechnung (PDF)",
+    "uploadInvoice": "Rechnung hochladen (PDF)",
+    "replaceInvoice": "Rechnung ersetzen",
+    "ticketsHint": "Positionen, Fotos und Abschluss je Material unter «Reparaturen».",
+    "saveDraft": "Als Entwurf speichern",
+    "saveAndSubmit": "Auftrag erteilen",
+    "submitted": "Auftrag erteilt",
+    "saved": "Gespeichert",
+    "cancelTitle": "Auftrag stornieren",
+    "cancelMessage": "Die Tickets gehen zurück in die Werkstatt. Bereits gesendete Tickets bleiben der Firma zugewiesen.",
+    "errorLoad": "Aufträge konnten nicht geladen werden",
+    "errorSave": "Aktion fehlgeschlagen",
+    "columns": {
+      "company": "Firma",
+      "status": "Status",
+      "tickets": "Material",
+      "amounts": "Beträge"
+    },
+    "status": {
+      "draft": "Entwurf",
+      "submitted": "Erteilt",
+      "received": "Eingetroffen",
+      "in_progress": "In Arbeit",
+      "quote_needed": "Freigabe nötig",
+      "shipped": "Zurückgesendet",
+      "completed": "Abgeschlossen",
+      "cancelled": "Storniert"
+    },
+    "departmentAction": {
+      "submitted": "Erteilen",
+      "cancelled": "Stornieren",
+      "in_progress": "Schätzung freigeben",
+      "completed": "Zurückerhalten"
+    },
+    "supplierAction": {
+      "received": "Material erhalten",
+      "in_progress": "Arbeit beginnen",
+      "shipped": "Zurücksenden"
     }
   },
   "supplierRepairs": {
@@ -3601,6 +3702,7 @@
           "google": "Google",
           "midata": "MiData",
           "passkey": "Passkey",
+          "device_pin": "Lager-Gerät (PIN)",
           "legacy": "Älteres Login"
         },
         "trustedTitle": "Vertrauenswürdige Geräte",
@@ -3814,6 +3916,20 @@
       "nicknamePlaceholder": "z. B. Matze",
       "initialsMax2": "Initialen (max. 2)",
       "language": "Sprache",
+      "devicesPin": {
+        "title": "PIN für Lager-Geräte",
+        "statusSet": "gesetzt",
+        "statusNone": "nicht gesetzt",
+        "hint": "Mit diesem 6-stelligen PIN entsperrst du gekoppelte Lager-Geräte (Handy, Scanner, Lager-PC) deines Departments. Ohne PIN erscheinst du dort nicht zur Auswahl.",
+        "label": "Neuer PIN (6 Ziffern)",
+        "invalid": "Genau 6 Ziffern.",
+        "set": "PIN setzen",
+        "change": "PIN ändern",
+        "remove": "PIN löschen",
+        "saved": "PIN gespeichert.",
+        "failed": "PIN konnte nicht gespeichert werden.",
+        "reauth": "Zur Sicherheit bitte neu anmelden (Passwort oder Passkey) und den PIN danach setzen."
+      },
       "password": {
         "title": "eMatChef-Passwort",
         "hintSet": "Mit dem Passwort meldest du dich über die Hauptadresse und jede Adresse mit «Login» an.",
@@ -6365,6 +6481,7 @@
       "timeLocation": "Zeit/Ort",
       "joinCode": "Join-Code",
       "displayScreens": "Infoscreens",
+      "warehouseDevices": "Lager-Geräte",
       "storageLocations": "Standorte",
       "billingAddress": "Rechnungsadresse",
       "addons": "Add-ons",
@@ -6940,6 +7057,20 @@
       "loadUsersError": "Fehler beim Laden der User",
       "loadDepartmentError": "Fehler beim Laden des Departments",
       "organisationNotFound": "Organisation nicht gefunden"
+    },
+    "warehouseDevices": {
+      "title": "Lager-Geräte",
+      "description": "Handys, Handscanner und Lager-PCs, die für das Lager dieses Departments freigegeben sind. Gearbeitet wird darauf mit Person + PIN.",
+      "howTo": "Neues Gerät koppeln: Auf dem Gerät diese Adresse öffnen und den QR-Code mit der App scannen:",
+      "noPermission": "Lager-Geräte verwalten dürfen Materialchef und Departementschef.",
+      "empty": "Noch keine Geräte gekoppelt.",
+      "pairedBy": "Gekoppelt von {name} am {date}",
+      "validUntil": "gültig bis {date}",
+      "lastUnlock": "Zuletzt entsperrt von {name} am {date}",
+      "neverUnlocked": "Noch nie entsperrt",
+      "revoke": "Entkoppeln",
+      "revokeConfirm": "Gerät wirklich entkoppeln? Es muss danach neu gekoppelt werden.",
+      "revokeFailed": "Entkoppeln fehlgeschlagen."
     },
     "displayScreens": {
       "createScreenTitle": "Infoscreen erstellen",
@@ -9835,6 +9966,7 @@
         "priority": "Priorität",
         "strategy": "Vorgehen",
         "assigned_to_user_id": "Zugewiesen an",
+        "repair_order_id": "Reparaturauftrag vom",
         "assigned_to_supplier_company_id": "Firma",
         "estimated_cost": "Geschätzte Kosten (CHF)",
         "actual_cost": "Kosten (CHF)",

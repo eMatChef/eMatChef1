@@ -1,7 +1,7 @@
 # Übersetzungen (Weblate)
 
 Instanz: [translate.ematchef.ch](https://translate.ematchef.ch)  
-Dateien: `frontend/src/locales/*.json`  
+Dateien: `frontend/src/locales/*.json`, Mailtexte `backend/config/mail_templates/*.json`  
 App-Codes: siehe `frontend/src/config/languages.ts` und `backend` `app.supported_languages`.
 
 ## Erlaubte Sprachen (kein Wildwuchs)
@@ -37,7 +37,7 @@ Org-Varianten sind **Deltas** (`{}` reicht als Stub). Fehlende Keys fallen in de
 |-------|--------|
 | Weblate liest (neue Keys aus der Entwicklung) | **`develop`** |
 | Weblate pusht Commits | **`weblate`** |
-| Auto-Integration | GitHub Action **Weblate integrate develop** → nur `frontend/src/locales/**` nach **`develop`** |
+| Auto-Integration | GitHub Action **Weblate integrate develop** → nur `frontend/src/locales/**` und die Mailtexte `en`/`fr`/`it` nach **`develop`** |
 | Staging / Prod | per Release `develop` → `staging` → `prod` (Texte kommen mit dem Branch) |
 
 Weblate bleibt auf **`develop`**; Staging und Prod bekommen Locales nur über den normalen Release-Pfad.
@@ -96,6 +96,21 @@ Anlegen (einmalig, erst wenn `frontend/src/locales/help/` auf `develop` liegt):
 3. Dateiformat, Dateimaske, Basissprachdatei, Sprachfilter und «Neue Übersetzung» wie in der Tabelle setzen; «Einsprachige Basissprachdatei» = `frontend/src/locales/help/de.json`, «Vorlage für neue Übersetzungen» leer lassen.
 4. Speichern → Weblate findet `en`, `fr`, `it`, `ch-rm` (leere Dateien `{}`) und zeigt die deutschen Texte als Quelle.
 5. Push läuft wie bei Component A über den Branch `weblate`; der Workflow **Weblate integrate develop** bringt die Übersetzungen nach `develop`, die Docs übernehmen sie beim nächsten Build.
+
+### Component F — „Mailtexte“
+
+Texte der System-Mails und ihrer Meldungen. Platzhalter wie `{{verify_url}}` unverändert übernehmen (`MailTemplateFilesTest` prüft das). Fehlende Texte erscheinen auf Deutsch. Texte, die der Superadmin in der App überschreibt, haben Vorrang und liegen nicht im Repository.
+
+| Feld | Soll-Wert |
+|------|-----------|
+| Branch | **`develop`** / Push-Branch **`weblate`** (wie Component A) |
+| Dateiformat | `json-nested` |
+| Dateimaske | `backend/config/mail_templates/*.json` |
+| Sprachfilter | `^(en\|fr\|it)$` |
+| Basissprachdatei | `backend/config/mail_templates/de.json` |
+| Neue Übersetzung | **deaktivieren** (`none`) |
+
+Anlegen (einmalig): wie Component E über **Aus bestehender Komponente**, Name **Mailtexte**, Slug `mailtexte`.
 
 ## Sync-Flow
 

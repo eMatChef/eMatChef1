@@ -8,9 +8,11 @@ use App\Controller\LogController;
 use App\Entity\Activity;
 use App\Entity\MaterialBatch;
 use App\Entity\MaterialItem;
+use App\Entity\RepairOrder;
 use App\Entity\User;
 use App\Entity\WorkshopTicket;
 use App\Service\Log\LogService;
+use App\Service\Workshop\RepairOrderService;
 use App\Tests\Wiring\FreshKernel;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\TestCase;
@@ -90,8 +92,26 @@ final class LogDepActivityWorkshopIntegrationTest extends TestCase
                 self::assertSame('Zelt flicken', $names[$ticket->getId()]);
                 self::assertSame('T mw', $names['ouslogactmw']);
 
-                // Nur aus ausgeblendeten Einträgen bestehende Seiten werden übersprungen
                 $conn->executeStatement("UPDATE log_dep_workshop SET occurred_at = '2020-01-01'");
+                // Reparaturauftrag: Abbruch steht im Verlauf des Tickets
+                $order = new RepairOrder($material->getDepartment(), null, $mw);
+                $em->persist($order);
+                $ticket->setRepairOrder($order);
+                $em->flush();
+                // Private Dienste sind im Test-Container entfernt; für den Abbruch braucht es nur EntityManager und Verlauf
+                $service = (new \ReflectionClass(RepairOrderService::class))->newInstanceWithoutConstructor();
+                (function () use ($em, $logs): void {
+                    $this->entityManager = $em;
+                    $this->log = $logs;
+                })->call($service);
+                $service->departmentTransition($order, RepairOrder::STATUS_CANCELLED, $mw);
+                $page = $logs->forSubject('workshop_ticket', (string) $ticket->getId(), self::DEP, null);
+                self::assertSame('workshop.updated', $page['items'][0]['action']);
+                self::assertSame(['old' => $order->getId(), 'new' => null], ((array) $page['items'][0]['changes'])['repair_order_id']);
+                self::assertSame($order->getCreatedAt()->format('d.m.Y'), ((array) $page['names'])[$order->getId()]);
+                $conn->executeStatement("DELETE FROM log_dep_workshop WHERE action = 'workshop.updated'");
+
+                // Nur aus ausgeblendeten Einträgen bestehende Seiten werden übersprungen
                 $page = $logs->forSubject('material', self::MAT, self::DEP, null, 1, '', static fn (): bool => false);
                 self::assertSame(['workshop.completed'], array_column($page['items'], 'action'));
                 self::assertNull($page['next_cursor']);

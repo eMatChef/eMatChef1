@@ -123,15 +123,11 @@ Frühere Chat-PRs zu Weblate/i18n: #151–#158 u. a. — siehe `docs/TRANSLATI
 
 ## Offen / Folgearbeit
 
-Siehe auch `docs/work/wip-gha-deploy-cleanup.md` (teilweise überholt):
+- [x] FTP-Workflows für Develop/Staging entfernt; per FTP läuft nur noch das Marketing auf Prod (`ftp-deploy-prod.yml`)
+- [x] Frontend-Deploy für Staging/Prod analog Develop (`deploy-frontend-staging.yml`, `deploy-frontend-prod.yml`)
+- [x] `#202`–`#206` sind mit den Releases auf Staging und Prod
 
-- [ ] FTP Develop/Staging-Workflows entfernen oder nur `workflow_dispatch`
-- [ ] Staging/Prod Frontend-Deploy-Workflows & Secrets analog Develop prüfen
-- [ ] Optional: Caddy Basic Auth Staging wieder aktivieren
-- [ ] Optional: Cloudflare A für `app.dev` (Legacy-Bookmarks)
-- [ ] `#202`–`#206` nach Staging/Prod freigeben, wenn gewünscht (`/fast-forward`)
-- [ ] Alte Git-Worktrees/`*-wt` und ungenutzte Cursor-Workspaces aufräumen
-- [ ] Untracked Notizen: `docs/work/wip-gha-deploy-cleanup.md` nach Erledigung löschen
+Gestrichen: Basic Auth auf Staging, Cloudflare-Eintrag für `app.dev`.
 
 ---
 

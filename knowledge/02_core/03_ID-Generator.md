@@ -242,6 +242,7 @@ Lücken: keine Tests für `IdGenerator` (Formate, Längen, Kollisionswiederholun
 | `ppq` | pairing request | `DisplayPairingRequest` | nein |
 | `ppr` | print preset | `DepartmentPrintPreset` | nein |
 | `ppt` | print task item | `PrintTaskItem` | Entstehung |
+| `pwd` | warehouse device | `WarehouseDevice` | nein |
 | `sae` | audit event | `AuditEvent` | Entstehung |
 | `sds` | demo seed record | `DemoSeedRecord` | nein |
 | `sim` | inbox message | `InboxMessage` | Entstehung |
@@ -257,6 +258,7 @@ Lücken: keine Tests für `IdGenerator` (Formate, Längen, Kollisionswiederholun
 | `wdr` | department repair template | `DepartmentRepairTemplate` | nein |
 | `whi` | workshop ticket history | `WorkshopTicketHistory` | Entstehung |
 | `wlg` | workshop log | `LogDepWorkshop` | Entstehung |
+| `wro` | repair order | `RepairOrder` | Entstehung |
 | `wrt` | repair template | `RepairTemplate` | nein |
 | `wtk` | workshop ticket | `WorkshopTicket` | Entstehung |
 | `xci` | catalogue item | `SupplierCatalogItem` | nein |

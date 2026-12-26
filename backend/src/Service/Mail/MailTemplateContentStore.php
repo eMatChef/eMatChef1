@@ -9,7 +9,8 @@ use Symfony\Component\HttpFoundation\Request;
  * Lädt übersetzbare System-Mail-Texte aus config/mail_templates/{locale}.json
  * und optionalen Superadmin-Overrides in var/app/mail_template_overrides.json.
  *
- * Crowdin: source backend/config/mail_templates/de.json → targets en/fr/it (siehe crowdin.yml).
+ * Übersetzung in Weblate, Komponente «Mailtexte» (docs/TRANSLATION.md): Quelle de.json, Ziele en/fr/it.
+ * Fehlende Texte fallen auf Deutsch zurück.
  */
 final class MailTemplateContentStore
 {
@@ -248,7 +249,7 @@ final class MailTemplateContentStore
      */
     private function loadMergedLocale(string $locale): array
     {
-        $defaults = $this->readJsonFile($this->defaultsPath($locale)) ?? [];
+        $defaults = $this->withFlatTemplateKeys($this->readJsonFile($this->defaultsPath($locale)) ?? []);
         if ($locale !== 'de') {
             $fallback = $this->readJsonFile($this->defaultsPath('de')) ?? [];
             $defaults = $this->arrayMergeRecursiveDistinct($fallback, $defaults);
@@ -258,6 +259,25 @@ final class MailTemplateContentStore
         $overrides = (isset($overridesRoot[$locale]) && is_array($overridesRoot[$locale])) ? $overridesRoot[$locale] : [];
 
         return $this->arrayMergeRecursiveDistinct($defaults, $overrides);
+    }
+
+    /**
+     * Weblate (json-nested) schreibt neue Einträge verschachtelt: `auth: {verify_email: …}` statt `auth.verify_email`.
+     *
+     * @param array<string, mixed> $data
+     * @return array<string, mixed>
+     */
+    private function withFlatTemplateKeys(array $data): array
+    {
+        foreach (self::TEMPLATE_MESSAGE_KEYS as $key) {
+            $nested = $this->readPathFromNode($data, $key);
+            if (is_array($nested)) {
+                $flat = isset($data[$key]) && is_array($data[$key]) ? $data[$key] : [];
+                $data[$key] = $this->arrayMergeRecursiveDistinct($flat, $nested);
+            }
+        }
+
+        return $data;
     }
 
     private function defaultsPath(string $locale): string

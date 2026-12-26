@@ -18,6 +18,10 @@ class DisplayPairingRequest
     public const STATUS_APPROVED = 'approved';
     public const STATUS_CONSUMED = 'consumed';
 
+    /** Infoscreen (display.) oder Lager-Gerät (devices.); beide nutzen denselben Kopplungsablauf. */
+    public const KIND_DISPLAY = 'display';
+    public const KIND_WAREHOUSE = 'warehouse';
+
     #[ORM\Id]
     #[ORM\Column(type: 'string', length: 25)]
     private string $id;
@@ -33,6 +37,13 @@ class DisplayPairingRequest
 
     #[ORM\Column(type: 'string', length: 16)]
     private string $status = self::STATUS_PENDING;
+
+    #[ORM\Column(type: 'string', length: 16, options: ['default' => self::KIND_DISPLAY])]
+    private string $kind = self::KIND_DISPLAY;
+
+    /** Nur bei Lager-Geräten: das Department, für das freigegeben wurde. */
+    #[ORM\Column(name: 'department_id', type: 'string', length: 25, nullable: true)]
+    private ?string $departmentId = null;
 
     #[ORM\Column(name: 'screen_id', type: 'string', length: 25, nullable: true)]
     private ?string $screenId = null;
@@ -118,6 +129,23 @@ class DisplayPairingRequest
         $this->status = $status;
 
         return $this;
+    }
+
+    public function getKind(): string
+    {
+        return $this->kind;
+    }
+
+    public function setKind(string $kind): self
+    {
+        $this->kind = $kind;
+
+        return $this;
+    }
+
+    public function getDepartmentId(): ?string
+    {
+        return $this->departmentId;
     }
 
     public function getScreenId(): ?string

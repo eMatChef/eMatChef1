@@ -58,6 +58,10 @@ class UserSession
     #[ORM\Column(name: 'webauthn_challenge_expires_at', type: 'datetime', nullable: true)]
     private ?\DateTime $webauthnChallengeExpiresAt = null;
 
+    /** Gesetzt, wenn die Sitzung durch Entsperren auf einem gekoppelten Lager-Gerät entstand (Audit User + Gerät). */
+    #[ORM\Column(name: 'warehouse_device_id', type: 'string', length: 25, nullable: true)]
+    private ?string $warehouseDeviceId = null;
+
     #[ORM\Column(name: 'revoked_at', type: 'datetime', nullable: true)]
     private ?\DateTime $revokedAt = null;
 
@@ -73,6 +77,18 @@ class UserSession
         $this->lastSeenAt = new \DateTime();
         $userAgent = $userAgent !== null ? trim($userAgent) : '';
         $this->userAgent = $userAgent !== '' ? mb_substr($userAgent, 0, 255) : null;
+    }
+
+    public function getWarehouseDeviceId(): ?string
+    {
+        return $this->warehouseDeviceId;
+    }
+
+    public function setWarehouseDeviceId(?string $warehouseDeviceId): self
+    {
+        $this->warehouseDeviceId = $warehouseDeviceId;
+
+        return $this;
     }
 
     public function getId(): string

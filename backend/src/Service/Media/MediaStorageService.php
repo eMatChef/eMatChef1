@@ -25,6 +25,7 @@ class MediaStorageService
     public const CONTEXT_GROSSANLASS_MAP = 'grossanlass_map';
     public const CONTEXT_USER_DRIVE_LICENSE = 'user_drive_license';
     public const CONTEXT_GROSSANLASS_REPORT = 'grossanlass_report';
+    public const CONTEXT_REPAIR_ORDER = 'repair_order';
 
     public const KIND_PHOTOS = 'photos';
     public const KIND_DOCUMENTS = 'documents';
@@ -43,6 +44,7 @@ class MediaStorageService
         self::CONTEXT_GROSSANLASS_MAP => ['kind' => self::KIND_PHOTOS, 'folder' => 'grossanlass-map'],
         self::CONTEXT_USER_DRIVE_LICENSE => ['kind' => self::KIND_DOCUMENTS, 'folder' => 'user-drive-license'],
         self::CONTEXT_GROSSANLASS_REPORT => ['kind' => self::KIND_DOCUMENTS, 'folder' => 'grossanlass-report'],
+        self::CONTEXT_REPAIR_ORDER => ['kind' => self::KIND_DOCUMENTS, 'folder' => 'repair-order'],
     ];
 
     private string $uploadsBaseDir;

@@ -34,6 +34,10 @@ final class DepartmentPermission
     public const ISSUE_PHOTOS_MANAGE = 'issue.photos.manage';
     public const PRINT_CATALOG_MANAGE = 'print_catalog.manage';
     public const DISPLAYS_MANAGE = 'displays.manage';
+    /** Lager-Geräte (devices.) koppeln und widerrufen. */
+    public const WAREHOUSE_DEVICES_MANAGE = 'warehouse_devices.manage';
+    /** Auf einem gekoppelten Lager-Gerät mit PIN entsperren. */
+    public const WAREHOUSE_DEVICES_USE = 'warehouse_devices.use';
     public const ACTIVITIES_MANAGE_ALL = 'activities.manage_all';
     public const ACTIVITIES_CREATE_CAMP_EVENT = 'activities.create_camp_event';
     public const ACTIVITIES_SELECT_GROUP_LEVEL = 'activities.select_group_level';

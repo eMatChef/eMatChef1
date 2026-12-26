@@ -56,6 +56,7 @@ import { useI18n } from 'vue-i18n'
 import PublicQrTag from '@/components/common/PublicQrTag.vue'
 import type { GaBauprojektBriefing } from '@/api/grossanlassBauprojekt'
 import { formatBauprojektWindow } from '@/utils/grossanlassBauprojektWindow'
+import { mapPointFromLatLng } from '@/utils/grossanlassGaMap'
 
 const props = defineProps<{
   briefing: GaBauprojektBriefing
@@ -90,10 +91,15 @@ const windowLabel = computed(() =>
 
 const pinStyle = computed(() => {
   const p = place.value
-  if (p?.map_x == null || p.map_y == null) return null
+  const m = map.value
+  if (!p || !m) return null
+  const { bounds_north: north, bounds_south: south, bounds_east: east, bounds_west: west } = m
+  if (north == null || south == null || east == null || west == null) return null
+  const point = mapPointFromLatLng(p.latitude, p.longitude, { north, south, east, west })
+  if (!point) return null
   return {
-    left: `${p.map_x * 100}%`,
-    top: `${p.map_y * 100}%`,
+    left: `${point.x * 100}%`,
+    top: `${point.y * 100}%`,
   }
 })
 </script>
