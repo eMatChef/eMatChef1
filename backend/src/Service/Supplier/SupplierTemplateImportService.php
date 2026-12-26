@@ -13,6 +13,7 @@ use App\Entity\MaterialItem;
 use App\Entity\SupplierMaterialTemplate;
 use App\Entity\SupplierMaterialTemplateComponent;
 use App\Repository\SupplierMaterialTemplateRepository;
+use App\Service\Material\MaterialStockService;
 use App\Service\Public\PublicCodeService;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -26,6 +27,7 @@ class SupplierTemplateImportService
         private SupplierMaterialTemplateRepository $templateRepository,
         private PublicCodeService $publicCodeService,
         private SupplierFavoriteService $favoriteService,
+        private MaterialStockService $stock,
     ) {
     }
 
@@ -125,7 +127,6 @@ class SupplierTemplateImportService
             if ($isPhysicalCombo) {
                 $comboMainBatch = new MaterialBatch();
                 $comboMainBatch->setMaterialItem($comboMaterial);
-                $comboMainBatch->setQty(1);
                 $comboMainBatch->setIsInitial(true);
                 $comboMainBatch->setBatchType('initial');
                 $comboMainBatch->setAcquiredOn($acquiredOn);
@@ -135,7 +136,7 @@ class SupplierTemplateImportService
                 if ($supplier instanceof Address) {
                     $comboMainBatch->setSupplier($supplier);
                 }
-                $this->entityManager->persist($comboMainBatch);
+                $this->stock->receive($comboMainBatch, 1);
             }
 
             $createdArticles = [];
@@ -253,7 +254,6 @@ class SupplierTemplateImportService
             if ($tracking === 'serialized') {
                 $componentBatch = new MaterialBatch();
                 $componentBatch->setMaterialItem($componentMaterial);
-                $componentBatch->setQty(1);
                 $componentBatch->setIsInitial(true);
                 $componentBatch->setBatchType('initial');
                 $componentBatch->setAcquiredOn($acquiredOn);
@@ -263,19 +263,18 @@ class SupplierTemplateImportService
                 if ($supplier instanceof Address) {
                     $componentBatch->setSupplier($supplier);
                 }
-                $this->entityManager->persist($componentBatch);
+                $this->stock->receive($componentBatch, 1);
                 $qty = 1;
             } else {
                 $componentBatch = new MaterialBatch();
                 $componentBatch->setMaterialItem($componentMaterial);
-                $componentBatch->setQty(max(1, $qty));
                 $componentBatch->setIsInitial(true);
                 $componentBatch->setBatchType('initial');
                 $componentBatch->setAcquiredOn($acquiredOn);
                 if ($supplier instanceof Address) {
                     $componentBatch->setSupplier($supplier);
                 }
-                $this->entityManager->persist($componentBatch);
+                $this->stock->receive($componentBatch, max(1, $qty));
             }
         }
 

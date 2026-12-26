@@ -13,6 +13,7 @@ use App\Entity\SupplierCatalogItem;
 use App\Entity\SupplierDelivery;
 use App\Entity\SupplierDeliveryLine;
 use App\Repository\SupplierDeliveryRepository;
+use App\Service\Material\MaterialStockService;
 use App\Service\Public\PublicCodeService;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -26,6 +27,7 @@ class SupplierImportService
         private SupplierDeliveryRepository $deliveryRepository,
         private PublicCodeService $publicCodeService,
         private SupplierFavoriteService $favoriteService,
+        private MaterialStockService $stock,
     ) {
     }
 
@@ -252,7 +254,6 @@ class SupplierImportService
     ): MaterialBatch {
         $batch = new MaterialBatch();
         $batch->setMaterialItem($material);
-        $batch->setQty($qty);
         $batch->setIsInitial(true);
         $batch->setBatchType('purchase');
         $batch->setAcquiredOn($acquiredOn);
@@ -269,7 +270,7 @@ class SupplierImportService
             $batch->setReceiptRef($invoiceNumber);
         }
         $batch->setNotes($notes);
-        $this->entityManager->persist($batch);
+        $this->stock->receive($batch, $qty);
         $material->addBatch($batch);
 
         return $batch;

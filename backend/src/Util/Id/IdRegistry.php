@@ -130,6 +130,7 @@ use App\Entity\MaterialComboOptionDelta;
 use App\Entity\MaterialComboOptionGroup;
 use App\Entity\MaterialHistory;
 use App\Entity\MaterialItem;
+use App\Entity\MaterialMovement;
 use App\Entity\MaterialRelatedAccessory;
 use App\Entity\MaterialTemplate;
 use App\Entity\MaterialTemplateComponent;
@@ -285,6 +286,7 @@ final class IdRegistry
         InventoryTask::class => ['min', self::CREATED],
         LogDepMaterial::class => ['mlg', self::CREATED],
         MaterialItem::class => ['mit', self::NONE],
+        MaterialMovement::class => ['mmv', self::CREATED],
         MaterialRelatedAccessory::class => ['mra', self::NONE],
         StorageRack::class => ['mrk', self::NONE],
         StorageSlot::class => ['msl', self::NONE],

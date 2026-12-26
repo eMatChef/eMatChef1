@@ -1711,6 +1711,22 @@
           </section>
           </v-tabs-window-item>
 
+          <!-- Tab: Bewegungen -->
+          <v-tabs-window-item value="movements" class="material-detail-window-item">
+          <section class="tab-content">
+            <div class="section-card">
+              <h2 class="section-title">{{ t('components.materialDetail.tabMovements') }}</h2>
+              <MaterialMovementsPanel
+                v-if="activeTab === 'movements'"
+                :material-id="materialId"
+                :batches="batches"
+                :can-manage="canManageMaterials"
+                @changed="loadMaterial"
+              />
+            </div>
+          </section>
+          </v-tabs-window-item>
+
           <!-- Tab: History Log -->
           <v-tabs-window-item value="history" class="material-detail-window-item">
           <section class="tab-content">
@@ -2456,6 +2472,7 @@ import { getWorkshopTickets, type WorkshopTicket } from '@/api/workshop'
 import RentalPriceAmortizationCalculator from '@/components/material/RentalPriceAmortizationCalculator.vue'
 import MaterialConsumablePricingPanel from '@/components/material/MaterialConsumablePricingPanel.vue'
 import LogHistoryPanel from '@/components/log/LogHistoryPanel.vue'
+import MaterialMovementsPanel from '@/components/material/MaterialMovementsPanel.vue'
 import { AutoSaveField, useFormFieldBaselines } from '@/components/common/autoSave'
 import { normalizeMaterialMetricInput } from '@/utils/materialMetricUnits'
 import {
@@ -3762,6 +3779,7 @@ const tabs = computed(() => {
             ? t('components.materialDetail.tabArchiveCount', { count: archCount })
             : t('components.materialDetail.tabArchive'),
       },
+      { id: 'movements', label: t('components.materialDetail.tabMovements') },
       { id: 'history', label: t('components.materialDetail.tabHistory') }
     )
     return comboTabs
@@ -3812,6 +3830,7 @@ const tabs = computed(() => {
         ? t('components.materialDetail.tabArchiveCount', { count: archN })
         : t('components.materialDetail.tabArchive'),
   })
+  baseTabs.push({ id: 'movements', label: t('components.materialDetail.tabMovements') })
   baseTabs.push({ id: 'history', label: t('components.materialDetail.tabHistory') })
   return baseTabs
 })

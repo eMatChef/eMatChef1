@@ -25,7 +25,7 @@ final class IntegrityChecker
     {
         $conn = $this->em->getConnection();
 
-        return [...$this->roles($conn), ...$this->adminRoles($conn), ...$this->ids(), ...$this->publicCodes($conn), ...$this->gaCodeColumns($conn)];
+        return [...$this->roles($conn), ...$this->adminRoles($conn), ...$this->ids(), ...$this->publicCodes($conn), ...$this->gaCodeColumns($conn), ...$this->stock($conn)];
     }
 
     /** @return list<string> */
@@ -93,6 +93,17 @@ final class IntegrityChecker
         }
 
         return $out;
+    }
+
+    /** @return list<string> Menge der Charge (Zwischenspeicher) gegen die Summe ihrer Buchungen */
+    private function stock(Connection $conn): array
+    {
+        $rows = $conn->fetchAllAssociative(
+            'SELECT b.id, b.qty, COALESCE(SUM(v.qty), 0) AS booked FROM material_batch b LEFT JOIN material_movement v ON v.material_batch_id = b.id
+             GROUP BY b.id, b.qty HAVING b.qty <> COALESCE(SUM(v.qty), 0) ORDER BY b.id',
+        );
+
+        return array_map(static fn (array $r): string => sprintf('Charge %s: Menge %d, Buchungen ergeben %d.', $r['id'], $r['qty'], $r['booked']), $rows);
     }
 
     /** @return list<string> GA-Tabellen dürfen keine eigenen QR-Code-Spalten haben; die zentrale Tabelle ist `public_code`. */

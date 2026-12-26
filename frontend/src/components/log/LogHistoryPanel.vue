@@ -224,6 +224,7 @@ function formatTime(iso: string): string {
 const VALUE_LABELS: Record<string, string> = {
   'batch.origin': 'components.batchOwnership.origins',
   'batch.owner_kind': 'components.batchOwnership.owners',
+  'movement.kind': 'components.materialMovements.kinds',
 }
 
 function formatValue(val: unknown, field = ''): string {

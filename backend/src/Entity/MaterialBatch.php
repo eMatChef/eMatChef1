@@ -53,8 +53,9 @@ class MaterialBatch
     #[ORM\Column(type: 'string', length: 80, nullable: true)]
     private ?string $label = null;
 
+    /** Zwischenspeicher der Summe aller Buchungen; schreibt nur {@see \App\Service\Material\MaterialStockService}. */
     #[ORM\Column(type: 'integer')]
-    private int $qty;
+    private int $qty = 0;
 
     /** Tatsächlicher Wert je Stück: Einkaufs-, Leih- oder Geschenkwert (siehe valueKind). In API und Verlauf heisst er `unit_price`. */
     #[ORM\Column(name: 'unit_value', type: 'decimal', precision: 12, scale: 2, nullable: true)]
@@ -272,10 +273,10 @@ class MaterialBatch
         return $this->qty;
     }
 
-    public function setQty(int $qty): self
+    /** @internal nur für MaterialStockService: jede Mengenänderung braucht eine Buchung */
+    public function applyMovement(int $delta): void
     {
-        $this->qty = $qty;
-        return $this;
+        $this->qty += $delta;
     }
 
     public function getUnitValue(): ?string

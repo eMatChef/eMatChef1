@@ -13,6 +13,7 @@ use App\Entity\MaterialBatch;
 use App\Entity\MaterialItem;
 use App\Entity\OnboardingSandboxState;
 use App\Entity\User;
+use App\Service\Material\MaterialStockService;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -51,6 +52,7 @@ class OnboardingSandboxService
 
     public function __construct(
         private EntityManagerInterface $em,
+        private MaterialStockService $stock,
     ) {}
 
     public static function isCreateTour(?string $forTourId): bool
@@ -344,11 +346,10 @@ class OnboardingSandboxService
         $batch = new MaterialBatch();
         $batch->setMaterialItem($material);
         $batch->setAcquiredOn(new \DateTime('today'));
-        $batch->setQty(self::KIT_STOCK_QTY);
         $batch->setIsInitial(true);
         $batch->setBatchType('initial');
         $batch->setLabel('Onboarding-Kit');
-        $this->em->persist($batch);
+        $this->stock->receive($batch, self::KIT_STOCK_QTY);
 
         return $material;
     }
@@ -372,11 +373,10 @@ class OnboardingSandboxService
         $batch = new MaterialBatch();
         $batch->setMaterialItem($material);
         $batch->setAcquiredOn(new \DateTime('today'));
-        $batch->setQty(self::KIT_STOCK_QTY - $total);
         $batch->setIsInitial(false);
         $batch->setBatchType('adjustment');
         $batch->setLabel('Onboarding-Kit Nachfüllung');
-        $this->em->persist($batch);
+        $this->stock->receive($batch, self::KIT_STOCK_QTY - $total);
     }
 
     private function ensureVehicle(Department $department): DepartmentVehicle

@@ -32,6 +32,7 @@ use App\Service\Demo\Organisation\ManagedSpec;
 use App\Service\Demo\Organisation\SyncReport;
 use App\Service\Demo\Scenario\DemoScenarioException;
 use App\Service\Demo\Scenario\SeedContext;
+use App\Service\Material\MaterialStockService;
 use App\Service\Public\PublicCodeService;
 use App\Service\Supplier\SupplierFavoriteService;
 use Doctrine\ORM\EntityManagerInterface;
@@ -63,6 +64,7 @@ class DemoDepartmentInventorySeedService
         private DemoDepartmentActivitySeedService $activities,
         private AccountingCostCenterBootstrapService $costCenterBootstrap,
         private SupplierFavoriteService $supplierFavorites,
+        private MaterialStockService $stock,
         private string $file = self::FILE,
     ) {
     }
@@ -703,11 +705,13 @@ class DemoDepartmentInventorySeedService
             ],
             function (MaterialBatch $e, array $d): void {
                 $slot = $d['slot'] !== null ? $this->entityManager->find(StorageSlot::class, $d['slot']) : null;
-                $e->setQty($d['qty'])->setSerialNumber($d['serial'])->setStatus($d['status'])->setUnitValue($d['unit_price'])
+                $e->setSerialNumber($d['serial'])->setStatus($d['status'])->setUnitValue($d['unit_price'])
                     ->setExpiryDate($d['expiry'] !== null ? new \DateTime($d['expiry']) : null)
                     ->setSlot($slot)->setRack($slot?->getRack())
                     ->setSupplier($d['supplier'] !== null ? $this->entityManager->find(Address::class, $d['supplier']) : null)
                     ->setOrigin($d['origin'])->setOwner($d['owner'] !== null ? $this->entityManager->find(Address::class, $d['owner']) : null);
+                // ohne ID ist die Charge neu: Eröffnung statt Inventurdifferenz
+                $e->getId() === null ? $this->stock->receive($e, $d['qty']) : $this->stock->count($e, $d['qty'], 'Demo-Daten aktualisiert');
             },
         );
         if (!$batch instanceof MaterialBatch) {
