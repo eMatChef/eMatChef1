@@ -12,7 +12,7 @@ Stand: Code im Repository. Betriebliche Details: [CONTRIBUTING.md](../CONTRIBUTI
 | Lokal | Docker Compose: `db`, `backend` (:8081), `frontend` (:5173), `nginx` (:80), Adminer (:8082) | Repo-Root |
 | Öffentliche Dokumentation | VitePress | separates Repository [eMatChef/documentation](https://github.com/eMatChef/documentation) (`docs.ematchef.ch`) |
 
-Die HTTP-API sind Symfony-Controller mit `#[Route('/api/…')]` (`backend/config/routes.yaml`). `api-platform/core` ist installiert und unter `/api` geroutet; Entities haben keine `ApiResource`-Attribute. Neue Endpunkte als Controller anlegen, nicht als zweite API-Platform-Schicht.
+Die HTTP-API sind Symfony-Controller mit `#[Route('/api/…')]` (`backend/config/routes.yaml`). API Platform ist nicht installiert (war ungenutzt und wurde entfernt). Neue Endpunkte als Controller anlegen.
 
 ## Frontend
 
