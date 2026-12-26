@@ -6796,6 +6796,7 @@
       "toastNoValidSuggestion": "No valid price suggestion."
     },
     "batchModal": {
+      "historyTitle": "History",
       "editTitle": "Edit lot",
       "addTitle": "Add lot",
       "sameLocationTitle": "Same storage location for all",
@@ -7766,24 +7767,6 @@
       "typePhysicalShort": "Physical",
       "typeVirtualShort": "Virtual",
       "sectionHistoryTitle": "Change history",
-      "historyLoading": "Loading history…",
-      "historyEmpty": "No changes recorded yet",
-      "historyListSaves": "Saves",
-      "historyThTime": "Time",
-      "historyThUser": "Created by",
-      "historyChangesTitle": "Changes",
-      "historySelectSaveHint": "Select a save entry in the list on the left",
-      "historyCreatedBadge": "Material created",
-      "historyCreatedHint": "The material was created at this time.",
-      "historyBatchAddedBadge": "Lot added",
-      "historyNoFieldChanges": "No field changes in this save",
-      "historyLabelBefore": "Before",
-      "historyLabelAfter": "After",
-      "historyActionCreated": "Created",
-      "historyActionUpdated": "Updated",
-      "historyActionDeleted": "Deleted",
-      "historyActionBatchAdded": "Lot added",
-      "historyActionBatchUpdated": "Stock changed",
       "sidebarImage": "Image",
       "uploadPhoto": "Upload image",
       "replacePhoto": "Replace image",
@@ -7928,9 +7911,23 @@
       "logErrorLoadSourceForContainer": "Error loading source item:",
       "logErrorAddToContainer": "Error adding to box/bag:",
       "logErrorSaveMaterial": "Error saving:",
-      "logErrorLoadUsedIn": "Error loading “used in”:",
-      "logErrorLoadHistory": "Error loading history:",
-      "historyFields": {
+      "logErrorLoadUsedIn": "Error loading “used in”:"
+    },
+    "logHistoryPanel": {
+      "loading": "Loading history…",
+      "empty": "No changes recorded yet",
+      "listSaves": "Saves",
+      "thTime": "Time",
+      "thUser": "Created by",
+      "changesTitle": "Changes",
+      "selectSaveHint": "Select a save entry in the list on the left",
+      "createdBadge": "Material created",
+      "createdHint": "The material was created at this time.",
+      "batchAddedBadge": "Lot added",
+      "noFieldChanges": "No field changes in this save",
+      "labelBefore": "Before",
+      "labelAfter": "After",
+      "fields": {
         "description": "Description",
         "category": "Category",
         "category_id": "Category (ID)",
@@ -7979,8 +7976,33 @@
         "qty": "Quantity",
         "unit_price": "Unit price",
         "batch.ean": "EAN (batch)",
-        "batch.barcode_tag": "Code / barcode (batch)"
-      }
+        "batch.barcode_tag": "Code / barcode (batch)",
+        "qty_moved": "Quantity moved",
+        "to_rack_id": "Target rack (ID)",
+        "to_slot_id": "Target slot (ID)",
+        "to_container_batch_id": "Target box (lot, ID)",
+        "split_quantity": "Quantity split",
+        "source_batch_id": "Source lot (ID)"
+      },
+      "logErrorLoad": "Error loading history:",
+      "actions": {
+        "material": {
+          "created": "Created",
+          "updated": "Updated",
+          "deleted": "Deleted",
+          "stock_adjustment": "Stock corrected",
+          "condition_changed": "Condition changed",
+          "writeoff": "Written off"
+        },
+        "batch": {
+          "added": "Lot added",
+          "updated": "Stock changed",
+          "moved": "Storage moved",
+          "split": "Split"
+        }
+      },
+      "loadMore": "Load older",
+      "note": "Note"
     },
     "departmentOnboarding": {
       "title": "Department onboarding",

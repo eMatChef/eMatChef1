@@ -613,34 +613,6 @@ export async function deleteMaterial(id: string): Promise<void> {
   await apiClient.delete(`/api/materials/${id}`)
 }
 
-// ============== History Functions ==============
-
-export interface MaterialHistoryChange {
-  old: any
-  new: any
-}
-
-export interface MaterialHistoryEntry {
-  id: string
-  action: 'created' | 'updated' | 'deleted'
-  snapshot: Record<string, any>
-  changes: Record<string, MaterialHistoryChange>
-  created_at: string
-  user: {
-    id: string
-    name: string
-  } | null
-}
-
-/**
- * Lädt die Änderungshistorie eines Materials
- */
-export async function getMaterialHistory(materialId: string): Promise<MaterialHistoryEntry[]> {
-  const response = await apiClient.get<MaterialHistoryEntry[]>(`/api/materials/${materialId}/history`)
-  return response.data
-}
-
-
 export interface LookupBatchByCodeResponse {
   match_type: 'ean' | 'barcode_tag'
   entity_type: 'batch'

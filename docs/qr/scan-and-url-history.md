@@ -37,7 +37,7 @@ Depübergreifende Protokollierung von **QR-URLs** (Lebenszyklus) und **Scans** (
 **Nicht dasselbe wie:**
 
 - **Aktivitäts-Pack-History** — nur Buchungen (`move`) pro Anlass
-- **Material-History** (`MaterialHistory`) — Stammdaten-Änderungen am Material
+- **Materialverlauf** (`LogDepMaterial`) — Stammdaten-Änderungen am Material
 - **Journey «Letzte Scans»** — nur Session, nicht persistiert
 
 ---
@@ -247,7 +247,7 @@ Berechtigung: `canManageMaterials` oder Dept-Setting `scan_history_visible`.
 | Buchung nach Scan | Verknüpfung `led_to_action` + `pack_event_id` | Pack-History §20.2 |
 | «Oft ausgegeben» (Moves) | indirekt | Nutzungs-Statistik §20.10 |
 | Etikett erzeugt | **QR-URL-History** | — |
-| Stammdaten Material geändert | — | `MaterialHistory` |
+| Stammdaten Material geändert | — | `LogDepMaterial` |
 | Öffentlicher Finder-Kontakt | — | Inbox `qr_found` |
 
 ---

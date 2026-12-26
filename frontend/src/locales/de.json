@@ -8601,6 +8601,7 @@
       "toastNoValidSuggestion": "Kein gültiger Preisvorschlag."
     },
     "batchModal": {
+      "historyTitle": "Verlauf",
       "editTitle": "Charge bearbeiten",
       "addTitle": "Charge hinzufügen",
       "sameLocationTitle": "Für alle den gleichen Lagerplatz",
@@ -9624,25 +9625,6 @@
       "typePhysicalShort": "Physisch",
       "typeVirtualShort": "Virtuell",
       "sectionHistoryTitle": "Änderungshistorie",
-      "historyLoading": "Historie wird geladen...",
-      "historyEmpty": "Noch keine Änderungen protokolliert",
-      "historyListSaves": "Speicherungen",
-      "historyThTime": "Zeitpunkt",
-      "historyThUser": "Erstellt von",
-      "historyUserSystem": "System",
-      "historyChangesTitle": "Änderungen",
-      "historySelectSaveHint": "Wähle einen Speichermoment in der linken Liste aus",
-      "historyCreatedBadge": "Material erstellt",
-      "historyCreatedHint": "Das Material wurde zu diesem Zeitpunkt erstellt.",
-      "historyBatchAddedBadge": "Charge hinzugefügt",
-      "historyNoFieldChanges": "Keine Feldänderungen bei diesem Speichervorgang",
-      "historyLabelBefore": "Vorher",
-      "historyLabelAfter": "Nachher",
-      "historyActionCreated": "Erstellt",
-      "historyActionUpdated": "Aktualisiert",
-      "historyActionDeleted": "Gelöscht",
-      "historyActionBatchAdded": "Charge hinzugefügt",
-      "historyActionBatchUpdated": "Bestand geändert",
       "sidebarImage": "Abbildung",
       "altMaterialImage": "Material",
       "uploadPhoto": "Abbildung hochladen",
@@ -9768,8 +9750,30 @@
       "logErrorAddToContainer": "Fehler beim Hinzufügen zur Kiste:",
       "logErrorSaveMaterial": "Fehler beim Speichern:",
       "logErrorLoadUsedIn": "Fehler beim Laden der Verwendungen:",
-      "logErrorLoadHistory": "Fehler beim Laden der Historie:",
-      "historyFields": {
+      "badgeAlreadyInComposition": "bereits in Kombination",
+      "confirmRemoveCompositionTitle": "Komponente aus Kombination entfernen?",
+      "confirmRemoveCompositionMessageVirtual": "{name} ({qty} Stk.) aus der virtuellen Kombination entfernen?",
+      "confirmRemoveCompositionAction": "Entfernen",
+      "toastCompositionRemovedVirtual": "Komponente aus virtueller Kombination entfernt.",
+      "thCompositionState": "Kombi-Status",
+      "thCompositionStateHint": "Zeigt, ob der Artikel Teil einer Kombination ist."
+    },
+    "logHistoryPanel": {
+      "loading": "Historie wird geladen...",
+      "empty": "Noch keine Änderungen protokolliert",
+      "listSaves": "Speicherungen",
+      "thTime": "Zeitpunkt",
+      "thUser": "Erstellt von",
+      "userSystem": "System",
+      "changesTitle": "Änderungen",
+      "selectSaveHint": "Wähle einen Speichermoment in der linken Liste aus",
+      "createdBadge": "Material erstellt",
+      "createdHint": "Das Material wurde zu diesem Zeitpunkt erstellt.",
+      "batchAddedBadge": "Charge hinzugefügt",
+      "noFieldChanges": "Keine Feldänderungen bei diesem Speichervorgang",
+      "labelBefore": "Vorher",
+      "labelAfter": "Nachher",
+      "fields": {
         "name": "Name",
         "description": "Beschreibung",
         "category": "Kategorie",
@@ -9820,15 +9824,33 @@
         "qty": "Menge",
         "unit_price": "Stückpreis",
         "batch.ean": "EAN (Charge)",
-        "batch.barcode_tag": "Code / Barcode (Charge)"
+        "batch.barcode_tag": "Code / Barcode (Charge)",
+        "qty_moved": "Verschobene Menge",
+        "to_rack_id": "Ziel-Regal (ID)",
+        "to_slot_id": "Ziel-Fach (ID)",
+        "to_container_batch_id": "Ziel-Kiste (Charge, ID)",
+        "split_quantity": "Aufgeteilte Menge",
+        "source_batch_id": "Ursprungs-Charge (ID)"
       },
-      "badgeAlreadyInComposition": "bereits in Kombination",
-      "confirmRemoveCompositionTitle": "Komponente aus Kombination entfernen?",
-      "confirmRemoveCompositionMessageVirtual": "{name} ({qty} Stk.) aus der virtuellen Kombination entfernen?",
-      "confirmRemoveCompositionAction": "Entfernen",
-      "toastCompositionRemovedVirtual": "Komponente aus virtueller Kombination entfernt.",
-      "thCompositionState": "Kombi-Status",
-      "thCompositionStateHint": "Zeigt, ob der Artikel Teil einer Kombination ist."
+      "logErrorLoad": "Fehler beim Laden der Historie:",
+      "actions": {
+        "material": {
+          "created": "Erstellt",
+          "updated": "Aktualisiert",
+          "deleted": "Gelöscht",
+          "stock_adjustment": "Bestand korrigiert",
+          "condition_changed": "Zustand geändert",
+          "writeoff": "Abgeschrieben"
+        },
+        "batch": {
+          "added": "Charge hinzugefügt",
+          "updated": "Bestand geändert",
+          "moved": "Lagerort verschoben",
+          "split": "Aufgeteilt"
+        }
+      },
+      "loadMore": "Ältere laden",
+      "note": "Notiz"
     },
     "departmentOnboarding": {
       "title": "Department-Onboarding",

@@ -968,6 +968,14 @@
             </div>
           </div>
 
+          <!-- Verlauf der Charge -->
+          <details v-if="isEditMode && props.batch?.id" class="batch-history" @toggle="batchHistoryOpen = ($event.target as HTMLDetailsElement).open">
+            <summary>{{ t('components.batchModal.historyTitle') }}</summary>
+            <div class="history-card">
+              <LogHistoryPanel v-if="batchHistoryOpen" :subject="`batch:${props.batch.id}`" />
+            </div>
+          </details>
+
           <!-- Fehlermeldung -->
           <div v-if="errorMsg" class="batch-error">
             {{ errorMsg }}
@@ -1056,6 +1064,7 @@ import { localizedBarcodeScannerError } from '@/utils/barcodeScannerErrors'
 import AddressModal from '@/components/AddressModal.vue'
 import StorageLocationPicker from '@/components/storage/StorageLocationPicker.vue'
 import { EButton, EDialog } from '@/components/form/base'
+import LogHistoryPanel from '@/components/log/LogHistoryPanel.vue'
 import BarcodeScannerPanel from '@/components/common/BarcodeScannerPanel.vue'
 import { useStorageStructure } from '@/composables/useStorageStructure'
 import { useHeaderNotificationsStore } from '@/stores/headerNotifications'
@@ -1127,6 +1136,7 @@ const { confirm: confirmDialog } = useConfirm()
 const headerNotificationsStore = useHeaderNotificationsStore()
 const physicalComboWarningStore = usePhysicalComboWarningStore()
 const isEditMode = computed(() => !!props.batch)
+const batchHistoryOpen = ref(false)
 
 const comboDetailRoute = computed(() => {
   const id = props.comboStorageContext?.parentMaterialId
@@ -2767,6 +2777,18 @@ async function handleSubmit() {
 </script>
 
 <style scoped>
+.batch-history {
+  margin-top: 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+}
+
+.batch-history summary {
+  cursor: pointer;
+  padding: 10px 14px;
+  font-weight: 600;
+}
+
 .qty-entry-modes {
   display: flex;
   flex-wrap: wrap;

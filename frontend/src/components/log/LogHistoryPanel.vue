@@ -1,0 +1,271 @@
+<template>
+  <div class="log-history-panel">
+    <div v-if="isLoading && entries.length === 0" class="log-history-loading">
+      <div class="spinner"></div>
+      <p>{{ t('components.logHistoryPanel.loading') }}</p>
+    </div>
+
+    <div v-else-if="entries.length === 0" class="empty-history">
+      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#d1d5db" stroke-width="1.5">
+        <circle cx="12" cy="12" r="10"/>
+        <polyline points="12 6 12 12 16 14"/>
+      </svg>
+      <p>{{ t('components.logHistoryPanel.empty') }}</p>
+    </div>
+
+    <div v-else class="history-layout">
+      <!-- Links: Einträge -->
+      <div class="history-list">
+        <div class="history-list-header">
+          <span class="history-list-title">{{ t('components.logHistoryPanel.listSaves') }}</span>
+        </div>
+        <div class="history-list-content">
+          <div class="history-list-table">
+            <div class="history-list-th">
+              <span class="th-time">{{ t('components.logHistoryPanel.thTime') }}</span>
+              <span class="th-user">{{ t('components.logHistoryPanel.thUser') }}</span>
+            </div>
+            <div
+              v-for="entry in entries"
+              :key="entry.id"
+              class="history-list-row"
+              :class="{ selected: selected?.id === entry.id }"
+              data-testid="log-history-row"
+              @click="selected = entry"
+            >
+              <span class="row-time">
+                <span class="time-date">{{ formatDate(entry.occurred_at) }}</span>
+                <span class="time-clock">{{ formatTime(entry.occurred_at) }}</span>
+              </span>
+              <span class="row-user">{{ entry.actor?.name || t('components.logHistoryPanel.userSystem') }}</span>
+            </div>
+            <div v-if="nextCursor" class="log-history-more">
+              <EButton variant="secondary" size="small" :loading="isLoading" @click="load(true)">
+                {{ t('components.logHistoryPanel.loadMore') }}
+              </EButton>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Rechts: Änderungen -->
+      <div class="history-changes">
+        <div class="history-changes-header">
+          <span class="history-changes-title">{{ t('components.logHistoryPanel.changesTitle') }}</span>
+          <div v-if="selected" class="history-action-badge" :class="BADGE_CLASS[selected.action]">
+            {{ actionLabel(selected.action) }}
+          </div>
+        </div>
+
+        <div v-if="!selected" class="history-empty-selection">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#d1d5db" stroke-width="1.5">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+            <line x1="16" y1="13" x2="8" y2="13"/>
+            <line x1="16" y1="17" x2="8" y2="17"/>
+          </svg>
+          <p>{{ t('components.logHistoryPanel.selectSaveHint') }}</p>
+        </div>
+
+        <template v-else>
+          <p v-if="selected.note" class="log-history-note">
+            <strong>{{ t('components.logHistoryPanel.note') }}:</strong> {{ selected.note }}
+          </p>
+
+          <div v-if="selected.action === 'material.created'" class="history-created-info">
+            <div class="created-badge">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 5v14M5 12h14"/>
+              </svg>
+              {{ t('components.logHistoryPanel.createdBadge') }}
+            </div>
+            <p class="created-hint">{{ t('components.logHistoryPanel.createdHint') }}</p>
+          </div>
+
+          <div v-else-if="selected.action === 'batch.added'" class="history-created-info batch-action">
+            <div class="created-badge batch-badge">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+                <polyline points="3.27 6.96 12 12.01 20.73 6.96"/>
+                <line x1="12" y1="22.08" x2="12" y2="12"/>
+              </svg>
+              {{ t('components.logHistoryPanel.batchAddedBadge') }}
+            </div>
+            <div v-if="selectedChanges.length > 0" class="history-changes-list">
+              <div v-for="[field, change] in selectedChanges" :key="field" class="history-change-item">
+                <div class="change-field">{{ fieldLabel(field) }}</div>
+                <div class="change-values">
+                  <div class="change-new-only">
+                    <span class="change-value">{{ formatValue(change.new) }}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div v-else-if="selectedChanges.length === 0" class="history-no-changes">
+            <p>{{ t('components.logHistoryPanel.noFieldChanges') }}</p>
+          </div>
+
+          <div v-else class="history-changes-list">
+            <div v-for="[field, change] in selectedChanges" :key="field" class="history-change-item" data-testid="log-history-change">
+              <div class="change-field">{{ fieldLabel(field) }}</div>
+              <div class="change-values">
+                <div class="change-old">
+                  <span class="change-label">{{ t('components.logHistoryPanel.labelBefore') }}</span>
+                  <span class="change-value">{{ formatValue(change.old) }}</span>
+                </div>
+                <div class="change-arrow">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="5" y1="12" x2="19" y2="12"/>
+                    <polyline points="12 5 19 12 12 19"/>
+                  </svg>
+                </div>
+                <div class="change-new">
+                  <span class="change-label">{{ t('components.logHistoryPanel.labelAfter') }}</span>
+                  <span class="change-value">{{ formatValue(change.new) }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </template>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { EButton } from '@/components/form/base'
+import { getLog, type LogChange, type LogEntry } from '@/api/log'
+
+/** Gemeinsame Verlaufsanzeige (knowledge/02_core/11_Protokoll-und-Verlauf.md): Liste Zeit/Person, Details alt → neu. */
+const props = defineProps<{
+  /** `<typ>:<id>`, z. B. `material:mit…` */
+  subject: string
+}>()
+
+const { t, te, tm, locale } = useI18n()
+
+/** Farbklassen aus styles/ui/history.css */
+const BADGE_CLASS: Record<string, string> = {
+  'material.created': 'created',
+  'material.updated': 'updated',
+  'material.deleted': 'deleted',
+  'batch.added': 'batch_added',
+  'batch.updated': 'batch_updated',
+}
+
+const entries = ref<LogEntry[]>([])
+const selected = ref<LogEntry | null>(null)
+const nextCursor = ref<string | null>(null)
+const isLoading = ref(false)
+
+/** Ältere Einträge enthalten teils blosse Werte statt `{old, new}`. */
+const selectedChanges = computed((): [string, LogChange][] =>
+  Object.entries(selected.value?.changes ?? {}).map(([field, value]) => [
+    field,
+    value !== null && typeof value === 'object' && ('old' in value || 'new' in value)
+      ? (value as LogChange)
+      : { old: undefined, new: value },
+  ]),
+)
+
+async function load(more = false) {
+  const subject = props.subject
+  isLoading.value = true
+  if (!more) selected.value = null
+  try {
+    const page = await getLog(subject, more ? nextCursor.value : null)
+    if (subject !== props.subject) return // Antwort zum vorherigen Objekt
+    entries.value = more ? [...entries.value, ...page.items] : page.items
+    nextCursor.value = page.next_cursor
+  } catch (err) {
+    console.error(t('components.logHistoryPanel.logErrorLoad'), err)
+    if (!more && subject === props.subject) entries.value = []
+  } finally {
+    if (subject === props.subject) isLoading.value = false
+  }
+}
+
+watch(() => props.subject, () => load(), { immediate: true })
+
+defineExpose({ reload: () => load() })
+
+function actionLabel(action: string): string {
+  const key = `components.logHistoryPanel.actions.${action}`
+  return te(key) ? t(key) : action
+}
+
+function fieldLabel(field: string): string {
+  const rows = tm('components.logHistoryPanel.fields') as Record<string, string> | undefined
+  return rows && typeof rows[field] === 'string' ? rows[field] : field
+}
+
+function intlLocale(): string {
+  const s = String(locale.value || 'de').replace('_', '-')
+  if (s.toLowerCase().startsWith('de')) return 'de-CH'
+  if (s.toLowerCase().startsWith('en')) return 'en-GB'
+  return s
+}
+
+function formatDate(iso: string): string {
+  return new Date(iso).toLocaleDateString(intlLocale(), { day: '2-digit', month: '2-digit', year: 'numeric' })
+}
+
+function formatTime(iso: string): string {
+  return new Date(iso).toLocaleTimeString(intlLocale(), { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+}
+
+function formatValue(val: unknown): string {
+  if (val === null || val === undefined || val === '') return t('components.materialDetail.emDash')
+  if (typeof val === 'boolean') return val ? t('components.materialDetail.yes') : t('components.materialDetail.no')
+  if (typeof val === 'object') return JSON.stringify(val)
+  return String(val)
+}
+</script>
+
+<style scoped>
+.log-history-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px;
+}
+
+.log-history-more {
+  padding: 12px;
+  text-align: center;
+}
+
+.log-history-note {
+  margin: 0;
+  padding: 12px 20px 0;
+  font-size: 0.875rem;
+  color: #374151;
+}
+
+@media (max-width: 768px) {
+  .history-layout {
+    flex-direction: column;
+  }
+
+  .history-list {
+    width: 100%;
+    border-right: none;
+    border-bottom: 1px solid #e5e7eb;
+    max-height: 250px;
+  }
+
+  .change-values {
+    flex-direction: column;
+  }
+
+  .change-arrow {
+    padding-top: 0;
+    transform: rotate(90deg);
+  }
+}
+</style>

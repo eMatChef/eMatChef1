@@ -1717,133 +1717,7 @@
             <div class="section-card history-card">
               <h2 class="section-title">{{ t('components.materialDetail.sectionHistoryTitle') }}</h2>
               
-              <div v-if="isLoadingHistory" class="loading-container" style="padding: 40px;">
-                <div class="spinner"></div>
-                <p>{{ t('components.materialDetail.historyLoading') }}</p>
-              </div>
-
-              <div v-else-if="historyEntries.length === 0" class="empty-history">
-                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#d1d5db" stroke-width="1.5">
-                  <circle cx="12" cy="12" r="10"/>
-                  <polyline points="12 6 12 12 16 14"/>
-                </svg>
-                <p>{{ t('components.materialDetail.historyEmpty') }}</p>
-              </div>
-
-              <div v-else class="history-layout">
-                <!-- Linke Seite: Speicherungen (Liste) -->
-                <div class="history-list">
-                  <div class="history-list-header">
-                    <span class="history-list-title">{{ t('components.materialDetail.historyListSaves') }}</span>
-                  </div>
-                  <div class="history-list-content">
-                    <div class="history-list-table">
-                      <div class="history-list-th">
-                        <span class="th-time">{{ t('components.materialDetail.historyThTime') }}</span>
-                        <span class="th-user">{{ t('components.materialDetail.historyThUser') }}</span>
-                      </div>
-                      <div 
-                        v-for="entry in historyEntries" 
-                        :key="entry.id"
-                        class="history-list-row"
-                        :class="{ selected: selectedHistoryEntry?.id === entry.id }"
-                        @click="selectedHistoryEntry = entry"
-                      >
-                        <span class="row-time">
-                          <span class="time-date">{{ formatHistoryDate(entry.created_at) }}</span>
-                          <span class="time-clock">{{ formatHistoryTime(entry.created_at) }}</span>
-                        </span>
-                        <span class="row-user">{{ entry.user?.name || t('components.materialDetail.historyUserSystem') }}</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Rechte Seite: Änderungen -->
-                <div class="history-changes">
-                  <div class="history-changes-header">
-                    <span class="history-changes-title">{{ t('components.materialDetail.historyChangesTitle') }}</span>
-                    <div v-if="selectedHistoryEntry" class="history-action-badge" :class="selectedHistoryEntry.action">
-                      {{ actionLabels[selectedHistoryEntry.action] || selectedHistoryEntry.action }}
-                    </div>
-                  </div>
-                  
-                  <div v-if="!selectedHistoryEntry" class="history-empty-selection">
-                    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#d1d5db" stroke-width="1.5">
-                      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-                      <polyline points="14 2 14 8 20 8"/>
-                      <line x1="16" y1="13" x2="8" y2="13"/>
-                      <line x1="16" y1="17" x2="8" y2="17"/>
-                    </svg>
-                    <p>{{ t('components.materialDetail.historySelectSaveHint') }}</p>
-                  </div>
-
-                  <div v-else-if="selectedHistoryEntry.action === 'created'" class="history-created-info">
-                    <div class="created-badge">
-                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M12 5v14M5 12h14"/>
-                      </svg>
-                      {{ t('components.materialDetail.historyCreatedBadge') }}
-                    </div>
-                    <p class="created-hint">{{ t('components.materialDetail.historyCreatedHint') }}</p>
-                  </div>
-
-                  <div v-else-if="selectedHistoryEntry.action === 'batch_added'" class="history-created-info batch-action">
-                    <div class="created-badge batch-badge">
-                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
-                        <polyline points="3.27 6.96 12 12.01 20.73 6.96"/>
-                        <line x1="12" y1="22.08" x2="12" y2="12"/>
-                      </svg>
-                      {{ t('components.materialDetail.historyBatchAddedBadge') }}
-                    </div>
-                    <div v-if="Object.keys(selectedHistoryEntry.changes).length > 0" class="history-changes-list">
-                      <div 
-                        v-for="(change, fieldName) in selectedHistoryEntry.changes" 
-                        :key="fieldName"
-                        class="history-change-item"
-                      >
-                        <div class="change-field">{{ historyFieldLabel(String(fieldName)) }}</div>
-                        <div class="change-values">
-                          <div class="change-new-only">
-                            <span class="change-value">{{ formatChangeValue(change.new) }}</span>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div v-else-if="Object.keys(selectedHistoryEntry.changes).length === 0" class="history-no-changes">
-                    <p>{{ t('components.materialDetail.historyNoFieldChanges') }}</p>
-                  </div>
-
-                  <div v-else class="history-changes-list">
-                    <div 
-                      v-for="(change, fieldName) in selectedHistoryEntry.changes" 
-                      :key="fieldName"
-                      class="history-change-item"
-                    >
-                      <div class="change-field">{{ historyFieldLabel(String(fieldName)) }}</div>
-                      <div class="change-values">
-                        <div class="change-old">
-                          <span class="change-label">{{ t('components.materialDetail.historyLabelBefore') }}</span>
-                          <span class="change-value">{{ formatChangeValue(change.old) }}</span>
-                        </div>
-                        <div class="change-arrow">
-                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <line x1="5" y1="12" x2="19" y2="12"/>
-                            <polyline points="12 5 19 12 12 19"/>
-                          </svg>
-                        </div>
-                        <div class="change-new">
-                          <span class="change-label">{{ t('components.materialDetail.historyLabelAfter') }}</span>
-                          <span class="change-value">{{ formatChangeValue(change.new) }}</span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
+              <LogHistoryPanel v-if="activeTab === 'history'" ref="historyPanel" :subject="`material:${materialId}`" />
             </div>
           </section>
           </v-tabs-window-item>
@@ -2519,7 +2393,6 @@ import {
   importMaterialPhotoFromUrl,
   updateBatch,
   moveBatchQuantity,
-  getMaterialHistory,
   getMaterialUsedIn,
   getMaterialActivityBookings,
   type MaterialActivityBookingRow,
@@ -2537,7 +2410,6 @@ import {
   type RelatedAccessory,
   type DeleteComboComponentRequest,
   type Material,
-  type MaterialHistoryEntry,
   type MaterialBatch,
   type BatchStorageAllocation,
   type UsedInEntry,
@@ -2583,6 +2455,7 @@ import {
 import { getWorkshopTickets, type WorkshopTicket } from '@/api/workshop'
 import RentalPriceAmortizationCalculator from '@/components/material/RentalPriceAmortizationCalculator.vue'
 import MaterialConsumablePricingPanel from '@/components/material/MaterialConsumablePricingPanel.vue'
+import LogHistoryPanel from '@/components/log/LogHistoryPanel.vue'
 import { AutoSaveField, useFormFieldBaselines } from '@/components/common/autoSave'
 import { normalizeMaterialMetricInput } from '@/utils/materialMetricUnits'
 import {
@@ -2652,7 +2525,7 @@ const detailTabsStore = useDetailTabsStore()
 const toast = useToast()
 const { confirm: confirmDialog } = useConfirm()
 const { openPrint } = usePrintJob()
-const { t, tm, locale, te } = useI18n()
+const { t, locale, te } = useI18n()
 const physicalComboWarningStore = usePhysicalComboWarningStore()
 const PACK_UNIT_BUNDLE = 'Bündel'
 const PACK_UNIT_KISTE = 'Kiste'
@@ -3410,9 +3283,7 @@ const showMoveModal = ref(false)
 const moveBatch = ref<MaterialBatch | null>(null)
 
 // History State
-const historyEntries = ref<MaterialHistoryEntry[]>([])
-const selectedHistoryEntry = ref<MaterialHistoryEntry | null>(null)
-const isLoadingHistory = ref(false)
+const historyPanel = ref<InstanceType<typeof LogHistoryPanel> | null>(null)
 
 // Used-In State
 const usedInEntries = ref<UsedInEntry[]>([])
@@ -3717,12 +3588,7 @@ async function saveMaterialField(field: MaterialFormField, value: unknown): Prom
     patchOriginalFormField('name')
   }
   emit('updated', updated)
-
-  if (activeTab.value === 'history') {
-    loadHistory()
-  } else {
-    historyEntries.value = []
-  }
+  historyPanel.value?.reload()
 }
 
 async function saveContainerEditorField(
@@ -6338,34 +6204,14 @@ async function save() {
     
     applyMaterialSoftUpdate(updated)
     
-    // History aktualisieren falls Tab aktiv
-    if (activeTab.value === 'history') {
-      loadHistory()
-    } else {
-      // History-Cache leeren, damit beim Tab-Wechsel neu geladen wird
-      historyEntries.value = []
-    }
+    // Verlauf neu laden, falls offen (sonst lädt er beim Öffnen des Tabs)
+    historyPanel.value?.reload()
   } catch (err: any) {
     console.error(t('components.materialDetail.logErrorSaveMaterial'), err)
     toast.error(err?.response?.data?.error || t('components.materialDetail.errSaveMaterial'))
   } finally {
     isSaving.value = false
   }
-}
-
-// History Labels
-const actionLabels = computed((): Record<string, string> => ({
-  created: t('components.materialDetail.historyActionCreated'),
-  updated: t('components.materialDetail.historyActionUpdated'),
-  deleted: t('components.materialDetail.historyActionDeleted'),
-  batch_added: t('components.materialDetail.historyActionBatchAdded'),
-  batch_updated: t('components.materialDetail.historyActionBatchUpdated'),
-}))
-
-function historyFieldLabel(fieldName: string): string {
-  const rows = tm('components.materialDetail.historyFields') as Record<string, string> | undefined
-  if (rows && typeof rows[fieldName] === 'string') return rows[fieldName] as string
-  return fieldName
 }
 
 // Used-In Labels
@@ -6417,35 +6263,6 @@ async function loadUsedIn() {
 
 function navigateToCombo(comboId: string) {
   router.push(`/${props.departmentId}/dep/materials/${comboId}`)
-}
-
-async function loadHistory() {
-  isLoadingHistory.value = true
-  selectedHistoryEntry.value = null
-  try {
-    historyEntries.value = await getMaterialHistory(props.materialId)
-  } catch (err) {
-    console.error(t('components.materialDetail.logErrorLoadHistory'), err)
-    historyEntries.value = []
-  } finally {
-    isLoadingHistory.value = false
-  }
-}
-
-function formatHistoryDate(dateStr: string): string {
-  const d = new Date(dateStr)
-  return d.toLocaleDateString(dateLocaleForIntl(), { day: '2-digit', month: '2-digit', year: 'numeric' })
-}
-
-function formatHistoryTime(dateStr: string): string {
-  const d = new Date(dateStr)
-  return d.toLocaleTimeString(dateLocaleForIntl(), { hour: '2-digit', minute: '2-digit', second: '2-digit' })
-}
-
-function formatChangeValue(val: any): string {
-  if (val === null || val === undefined || val === '') return t('components.materialDetail.emDash')
-  if (typeof val === 'boolean') return val ? t('components.materialDetail.yes') : t('components.materialDetail.no')
-  return String(val)
 }
 
 function openAddBatchModal() {
@@ -6527,9 +6344,7 @@ function openSplitModal() {
 
 async function handleSplitSaved() {
   await loadMaterial()
-  if (activeTab.value === 'history') {
-    await loadHistory()
-  }
+  historyPanel.value?.reload()
   toast.success(t('components.materialDetail.toastSplitDone'))
 }
 
@@ -6711,9 +6526,6 @@ watch(activeTab, (newTab) => {
     } else if (Object.keys(clearOnLeave).length > 0) {
       mergeAndReplaceQuery(clearOnLeave)
     }
-  }
-  if (newTab === 'history' && historyEntries.value.length === 0) {
-    loadHistory()
   }
   if (newTab === 'used-in' && usedInEntries.value.length === 0) {
     loadUsedIn()

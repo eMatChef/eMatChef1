@@ -23,7 +23,7 @@ Ein gemeinsames Protokoll für alle Bereiche: wer hat wann was gemacht, angezeig
 
 | Tabelle | Inhalt | ersetzt | Phase |
 | --- | --- | --- | --- |
-| `log_dep_material` | Artikel, Charge, Lagerort verschieben, Bestandskorrektur, Inventur, Aufteilen, QR-Code erzeugt/gedruckt | `material_history`; geplantes `qr_url_history` (`docs/qr/scan-and-url-history.md`) | 1 |
+| `log_dep_material` | Artikel, Charge, Lagerort verschieben, Bestandskorrektur, Inventur, Aufteilen, QR-Code erzeugt/gedruckt | `material_history`; geplantes `qr_url_history` (`docs/qr/scan-and-url-history.md`) | 1, `IMPLEMENTIERT` (ohne Inventur und QR-Code) |
 | `log_dep_activity` | Aktivität, Status, Positionen, Packen/Ausgabe/Rücknahme (Pack-Moves, `docs/activities/newUI/SPEC.md` §20.2), Schadensmeldung, Fahrzeug | `activity_history`; geplantes `activity_pack_event` | 1 |
 | `log_dep_workshop` | Werkstatt-Ticket: Triage, Phasen, Kosten, Abschluss | `workshop_ticket_history` | 1 |
 | `log_dep_member` | Mitglieder (Eintritt, Austritt, Rolle), Beitrittsanfragen, Gruppen, Lagerorte, Department-Einstellungen, Kalender, Adressen | `admin_join_request_event`, fachliche Teile von `audit_event` | 1 |
@@ -32,7 +32,7 @@ Ein gemeinsames Protokoll für alle Bereiche: wer hat wann was gemacht, angezeig
 | `log_system_security` | Login, 2FA, Passkeys, Sitzungen, Konto | Sicherheitsteil von `audit_event` | 1 |
 | `log_system_mail` | Mailversand ohne Inhalt | `var/app/mail_send_log.json` | eigenes Issue (Sicherheits-Mails) |
 
-Gemeinsame Spalten (`GEPLANT`, Doctrine `MappedSuperclass`):
+Gemeinsame Spalten (`IMPLEMENTIERT`, `MappedSuperclass` `backend/src/Entity/Log/AbstractLogEntry.php`, ohne Fremdschlüssel, damit der Verlauf das Löschen von Objekt und Benutzer übersteht):
 
 | Spalte | Inhalt |
 | --- | --- |
@@ -52,9 +52,10 @@ Bereichsübergreifende Ansichten lesen über eine Datenbank-View `log_all` (`UNI
 
 ## Services, API, Frontend
 
-- `GEPLANT` Ein `LogService` für alle `log_*`-Tabellen; er setzt Actor, Department, Organisation, Zeit und Request-ID selbst. `AuditLogger` schreibt danach über ihn.
-- `GEPLANT` API `GET /api/log` (Objekt, Department, eigene Einträge; Filter Zeitraum, Aktion, Person; seitenweise).
-- `ENTSCHIEDEN` (Entscheid PO, 2026-12-18) Die Anzeige folgt dem heutigen Tab «History Log» im Material (`frontend/src/components/material/MaterialDetailView.vue`): Liste mit Zeit und Person, Details mit «Erstellt» und Änderungen alt → neu. Sie wird zur gemeinsamen Komponente für alle Verlauf-Tabs.
+- `IMPLEMENTIERT` Ein `LogService` (`backend/src/Service/Log/LogService.php`) für alle `log_*`-Tabellen; er setzt Actor, Department, Organisation, Zeit und Request-ID selbst und schwärzt wie `AuditLogger::redact`. Er persistiert nur, der Aufrufer flusht. `GEPLANT` `AuditLogger` schreibt danach über ihn.
+- `IMPLEMENTIERT` API `GET /api/log?subject=<typ>:<id>` (`LogController`, Typen `material` und `batch`, neueste zuerst, 50 je Seite, weiter mit `cursor`); ersetzt `GET /api/materials/{id}/history`. Zugriff wie auf das Material selbst: Mitglieder des Departments. `GEPLANT` Abfrage nach Department und eigenen Einträgen, Filter Zeitraum, Aktion, Person.
+- `IMPLEMENTIERT` Verlauf einer Charge: Hauptobjekt der Einträge ist das Material, die Charge steht in `related`.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-12-18) Die Anzeige folgt dem Tab «History Log» im Material: Liste mit Zeit und Person, Details mit «Erstellt» und Änderungen alt → neu. `IMPLEMENTIERT` als gemeinsame Komponente `frontend/src/components/log/LogHistoryPanel.vue` (Daten über `frontend/src/api/log.ts`), genutzt im Material-Tab und im Dialog «Charge bearbeiten».
 - `GEPLANT` Anzeige-Orte: Tab «Verlauf» bei Material, Charge, Aktivität, Werkstatt-Ticket, Mitglied, Gruppe, Lagerort; Seite «Protokoll» im Department (Filter, CSV-Export); Profil «Meine Aktivitäten» (eigene Aktionen, Sicherheit, eigene Mails).
 
 ## Invarianten und Sicherheit
@@ -67,13 +68,13 @@ Bereichsübergreifende Ansichten lesen über eine Datenbank-View `log_all` (`UNI
 ## Umsetzung
 
 - `GEPLANT` **Phase 1 Department**, in dieser Reihenfolge:
-  1. Grundlage (Schema, `LogService`, API, Komponente) mit `log_dep_material`
+  1. Grundlage (Schema, `LogService`, API, Komponente) mit `log_dep_material`: `IMPLEMENTIERT` (Issue #516); Inventur und QR-Code erzeugt/gedruckt schreiben noch keinen Eintrag
   2. Aktivität und Werkstatt
   3. Mitglieder, Department und Sicherheit
   4. Department-Protokoll und «Meine Aktivitäten»
   5. Doku
 - `GEPLANT` **Phase 2 Grossanlass**: `log_ga_*`.
-- `GEPLANT` Bestehende Daten werden per Migration übernommen; die alten Tabellen werden danach nicht mehr beschrieben und erst in einem späteren Schritt gelöscht.
+- `GEPLANT` Bestehende Daten werden per Migration übernommen; die alten Tabellen werden danach nicht mehr beschrieben und erst in einem späteren Schritt gelöscht. `IMPLEMENTIERT` für `material_history` (`Version20261221190000`, IDs mit Präfix `mhi` bleiben).
 
 ## Offen
 

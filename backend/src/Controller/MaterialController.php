@@ -3297,6 +3297,7 @@ class MaterialController extends AbstractController
         // Soft-Delete
         $this->materialItemPhotoService->deletePhotosForMaterial($material);
         $material->setDeletedAt(new \DateTime());
+        $this->createHistoryEntry($material, 'material.deleted');
         $this->entityManager->flush();
 
         return new JsonResponse(['success' => true]);
