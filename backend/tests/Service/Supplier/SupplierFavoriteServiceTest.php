@@ -42,7 +42,8 @@ final class SupplierFavoriteServiceTest extends TestCase
     {
         $repo = $this->createMock(SupplierFavoriteRepository::class);
         $repo->method('findCompanyIdsFavoredByDepartment')->willReturn(['sc3']);
-        $repo->method('findCompanyIdsFavoringDepartment')->willReturn(['sc4']);
+        $favoring = (new SupplierFavorite($this->department(), $this->company('sc4', 'Gamma'), SupplierFavorite::OWNER_SUPPLIER))->setDefaultCostCap('250.00');
+        $repo->method('findFavoringCompanies')->willReturn(['sc4' => $favoring]);
 
         $items = $this->service($repo)->rankRepairCompaniesForDepartment([
             $this->company('sc1', 'Alpha'),
@@ -55,6 +56,7 @@ final class SupplierFavoriteServiceTest extends TestCase
 
         self::assertSame(['sc3', 'sc1', 'sc4'], array_column($items, 'id'));
         self::assertSame([true, false, false], array_column($items, 'is_favorite'));
+        self::assertSame([null, null, '250.00'], array_column($items, 'default_cost_cap'));
     }
 
     public function testOnlyFavoriteOrdersBlocksDepartmentsTheCompanyDidNotMark(): void
@@ -105,6 +107,23 @@ final class SupplierFavoriteServiceTest extends TestCase
         self::assertInstanceOf(SupplierFavorite::class, $existing);
         self::assertSame(SupplierFavorite::OWNER_DEPARTMENT, $existing->getOwnerSide());
         $svc->setDepartmentFavorite(self::DEPT, 'sc1', false, null);
+    }
+
+    public function testCompanyConditionsAreValidatedAndMissingFieldsStay(): void
+    {
+        $favorite = new SupplierFavorite($this->department(), $this->company('sc1', 'A'), SupplierFavorite::OWNER_SUPPLIER);
+        $repo = $this->createMock(SupplierFavoriteRepository::class);
+        $repo->method('findOne')->willReturn($favorite);
+        $svc = $this->service($repo, [self::DEPT => $this->department(), 'sc1' => $this->company('sc1', 'A')]);
+
+        $svc->setSupplierFavorite('sc1', self::DEPT, true, null, ['discount_percent' => '12.5', 'default_cost_cap' => 300]);
+        self::assertSame(12.5, $svc->discountPercent('sc1', self::DEPT));
+        $svc->setSupplierFavorite('sc1', self::DEPT, true, null, ['discount_percent' => '']);
+        self::assertSame(0.0, $svc->discountPercent('sc1', self::DEPT));
+        self::assertSame('300.00', $favorite->getDefaultCostCap());
+
+        $this->expectException(\InvalidArgumentException::class);
+        $svc->setSupplierFavorite('sc1', self::DEPT, true, null, ['discount_percent' => 101]);
     }
 
     public function testUnknownDepartmentOrCompanyIsNotFound(): void

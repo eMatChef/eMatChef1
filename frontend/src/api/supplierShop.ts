@@ -88,6 +88,8 @@ export interface SupplierRepairCompany {
   name: string
   manufacturer_key: string | null
   is_favorite: boolean
+  /** Vorschlag der Firma für das Kostendach (CHF) */
+  default_cost_cap: string | null
 }
 
 /** Reparaturfirmen für die Werkstatt, Favoriten des Departments zuerst. */

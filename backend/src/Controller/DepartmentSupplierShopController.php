@@ -56,7 +56,7 @@ class DepartmentSupplierShopController extends AbstractController
         }
 
         return new JsonResponse([
-            'has_articles' => $this->shopService->hasShopArticles(),
+            'has_articles' => $this->shopService->hasShopArticles($departmentId),
         ]);
     }
 
@@ -112,7 +112,7 @@ class DepartmentSupplierShopController extends AbstractController
         $companyId = trim((string) $request->query->get('supplier_company_id', ''));
 
         return new JsonResponse([
-            'catalog_items' => $this->shopService->listShopCatalog($companyId !== '' ? $companyId : null),
+            'catalog_items' => $this->shopService->listShopCatalog($departmentId, $companyId !== '' ? $companyId : null),
         ]);
     }
 
@@ -130,7 +130,7 @@ class DepartmentSupplierShopController extends AbstractController
         }
 
         return new JsonResponse([
-            'repair_templates' => $this->repairTemplateService->listMergedForCompany($companyId, true, true),
+            'repair_templates' => $this->repairTemplateService->listMergedForCompany($companyId, true, true, $this->favoriteService->discountPercent($companyId, $departmentId)),
         ]);
     }
 
@@ -145,7 +145,7 @@ class DepartmentSupplierShopController extends AbstractController
         $companyId = trim((string) $request->query->get('supplier_company_id', ''));
 
         return new JsonResponse([
-            'material_templates' => $this->shopService->listShopTemplates($companyId !== '' ? $companyId : null),
+            'material_templates' => $this->shopService->listShopTemplates($departmentId, $companyId !== '' ? $companyId : null),
         ]);
     }
 

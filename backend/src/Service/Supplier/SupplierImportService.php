@@ -25,6 +25,7 @@ class SupplierImportService
         private EntityManagerInterface $entityManager,
         private SupplierDeliveryRepository $deliveryRepository,
         private PublicCodeService $publicCodeService,
+        private SupplierFavoriteService $favoriteService,
     ) {
     }
 
@@ -107,6 +108,8 @@ class SupplierImportService
             !$catalogItem->isActive()
             || $catalogItem->getStatus() !== SupplierCatalogItem::STATUS_PUBLISHED
             || $catalogItem->getVisibility() === SupplierCatalogItem::VISIBILITY_PRIVATE
+            || ($catalogItem->getVisibility() === SupplierCatalogItem::VISIBILITY_DEPARTMENTS
+                && !$this->favoriteService->companyFavors((string) $catalogItem->getSupplierCompany()->getId(), $departmentId))
         ) {
             throw new \InvalidArgumentException('Katalog-Artikel ist im Shop nicht verfügbar');
         }

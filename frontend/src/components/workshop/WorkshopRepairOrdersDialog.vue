@@ -56,10 +56,11 @@
 
     <form v-else id="repair-order-form" class="order-form" @submit.prevent="save(false)">
       <ESelect
-        v-model="form.supplier_company_id"
+        :model-value="form.supplier_company_id"
         :items="companyItems"
         :label="t('repairOrders.columns.company')"
         hide-details="auto"
+        @update:model-value="selectCompany"
       />
       <fieldset class="tickets-fieldset">
         <legend>{{ t('repairOrders.columns.tickets') }}</legend>
@@ -219,6 +220,17 @@ function edit(order: RepairOrder | null) {
     cost_cap: order?.cost_cap ?? '',
     note: order?.note ?? '',
   }
+}
+
+/** Übernimmt das Standard-Kostendach der Firma, solange der Verein kein eigenes eingegeben hat. */
+function selectCompany(value: unknown) {
+  if (!form.value) return
+  const capOf = (id: string | null) => companies.value.find((c) => c.id === id)?.default_cost_cap ?? ''
+  const next = typeof value === 'string' ? value : null
+  if (form.value.cost_cap === '' || form.value.cost_cap === capOf(form.value.supplier_company_id)) {
+    form.value.cost_cap = capOf(next)
+  }
+  form.value.supplier_company_id = next
 }
 
 function toggleTicket(id: string, checked: boolean | null) {

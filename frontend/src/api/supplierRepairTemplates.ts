@@ -42,9 +42,14 @@ export interface UpdateSupplierRepairTemplateRequest extends SupplierOwnRepairTe
   is_active?: boolean
 }
 
-export async function getSupplierRepairTemplates(companyId: string): Promise<SupplierRepairTemplate[]> {
+/** Mit departmentId die Preise, die dieses Department sieht (Favoriten-Rabatt), sonst Listenpreise. */
+export async function getSupplierRepairTemplates(
+  companyId: string,
+  departmentId?: string,
+): Promise<SupplierRepairTemplate[]> {
   const { data } = await apiClient.get<{ repair_templates: SupplierRepairTemplate[] }>(
     `/api/supplier-companies/${companyId}/repair-templates`,
+    { params: departmentId ? { department_id: departmentId } : undefined },
   )
   return data.repair_templates ?? []
 }
