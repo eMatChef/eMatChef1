@@ -92,6 +92,16 @@
           >
             {{ t('login.inviteClaimHint', { email: inviteEmailLabel }) }}
           </v-alert>
+          <v-alert
+            v-if="securityAlertLogin"
+            type="warning"
+            variant="tonal"
+            density="compact"
+            class="login-alert mb-3"
+            data-testid="security-alert-hint"
+          >
+            {{ t('login.securityAlertHint') }}
+          </v-alert>
 
           <ETextField
             id="email"
@@ -137,6 +147,18 @@
             class="login-alert mb-3"
           >
             {{ error }}
+            <!-- Nach «Das war ich nicht»: bei fehlgeschlagener Anmeldung direkt «Passwort vergessen» anbieten. -->
+            <EButton
+              v-if="securityAlertLogin"
+              variant="text"
+              size="small"
+              type="button"
+              class="mt-1"
+              data-testid="security-alert-forgot"
+              @click="setMode('forgot')"
+            >
+              {{ t('login.forgotPassword') }}
+            </EButton>
           </v-alert>
           <div v-if="showResendVerification" class="resend-wrap">
             <EButton variant="secondary" :disabled="isLoading" @click="handleResendVerification">
@@ -548,6 +570,7 @@ const turnstileSiteKey = computed(() => {
 
 const router = useRouter()
 const route = useRoute()
+const securityAlertLogin = computed(() => route.query.security_alert === '1')
 const authStore = useAuthStore()
 const { t } = useI18n()
 

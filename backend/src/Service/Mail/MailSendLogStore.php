@@ -88,6 +88,17 @@ class MailSendLogStore
         ], $qb->executeQuery()->fetchAllAssociative());
     }
 
+    /** Erfolgreich versendete Mails dieser Art an diesen User und Empfänger in den letzten $minutes Minuten (Deduplizierung). */
+    public function countRecentSent(string $kind, string $targetUserId, string $recipient, int $minutes): int
+    {
+        $since = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->modify('-' . $minutes . ' minutes')->format('Y-m-d H:i:s');
+
+        return (int) $this->connection->fetchOne(
+            'SELECT COUNT(*) FROM log_system_mail WHERE kind = ? AND target_user_id = ? AND recipient = ? AND status = ? AND occurred_at >= ?',
+            [$kind, $targetUserId, mb_substr(trim($recipient), 0, 190), LogSystemMail::STATUS_SENT, $since]
+        );
+    }
+
     public function countExpired(): int
     {
         return (int) $this->connection->fetchOne('SELECT COUNT(*) FROM log_system_mail WHERE occurred_at < ?', [$this->cutoff()]);
