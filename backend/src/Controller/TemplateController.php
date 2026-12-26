@@ -42,8 +42,8 @@ class TemplateController extends AbstractController
         private PublicCodeService $publicCodeService,
         private TemplateImportExportService $templateImportExportService,
         private MaterialWizardSupplierService $materialWizardSupplierService,
-        private DepartmentAccessGuard $departmentAccess,
         private MaterialStockService $stock,
+        private DepartmentAccessGuard $departmentAccess,
     ) {}
 
     private function currentUser(): ?User
