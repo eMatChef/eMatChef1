@@ -48,12 +48,12 @@ import {
   type GaResourceNeed,
 } from '@/views/grossanlass/ressourcen/gaRessourcenMock'
 import { liveCounts, liveDriverName, liveMatchesView, liveTourAsDispoTour, liveVehicleName, useGaDispo } from '@/views/grossanlass/logistik/useGaDispo'
-import { etaAt, etaProgress, trackingOf, useGaLive, type GaDisplayConfig, type GaTrackingMode } from './gaLiveEvents'
+import { etaAt, etaProgress, trackingOf, useGaLive, type GaTrackingMode } from './gaLiveEvents'
 import { hasPlace } from './gaSitePlaces'
 
 // ── Filter ─────────────────────────────────────────────────────
 
-export type GaDisplayFilter = GaDisplayConfig['filter']
+export type GaDisplayFilter = { ressort: string; bereich: string; project: string }
 
 function textMatch(haystack: string, needle: string): boolean {
   return !needle.trim() || haystack.toLowerCase().includes(needle.trim().toLowerCase())

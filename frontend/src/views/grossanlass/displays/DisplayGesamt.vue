@@ -2,18 +2,7 @@
   <div class="all">
     <section class="all__map">
       <h3>{{ t('grossanlass.displays.gesamt.map') }}</h3>
-      <!-- Live: die echte Geländekarte des Grossanlasses statt der Demo-Skizze -->
-      <div v-if="live || realMap" class="all__livemap"><GrossanlassMapWidget widget="ga_site_map" :config="{}" /></div>
-      <GrossanlassSiteMap
-        v-else
-        dark
-        :label="t('grossanlass.displays.projekt.mapLabel')"
-        :places="['Zentrallager', 'Lager A', 'Häberli Holz', 'Zeltbau AG', 'Festgelände Süd']"
-        :projects="mapProjects"
-        :trips="data.logistics.trips"
-        :estimate-label="t('grossanlass.displays.logistik.estimated')"
-        :gps-label="t('grossanlass.displays.logistik.gps')"
-      />
+      <div class="all__livemap"><GrossanlassMapWidget widget="ga_site_map" :config="{}" /></div>
     </section>
 
     <section class="all__now">
@@ -67,16 +56,14 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import GrossanlassSiteMap from './GrossanlassSiteMap.vue'
 import GrossanlassMapWidget from '@/components/display/layout/widgets/GrossanlassMapWidget.vue'
 import { taskProgress } from '@/views/grossanlass/aufgaben/gaAufgabenMock'
-import { orderPlaceName, type overall } from '@/views/grossanlass/live/gaLiveModel'
+import type { overall } from '@/views/grossanlass/live/gaLiveModel'
 
-const props = defineProps<{ data: ReturnType<typeof overall>; live?: boolean; realMap?: boolean }>()
+const props = defineProps<{ data: ReturnType<typeof overall> }>()
 const { t, locale } = useI18n()
 
 const underway = computed(() => props.data.logistics.trips.filter((trip) => trip.underway))
-const mapProjects = computed(() => props.data.boards.map((board) => ({ id: board.order.id, name: board.order.title, place: orderPlaceName(board.order), health: board.health })))
 const nextResources = computed(() => props.data.logistics.resources.filter((res) => res.status !== 'planned' || (res.planned?.from ?? res.earliest) > new Date()).slice(0, 3))
 const pad = (n: number) => String(n).padStart(2, '0')
 const clock = (date: Date) => `${pad(date.getHours())}:${pad(date.getMinutes())}`

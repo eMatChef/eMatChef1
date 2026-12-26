@@ -70,7 +70,7 @@ Fehler: 400 (fachlich, z. B. Konflikt), 403 (Rolle). Code: `GrossanlassDispatchS
 
 **Änderungswünsche der Ressorts** (`department_grossanlass_change_request`): `POST …/needs/{id}/change-requests` (Ressortleitung, Bereichsleitung oder Logistik) mit Hinweis, neuem Zeitraum und/oder anderem Ziel-Ort. Die bestehende Planung bleibt gültig. Die Logistik entscheidet über `POST …/change-requests/{id}/decision` (`accept`, `adjust`, `reject` mit Begründung); Übernahme ändert den Einsatz über die bestehende Einsatz-Aktualisierung (inkl. Verfügbarkeitsprüfung) und setzt eine bestätigte Tour wieder auf Entwurf. Wünsche und Entscheide sind protokolliert.
 
-**Leitstände:** `logistikBoard` (Demo-Anzeige `/display-demo`) liest nach dem Laden der Disposition ausschliesslich echte Bedarfe, Touren und Chauffeure; ohne Daten (Tests, Demo ohne Backend) bleibt der Demo-State die Quelle, nie beides nebeneinander. `gaAuftraegeMock.transportStatus` verweist auf Mock-Aufträge mit Mock-IDs und hat keine echte Entsprechung, deshalb unverändert.
+**Leitstände:** `logistikBoard` (Infoscreen-Bausteine im Demomodus) liest nach dem Laden der Disposition ausschliesslich echte Bedarfe, Touren und Chauffeure; ohne Daten (Tests, Demo ohne Backend) bleibt der Demo-State die Quelle, nie beides nebeneinander. `gaAuftraegeMock.transportStatus` verweist auf Mock-Aufträge mit Mock-IDs und hat keine echte Entsprechung, deshalb unverändert.
 
 ## Demo-Seed «Grossanlass Event» (Logistik)
 

@@ -146,7 +146,6 @@
         "grossanlassHelferpool": "Helferpool · Grossanlass · eMatChef",
         "grossanlassDisplays": "Displays · Grossanlass · eMatChef",
         "displayLayoutEditor": "Layout-Editor · Infoscreen · eMatChef",
-        "grossanlassDisplayDemo": "Display · Grossanlass · eMatChef",
         "grossanlassLogistikDisposition": "Disposition · Logistik · eMatChef",
         "grossanlassBeschaffungFinanzen": "Kosten · Grossanlass · eMatChef",
         "grossanlassBeschaffungBedarf": "Bedarf · Beschaffung · eMatChef",
@@ -7140,7 +7139,6 @@
       "toastDeleted": "Infoscreen gelöscht.",
       "toastDeleteError": "Infoscreen konnte nicht gelöscht werden.",
       "previewHint": "Zeigt den Infoscreen mit der gespeicherten Konfiguration in einem neuen Tab, ohne Kopplung oder Code.",
-      "gaDemoLink": "GA-Anzeigebeispiele",
       "noPermission": "Du hast keine Berechtigung, Infoscreens zu verwalten.",
       "createTitle": "Infoscreen erstellen oder Bildschirm verbinden",
       "nameLabel": "Name",
@@ -12610,68 +12608,10 @@
         }
       },
     "displays": {
-      "title": "Displays",
-      "subtitle": "Leitstände für Grossbildschirme (TV/Monitor)",
-      "new": "Display hinzufügen",
-      "edit": "Display bearbeiten",
-      "intro": "Mock-Displays für Material, Logistik, Projekte und Gesamtübersicht. Sie lesen denselben Demo-State wie die normalen Grossanlass-Seiten; Änderungen dort erscheinen sofort auf dem Display.",
-      "prototype": "Prototyp · Demo-Daten",
-      "existing": "Die bestehenden Infoscreens des Departments (öffentlich, mit PIN) bleiben unverändert.",
-      "existingLink": "Zu den Infoscreens",
-      "type": {
-        "material": "Material-Leitstand",
-        "logistik": "Logistik-Leitstand",
-        "projekt": "Projektkarte",
-        "gesamt": "Gesamt-Leitstand"
-      },
-      "open": "Als TV öffnen",
-      "noFilter": "Kein Filter (alles)",
-      "unknown": "Display",
-      "missing": "Dieses Display gibt es nicht (mehr). Konfigurationen liegen nur im Demo-State.",
-      "demo": "Demo",
-      "views": "Ansichten",
-      "rotation": "Rotation alle {sec} s",
-      "fullscreen": "Vollbild",
-      "exitFullscreen": "Vollbild beenden",
-      "toAdmin": "Zur Verwaltung",
       "deadline": "Deadline {when}",
-      "f": {
-        "name": "Name",
-        "type": "Typ",
-        "location": "Standort",
-        "ressort": "Ressort",
-        "bereich": "Bereich",
-        "project": "Bauprojekt (Textfilter)",
-        "rotate": "Ansichten automatisch wechseln (nur simuliert)",
-        "rotateSec": "Sekunden pro Ansicht"
-      },
-      "view": {
-        "overview": "Übersicht",
-        "pack": "Packen",
-        "missing": "Fehlmaterial",
-        "transport": "Bereit/Transport",
-        "incoming": "Wareneingang",
-        "transports": "Transporte",
-        "tours": "Touren",
-        "resources": "Ressourcen",
-        "dashboard": "Dashboard",
-        "map": "Karte"
-      },
       "feed": {
         "title": "Live / Letzte Aktivitäten",
         "empty": "Noch keine Aktivitäten"
-      },
-      "simulate": {
-        "title": "Display live verändern (Demo)",
-        "text": "Diese Aktionen ändern den gemeinsamen Demo-State. Öffne ein Display in einem zweiten Fenster und beobachte die Änderung.",
-        "pack": "Pack fertig melden",
-        "trip": "Fahrauftrag: nächster Schritt"
-      },
-      "tracking": {
-        "title": "Fahrt-Tracking",
-        "none": "Kein Tracking",
-        "eta": "ETA-Simulation (geschätzt)",
-        "gps": "Live-GPS (folgt)"
       },
       "material": {
         "kpi": {
@@ -12729,7 +12669,6 @@
         "resourcesHint": "Kran, Stapler und andere geplante Ressourcen (gleiche Anforderungen wie in der Planung)."
       },
       "projekt": {
-        "mapLabel": "Geländekarte",
         "health": {
           "ok": "Im Plan",
           "attention": "Aufmerksamkeit",

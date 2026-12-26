@@ -195,7 +195,7 @@ Lücke, die zuerst zu schliessen ist: Die Teile **Chargen-Bindung, Disposition, 
 
 ## Infoscreens im Seed (Plan, Chat A, 2026-10-30)
 
-`GEPLANT` Grundlage: [02_core/05](../02_core/05_Infoscreen-Engine.md) (Ist) und der Entscheid PO 2026-10-30, die Mock-Seite `GrossanlassDisplaysView.vue` bleibe, bis die Seeds Infoscreens in dieser Art enthalten.
+`GEPLANT` Grundlage: [02_core/05](../02_core/05_Infoscreen-Engine.md) (Ist) und der Entscheid PO 2026-10-30, die Mock-Seite `GrossanlassDisplaysView.vue` bleibe, bis die Seeds Infoscreens in dieser Art enthalten (Seite am 2026-12-26 entfernt).
 
 - **Schritt `ga.display.create`** (neue Aktion, Dienste `DepartmentDisplayScreenService::create` und `DisplayLayoutService::initialize`/`publish`, Konto `ga-mw`, das `DISPLAYS_MANAGE` hat): legt einen Bildschirm an, übernimmt eine offizielle Vorlage (`ga_materiallager`, `ga_baubuero`, `ga_projekt`, `ga_disposition`) in den Entwurf und veröffentlicht sie. Ledger-Schlüssel `<szenario>:infoscreen:<name>`; der Rewind löscht sie über den Reset (Tabellen `department_display_screen`, `…_layout_revision`, `…_device` kämen in die Einordnung des Event-Löschdienstes).
 - **Zeitpunkte Event:** Bildschirme erscheinen ab Februar 2027 (Entscheid PO: der Infoscreen wird ab Februar gebraucht): zum Beispiel Materiallager 2027-02-22, Baubüro und Disposition 2027-03-02, Projekt 2027-04-02. Ein Demo-Gerät mit fester Freigabe braucht eine feste Kennung (Kopplung läuft sonst über QR); Vorschlag: nur Bildschirme anlegen, die Kopplung bleibt ein Handgriff des Benutzers.

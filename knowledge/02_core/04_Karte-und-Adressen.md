@@ -30,7 +30,7 @@ Gemeinsamer Kartenkern, Adressen und Geocoding sowie die Karten-Erweiterung des 
 | GA-Lagekarte | GA-Erweiterung | eine Karte für alle GA-Benutzer: Grundkarte, Geländeplan (Bild oder DXF), alle Kartenobjekte (Punkt, Linie, Polygon), Ebenen und Filter nach Ressort, Bauprojekt, Aufgabe, Objektart; Klick öffnet Bauprojekt bzw. Aufgabe |
 | Kartenobjekt-Editor | GA-Erweiterung | Punkte, Linien, Polygone zeichnen; mit Bauprojekten, Aufträgen, Aufgaben verknüpfen |
 | Plan-Einpassung | GA-Erweiterung | Bild über Passpunkte drehen/verzerren; DXF hochladen |
-| Display-Karte | GA-Erweiterung | Lagekarte als Display-Widget; der SVG-Prototyp `GrossanlassSiteMap.vue` entfällt |
+| Display-Karte | GA-Erweiterung | Lagekarte als Display-Widget |
 | Ort-Scan | GA-Erweiterung | Ankommen bzw. Aufgaben und Material am Ort (wie heute) |
 
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Sichtbarkeit auf der GA-Lagekarte: Leitung, Bereichsleitung, Logistik, Helferverantwortliche und interne Mitglieder (`ga-u`) sehen alle Objekte des Anlasses; Externe (`ga-b`) sehen Grundkarte, Geländeplan, Anfahrt, Lieferpunkt und allgemeine Orte (z. B. Eingang, WC, Info) sowie ihre eigenen Bauprojekte und Aufgaben, nicht die Details anderer Bauprojekte; Helfer (`ga-h`) wie intern, aber nur freigegebene Aufgaben. Bearbeiten darf, wer das Bauprojekt bzw. den Auftrag bearbeiten darf; Plan-Einpassung und DXF-Upload nur `ga-mw`, `ga-cmw`, `ga-dc`.
@@ -49,7 +49,6 @@ Gemeinsamer Kartenkern, Adressen und Geocoding sowie die Karten-Erweiterung des 
 | `frontend/src/components/activities/ActivityDualLocationMap.vue` | mehrere Pins, Polygone, Bild-Overlay, Ortssuche | auch für GA-Event-Ort, GA-Display-Widget (`components/display/layout/widgets/GrossanlassMapWidget.vue`), Kontakt-Veranstaltungsorte |
 | `frontend/src/components/grossanlass/GrossanlassInquiryMap.vue` | Anfrage-Partner im Umkreis des Anlassorts | eigene Leaflet-Instanz |
 | `frontend/src/components/grossanlass/GrossanlassPlacePreviewMap.vue` | Vorschau/Auswahl eines GA-Orts | eigene Leaflet-Instanz |
-| `frontend/src/views/grossanlass/displays/GrossanlassSiteMap.vue` | schematischer Lageplan auf GA-Displays | SVG, keine Geokarte (UI-Prototyp) |
 
 ### Daten
 
