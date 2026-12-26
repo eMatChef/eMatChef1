@@ -5,11 +5,6 @@
       <p class="description">
         {{ isGrossanlassDept ? t('settings.displayScreens.descriptionGa') : t('settings.displayScreens.description') }}
       </p>
-      <p v-if="isGrossanlassDept" class="muted path-hint">
-        <router-link :to="{ name: 'GrossanlassDisplaysDemo', params: { departmentId: String(route.params.departmentId || '') } }">
-          {{ t('settings.displayScreens.gaDemoLink') }}
-        </router-link>
-      </p>
     </div>
 
     <div v-if="!canManage" class="card">
@@ -795,11 +790,6 @@ watch(selectedDepartmentId, async (deptId) => {
 .description {
   margin: 4px 0 0;
   font-size: 14px;
-  line-height: 1.4;
-}
-.path-hint {
-  margin: 4px 0 0;
-  font-size: 12px;
   line-height: 1.4;
 }
 .card {

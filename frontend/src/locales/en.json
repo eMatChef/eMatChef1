@@ -122,7 +122,6 @@
         "grossanlassHelferpool": "Helper pool · Major event · eMatChef",
         "grossanlassDisplays": "Displays · Major event · eMatChef",
         "displayLayoutEditor": "Layout editor · Infoscreen · eMatChef",
-        "grossanlassDisplayDemo": "Display · Major event · eMatChef",
         "grossanlassLogistikDisposition": "Dispatch · Logistics · eMatChef",
         "grossanlassBeschaffungFinanzen": "Costs · Major event · eMatChef",
         "grossanlassBeschaffungBedarf": "Demand · Procurement · eMatChef",
@@ -3225,8 +3224,7 @@
       "screenNameLabel": "Info display name",
       "gaContentHint": "Large events have no department display areas. Display content will follow via templates; until then you can change name and subtitle.",
       "idLabel": "Info display ID",
-      "previewHint": "Shows the info display with the saved configuration in a new tab, without pairing or code.",
-      "gaDemoLink": "Large-event display examples"
+      "previewHint": "Shows the info display with the saved configuration in a new tab, without pairing or code."
     },
       "title": "Setup",
       "progress": "{done} of {total} steps done",
@@ -9697,68 +9695,10 @@
         }
       },
     "displays": {
-      "title": "Displays",
-      "subtitle": "Control-room screens for large monitors (TV)",
-      "new": "Add display",
-      "edit": "Edit display",
-      "intro": "Mock displays for material, logistics, projects and overview. They read the same demo state as the normal major-event pages; changes there show up on the display immediately.",
-      "prototype": "Prototype · demo data",
-      "existing": "The existing department info screens (public, with PIN) are unchanged.",
-      "existingLink": "To the info screens",
-      "type": {
-        "material": "Material control room",
-        "logistik": "Logistics control room",
-        "projekt": "Project map",
-        "gesamt": "Overall control room"
-      },
-      "open": "Open as TV",
-      "noFilter": "No filter (everything)",
-      "unknown": "Display",
-      "missing": "This display does not exist (any more). Configurations only live in the demo state.",
-      "demo": "Demo",
-      "views": "Views",
-      "rotation": "Rotate every {sec} s",
-      "fullscreen": "Fullscreen",
-      "exitFullscreen": "Exit fullscreen",
-      "toAdmin": "To administration",
       "deadline": "Deadline {when}",
-      "f": {
-        "name": "Name",
-        "type": "Type",
-        "location": "Location",
-        "ressort": "Department",
-        "bereich": "Area",
-        "project": "Construction project (text filter)",
-        "rotate": "Rotate views automatically (simulated only)",
-        "rotateSec": "Seconds per view"
-      },
-      "view": {
-        "overview": "Overview",
-        "pack": "Packing",
-        "missing": "Missing material",
-        "transport": "Ready/Transport",
-        "incoming": "Goods in",
-        "transports": "Transports",
-        "tours": "Tours",
-        "resources": "Resources",
-        "dashboard": "Dashboard",
-        "map": "Map"
-      },
       "feed": {
         "title": "Live / Latest activity",
         "empty": "No activity yet"
-      },
-      "simulate": {
-        "title": "Change display live (demo)",
-        "text": "These actions change the shared demo state. Open a display in a second window and watch the change.",
-        "pack": "Report pack ready",
-        "trip": "Driving order: next step"
-      },
-      "tracking": {
-        "title": "Trip tracking",
-        "none": "No tracking",
-        "eta": "ETA simulation (estimated)",
-        "gps": "Live GPS (coming)"
       },
       "material": {
         "kpi": {
@@ -9816,7 +9756,6 @@
         "resourcesHint": "Crane, forklift and other planned resources (same requirements as in planning)."
       },
       "projekt": {
-        "mapLabel": "Site map",
         "health": {
           "ok": "On track",
           "attention": "Attention",

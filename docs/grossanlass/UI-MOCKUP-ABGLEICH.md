@@ -333,10 +333,10 @@ Kurzformen: *Route* = unter `/{deptId}/`; *Komp.* = Vue-Datei unter `frontend/sr
 | Feld | Inhalt |
 | --- | --- |
 | Mockup-Quelle | #298 `displays/` |
-| Route / Komp. | `ga/displays` (echte Geräteverwaltung) · `views/settings/MyDepartmentDisplayScreensView.vue`; Prototyp `ga/displays/demo` · `displays/GrossanlassDisplaysView.vue` mit `Display{Gesamt,Material,Logistik,Projekt,Feed}` |
+| Route / Komp. | `ga/displays` (echte Geräteverwaltung) · `views/settings/MyDepartmentDisplayScreensView.vue`; Inhalte als Bausteine (`GrossanlassWidget.vue`) mit `Display{Gesamt,Material,Logistik,Projekt,Feed}` |
 | Backend | `DepartmentDisplayDeviceController`, `DepartmentDisplayScreenController`, `PublicDisplay*Controller` |
-| UI-Stand | teilweise: Geräte angebunden, Inhalte der Anzeigen = **Prototyp** |
-| Abweichungen | Zwei Routen (`displays`, `displays/demo`) bewusst getrennt; Prototyp nicht verlinkt als fertig |
+| UI-Stand | Geräte und Inhalte angebunden (Studio, Bausteine Demo/Live) |
+| Abweichungen | Die Beispielseite `displays/demo` ist entfernt, die Demo-Seeds enthalten echte Infoscreens |
 | Fachfragen | Welche Inhalte, aus welchen Daten |
 | Abhängigkeiten | Live-Ansichten, Logistik, Material |
 | Nächster Schritt | Beim Menüpunkt |
@@ -344,10 +344,10 @@ Kurzformen: *Route* = unter `/{deptId}/`; *Komp.* = Vue-Datei unter `frontend/sr
 #### Live-Ansichten
 | Feld | Inhalt |
 | --- | --- |
-| Mockup-Quelle | #298 `live/gaLiveModel.ts`, `gaLiveEvents.ts`, `gaSitePlaces.ts`; `GrossanlassSiteMap` |
-| Route / Komp. | Kein Sidebar-Punkt. Öffentliche Ortsseite `/i/ga/:placeCode` · `views/public/PublicGrossanlassPlaceView.vue`; Live-Modell speist die Display-Prototypen |
+| Mockup-Quelle | #298 `live/gaLiveModel.ts`, `gaLiveEvents.ts`, `gaSitePlaces.ts` |
+| Route / Komp. | Kein Sidebar-Punkt. Öffentliche Ortsseite `/i/ga/:placeCode` · `views/public/PublicGrossanlassPlaceView.vue`; Live-Modell speist die Infoscreen-Bausteine |
 | Backend | QR-/Ortscodes (`GrossanlassPlaceCodes`), `PublicLookup` |
-| UI-Stand | offen als eigener Menüpunkt; Modell nur in Display-Prototypen |
+| UI-Stand | offen als eigener Menüpunkt; Modell nur in Infoscreen-Bausteinen |
 | Abweichungen | Mockup nennt «Live-Ansichten» als Bereich, Ist hat keinen Menüpunkt |
 | Fachfragen | Eigener Menüpunkt oder Teil von Displays/Dashboard? |
 | Abhängigkeiten | Displays, BusinessClock |

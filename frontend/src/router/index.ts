@@ -436,15 +436,6 @@ const routes: RouteRecordRaw[] = [
     },
   },
   {
-    path: '/display-demo/:screenId',
-    name: 'GrossanlassDisplayDemo',
-    component: () => import('@/views/grossanlass/displays/GrossanlassDisplayScreen.vue'),
-    meta: {
-      requiresAuth: false,
-      ...routeHead('grossanlassDisplayDemo'),
-    },
-  },
-  {
     // Weiterverkaufs-Shop mit dem schlanken Kopf der QR-Seiten (Logo, Login bzw. Benutzer-Chip).
     path: '/shop',
     component: () => import('@/components/layout/ShopSiteLayout.vue'),
@@ -1909,17 +1900,6 @@ const routes: RouteRecordRaw[] = [
               requirePermission: GP.MATERIAL_VIEW,
               studio: true,
               ...routeHead('displayLayoutEditor'),
-            },
-          },
-          {
-            // Bisherige GA-Demo-Displays (Mock-Daten), bis die Live-Anbindung in Phase 5.2 folgt.
-            path: 'displays/demo',
-            name: 'GrossanlassDisplaysDemo',
-            component: () => import('@/views/grossanlass/displays/GrossanlassDisplaysView.vue'),
-            meta: {
-              requiresGrossanlassDepartment: true,
-              requirePermission: GP.MATERIAL_VIEW,
-              ...routeHead('grossanlassDisplays'),
             },
           },
           {

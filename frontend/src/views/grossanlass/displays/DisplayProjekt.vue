@@ -1,19 +1,7 @@
 <template>
   <div class="proj">
     <div class="proj__map">
-      <!-- Live: die echte Geländekarte des Grossanlasses statt der Demo-Skizze -->
-      <div v-if="live || realMap" class="proj__livemap"><GrossanlassMapWidget widget="ga_site_map" :config="{}" /></div>
-      <GrossanlassSiteMap
-        v-else
-        dark
-        :label="t('grossanlass.displays.projekt.mapLabel')"
-        :places="placeNames"
-        :projects="mapProjects"
-        :trips="trips"
-        :active-id="activeId"
-        :estimate-label="t('grossanlass.displays.logistik.estimated')"
-        :gps-label="t('grossanlass.displays.logistik.gps')"
-      />
+      <div class="proj__livemap"><GrossanlassMapWidget widget="ga_site_map" :config="{}" /></div>
       <ul class="proj__chips">
         <li v-for="board in boards" :key="board.order.id">
           <component
@@ -78,19 +66,16 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import GrossanlassSiteMap from './GrossanlassSiteMap.vue'
 import GrossanlassMapWidget from '@/components/display/layout/widgets/GrossanlassMapWidget.vue'
-import { orderPlaceName, type GaBlocker, type GaHealth, type GaProjectBoard, type GaTrip } from '@/views/grossanlass/live/gaLiveModel'
+import type { GaBlocker, GaHealth, GaProjectBoard } from '@/views/grossanlass/live/gaLiveModel'
 
 /** `passive`: Projekt-Chips sind reine Anzeige (Infoscreen ohne Bedienelemente). */
-const props = defineProps<{ boards: GaProjectBoard[]; trips: GaTrip[]; activeId: string; passive?: boolean; live?: boolean; realMap?: boolean }>()
+const props = defineProps<{ boards: GaProjectBoard[]; activeId: string; passive?: boolean }>()
 defineEmits<{ select: [id: string] }>()
 const { t, locale } = useI18n()
 
 const HEALTH_CHIP: Record<GaHealth, string> = { ok: 'success', attention: 'warning', critical: 'error' }
 const active = computed(() => props.boards.find((board) => board.order.id === props.activeId) ?? props.boards[0] ?? null)
-const mapProjects = computed(() => props.boards.map((board) => ({ id: board.order.id, name: board.order.title, place: orderPlaceName(board.order), health: board.health })))
-const placeNames = computed(() => ['Zentrallager', 'Lager A', 'Häberli Holz', 'Zeltbau AG', 'Festgelände Süd'])
 
 function stamp(date: Date): string {
   return date.toLocaleString(locale.value, { weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })
@@ -115,10 +100,6 @@ function blockerText(blocker: GaBlocker): string {
   display: flex;
   flex-direction: column;
   gap: 14px;
-}
-.proj__map :deep(.site) {
-  height: auto;
-  aspect-ratio: 640 / 380;
 }
 .proj__chips {
   display: flex;
