@@ -41,6 +41,10 @@ updates:
     labels:
       - dependencies
       - backend
+    ignore:
+      # Alle Symfony-Pakete bleiben gemeinsam auf 7.4 LTS; ein Wechsel auf 8 geschieht für alle zusammen (siehe conflict in composer.json).
+      - dependency-name: "symfony/*"
+        update-types: ["version-update:semver-major"]
     groups:
       backend-minor:
         update-types:

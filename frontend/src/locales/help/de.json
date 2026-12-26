@@ -1,5 +1,7 @@
 {
-  "department": {},
+  "department": {
+    "materials": "### Scannen in der Liste\n\nIm Suchfeld der Materialübersicht steht neben der Lupe ein Scan-Knopf. Er öffnet die Kamera (Webcam, Handy- oder Tabletkamera). Mit einem Hand-Scanner scannst du einfach ins Suchfeld, ohne vorher etwas anzuklicken.\n\nWas ein Code bewirkt:\n\n- **eMatChef-QR einer Charge oder eines Artikels:** Der Artikel öffnet sich, bei einer Charge direkt mit dieser Charge.\n- **EAN oder eigener Barcode einer Charge:** Der passende Artikel öffnet sich. Passt der Code zu mehreren Chargen, bleibt er als Suchtext stehen.\n- **QR eines Lagers, Regals oder Fachs:** Die Liste zeigt nur noch Artikel mit Bestand dort. Ein Hinweis über der Liste nennt den Ort; mit «Aufheben» siehst du wieder alles.\n- **QR einer Aktivität oder Reparatur:** Die Aktivität bzw. das Reparatur-Ticket öffnet sich.\n- **Unbekannter Code:** Die Meldung «Kein Treffer für diesen Code» erscheint, der Text bleibt als normale Suche stehen.\n\nIn der Suche oben in der Kopfzeile steht der Scan-Knopf ebenfalls neben der Lupe. Dort springt eMatChef nicht direkt, sondern zeigt den Treffer als Vorschlag; ein Klick öffnet ihn.\n\n**Kamera:** eMatChef nimmt zuerst die Rückkamera. Hat dein Gerät mehrere Kameras, wechselst du unter dem Kamerabild mit «Kamera wechseln»; der Browser merkt sich die Wahl. Beim Schliessen gibt eMatChef die Kamera wieder frei. Die Kamera funktioniert nur über HTTPS und wenn du sie im Browser freigibst."
+  },
   "grossanlass": {},
   "pages": {
     "start": {
