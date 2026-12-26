@@ -89,7 +89,7 @@ Lücken: keine Tests für `IdGenerator` (Formate, Längen, Kollisionswiederholun
 
 | Mit Jahr | Typen (heutige Entity) |
 | --- | --- |
-| Material & Lager | Chargen (`MaterialBatch`), Material-/Chargen-Historie (`MaterialHistory`), Lagerzuordnung einer Charge (`BatchStorageAllocation`) |
+| Material & Lager | Chargen (`MaterialBatch`), Material-/Chargen-Verlauf (`LogDepMaterial`, früher `MaterialHistory`), Lagerzuordnung einer Charge (`BatchStorageAllocation`) |
 | Aktivitäten | Historie, Positionen, Pack-/Rückgabepositionen, Schadensmeldungen, Überschuss, Nachschubwunsch, Fahrzeug, Packbehälter, Transporttouren, J+S-Bestellung (`Activity*`) |
 | Werkstatt | Ticket und Historie (`WorkshopTicket`, `WorkshopTicketHistory`) |
 | Buchhaltung | Buchungen, Budgetzeilen, Belege (`AccountingBooking`, `AccountingBudgetLine`) |
@@ -201,6 +201,7 @@ Lücken: keine Tests für `IdGenerator` (Formate, Längen, Kollisionswiederholun
 | `mco` | combo option | `MaterialComboOption` | nein |
 | `mhi` | material history | `MaterialHistory` | Entstehung |
 | `min` | inventory task | `InventoryTask` | Entstehung |
+| `mlg` | material log | `LogDepMaterial` | Entstehung |
 | `mit` | material item | `MaterialItem` | nein |
 | `mra` | related accessory | `MaterialRelatedAccessory` | nein |
 | `mrk` | storage rack | `StorageRack` | nein |
