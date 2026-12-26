@@ -5,12 +5,14 @@
 | Komponente | Technik (Version laut Konfiguration) | Ort |
 | --- | --- | --- |
 | SPA | Vue 3, TypeScript, Vite 6, Vue Router 4, Pinia, vue-i18n 11, Vuetify 4, Tailwind 3, Axios (`frontend/package.json`) | `frontend/` |
-| API | Symfony 6.4 (`symfony/framework-bundle ^6.4`), PHP 8.4 im Container (`backend/Dockerfile`; `composer.json` verlangt `>=8.1`) | `backend/` |
+| API | Symfony 7.4 LTS (`symfony/framework-bundle ^7.4`), PHP 8.4 im Container (`backend/Dockerfile`; `composer.json` verlangt `>=8.1`) | `backend/` |
 | Datenbank | PostgreSQL 16 (`docker-compose.yml`, `backend/config/packages/doctrine.yaml`) | Service `db` |
 | Reverse Proxy lokal | nginx | `docker/nginx/default.conf` |
 | CI | GitHub Actions, PHP 8.4 / Node 22 | `.github/workflows/ci.yml` |
 
 `IMPLEMENTIERT` Backend-Pakete mit Architekturwirkung (`backend/composer.json`): Doctrine ORM 2 + Migrations, `lexik/jwt-authentication-bundle`, `gesdinet/jwt-refresh-token-bundle`, `nelmio/cors-bundle`, `symfony/rate-limiter`, `symfony/mailer` (+ Amazon-Transport), `symfony/http-client`, `spomky-labs/otphp` (TOTP), `dompdf/dompdf`, `endroid/qr-code`, `mikehaertl/php-pdftk`.
+
+`ENTSCHIEDEN` (#367) Alle Symfony-Pakete stehen einheitlich auf 7.4 LTS. `conflict` in `backend/composer.json` verhindert, dass einzelne Pakete auf 8 springen; der Wechsel auf 8 geschieht für alle zusammen.
 
 `IMPLEMENTIERT` Die Endpunkte sind attributbasierte Controller (`#[Route('/api/…')]`, `backend/config/routes.yaml`). API Platform war ungenutzt und ist entfernt (#504). `ENTSCHIEDEN` (`AGENTS.md`): keine API-Platform-Ressourcen.
 

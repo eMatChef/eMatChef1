@@ -7,7 +7,7 @@ Stand: Code im Repository. Betriebliche Details: [CONTRIBUTING.md](../CONTRIBUTI
 | Teil | Technik | Ort |
 | --- | --- | --- |
 | SPA | Vue 3, Vite, Vue Router, Pinia, Vuetify, vue-i18n, Axios | `frontend/` |
-| API | Symfony 6.4, PHP ≥ 8.1, Doctrine ORM | `backend/` |
+| API | Symfony 7.4 LTS, PHP ≥ 8.1, Doctrine ORM | `backend/` |
 | DB | PostgreSQL 16 | Service `db` in `docker-compose.yml` |
 | Lokal | Docker Compose: `db`, `backend` (:8081), `frontend` (:5173), `nginx` (:80), Adminer (:8082) | Repo-Root |
 | Öffentliche Dokumentation | VitePress | separates Repository [eMatChef/documentation](https://github.com/eMatChef/documentation) (`docs.ematchef.ch`) |
