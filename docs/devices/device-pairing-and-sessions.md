@@ -132,9 +132,9 @@ Rechte: wer Infoscreens verwalten darf bzw. MW/DC/DepChef — final mit Fachbere
 
 | Thema | Vorschlag |
 |--------|-----------|
-| Länge | 4–8 Ziffern (oder alphanumerisch kurz) |
+| Länge | 6 Ziffern |
 | Speicherung | nur gehasht (wie Infoscreen-Code) |
-| Setzen | User selbst unter Profil / Sicherheit; optional Admin-Reset |
+| Setzen | User selbst je Gerät unter Einstellungen → Lager-Geräte; `mw`/`dc` können zurücksetzen |
 | Pflicht | Für Unlock auf gekoppelten Geräten nötig; App-Passwort-Login bleibt parallel |
 | Rate-Limit | Lockout nach N Fehlversuchen (Gerät und/oder User) |
 | Nicht | PIN = Passwort-Ersatz für `app.` Voll-Login in v1 |
@@ -237,7 +237,7 @@ Oder signierte Kurzform über bestehende QR-Infrastruktur — Detail offen; wich
 1. **Koppeln ist Pflicht.** `devices.` ist nur auf einem gekoppelten Gerät nutzbar, auch auf dem eigenen Smartphone. Ohne gültiges Geräte-Cookie zeigt `devices.` nur «Gerät koppeln».
 2. **PIN:** nur Ziffern, 6 Stellen, nur gehasht gespeichert. Nach 5 Fehlversuchen 15 Minuten Sperre (je User und je Gerät).
 3. **Koppeln und widerrufen** dürfen `mw` und `dc` des Departments. Superadmin nicht automatisch.
-4. **User ohne PIN** erscheinen auf dem Gerät nicht in der Auswahl.
+4. **User ohne PIN für dieses Gerät** erscheinen auf dem Gerät nicht in der Auswahl.
 5. **Aufbewahrung** von Zugriffsliste, IP und Browser-Info: 90 Tage, danach löschen.
 6. **«Aktive Zugriffe»** im Profil gilt für alle Logins (`app.` und `devices.`), aufbauend auf `UserSession`.
 7. **Lager-PC mit Pistole** nutzt dasselbe Kopplungsmodell wie Handheld und Smartphone.
@@ -245,8 +245,8 @@ Oder signierte Kurzform über bestehende QR-Infrastruktur — Detail offen; wich
 9. **Inaktivität** auf `devices.`: nach 15 Minuten Sperre (zurück zu User + PIN), kein Logout. Das Geräte-Cookie bleibt.
 10. **Sitzungsdauer:** User-Session wie heute (Refresh 30 Tage); Geräte-Cookie 90 Tage, versioniert, Widerruf sofort.
 11. **Passkey** ist später eine zusätzliche Entsperr-Möglichkeit auf gekoppelten Geräten, ersetzt die Kopplung nicht.
-12. **Kontrollcode statt Scan:** Unter Einstellungen → Lager-Geräte lässt sich der am Gerät angezeigte 4-stellige Code eintippen (PC ohne Kamera). Danach folgt dieselbe Freigabeseite wie nach dem Scannen. 10 Fehlversuche je User sperren die Code-Eingabe 15 Minuten.
-13. **PIN-Verwaltung** (PO, 2026-12-26): Der persönliche PIN wird unter Einstellungen → Lager-Geräte gesetzt, geändert und gelöscht, nicht im Profil (Verwechslungsgefahr mit dem Login). Alle Lagerrollen sehen die Seite; Geräteliste und «Gerät hinzufügen» nur `mw`/`dc`.
+12. **Kontrollcode statt Scan:** Unter Einstellungen → Lager-Geräte lässt sich der am Gerät angezeigte 4-stellige Code eintippen (PC ohne Kamera) oder der QR-Code direkt im Dialog «Gerät hinzufügen» scannen. Danach folgt dieselbe Freigabeseite wie nach dem Scannen. 10 Fehlversuche je User sperren die Code-Eingabe 15 Minuten.
+13. **PIN-Verwaltung** (PO, 2026-12-26): Jede Person hat **pro Gerät einen eigenen PIN** (`warehouse_device_pin`), kein allgemeiner PIN. Gesetzt, geändert und gelöscht wird er beim Gerät unter Einstellungen → Lager-Geräte, nicht im Profil (Verwechslungsgefahr mit dem Login). Alle Lagerrollen sehen die Geräteliste; koppeln, entkoppeln und PINs anderer zurücksetzen dürfen nur `mw`/`dc`. Ein neu gekoppeltes Gerät braucht neue PINs.
 
 ## 11. Vorgeschlagene Umsetzungsreihenfolge
 

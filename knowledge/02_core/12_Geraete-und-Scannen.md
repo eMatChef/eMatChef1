@@ -32,7 +32,7 @@ Neuer Bildschirm mit Scan: Suchfeld mit Prop `scan` oder `ScanButton` einbinden,
 - `IMPLEMENTIERT` Host-Weiche im Router: Route-Meta `devicesMode`, `devicesModeHostGuard` und Rollenprüfung `devicesWarehouseRoleOk` (`frontend/src/router/index.ts`, `utils/devicesHost.ts`); nur UX, das Backend autorisiert.
 - `IMPLEMENTIERT` Packen: Präsenz und Live-Stand über `ActivityPackSessionController` (`/api/activities/{activityId}/pack-session/presence`), Ablauf in `docs/devices/pack-workflow.md`.
 - `GEPLANT` (`docs/devices/`, nicht bestätigt) D4 Retour; Universal-Scan-Hub auf `devices.ematchef.ch/{dept}/`.
-- `IMPLEMENTIERT` Geräte-Kopplung per QR oder Kontrollcode mit persönlichem PIN (`WarehouseDeviceService`, Entscheide in `docs/devices/device-pairing-and-sessions.md` §10). Geräteliste, «Gerät hinzufügen» (`mw`/`dc`) und PIN (alle Lagerrollen) unter Einstellungen → Lager-Geräte.
+- `IMPLEMENTIERT` Geräte-Kopplung per QR oder Kontrollcode mit eigenem PIN pro Person und Gerät (`WarehouseDeviceService`, `WarehouseDevicePin`, Entscheide in `docs/devices/device-pairing-and-sessions.md` §10). Geräteliste mit eigenem PIN (alle Lagerrollen) sowie Koppeln per Scan oder Code, Entkoppeln und PIN-Reset (`mw`/`dc`) unter Einstellungen → Lager-Geräte.
 
 ## Infoscreens
 

@@ -36,6 +36,9 @@ export interface WarehouseDeviceRow {
   last_unlock_at: string | null
   last_unlock_by: string | null
   active: boolean
+  has_my_pin: boolean
+  /** Personen mit PIN auf diesem Gerät; nur für mw/dc gefüllt. */
+  pin_users: { id: string; name: string }[]
 }
 
 /** Lager-Gerät (devices.): gekoppelt? Mit Department und den Personen, die entsperren können. */
@@ -76,26 +79,27 @@ export async function approveWarehousePairing(token: string, departmentId: strin
   })
 }
 
-export async function listWarehouseDevices(departmentId: string): Promise<WarehouseDeviceRow[]> {
-  const res = await apiClient.get<WarehouseDeviceRow[]>(`/api/warehouse-devices/departments/${encodeURIComponent(departmentId)}`)
-  return res.data || []
+function devicePath(departmentId: string, deviceId: string): string {
+  return `/api/warehouse-devices/departments/${encodeURIComponent(departmentId)}/${encodeURIComponent(deviceId)}`
+}
+
+export async function listWarehouseDevices(departmentId: string): Promise<{ can_manage: boolean; devices: WarehouseDeviceRow[] }> {
+  const res = await apiClient.get<{ can_manage: boolean; devices: WarehouseDeviceRow[] }>(
+    `/api/warehouse-devices/departments/${encodeURIComponent(departmentId)}`,
+  )
+  return res.data
 }
 
 export async function revokeWarehouseDevice(departmentId: string, deviceId: string): Promise<void> {
-  await apiClient.delete(
-    `/api/warehouse-devices/departments/${encodeURIComponent(departmentId)}/${encodeURIComponent(deviceId)}`,
-  )
+  await apiClient.delete(devicePath(departmentId, deviceId))
 }
 
-export async function getDevicesPinStatus(): Promise<boolean> {
-  const res = await apiClient.get<{ has_pin: boolean }>('/api/warehouse-devices/pin')
-  return Boolean(res.data?.has_pin)
+/** Eigener PIN für dieses Gerät. */
+export async function setDevicePin(departmentId: string, deviceId: string, pin: string): Promise<void> {
+  await apiClient.put(`${devicePath(departmentId, deviceId)}/pin`, { pin })
 }
 
-export async function setDevicesPin(pin: string): Promise<void> {
-  await apiClient.put('/api/warehouse-devices/pin', { pin })
-}
-
-export async function deleteDevicesPin(): Promise<void> {
-  await apiClient.delete('/api/warehouse-devices/pin')
+/** Eigenen PIN löschen oder (mw/dc) den einer anderen Person zurücksetzen. */
+export async function deleteDevicePin(departmentId: string, deviceId: string, userId: string): Promise<void> {
+  await apiClient.delete(`${devicePath(departmentId, deviceId)}/pins/${encodeURIComponent(userId)}`)
 }

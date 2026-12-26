@@ -242,6 +242,7 @@ Lücken: keine Tests für `IdGenerator` (Formate, Längen, Kollisionswiederholun
 | `ppr` | print preset | `DepartmentPrintPreset` | nein |
 | `ppt` | print task item | `PrintTaskItem` | Entstehung |
 | `pwd` | warehouse device | `WarehouseDevice` | nein |
+| `pwp` | warehouse device pin | `WarehouseDevicePin` | nein |
 | `sae` | audit event | `AuditEvent` | Entstehung |
 | `sds` | demo seed record | `DemoSeedRecord` | nein |
 | `sim` | inbox message | `InboxMessage` | Entstehung |
