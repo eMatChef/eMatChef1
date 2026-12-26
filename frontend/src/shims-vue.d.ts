@@ -24,6 +24,8 @@ declare module 'vue-router' {
     /** @deprecated Nur für entfernte Dev-Routen; Meta kann in alten Branches noch vorkommen */
     devToolsOnly?: boolean
     requiredRoles?: string[]
+    /** Rechte-Schlüssel aus der Session (`departments[].permissions`); bei einer Liste genügt einer. */
+    requirePermission?: import('@/composables/useDepartmentPermissions').PermissionKey | import('@/composables/useDepartmentPermissions').PermissionKey[]
     /** Department-Mitgliedschaftsrollen, die diese Route nicht öffnen dürfen (z. B. `u` für Werkstatt) */
     denyDepartmentRoles?: string[]
     /** Bei denyDepartmentRoles: Ziel-Route statt Dashboard (z. B. TasksGeneral) */

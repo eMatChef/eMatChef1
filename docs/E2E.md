@@ -50,6 +50,36 @@ npm run test:e2e
 
 **Sicherheit:** E2E-Passwort nur als Env/GitHub-Secret — nie in Issues, Chat oder Git.
 
+## Knapp laufen lassen
+
+Lokal schreibt der Reporter eine Zeile pro Test; Traces und Screenshots entstehen nur bei Fehlern (`test-results/`, Trace ansehen mit `npx playwright show-trace <pfad>/trace.zip`). Für kurze Läufe, auch durch Agents:
+
+```bash
+npm run test:e2e:quick -- e2e/login-mfa.spec.ts   # bricht beim ersten Fehler ab
+npx playwright test --grep "Scannen" --reporter=line
+npx playwright test --last-failed --reporter=line # nur die zuletzt fehlgeschlagenen
+```
+
+Abläufe, die man sonst von Hand im Browser durchklickt, als Spec festhalten und danach nur noch laufen lassen. Einen neuen Ablauf aufnehmen: `npx playwright codegen https://app.ematchef.test` und den erzeugten Code in eine Spec übernehmen.
+
+## Login mit 2FA und Scannen
+
+Der Login-Helfer `e2e/helpers/auth.ts` meldet sich mit E-Mail und Passwort an und berechnet den Authenticator-Code (TOTP, wie `TotpService`) selbst. Demo-Konten liest er aus `backend/data/seeds/dev-demo/demo-accounts.json` (öffentliche Testwerte; `orgchef`, `suborgchef` und `superadmin` haben TOTP). Er setzt «Diesem Gerät vertrauen» nie, damit der 2FA-Schritt wiederholbar bleibt. Das Backend nimmt jeden 30-s-Schritt nur einmal an; ein zweiter Login innert 30 s wartet deshalb auf den nächsten Schritt. Der Demo-Seed setzt das TOTP-Secret nur bei Neuanlage eines Kontos; hat ein bestehendes Konto (z. B. in `mvdb`) ein anderes Secret, lehnt das Backend den berechneten Code ab. Dann ein frisch geseedetes Konto nehmen oder `E2E_USER_*` mit dem passenden Secret setzen.
+
+- `e2e/login-mfa.spec.ts`: falscher Code bleibt im 2FA-Schritt, richtiger Code führt in die App. Aktiv mit `E2E_DEMO_ACCOUNTS=1` (Konto `E2E_MFA_ACCOUNT`, Standard `orgchef`) oder mit eigenem Konto über `E2E_USER_EMAIL`, `E2E_USER_PASSWORD` und `E2E_USER_TOTP_SECRET` (Base32-Secret, nur als Env).
+- `e2e/scan.spec.ts`: Scannen in der Pack-Journey wie ein Hand-Scanner (Code + Enter). Ein unbekannter Code zeigt die Fehler-Karte; mit `E2E_SCAN_CODE` muss ein Material-Treffer erscheinen. Bucht nichts. Braucht `E2E_SCAN_PATH` (Pack-Seite einer Aktivität, Pfad aus der Adresszeile) und ein Konto (`E2E_DEMO_ACCOUNTS=1` mit `E2E_SCAN_ACCOUNT`, Standard `matwart`, oder `E2E_USER_*`).
+
+Lokal gegen den zentralen Stack mit Demo-Daten:
+
+```bash
+cd frontend
+E2E_BASE_URL=https://app.ematchef.test E2E_DEMO_ACCOUNTS=1 \
+E2E_SCAN_PATH='/<departmentId>/dep/activities/<activityId>/pack-journey' \
+npm run test:e2e:quick -- e2e/login-mfa.spec.ts e2e/scan.spec.ts
+```
+
+Nie gegen Prod: Dort gibt es keine Demo-Konten, und Fehlversuche zählen für die 2FA-Sperre (5 Fehlversuche sperren 15 min).
+
 ## Demo «Grossanlass Event 2027» (isolierte Umgebung)
 
 `frontend/e2e/ga-event-demo.spec.ts` prüft Anlasszeitraum, Stammdaten-Zeiten, Navigation unter «Beschaffung», Budget Material & Logistik, die Schnellwahl der Demo-Uhr und dass ein Zeitsprung keine Budgetzahlen ändert. Er läuft **nur gegen eine isolierte, frisch mit `app:demo:sync --all` befüllte Umgebung** (nie gegen eine Datenbank mit von Hand veränderten Demo-Daten; die Demo-Uhr ist Datenbankzustand und der Test verstellt sie vorübergehend), aktiv nur mit `E2E_GA_DEMO=1` und dem öffentlichen Demo-Konto `ga-mw`.

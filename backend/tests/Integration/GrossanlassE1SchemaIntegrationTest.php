@@ -85,4 +85,34 @@ final class GrossanlassE1SchemaIntegrationTest extends TestCase
             }
         });
     }
+
+    public function testFirstHolderOfMwDcLwBecomesRoleChiefOnEveryWritePath(): void
+    {
+        $this->withDb(function (EntityManagerInterface $em): void {
+            $other = $em->find(Department::class, 'deptsa000002');
+            $find = static fn (string $uid, string $dept = self::D): Membership => $em->find(Membership::class, ['userId' => $uid, 'departmentId' => $dept]);
+
+            // Erste Person in ga-lw wird Rollenchef, eine zweite nicht.
+            $lw = (new Membership())->setUser($em->find(User::class, 'ushsa000nomb'))->setDepartment($em->find(Department::class, self::D))->setRole('ga-lw');
+            $em->persist($lw);
+            $em->flush();
+            self::assertTrue($lw->isRoleChief());
+            $find('ushsa00000hv')->setRole('ga-lw');
+            $em->flush();
+            self::assertFalse($find('ushsa00000hv')->isRoleChief(), 'ga-lw hat schon einen Rollenchef');
+
+            // Wechselt der Rollenchef die Rolle, verliert er die Funktion; andere Rollen bekommen keine.
+            $lw->setRole('ga-clw');
+            $em->flush();
+            self::assertFalse($lw->isRoleChief());
+            self::assertFalse($find('ushsa000000u')->isRoleChief());
+
+            // Mehrere neue Inhaber derselben Rolle in einem Flush: genau einer wird Rollenchef.
+            foreach (['ushsa00000mw', 'ushsa00000dc'] as $uid) {
+                $em->persist((new Membership())->setUser($em->find(User::class, $uid))->setDepartment($other)->setRole('ga-dc'));
+            }
+            $em->flush();
+            self::assertSame(1, (int) $em->getConnection()->fetchOne("SELECT COUNT(*) FROM membership WHERE department_id = 'deptsa000002' AND role = 'ga-dc' AND is_role_chief = true"));
+        });
+    }
 }

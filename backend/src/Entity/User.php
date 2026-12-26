@@ -45,6 +45,10 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(name: 'email_verified', type: 'boolean', options: ['default' => false])]
     private bool $emailVerified = false;
 
+    /** Sicherheitsmail bei Anmeldung auf neuem Gerät (Profil, Standard an); die übrigen Sicherheitsmails sind nicht abschaltbar. */
+    #[ORM\Column(name: 'notify_new_device_login', type: 'boolean', options: ['default' => true])]
+    private bool $notifyNewDeviceLogin = true;
+
     #[ORM\Column(name: 'email_verification_token', type: 'string', length: 64, nullable: true)]
     private ?string $emailVerificationToken = null;
 
@@ -216,6 +220,17 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function setEmailVerified(bool $emailVerified): self
     {
         $this->emailVerified = $emailVerified;
+        return $this;
+    }
+
+    public function isNotifyNewDeviceLogin(): bool
+    {
+        return $this->notifyNewDeviceLogin;
+    }
+
+    public function setNotifyNewDeviceLogin(bool $notify): self
+    {
+        $this->notifyNewDeviceLogin = $notify;
         return $this;
     }
 

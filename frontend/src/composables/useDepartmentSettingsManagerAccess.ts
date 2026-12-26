@@ -1,24 +1,7 @@
 import { computed, type Ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
-
-/**
- * Abteilungs-Rollen, die sensible Department-Einstellungen bearbeiten dürfen
- * (Join-Code, öffentliche Material-Seite, Add-ons, Onboarding/DB in „Mein Department“).
- */
-const DEPARTMENT_SETTINGS_MANAGER_ROLES = new Set([
-  'dc',
-  'depchef',
-  'mw',
-  'matwart',
-  'mv', // Kurzform / Schreibvariante für Materialwart
-  'sa',
-  'superadmin',
-  'org',
-  'organisationschef',
-  'sub',
-  'suborgchef',
-])
+import { DepartmentPermission, useDepartmentPermissions } from '@/composables/useDepartmentPermissions'
 
 /**
  * @param selectedDepartmentId – z. B. aus Abteilungs-Dropdown; die Route hat Vorrang, falls gesetzt.
@@ -26,6 +9,7 @@ const DEPARTMENT_SETTINGS_MANAGER_ROLES = new Set([
 export function useDepartmentSettingsManagerAccess(selectedDepartmentId: Ref<string | null>) {
   const route = useRoute()
   const authStore = useAuthStore()
+  const { can } = useDepartmentPermissions()
 
   const userDepartments = computed(() => authStore.departments || [])
 
@@ -53,16 +37,10 @@ export function useDepartmentSettingsManagerAccess(selectedDepartmentId: Ref<str
     return String(row?.role || '').toLowerCase().trim()
   })
 
-  const canManageDepartmentSensitiveSettings = computed(() => {
-    if (authStore.userRoles.includes('ROLE_SUPERADMIN')) {
-      return true
-    }
-    const role = effectiveDepartmentRole.value
-    if (!role) {
-      return false
-    }
-    return DEPARTMENT_SETTINGS_MANAGER_ROLES.has(role)
-  })
+  /** Sensible Department-Einstellungen (Join-Code, öffentliche Material-Seite, Add-ons, Onboarding/DB): Recht `department.manage`. */
+  const canManageDepartmentSensitiveSettings = computed(() =>
+    can(DepartmentPermission.DEPARTMENT_MANAGE, effectiveDepartmentId.value),
+  )
 
   return {
     userDepartments,

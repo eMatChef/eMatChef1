@@ -72,9 +72,11 @@ final class DemoSetupTimelineIntegrationTest extends TestCase
                 self::assertSame(1, $em->getRepository(Group::class)->count(['departmentId' => $department->getId()]));
                 self::assertTrue($department->getGrossanlassConfig()->isSetupReleased());
 
-                // Der Scheduler-Befehl spielt erreichte Schritte nach, wenn die Uhr von selbst weiterläuft.
-                $player->forgetSteps($scenario);
+                // Der Reset (Knopf im Demo-Balken, `app:demo:reset`) vergisst die abgespielten Schritte selbst.
                 $c->get(DemoScenarioRunner::class)->reset($scenario);
+                self::assertSame(0, (int) $conn->fetchOne("SELECT count(*) FROM demo_seed_record WHERE seed_key LIKE 'grossanlass-setup:step:%'"), 'Reset muss die Zeitleisten-Schritte vergessen');
+
+                // Der Scheduler-Befehl spielt erreichte Schritte nach, wenn die Uhr von selbst weiterläuft.
                 $em->clear();
                 $department = $em->getRepository(Department::class)->findOneBy(['demoScenarioKey' => DemoScenarioKey::GROSSANLASS_SETUP]);
                 $c->get(BusinessClock::class)->travelTo($department, $origin->modify('+2 days'));

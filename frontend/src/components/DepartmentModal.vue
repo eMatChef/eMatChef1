@@ -91,7 +91,7 @@
       />
 
       <section v-if="isEdit && canArchive && lifecycle" class="dept-lifecycle">
-        <h3 class="dept-lifecycle__title">{{ t(isSuperAdmin ? 'components.departmentModal.lifecycleTitle' : 'components.departmentModal.lifecycleTitleArchiveOnly') }}</h3>
+        <h3 class="dept-lifecycle__title">{{ t('components.departmentModal.lifecycleTitle') }}</h3>
         <p v-if="lifecycle.archived" class="form-hint">{{ t('components.departmentModal.archivedHint') }}</p>
         <EButton
           v-if="!isGrossanlassDept"
@@ -102,13 +102,54 @@
         >
           {{ lifecycle.archived ? t('components.departmentModal.unarchive') : t('components.departmentModal.archive') }}
         </EButton>
-        <!-- Löschen nur Superadmin -->
-        <template v-if="isSuperAdmin">
-          <ul v-if="lifecycleBlockers.length" class="form-hint mt-2">
+
+        <!-- Zusammenführen: alle Daten wechseln ins Ziel, die Quelle bleibt leer und deaktiviert zurück -->
+        <div v-if="!isGrossanlassDept && !lifecycle.merged_into_id" class="dept-lifecycle__block">
+          <h4 class="dept-lifecycle__subtitle">{{ t('components.departmentModal.mergeTitle') }}</h4>
+          <p class="form-hint">{{ t('components.departmentModal.mergeHint') }}</p>
+          <ESelect
+            v-model="mergeTargetId"
+            :items="mergeTargetItems"
+            :label="t('components.departmentModal.mergeTargetLabel')"
+            hide-details="auto"
+            clearable
+            class="mb-2"
+          />
+          <template v-if="mergeCheck">
+            <ul v-if="mergeBlockers.length" class="form-hint">
+              <li v-for="msg in mergeBlockers" :key="msg">{{ msg }}</li>
+            </ul>
+            <template v-else>
+              <p class="form-hint">{{ t('components.departmentModal.mergeWillMove', { ...mergeCheck.counts, target: mergeTargetName }) }}</p>
+              <ul v-if="mergeConflictHints.length" class="form-hint">
+                <li v-for="msg in mergeConflictHints" :key="msg">{{ msg }}</li>
+              </ul>
+              <ETextField
+                v-model="mergeConfirmName"
+                :label="t('components.departmentModal.mergeConfirmLabel', { name: mergeTargetName })"
+                hide-details="auto"
+                class="mb-2"
+              />
+              <EButton
+                variant="danger"
+                size="small"
+                :loading="lifecycleBusy"
+                :disabled="mergeConfirmName.trim() !== mergeTargetName"
+                @click="handleMerge"
+              >
+                {{ t('components.departmentModal.merge') }}
+              </EButton>
+            </template>
+          </template>
+        </div>
+
+        <div class="dept-lifecycle__block">
+          <h4 class="dept-lifecycle__subtitle">{{ t('components.departmentModal.deleteTitle') }}</h4>
+          <ul v-if="lifecycleBlockers.length" class="form-hint">
             <li v-for="msg in lifecycleBlockers" :key="msg">{{ msg }}</li>
           </ul>
           <template v-else>
-            <p class="form-hint mt-2">{{ t('components.departmentModal.deleteWillRemove', lifecycle.counts) }}</p>
+            <p class="form-hint">{{ t('components.departmentModal.deleteWillRemove', lifecycle.counts) }}</p>
             <ETextField
               v-model="deleteConfirmName"
               :label="t('components.departmentModal.deleteConfirmLabel', { name: props.department?.name })"
@@ -125,7 +166,7 @@
               {{ t('components.departmentModal.delete') }}
             </EButton>
           </template>
-        </template>
+        </div>
       </section>
 
       <v-alert v-if="error" type="error" variant="tonal" class="mt-2" :text="error" />
@@ -161,8 +202,11 @@ import {
   getDepartmentDeleteCheck,
   setDepartmentArchived,
   deleteDepartment,
+  getDepartmentMergeCheck,
+  mergeDepartment,
   type Department,
   type DepartmentDeleteCheck,
+  type DepartmentMergeCheck,
 } from '@/api/departments'
 import { getOrganisations, type Organisation } from '@/api/organisations'
 import {
@@ -194,7 +238,7 @@ const emit = defineEmits<{
   'users-changed': []
 }>()
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const toast = useToast()
 const authStore = useAuthStore()
 const isSuperAdmin = computed(() =>
@@ -203,7 +247,7 @@ const isSuperAdmin = computed(() =>
 const memberOrganisationIds = computed(() =>
   memberOrganisationIdsFromUserDepartments(authStore.departments)
 )
-// Deaktivieren: Superadmin, Org- und Suborgchef (Backend prüft den eigenen Bereich); Löschen nur Superadmin.
+// Deaktivieren, Zusammenführen, Löschen: Superadmin, Org- und Suborgchef (Backend prüft den eigenen Bereich).
 const canArchive = computed(() => isSuperAdmin.value || authStore.canAdmin('departments.edit'))
 const isEdit = computed(() => !!props.department)
 const isGrossanlassDept = computed(() => Boolean(props.department?.is_grossanlass))
@@ -424,18 +468,90 @@ const deleteConfirmName = ref('')
 const lifecycleBlockers = computed(() => {
   const check = lifecycle.value
   if (!check) return []
-  const key = {
-    not_archived: 'deleteBlockedNotArchived',
-    members: 'deleteBlockedMembers',
-    sub_departments: 'deleteBlockedSubDepartments',
-    deliveries: 'deleteBlockedDeliveries',
-  } as const
-  return check.blockers.map(b => t(`components.departmentModal.${key[b]}`, { n: b === 'not_archived' ? 0 : check.counts[b] }))
+  return check.blockers.map(b => {
+    switch (b) {
+      case 'not_archived':
+        return t('components.departmentModal.deleteBlockedNotArchived')
+      case 'archive_period':
+        return t('components.departmentModal.deleteBlockedArchivePeriod', { date: formatDate(check.deletable_from) })
+      case 'sub_departments':
+        return t('components.departmentModal.deleteBlockedSubDepartments', { n: check.counts.sub_departments })
+      case 'deliveries':
+        return t('components.departmentModal.deleteBlockedDeliveries', { n: check.counts.deliveries })
+    }
+    return b
+  })
 })
+
+function formatDate(iso: string | null): string {
+  return iso ? new Date(iso).toLocaleDateString(locale.value) : ''
+}
+
+const mergeTargetId = ref<string | null>(null)
+const mergeCheck = ref<DepartmentMergeCheck | null>(null)
+const mergeConfirmName = ref('')
+
+/** Mögliche Ziele: aktiv, kein Grossanlass, nicht das Department selbst und nicht darunter. Das Backend prüft die Rechte. */
+const mergeTargetItems = computed(() => {
+  const selfId = props.department?.id
+  if (!selfId) return []
+  const byId = new Map(allDepartments.value.map(d => [d.id, d]))
+  const isBelowSelf = (dept: Department): boolean => {
+    const seen = new Set<string>()
+    let current: Department | undefined = dept
+    while (current && !seen.has(current.id)) {
+      if (current.id === selfId) return true
+      seen.add(current.id)
+      current = current.parent_id ? byId.get(current.parent_id) : undefined
+    }
+    return false
+  }
+  return allDepartments.value
+    .filter(d => !d.is_archived && !d.is_grossanlass && !isBelowSelf(d))
+    .map(d => ({ title: d.name, value: d.id }))
+    .sort((a, b) => a.title.localeCompare(b.title))
+})
+
+const mergeTargetName = computed(() => allDepartments.value.find(d => d.id === mergeTargetId.value)?.name ?? '')
+
+const mergeBlockers = computed(() =>
+  (mergeCheck.value?.blockers ?? []).map(b => t(`components.departmentModal.mergeBlocked.${b}`))
+)
+
+const mergeConflictHints = computed(() => {
+  const c = mergeCheck.value?.conflicts
+  if (!c) return []
+  const hints: string[] = []
+  if (c.memberships) hints.push(t('components.departmentModal.mergeConflictMemberships', { n: c.memberships }))
+  if (c.chiefs) hints.push(t('components.departmentModal.mergeConflictChiefs', { n: c.chiefs }))
+  if (c.racks_renamed) hints.push(t('components.departmentModal.mergeConflictRacks', { n: c.racks_renamed }))
+  if (c.other) hints.push(t('components.departmentModal.mergeConflictOther', { n: c.other }))
+  return hints
+})
+
+watch(mergeTargetId, async (targetId) => {
+  mergeCheck.value = null
+  mergeConfirmName.value = ''
+  const dept = props.department
+  if (!dept || !targetId) return
+  try {
+    mergeCheck.value = await getDepartmentMergeCheck(dept.id, targetId)
+  } catch (err: any) {
+    toast.error(err.response?.data?.error || t('components.departmentModal.lifecycleError'))
+  }
+})
+
+function handleMerge() {
+  const dept = props.department
+  const targetId = mergeTargetId.value
+  if (!dept || !targetId) return
+  void runLifecycle(() => mergeDepartment(dept.id, targetId, mergeConfirmName.value.trim()), 'mergedToast', true)
+}
 
 async function loadLifecycle() {
   lifecycle.value = null
   deleteConfirmName.value = ''
+  mergeTargetId.value = null
   if (!props.isOpen || !props.department?.id || !canArchive.value) return
   try {
     lifecycle.value = await getDepartmentDeleteCheck(props.department.id)
@@ -487,6 +603,16 @@ function close() {
   margin-top: 16px;
   padding-top: 12px;
   border-top: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+}
+
+.dept-lifecycle__block {
+  margin-top: 16px;
+}
+
+.dept-lifecycle__subtitle {
+  font-size: 0.9rem;
+  font-weight: 600;
+  margin-bottom: 4px;
 }
 
 .dept-lifecycle__title {

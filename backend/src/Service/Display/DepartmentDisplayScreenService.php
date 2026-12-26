@@ -49,10 +49,6 @@ final class DepartmentDisplayScreenService
 
     public function canManageDepartment(User $user, string $departmentId): bool
     {
-        if (\in_array('ROLE_SUPERADMIN', $user->getRoles(), true)) {
-            return true;
-        }
-
         $membership = $this->entityManager->getRepository(Membership::class)->findOneBy([
             'userId' => $user->getId(),
             'departmentId' => $departmentId,
@@ -81,19 +77,17 @@ final class DepartmentDisplayScreenService
             ->orderBy('d.name', 'ASC')
             ->addOrderBy('s.name', 'ASC');
 
-        if (!\in_array('ROLE_SUPERADMIN', $user->getRoles(), true)) {
-            $memberships = $this->entityManager->getRepository(Membership::class)->findBy(['userId' => $user->getId()]);
-            $departmentIds = [];
-            foreach ($memberships as $membership) {
-                if (DepartmentPermissionMatrix::allows(strtolower((string) $membership->getRole()), DepartmentPermission::DISPLAYS_MANAGE)) {
-                    $departmentIds[] = $membership->getDepartmentId();
-                }
+        $memberships = $this->entityManager->getRepository(Membership::class)->findBy(['userId' => $user->getId()]);
+        $departmentIds = [];
+        foreach ($memberships as $membership) {
+            if (DepartmentPermissionMatrix::allows(strtolower((string) $membership->getRole()), DepartmentPermission::DISPLAYS_MANAGE)) {
+                $departmentIds[] = $membership->getDepartmentId();
             }
-            if ($departmentIds === []) {
-                return [];
-            }
-            $qb->andWhere('s.departmentId IN (:departmentIds)')->setParameter('departmentIds', array_values(array_unique($departmentIds)));
         }
+        if ($departmentIds === []) {
+            return [];
+        }
+        $qb->andWhere('s.departmentId IN (:departmentIds)')->setParameter('departmentIds', array_values(array_unique($departmentIds)));
 
         $rows = [];
         foreach ($qb->getQuery()->getResult() as $entity) {

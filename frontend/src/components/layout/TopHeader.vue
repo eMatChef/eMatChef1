@@ -528,6 +528,7 @@ import { notificationsCenterPath } from '@/utils/notificationsRoute'
 import { getPostLogoutPath } from '@/utils/appLoginUrl'
 import { grossanlassOpenRoundWishRoute } from '@/utils/grossanlassNavigation'
 import { useDepartmentMemberRole } from '@/composables/useDepartmentMemberRole'
+import { DepartmentPermission, useDepartmentPermissions } from '@/composables/useDepartmentPermissions'
 import {
   markActivityMwNotificationRead,
   type ActivityMwNotification,
@@ -653,9 +654,12 @@ const {
   isUserRole,
   canManageQrContact,
   canManageMaterials,
-  canSeeDepartmentManagerInbox,
-  canSeeInviteAcceptedInbox,
 } = useDepartmentMemberRole()
+const { can } = useDepartmentPermissions()
+/** Posteingang der Abteilungsleitung (QR-/Lager-Meldungen, Lager-Einladungen) laut Backend-Recht. */
+const canSeeDepartmentManagerInbox = computed(() => can(DepartmentPermission.DEPARTMENT_INBOX_MANAGE))
+/** Angenommene Einladungen: wer Beitrittsanfragen bearbeitet. */
+const canSeeInviteAcceptedInbox = computed(() => can(DepartmentPermission.JOIN_REQUESTS_MANAGE))
 const { fromActivityMw, fromDepartmentInvite, fromPublicFound, fromUserMessage } =
   useNotificationSender()
 const { bellLine, bellSubtitle } = useActivityNotificationText()
