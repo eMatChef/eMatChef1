@@ -1,17 +1,17 @@
 <template>
   <!-- PIN für gekoppelte Lager-Geräte (devices.); ohne PIN erscheint man dort nicht zur Auswahl. -->
-  <section class="mt-5 border-t border-slate-200 pt-3" data-testid="devices-pin-section">
+  <section data-testid="devices-pin-section">
     <div class="mb-1 flex flex-wrap items-center gap-2">
-      <h4 class="text-[0.82rem] font-bold text-slate-700">{{ t('layout.profileModal.devicesPin.title') }}</h4>
+      <h4 class="text-[0.82rem] font-bold text-slate-700">{{ t('settings.warehouseDevices.pin.title') }}</h4>
       <span
         v-if="hasPin !== null"
         class="rounded-full px-2 py-0.5 text-[0.72rem] font-semibold"
         :class="hasPin ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-700'"
       >
-        {{ hasPin ? t('layout.profileModal.devicesPin.statusSet') : t('layout.profileModal.devicesPin.statusNone') }}
+        {{ hasPin ? t('settings.warehouseDevices.pin.statusSet') : t('settings.warehouseDevices.pin.statusNone') }}
       </span>
     </div>
-    <p class="mb-3 text-[0.82rem] text-slate-500">{{ t('layout.profileModal.devicesPin.hint') }}</p>
+    <p class="mb-3 text-[0.82rem] text-slate-500">{{ t('settings.warehouseDevices.pin.hint') }}</p>
 
     <form class="flex flex-col gap-2" @submit.prevent="save">
       <ETextField
@@ -20,16 +20,16 @@
         inputmode="numeric"
         autocomplete="new-password"
         maxlength="6"
-        :label="t('layout.profileModal.devicesPin.label')"
+        :label="t('settings.warehouseDevices.pin.label')"
         hide-details="auto"
       />
-      <small v-if="pin && !valid" class="text-[0.78rem] text-red-700">{{ t('layout.profileModal.devicesPin.invalid') }}</small>
+      <small v-if="pin && !valid" class="text-[0.78rem] text-red-700">{{ t('settings.warehouseDevices.pin.invalid') }}</small>
       <div class="flex flex-wrap justify-end gap-2">
         <EButton v-if="hasPin" variant="text" size="small" type="button" :disabled="busy" @click="remove">
-          {{ t('layout.profileModal.devicesPin.remove') }}
+          {{ t('settings.warehouseDevices.pin.remove') }}
         </EButton>
         <EButton variant="primary" size="small" type="submit" :loading="busy" :disabled="!valid">
-          {{ hasPin ? t('layout.profileModal.devicesPin.change') : t('layout.profileModal.devicesPin.set') }}
+          {{ hasPin ? t('settings.warehouseDevices.pin.change') : t('settings.warehouseDevices.pin.set') }}
         </EButton>
       </div>
     </form>
@@ -58,7 +58,7 @@ async function save() {
     await setDevicesPin(pin.value)
     hasPin.value = true
     pin.value = ''
-    toast.success(t('layout.profileModal.devicesPin.saved'))
+    toast.success(t('settings.warehouseDevices.pin.saved'))
   } catch (err) {
     toast.error(failText(err))
   } finally {
@@ -68,7 +68,7 @@ async function save() {
 
 function failText(err: unknown): string {
   const code = (err as { response?: { data?: { error?: string } } })?.response?.data?.error
-  return code === 'reauth_required' ? t('layout.profileModal.devicesPin.reauth') : t('layout.profileModal.devicesPin.failed')
+  return code === 'reauth_required' ? t('settings.warehouseDevices.pin.reauth') : t('settings.warehouseDevices.pin.failed')
 }
 
 async function remove() {

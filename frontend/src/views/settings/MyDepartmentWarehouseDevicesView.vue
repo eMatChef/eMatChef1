@@ -1,21 +1,39 @@
 <template>
   <div class="settings-page">
     <div class="header">
-      <h1>{{ t('settings.warehouseDevices.title') }}</h1>
+      <div class="header-row">
+        <h1>{{ t('settings.warehouseDevices.title') }}</h1>
+        <EButton v-if="!forbidden && !loading" variant="primary" @click="addOpen = true">
+          {{ t('settings.warehouseDevices.add') }}
+        </EButton>
+      </div>
       <p class="description">{{ t('settings.warehouseDevices.description') }}</p>
-      <p class="muted">
-        {{ t('settings.warehouseDevices.howTo') }}
-        <a :href="devicesUrl" target="_blank" rel="noopener">{{ devicesUrl }}</a>
-      </p>
     </div>
 
-    <form v-if="!forbidden && !loading" class="card" @submit.prevent="pairByCode">
-      <ETextField v-model="pairCode" :label="t('settings.warehouseDevices.codeLabel')" maxlength="4" autocomplete="off" />
-      <EButton type="submit" variant="primary" :disabled="pairCode.trim().length !== 4">
-        {{ t('settings.warehouseDevices.codeContinue') }}
+    <EDialog v-model="addOpen" :max-width="520" :title="t('settings.warehouseDevices.add')">
+      <h3 class="section-heading">{{ t('settings.warehouseDevices.otherDevice') }}</h3>
+      <p class="muted">
+        {{ t('settings.warehouseDevices.howTo') }}
+        <strong>{{ devicesUrl }}</strong>
+      </p>
+      <form class="code-row" @submit.prevent="pairByCode">
+        <ETextField v-model="pairCode" :label="t('settings.warehouseDevices.codeLabel')" maxlength="4" autocomplete="off" hide-details />
+        <EButton type="submit" variant="primary" :disabled="pairCode.trim().length !== 4">
+          {{ t('settings.warehouseDevices.codeContinue') }}
+        </EButton>
+      </form>
+      <h3 class="section-heading section-heading--next">{{ t('settings.warehouseDevices.thisDevice') }}</h3>
+      <p class="muted">{{ t('settings.warehouseDevices.thisDeviceHint') }}</p>
+      <EButton variant="secondary" :href="devicesUrl" target="_blank" rel="noopener">
+        {{ t('settings.warehouseDevices.thisDeviceOpen') }}
       </EButton>
-    </form>
+    </EDialog>
 
+    <div class="card">
+      <DevicesPinSection />
+    </div>
+
+    <h2 v-if="!forbidden" class="section-heading">{{ t('settings.warehouseDevices.listTitle') }}</h2>
     <div v-if="forbidden" class="card">
       <p class="muted">{{ t('settings.warehouseDevices.noPermission') }}</p>
     </div>
@@ -44,11 +62,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import DevicesPinSection from '@/components/settings/DevicesPinSection.vue'
 import ELoadingState from '@/components/layout/ELoadingState.vue'
-import { EButton, ETextField } from '@/components/form/base'
+import { EButton, EDialog, ETextField } from '@/components/form/base'
 import { useConfirm } from '@/composables/useConfirm'
 import { useToast } from '@/composables/useToast'
 import { listWarehouseDevices, revokeWarehouseDevice, type WarehouseDeviceRow } from '@/api/warehouseDevices'
@@ -64,6 +83,7 @@ const departmentId = computed(() => String(route.params.departmentId || ''))
 const devicesUrl = computed(() => buildDevicesUrl('/'))
 const devices = ref<WarehouseDeviceRow[]>([])
 const loading = ref(true)
+const addOpen = ref(false)
 const pairCode = ref('')
 const forbidden = ref(false)
 const revoking = ref<string | null>(null)
@@ -73,7 +93,6 @@ function formatDate(iso: string): string {
 }
 
 async function load() {
-  loading.value = true
   try {
     devices.value = await listWarehouseDevices(departmentId.value)
   } catch (err) {
@@ -101,5 +120,27 @@ async function revoke(deviceId: string) {
   }
 }
 
-onMounted(load)
+// Das Gerät holt die Freigabe erst nach 2 Sekunden ab und steht dann in der Liste; koppelt man in einem anderen Tab, lädt der Fokus neu.
+let reload: ReturnType<typeof setTimeout> | undefined
+onMounted(() => {
+  void load()
+  if (route.query.paired) reload = setTimeout(load, 4000)
+  window.addEventListener('focus', load)
+})
+onBeforeUnmount(() => {
+  clearTimeout(reload)
+  window.removeEventListener('focus', load)
+})
 </script>
+
+<style scoped>
+.settings-page { display: flex; flex-direction: column; gap: 16px; }
+.header-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+.header h1 { margin: 0; font-size: 24px; }
+.description, .muted { color: #6b7280; }
+.card { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px; }
+.card .muted { margin-bottom: 8px; }
+.section-heading { margin: 0 0 6px; font-size: 16px; }
+.section-heading--next { margin-top: 24px; }
+.code-row { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
+</style>
