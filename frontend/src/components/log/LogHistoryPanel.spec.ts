@@ -52,6 +52,7 @@ describe('LogHistoryPanel', () => {
   it('lists entries and shows old → new of the selected entry', async () => {
     api.getLog.mockResolvedValue({
       items: [entry('l2', 'material.updated', { name: { old: 'Zelt', new: 'Zelt gross' } }, 'Umbenannt')],
+      names: {},
       next_cursor: null,
     })
     const el = await mount()
@@ -71,7 +72,7 @@ describe('LogHistoryPanel', () => {
   })
 
   it('shows plain values as new values and unknown actions by key', async () => {
-    api.getLog.mockResolvedValue({ items: [entry('l1', 'material.custom', { writeoff_qty: 3 })], next_cursor: null })
+    api.getLog.mockResolvedValue({ items: [entry('l1', 'material.custom', { writeoff_qty: 3 })], names: {}, next_cursor: null })
     const el = await mount()
     el.querySelector<HTMLElement>('[data-testid="log-history-row"]')!.click()
     await nextTick()
@@ -79,10 +80,25 @@ describe('LogHistoryPanel', () => {
     expect(el.querySelector('[data-testid="log-history-change"]')?.textContent).toContain('3')
   })
 
+  it('shows names of rack and slot, the ID when the place is gone', async () => {
+    api.getLog.mockResolvedValue({
+      items: [entry('l1', 'batch.moved', { to_rack_id: { old: null, new: 'mrk1' }, to_slot_id: { old: null, new: 'msl1' } })],
+      names: { mrk1: 'Gestell A' },
+      next_cursor: null,
+    })
+    const el = await mount()
+    el.querySelector<HTMLElement>('[data-testid="log-history-row"]')!.click()
+    await nextTick()
+    const [rack, slot] = el.querySelectorAll('[data-testid="log-history-change"]')
+    expect(rack.textContent).toContain('Gestell A')
+    expect(rack.textContent).not.toContain('mrk1')
+    expect(slot.textContent).toContain('msl1')
+  })
+
   it('loads older entries with the cursor', async () => {
     api.getLog
-      .mockResolvedValueOnce({ items: [entry('l2', 'material.updated', {})], next_cursor: 'c1' })
-      .mockResolvedValueOnce({ items: [entry('l1', 'material.created', {})], next_cursor: null })
+      .mockResolvedValueOnce({ items: [entry('l2', 'material.updated', {})], names: {}, next_cursor: 'c1' })
+      .mockResolvedValueOnce({ items: [entry('l1', 'material.created', {})], names: {}, next_cursor: null })
     const el = await mount()
     el.querySelector<HTMLElement>('.more')!.click()
     await flush()
@@ -92,7 +108,7 @@ describe('LogHistoryPanel', () => {
   })
 
   it('shows the empty state', async () => {
-    api.getLog.mockResolvedValue({ items: [], next_cursor: null })
+    api.getLog.mockResolvedValue({ items: [], names: {}, next_cursor: null })
     const el = await mount()
     expect(el.textContent).toContain('Noch keine Änderungen protokolliert')
   })

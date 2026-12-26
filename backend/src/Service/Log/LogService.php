@@ -10,6 +10,7 @@ use App\Entity\LogDepMaterial;
 use App\Entity\MaterialItem;
 use App\Entity\User;
 use App\Service\AuditLogger;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -67,7 +68,7 @@ class LogService
      * Einträge, in denen das Objekt Hauptobjekt ist oder in `related` steht, neueste zuerst.
      * Keine Rechteprüfung: das tut der Aufrufer anhand des Objekts.
      *
-     * @return array{items: list<array<string, mixed>>, next_cursor: ?string}
+     * @return array{items: list<array<string, mixed>>, names: object, next_cursor: ?string}
      */
     public function forSubject(string $type, string $id, string $departmentId, ?string $cursor, int $limit = 50): array
     {
@@ -114,7 +115,41 @@ class LogService
             'note' => $r['note'],
         ], $rows);
 
-        return ['items' => $items, 'next_cursor' => $next];
+        return ['items' => $items, 'names' => (object) $this->locationNames($items), 'next_cursor' => $next];
+    }
+
+    /**
+     * Heutige Namen der Regale, Fächer und Kisten, die in den Änderungen als ID stehen; Gelöschtes fehlt.
+     *
+     * @param list<array<string, mixed>> $items
+     * @return array<string, string> ID => Name
+     */
+    private function locationNames(array $items): array
+    {
+        $ids = [];
+        foreach ($items as $item) {
+            foreach ((array) $item['changes'] as $field => $change) {
+                if (is_array($change) && preg_match('/(rack|slot|container_batch)_id$/', (string) $field, $m) === 1) {
+                    foreach (['old', 'new'] as $side) {
+                        if (is_string($change[$side] ?? null) && $change[$side] !== '') {
+                            $ids[$m[1]][$change[$side]] = true;
+                        }
+                    }
+                }
+            }
+        }
+        $names = [];
+        foreach ([
+            'rack' => 'SELECT id, name FROM storage_rack WHERE id IN (?)',
+            'slot' => 'SELECT id, name FROM storage_slot WHERE id IN (?)',
+            'container_batch' => 'SELECT b.id, m.name FROM material_batch b JOIN material_item m ON m.id = b.material_item_id WHERE b.id IN (?)',
+        ] as $kind => $sql) {
+            if (isset($ids[$kind])) {
+                $names += $this->entityManager->getConnection()->executeQuery($sql, [array_map('strval', array_keys($ids[$kind]))], [ArrayParameterType::STRING])->fetchAllKeyValue();
+            }
+        }
+
+        return $names;
     }
 
     /** @return array{0: string, 1: string} */

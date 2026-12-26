@@ -9856,11 +9856,12 @@
         "batch.ean": "EAN (Charge)",
         "batch.barcode_tag": "Code / Barcode (Charge)",
         "qty_moved": "Verschobene Menge",
-        "to_rack_id": "Ziel-Regal (ID)",
-        "to_slot_id": "Ziel-Fach (ID)",
-        "to_container_batch_id": "Ziel-Kiste (Charge, ID)",
+        "to_rack_id": "Ziel-Gestell",
+        "to_slot_id": "Ziel-Platz",
+        "to_container_batch_id": "Ziel-Kiste",
         "split_quantity": "Aufgeteilte Menge",
-        "source_batch_id": "Ursprungs-Charge (ID)"
+        "source_batch_id": "Ursprungs-Charge (ID)",
+        "public_code": "QR-Code"
       },
       "logErrorLoad": "Fehler beim Laden der Historie:",
       "actions": {
@@ -9870,13 +9871,18 @@
           "deleted": "Gelöscht",
           "stock_adjustment": "Bestand korrigiert",
           "condition_changed": "Zustand geändert",
-          "writeoff": "Abgeschrieben"
+          "writeoff": "Abgeschrieben",
+          "inventory": "Inventur",
+          "qr_created": "QR-Code erzeugt",
+          "qr_printed": "QR-Code gedruckt"
         },
         "batch": {
           "added": "Charge hinzugefügt",
           "updated": "Bestand geändert",
           "moved": "Lagerort verschoben",
-          "split": "Aufgeteilt"
+          "split": "Aufgeteilt",
+          "qr_created": "QR-Code (Charge) erzeugt",
+          "qr_printed": "QR-Code (Charge) gedruckt"
         }
       },
       "loadMore": "Ältere laden",

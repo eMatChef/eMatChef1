@@ -21,6 +21,8 @@ export interface LogEntry {
 
 export interface LogPage {
   items: LogEntry[]
+  /** Namen von Regal, Fach und Kiste zu den IDs in `changes`; Gelöschtes fehlt */
+  names: Record<string, string>
   next_cursor: string | null
 }
 

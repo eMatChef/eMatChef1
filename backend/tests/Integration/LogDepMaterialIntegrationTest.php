@@ -5,8 +5,13 @@ declare(strict_types=1);
 namespace App\Tests\Integration;
 
 use App\Controller\LogController;
+use App\Controller\PrintTaskController;
+use App\Entity\InventoryTask;
+use App\Entity\MaterialItem;
 use App\Entity\User;
+use App\Service\Inventory\InventoryTaskLinkService;
 use App\Service\Log\LogService;
+use App\Service\Public\PublicCodeService;
 use App\Tests\Wiring\FreshKernel;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
@@ -102,6 +107,82 @@ final class LogDepMaterialIntegrationTest extends TestCase
                 $conn->rollBack();
             }
         }, GrossanlassStaffingIntegrationTest::url(), [LogController::class]);
+    }
+
+    public function testQrPrintInventoryAndLocationNames(): void
+    {
+        FreshKernel::run(function ($kernel): void {
+            $container = $kernel->getContainer();
+            /** @var EntityManagerInterface $em */
+            $em = $container->get('doctrine')->getManager();
+            $conn = $em->getConnection();
+            $conn->beginTransaction();
+            try {
+                $conn->executeStatement("INSERT INTO organisation (id,name,created_at,updated_at) VALUES ('orglogtest000000000a','Org',now(),now())");
+                foreach ([self::DEP, 'odpother00000000000a'] as $dep) {
+                    $conn->executeStatement("INSERT INTO department (id,organisation_id,name,created_at,updated_at,demo_mode,is_grossanlass) VALUES (?,'orglogtest000000000a',?,now(),now(),false,false)", [$dep, $dep]);
+                }
+                $conn->executeStatement("INSERT INTO material_item (id,department_id,name,created_at,updated_at) VALUES (?,?,'Zelt',now(),now())", [self::MAT, self::DEP]);
+                $conn->executeStatement("INSERT INTO material_item (id,department_id,name,created_at,updated_at) VALUES ('mitfremd00000000000a','odpother00000000000a','Fremd',now(),now())");
+                $conn->executeStatement("INSERT INTO profile (id,email,first_name,last_name,roles,created_at,updated_at) VALUES ('oprlogmw00000000000a','mw@example.org','T','T','[\"ROLE_USER\"]',now(),now())");
+                $conn->executeStatement("INSERT INTO \"user\" (id,profile_id,state,password,email_verified,created_at,updated_at) VALUES ('ouslogmw00000000000a','oprlogmw00000000000a','active','pw',true,now(),now())");
+                $conn->executeStatement("INSERT INTO membership (user_id,department_id,role,is_primary) VALUES ('ouslogmw00000000000a',?,'dep-mw',false)", [self::DEP]);
+                $actions = static fn (string $id): array => $conn->fetchFirstColumn('SELECT action FROM log_dep_material WHERE subject_id = ? ORDER BY action', [$id]);
+                $material = $em->find(MaterialItem::class, self::MAT);
+                self::assertInstanceOf(MaterialItem::class, $material);
+
+                // QR-Code: nur das Erzeugen, nicht der zweite Abruf
+                $codes = $container->get(PublicCodeService::class);
+                $codes->ensureMaterialPublicCode($material);
+                $em->flush();
+                $codes->ensureMaterialPublicCode($material);
+                $em->flush();
+                self::assertSame(['material.qr_created'], $actions(self::MAT));
+
+                // Inventur: gezählte Zeilen des eigenen Departments, nach dem Abschluss nur die korrigierte
+                $line = static fn (string $id, ?int $counted): array => ['id' => $id . $counted, 'material_item_id' => $id, 'expected_qty' => 5, 'counted_qty' => $counted];
+                $task = (new InventoryTask())->setId('mintest0000000000000')->setDepartmentId(self::DEP)->setTitle('Jahresinventur')
+                    ->setLinesJson(['lines' => [$line(self::MAT, 4), $line(self::MAT, null), $line('mitfremd00000000000a', 1)]]);
+                $inventory = $container->get(InventoryTaskLinkService::class);
+                $inventory->logCounts($task);
+                $em->flush();
+                self::assertSame(['material.inventory', 'material.qr_created'], $actions(self::MAT));
+                self::assertSame([], $actions('mitfremd00000000000a'));
+                $logged = $task->getLinesJson()['lines'];
+                $inventory->logCounts($task, $logged);
+                $inventory->logCounts($task->setLinesJson(['lines' => [$line(self::MAT, 3)]]), $logged);
+                $em->flush();
+                self::assertSame(['material.inventory', 'material.inventory', 'material.qr_created'], $actions(self::MAT));
+
+                // Druckkorb: «gedruckt» einmal je Eintrag, fremdes Material nie
+                foreach (['mprlog1' => self::MAT, 'mprlog2' => 'mitfremd00000000000a'] as $id => $entity) {
+                    $conn->executeStatement("INSERT INTO print_task_item (id,department_id,entity_type,entity_id,label,public_url,status,created_at) VALUES (?,?,'material',?,'L','https://x','pending',now())", [$id, self::DEP, $entity]);
+                }
+                $user = $em->find(User::class, 'ouslogmw00000000000a');
+                self::assertInstanceOf(User::class, $user);
+                $tokens = new TokenStorage();
+                $tokens->setToken(new UsernamePasswordToken($user, 'main', $user->getRoles()));
+                $locator = new Container();
+                $locator->set('security.token_storage', $tokens);
+                $print = $container->get(PrintTaskController::class);
+                $print->setContainer($locator);
+                foreach (['mprlog1', 'mprlog1', 'mprlog2'] as $id) {
+                    self::assertSame(200, $print->markPrinted($id)->getStatusCode());
+                }
+                self::assertCount(1, array_keys($actions(self::MAT), 'material.qr_printed', true));
+                self::assertSame([], $actions('mitfremd00000000000a'));
+
+                // Regal mit Namen, gelöschter Platz fehlt
+                $conn->executeStatement("INSERT INTO address (id,department_id,name,type,created_at,updated_at) VALUES ('oadlogtest000000000a',?,'Lager','storage',now(),now())", [self::DEP]);
+                $conn->executeStatement("INSERT INTO storage_rack (id,department_id,storage_address_id,name,is_active,created_at,updated_at) VALUES ('mrklogtest000000000a',?,'oadlogtest000000000a','Gestell A',true,now(),now())", [self::DEP]);
+                $logs = $container->get(LogService::class);
+                $logs->material($material, 'batch.moved', ['to_rack_id' => ['old' => null, 'new' => 'mrklogtest000000000a'], 'to_slot_id' => ['old' => null, 'new' => 'mslweg']]);
+                $em->flush();
+                self::assertSame(['mrklogtest000000000a' => 'Gestell A'], (array) $logs->forSubject('material', self::MAT, self::DEP, null)['names']);
+            } finally {
+                $conn->rollBack();
+            }
+        }, GrossanlassStaffingIntegrationTest::url(), [LogService::class, PublicCodeService::class, InventoryTaskLinkService::class, PrintTaskController::class]);
     }
 
     private static function seed(Connection $conn): void

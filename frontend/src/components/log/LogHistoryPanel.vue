@@ -159,6 +159,7 @@ const BADGE_CLASS: Record<string, string> = {
 
 const entries = ref<LogEntry[]>([])
 const selected = ref<LogEntry | null>(null)
+const names = ref<Record<string, string>>({})
 const nextCursor = ref<string | null>(null)
 const isLoading = ref(false)
 
@@ -180,6 +181,7 @@ async function load(more = false) {
     const page = await getLog(subject, more ? nextCursor.value : null)
     if (subject !== props.subject) return // Antwort zum vorherigen Objekt
     entries.value = more ? [...entries.value, ...page.items] : page.items
+    names.value = more ? { ...names.value, ...page.names } : page.names
     nextCursor.value = page.next_cursor
   } catch (err) {
     console.error(t('components.logHistoryPanel.logErrorLoad'), err)
@@ -222,7 +224,7 @@ function formatValue(val: unknown): string {
   if (val === null || val === undefined || val === '') return t('components.materialDetail.emDash')
   if (typeof val === 'boolean') return val ? t('components.materialDetail.yes') : t('components.materialDetail.no')
   if (typeof val === 'object') return JSON.stringify(val)
-  return String(val)
+  return names.value[String(val)] ?? String(val)
 }
 </script>
 
