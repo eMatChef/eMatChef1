@@ -46,6 +46,7 @@ export interface StorageSlotContent {
   allocation_id: string | null
   container_batch_id?: string | null
   container_label?: string | null
+  serial_number?: string | null
   qty: number
   tracking_type: 'serialized' | 'bulk' | null
 }

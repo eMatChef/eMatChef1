@@ -20,6 +20,8 @@
   ],
   "materials": [
     { "key": "spatz", "supplier": "outdoor-shop", "name": "Spatz-Zelt 4 Personen", "category": "zelte", "slot": "a/1", "serials": ["SP-01", "SP-02", "SP-03", "SP-04", "SP-05", "SP-06", "SP-07", "SP-08"], "defect": ["SP-07"], "unitPrice": 420, "repairTemplate": "spatz", "description": "Klassisches Pfadi-Zelt mit Innenzelt, inkl. Stangen und Heringe." },
+    { "key": "spatz-violett-aussen", "supplier": "outdoor-shop", "name": "Aussenzelt Spatz Violett 8er", "category": "zelte", "slot": "a/1", "serials": ["AZ-V8-01", "AZ-V8-02"], "unitPrice": 540 },
+    { "key": "spatz-violett-innen", "supplier": "outdoor-shop", "name": "Innenzelt Spatz Violett 8er", "category": "zelte", "slot": "a/1", "serials": ["IZ-V8-01", "IZ-V8-02"], "unitPrice": 310 },
     { "key": "sarasani", "supplier": "outdoor-shop", "name": "Gruppenzelt Sarasani", "category": "zelte", "slot": "a/4", "serials": ["SA-01"], "unitPrice": 1850, "description": "Grosses Aufenthaltszelt aus Blachen, Mittelmast 6 m." },
     { "key": "gruppenzelt", "supplier": "outdoor-shop", "name": "Gruppenzelt 8 Personen", "category": "zelte", "slot": "a/4", "serials": ["GZ-01", "GZ-02", "GZ-03"], "defect": ["GZ-01", "GZ-02"], "unitPrice": 680, "repairTemplate": "demo_lieferant_gruppenzelt", "description": "Zelt mit Innenzelt und Gestänge für eine Gruppe." },
     { "key": "blache", "supplier": "outdoor-shop", "name": "Berner Blache", "category": "zelte", "slot": "a/2", "qty": 40, "unitPrice": 38 },
@@ -67,6 +69,7 @@
   "combos": [
     { "key": "kuechenkiste", "name": "Küchenkiste Lager", "category": "kueche", "type": "physical_combo", "slot": "b/1", "parts": [["kochkessel", 1], ["pfanne", 2], ["kelle", 2], ["ruestmesser", 6], ["abwaschbecken", 1]], "description": "Gepackte Kiste für eine Lagerküche bis 30 Personen." },
     { "key": "zeltset", "name": "Zeltset Spatz komplett", "category": "zelte", "type": "physical_combo", "slot": "a/1", "parts": [["spatz", 1], ["blache", 2], ["hering", 10]] },
+    { "key": "spatz-violett", "name": "Spatz Violett 8er", "category": "zelte", "type": "physical_combo", "slot": "a/1", "serials": ["SV8-01"], "parts": [["spatz-violett-aussen", 1, "AZ-V8-01"], ["spatz-violett-innen", 1, "IZ-V8-01"], ["hering", 24]], "description": "Komplettes Gruppenzelt: Aussenzelt und Innenzelt mit Seriennummer, Heringe als Menge." },
     { "key": "werkzeugset", "name": "Lagerset Werkzeug", "category": "werkzeug", "type": "virtual_combo", "parts": [["beil", 2], ["saege", 2], ["spaten", 2], ["seil", 2]] },
     { "key": "postenlauf", "name": "Postenlauf-Kit", "category": "spiel", "type": "virtual_combo", "parts": [["funkgeraet", 4], ["stirnlampe", 6], ["leibchen", 20]] }
   ],
@@ -89,6 +92,7 @@
     { "key": "fussball", "material": "fussball", "status": "done", "at": "2027-02-20 10:15:00", "sender": "Hauswart Schulhaus", "message": "Euer Fussball lag nach dem Samstag auf dem Pausenplatz. Ich habe ihn ins Pfadiheim gebracht." }
   ],
   "workshop": [
+    { "key": "spatz-violett-naht", "material": "spatz-violett", "serial": "SV8-01", "type": "repair", "priority": "normal", "status": "open", "strategy": "triage", "title": "Naht am Aussenzelt offen", "description": "Beim Abbau bemerkt: Naht beim Eingang auf 30 cm offen. Innenzelt und Heringe sind in Ordnung." },
     { "key": "spatz-riss", "material": "spatz", "serial": "SP-07", "type": "repair", "priority": "high", "status": "open", "strategy": "triage", "title": "Riss im Aussenzelt", "description": "Nach dem Herbstlager zurückgekommen: 20 cm Riss an der Eingangsseite, Reissverschluss klemmt." },
     { "key": "kuehlbox-deckel", "material": "kuehlbox", "serial": "KB-03", "type": "repair", "priority": "normal", "status": "in_progress", "strategy": "internal_repair", "phase": "in_progress", "assigned": "matwart", "started": "2027-02-25 19:00:00", "estimated": 25, "title": "Deckel schliesst nicht", "description": "Scharnier gebrochen, Ersatzteil liegt im Materialraum." },
     { "key": "blachen-flicken", "material": "blache", "quantity": 3, "type": "repair", "priority": "low", "status": "in_progress", "strategy": "external_repair", "phase": "awaiting_quote", "estimated": 90, "title": "Drei Blachen flicken lassen", "description": "Ösen ausgerissen. Offerte bei Outdoor Lager AG angefragt." },

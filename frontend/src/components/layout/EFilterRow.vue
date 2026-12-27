@@ -30,8 +30,8 @@ defineOptions({ name: 'EFilterRow' })
 .e-filter-row :deep(.e-filter-row__select) {
   flex: 0 0 auto;
   width: auto;
-  min-width: 132px;
-  max-width: 180px;
+  min-width: 13rem;
+  max-width: 17rem;
 }
 
 .e-filter-row :deep(.e-filter-row__actions) {

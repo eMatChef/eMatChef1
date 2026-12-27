@@ -10,6 +10,7 @@ export interface WorkshopMaterialInfo {
   name: string
   condition: string
   tracking_type?: string | null
+  material_type?: string | null
   pack_unit?: string | null
   total_stock?: number | null
   barcode_tag: string | null
@@ -55,6 +56,14 @@ export interface WorkshopIssueReportInfo {
   reported_by: WorkshopUserInfo | null
   resolved: boolean
   resolved_at: string | null
+}
+
+export interface WorkshopComboPart {
+  component_id: string
+  material_item_id: string
+  name: string
+  serial_number: string | null
+  qty: number
 }
 
 export type TicketType = 'repair' | 'inspection' | 'writeoff' | 'cleaning'
@@ -106,6 +115,9 @@ export interface WorkshopTicket {
   material_item: WorkshopMaterialInfo
   material_batch?: WorkshopMaterialBatchInfo | null
   affected_quantity?: number | null
+  /** Kombo-Ticket: betroffene Unterartikel; leer = ganze Kombo */
+  combo_parts?: WorkshopComboPart[]
+  combo_parts_replaced_at?: string | null
   assigned_to: WorkshopUserInfo | null
   assigned_to_supplier_company?: { id: string; name: string } | null
   created_by: WorkshopUserInfo | null
@@ -161,6 +173,7 @@ export interface CreateTicketRequest {
 }
 
 export interface UpdateTicketRequest {
+  combo_parts?: { component_id: string; qty: number }[]
   title?: string
   description?: string | null
   type?: TicketType
@@ -307,6 +320,12 @@ export async function updateWorkshopTicket(id: string, data: UpdateTicketRequest
  */
 export async function transitionWorkshopTicket(id: string, data: TransitionRequest): Promise<WorkshopTicket> {
   const response = await apiClient.post<WorkshopTicket>(`/api/workshop/${id}/transition`, data)
+  return response.data
+}
+
+/** Abgeschriebene Unterartikel sind ersetzt, die Kombo ist wieder vollständig. */
+export async function markComboPartsReplaced(id: string): Promise<WorkshopTicket> {
+  const response = await apiClient.post<WorkshopTicket>(`/api/workshop/${id}/combo-parts-replaced`)
   return response.data
 }
 

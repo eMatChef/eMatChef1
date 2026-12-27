@@ -65,7 +65,7 @@ class StorageLocationController extends AbstractController
             SELECT a.id AS allocation_id, a.batch_id, a.container_batch_id,
                    COALESCE(cb_loc.eff_rack_id, cb.rack_id, a.rack_id) AS rack_id,
                    COALESCE(cb_loc.eff_slot_id, cb.slot_id, a.slot_id) AS slot_id,
-                   a.qty,
+                   a.qty, b.serial_number,
                    mi.id AS material_id, mi.name AS material_name, mi.tracking_type,
                    cb.serial_number AS container_serial,
                    cb.label AS container_label,
@@ -92,7 +92,7 @@ class StorageLocationController extends AbstractController
 
         // Inhalt aus Batches mit direktem rack_id/slot_id (ohne Allokationen)
         $directSql = "
-            SELECT b.id AS batch_id, b.rack_id, b.slot_id, b.qty, b.label AS batch_label,
+            SELECT b.id AS batch_id, b.rack_id, b.slot_id, b.qty, b.label AS batch_label, b.serial_number,
                    mi.id AS material_id, mi.name AS material_name, mi.tracking_type
             FROM material_batch b
             INNER JOIN material_item mi ON b.material_item_id = mi.id
@@ -120,6 +120,7 @@ class StorageLocationController extends AbstractController
                 'allocation_id' => $row['allocation_id'],
                 'container_batch_id' => $row['container_batch_id'] ?? null,
                 'container_label' => $row['container_label'] ?? $row['container_serial'] ?? null,
+                'serial_number' => $row['serial_number'],
                 'qty' => (int) $row['qty'],
                 'tracking_type' => $row['tracking_type'] ?? 'bulk',
             ];
@@ -136,6 +137,7 @@ class StorageLocationController extends AbstractController
                 'batch_id' => $row['batch_id'],
                 'allocation_id' => null,
                 'container_label' => $row['batch_label'] ?? null,
+                'serial_number' => $row['serial_number'],
                 'qty' => (int) $row['qty'],
                 'tracking_type' => $row['tracking_type'] ?? 'bulk',
             ];

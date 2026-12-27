@@ -18,6 +18,9 @@
           <span v-if="isComboDraft" class="combo-draft-badge">
             {{ t('components.materialDetail.comboDraftBadge') }}
           </span>
+          <span v-if="material.combo_missing_parts?.length" class="loss-report-badge">
+            {{ t('workshop.comboParts.badgeDetail', { parts: comboPartsText(material.combo_missing_parts) }) }}
+          </span>
           <span v-if="material.open_loss_reports > 0" class="loss-report-badge">
             {{ t('components.materialDetail.lossReportBadge', { detail: openLossLabel }) }}
           </span>
@@ -2474,6 +2477,7 @@ import { isDepartmentBasicMemberRole } from '@/composables/useDepartmentMemberRo
 import { usePageHeadStore } from '@/stores/pageHead'
 import { useToast } from '@/composables/useToast'
 import { useConfirm } from '@/composables/useConfirm'
+import { comboPartsText } from '@/utils/workshopComboParts'
 import { useI18n } from 'vue-i18n'
 import BatchModal from '@/components/material/BatchModal.vue'
 import MaterialDetailStockUnitField from '@/components/material/MaterialDetailStockUnitField.vue'

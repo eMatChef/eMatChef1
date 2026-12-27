@@ -24,6 +24,7 @@
             <td>
               <div v-for="ticket in order.tickets" :key="ticket.id" class="ticket-line">
                 {{ ticket.material_item.name }}<span v-if="ticket.serial_number" class="muted"> · {{ ticket.serial_number }}</span>
+                <span v-if="ticket.combo_parts?.length" class="muted"> · {{ t('workshop.comboParts.only', { parts: comboPartsText(ticket.combo_parts) }) }}</span>
               </div>
             </td>
             <td class="amounts">
@@ -65,14 +66,20 @@
       <fieldset class="tickets-fieldset">
         <legend>{{ t('repairOrders.columns.tickets') }}</legend>
         <p v-if="eligibleTickets.length === 0" class="hint">{{ t('repairOrders.noEligibleTickets') }}</p>
-        <ECheckbox
-          v-for="ticket in eligibleTickets"
-          :key="ticket.id"
-          :model-value="form.ticket_ids.includes(ticket.id)"
-          :label="`${ticket.material_item.name} · ${ticket.title}`"
-          hide-details
-          @update:model-value="toggleTicket(ticket.id, $event)"
-        />
+        <div v-for="ticket in eligibleTickets" :key="ticket.id">
+          <ECheckbox
+            :model-value="form.ticket_ids.includes(ticket.id)"
+            :label="`${ticket.material_item.name} · ${ticket.title}`"
+            hide-details
+            @update:model-value="toggleTicket(ticket.id, $event)"
+          />
+          <WorkshopComboParts
+            v-if="form.ticket_ids.includes(ticket.id)"
+            class="ticket-parts"
+            :ticket="ticket"
+            @updated="onPartsUpdated"
+          />
+        </div>
       </fieldset>
       <ESelect
         v-model="form.delivery_method"
@@ -130,6 +137,8 @@ import { resolveMediaPreviewUrl } from '@/api/media'
 import { useConfirm } from '@/composables/useConfirm'
 import { useToast } from '@/composables/useToast'
 import { EButton, ECheckbox, EDialog, ESelect, ETextarea, ETextField } from '@/components/form/base'
+import WorkshopComboParts from '@/components/workshop/WorkshopComboParts.vue'
+import { comboPartsText } from '@/utils/workshopComboParts'
 import EEmptyState from '@/components/layout/EEmptyState.vue'
 import ELoadingState from '@/components/layout/ELoadingState.vue'
 
@@ -238,6 +247,11 @@ function toggleTicket(id: string, checked: boolean | null) {
   form.value.ticket_ids = checked
     ? [...new Set([...form.value.ticket_ids, id])]
     : form.value.ticket_ids.filter((ticketId) => ticketId !== id)
+}
+
+function onPartsUpdated(updated: WorkshopTicket) {
+  tickets.value = tickets.value.map((ticket) => (ticket.id === updated.id ? updated : ticket))
+  emit('changed')
 }
 
 async function save(submit: boolean) {
@@ -350,6 +364,10 @@ onMounted(load)
   border: 1px solid #e5e7eb;
   border-radius: 8px;
   padding: 12px;
+}
+
+.ticket-parts {
+  margin: 0 0 12px 32px;
 }
 
 .tickets-fieldset legend {

@@ -148,6 +148,8 @@ Neue Entity `repair_order` bündelt mehrere Werkstatt-Tickets eines Departments 
 - `ENTSCHIEDEN` (PO, 14.12.2026, F7): Die Firma repariert bis zum Kostendach ohne Rückfrage. Nur wenn es überschritten
   wird, geht der Auftrag in `quote_needed` und wartet auf die Freigabe des MW.
 - Rückmeldung landet in der Reparaturhistorie des Materials beim Verein.
+- Bei einer Kombo kann der Verein nur einzelne Unterartikel einsenden; die Firma sieht beim Ticket «Nur diese Teile» mit
+  Name, Seriennummer und Menge ([Werkstatt](../workshop/README.md)).
 
 Umsetzung (#431):
 - Tabelle `repair_order` (Department, Firma, Kontakt = Ersteller, Lieferart `shipping`/`dropoff`, Rücksendeadresse,

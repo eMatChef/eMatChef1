@@ -30,6 +30,7 @@ use App\Service\Material\MaterialBatchOwnershipService;
 use App\Service\Material\MaterialItemPhotoService;
 use App\Service\Media\MediaPhotoNormalizer;
 use App\Service\Public\PublicCodeService;
+use App\Service\Workshop\WorkshopComboPartsService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -51,6 +52,7 @@ class MaterialController extends AbstractController
         private DepartmentPermissionChecker $permissions,
         private LogService $logService,
         private MaterialBatchOwnershipService $batchOwnership,
+        private WorkshopComboPartsService $workshopComboParts,
     ) {}
 
     /**
@@ -3569,10 +3571,12 @@ class MaterialController extends AbstractController
                    cc.parent_material_id,
                    p.name AS parent_name,
                    cc.component_batch_id,
+                   compb.serial_number AS component_serial,
                    cc.qty AS component_qty,
                    cc.assignment_mode
             FROM material_combo_component cc
             INNER JOIN material_item p ON p.id = cc.parent_material_id
+            LEFT JOIN material_batch compb ON compb.id = cc.component_batch_id
             WHERE cc.component_material_id = :cid
               AND p.material_type = 'physical_combo'
               AND p.deleted_at IS NULL
@@ -3610,6 +3614,7 @@ class MaterialController extends AbstractController
                 'parent_name' => (string) $row['parent_name'],
                 'parent_linked_container_batch_id' => $linkedContainerBatchId,
                 'component_batch_id' => $cbid !== null && $cbid !== '' ? (string) $cbid : null,
+                'component_serial' => $row['component_serial'],
                 'component_qty' => (int) $row['component_qty'],
                 'stored_qty_in_container' => $storedQtyInContainer,
                 'assignment_mode' => (string) $row['assignment_mode'],
@@ -4778,6 +4783,11 @@ class MaterialController extends AbstractController
             }
         }
 
+        // Teile virtueller Kombos in der Werkstatt fehlen im gemeinsamen Bestand
+        $comboPartsInRepair = $comboStockData['parts_in_repair'][$material->getId()] ?? 0;
+        $repairStock += $comboPartsInRepair;
+        $repairStockFromWorkshop += $comboPartsInRepair;
+
         // Activity-basierte Zahlen (draussen / reserviert)
         $issuedOut = 0;
         $reserved = 0;
@@ -4868,6 +4878,7 @@ class MaterialController extends AbstractController
             'tent_capacity' => $material->getTentCapacity(),
             'repair_template_key' => $material->getRepairTemplateKey(),
             'combo_status' => $material->getComboStatus(),
+            'combo_missing_parts' => $comboStockData['missing_parts'][$material->getId()] ?? [],
             'is_consumable' => $material->getIsConsumable(),
             'is_food' => $material->getIsFood(),
             'is_js_material' => $material->getIsJsMaterial(),
@@ -5256,7 +5267,9 @@ class MaterialController extends AbstractController
             ];
         }
 
-        return ['totals' => $totals, 'by_material' => $byMaterial];
+        $parts = $this->workshopComboParts->forDepartment($departmentId);
+
+        return ['totals' => $totals, 'by_material' => $byMaterial, 'missing_parts' => $parts['missing'], 'parts_in_repair' => $parts['pool']];
     }
 
     /**

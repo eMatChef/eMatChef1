@@ -251,6 +251,7 @@ class RepairOrderService
                 'actual_cost' => $t->getActualCost(),
                 'material_item' => ['id' => $t->getMaterialItem()->getId(), 'name' => $t->getMaterialItem()->getName()],
                 'serial_number' => $t->getMaterialBatch()?->getSerialNumber(),
+                'combo_parts' => $t->getComboPartsSummary(),
             ], array_values($order->getTickets()->toArray())),
         ];
     }

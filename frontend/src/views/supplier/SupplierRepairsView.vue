@@ -78,6 +78,9 @@
         <p v-if="selectedTicket.material_item.serial_number">
           <strong>{{ t('supplierRepairs.serial') }}:</strong> {{ selectedTicket.material_item.serial_number }}
         </p>
+        <p v-if="selectedTicket.combo_parts?.length">
+          <strong>{{ t('workshop.comboParts.supplierOnly') }}:</strong> {{ comboPartsText(selectedTicket.combo_parts) }}
+        </p>
         <p v-if="selectedTicket.description">{{ selectedTicket.description }}</p>
         <p v-if="selectedTicket.issue_report?.description" class="issue-desc">
           {{ selectedTicket.issue_report.description }}
@@ -181,6 +184,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import { comboPartsText } from '@/utils/workshopComboParts'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/stores/auth'
 import { useToast } from '@/composables/useToast'

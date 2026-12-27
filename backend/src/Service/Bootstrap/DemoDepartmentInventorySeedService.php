@@ -169,15 +169,18 @@ class DemoDepartmentInventorySeedService
 
         foreach ($def['combos'] as $combo) {
             $parent = $materials[$combo['key']] ?? null;
-            foreach ($combo['parts'] as $n => [$partKey, $qty]) {
+            foreach ($combo['parts'] as $n => $entry) {
+                [$partKey, $qty] = $entry;
                 $part = $materials[$partKey] ?? null;
+                $partBatch = isset($entry[2]) ? ($batches[$partKey . ':' . strtolower($entry[2])] ?? null) : null;
                 if (!$parent instanceof MaterialItem || !$part instanceof MaterialItem) {
                     continue;
                 }
                 $this->ensure($context, $report, $p . 'kombo:' . $combo['key'] . ':teil:' . ($n + 1), MaterialComboComponent::class, $version,
                     static fn (): MaterialComboComponent => (new MaterialComboComponent())->setParentMaterial($parent)->setComponentMaterial($part)
                         ->setComponentRole($part->getName())->setSortOrder($n)
-                        ->setAssignmentMode($part->getTrackingType() === 'serialized' ? 'on_issue' : 'bulk'),
+                        ->setComponentBatch($partBatch)
+                        ->setAssignmentMode($partBatch !== null ? 'fixed' : ($part->getTrackingType() === 'serialized' ? 'on_issue' : 'bulk')),
                     ['qty' => (int) $qty],
                     static fn (MaterialComboComponent $e): array => ['qty' => $e->getQty()],
                     static function (MaterialComboComponent $e, array $d): void { $e->setQty($d['qty']); },
@@ -836,6 +839,7 @@ class DemoDepartmentInventorySeedService
             }
         }
         $materialKeys = [];
+        $serials = array_column($def['materials'], 'serials', 'key');
         foreach ([...$def['materials'], ...$def['combos']] as $m) {
             if (isset($materialKeys[$m['key']]) || !\in_array($m['category'], array_column($def['categories'], 'key'), true)
                 || (isset($m['slot']) && !isset($slotRefs[$m['slot']])) || (!isset($m['serials']) && !isset($m['qty']) && !isset($m['type']))) {
@@ -844,9 +848,10 @@ class DemoDepartmentInventorySeedService
             $materialKeys[$m['key']] = $m['type'] ?? 'physical';
         }
         foreach ($def['combos'] as $combo) {
-            foreach ($combo['parts'] as [$part]) {
-                if (($materialKeys[$part] ?? null) !== 'physical') {
-                    throw new DemoScenarioException(sprintf('Demo-Inventar: Kombo «%s» nennt unbekanntes Einzelmaterial «%s».', $combo['key'], $part));
+            foreach ($combo['parts'] as $entry) {
+                $part = $entry[0];
+                if (($materialKeys[$part] ?? null) !== 'physical' || (isset($entry[2]) && !\in_array($entry[2], $serials[$part] ?? [], true))) {
+                    throw new DemoScenarioException(sprintf('Demo-Inventar: Kombo «%s» nennt unbekanntes Einzelmaterial oder unbekannte Seriennummer «%s».', $combo['key'], $part));
                 }
             }
         }

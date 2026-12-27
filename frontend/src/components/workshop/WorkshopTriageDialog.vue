@@ -55,6 +55,8 @@
         />
       </div>
 
+      <WorkshopComboParts :ticket="ticket" @updated="ticket = $event" />
+
       <div v-if="sheetTemplate" class="triage-sheet">
         <div class="triage-sheet-title">{{ t('workshop.triage.repairSheet') }}</div>
         <RepairSheetEditor
@@ -108,7 +110,6 @@
             :items="supplierSelectItems"
             :label="t('workshop.selectSupplierCompany')"
             hide-details="auto"
-            class="supplier-select"
           />
           <v-btn
             v-if="selectedSupplier"
@@ -205,6 +206,7 @@ import {
 } from '@/api/supplierShop'
 import { listDepartmentSupplierRepairTemplates } from '@/api/supplierRepairTemplates'
 import { collectCleaningServices } from '@/utils/workshopExternalCleaning'
+import WorkshopComboParts from '@/components/workshop/WorkshopComboParts.vue'
 import RepairSheetEditor from '@/components/workshop/RepairSheetEditor.vue'
 import PhotoGallery from '@/components/media/PhotoGallery.vue'
 import ELoadingState from '@/components/layout/ELoadingState.vue'
@@ -628,7 +630,7 @@ async function resolveOk() {
   gap: 4px;
 }
 
-.supplier-select {
+.supplier-select-row > :deep(.e-form-field) {
   flex: 1;
 }
 

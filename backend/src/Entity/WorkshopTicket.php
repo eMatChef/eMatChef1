@@ -184,6 +184,18 @@ class WorkshopTicket
     #[ORM\Column(name: 'affected_quantity', type: 'integer', nullable: true)]
     private ?int $affectedQuantity = null;
 
+    /**
+     * Kombo-Ticket: betroffene Unterartikel; null = ganze Kombo.
+     *
+     * @var list<array{component_id: string, material_item_id: string, component_batch_id: ?string, name: string, serial_number: ?string, qty: int}>|null
+     */
+    #[ORM\Column(name: 'combo_parts', type: 'json', nullable: true)]
+    private ?array $comboParts = null;
+
+    /** Abgeschriebene Unterartikel in der Kombo ersetzt: ab dann gilt sie wieder als vollständig. */
+    #[ORM\Column(name: 'combo_parts_replaced_at', type: 'datetime_immutable', nullable: true)]
+    private ?\DateTimeImmutable $comboPartsReplacedAt = null;
+
     /** Titel */
     #[ORM\Column(type: 'string', length: 200)]
     private string $title;
@@ -326,6 +338,24 @@ class WorkshopTicket
 
     public function getAffectedQuantity(): ?int { return $this->affectedQuantity; }
     public function setAffectedQuantity(?int $affectedQuantity): self { $this->affectedQuantity = $affectedQuantity; return $this; }
+
+    /** @return list<array{component_id: string, material_item_id: string, component_batch_id: ?string, name: string, serial_number: ?string, qty: int}>|null */
+    public function getComboParts(): ?array { return $this->comboParts; }
+    /** @param list<array{component_id: string, material_item_id: string, component_batch_id: ?string, name: string, serial_number: ?string, qty: int}>|null $comboParts */
+    public function setComboParts(?array $comboParts): self { $this->comboParts = $comboParts; return $this; }
+
+    /** @return list<array{name: string, serial_number: ?string, qty: int}> Sicht für die Firma, ohne interne IDs */
+    public function getComboPartsSummary(): array
+    {
+        return array_map(static fn (array $p): array => [
+            'name' => $p['name'],
+            'serial_number' => $p['serial_number'],
+            'qty' => $p['qty'],
+        ], $this->comboParts ?? []);
+    }
+
+    public function getComboPartsReplacedAt(): ?\DateTimeImmutable { return $this->comboPartsReplacedAt; }
+    public function setComboPartsReplacedAt(?\DateTimeImmutable $at): self { $this->comboPartsReplacedAt = $at; return $this; }
 
     public function getType(): string { return $this->type; }
     public function setType(string $type): self { $this->type = $type; return $this; }

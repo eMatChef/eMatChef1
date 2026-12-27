@@ -493,6 +493,13 @@
   background: #f59e0b;
 }
 
+.combo-part-missing {
+  color: #b45309;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 /* Material Icon Variants */
 .material-icon.food {
   background: #fef3c7;

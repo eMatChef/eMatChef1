@@ -394,6 +394,10 @@ final class WorkshopTicketCompletionService
         \DateTime $now,
         ?User $actor,
     ): array {
+        if ($ticket->getComboParts() !== null) {
+            return $this->writeoffComboParts($ticket, $now, $actor);
+        }
+
         $oldCondition = $material->getCondition();
         $material->setCondition('defect');
         $material->updateTimestamps();
@@ -425,6 +429,38 @@ final class WorkshopTicketCompletionService
             'writeoff_batch_id' => $writeoffBatch->getId(),
             'writeoff_qty' => $writeoffQty,
         ];
+    }
+
+    /** Nur die gewählten Unterartikel abschreiben; die Kombo selbst bleibt und ist unvollständig. @return array<string, mixed> */
+    private function writeoffComboParts(WorkshopTicket $ticket, \DateTime $now, ?User $actor): array
+    {
+        foreach ($ticket->getComboParts() ?? [] as $part) {
+            $material = $this->entityManager->find(MaterialItem::class, $part['material_item_id']);
+            if (!$material instanceof MaterialItem) {
+                throw new WorkshopTicketCompletionException(sprintf('Unterartikel «%s» gibt es nicht mehr', $part['name']), 'material_not_found');
+            }
+            $batch = $part['component_batch_id'] !== null ? $this->entityManager->find(MaterialBatch::class, $part['component_batch_id']) : null;
+            if ($batch instanceof MaterialBatch && $batch->getQty() === $part['qty']) {
+                $batch->setStatus('disposed');
+            } else {
+                $batch = (new MaterialBatch())
+                    ->setMaterialItem($material)
+                    ->setQty(-$part['qty'])
+                    ->setBatchType('writeoff')
+                    ->setStatus('active')
+                    ->setLabel('Abschreibung')
+                    ->setNotes('Abgeschrieben via Workshop-Ticket #' . $ticket->getId())
+                    ->setAcquiredOn($now);
+                $this->entityManager->persist($batch);
+            }
+            $this->createMaterialHistoryEntry($material, 'writeoff', [
+                'writeoff_qty' => $part['qty'],
+                'batch_id' => $batch->getId(),
+                'reason' => 'Workshop-Ticket #' . $ticket->getId() . ' – Abschreibung als Teil von «' . $ticket->getMaterialItem()->getName() . '»',
+            ], $actor, $ticket);
+        }
+
+        return ['writeoff_combo_parts' => $ticket->getComboPartsSummary()];
     }
 
     /** @return array<string, mixed>|null */
