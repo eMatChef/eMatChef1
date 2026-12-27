@@ -159,6 +159,7 @@ use App\Entity\SecurityAlertEvent;
 use App\Entity\SitePage;
 use App\Entity\StorageRack;
 use App\Entity\StorageSlot;
+use App\Entity\SupplierApiKey;
 use App\Entity\SupplierCatalogItem;
 use App\Entity\SupplierCompany;
 use App\Entity\SupplierDelivery;
@@ -344,6 +345,7 @@ final class IdRegistry
         RepairOrder::class => ['wro', self::CREATED],
         RepairTemplate::class => ['wrt', self::NONE],
         WorkshopTicket::class => ['wtk', self::CREATED],
+        SupplierApiKey::class => ['xak', self::NONE],
         SupplierCatalogItem::class => ['xci', self::NONE],
         SupplierCompany::class => ['xco', self::NONE],
         SupplierDeliveryLine::class => ['xdi', self::CREATED],

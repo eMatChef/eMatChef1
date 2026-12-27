@@ -26,6 +26,11 @@ framework:
             limit: 120
             interval: '1 minute'
             lock_factory: null
+        company_api: # Firmen-API, je IP-Adresse
+            policy: sliding_window
+            limit: 120
+            interval: '1 minute'
+            lock_factory: null
         helper_access:
             policy: sliding_window
             limit: 30

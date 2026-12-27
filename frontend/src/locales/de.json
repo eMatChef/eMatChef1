@@ -2335,6 +2335,21 @@
       "saveFailed": "Speichern fehlgeschlagen.",
       "loadFailed": "Favoriten konnten nicht geladen werden."
     },
+    "apiKeys": {
+      "title": "Firmen-API",
+      "intro": "Mit einem Zugriffsschlüssel holt euer eigenes Tool Reparaturaufträge ab, meldet Status und Beträge zurück und pflegt Vorlagen und Preise.",
+      "active": "aktiv",
+      "revoked": "widerrufen",
+      "lastUsed": "zuletzt verwendet {date}",
+      "neverUsed": "noch nie verwendet",
+      "name": "Name des Tools",
+      "create": "Schlüssel erstellen",
+      "once": "Der Schlüssel wird nur jetzt angezeigt. Bitte sicher aufbewahren:",
+      "revoke": "Widerrufen",
+      "revokeTitle": "Schlüssel widerrufen",
+      "revokeMessage": "«{name}» verliert den Zugriff sofort. Das lässt sich nicht rückgängig machen.",
+      "failed": "Aktion fehlgeschlagen."
+    },
     "title": "Profil & Kontakt",
     "readOnlyHint": "Du kannst die Firmendaten einsehen, aber nicht bearbeiten.",
     "sectionCompany": "Firma",

@@ -261,6 +261,7 @@ Lücken: keine Tests für `IdGenerator` (Formate, Längen, Kollisionswiederholun
 | `wro` | repair order | `RepairOrder` | Entstehung |
 | `wrt` | repair template | `RepairTemplate` | nein |
 | `wtk` | workshop ticket | `WorkshopTicket` | Entstehung |
+| `xak` | supplier api key | `SupplierApiKey` | nein |
 | `xci` | catalogue item | `SupplierCatalogItem` | nein |
 | `xco` | supplier company | `SupplierCompany` | nein |
 | `xdi` | delivery line | `SupplierDeliveryLine` | Entstehung |
