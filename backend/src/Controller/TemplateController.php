@@ -21,6 +21,7 @@ use App\Entity\Address;
 use App\Entity\BatchStorageAllocation;
 use App\Entity\StorageRack;
 use App\Entity\StorageSlot;
+use App\Service\Material\MaterialStockService;
 use App\Service\Public\PublicCodeService;
 use App\Service\TemplateImportExportService;
 use App\Service\MaterialWizardSupplierService;
@@ -41,6 +42,7 @@ class TemplateController extends AbstractController
         private PublicCodeService $publicCodeService,
         private TemplateImportExportService $templateImportExportService,
         private MaterialWizardSupplierService $materialWizardSupplierService,
+        private MaterialStockService $stock,
         private DepartmentAccessGuard $departmentAccess,
     ) {}
 
@@ -656,7 +658,6 @@ class TemplateController extends AbstractController
                 if ($isPhysicalCombo) {
                     $comboMainBatch = new MaterialBatch();
                     $comboMainBatch->setMaterialItem($comboMaterial);
-                    $comboMainBatch->setQty(1);
                     $comboMainBatch->setIsInitial(true);
                     $comboMainBatch->setBatchType('initial');
                     $comboMainBatch->setAcquiredOn($acquiredOn);
@@ -666,7 +667,7 @@ class TemplateController extends AbstractController
                     if ($supplier) {
                         $comboMainBatch->setSupplier($supplier);
                     }
-                    $this->entityManager->persist($comboMainBatch);
+                    $this->stock->receive($comboMainBatch, 1);
 
                     $allocRes = $this->allocateInitialPhysicalComboBatch($comboMainBatch, $department->getId(), $data);
                     if ($allocRes instanceof JsonResponse) {
@@ -823,7 +824,6 @@ class TemplateController extends AbstractController
                     if ($tracking === 'serialized') {
                         $componentBatch = new MaterialBatch();
                         $componentBatch->setMaterialItem($componentMaterial);
-                        $componentBatch->setQty(1);
                         $componentBatch->setIsInitial(true);
                         $componentBatch->setBatchType('initial');
                         $componentBatch->setAcquiredOn($acquiredOn);
@@ -831,29 +831,28 @@ class TemplateController extends AbstractController
                             $componentBatch->setSerialNumber($input['serial_number']);
                         }
                         if (isset($input['unit_price'])) {
-                            $componentBatch->setUnitPrice($input['unit_price']);
+                            $componentBatch->setUnitValue($input['unit_price']);
                         }
                         if ($supplier) {
                             $componentBatch->setSupplier($supplier);
                         }
-                        $this->entityManager->persist($componentBatch);
+                        $this->stock->receive($componentBatch, 1);
                         $qty = 1;
                     } else {
                         // Bulk: eine Charge mit Menge — keine Seriennummer (SN nur bei serialisierten Artikeln)
                         $qtyInt = (int) $qty;
                         $componentBatch = new MaterialBatch();
                         $componentBatch->setMaterialItem($componentMaterial);
-                        $componentBatch->setQty($qtyInt);
                         $componentBatch->setIsInitial(true);
                         $componentBatch->setBatchType('initial');
                         $componentBatch->setAcquiredOn($acquiredOn);
                         if (isset($input['unit_price'])) {
-                            $componentBatch->setUnitPrice($input['unit_price']);
+                            $componentBatch->setUnitValue($input['unit_price']);
                         }
                         if ($supplier) {
                             $componentBatch->setSupplier($supplier);
                         }
-                        $this->entityManager->persist($componentBatch);
+                        $this->stock->receive($componentBatch, $qtyInt);
                     }
                 }
 

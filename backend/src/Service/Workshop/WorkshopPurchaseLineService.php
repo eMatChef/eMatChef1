@@ -8,6 +8,7 @@ use App\Entity\Address;
 use App\Entity\MaterialBatch;
 use App\Entity\MaterialItem;
 use App\Entity\WorkshopTicket;
+use App\Service\Material\MaterialStockService;
 use Doctrine\ORM\EntityManagerInterface;
 
 final class WorkshopPurchaseLineService
@@ -16,6 +17,7 @@ final class WorkshopPurchaseLineService
         private EntityManagerInterface $entityManager,
         private WorkshopTicketPhaseService $phaseService,
         private WorkshopOrderReminderService $orderReminderService,
+        private MaterialStockService $stock,
     ) {
     }
 
@@ -67,14 +69,13 @@ final class WorkshopPurchaseLineService
 
         $batch = new MaterialBatch();
         $batch->setMaterialItem($material);
-        $batch->setQty((int) ceil($qty));
         $batch->setBatchType('purchase');
         $batch->setStatus('active');
         $batch->setLabel('Werkstatt-Einkauf');
         $batch->setNotes('Einkauf Workshop-Ticket #' . $ticket->getId());
         $batch->setAcquiredOn($acquiredOn);
         if ($unitPrice !== null && $unitPrice !== '') {
-            $batch->setUnitPrice((string) $unitPrice);
+            $batch->setUnitValue((string) $unitPrice);
         }
 
         $supplierId = trim((string) ($line['supplier_id'] ?? ''));
@@ -85,7 +86,7 @@ final class WorkshopPurchaseLineService
             }
         }
 
-        $this->entityManager->persist($batch);
+        $this->stock->receive($batch, (int) ceil($qty), 'Einkauf Workshop-Ticket #' . $ticket->getId(), 'workshop_ticket', $ticket->getId());
 
         $line['status'] = WorkshopPartsUsedValidator::STATUS_RECEIVED;
         $line['material_batch_id'] = $batch->getId();

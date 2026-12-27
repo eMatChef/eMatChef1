@@ -22,6 +22,7 @@ export const DepartmentPermission = {
   SUPPLIER_SHOP_USE: 'supplier_shop.use',
   SUPPLIER_DELIVERIES_VIEW: 'supplier_deliveries.view',
   MATERIAL_MANAGE: 'material.manage',
+  MATERIAL_OWNERSHIP_CHANGE: 'material.ownership.change',
   MATERIAL_PHOTOS_MANAGE: 'material.photos.manage',
   MATERIAL_IMPORT: 'material.import',
   TEMPLATES_IMPORT_EXPORT: 'templates.import_export',

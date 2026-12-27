@@ -43,6 +43,9 @@ export interface BatchStorageAllocation {
   slot?: { id: string; name: string } | null
 }
 
+export type BatchOrigin = 'purchase' | 'loan' | 'donation' | 'own'
+export type BatchOwnerKind = 'self' | 'department' | 'external'
+
 export interface MaterialBatch {
   id: string
   qty: number
@@ -76,6 +79,18 @@ export interface MaterialBatch {
   conversion_group_id?: string | null
   public_code?: string | null
   public_url?: string | null
+  origin?: BatchOrigin
+  owner_kind?: BatchOwnerKind
+  owner_department_id?: string | null
+  owner_address_id?: string | null
+  receipt_ref?: string | null
+  resale_price?: string | null
+  owner_name?: string | null
+  /** Gehört jemand anderem und muss zurück (aus dem Eigentümer abgeleitet) */
+  return_required?: boolean
+  currency?: string
+  /** Art des Werts in `unit_price`: Einkaufs-, Leih- oder Geschenkwert */
+  value_kind?: 'purchase' | 'loan' | 'gift'
 }
 
 /** Eintrag in der Stückliste einer physischen/virtuellen Kombination */
@@ -327,6 +342,7 @@ export interface CreateMaterialRequest {
   initial_expiry_date?: string
   initial_unit_price?: string | null
   initial_supplier_id?: string | null
+  initial_receipt_ref?: string | null
   initial_ean?: string | null
   initial_barcode_tag?: string | null
   initial_rack_id?: string | null
@@ -684,10 +700,18 @@ export interface AddBatchRequest {
   serial_allocations?: { serial_number: string; rack_id?: string; slot_id?: string; container_batch_id?: string }[]
   create_slot_per_serial?: boolean
   container_batch_id?: string
+  origin?: BatchOrigin
+  owner_kind?: BatchOwnerKind
+  owner_department_id?: string | null
+  owner_address_id?: string | null
+  receipt_ref?: string | null
+  resale_price?: string | null
 }
 
 export interface UpdateBatchRequest {
   qty?: number
+  /** Pflicht, wenn sich `qty` ändert (wird als Inventurdifferenz gebucht) */
+  qty_reason?: string
   unit_price?: string | null
   status?: string
   notes?: string | null
@@ -700,6 +724,12 @@ export interface UpdateBatchRequest {
   slot_id?: string | null
   expiry_date?: string | null
   is_container?: boolean
+  origin?: BatchOrigin
+  owner_kind?: BatchOwnerKind
+  owner_department_id?: string | null
+  owner_address_id?: string | null
+  receipt_ref?: string | null
+  resale_price?: string | null
 }
 
 export interface SplitToSerializedRequest {
@@ -771,6 +801,39 @@ export async function addBatch(
 export async function updateBatch(materialId: string, batchId: string, data: UpdateBatchRequest): Promise<MaterialBatch> {
   const response = await apiClient.patch<MaterialBatch>(`/api/materials/${materialId}/batches/${batchId}`, data)
   return response.data
+}
+
+export interface MaterialMovement {
+  id: string
+  kind: 'opening' | 'received' | 'consumed' | 'disposed' | 'converted' | 'inventory_diff' | 'reversal'
+  /** Mit Vorzeichen: Zugang positiv, Abgang negativ */
+  qty: number
+  /** Bestand (Artikel bzw. gefilterte Charge) nach der Buchung */
+  balance: number
+  occurred_at: string
+  reason: string | null
+  ref_type: string | null
+  ref_id: string | null
+  batch: { id: string; label: string | null; serial_number: string | null; acquired_on: string | null }
+  user_name: string | null
+  reversed: boolean
+  reversible: boolean
+}
+
+/** Bewegungsbuch, neueste zuerst. */
+export async function getMaterialMovements(
+  materialId: string,
+  { batchId = '', offset = 0 }: { batchId?: string; offset?: number } = {},
+): Promise<{ items: MaterialMovement[]; next_offset: number | null }> {
+  const response = await apiClient.get(`/api/materials/${materialId}/movements`, {
+    params: { batch_id: batchId || undefined, offset: offset || undefined },
+  })
+  return response.data
+}
+
+/** Gegenbuchung mit Pflichtgrund. */
+export async function reverseMaterialMovement(materialId: string, movementId: string, reason: string): Promise<void> {
+  await apiClient.post(`/api/materials/${materialId}/movements/${movementId}/reverse`, { reason })
 }
 
 export interface MoveBatchRequest {

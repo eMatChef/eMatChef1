@@ -45,16 +45,16 @@ class SupplierMaterialTemplateRepository extends ServiceEntityRepository
     /**
      * @return list<SupplierMaterialTemplate>
      */
-    public function findShopVisibleByCompanyId(string $companyId): array
+    public function findShopVisibleByCompanyId(string $companyId, bool $forFavorite): array
     {
         return $this->createQueryBuilder('t')
             ->where('t.supplierCompanyId = :companyId')
             ->andWhere('t.isActive = true')
             ->andWhere('t.status = :status')
-            ->andWhere('t.visibility != :private')
+            ->andWhere('t.visibility IN (:visibilities)')
             ->setParameter('companyId', $companyId)
             ->setParameter('status', SupplierMaterialTemplate::STATUS_PUBLISHED)
-            ->setParameter('private', SupplierMaterialTemplate::VISIBILITY_PRIVATE)
+            ->setParameter('visibilities', $forFavorite ? [SupplierMaterialTemplate::VISIBILITY_GLOBAL, SupplierMaterialTemplate::VISIBILITY_DEPARTMENTS] : [SupplierMaterialTemplate::VISIBILITY_GLOBAL])
             ->orderBy('t.name', 'ASC')
             ->getQuery()
             ->getResult();

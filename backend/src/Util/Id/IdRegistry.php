@@ -113,6 +113,7 @@ use App\Entity\DepartmentSetting;
 use App\Entity\DepartmentVehicle;
 use App\Entity\DisplayPairingRequest;
 use App\Entity\WarehouseDevice;
+use App\Entity\WarehouseDevicePin;
 use App\Entity\ExternalIdentity;
 use App\Entity\ExternalStructureIdentity;
 use App\Entity\Group;
@@ -129,6 +130,7 @@ use App\Entity\MaterialComboOptionDelta;
 use App\Entity\MaterialComboOptionGroup;
 use App\Entity\MaterialHistory;
 use App\Entity\MaterialItem;
+use App\Entity\MaterialMovement;
 use App\Entity\MaterialRelatedAccessory;
 use App\Entity\MaterialTemplate;
 use App\Entity\MaterialTemplateComponent;
@@ -285,6 +287,7 @@ final class IdRegistry
         InventoryTask::class => ['min', self::CREATED],
         LogDepMaterial::class => ['mlg', self::CREATED],
         MaterialItem::class => ['mit', self::NONE],
+        MaterialMovement::class => ['mmv', self::CREATED],
         MaterialRelatedAccessory::class => ['mra', self::NONE],
         StorageRack::class => ['mrk', self::NONE],
         StorageSlot::class => ['msl', self::NONE],
@@ -323,6 +326,7 @@ final class IdRegistry
         DisplayPairingRequest::class => ['ppq', self::NONE],
         DepartmentPrintPreset::class => ['ppr', self::NONE],
         WarehouseDevice::class => ['pwd', self::NONE],
+        WarehouseDevicePin::class => ['pwp', self::NONE],
         PrintTaskItem::class => ['ppt', self::CREATED],
         AuditEvent::class => ['sae', self::CREATED],
         DemoSeedRecord::class => ['sds', self::NONE],

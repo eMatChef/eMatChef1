@@ -28,17 +28,17 @@ class SupplierCatalogItemRepository extends ServiceEntityRepository
             ->getSingleScalarResult();
     }
 
-    public function countShopVisibleByCompanyId(string $companyId): int
+    public function countShopVisibleByCompanyId(string $companyId, bool $forFavorite): int
     {
         return (int) $this->createQueryBuilder('i')
             ->select('COUNT(i.id)')
             ->where('i.supplierCompanyId = :companyId')
             ->andWhere('i.isActive = true')
             ->andWhere('i.status = :status')
-            ->andWhere('i.visibility != :private')
+            ->andWhere('i.visibility IN (:visibilities)')
             ->setParameter('companyId', $companyId)
             ->setParameter('status', SupplierCatalogItem::STATUS_PUBLISHED)
-            ->setParameter('private', SupplierCatalogItem::VISIBILITY_PRIVATE)
+            ->setParameter('visibilities', $forFavorite ? [SupplierCatalogItem::VISIBILITY_GLOBAL, SupplierCatalogItem::VISIBILITY_DEPARTMENTS] : [SupplierCatalogItem::VISIBILITY_GLOBAL])
             ->getQuery()
             ->getSingleScalarResult();
     }
@@ -60,16 +60,16 @@ class SupplierCatalogItemRepository extends ServiceEntityRepository
     /**
      * @return list<SupplierCatalogItem>
      */
-    public function findShopVisibleByCompanyId(string $companyId): array
+    public function findShopVisibleByCompanyId(string $companyId, bool $forFavorite): array
     {
         return $this->createQueryBuilder('i')
             ->where('i.supplierCompanyId = :companyId')
             ->andWhere('i.isActive = true')
             ->andWhere('i.status = :status')
-            ->andWhere('i.visibility != :private')
+            ->andWhere('i.visibility IN (:visibilities)')
             ->setParameter('companyId', $companyId)
             ->setParameter('status', SupplierCatalogItem::STATUS_PUBLISHED)
-            ->setParameter('private', SupplierCatalogItem::VISIBILITY_PRIVATE)
+            ->setParameter('visibilities', $forFavorite ? [SupplierCatalogItem::VISIBILITY_GLOBAL, SupplierCatalogItem::VISIBILITY_DEPARTMENTS] : [SupplierCatalogItem::VISIBILITY_GLOBAL])
             ->orderBy('i.name', 'ASC')
             ->addOrderBy('i.sku', 'ASC')
             ->getQuery()

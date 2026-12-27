@@ -9,11 +9,11 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0--or--later-blue" alt="License: AGPL-3.0-or-later"></a>
   <a href="https://discord.gg/cwfxNEDq"><img src="https://discord.com/api/guilds/1502291249372074024/widget.png?style=shield" alt="Discord"></a>
   <br/>
-  <a href="https://translate.ematchef.ch/engage/ematchef/"><img src="https://translate.ematchef.ch/widget/ematchef/-/de_CH/svg-badge.svg" alt="Übersetzungsstatus Deutsch"></a>
-  <a href="https://translate.ematchef.ch/engage/ematchef/"><img src="https://translate.ematchef.ch/widget/ematchef/-/en/svg-badge.svg" alt="Übersetzungsstatus English"></a>
-  <a href="https://translate.ematchef.ch/engage/ematchef/"><img src="https://translate.ematchef.ch/widget/ematchef/-/fr/svg-badge.svg" alt="Übersetzungsstatus Français"></a>
-  <a href="https://translate.ematchef.ch/engage/ematchef/"><img src="https://translate.ematchef.ch/widget/ematchef/-/it/svg-badge.svg" alt="Übersetzungsstatus Italiano"></a>
-  <a href="https://translate.ematchef.ch/engage/ematchef/"><img src="https://translate.ematchef.ch/widget/ematchef/-/rm/svg-badge.svg" alt="Übersetzungsstatus Rumantsch"></a>
+  <a href="https://translate.ematchef.ch/engage/ematchef/">DE<img src="https://translate.ematchef.ch/widget/ematchef/-/de_CH/svg-badge.svg" alt="Übersetzungsstatus Deutsch"></a>
+  <a href="https://translate.ematchef.ch/engage/ematchef/">EN<img src="https://translate.ematchef.ch/widget/ematchef/-/en/svg-badge.svg" alt="Übersetzungsstatus English"></a>
+  <a href="https://translate.ematchef.ch/engage/ematchef/">FR<img src="https://translate.ematchef.ch/widget/ematchef/-/fr/svg-badge.svg" alt="Übersetzungsstatus Français"></a>
+  <a href="https://translate.ematchef.ch/engage/ematchef/">IT<img src="https://translate.ematchef.ch/widget/ematchef/-/it/svg-badge.svg" alt="Übersetzungsstatus Italiano"></a>
+  <a href="https://translate.ematchef.ch/engage/ematchef/">RM<img src="https://translate.ematchef.ch/widget/ematchef/-/rm/svg-badge.svg" alt="Übersetzungsstatus Rumantsch"></a>
 </p>
 
 eMatChef verwaltet Material, Lager, Ausleihen und Aktivitäten von Vereinen und Organisationen, von der Abteilung bis zum Grossanlass.

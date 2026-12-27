@@ -6,9 +6,12 @@ namespace App\Service\Workshop;
 
 use App\Entity\MaterialBatch;
 use App\Entity\MaterialItem;
+use App\Entity\MaterialMovement;
 use App\Service\Log\LogService;
 use App\Entity\User;
 use App\Entity\WorkshopTicket;
+use App\Service\Material\InsufficientStockException;
+use App\Service\Material\MaterialStockService;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -20,6 +23,7 @@ final class WorkshopTicketCompletionService
         private EntityManagerInterface $entityManager,
         private WorkshopWriteoffRepurposeService $writeoffRepurposeService,
         private LogService $logService,
+        private MaterialStockService $stock,
     ) {
     }
 
@@ -326,42 +330,24 @@ final class WorkshopTicketCompletionService
                 throw new WorkshopTicketCompletionException('Ersatzteil nicht gefunden: ' . $materialId, 'material_not_found');
             }
 
-            $consumptionBatch = new MaterialBatch();
-            $consumptionBatch->setMaterialItem($spareMaterial);
-            $consumptionBatch->setQty(-(int) ceil($qty));
-            $consumptionBatch->setBatchType('adjustment');
-            $consumptionBatch->setStatus('active');
-            $consumptionBatch->setLabel('Werkstatt-Verbrauch');
-            $consumptionBatch->setNotes('Verbrauch via Workshop-Ticket #' . $ticket->getId());
-            $consumptionBatch->setAcquiredOn($now);
-            if (is_numeric($line['unit_cost'] ?? null)) {
-                $consumptionBatch->setUnitPrice(number_format((float) $line['unit_cost'], 2, '.', ''));
-            }
-
-            $this->entityManager->persist($consumptionBatch);
+            $reason = 'Workshop-Ticket #' . $ticket->getId() . ' – Ersatzteil-Verbrauch';
+            $movements = $this->stock->take($spareMaterial, (int) ceil($qty), MaterialMovement::CONSUMED, $reason, 'workshop_ticket', $ticket->getId(), $actor);
 
             $surplusQty = $surplusByLineId[$lineId] ?? 0.0;
             if ($surplusQty > 0) {
                 $surplusBatch = new MaterialBatch();
                 $surplusBatch->setMaterialItem($spareMaterial);
-                $surplusBatch->setQty((int) ceil($surplusQty));
                 $surplusBatch->setBatchType('purchase');
                 $surplusBatch->setStatus('active');
                 $surplusBatch->setLabel('Werkstatt-Rest');
                 $surplusBatch->setNotes('Rest Workshop-Ticket #' . $ticket->getId());
                 $surplusBatch->setAcquiredOn($now);
                 if (is_numeric($line['unit_cost'] ?? null)) {
-                    $surplusBatch->setUnitPrice((string) $line['unit_cost']);
+                    $surplusBatch->setUnitValue((string) $line['unit_cost']);
                 }
-                $this->entityManager->persist($surplusBatch);
+                $this->stock->receive($surplusBatch, (int) ceil($surplusQty), 'Rest Workshop-Ticket #' . $ticket->getId(), 'workshop_ticket', $ticket->getId(), $actor);
                 $line['surplus_qty'] = $surplusQty;
             }
-
-            $this->createMaterialHistoryEntry($spareMaterial, 'stock_adjustment', [
-                'qty' => ['old' => $available, 'new' => $available - (int) ceil($qty)],
-                'batch_id' => $consumptionBatch->getId(),
-                'reason' => 'Workshop-Ticket #' . $ticket->getId() . ' – Ersatzteil-Verbrauch',
-            ], $actor, $ticket);
 
             $line['status'] = WorkshopPartsUsedValidator::STATUS_CONSUMED;
             $updatedParts[] = $line;
@@ -370,7 +356,7 @@ final class WorkshopTicketCompletionService
                 'material_item_id' => $materialId,
                 'material_name' => $line['material_name'] ?? null,
                 'quantity' => $qty,
-                'batch_id' => $consumptionBatch->getId(),
+                'batch_ids' => array_map(static fn (MaterialMovement $m): ?string => $m->getBatch()->getId(), $movements),
             ];
         }
 
@@ -399,30 +385,29 @@ final class WorkshopTicketCompletionService
         $material->updateTimestamps();
 
         $writeoffQty = (int) ($data['writeoff_qty'] ?? 1);
-        $writeoffBatch = new MaterialBatch();
-        $writeoffBatch->setMaterialItem($material);
-        $writeoffBatch->setQty(-$writeoffQty);
-        $writeoffBatch->setBatchType('writeoff');
-        $writeoffBatch->setStatus('active');
-        $writeoffBatch->setLabel('Abschreibung');
-        $writeoffBatch->setNotes(
-            'Abgeschrieben via Workshop-Ticket #' . $ticket->getId()
-            . (!empty($data['resolution_notes']) ? ' – ' . $data['resolution_notes'] : '')
-        );
-        $writeoffBatch->setAcquiredOn($now);
-
-        $this->entityManager->persist($writeoffBatch);
+        try {
+            $this->stock->take(
+                $material,
+                $writeoffQty,
+                MaterialMovement::DISPOSED,
+                'Abgeschrieben via Workshop-Ticket #' . $ticket->getId() . (!empty($data['resolution_notes']) ? ' – ' . $data['resolution_notes'] : ''),
+                'workshop_ticket',
+                $ticket->getId(),
+                $actor,
+                $ticket->getMaterialBatch(),
+            );
+        } catch (InsufficientStockException $e) {
+            throw new WorkshopTicketCompletionException($e->getMessage(), 'insufficient_stock');
+        }
 
         $this->createMaterialHistoryEntry($material, 'writeoff', [
             'condition' => ['old' => $oldCondition, 'new' => 'defect'],
             'writeoff_qty' => $writeoffQty,
-            'batch_id' => $writeoffBatch->getId(),
             'reason' => 'Workshop-Ticket #' . $ticket->getId() . ' – Abschreibung',
         ], $actor, $ticket);
 
         return [
             'material_condition' => ['old' => $oldCondition, 'new' => 'defect'],
-            'writeoff_batch_id' => $writeoffBatch->getId(),
             'writeoff_qty' => $writeoffQty,
         ];
     }

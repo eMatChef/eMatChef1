@@ -48,10 +48,10 @@ class SupplierShopService
     }
 
     /** Mindestens ein shop-sichtbarer Katalog-Artikel bei einer aktiven Lieferantenfirma. */
-    public function hasShopArticles(): bool
+    public function hasShopArticles(string $departmentId): bool
     {
         foreach ($this->listCatalogCompanies() as $company) {
-            if ($this->catalogItemRepository->countShopVisibleByCompanyId($company->getId()) > 0) {
+            if ($this->catalogItemRepository->countShopVisibleByCompanyId($company->getId(), $this->favoriteService->companyFavors($company->getId(), $departmentId)) > 0) {
                 return true;
             }
         }
@@ -62,10 +62,10 @@ class SupplierShopService
     /**
      * @return list<array<string, mixed>>
      */
-    public function listShopCatalog(?string $companyId = null): array
+    public function listShopCatalog(string $departmentId, ?string $companyId = null): array
     {
         if ($companyId !== null) {
-            return $this->listShopCatalogForCompany($companyId);
+            return $this->listShopCatalogForCompany($companyId, $departmentId);
         }
 
         $items = [];
@@ -73,7 +73,7 @@ class SupplierShopService
             $items = array_merge(
                 $items,
                 $this->mapCatalogItems(
-                    $this->catalogItemRepository->findShopVisibleByCompanyId($company->getId()),
+                    $this->catalogItemRepository->findShopVisibleByCompanyId($company->getId(), $this->favoriteService->companyFavors($company->getId(), $departmentId)),
                     $company
                 )
             );
@@ -91,10 +91,10 @@ class SupplierShopService
     /**
      * @return list<array<string, mixed>>
      */
-    public function listShopTemplates(?string $companyId = null): array
+    public function listShopTemplates(string $departmentId, ?string $companyId = null): array
     {
         if ($companyId !== null) {
-            return $this->listShopTemplatesForCompany($companyId);
+            return $this->listShopTemplatesForCompany($companyId, $departmentId);
         }
 
         $templates = [];
@@ -102,7 +102,7 @@ class SupplierShopService
             $templates = array_merge(
                 $templates,
                 $this->mapTemplateItems(
-                    $this->templateRepository->findShopVisibleByCompanyId($company->getId()),
+                    $this->templateRepository->findShopVisibleByCompanyId($company->getId(), $this->favoriteService->companyFavors($company->getId(), $departmentId)),
                     $company
                 )
             );
@@ -119,7 +119,7 @@ class SupplierShopService
     /**
      * @return list<array<string, mixed>>
      */
-    private function listShopCatalogForCompany(string $companyId): array
+    private function listShopCatalogForCompany(string $companyId, string $departmentId): array
     {
         $company = $this->companyRepository->find($companyId);
         if (!$company instanceof SupplierCompany || $company->getStatus() !== SupplierCompany::STATUS_ACTIVE) {
@@ -131,7 +131,7 @@ class SupplierShopService
         }
 
         return $this->mapCatalogItems(
-            $this->catalogItemRepository->findShopVisibleByCompanyId($companyId),
+            $this->catalogItemRepository->findShopVisibleByCompanyId($companyId, $this->favoriteService->companyFavors($companyId, $departmentId)),
             $company
         );
     }
@@ -139,7 +139,7 @@ class SupplierShopService
     /**
      * @return list<array<string, mixed>>
      */
-    private function listShopTemplatesForCompany(string $companyId): array
+    private function listShopTemplatesForCompany(string $companyId, string $departmentId): array
     {
         $company = $this->companyRepository->find($companyId);
         if (!$company instanceof SupplierCompany || $company->getStatus() !== SupplierCompany::STATUS_ACTIVE) {
@@ -151,7 +151,7 @@ class SupplierShopService
         }
 
         return $this->mapTemplateItems(
-            $this->templateRepository->findShopVisibleByCompanyId($companyId),
+            $this->templateRepository->findShopVisibleByCompanyId($companyId, $this->favoriteService->companyFavors($companyId, $departmentId)),
             $company
         );
     }

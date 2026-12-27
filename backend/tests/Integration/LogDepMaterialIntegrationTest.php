@@ -122,7 +122,7 @@ final class LogDepMaterialIntegrationTest extends TestCase
                 foreach ([self::DEP, 'odpother00000000000a'] as $dep) {
                     $conn->executeStatement("INSERT INTO department (id,organisation_id,name,created_at,updated_at,demo_mode,is_grossanlass) VALUES (?,'orglogtest000000000a',?,now(),now(),false,false)", [$dep, $dep]);
                 }
-                $conn->executeStatement("INSERT INTO material_item (id,department_id,name,created_at,updated_at) VALUES (?,?,'Zelt',now(),now())", [self::MAT, self::DEP]);
+                $conn->executeStatement("INSERT INTO material_item (id,department_id,name,tracking_type,created_at,updated_at) VALUES (?,?,'Zelt','serialized',now(),now())", [self::MAT, self::DEP]);
                 $conn->executeStatement("INSERT INTO material_item (id,department_id,name,created_at,updated_at) VALUES ('mitfremd00000000000a','odpother00000000000a','Fremd',now(),now())");
                 $conn->executeStatement("INSERT INTO profile (id,email,first_name,last_name,roles,created_at,updated_at) VALUES ('oprlogmw00000000000a','mw@example.org','T','T','[\"ROLE_USER\"]',now(),now())");
                 $conn->executeStatement("INSERT INTO \"user\" (id,profile_id,state,password,email_verified,created_at,updated_at) VALUES ('ouslogmw00000000000a','oprlogmw00000000000a','active','pw',true,now(),now())");
@@ -144,13 +144,13 @@ final class LogDepMaterialIntegrationTest extends TestCase
                 $task = (new InventoryTask())->setId('mintest0000000000000')->setDepartmentId(self::DEP)->setTitle('Jahresinventur')
                     ->setLinesJson(['lines' => [$line(self::MAT, 4), $line(self::MAT, null), $line('mitfremd00000000000a', 1)]]);
                 $inventory = $container->get(InventoryTaskLinkService::class);
-                $inventory->logCounts($task);
+                $inventory->applyCounts($task);
                 $em->flush();
                 self::assertSame(['material.inventory', 'material.qr_created'], $actions(self::MAT));
                 self::assertSame([], $actions('mitfremd00000000000a'));
                 $logged = $task->getLinesJson()['lines'];
-                $inventory->logCounts($task, $logged);
-                $inventory->logCounts($task->setLinesJson(['lines' => [$line(self::MAT, 3)]]), $logged);
+                $inventory->applyCounts($task, $logged);
+                $inventory->applyCounts($task->setLinesJson(['lines' => [$line(self::MAT, 3)]]), $logged);
                 $em->flush();
                 self::assertSame(['material.inventory', 'material.inventory', 'material.qr_created'], $actions(self::MAT));
 

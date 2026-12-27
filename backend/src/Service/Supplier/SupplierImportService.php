@@ -13,6 +13,7 @@ use App\Entity\SupplierCatalogItem;
 use App\Entity\SupplierDelivery;
 use App\Entity\SupplierDeliveryLine;
 use App\Repository\SupplierDeliveryRepository;
+use App\Service\Material\MaterialStockService;
 use App\Service\Public\PublicCodeService;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -25,6 +26,8 @@ class SupplierImportService
         private EntityManagerInterface $entityManager,
         private SupplierDeliveryRepository $deliveryRepository,
         private PublicCodeService $publicCodeService,
+        private SupplierFavoriteService $favoriteService,
+        private MaterialStockService $stock,
     ) {
     }
 
@@ -107,6 +110,8 @@ class SupplierImportService
             !$catalogItem->isActive()
             || $catalogItem->getStatus() !== SupplierCatalogItem::STATUS_PUBLISHED
             || $catalogItem->getVisibility() === SupplierCatalogItem::VISIBILITY_PRIVATE
+            || ($catalogItem->getVisibility() === SupplierCatalogItem::VISIBILITY_DEPARTMENTS
+                && !$this->favoriteService->companyFavors((string) $catalogItem->getSupplierCompany()->getId(), $departmentId))
         ) {
             throw new \InvalidArgumentException('Katalog-Artikel ist im Shop nicht verfügbar');
         }
@@ -249,7 +254,6 @@ class SupplierImportService
     ): MaterialBatch {
         $batch = new MaterialBatch();
         $batch->setMaterialItem($material);
-        $batch->setQty($qty);
         $batch->setIsInitial(true);
         $batch->setBatchType('purchase');
         $batch->setAcquiredOn($acquiredOn);
@@ -257,16 +261,16 @@ class SupplierImportService
             $batch->setSerialNumber($serialNumber);
         }
         if ($unitPrice !== null && $unitPrice !== '') {
-            $batch->setUnitPrice($unitPrice);
+            $batch->setUnitValue($unitPrice);
         }
         if ($supplier instanceof Address) {
             $batch->setSupplier($supplier);
         }
         if ($invoiceNumber) {
-            $batch->setInvoiceNumber($invoiceNumber);
+            $batch->setReceiptRef($invoiceNumber);
         }
         $batch->setNotes($notes);
-        $this->entityManager->persist($batch);
+        $this->stock->receive($batch, $qty);
         $material->addBatch($batch);
 
         return $batch;

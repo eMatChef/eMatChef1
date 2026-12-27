@@ -11,6 +11,7 @@ use App\Repository\RepairTemplateRepository;
 use App\Repository\SupplierRepairTemplateRepository;
 use App\Security\Voter\SupplierCompanyVoter;
 use App\Service\Supplier\SupplierCompanyAccessService;
+use App\Service\Supplier\SupplierFavoriteService;
 use App\Service\Supplier\SupplierRepairTemplateService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -28,13 +29,15 @@ class SupplierRepairTemplateController extends AbstractController
         private RepairTemplateRepository $repairTemplateRepository,
         private SupplierCompanyAccessService $accessService,
         private SupplierRepairTemplateService $repairTemplateService,
+        private SupplierFavoriteService $favoriteService,
     ) {
     }
 
+    /** Listenpreise; mit `department_id` die Preise, die dieses Department sieht (Favoriten-Rabatt). */
     #[Route('', name: 'list', methods: ['GET'])]
     #[IsGranted('ROLE_USER')]
     #[IsGranted(SupplierCompanyVoter::ACCESS, subject: 'companyId')]
-    public function list(string $companyId): JsonResponse
+    public function list(string $companyId, Request $request): JsonResponse
     {
         $user = $this->requireUser();
         try {
@@ -43,8 +46,11 @@ class SupplierRepairTemplateController extends AbstractController
             return new JsonResponse(['error' => $e->getMessage()], 403);
         }
 
+        $departmentId = trim((string) $request->query->get('department_id', ''));
+        $discount = $departmentId !== '' ? $this->favoriteService->discountPercent($companyId, $departmentId) : 0.0;
+
         return new JsonResponse([
-            'repair_templates' => $this->repairTemplateService->listMergedForCompany($companyId, true),
+            'repair_templates' => $this->repairTemplateService->listMergedForCompany($companyId, true, false, $discount),
         ]);
     }
 

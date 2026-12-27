@@ -30,9 +30,11 @@ final class SupplierRepairTemplateService
     }
 
     /**
+     * @param float $discountPercent Rabatt eines Favoriten; 0 = Listenpreise
+     *
      * @return list<array<string, mixed>>
      */
-    public function listMergedForCompany(string $companyId, bool $detailed = true, bool $activeOnly = false): array
+    public function listMergedForCompany(string $companyId, bool $detailed = true, bool $activeOnly = false, float $discountPercent = 0.0): array
     {
         $templates = $this->supplierRepairTemplateRepository->findByCompanyId($companyId, $activeOnly);
         $result = [];
@@ -42,7 +44,7 @@ final class SupplierRepairTemplateService
             if (!$platform instanceof RepairTemplate || !$platform->isActive()) {
                 continue;
             }
-            $result[] = $this->serializeMerged($supplierTemplate, $platform, $detailed);
+            $result[] = $this->withDiscount($this->serializeMerged($supplierTemplate, $platform, $detailed), $discountPercent);
         }
 
         return $result;
@@ -146,6 +148,38 @@ final class SupplierRepairTemplateService
         if (!is_numeric($number) || (float) $number < 0 || (float) $number >= 1e8) {
             throw new \InvalidArgumentException($field . ': Preis muss eine Zahl ≥ 0 sein');
         }
+    }
+
+    /**
+     * Wendet den Rabatt auf Positionspreise, Pauschale und Dienste an.
+     *
+     * @param array<string, mixed> $template
+     *
+     * @return array<string, mixed>
+     */
+    private function withDiscount(array $template, float $percent): array
+    {
+        if ($percent <= 0) {
+            return $template;
+        }
+        $reduce = static function (mixed $price) use ($percent): mixed {
+            $number = str_replace(',', '.', (string) $price);
+
+            return is_numeric($number) ? number_format((float) $number * (100 - $percent) / 100, 2, '.', '') : $price;
+        };
+        $template['flat_rate_chf'] = $reduce($template['flat_rate_chf']);
+        foreach ($template['prices_json'] as $key => $price) {
+            if (isset($price['unit_price_chf'])) {
+                $template['prices_json'][$key]['unit_price_chf'] = $reduce($price['unit_price_chf']);
+            }
+        }
+        foreach ($template['services_json']['services'] ?? [] as $key => $service) {
+            if (isset($service['unit_price_chf'])) {
+                $template['services_json']['services'][$key]['unit_price_chf'] = $reduce($service['unit_price_chf']);
+            }
+        }
+
+        return $template;
     }
 
     public function importFromPlatform(SupplierCompany $company, RepairTemplate $platform): SupplierRepairTemplate

@@ -4,7 +4,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import type { AxiosResponse } from 'axios'
 import apiClient from '@/api/apiClient'
 import { isRewindRequired } from '@/api/departmentClock'
-import { formatWallClock, parseWallClock, useBusinessClockStore } from './businessClock'
+import { businessToday, formatWallClock, parseWallClock, useBusinessClockStore } from './businessClock'
 
 const wall = formatWallClock
 
@@ -79,6 +79,17 @@ describe('business clock store', () => {
     await store.travelToWall(store.presets[0].at)
     expect(JSON.parse(String(last().data)).now).toBe('2027-06-05T12:00:00')
     expect(wall(store.displayNow)).toBe('2027-06-05T12:00:00')
+    store.stopTicking()
+  })
+
+  it('uses the simulated day as today and falls back to the real time without time travel', async () => {
+    const store = useBusinessClockStore()
+    expect(businessToday()).toEqual(new Date())
+    await store.load('dep000000001')
+    expect(wall(businessToday())).toBe('2026-11-04T00:00:00')
+
+    store.clock = { ...store.clock!, mode: 'real' }
+    expect(businessToday()).toEqual(new Date())
     store.stopTicking()
   })
 

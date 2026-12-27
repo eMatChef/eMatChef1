@@ -146,7 +146,6 @@
         "grossanlassHelferpool": "Helferpool · Grossanlass · eMatChef",
         "grossanlassDisplays": "Displays · Grossanlass · eMatChef",
         "displayLayoutEditor": "Layout-Editor · Infoscreen · eMatChef",
-        "grossanlassDisplayDemo": "Display · Grossanlass · eMatChef",
         "grossanlassLogistikDisposition": "Disposition · Logistik · eMatChef",
         "grossanlassBeschaffungFinanzen": "Kosten · Grossanlass · eMatChef",
         "grossanlassBeschaffungBedarf": "Bedarf · Beschaffung · eMatChef",
@@ -249,7 +248,7 @@
     },
     "unlock": {
       "whoAreYou": "Wer arbeitet?",
-      "noUsers": "Noch niemand hat einen PIN gesetzt. Den PIN setzt man in der App unter Einstellungen → Lager-Geräte.",
+      "noUsers": "Noch niemand hat einen PIN für dieses Gerät gesetzt. Den PIN setzt man in der App unter Einstellungen → Lager-Geräte beim jeweiligen Gerät.",
       "noAccess": "Dieses Konto hat keine Lagerrolle in diesem Department.",
       "pinFor": "PIN für {name}",
       "pinLabel": "PIN (6 Ziffern)",
@@ -2323,7 +2322,9 @@
   "supplierProfile": {
     "favorites": {
       "title": "Favoriten-Vereine",
-      "intro": "Vereine, mit denen ihr bevorzugt zusammenarbeitet. Die Vereine sehen nicht, dass sie Favorit sind.",
+      "intro": "Vereine, mit denen ihr bevorzugt zusammenarbeitet. Sie sehen eure Katalog-Artikel und Vorlagen mit Sichtbarkeit «Favoriten-Vereine», die Reparaturpreise mit eurem Rabatt und euer Standard-Kostendach als Vorschlag. Dass sie Favorit sind, wird ihnen nicht angezeigt.",
+      "discountPercent": "Rabatt (%)",
+      "defaultCostCap": "Kostendach (CHF)",
       "onlyFavoriteOrders": "Nur Aufträge von meinen Favoriten",
       "onlyFavoriteOrdersHint": "Andere Vereine sehen eure Firma dann nicht mehr bei «Firma beauftragen».",
       "addLabel": "Verein hinzufügen",
@@ -2452,7 +2453,7 @@
     },
     "visibility": {
       "private": "Nur Entwurf (Firma)",
-      "departments": "Bestimmte Departments",
+      "departments": "Favoriten-Vereine",
       "global": "Global (Prüfung)"
     },
     "status": {
@@ -2617,7 +2618,7 @@
     },
     "visibility": {
       "private": "Entwurf (nur Firma)",
-      "departments": "Ausgewählte Departments",
+      "departments": "Favoriten-Vereine",
       "global": "Global (Review)"
     },
     "status": {
@@ -3550,6 +3551,21 @@
         "during_event": "Während Event",
         "teardown": "Abbau",
         "months_after_2": "2 Monate danach"
+      },
+      "events": {
+        "title": "Lager und Anlässe",
+        "period": "{start} bis {end}",
+        "current": "Aktueller Stand",
+        "next": "Nächstes Ereignis",
+        "points": {
+          "created": "Aktivität erstellt",
+          "approved": "Genehmigt",
+          "week_before": "Eine Woche vorher",
+          "packing": "Beim Packen",
+          "during": "Während dem Anlass",
+          "returned": "Material zurück",
+          "completed": "Eingelagert und abgeschlossen"
+        }
       }
     },
     "onboardingResume": "Onboarding fortsetzen",
@@ -7082,30 +7098,37 @@
     "warehouseDevices": {
       "title": "Lager-Geräte",
       "description": "Handys, Handscanner und Lager-PCs, die für das Lager dieses Departments freigegeben sind. Gearbeitet wird darauf mit Person + PIN.",
-      "howTo": "Auf dem Gerät diese Adresse öffnen und den angezeigten Kontrollcode hier eingeben (oder den QR-Code mit dem Handy scannen):",
+      "howTo": "Auf dem Gerät diese Adresse öffnen, dann den angezeigten QR-Code hier scannen oder den Kontrollcode eintippen:",
       "add": "Gerät hinzufügen",
       "otherDevice": "Anderes Gerät (Handy, Handscanner, PC)",
       "thisDevice": "Dieses Gerät",
       "thisDeviceHint": "Dieser Computer oder dieses Handy wird selbst zum Lager-Gerät. In der neuen Seite unter dem QR-Code auf «Auf diesem Gerät freigeben» klicken.",
       "thisDeviceOpen": "Dieses Gerät koppeln",
       "pin": {
-        "title": "Mein PIN für Lager-Geräte",
+        "title": "Mein PIN für dieses Gerät",
         "statusSet": "gesetzt",
         "statusNone": "nicht gesetzt",
-        "hint": "Mit diesem 6-stelligen PIN entsperrst du gekoppelte Lager-Geräte (Handy, Scanner, Lager-PC) deines Departments. Ohne PIN erscheinst du dort nicht zur Auswahl. PIN vergessen? Einfach einen neuen setzen.",
+        "hint": "Jede Person setzt für jedes Gerät einen eigenen 6-stelligen PIN. Ohne PIN erscheinst du auf dem Gerät nicht zur Auswahl. PIN vergessen? Einfach einen neuen setzen.",
         "label": "Neuer PIN (6 Ziffern)",
         "invalid": "Genau 6 Ziffern.",
         "set": "PIN setzen",
         "change": "PIN ändern",
         "remove": "PIN löschen",
         "saved": "PIN gespeichert.",
-        "failed": "PIN konnte nicht gespeichert werden.",
+        "removed": "PIN gelöscht.",
+        "others": "Weitere Personen mit PIN",
+        "reset": "PIN zurücksetzen",
+        "resetConfirm": "PIN von {name} auf «{device}» zurücksetzen? Die Person muss danach selbst einen neuen PIN setzen.",
+        "failed": "PIN konnte nicht geändert werden.",
         "reauth": "Zur Sicherheit bitte neu anmelden (Passwort oder Passkey) und den PIN danach setzen."
       },
       "listTitle": "Gekoppelte Geräte",
+      "scanHint": "Kamera auf den QR-Code des Geräts halten.",
+      "scanInvalid": "Das ist kein QR-Code eines Lager-Geräts.",
+      "loadFailed": "Geräte konnten nicht geladen werden.",
       "codeLabel": "Kontrollcode vom Gerät",
       "codeContinue": "Weiter",
-      "noPermission": "Geräte koppeln und entfernen dürfen Materialchef und Departementschef.",
+      "noPermission": "Lager-Geräte sehen nur Personen mit einer Lagerrolle.",
       "empty": "Noch keine Geräte gekoppelt.",
       "pairedBy": "Gekoppelt von {name} am {date}",
       "validUntil": "gültig bis {date}",
@@ -7155,7 +7178,6 @@
       "toastDeleted": "Infoscreen gelöscht.",
       "toastDeleteError": "Infoscreen konnte nicht gelöscht werden.",
       "previewHint": "Zeigt den Infoscreen mit der gespeicherten Konfiguration in einem neuen Tab, ohne Kopplung oder Code.",
-      "gaDemoLink": "GA-Anzeigebeispiele",
       "noPermission": "Du hast keine Berechtigung, Infoscreens zu verwalten.",
       "createTitle": "Infoscreen erstellen oder Bildschirm verbinden",
       "nameLabel": "Name",
@@ -8902,6 +8924,9 @@
       "valPickBox": "Kiste/Tasche wählen",
       "valPickRackSlot": "Gestell und Fach wählen",
       "valQtyMin": "Menge muss mindestens 1 sein",
+      "qtyReason": "Grund der Mengenänderung",
+      "qtyReasonPlaceholder": "z. B. gezählt, falsch erfasst",
+      "valQtyReason": "Grund der Mengenänderung angeben",
       "valAllocationsSum": "Lagerplätze: Summe muss {qty} Stk. ergeben",
       "saveError": "Fehler beim Speichern der Charge",
       "receiptHint": "Charge: {name}",
@@ -9440,6 +9465,7 @@
       "tabRental": "Vermietung",
       "tabArchive": "Archiv",
       "tabArchiveCount": "Archiv ({count})",
+      "tabMovements": "Bewegungen",
       "tabHistory": "History Log",
       "labelNameDb": "Name (in der Datenbank)",
       "labelCode": "Code",
@@ -9943,6 +9969,62 @@
       "thCompositionState": "Kombi-Status",
       "thCompositionStateHint": "Zeigt, ob der Artikel Teil einer Kombination ist."
     },
+    "batchOwnership": {
+      "title": "Herkunft und Eigentümer",
+      "origin": "Herkunft",
+      "origins": {
+        "purchase": "Kauf",
+        "loan": "Leihe",
+        "donation": "Spende/Sponsoring",
+        "own": "Eigenbestand"
+      },
+      "owner": "Eigentümer",
+      "owners": {
+        "self": "Dieses Department",
+        "department": "Anderes Department",
+        "external": "Firma oder Person"
+      },
+      "ownerDepartment": "Department",
+      "ownerDepartmentSearch": "Name eingeben (mind. 2 Zeichen)",
+      "ownerAddress": "Firma oder Person",
+      "ownerAddressSearch": "Im Adressbuch suchen",
+      "ownerMissing": "Eigentümer wählen",
+      "receiptRef": "Beleg-/Rechnungsnummer",
+      "resalePrice": "Geplanter Verkaufspreis je Stück (CHF)",
+      "lockedHint": "Eigentümer und Herkunft ändert der Materialchef.",
+      "returnHint": "Dieses Material muss zurückgegeben werden und kann nicht verkauft werden.",
+      "belongsTo": "gehört {name}",
+      "forSale": "Verkauf geplant: {price}",
+      "valueLoan": "Leihwert je Stück",
+      "valueGift": "Geschenkwert je Stück"
+    },
+    "materialMovements": {
+      "date": "Datum",
+      "kind": "Art",
+      "qty": "Menge",
+      "balance": "Bestand danach",
+      "batch": "Charge",
+      "reason": "Grund",
+      "person": "Person",
+      "allBatches": "Alle Chargen",
+      "empty": "Noch keine Bewegungen",
+      "errLoad": "Bewegungen konnten nicht geladen werden",
+      "reversed": "aufgehoben",
+      "reverse": "Gegenbuchen",
+      "reverseTitle": "Buchung aufheben",
+      "reverseHint": "Die Buchung bleibt sichtbar. Eine Gegenbuchung stellt die Menge wieder her.",
+      "reasonRequired": "Grund (Pflicht)",
+      "errReverse": "Gegenbuchung fehlgeschlagen",
+      "kinds": {
+        "opening": "Anfangsbestand",
+        "received": "Eingang",
+        "consumed": "Verbrauch",
+        "disposed": "Entsorgung",
+        "converted": "Aufgeteilt",
+        "inventory_diff": "Inventurdifferenz",
+        "reversal": "Gegenbuchung"
+      }
+    },
     "logHistoryPanel": {
       "loading": "Historie wird geladen...",
       "empty": "Noch keine Änderungen protokolliert",
@@ -10005,6 +10087,11 @@
         "batch.rack_id": "Gestell",
         "batch.slot_id": "Platz",
         "batch.supplier": "Lieferant",
+        "batch.origin": "Herkunft",
+        "batch.owner_kind": "Art des Eigentümers",
+        "batch.owner": "Eigentümer",
+        "batch.receipt_ref": "Beleg-/Rechnungsnummer",
+        "batch.resale_price": "Geplanter Verkaufspreis",
         "acquired_on": "Kaufdatum",
         "qty": "Menge",
         "unit_price": "Stückpreis",
@@ -10016,7 +10103,8 @@
         "to_container_batch_id": "Ziel-Kiste",
         "split_quantity": "Aufgeteilte Menge",
         "source_batch_id": "Ursprungs-Charge (ID)",
-        "public_code": "QR-Code"
+        "public_code": "QR-Code",
+        "movement.kind": "Art der Buchung"
       },
       "logErrorLoad": "Fehler beim Laden der Historie:",
       "actions": {
@@ -10038,6 +10126,10 @@
           "split": "Aufgeteilt",
           "qr_created": "QR-Code (Charge) erzeugt",
           "qr_printed": "QR-Code (Charge) gedruckt"
+        },
+        "movement": {
+          "booked": "Bestand gebucht",
+          "reversed": "Buchung aufgehoben"
         }
       },
       "loadMore": "Ältere laden",
@@ -12625,68 +12717,10 @@
         }
       },
     "displays": {
-      "title": "Displays",
-      "subtitle": "Leitstände für Grossbildschirme (TV/Monitor)",
-      "new": "Display hinzufügen",
-      "edit": "Display bearbeiten",
-      "intro": "Mock-Displays für Material, Logistik, Projekte und Gesamtübersicht. Sie lesen denselben Demo-State wie die normalen Grossanlass-Seiten; Änderungen dort erscheinen sofort auf dem Display.",
-      "prototype": "Prototyp · Demo-Daten",
-      "existing": "Die bestehenden Infoscreens des Departments (öffentlich, mit PIN) bleiben unverändert.",
-      "existingLink": "Zu den Infoscreens",
-      "type": {
-        "material": "Material-Leitstand",
-        "logistik": "Logistik-Leitstand",
-        "projekt": "Projektkarte",
-        "gesamt": "Gesamt-Leitstand"
-      },
-      "open": "Als TV öffnen",
-      "noFilter": "Kein Filter (alles)",
-      "unknown": "Display",
-      "missing": "Dieses Display gibt es nicht (mehr). Konfigurationen liegen nur im Demo-State.",
-      "demo": "Demo",
-      "views": "Ansichten",
-      "rotation": "Rotation alle {sec} s",
-      "fullscreen": "Vollbild",
-      "exitFullscreen": "Vollbild beenden",
-      "toAdmin": "Zur Verwaltung",
       "deadline": "Deadline {when}",
-      "f": {
-        "name": "Name",
-        "type": "Typ",
-        "location": "Standort",
-        "ressort": "Ressort",
-        "bereich": "Bereich",
-        "project": "Bauprojekt (Textfilter)",
-        "rotate": "Ansichten automatisch wechseln (nur simuliert)",
-        "rotateSec": "Sekunden pro Ansicht"
-      },
-      "view": {
-        "overview": "Übersicht",
-        "pack": "Packen",
-        "missing": "Fehlmaterial",
-        "transport": "Bereit/Transport",
-        "incoming": "Wareneingang",
-        "transports": "Transporte",
-        "tours": "Touren",
-        "resources": "Ressourcen",
-        "dashboard": "Dashboard",
-        "map": "Karte"
-      },
       "feed": {
         "title": "Live / Letzte Aktivitäten",
         "empty": "Noch keine Aktivitäten"
-      },
-      "simulate": {
-        "title": "Display live verändern (Demo)",
-        "text": "Diese Aktionen ändern den gemeinsamen Demo-State. Öffne ein Display in einem zweiten Fenster und beobachte die Änderung.",
-        "pack": "Pack fertig melden",
-        "trip": "Fahrauftrag: nächster Schritt"
-      },
-      "tracking": {
-        "title": "Fahrt-Tracking",
-        "none": "Kein Tracking",
-        "eta": "ETA-Simulation (geschätzt)",
-        "gps": "Live-GPS (folgt)"
       },
       "material": {
         "kpi": {
@@ -12744,7 +12778,6 @@
         "resourcesHint": "Kran, Stapler und andere geplante Ressourcen (gleiche Anforderungen wie in der Planung)."
       },
       "projekt": {
-        "mapLabel": "Geländekarte",
         "health": {
           "ok": "Im Plan",
           "attention": "Aufmerksamkeit",

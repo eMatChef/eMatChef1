@@ -10,6 +10,7 @@ use App\Service\Clock\BusinessClock;
 use App\Service\GroupAccessService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use App\Service\Demo\Scenario\DemoClockEvents;
 use App\Service\Demo\Scenario\DemoScenarioException;
 use App\Service\Demo\Scenario\DemoTimelineJump;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -40,6 +41,7 @@ class DepartmentClockController extends AbstractController
         private BusinessClock $clock,
         private GroupAccessService $groupAccess,
         private DemoTimelineJump $timeline,
+        private DemoClockEvents $events,
     ) {}
 
     #[Route('', name: 'get', methods: ['GET'])]
@@ -160,6 +162,7 @@ class DepartmentClockController extends AbstractController
             'offset_seconds' => $this->clock->offsetSeconds($department),
             'can_travel' => $this->clock->supportsTravel($department),
             'presets' => $this->presets($department),
+            'events' => $this->events->forDepartment($department),
         ];
     }
 

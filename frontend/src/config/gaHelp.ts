@@ -93,7 +93,7 @@ export const GA_HELP_TOPICS: readonly GaHelpTopic[] = [
   { id: 'vehicles', group: 'material', routeNames: ['GrossanlassFahrzeugeWuensche', 'GrossanlassFahrzeugWuensche', 'GrossanlassFahrzeugeFuhrpark', 'GrossanlassFahrzeugArtikel'] },
   { id: 'materialflow', group: 'material', routeNames: ['GrossanlassMaterialAusgabe', 'GrossanlassMaterialPack', 'GrossanlassMaterialWeiterverkauf', 'GrossanlassMaterialRueckbau', 'GrossanlassMaterial', 'GrossanlassMaterials', 'GrossanlassMaterialsLeihweise', 'GrossanlassMaterialsGaeste', 'GrossanlassMaterialsJs', 'GrossanlassMaterialsArtikel', 'GrossanlassAbteilungsmat'] },
   { id: 'werkstatt', group: 'material', routeNames: ['GrossanlassWerkstatt'] },
-  { id: 'displays', group: 'setup', routeNames: ['GrossanlassDisplays', 'GrossanlassDisplayLayoutEditor', 'GrossanlassDisplaysDemo', 'GrossanlassDisplayDemo'] },
+  { id: 'displays', group: 'setup', routeNames: ['GrossanlassDisplays', 'GrossanlassDisplayLayoutEditor'] },
   { id: 'shop', group: 'material', routeNames: ['GrossanlassMaterialShop'] },
   { id: 'abschluss', group: 'procurement', routeNames: ['GrossanlassAbschluss'] },
   { id: 'gastVorschau', group: 'guest', routeNames: ['GrossanlassGastVorschau'] },

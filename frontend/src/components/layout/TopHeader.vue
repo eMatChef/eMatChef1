@@ -652,8 +652,8 @@ async function openDevicesScanner(event: MouseEvent) {
   const deptId = authStore.activeDepartmentId || ''
   if (!deptId || !canManageWarehouseDevices(authStore.currentDepartmentRole)) return
   event.preventDefault()
-  const devices = await listWarehouseDevices(deptId).catch(() => null)
-  if (devices && devices.length === 0) {
+  const list = await listWarehouseDevices(deptId).catch(() => null)
+  if (list?.devices.length === 0) {
     const area = authStore.isDepartmentGrossanlass(deptId) ? 'ga' : 'dep'
     await router.push(`/${deptId}/${area}/settings/my-department/warehouse-devices`)
     return

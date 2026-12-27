@@ -431,10 +431,21 @@
                 :min="qtyInputMin"
                 :step="qtyInputStep"
                 class="form-input"
-                :class="{ 'is-invalid': submitted && form.qty < 1 }"
+                :class="{ 'is-invalid': submitted && form.qty < qtyInputMin }"
                 :placeholder="qtyPlaceholder"
               />
               <p v-if="qtyEntryHint" class="batch-field-hint">{{ qtyEntryHint }}</p>
+            </div>
+            <div v-if="qtyChanged" class="form-group">
+              <label for="batch-qty-reason">{{ t('components.batchModal.qtyReason') }} <span class="required">*</span></label>
+              <input
+                id="batch-qty-reason"
+                v-model="qtyReason"
+                type="text"
+                class="form-input"
+                :class="{ 'is-invalid': submitted && !qtyReason.trim() }"
+                :placeholder="t('components.batchModal.qtyReasonPlaceholder')"
+              />
             </div>
             <div class="form-group">
               <label>{{ t('components.batchModal.purchaseDate') }} <span class="required" v-if="!isEditMode">*</span></label>
@@ -548,18 +559,6 @@
                   </p>
                 </div>
               </transition>
-            </div>
-
-            <div class="form-row">
-              <div class="form-group">
-                <label>{{ t('components.materialCreateWizard.labelInvoiceNumber') }}</label>
-                <input
-                  v-model="form.invoice_number"
-                  type="text"
-                  class="form-input"
-                  :placeholder="t('common.optional')"
-                />
-              </div>
             </div>
 
             <div v-if="departmentHasAccountingRole(departmentId)" class="form-row mt-2">
@@ -913,6 +912,13 @@
 
           </div>
 
+          <BatchOwnershipFields
+            v-model="ownership"
+            :department-id="departmentId"
+            :owner-name="batch?.owner_name"
+            :ownership-locked="isEditMode && !can(DepartmentPermission.MATERIAL_OWNERSHIP_CHANGE, departmentId)"
+          />
+
           <!-- Lieferant (Autocomplete) -->
           <div class="batch-form-row">
             <div class="batch-form-group full-width">
@@ -1029,6 +1035,9 @@ import {
   departmentHasAccountingRole,
   enqueuePendingCostBookingAfterPurchase,
 } from '@/composables/useCostBookingFollowUp'
+import BatchOwnershipFields from '@/components/material/BatchOwnershipFields.vue'
+import { DepartmentPermission, useDepartmentPermissions } from '@/composables/useDepartmentPermissions'
+import { batchOwnerMissing, batchOwnershipForm, batchOwnershipPayload, changedBatchOwnership } from '@/utils/batchOwnership'
 import PurchaseReceiptFileInput from '@/components/material/PurchaseReceiptFileInput.vue'
 import {
   addBatch,
@@ -1202,7 +1211,6 @@ const form = reactive({
   expiry_date: '',
   qty: 1,
   unit_price: '',
-  invoice_number: '',
   serial_number: '',
   label: '',
   ean: '',
@@ -1215,6 +1223,17 @@ const form = reactive({
   notes: '',
   split_allocations: false
 })
+
+const { can } = useDepartmentPermissions()
+const ownership = ref(batchOwnershipForm(props.batch))
+/** Nur bei einem Kauf fällt ein Einkaufspreis an; sonst ist der Wert freiwillig. */
+const isPurchase = computed(() => ownership.value.origin === 'purchase')
+/** Unveränderte Angaben blockieren das Speichern nicht (z. B. wenn die Adresse des Eigentümers gelöscht wurde). */
+const ownerMissing = computed(
+  () =>
+    batchOwnerMissing(ownership.value) &&
+    !(props.batch && Object.keys(changedBatchOwnership(ownership.value, props.batch)).length === 0),
+)
 
 const purchasePriceInputMode = ref<'unit' | 'total'>('unit')
 const purchaseTotalWaresChf = ref('')
@@ -1377,6 +1396,8 @@ const quantityLabel = computed(() => {
 })
 
 const unitPriceLabel = computed(() => {
+  if (ownership.value.origin === 'loan') return t('components.batchOwnership.valueLoan')
+  if (ownership.value.origin === 'donation') return t('components.batchOwnership.valueGift')
   const per = meterPieceLengthM.value
   if (useMeterQtyByCount.value && per != null) {
     return t('components.batchModal.unitPricePerPiece', { per })
@@ -1400,7 +1421,10 @@ function resolveBatchUnitPriceForPayload(): string | null {
   )
 }
 
-const qtyInputMin = computed(() => (qtyEntryMode.value === 'content' ? 1 : 1))
+/** Beim Bearbeiten ist 0 erlaubt: Charge aufgebraucht bzw. nichts mehr gezählt. */
+const qtyInputMin = computed(() => (isEditMode.value ? 0 : 1))
+const qtyReason = ref('')
+const qtyChanged = computed(() => !!props.batch && form.qty !== props.batch.qty)
 const qtyInputStep = computed(() =>
   qtyEntryMode.value === 'content' || getStockUnitKind(effectivePackUnit.value) !== 'piece' ? 1 : 1,
 )
@@ -1422,11 +1446,11 @@ const displayQty = computed({
   get(): number {
     const per = meterPieceLengthM.value
     if (useMeterQtyByCount.value && per) {
-      return form.qty > 0 ? Math.max(1, Math.round(form.qty / per)) : 1
+      return form.qty > 0 ? Math.max(1, Math.round(form.qty / per)) : qtyInputMin.value
     }
     const size = effectivePackSize.value || 0
     if (qtyEntryMode.value === 'pack' && canUsePackEntry.value && size > 0) {
-      return Math.max(1, Math.round(form.qty / size)) || 1
+      return form.qty > 0 ? Math.max(1, Math.round(form.qty / size)) : qtyInputMin.value
     }
     if (qtyEntryMode.value === 'content' && canUseContentEntry.value && size > 0) {
       return form.qty * size
@@ -1435,6 +1459,10 @@ const displayQty = computed({
   },
   set(raw: number) {
     const n = Number(raw)
+    if (isEditMode.value && n === 0) {
+      form.qty = 0
+      return
+    }
     const per = meterPieceLengthM.value
     if (useMeterQtyByCount.value && per) {
       if (!Number.isFinite(n) || n < 1) {
@@ -1547,7 +1575,7 @@ const serialRows = ref<SerialNumberEntry[]>([])
 let serialIdCounter = 0
 
 const batchAddPurchasePriceVisible = computed(() => {
-  if (isEditMode.value) return false
+  if (isEditMode.value || !isPurchase.value) return false
   if (isSerializedAddMode.value) {
     return serialRows.value.some((e) => (e.serial_number || '').trim())
   }
@@ -2201,6 +2229,7 @@ onMounted(async () => {
     form.acquired_on = props.batch.acquired_on || ''
     form.expiry_date = props.batch.expiry_date || ''
     form.qty = props.batch.qty
+    qtyReason.value = ''
     form.unit_price = displayMeterStockUnitPrice(
       props.batch.unit_price,
       useMeterQtyByCount.value,
@@ -2234,7 +2263,6 @@ onMounted(async () => {
   } else {
     form.acquired_on = getTodayIsoDate()
     form.expiry_date = ''
-    form.invoice_number = ''
     form.serial_number = ''
     form.label = ''
     form.ean = ''
@@ -2429,13 +2457,14 @@ function batchAddUnitPricePositive(): boolean {
 }
 
 function batchAddUnitPriceValid(): boolean {
-  if (props.unitPriceOptional) return true
+  if (props.unitPriceOptional || !isPurchase.value) return true
   return batchAddUnitPricePositive()
 }
 
 const canSubmit = computed(() => {
+  if (ownerMissing.value) return false
   if (isEditMode.value) {
-    if (form.qty < 1) return false
+    if (qtyChanged.value && !qtyReason.value.trim()) return false
     if (props.isFood && !form.expiry_date) return false
     return true
   }
@@ -2460,7 +2489,10 @@ const canSubmit = computed(() => {
 
 const missingFields = computed(() => {
   const missing: string[] = []
-  if (!isEditMode.value && !props.unitPriceOptional && !batchAddUnitPricePositive()) {
+  if (ownerMissing.value) {
+    missing.push(t('components.batchOwnership.ownerMissing'))
+  }
+  if (!isEditMode.value && !batchAddUnitPriceValid()) {
     missing.push(t('components.batchModal.valUnitPrice'))
   }
   if (!isEditMode.value && !form.acquired_on) {
@@ -2481,8 +2513,11 @@ const missingFields = computed(() => {
     }
     return missing
   }
-  if (form.qty < 1) {
+  if (form.qty < qtyInputMin.value) {
     missing.push(t('components.batchModal.valQtyMin'))
+  }
+  if (qtyChanged.value && !qtyReason.value.trim()) {
+    missing.push(t('components.batchModal.valQtyReason'))
   }
   // Edit speichert Allokationen nicht (Verschieben über «Menge verschieben»)
   if (!isEditMode.value && form.split_allocations && !allocationLocationsValid.value) {
@@ -2602,7 +2637,10 @@ async function handleSubmit() {
     if (isEditMode.value && props.batch) {
       // Update
       const payload: UpdateBatchRequest = {}
-      if (form.qty !== props.batch.qty) payload.qty = form.qty
+      if (qtyChanged.value) {
+        payload.qty = form.qty
+        payload.qty_reason = qtyReason.value.trim()
+      }
       const resolvedUnitPrice = resolveBatchUnitPriceForPayload()
       if (resolvedUnitPrice !== (props.batch.unit_price || '')) payload.unit_price = resolvedUnitPrice
       if (form.notes !== (props.batch.notes || '')) payload.notes = form.notes || null
@@ -2614,6 +2652,7 @@ async function handleSubmit() {
       if (form.slot_id !== (props.batch.slot_id || '')) payload.slot_id = form.slot_id || null
       if (form.label !== ((props.batch as any).label || '')) payload.label = form.label.trim() || null
       if (form.supplier_id) payload.supplier_id = form.supplier_id
+      Object.assign(payload, changedBatchOwnership(ownership.value, props.batch))
       
       result = await updateBatch(props.materialId, props.batch.id, payload)
     } else {
@@ -2621,7 +2660,8 @@ async function handleSubmit() {
       if (isSerializedAddMode.value) {
         const rows = serialRows.value.filter((e) => (e.serial_number || '').trim())
         const qty = rows.length
-        const base: Pick<AddBatchRequest, 'acquired_on' | 'expiry_date' | 'unit_price' | 'supplier_id' | 'notes' | 'ean' | 'barcode_tag'> = {
+        const base: Pick<AddBatchRequest, 'acquired_on' | 'expiry_date' | 'unit_price' | 'supplier_id' | 'notes' | 'ean' | 'barcode_tag'> & ReturnType<typeof batchOwnershipPayload> = {
+          ...batchOwnershipPayload(ownership.value),
           acquired_on: form.acquired_on,
           expiry_date: form.expiry_date || null,
           unit_price: resolveBatchUnitPriceForPayload(),
@@ -2686,6 +2726,7 @@ async function handleSubmit() {
       } else {
         const payload: AddBatchRequest = {
           qty: form.qty,
+          ...batchOwnershipPayload(ownership.value),
           acquired_on: form.acquired_on,
           expiry_date: form.expiry_date || null,
           unit_price: resolveBatchUnitPriceForPayload(),
@@ -2747,7 +2788,7 @@ async function handleSubmit() {
       }
     }
 
-    if (!isEditMode.value && !props.isFood) {
+    if (!isEditMode.value && !props.isFood && isPurchase.value) {
       const batchId = batchIdFromAddBatchResult(result)
       if (
         await enqueuePendingCostBookingAfterPurchase({

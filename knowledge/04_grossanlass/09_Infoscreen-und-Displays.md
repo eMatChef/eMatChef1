@@ -25,7 +25,7 @@ Bildschirme im Gelände und im Lager, die den Stand des Anlasses zeigen. Technis
 
 - `IMPLEMENTIERT` Engine im Backend: Bildschirme, Layouts, Bausteine, Geräte-Kopplung ohne Login, Live-Daten, Uhr, Kartendaten (`Controller/DepartmentDisplay*`, `PublicDisplay*`, `DisplayPairingController`; `Service/Display/`). Der Infoscreen-Studio (Vollbild-Editor, Gruppen, eigene Bausteine, Demo/Live) ist laut Arbeitsstand vom 2026-10-18 umgesetzt.
 - `IMPLEMENTIERT` Der GA nutzt den gemeinsamen Layout-Editor (`DisplayLayoutEditorView.vue`, Route `GrossanlassDisplayLayoutEditor`) und hat GA-Bausteine (`GrossanlassWidget.vue`, `ga_overview`).
-- `IMPLEMENTIERT` (UI-Prototyp, ohne API) Die GA-Seite `GrossanlassDisplaysView.vue` mit den Typen Gesamt, Logistik, Material, Projekt und Feed liest Mock-Daten (`gaAufgabenMock`, `gaPackenMock`) und verweist auf die Bildschirme der Department-Einstellungen. Ob sie ersetzt oder umgebaut wird, ist offen.
+- `IMPLEMENTIERT` Die Ansichten Gesamt, Logistik, Material, Projekt und Feed (`views/grossanlass/displays/Display*.vue`) sind nur noch Inhalt der GA-Bausteine: im Demomodus mit Beispieldaten (`gaAufgabenMock`, `gaPackenMock`), im Live-Modus mit den Daten des Anlasses. Die früheren Beispielseiten `/{departmentId}/ga/displays/demo` und `/display-demo/:screenId` sind entfernt (2026-12-26).
 - `IMPLEMENTIERT` Das «Live»-Modell (`views/grossanlass/live/gaLiveModel.ts`, `gaLiveAdapter.ts`) berechnet abgeleitete Sichten für die Bildschirme, kein eigener Leitstand.
 
 ## Tests
@@ -39,7 +39,7 @@ Nicht in diesem Durchgang ausgeführt. Bekannt aus dem Arbeitsstand: `tests/Inte
 ## Offen
 
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-30) Der vorhandene **Editor** (Studio und Layout-Editor) bleibt und wird verbessert: (1) der Knopf «Demo live» darf das Layout nicht verändern; (2) das Raster wird überarbeitet (Details beim Umsetzen, Ergebnis dem PO zeigen).
-- `ENTSCHIEDEN` (Entscheid PO, 2026-10-30) Die GA-Anzeigebeispiele (`GrossanlassDisplaysView.vue`, Mock-Daten) **bleiben vorerst**, bis die Seeds Infoscreens in der Art dieser Beispiele enthalten; danach werden sie ersetzt.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-30) Die GA-Anzeigebeispiele (`GrossanlassDisplaysView.vue`, Mock-Daten) bleiben, bis die Seeds Infoscreens in der Art dieser Beispiele enthalten; danach werden sie ersetzt. `IMPLEMENTIERT` (2026-12-26): Die Demo-Seeds enthalten die Infoscreens, die Beispielseiten sind entfernt.
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-30) Neue Bausteine **Helferdesk** (Schichtplan mit offenen Plätzen) und **Tagesplan** (Aufträge und Fahrten des Tages aus vorhandenen Diensten) sind freigegeben. Wetter bleibt offen (externe Quelle, späterer Entscheid).
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-30) Ein Bildschirm hat einen Schalter **öffentlich oder backstage**; bei öffentlich werden Personennamen ausgeblendet. Zugriffsschutz: `UNKLAR`, später.
 - `IMPLEMENTIERT` Kerndokument [`02_core/05`](../02_core/05_Infoscreen-Engine.md) (Stand 2026-10-30, Ist aus dem Code, Department als Basis). Wichtigste Folge: Die Layout-Engine ist heute nur für den Grossanlass freigeschaltet (`ENABLED_CONTEXTS`); das normale Department nutzt die klassische Ansicht.

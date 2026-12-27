@@ -165,7 +165,7 @@ class SupplierCompanyController extends AbstractController
         ]);
     }
 
-    /** Department als Favorit der Firma markieren (PUT) oder entfernen (DELETE); nur Firmen-Admin. */
+    /** Department als Favorit der Firma markieren (PUT, optional mit discount_percent und default_cost_cap) oder entfernen (DELETE); nur Firmen-Admin. */
     #[Route('/{id}/favorite-departments/{departmentId}', name: 'favorite_department', methods: ['PUT', 'DELETE'])]
     #[IsGranted('ROLE_USER')]
     #[IsGranted(SupplierCompanyVoter::ACCESS, subject: 'id')]
@@ -177,9 +177,12 @@ class SupplierCompanyController extends AbstractController
         }
 
         try {
-            $this->favoriteService->setSupplierFavorite($id, $departmentId, $request->isMethod('PUT'), $user);
+            $conditions = json_decode($request->getContent(), true);
+            $this->favoriteService->setSupplierFavorite($id, $departmentId, $request->isMethod('PUT'), $user, \is_array($conditions) ? $conditions : []);
         } catch (\DomainException $e) {
             return new JsonResponse(['error' => $e->getMessage()], 404);
+        } catch (\InvalidArgumentException $e) {
+            return new JsonResponse(['error' => $e->getMessage()], 400);
         }
 
         return new JsonResponse([

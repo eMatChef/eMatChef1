@@ -28,7 +28,7 @@
       <div class="header-content">
         <h1>{{ t('dashboard.title') }}</h1>
         <p class="welcome-text">
-          {{ t('dashboard.welcome', { name: dashboardDisplayName, date: formatDate(new Date()) }) }}
+          {{ t('dashboard.welcome', { name: dashboardDisplayName, date: formatDate(businessToday()) }) }}
         </p>
       </div>
     </header>
@@ -338,6 +338,7 @@ import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/stores/auth'
 import { useHeaderNotificationsStore } from '@/stores/headerNotifications'
+import { businessToday, formatWallClock } from '@/stores/businessClock'
 import { getDashboardData, type DashboardActivity } from '@/api/dashboard'
 import { getPendingAdminJoinRequests } from '@/api/joinRequests'
 import DamageReportWizard from '@/components/DamageReportWizard.vue'
@@ -461,7 +462,7 @@ const issuedCount = computed(() => {
 })
 
 const todayActivities = computed(() => {
-  const today = new Date().toISOString().split('T')[0]
+  const today = formatWallClock(businessToday()).slice(0, 10)
   return activitiesUpcoming.value.filter(a => {
     const start = a.planning_start || a.usage_start
     if (!start) return false
@@ -472,7 +473,7 @@ const todayActivities = computed(() => {
 
 const upcomingActivities = computed(() => {
   const statuses = ['submitted', 'approved', 'packing', 'packed', 'at_event']
-  const now = new Date()
+  const now = businessToday()
   const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
   return activitiesUpcoming.value
     .filter(a => {
@@ -531,8 +532,9 @@ const grossanlassPeriodLabel = computed(() => {
 function getRelativeDate(iso?: string | null): string {
   if (!iso) return ''
   const d = new Date(iso)
-  const now = new Date()
-  const diff = Math.ceil((d.getTime() - now.getTime()) / (1000 * 60 * 60 * 24))
+  const now = businessToday()
+  // Kalendertage, damit ein Anlass von heute Nachmittag «heute» heisst
+  const diff = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() - new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()) / (1000 * 60 * 60 * 24))
   if (diff < 0) return t('dashboard.relative.past')
   if (diff === 0) return t('dashboard.relative.today')
   if (diff === 1) return t('dashboard.relative.tomorrow')
@@ -544,7 +546,7 @@ function getPlanningLabel(a: DashboardActivity): string {
   const start = a.planning_start || a.usage_start
   if (!start) return getStatusLabel(a.status)
   const d = new Date(start)
-  const today = new Date()
+  const today = businessToday()
   const isToday = d.toDateString() === today.toDateString()
   const timeStr = d.toLocaleTimeString(intlLocale.value, { hour: '2-digit', minute: '2-digit' })
   return isToday
