@@ -24,7 +24,6 @@ use App\Service\Workshop\WorkshopPurchaseLineService;
 use App\Service\Workshop\WorkshopTicketCompletionException;
 use App\Service\Workshop\WorkshopTicketCompletionService;
 use App\Service\Inventory\InventoryTaskLinkService;
-use App\Service\Material\InsufficientStockException;
 use App\Service\Workshop\WorkshopExternalCleaningService;
 use App\Service\Workshop\WorkshopSendToSupplierService;
 use App\Service\Workshop\WorkshopTicketPhaseService;
@@ -935,7 +934,7 @@ class WorkshopController extends AbstractController
                             (string) $data['inventory_task_id'],
                         );
                         $historyChanges = array_merge($historyChanges, $linkChanges);
-                    } catch (\InvalidArgumentException|InsufficientStockException $e) {
+                    } catch (\InvalidArgumentException|\DomainException $e) {
                         return new JsonResponse(['error' => $e->getMessage(), 'code' => 'inventory_task_link_failed'], 422);
                     }
                 }

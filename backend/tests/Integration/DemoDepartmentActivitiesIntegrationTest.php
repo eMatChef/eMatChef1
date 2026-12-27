@@ -98,9 +98,8 @@ final class DemoDepartmentActivitiesIntegrationTest extends TestCase
                 self::assertSame(\count($inv['contacts']), (int) $conn->fetchOne("SELECT count(*) FROM address WHERE department_id = ? AND type <> 'storage'", [$dept]));
                 self::assertSame('Outdoor Lager AG', $conn->fetchOne("SELECT a.name FROM material_batch b JOIN address a ON a.id = b.supplier_id WHERE b.serial_number = 'SP-01' AND a.department_id = ?", [$dept]));
                 self::assertEqualsCanonicalizing(['open', 'in_progress', 'completed'], $conn->fetchFirstColumn('SELECT status FROM inventory_task WHERE department_id = ?', [$dept]));
-                $kueche = json_decode((string) $conn->fetchOne("SELECT lines_json FROM inventory_task WHERE department_id = ? AND status = 'in_progress'", [$dept]), true)['lines'];
-                self::assertSame(['expected' => 20, 'counted' => 18], ['expected' => $kueche[3]['expected_qty'], 'counted' => $kueche[3]['counted_qty']]);
-                self::assertArrayNotHasKey('counted_qty', $kueche[4]);
+                $kueche = $conn->fetchAllKeyValue("SELECT l.material_name, CONCAT(l.expected_qty, '/', l.counted_qty) FROM inventory_task_line l JOIN inventory_task t ON t.id = l.inventory_task_id JOIN material_batch b ON b.material_item_id = l.material_item_id WHERE t.department_id = ? AND t.status = 'in_progress' AND l.place_key = 's:' || b.slot_id", [$dept]);
+                self::assertSame(['20/18', '4/'], [$kueche['Rüstmesser'], $kueche['Abwaschbecken faltbar']]);
                 self::assertSame(\count($inv['printTasks']), (int) $conn->fetchOne("SELECT count(*) FROM print_task_item WHERE department_id = ? AND status = 'pending' AND public_url LIKE '%/' || public_code", [$dept]));
                 self::assertSame(1, (int) $conn->fetchOne("SELECT count(*) FROM public_found_item_message m JOIN public_code pc ON pc.public_code = m.public_code AND pc.entity_type = 'batch' WHERE m.department_id = ? AND m.status = 'open' AND m.serial_line = 'SP-03'", [$dept]));
 

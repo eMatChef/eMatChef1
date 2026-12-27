@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Entity;
 
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * Reguläre Inventur-Aufgabe (z. B. Jahresinventur), optional verknüpft mit Inspektions-Ticket.
+ * Inventur eines Departments (z. B. Jahresinventur) mit ihren Positionen, optional verknüpft mit einem Inspektions-Ticket.
  */
 #[ORM\Entity]
 #[ORM\Table(name: 'inventory_task')]
@@ -45,9 +47,16 @@ class InventoryTask
     #[ORM\Column(type: 'string', length: 20, options: ['default' => 'open'])]
     private string $status = self::STATUS_OPEN;
 
-    /** @var array<string, mixed> */
-    #[ORM\Column(name: 'lines_json', type: 'json')]
-    private array $linesJson = ['lines' => []];
+    /** @var array<string, mixed>|null Auswahl beim Anlegen ({@see \App\Service\Inventory\InventoryScope}); null bei alten Inventuren */
+    #[ORM\Column(type: 'json', nullable: true)]
+    private ?array $scope = null;
+
+    /** @var Collection<int, InventoryTaskLine> */
+    #[ORM\OneToMany(targetEntity: InventoryTaskLine::class, mappedBy: 'task', cascade: ['persist'], orphanRemoval: true)]
+    private Collection $lines;
+
+    #[ORM\Column(name: 'completed_at', type: 'datetime_immutable', nullable: true)]
+    private ?\DateTimeImmutable $completedAt = null;
 
     #[ORM\Column(name: 'workshop_ticket_id', type: 'string', length: 25, nullable: true)]
     private ?string $workshopTicketId = null;
@@ -69,6 +78,7 @@ class InventoryTask
     {
         $this->createdAt = new \DateTime();
         $this->updatedAt = new \DateTime();
+        $this->lines = new ArrayCollection();
     }
 
     public function getId(): string
@@ -132,18 +142,40 @@ class InventoryTask
         return $this;
     }
 
-    /** @return array<string, mixed> */
-    public function getLinesJson(): array
+    /** @return array<string, mixed>|null */
+    public function getScope(): ?array
     {
-        return $this->linesJson;
+        return $this->scope;
     }
 
-    /** @param array<string, mixed> $linesJson */
-    public function setLinesJson(array $linesJson): self
+    /** @param array<string, mixed>|null $scope */
+    public function setScope(?array $scope): self
     {
-        $this->linesJson = $linesJson;
+        $this->scope = $scope;
 
         return $this;
+    }
+
+    /** @return Collection<int, InventoryTaskLine> */
+    public function getLines(): Collection
+    {
+        return $this->lines;
+    }
+
+    public function isEditable(): bool
+    {
+        return $this->status === self::STATUS_OPEN || $this->status === self::STATUS_IN_PROGRESS;
+    }
+
+    public function getCompletedAt(): ?\DateTimeImmutable
+    {
+        return $this->completedAt;
+    }
+
+    public function complete(\DateTimeImmutable $at): void
+    {
+        $this->status = self::STATUS_COMPLETED;
+        $this->completedAt = $at;
     }
 
     public function getWorkshopTicketId(): ?string

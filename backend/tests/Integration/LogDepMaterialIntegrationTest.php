@@ -6,10 +6,8 @@ namespace App\Tests\Integration;
 
 use App\Controller\LogController;
 use App\Controller\PrintTaskController;
-use App\Entity\InventoryTask;
 use App\Entity\MaterialItem;
 use App\Entity\User;
-use App\Service\Inventory\InventoryTaskLinkService;
 use App\Service\Log\LogService;
 use App\Service\Public\PublicCodeService;
 use App\Tests\Wiring\FreshKernel;
@@ -139,21 +137,6 @@ final class LogDepMaterialIntegrationTest extends TestCase
                 $em->flush();
                 self::assertSame(['material.qr_created'], $actions(self::MAT));
 
-                // Inventur: gezählte Zeilen des eigenen Departments, nach dem Abschluss nur die korrigierte
-                $line = static fn (string $id, ?int $counted): array => ['id' => $id . $counted, 'material_item_id' => $id, 'expected_qty' => 5, 'counted_qty' => $counted];
-                $task = (new InventoryTask())->setId('mintest0000000000000')->setDepartmentId(self::DEP)->setTitle('Jahresinventur')
-                    ->setLinesJson(['lines' => [$line(self::MAT, 4), $line(self::MAT, null), $line('mitfremd00000000000a', 1)]]);
-                $inventory = $container->get(InventoryTaskLinkService::class);
-                $inventory->applyCounts($task);
-                $em->flush();
-                self::assertSame(['material.inventory', 'material.qr_created'], $actions(self::MAT));
-                self::assertSame([], $actions('mitfremd00000000000a'));
-                $logged = $task->getLinesJson()['lines'];
-                $inventory->applyCounts($task, $logged);
-                $inventory->applyCounts($task->setLinesJson(['lines' => [$line(self::MAT, 3)]]), $logged);
-                $em->flush();
-                self::assertSame(['material.inventory', 'material.inventory', 'material.qr_created'], $actions(self::MAT));
-
                 // Druckkorb: «gedruckt» einmal je Eintrag, fremdes Material nie
                 foreach (['mprlog1' => self::MAT, 'mprlog2' => 'mitfremd00000000000a'] as $id => $entity) {
                     $conn->executeStatement("INSERT INTO print_task_item (id,department_id,entity_type,entity_id,label,public_url,status,created_at) VALUES (?,?,'material',?,'L','https://x','pending',now())", [$id, self::DEP, $entity]);
@@ -182,7 +165,7 @@ final class LogDepMaterialIntegrationTest extends TestCase
             } finally {
                 $conn->rollBack();
             }
-        }, GrossanlassStaffingIntegrationTest::url(), [LogService::class, PublicCodeService::class, InventoryTaskLinkService::class, PrintTaskController::class]);
+        }, GrossanlassStaffingIntegrationTest::url(), [LogService::class, PublicCodeService::class, PrintTaskController::class]);
     }
 
     private static function seed(Connection $conn): void

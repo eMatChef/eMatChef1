@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\Material;
 
+use App\Entity\BatchStorageAllocation;
 use App\Entity\MaterialBatch;
 use App\Entity\MaterialItem;
 use App\Entity\MaterialMovement;
@@ -140,24 +141,23 @@ class MaterialStockService
     }
 
     /**
-     * Inventurdifferenz auf den Artikel buchen. Fehlendes geht wie ein Abgang über die Chargen, Überzähliges auf die
-     * jüngste aktive Charge (eigene vor fremden); ohne aktive Charge wird nichts gebucht.
+     * Wie {@see book()}, aber an einem bestimmten Lagerplatz der Charge: dessen Menge ändert sich mit, die übrigen Plätze bleiben.
      *
-     * @throws InsufficientStockException wenn mehr fehlt, als an Bestand da ist
+     * @throws InsufficientStockException wenn am Platz weniger liegt, als abgehen soll
      */
-    public function adjust(MaterialItem $material, int $delta, string $reason, ?string $refType = null, ?string $refId = null): void
+    public function bookAt(MaterialBatch $batch, ?BatchStorageAllocation $allocation, int $delta, string $kind, ?string $reason = null, ?string $refType = null, ?string $refId = null, ?User $actor = null): ?MaterialMovement
     {
-        if ($delta < 0) {
-            $this->take($material, -$delta, MaterialMovement::INVENTORY_DIFF, $reason, $refType, $refId);
+        if ($allocation !== null) {
+            if ($allocation->getQty() + $delta < 0) {
+                throw new InsufficientStockException($batch->getMaterialItem(), -$delta, $allocation->getQty());
+            }
+            $allocation->setQty($allocation->getQty() + $delta);
+            if ($allocation->getQty() === 0) {
+                $batch->removeAllocation($allocation);
+            }
+        }
 
-            return;
-        }
-        /** @var list<MaterialBatch> $batches */
-        $batches = $this->entityManager->getRepository(MaterialBatch::class)->findBy(['materialItemId' => $material->getId(), 'status' => 'active'], ['acquiredOn' => 'DESC', 'id' => 'DESC']);
-        usort($batches, static fn (MaterialBatch $a, MaterialBatch $b): int => ($b->getOwnerKind() === 'self') <=> ($a->getOwnerKind() === 'self'));
-        if ($batches !== []) {
-            $this->book($batches[0], $delta, MaterialMovement::INVENTORY_DIFF, $reason, $refType, $refId);
-        }
+        return $this->book($batch, $delta, $kind, $reason, $refType, $refId, $actor);
     }
 
     /**
