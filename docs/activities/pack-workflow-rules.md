@@ -1,8 +1,8 @@
 # Pack-Workflow — einheitliche Regeln
 
-Ziel-Spezifikation für die **Packliste** (`ActivityPackListTab`): ein Kernmodell (links/rechts), vier Materialarten, wenige Sonderregeln. Verstreute `if (stage)`-Filter sind in die zentrale Regel-Matrix `packWorkflowRules.ts` migriert; `ActivityPackListTab` bindet sie über `packListCtx` / `packContainerCtx` an.
+Ziel-Spezifikation für die **Packliste** (Material-Journey): ein Kernmodell (links/rechts), vier Materialarten, wenige Sonderregeln. Verstreute `if (stage)`-Filter sind in die zentrale Regel-Matrix `packWorkflowRules.ts` migriert; `ActivityPackListTab` bindet sie über `packListCtx` / `packContainerCtx` an.
 
-**Stand:** Juni 2026 · **Status:** Regel-Matrix und Kern-Flows umgesetzt; weitere Migration aus `ActivityPackListTab` läuft
+**Stand:** Juni 2026 · **Status:** Regel-Matrix und Kern-Flows umgesetzt
 
 **Verwandt:** [material-pipeline.md](./material-pipeline.md) · [pack-step-ui.md](./pack-step-ui.md) · [status.md](./status.md) · [Virtuelle Kombo (Pack-Flow)](../material/combos/virtual-combo-activities.md)
 
@@ -19,7 +19,7 @@ Jeder Tab ist ein **Übergang A → B**:
 
 Mengenlogik zentral in `packStageQuantities.ts`:
 - **Buckets:** `getStageLeftQty` / `getStageRightQty` (Pipeline-Felder pro Tab)
-- **Schicht lose/Kiste/Spiegel:** `packStageQuantityLayer.ts` (`computeLooseQtyForPackItem`, `computePackIssueForwardMax`, …) — `ActivityPackListTab` liefert nur `PackQuantityContext`
+- **Schicht lose/Kiste/Spiegel:** `packStageQuantityLayer.ts` (`computeLooseQtyForPackItem`, `computePackIssueForwardMax`, …) — der Aufrufer liefert nur `PackQuantityContext`
 
 Die UI-Regeln in `packWorkflowRules.ts` steuern **Anzeige**, **Kistencheck** und **Sonderfälle**.
 
@@ -256,10 +256,9 @@ flowchart LR
 | Kistencheck-Legs | `frontend/src/components/activities/packCrateCheckLeg.ts` |
 | Shell / Packkiste / Kombi | `frontend/src/components/activities/packShellCrateHelpers.ts` |
 | Kistencheck-Modal | `frontend/src/components/activities/PackCrateShellForwardModal.vue` |
-| Retour-Kisten-Modal | `ReturnCrateModal` in `ActivityPackListTab.vue` |
+| Retour-Kisten-Modal | `PackReturnCrateModal.vue` · `useMaterialJourneyReturnCrate.ts` |
 | Phys.-Kombi Verlust/Reparatur | `PhysicalComboIssueComponentModal.vue` |
 | **Regel-Matrix** | `frontend/src/components/activities/packWorkflowRules.ts` |
 | Phys.-Kombi Einlagern-Modal | `frontend/src/components/activities/PackPhysComboStoreChecklistModal.vue` |
-| Pack-Haupt-UI | `frontend/src/components/activities/ActivityPackListTab.vue` |
 | Material Journey | `frontend/src/components/activities/ActivityMaterialJourneyView.vue` · `materialJourneyCrateCheckGate.ts` · `useMaterialJourneyShellForward.ts` |
 | Kistencheck Backend | `backend/src/Service/ActivityPackCrateCheckService.php` |

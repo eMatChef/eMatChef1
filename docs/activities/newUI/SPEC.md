@@ -2,7 +2,7 @@
 
 Technische und UX-Spezifikation für die **neue Material-Oberfläche** in der Aktivität: Screens, Komponenten, Journey-Steps, Scan-Auflösung, Rollen und API-Mapping.
 
-**Stand:** Juni 2026 · **Status:** Spezifikation; Umsetzung Phase 1 offen (parallel zu Legacy)
+**Stand:** Dezember 2026 · **Status:** umgesetzt. Die Journey ist die einzige Packliste; die frühere Packliste (`ActivityPackListTab`, `?packUi=legacy`) ist entfernt. Abschnitte zu Parallelbetrieb und Legacy sind Entwicklungsgeschichte.
 
 **Konzept:** [README.md](./README.md)
 
@@ -265,7 +265,7 @@ Planung (`activity_item`, Einreichen) = Tab **Material** ([§2.2](#22-tab-materi
 - MW-Toggle: «Neue Packliste (Beta)» / «Klassische Ansicht» zwischen den Einstiegen
 - Optional Persistenz: `localStorage` `packUiPreference` oder Dept-Setting `pack_ui_mode` — erst ab Rollout relevant
 
-**Rollout (Phase 13):** Tab `packs` zeigt Journey; Legacy nur noch über «Klassische Packliste» / `?packUi=legacy`
+**Rollout (Phase 13):** Tab `packs` zeigt die Journey; die Legacy-Packliste ist entfernt.
 
 ### 4.2 Komponenten-Hierarchie (Packliste)
 
@@ -1635,5 +1635,5 @@ Gruppe bei `submitted` / `approved` / `packing` (`memberAwaitingMwPack`): Journe
 - [README.md](./README.md) — Konzept und Motivation
 - [pack-workflow-rules.md](../pack-workflow-rules.md) — fachliche Regeln (weiter gültig)
 - [qr/link-schema.md](../../qr/link-schema.md) — QR-URL und Charge-Auflösung
-- [pack-step-ui.md](../pack-step-ui.md) — heutige Dual-Panel-Schicht (Legacy)
+- [pack-step-ui.md](../pack-step-ui.md) — Retour-Kistenmodal
 - [devices/pack-workflow.md](../../devices/pack-workflow.md)

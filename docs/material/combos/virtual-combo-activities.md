@@ -146,7 +146,7 @@ Pro gebuchtem Set (bei Menge > 1: **ein Container pro Set** oder ein Container m
 
 | Element | Rubrik | Verhalten |
 |---------|--------|-----------|
-| Logischer Set-Container | **Packkisten** | wie Rakokiste/Kochkiste — `PackWarehouseIssueContainerCard` |
+| Logischer Set-Container | **Packkisten** | wie Rakokiste/Kochkiste — `MaterialJourneyCrateTaskRow` |
 | Zugehörige stock-Teile | **nicht** doppelt in Kategorie | Exclusion analog Phys.-Kombi-Shell (`packWorkflowRules.ts`) |
 | `self_provided` | eigener Hinweis-Block | «Vom Leiter mitzubringen» — Referenz Ersteller |
 
@@ -267,7 +267,7 @@ flowchart TB
 | Kombo expand / Snapshot | `backend/src/Controller/ActivityController.php` (`expandVirtualComboLine`, `resyncPackListFromActivityItems`) |
 | Pack-Container | `backend/src/Entity/ActivityPackContainer.php`, `ActivityPackContainerController.php` |
 | Pack-Regeln | `frontend/src/components/activities/packWorkflowRules.ts` |
-| Pack-Haupt-UI | `frontend/src/components/activities/ActivityPackListTab.vue` |
+| Pack-Haupt-UI | `frontend/src/components/activities/ActivityMaterialJourneyView.vue` |
 | Floor / Übersicht | `frontend/src/utils/virtualComboMaterial.ts` |
 | Combo-Auflösung | `backend/src/Service/ComboResolutionService.php` |
 

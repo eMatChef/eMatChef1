@@ -106,7 +106,6 @@ flowchart LR
 | | |
 |--|--|
 | **Standard** | Material-Journey (`pack-journey`) |
-| **Fallback** | Legacy Packliste `?packUi=legacy` |
 | **Handheld** | [devices/](../devices/) — parallel, gleiche Pipeline-Idee |
 
 Jeder Step = Übergang **links (noch nicht) → rechts (schon)**. Kisten, Verbrauch, lose Mengen: [pack-workflow-rules.md](./pack-workflow-rules.md).

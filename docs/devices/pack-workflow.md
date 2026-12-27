@@ -123,7 +123,7 @@ Mehrere MW am gleichen Anlass: alle sehen denselben Stand (Server ist Source of 
 
 ## Kisten / Container
 
-Die volle App (`ActivityPackListTab`) unterstützt Kisten, Shells, Issue/Return pro Container.
+Die volle App (`ActivityMaterialJourneyView`) unterstützt Kisten, Shells, Issue/Return pro Container.
 
 **MVP-Option A:** Nur **lose** Pack-Positionen (einfachster Scan → eine Zeile).
 
