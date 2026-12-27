@@ -1,4 +1,5 @@
-/** Esswaren-Verfall: Sortierung / Filter / Anzeige. */
+/** Esswaren-Verfall: Sortierung / Filter / Anzeige. «Heute» folgt der Demo-Uhr. */
+import { businessToday } from '@/stores/businessClock'
 
 export type FoodExpiryFilter = 'all' | 'soon' | 'expired' | 'none'
 export type FoodSortKey = 'expiry' | 'name' | 'stock'
@@ -7,7 +8,7 @@ export const FOOD_SOON_DAY_OPTIONS = [7, 14, 30] as const
 export const FOOD_SOON_DEFAULT_DAYS = 30
 
 /** Kalendertage bis Ablauf (Mitternacht lokal). Negativ = abgelaufen. */
-export function daysUntilExpiry(expiryDate: string | null | undefined, today = new Date()): number | null {
+export function daysUntilExpiry(expiryDate: string | null | undefined, today = businessToday()): number | null {
   if (!expiryDate || !/^\d{4}-\d{2}-\d{2}/.test(expiryDate)) return null
   const [y, m, d] = expiryDate.slice(0, 10).split('-').map((x) => Number(x))
   if (!y || !m || !d) return null
@@ -27,7 +28,7 @@ export function matchesFoodExpiryFilter(
   nearestExpiry: string | null | undefined,
   filter: FoodExpiryFilter,
   soonDays: number,
-  today = new Date(),
+  today = businessToday(),
 ): boolean {
   const days = daysUntilExpiry(nearestExpiry, today)
   if (filter === 'all') return true

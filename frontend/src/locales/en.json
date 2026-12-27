@@ -3286,6 +3286,21 @@
         "during_event": "During event",
         "teardown": "Teardown",
         "months_after_2": "2 months after"
+      },
+      "events": {
+        "title": "Camps and events",
+        "period": "{start} to {end}",
+        "current": "Current state",
+        "next": "Next event",
+        "points": {
+          "created": "Activity created",
+          "approved": "Approved",
+          "week_before": "One week before",
+          "packing": "While packing",
+          "during": "During the event",
+          "returned": "Material returned",
+          "completed": "Stored and completed"
+        }
       }
     },
     "onboardingResume": "Continue onboarding",

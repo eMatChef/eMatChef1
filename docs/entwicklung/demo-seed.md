@@ -166,17 +166,11 @@ Passt der Code nicht mehr zum aktuellen Plan (die Daten haben sich geändert), b
 
 ## Zeitreise in der Materialverwaltung
 
-Nur lokal und auf Develop. Springt man mit der Uhr im Header vorwärts, gibt die Demo das Material aus und nimmt es wieder zurück:
+Nur lokal und auf Develop. Ein Klick auf die Uhr im Header zeigt je Lager oder Anlass einen Knopf (Pfingstlager, Waldtag, Sommerlager, Herbstlager, Waldweihnacht, Pfingstlager 2028, Sommerlager 2028). Er öffnet ein Fenster mit den Zeitpunkten: erstellt, genehmigt, eine Woche vorher, beim Packen, während, Material zurück, abgeschlossen. «Nächstes Ereignis» spielt die Demo der Reihe nach von März 2027 bis August 2028 durch.
 
+Die Demo führt die Aktivitäten dabei bis zum gewählten Zeitpunkt: Packliste, Ausgabe, Meldungen vom Lagerplatz (Verbrauch, Schäden mit Werkstatt-Ticket), Rücknahme und Abschluss. Startseite, Aktivitätenliste und Esswaren-Ablauf rechnen mit der Demo-Uhr. Alle Daten: [DEPARTMENT.md](../demo/scenarios/DEPARTMENT.md) §4.
 
-| Uhr auf                     | Ergebnis                                                                                            |
-| --------------------------- | --------------------------------------------------------------------------------------------------- |
-| ab 14.05.2027 14:00         | «Pfingstlager mit Abteilung Süd» am Anlass: eigenes Material und das von Abteilung Süd ist draussen |
-| ab 17.05.2027 18:00         | Pfingstlager zurückgegeben (Einlagern und Abschliessen macht man selbst)                            |
-| ab 22.05.2027 08:30 / 17:30 | «Wölfe: Waldtag» ausgegeben / zurück                                                                |
-
-
-Rückwärts springen fragt nach und setzt nur diese zwei Aktivitäten auf «genehmigt» zurück; was man daran von Hand gemacht hat, geht verloren. Auf Staging springt nur die Uhr, das Material bleibt im Lager.
+Rückwärts springen fragt nach und baut diese Aktivitäten neu auf; was man daran von Hand gemacht hat, geht verloren. Auf Staging gibt es die Knöpfe nicht, dort bewegt die Uhr kein Material.
 
 ## Verhalten beim Synchronisieren
 

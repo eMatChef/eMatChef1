@@ -32,6 +32,26 @@
             {{ t(`layout.clock.presets.${preset.key}`) }}
           </v-btn>
         </div>
+        <div v-if="clockStore.events.length" class="clock-control__presets" data-testid="clock-events">
+          <span class="clock-control__presets-title">{{ t('layout.clock.events.title') }}</span>
+          <EButton
+            v-for="event in clockStore.events"
+            :key="event.key"
+            size="small"
+            variant="secondary"
+            :disabled="busy"
+            :data-testid="`clock-event-${event.key}`"
+            @click="openEvent(event)"
+          >
+            {{ event.label }}
+          </EButton>
+          <template v-if="nextPoint">
+            <span class="clock-control__presets-title">{{ t('layout.clock.events.next') }}</span>
+            <EButton block class="clock-control__next" :loading="busy" :title="presetTitle(nextPoint.at)" data-testid="clock-next" @click="applyPreset(nextPoint.at)">
+              <span>{{ nextPoint.label }}<br />{{ t(`layout.clock.events.points.${nextPoint.key}`) }}</span>
+            </EButton>
+          </template>
+        </div>
         <EDateField v-model="dateInput" :label="t('layout.clock.date')" :show-markers="false" />
         <ETimeField v-model="timeInput" :label="t('layout.clock.time')" />
         <v-btn color="primary" :loading="busy" :disabled="!inputValid" @click="applyInput">
@@ -49,6 +69,7 @@
       </v-card-text>
     </v-card>
   </v-menu>
+  <ClockEventDialog v-model="eventOpen" :event="selectedEvent" :now="clockStore.displayNow" :busy="busy" @select="selectPoint" />
   <v-dialog v-model="rewindOpen" max-width="440" data-testid="clock-rewind-dialog">
     <v-card>
       <v-card-title>{{ t('layout.clock.rewind.title') }}</v-card-title>
@@ -68,9 +89,10 @@ import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/stores/auth'
 import { useBusinessClockStore } from '@/stores/businessClock'
 import { useToast } from '@/composables/useToast'
-import { EDateField, ETimeField } from '@/components/form/base'
-import { parseWallClock } from '@/stores/businessClock'
-import { isRewindRequired } from '@/api/departmentClock'
+import { EButton, EDateField, ETimeField } from '@/components/form/base'
+import { formatWallClock, parseWallClock } from '@/stores/businessClock'
+import { isRewindRequired, type DepartmentClockEvent } from '@/api/departmentClock'
+import ClockEventDialog from './ClockEventDialog.vue'
 
 const HOUR_MS = 3_600_000
 const DAY_MS = 24 * HOUR_MS
@@ -159,6 +181,29 @@ function applyPreset(at: string) {
   void run((confirm) => clockStore.travelToWall(at, confirm))
 }
 
+const eventOpen = ref(false)
+const selectedEvent = ref<DepartmentClockEvent | null>(null)
+
+/** Nächster Zeitpunkt über alle Lager hinweg: so lässt sich die Demo der Reihe nach durchspielen. */
+const nextPoint = computed(() => {
+  const now = formatWallClock(clockStore.displayNow)
+  return clockStore.events
+    .flatMap((event) => event.points.map((point) => ({ ...point, label: event.label })))
+    .filter((point) => point.at > now)
+    .sort((a, b) => a.at.localeCompare(b.at))[0] ?? null
+})
+
+function openEvent(event: DepartmentClockEvent) {
+  selectedEvent.value = event
+  open.value = false
+  eventOpen.value = true
+}
+
+function selectPoint(at: string) {
+  eventOpen.value = false
+  applyPreset(at)
+}
+
 function applyInput() {
   if (!inputValid.value) return
   // Wandzeit direkt senden: eine Browser-Zeitzone darf Uhrzeiten rund um die Sommerzeitumstellung nicht verschieben.
@@ -202,6 +247,12 @@ function reset() {
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: rgba(var(--v-theme-on-surface), 0.6);
+}
+
+.clock-control__next {
+  height: auto;
+  min-height: 44px;
+  padding-block: 6px;
 }
 
 .clock-control__mode {

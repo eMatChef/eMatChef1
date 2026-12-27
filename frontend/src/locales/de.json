@@ -3536,6 +3536,21 @@
         "during_event": "Während Event",
         "teardown": "Abbau",
         "months_after_2": "2 Monate danach"
+      },
+      "events": {
+        "title": "Lager und Anlässe",
+        "period": "{start} bis {end}",
+        "current": "Aktueller Stand",
+        "next": "Nächstes Ereignis",
+        "points": {
+          "created": "Aktivität erstellt",
+          "approved": "Genehmigt",
+          "week_before": "Eine Woche vorher",
+          "packing": "Beim Packen",
+          "during": "Während dem Anlass",
+          "returned": "Material zurück",
+          "completed": "Eingelagert und abgeschlossen"
+        }
       }
     },
     "onboardingResume": "Onboarding fortsetzen",
