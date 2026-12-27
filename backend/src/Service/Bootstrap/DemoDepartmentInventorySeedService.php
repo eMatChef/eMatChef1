@@ -190,7 +190,7 @@ class DemoDepartmentInventorySeedService
         $this->workshop($context, $report, $p, $department, $materials, $batches, $version);
         $this->supplierFavorites($department);
         $this->accounting($context, $report, $p, $department, $materials, $version);
-        $this->joint($context, $report, $p, $department, $materials, $version);
+        $this->joint($context, $report, $p, $version);
         $this->entityManager->flush();
     }
 
@@ -201,13 +201,10 @@ class DemoDepartmentInventorySeedService
     }
 
     /**
-     * Partner-Department (Gruppe, Lagerort, Material) und die Aktivitäten aus `jointActivities`: ein Lager mit Einladung an den
-     * Partner (angenommen, mit Gruppe) und Material aus beiden Departments (Partner-Zeilen mit dem Partner als Einreicher) sowie eine
-     * Aktivität einer eigenen Gruppe. Beide stehen auf «genehmigt»; Ausgabe und Rücknahme spielt die Zeitleiste ab.
-     *
-     * @param array<string, object> $materials
+     * Partner-Department (Gruppe, Lagerort, Material). Die Aktivitäten aus `jointActivities` legt die Zeitleiste an
+     * ({@see createJointActivity()}); der Sync ergänzt hier nur eine angelegte, inzwischen gelöschte Aktivität.
      */
-    private function joint(SeedContext $context, SyncReport $report, string $p, Department $department, array $materials, string $version): void
+    private function joint(SeedContext $context, SyncReport $report, string $p, string $version): void
     {
         $def = $this->def();
         $partnerDef = $def['partner'];
@@ -219,7 +216,7 @@ class DemoDepartmentInventorySeedService
             return;
         }
         $pp = $p . 'partner:';
-        $partnerGroup = $this->ensure($context, $report, $pp . 'gruppe:' . $partnerDef['group']['key'], Group::class, $version,
+        $this->ensure($context, $report, $pp . 'gruppe:' . $partnerDef['group']['key'], Group::class, $version,
             static fn (): Group => (new Group())->setDepartment($partner),
             ['name' => $partnerDef['group']['name']],
             static fn (Group $e): array => ['name' => $e->getName()],
@@ -235,69 +232,119 @@ class DemoDepartmentInventorySeedService
         foreach ($partnerDef['materials'] as $m) {
             $material = $this->material($context, $report, $pp, $partner, $m, $category, $storage, $version);
             if ($material instanceof MaterialItem) {
-                $materials[$partnerDef['prefix'] . ':' . $m['key']] = $material;
                 $this->batch($context, $report, $pp . 'bestand:' . $m['key'], $material, $this->batchesOf($m)[''] + ['supplier' => null, 'owner' => null], null, $partner, $context->scenarioKey(), $version);
             }
         }
 
-        foreach ($def['jointActivities'] as $n => $a) {
-            $owner = $this->activities->userFor($a['responsible'] ?? 'matwart');
-            $seedKey = $p . self::jointActivityKey($a['key']);
-            $groupRecord = isset($a['group']) ? $context->findRecord($context->scenarioKey() . ':group:' . $a['group']) : null;
-            $group = $groupRecord !== null ? $this->entityManager->find(Group::class, $groupRecord->getEntityId()) : null;
-            $invites = ($a['partner'] ?? false) && $partnerGroup instanceof Group ? [[
-                'id' => $partner->getId(), 'name' => $partner->getName(), 'organisation_name' => '', 'status' => 'accepted',
-                'invited_at' => '2027-02-15T10:00:00+01:00', 'decided_at' => '2027-02-18T19:30:00+01:00', 'decided_by_user_id' => null,
-                'group_id' => $partnerGroup->getId(), 'group_name' => $partnerGroup->getName(),
-            ]] : null;
-            $activity = $this->ensure($context, $report, $seedKey, Activity::class, $version,
-                static function () use ($department, $owner, $n): Activity {
-                    $e = (new Activity())->setDepartment($department)->setNo(101 + $n);
-                    if ($owner instanceof User) {
-                        $e->setCreatedByUser($owner);
-                        $e->setResponsibleUser($owner);
-                    }
+        foreach ($def['jointActivities'] as $a) {
+            $record = $context->findRecord($p . self::jointActivityKey($a['key']));
+            if ($record !== null && $this->entityManager->find(Activity::class, $record->getEntityId()) === null) {
+                $this->createJointActivity($context, $report, $a['key'], $version);
+            }
+        }
+    }
 
-                    return $e;
-                },
-                [
-                    'name' => $a['name'], 'type' => $a['type'], 'status' => Activity::STATUS_APPROVED, 'start' => $a['start'], 'end' => $a['end'],
-                    'group' => $group?->getId(), 'invites' => $invites,
-                ],
-                static fn (Activity $e): array => [
-                    'name' => $e->getName(), 'type' => $e->getType(), 'status' => $e->getStatus(), 'start' => $e->getUsageStart()?->format('Y-m-d H:i:s'),
-                    'end' => $e->getUsageEnd()?->format('Y-m-d H:i:s'), 'group' => $e->getGroupId(), 'invites' => $e->getInvitedDepartments(),
-                ],
-                function (Activity $e, array $d): void {
-                    $e->setName($d['name'])->setType($d['type'])->setStatus($d['status'])
-                        ->setUsageStart(new \DateTime($d['start']))->setUsageEnd(new \DateTime($d['end']))
-                        ->setSubmittedAt(new \DateTime('2027-02-15 10:00:00'))->setApprovedAt(new \DateTime('2027-02-20 09:00:00'))
-                        ->setGroup($d['group'] !== null ? $this->entityManager->find(Group::class, $d['group']) : null);
-                    $e->setInvitedDepartments($d['invites']);
-                },
-            );
-            if (!$activity instanceof Activity) {
+    /** @return array<string, array{name: string, start: string, end: string}> Name und Zeitraum der Aktivitäten der Zeitleiste, je Schlüssel */
+    public function jointActivityPeriods(): array
+    {
+        return array_map(static fn (array $a): array => ['name' => $a['name'], 'start' => $a['start'], 'end' => $a['end']], array_column($this->def()['jointActivities'], null, 'key'));
+    }
+
+    /**
+     * Legt eine Aktivität aus `jointActivities` samt Materialzeilen an (Status «genehmigt»; der Zeitleisten-Schritt «create» setzt sie
+     * danach auf «Entwurf»). Mit `partner` ist das Partner-Department eingeladen (angenommen, mit Gruppe) und Material aus beiden
+     * Departments dabei (Partner-Zeilen mit dem Partner als Einreicher).
+     */
+    public function createJointActivity(SeedContext $context, SyncReport $report, string $key, string $version): Activity
+    {
+        $def = $this->def();
+        $department = $context->requireDepartment();
+        $p = $context->scenarioKey() . ':inventar:';
+        $n = array_search($key, array_column($def['jointActivities'], 'key'), true);
+        if ($n === false) {
+            throw new DemoScenarioException(sprintf('Demo-Inventar: Aktivität «%s» fehlt unter jointActivities.', $key));
+        }
+        $a = $def['jointActivities'][$n];
+        $owner = $this->activities->userFor($a['responsible'] ?? 'matwart');
+        $seedKey = $p . self::jointActivityKey($key);
+        $group = isset($a['group']) ? $this->seeded($context, $context->scenarioKey() . ':group:' . $a['group'], Group::class) : null;
+        $partner = $this->seeded($context, $context->scenarioKey() . ':department:' . $def['partner']['department'], Department::class);
+        $partnerGroup = $this->seeded($context, $p . 'partner:gruppe:' . $def['partner']['group']['key'], Group::class);
+        $invites = ($a['partner'] ?? false) && $partner !== null && $partnerGroup !== null ? [[
+            'id' => $partner->getId(), 'name' => $partner->getName(), 'organisation_name' => '', 'status' => 'accepted',
+            'invited_at' => '2027-03-06T10:00:00+01:00', 'decided_at' => '2027-03-08T19:30:00+01:00', 'decided_by_user_id' => null,
+            'group_id' => $partnerGroup->getId(), 'group_name' => $partnerGroup->getName(),
+        ]] : null;
+        $activity = $this->ensure($context, $report, $seedKey, Activity::class, $version,
+            static function () use ($department, $owner, $n): Activity {
+                $e = (new Activity())->setDepartment($department)->setNo(101 + $n);
+                if ($owner instanceof User) {
+                    $e->setCreatedByUser($owner);
+                    $e->setResponsibleUser($owner);
+                }
+
+                return $e;
+            },
+            [
+                'name' => $a['name'], 'type' => $a['type'], 'status' => Activity::STATUS_APPROVED, 'start' => $a['start'], 'end' => $a['end'],
+                'group' => $group?->getId(), 'invites' => $invites,
+            ],
+            static fn (Activity $e): array => [
+                'name' => $e->getName(), 'type' => $e->getType(), 'status' => $e->getStatus(), 'start' => $e->getUsageStart()?->format('Y-m-d H:i:s'),
+                'end' => $e->getUsageEnd()?->format('Y-m-d H:i:s'), 'group' => $e->getGroupId(), 'invites' => $e->getInvitedDepartments(),
+            ],
+            static function (Activity $e, array $d) use ($group): void {
+                $e->setName($d['name'])->setType($d['type'])->setStatus($d['status'])
+                    ->setUsageStart(new \DateTime($d['start']))->setUsageEnd(new \DateTime($d['end']))->setGroup($group);
+                $e->setInvitedDepartments($d['invites']);
+            },
+        );
+        if (!$activity instanceof Activity) {
+            throw new DemoScenarioException(sprintf('Demo-Inventar: Aktivität «%s» liess sich nicht anlegen.', $key));
+        }
+        $this->entityManager->flush();
+        $this->code(PublicCodeService::ENTITY_ACTIVITY, (string) $activity->getId(), $department, $context->scenarioKey(), $seedKey, true);
+        foreach ($a['items'] as [$materialKey, $qty]) {
+            $material = $this->jointMaterial($context, $materialKey);
+            if ($material === null) {
                 continue;
             }
-            $this->entityManager->flush();
-            $this->code(PublicCodeService::ENTITY_ACTIVITY, (string) $activity->getId(), $department, $context->scenarioKey(), $seedKey, true);
-            foreach ($a['items'] as [$materialKey, $qty]) {
-                $material = $materials[$materialKey] ?? null;
-                if (!$material instanceof MaterialItem) {
-                    continue;
-                }
-                $submitter = $material->getDepartmentId() === $partner->getId() ? $partner : $department;
-                $this->ensure($context, $report, $seedKey . ':' . str_replace(':', '.', $materialKey), ActivityItem::class, $version,
-                    static fn (): ActivityItem => (new ActivityItem())->setActivity($activity)->setMaterialItem($material)->setSubmitterDepartment($submitter)
-                        ->setIsConsumable($material->countsAsConsumableForActivity())->setCreatedByUser($activity->getCreatedByUser())->setStatus('confirmed'),
-                    ['qty' => (int) $qty],
-                    static fn (ActivityItem $e): array => ['qty' => $e->getQuantity()],
-                    static function (ActivityItem $e, array $d): void { $e->setQuantity($d['qty']); },
-                );
-            }
-            $this->entityManager->flush();
-            $activity->setItemCount(\count($this->entityManager->getRepository(ActivityItem::class)->findBy(['activityId' => $activity->getId(), 'parentActivityItemId' => null])));
+            $submitter = $partner !== null && $material->getDepartmentId() === $partner->getId() ? $partner : $department;
+            $this->ensure($context, $report, $seedKey . ':' . str_replace(':', '.', $materialKey), ActivityItem::class, $version,
+                static fn (): ActivityItem => (new ActivityItem())->setActivity($activity)->setMaterialItem($material)->setSubmitterDepartment($submitter)
+                    ->setIsConsumable($material->countsAsConsumableForActivity())->setCreatedByUser($activity->getCreatedByUser())->setStatus('confirmed'),
+                ['qty' => (int) $qty],
+                static fn (ActivityItem $e): array => ['qty' => $e->getQuantity()],
+                static function (ActivityItem $e, array $d): void { $e->setQuantity($d['qty']); },
+            );
         }
+        $this->entityManager->flush();
+        $activity->setItemCount(\count($this->entityManager->getRepository(ActivityItem::class)->findBy(['activityId' => $activity->getId(), 'parentActivityItemId' => null])));
+
+        return $activity;
+    }
+
+    /** Material einer Zeile aus `jointActivities` («sued:<key>» = Partner); null, wenn der Seed es (noch) nicht angelegt hat. */
+    public function jointMaterial(SeedContext $context, string $materialKey): ?MaterialItem
+    {
+        $prefix = $this->def()['partner']['prefix'] . ':';
+        $key = str_starts_with($materialKey, $prefix) ? 'partner:material:' . substr($materialKey, \strlen($prefix)) : 'material:' . $materialKey;
+
+        return $this->seeded($context, $context->scenarioKey() . ':inventar:' . $key, MaterialItem::class);
+    }
+
+    /**
+     * @template T of object
+     *
+     * @param class-string<T> $class
+     *
+     * @return T|null
+     */
+    private function seeded(SeedContext $context, string $seedKey, string $class): ?object
+    {
+        $record = $context->findRecord($seedKey);
+
+        return $record !== null ? $this->entityManager->find($class, $record->getEntityId()) : null;
     }
 
     /**

@@ -12,18 +12,18 @@ use App\Service\Clock\BusinessClock;
 use App\Service\Demo\Organisation\DemoOrganisationCatalog;
 use App\Service\Demo\Organisation\DemoOrganisationSeeder;
 use App\Service\Demo\Organisation\SyncReport;
-use App\Service\Demo\Scenario\Action\DepartmentActivityMaterialAction;
+use App\Service\Demo\Scenario\Action\DepartmentActivityPlanAction;
 
 /**
- * Normales Demo-Department. Zeitleiste (Katalog `timeline`): Ausgabe und Rücknahme des Materials der gemeinsamen bzw.
- * Gruppen-Aktivitäten beim Vorspringen der Uhr, nur lokal und auf Develop. Rückwärts springen (und der Reset) setzt diese
- * Aktivitäten auf «genehmigt» zurück und spielt bis zum Ziel neu ab; der übrige Seed-Inhalt bleibt unberührt.
+ * Normales Demo-Department. Zeitleiste (Katalog `timeline`): Lager und Anlässe über rund anderthalb Jahre, vom Entwurf bis
+ * zum Abschluss; Materialbewegungen nur lokal und auf Develop. Rückwärts springen (und der Reset) entfernt diese Aktivitäten und
+ * spielt bis zum Ziel neu ab; der übrige Seed-Inhalt bleibt unberührt.
  */
 final class MaterialverwaltungScenario extends AbstractCatalogScenario implements DemoRewindableScenario
 {
     use InitialisesCatalogClock;
 
-    public function __construct(DemoOrganisationSeeder $organisationSeeder, private DemoScenarioIdentity $identity, private DemoOrganisationCatalog $catalog, private BusinessClock $clock, private DemoDepartmentActivitySeedService $activities, private DemoDepartmentDisplaySeedService $displays, private DemoDepartmentInventorySeedService $inventory, private DemoTimelinePlayer $player, private DepartmentActivityMaterialAction $materialFlow)
+    public function __construct(DemoOrganisationSeeder $organisationSeeder, private DemoScenarioIdentity $identity, private DemoOrganisationCatalog $catalog, private BusinessClock $clock, private DemoDepartmentActivitySeedService $activities, private DemoDepartmentDisplaySeedService $displays, private DemoDepartmentInventorySeedService $inventory, private DemoTimelinePlayer $player, private DepartmentActivityPlanAction $plan)
     {
         parent::__construct($organisationSeeder);
     }
@@ -33,7 +33,7 @@ final class MaterialverwaltungScenario extends AbstractCatalogScenario implement
         return true;
     }
 
-    /** Zeitleisten-Aktivitäten zurück auf «genehmigt», Schritte vergessen, Uhr auf den Ausgangspunkt. */
+    /** Zeitleisten-Aktivitäten entfernen, Schritte vergessen, Uhr auf den Ausgangspunkt. */
     public function reset(SeedContext $context): SeedResult
     {
         $department = $context->requireDepartment();
@@ -43,7 +43,7 @@ final class MaterialverwaltungScenario extends AbstractCatalogScenario implement
             $this->clock->travelTo($department, $origin);
         }
 
-        return SeedResult::ok('Zeitleiste zurückgesetzt (Ausgabe/Rücknahme rückgängig, Uhr auf Ausgangspunkt).', 0, 0);
+        return SeedResult::ok('Zeitleiste zurückgesetzt (Lager und Anlässe entfernt, Uhr auf Ausgangspunkt).', 0, 0);
     }
 
     public function rewindTo(SeedContext $context, \DateTimeInterface $target): void
@@ -59,7 +59,7 @@ final class MaterialverwaltungScenario extends AbstractCatalogScenario implement
             $keys[(string) ($step->params['activity'] ?? '')] = true;
         }
         foreach (array_keys($keys) as $key) {
-            $this->materialFlow->undo($context, (string) $key);
+            $this->plan->undo($context, (string) $key);
         }
         $this->player->forgetSteps($this);
     }
@@ -86,6 +86,7 @@ final class MaterialverwaltungScenario extends AbstractCatalogScenario implement
 
     protected function syncContent(SeedContext $context, SyncReport $report): void
     {
+        $this->adoptApprovedActivities($context);
         $this->activities->sync($context, $report, $this->catalog->version());
         $this->inventory->sync($context, $report, $this->catalog->version());
         $this->displays->sync($context, $report);
@@ -93,7 +94,33 @@ final class MaterialverwaltungScenario extends AbstractCatalogScenario implement
 
     protected function verifyContent(SeedContext $context): array
     {
-        return array_merge(parent::verifyContent($context), $this->activities->verifyScenario($context), $this->inventory->verifyScenario($context), $this->displays->verifyScenario($context));
+        $violations = array_merge(parent::verifyContent($context), $this->activities->verifyScenario($context), $this->inventory->verifyScenario($context), $this->displays->verifyScenario($context));
+
+        return $this->player->withoutPending($this, $context->requireDepartment(), $violations);
+    }
+
+    /**
+     * Bestand aus der Zeit, als der Seed die Aktivitäten direkt als «genehmigt» anlegte: die Planungs-Schritte gelten dort als gespielt.
+     * Der nächste Rückwärtssprung oder Reset baut sie dann aus der Zeitleiste neu auf.
+     */
+    private function adoptApprovedActivities(SeedContext $context): void
+    {
+        $plan = [];
+        foreach ($this->player->steps($this->key(), $this->catalogOrigin()) as $step) {
+            if ($step->action === DepartmentActivityPlanAction::KEY) {
+                $plan[(string) $step->params['activity']][(string) $step->params['step']] = $step;
+            }
+        }
+        $department = $context->requireDepartment();
+        foreach ($plan as $activity => $steps) {
+            if ($context->findRecord($this->key() . ':inventar:' . DemoDepartmentInventorySeedService::jointActivityKey((string) $activity)) === null
+                || !isset($steps['create']) || $context->findRecord($steps['create']->seedKey($this->key())) !== null) {
+                continue;
+            }
+            foreach ($steps as $step) {
+                $context->record($step->seedKey($this->key()), $department, (string) $department->getId());
+            }
+        }
     }
 
     public function clockOrigin(Department $department): ?\DateTimeInterface

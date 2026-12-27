@@ -11,6 +11,18 @@ export interface DepartmentClockPreset {
   at: string
 }
 
+export type DepartmentClockPointKey = 'created' | 'approved' | 'week_before' | 'packing' | 'during' | 'returned' | 'completed'
+
+/** Lager oder Anlass der Demo-Zeitleiste mit den Zeitpunkten, zu denen die Uhr springen kann (vom Server, nach Zeit sortiert). */
+export interface DepartmentClockEvent {
+  key: string
+  label: string
+  /** Naive Wandzeit `YYYY-MM-DDTHH:mm:ss`. */
+  start: string
+  end: string
+  points: Array<{ key: DepartmentClockPointKey; at: string }>
+}
+
 /** Fachzeit eines Departments (BusinessClock). Security-/Token-Zeit ist davon unabhängig. */
 export interface DepartmentClock {
   mode: DepartmentClockMode
@@ -21,6 +33,8 @@ export interface DepartmentClock {
   can_travel: boolean
   /** Leer für Departments ohne Grossanlass-Konfiguration. */
   presets?: DepartmentClockPreset[]
+  /** Nur im normalen Demo-Department (lokal und Develop), sonst leer. */
+  events?: DepartmentClockEvent[]
 }
 
 const base = (departmentId: string) => `/api/departments/${departmentId}/clock`

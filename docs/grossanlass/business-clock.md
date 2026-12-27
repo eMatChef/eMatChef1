@@ -51,7 +51,7 @@ Berechtigung serverseitig: Mitglied des Departments (kleinste Demo-/Dev-Berechti
 
 ## Frontend
 
-`ClockControl.vue` im `TopHeader` (zwischen Glocke und User-Menü), nur sichtbar bei `can_travel = true` (für jedes Department, nicht an `is_grossanlass` gekoppelt). Anzeige `04.11.2026 10:30 · DEMO`, läuft lokal weiter. Popover: Datum, Uhrzeit, ±1 h, ±1 Tag, Zurücksetzen. API ausschliesslich über `apiClient` (`api/departmentClock.ts`), State in `stores/businessClock.ts`. Nach einer Zeitreise erhöht der Store `revision`; `AppLayout` nutzt sie im `key` der Route-Komponente, damit Ansichten über ihr normales Laden neu aufgebaut werden (kein paralleler Datenmechanismus). Keine Phasen-Schnellsprünge.
+`ClockControl.vue` im `TopHeader` (zwischen Glocke und User-Menü), nur sichtbar bei `can_travel = true` (für jedes Department, nicht an `is_grossanlass` gekoppelt). Anzeige `04.11.2026 10:30 · DEMO`, läuft lokal weiter. Popover: Datum, Uhrzeit, ±1 h, ±1 Tag, Zurücksetzen. API ausschliesslich über `apiClient` (`api/departmentClock.ts`), State in `stores/businessClock.ts`. Nach einer Zeitreise erhöht der Store `revision`; `AppLayout` nutzt sie im `key` der Route-Komponente, damit Ansichten über ihr normales Laden neu aufgebaut werden (kein paralleler Datenmechanismus). Schnellwahl: Phasen des Grossanlasses (`presets`); im normalen Demo-Department je Lager ein Knopf mit Auswahlfenster (`events`, [DEPARTMENT.md §4](../demo/scenarios/DEPARTMENT.md#4-zeitstrahl)). «Heute» für Listen und Fristen im Frontend: `businessToday()` (Startseite, Aktivitätenliste, Esswaren-Ablauf).
 
 **Bekannte Einschränkung (bewusst):** Eine Zeitreise remountet die aktuelle Route und kann ungespeicherte Formulareingaben verwerfen. Ein eigener Refresh-/Event-Mechanismus ist nicht gebaut.
 

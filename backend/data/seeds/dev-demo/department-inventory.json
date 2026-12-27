@@ -62,7 +62,9 @@
     { "key": "sirup", "name": "Himbeersirup 1.5 l", "category": "esswaren", "slot": "e/1", "qty": 12, "consumable": true, "food": true, "expiry": "2027-08-31", "unitPrice": 4.8 },
     { "key": "militaerbiskuit", "name": "Militärbiskuit", "category": "esswaren", "slot": "e/1", "qty": 40, "consumable": true, "food": true, "expiry": "2027-06-30", "unitPrice": 1.9 },
     { "key": "bouillon", "name": "Gemüsebouillon 1 kg", "category": "esswaren", "slot": "e/1", "qty": 3, "consumable": true, "food": true, "expiry": "2027-12-31", "unitPrice": 12, "minStock": 4 },
-    { "key": "kaffee", "supplier": "grosshandel", "name": "Kaffee gemahlen 1 kg", "category": "esswaren", "slot": "e/1", "qty": 4, "consumable": true, "food": true, "expiry": "2027-03-10", "unitPrice": 14, "description": "Läuft am 10.3.2027 ab: erscheint in der Ablaufwarnung." }
+    { "key": "kaffee", "supplier": "grosshandel", "name": "Kaffee gemahlen 1 kg", "category": "esswaren", "slot": "e/1", "qty": 4, "consumable": true, "food": true, "expiry": "2027-03-10", "unitPrice": 14, "description": "Läuft am 10.3.2027 ab: erscheint in der Ablaufwarnung." },
+    { "key": "haferflocken", "supplier": "grosshandel", "name": "Haferflocken 1 kg", "category": "esswaren", "slot": "e/1", "qty": 8, "consumable": true, "food": true, "expiry": "2028-07-31", "unitPrice": 2.6 },
+    { "key": "konfituere", "supplier": "grosshandel", "name": "Erdbeerkonfitüre 1 kg", "category": "esswaren", "slot": "e/1", "qty": 6, "consumable": true, "food": true, "expiry": "2028-05-31", "unitPrice": 5.4 }
   ],
   "combos": [
     { "key": "kuechenkiste", "name": "Küchenkiste Lager", "category": "kueche", "type": "physical_combo", "slot": "b/1", "parts": [["kochkessel", 1], ["pfanne", 2], ["kelle", 2], ["ruestmesser", 6], ["abwaschbecken", 1]], "description": "Gepackte Kiste für eine Lagerküche bis 30 Personen." },
@@ -117,7 +119,7 @@
     "camp": [["spatz", 2], ["kochkessel", 1], ["pfanne", 2], ["gaskocher", 1], ["wasserkanister", 4], ["kuehlbox", 1], ["penne", 3], ["reis", 2], ["gaskartusche", 4]],
     "event": [["stromverteiler", 1], ["kabelrolle", 2], ["scheinwerfer", 2], ["sarasani", 1], ["funkgeraet", 4], ["abfallsack", 20]]
   },
-  "_partnerComment": "partner: Material eines zweiten Departments (Schlüssel aus organisations.json departments) für das gemeinsame Lager. jointActivities: Aktivitäten mit Material aus beiden Departments (Material «sued:<key>» = Partner, mit Partner-Department als Einreicher) bzw. einer Gruppe; Status genehmigt. Ausgabe und Rücknahme laufen über die Zeitleiste (organisations.json materialverwaltung.timeline, nur lokal/dev).",
+  "_partnerComment": "partner: Material eines zweiten Departments (Schlüssel aus organisations.json departments) für das gemeinsame Lager. jointActivities: Aktivitäten mit Material aus beiden Departments (Material «sued:<key>» = Partner, mit Partner-Department als Einreicher) bzw. einer Gruppe. Erstellen, Einreichen, Genehmigen, Packen, Ausgabe, Meldungen, Rücknahme und Abschluss laufen über die Zeitleiste (organisations.json materialverwaltung.timeline; Materialbewegungen nur lokal/dev).",
   "partner": {
     "department": "abteilung-sued",
     "prefix": "sued",
@@ -141,6 +143,31 @@
       "key": "woelfe-waldtag", "name": "Wölfe: Waldtag", "type": "activity", "group": "woelfe", "responsible": "leader1",
       "start": "2027-05-22 09:00:00", "end": "2027-05-22 17:00:00",
       "items": [["fussball", 2], ["leibchen", 16], ["seil", 1], ["stirnlampe", 4]]
+    },
+    {
+      "key": "sola-2027", "name": "Sommerlager 2027", "type": "camp", "group": "pfadis", "responsible": "leader2",
+      "start": "2027-07-10 10:00:00", "end": "2027-07-24 14:00:00",
+      "items": [["spatz", 6], ["sarasani", 1], ["blache", 20], ["zeltstange", 30], ["hering", 120], ["kochkessel", 3], ["pfanne", 4], ["kelle", 4], ["ruestmesser", 10], ["gaskocher", 2], ["kuehlbox", 2], ["wasserkanister", 8], ["beil", 4], ["saege", 3], ["spaten", 4], ["seil", 6], ["funkgeraet", 4], ["apotheke", 2], ["penne", 6], ["reis", 4], ["tomatensauce", 12], ["gaskartusche", 12], ["wc-papier", 48]]
+    },
+    {
+      "key": "hela-2027", "name": "Herbstlager Wölfe", "type": "camp", "group": "woelfe", "responsible": "leader1",
+      "start": "2027-10-02 10:00:00", "end": "2027-10-09 14:00:00",
+      "items": [["kochkessel", 2], ["pfanne", 3], ["kelle", 3], ["wasserkanister", 4], ["stirnlampe", 12], ["fussball", 3], ["leibchen", 20], ["seil", 3], ["apotheke", 1], ["bouillon", 2], ["abfallsack", 20]]
+    },
+    {
+      "key": "waldweihnacht-2027", "name": "Waldweihnacht", "type": "event", "group": "pios", "responsible": "leader3",
+      "start": "2027-12-18 16:00:00", "end": "2027-12-18 22:00:00",
+      "items": [["sarasani", 1], ["blache", 10], ["kochkessel", 2], ["kelle", 2], ["scheinwerfer", 2], ["kabelrolle", 2], ["stirnlampe", 10]]
+    },
+    {
+      "key": "pfila-2028", "name": "Pfingstlager 2028", "type": "camp", "group": "pfadis", "responsible": "leader2",
+      "start": "2028-06-02 16:00:00", "end": "2028-06-05 15:00:00",
+      "items": [["spatz", 5], ["blache", 10], ["zeltstange", 16], ["hering", 80], ["kochkessel", 2], ["pfanne", 3], ["gaskocher", 1], ["wasserkanister", 5], ["seil", 3], ["apotheke", 1], ["gaskartusche", 6]]
+    },
+    {
+      "key": "sola-2028", "name": "Sommerlager 2028", "type": "camp", "group": "pfadis", "responsible": "leader2",
+      "start": "2028-07-08 10:00:00", "end": "2028-07-22 14:00:00",
+      "items": [["spatz", 6], ["sarasani", 1], ["blache", 24], ["zeltstange", 36], ["hering", 140], ["kochkessel", 3], ["pfanne", 5], ["kelle", 4], ["ruestmesser", 12], ["gaskocher", 2], ["kuehlbox", 2], ["wasserkanister", 8], ["beil", 4], ["saege", 3], ["spaten", 4], ["seil", 6], ["funkgeraet", 4], ["apotheke", 2], ["haferflocken", 5], ["gaskartusche", 12], ["wc-papier", 48]]
     }
   ]
 }
