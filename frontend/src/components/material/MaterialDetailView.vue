@@ -2386,7 +2386,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted, onDeactivated, watch, nextTick } from 'vue'
+import { ref, reactive, computed, onActivated, onMounted, onDeactivated, watch, nextTick } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import {
   getMaterial,
@@ -6629,8 +6629,14 @@ function closeAllDetailModals() {
   moveBatch.value = null
 }
 
+let wasDeactivated = false
 onDeactivated(() => {
+  wasDeactivated = true
   closeAllDetailModals()
+})
+/** Zurück aus einer anderen Ansicht (z. B. Werkstatt): Bestand und Status still nachladen, Eingaben bleiben. */
+onActivated(() => {
+  if (wasDeactivated) void loadMaterial({ silent: true })
 })
 
 async function loadSparePartsCategoryId() {

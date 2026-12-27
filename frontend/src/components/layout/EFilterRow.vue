@@ -22,8 +22,8 @@ defineOptions({ name: 'EFilterRow' })
 }
 
 .e-filter-row :deep(.e-filter-row__search) {
-  flex: 1 1 160px;
-  min-width: 0;
+  flex: 1 1 14rem;
+  min-width: 14rem;
   max-width: none;
 }
 
@@ -58,11 +58,14 @@ defineOptions({ name: 'EFilterRow' })
   line-height: 1.2;
 }
 
-@media (max-width: 640px) {
+/* Zu schmal für eine Zeile: umbrechen statt Felder überlappen */
+@media (max-width: 1200px) {
   .e-filter-row--nowrap {
     flex-wrap: wrap;
   }
+}
 
+@media (max-width: 640px) {
   .e-filter-row :deep(.e-filter-row__search) {
     flex: 1 1 100%;
   }

@@ -107,12 +107,17 @@ class DemoDepartmentInventorySeedService
         }
 
         $categories = [];
+        // Baum der Kategorievorlage (frontend/src/config/standardCategoryTemplates.ts), Hauptkategorien vor ihren Unterkategorien
         foreach ($def['categories'] as $i => $c) {
+            $parent = isset($c['parent']) ? ($categories[$c['parent']] ?? null) : null;
             $categories[$c['key']] = $this->ensure($context, $report, $p . 'kategorie:' . $c['key'], Category::class, $version,
                 static fn (): Category => (new Category())->setDepartment($department),
-                ['name' => $c['name'], 'sort' => $i * 10],
-                static fn (Category $e): array => ['name' => $e->getName(), 'sort' => $e->getSortOrder()],
-                static function (Category $e, array $d): void { $e->setName($d['name'])->setSortOrder($d['sort']); },
+                ['name' => $c['name'], 'sort' => $i * 10] + ($parent instanceof Category ? ['parent' => $parent->getId()] : []),
+                // parent nur wenn gesetzt, damit der gespeicherte Vergleichswert früherer Syncs gültig bleibt
+                static fn (Category $e): array => ['name' => $e->getName(), 'sort' => $e->getSortOrder()] + ($e->getParentId() !== null ? ['parent' => $e->getParentId()] : []),
+                function (Category $e, array $d): void {
+                    $e->setName($d['name'])->setSortOrder($d['sort'])->setParent(isset($d['parent']) ? $this->entityManager->find(Category::class, $d['parent']) : null);
+                },
             );
         }
 

@@ -1073,6 +1073,7 @@ import { filterMediaPhotos, normalizeMediaPhotos } from '@/api/media'
 import type { MediaPhoto } from '@/api/media'
 import PhotoGallery from '@/components/media/PhotoGallery.vue'
 import PhotoUpload from '@/components/media/PhotoUpload.vue'
+import { useDepartmentLiveRefresh } from '@/composables/useDepartmentLiveRefresh'
 import WorkshopComboParts from '@/components/workshop/WorkshopComboParts.vue'
 import WorkshopTriageDialog from '@/components/workshop/WorkshopTriageDialog.vue'
 import WorkshopRepairOrdersDialog from '@/components/workshop/WorkshopRepairOrdersDialog.vue'
@@ -1557,10 +1558,10 @@ const completionMaterialCostHint = computed(() => {
 })
 
 // === Methods ===
-async function loadData() {
+async function loadData(opts?: { silent?: boolean }) {
   if (!currentDepartmentId.value) return
 
-  isLoading.value = true
+  isLoading.value = !opts?.silent
   try {
     const listOpts = materialFilterId.value ? { material_item_id: materialFilterId.value } : undefined
     const [ticketsData, statsData, workshopSettings] = await Promise.all([
@@ -1587,8 +1588,14 @@ async function loadData() {
     isLoading.value = false
   }
 
-  await tryOpenTicketFromQuery()
+  if (!opts?.silent) await tryOpenTicketFromQuery()
 }
+
+useDepartmentLiveRefresh({
+  departmentId: currentDepartmentId,
+  reload: loadData,
+  isBusy: () => isLoading.value,
+})
 
 function clearMaterialFilter() {
   const nextQuery = { ...route.query }
