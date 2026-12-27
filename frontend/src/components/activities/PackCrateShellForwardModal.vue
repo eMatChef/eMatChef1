@@ -7,6 +7,7 @@ import PackRepackIssueRow from '@/components/activities/PackRepackIssueRow.vue'
 import PackModalFooter from '@/components/activities/PackModalFooter.vue'
 import PackShellMiniCountRow from '@/components/activities/PackShellMiniCountRow.vue'
 import type { PackCrateShellPeekSection } from '@/components/activities/PackCrateShellInlinePanel.vue'
+import MaterialChecksPanel from '@/components/material/MaterialChecksPanel.vue'
 import type { ActivityIssueReportRow } from '@/api/activities'
 import { getMaterialStorageLocations } from '@/api/materials'
 import {
@@ -533,6 +534,7 @@ function asCheckLine(sec: PackCrateShellPeekSection, line: PackCrateShellPeekSec
       >
         {{ historyPrefillHint }}
       </p>
+      <MaterialChecksPanel v-if="open && containerBatchId" :department-id="departmentId" :batch-id="containerBatchId" />
     </template>
 
     <div class="pack-shell-forward-preview">

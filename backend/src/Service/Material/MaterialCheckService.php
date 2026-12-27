@@ -124,7 +124,7 @@ class MaterialCheckService
             )
             SELECT COALESCE(checked.material_item_id, returned.material_item_id) AS material_item_id,
                    COALESCE(checked.container_batch_id, returned.container_batch_id) AS container_batch_id,
-                   b.material_item_id AS container_material_id,
+                   b.material_item_id AS container_material_id, COALESCE(NULLIF(b.serial_number, ''), b.label) AS container_code,
                    checked.created_at AS checked_at, checked.occasion, checked.result, checked.activity_id, a.name AS activity_name,
                    checked.inventory_task_id, t.title AS inventory_title, NULLIF(TRIM(CONCAT(p.first_name, ' ', p.last_name)), '') AS checked_by,
                    returned.created_at AS unchecked_since, returned.activity_id AS returned_activity_id, ra.name AS returned_activity_name

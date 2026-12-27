@@ -186,6 +186,7 @@ export const HELP_PAGES: Record<string, HelpPage> = {
   Tasks: { area: 'department', topic: 'tasks' },
   TasksGeneral: { area: 'department', topic: 'tasks' },
   TasksInventory: { area: 'department', topic: 'tasks' },
+  TasksInventoryCount: { area: 'department', topic: 'tasks' },
   TasksPrint: { area: 'department', topic: 'tasks' },
   NotificationsCenter: { area: 'department', topic: 'notifications' },
   GlobalSearch: { area: 'department', topic: 'search' },

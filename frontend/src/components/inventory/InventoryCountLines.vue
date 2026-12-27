@@ -22,15 +22,23 @@
 import { reactive, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PackShellMiniCountRow from '@/components/activities/PackShellMiniCountRow.vue'
-import type { InventoryTaskLine } from '@/api/inventoryTasks'
+
+/** Zähldialog einer Inspektion aus der Werkstatt */
+export interface CountLine {
+  id: string
+  material_item_id?: string | null
+  material_name?: string | null
+  expected_qty: number
+  counted_qty?: number | null
+}
 
 const props = defineProps<{
-  lines: InventoryTaskLine[]
+  lines: CountLine[]
   disabled?: boolean
 }>()
 
 const emit = defineEmits<{
-  'update:lines': [lines: InventoryTaskLine[]]
+  'update:lines': [lines: CountLine[]]
 }>()
 
 const { t } = useI18n()
@@ -49,7 +57,7 @@ watch(
   { immediate: true },
 )
 
-function lineLabel(line: InventoryTaskLine): string {
+function lineLabel(line: CountLine): string {
   return line.material_name || line.material_item_id || line.id
 }
 

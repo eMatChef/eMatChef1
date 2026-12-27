@@ -30,6 +30,7 @@ import { indexLatestCrateCheckByPackItemAndLeg } from '@/components/activities/p
 import type { PackWorkflowProfile } from '@/components/activities/packWorkflowProfile'
 import { getBackendStage, type PackStage } from '@/components/activities/packStageQuantities'
 import EButton from '@/components/form/base/EButton.vue'
+import MaterialChecksPanel from '@/components/material/MaterialChecksPanel.vue'
 import { useMaterialJourneySheetDialog } from '@/composables/useMaterialJourneySheetDialog'
 import { peekSectionsForJourneyContainer } from '@/composables/useMaterialJourneyCrateSections'
 import type { MaterialJourneyCratePeekMaps } from '@/composables/materialJourneyCratePeekLoad'
@@ -484,6 +485,7 @@ async function onPhysComboStoreConfirm(): Promise<void> {
           <p class="material-journey-sheet__subtitle text-muted">
             {{ subtitle }}
           </p>
+          <MaterialChecksPanel v-if="container.container_batch_id" :department-id="departmentId" :batch-id="container.container_batch_id" />
         </div>
       </header>
 

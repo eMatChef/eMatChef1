@@ -292,10 +292,10 @@ class WarehouseStockReader
 
         // Kisten: alles, worin etwas liegt oder was als Kiste geführt ist
         $containers = $conn->fetchAllAssociative(<<<'SQL'
-            SELECT b.id, m.name, COALESCE(NULLIF(b.serial_number, ''), NULLIF(b.label, '')) AS code, combo.name AS combo
+            SELECT b.id, m.name, COALESCE(NULLIF(b.serial_number, ''), NULLIF(b.label, '')) AS code, combo.name AS combo, combo.id AS combo_id
             FROM material_batch b
             JOIN material_item m ON m.id = b.material_item_id
-            LEFT JOIN LATERAL (SELECT c.name FROM material_item c WHERE c.linked_container_batch_id = b.id AND c.deleted_at IS NULL ORDER BY c.id LIMIT 1) combo ON true
+            LEFT JOIN LATERAL (SELECT c.id, c.name FROM material_item c WHERE c.linked_container_batch_id = b.id AND c.deleted_at IS NULL ORDER BY c.id LIMIT 1) combo ON true
             WHERE m.department_id = :dep AND (b.is_container OR m.is_container OR combo.name IS NOT NULL
                 OR EXISTS (SELECT 1 FROM batch_storage_allocation a WHERE a.container_batch_id = b.id))
             SQL, ['dep' => $departmentId]);
@@ -315,6 +315,7 @@ class WarehouseStockReader
             $c = $byId[$id];
             $name = $c['combo'] ?? $c['name'];
             $add('c:' . $id, 'container', $c['code'] !== null && $c['code'] !== $name ? $name . ' (' . $c['code'] . ')' : $name, $parent);
+            $places['c:' . $id]['combo_id'] = $c['combo_id'];
         };
         foreach (array_keys($byId) as $id) {
             $resolve((string) $id, 0);

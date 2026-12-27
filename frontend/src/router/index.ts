@@ -2334,6 +2334,16 @@ const routes: RouteRecordRaw[] = [
                 },
               },
               {
+                path: 'inventory/:taskId',
+                name: 'TasksInventoryCount',
+                component: () => import('@/views/TasksInventoryCountView.vue'),
+                meta: {
+                  ...routeHead('tasksInventory'),
+                  denyDepartmentRoles: DENY_BASIC_MEMBER_ROLES,
+                  denyRedirectTo: { name: 'TasksGeneral' },
+                },
+              },
+              {
                 path: 'druck',
                 name: 'TasksPrint',
                 component: () => import('@/views/TasksPrintView.vue'),

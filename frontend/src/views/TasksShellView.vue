@@ -66,7 +66,7 @@ const activeShellTab = computed(() => {
   if (route.name === 'TasksGaMaster') return 'ga-master'
   if (route.name === 'TasksGaMine') return 'ga-mine'
   if (route.name === 'TasksPrint') return 'print'
-  if (route.name === 'TasksInventory') return 'inventory'
+  if (route.name === 'TasksInventory' || route.name === 'TasksInventoryCount') return 'inventory'
   return 'general'
 })
 

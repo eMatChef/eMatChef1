@@ -225,6 +225,8 @@ const VALUE_LABELS: Record<string, string> = {
   'batch.origin': 'components.batchOwnership.origins',
   'batch.owner_kind': 'components.batchOwnership.owners',
   'movement.kind': 'components.materialMovements.kinds',
+  'check.occasion': 'components.materialCheck.occasions',
+  'check.result': 'components.materialCheck.results',
 }
 
 function formatValue(val: unknown, field = ''): string {

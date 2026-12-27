@@ -9,7 +9,7 @@ namespace App\Service\Inventory;
  * (Momentaufnahme von {@see WarehouseStockReader}).
  *
  * @phpstan-type Row array{material_id: string, material_name: string, category_id: string|null, batch_id: string, allocation_id: string|null, serial: string|null, serialized: bool, owner: string|null, place: string, qty: int, away: int, activities: array<string, true>}
- * @phpstan-type Place array{key: string, kind: string, name: string, label: string, parents: list<string>}
+ * @phpstan-type Place array{key: string, kind: string, name: string, label: string, parents: list<string>, combo_id?: string|null}
  * @phpstan-type Position array{material_id: string, material_name: string, batch_id: string|null, serial: string|null, place: string, qty: int, away: int, owners: list<string>, activities: list<string>}
  */
 final class WarehouseStock
