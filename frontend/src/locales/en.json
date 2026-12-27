@@ -3286,6 +3286,21 @@
         "during_event": "During event",
         "teardown": "Teardown",
         "months_after_2": "2 months after"
+      },
+      "events": {
+        "title": "Camps and events",
+        "period": "{start} to {end}",
+        "current": "Current state",
+        "next": "Next event",
+        "points": {
+          "created": "Activity created",
+          "approved": "Approved",
+          "week_before": "One week before",
+          "packing": "While packing",
+          "during": "During the event",
+          "returned": "Material returned",
+          "completed": "Stored and completed"
+        }
       }
     },
     "onboardingResume": "Continue onboarding",
@@ -6992,6 +7007,9 @@
       "valPickBox": "Select box / bag",
       "valPickRackSlot": "Select rack and bin",
       "valQtyMin": "Quantity must be at least 1",
+      "qtyReason": "Reason for the quantity change",
+      "qtyReasonPlaceholder": "e.g. counted, entered incorrectly",
+      "valQtyReason": "Enter a reason for the quantity change",
       "valAllocationsSum": "Storage rows: total must be {qty} pcs.",
       "saveError": "Could not save the lot",
       "receiptHint": "Lot: {name}",
@@ -7514,6 +7532,7 @@
       "tabRental": "Rental",
       "tabArchive": "Archive",
       "tabArchiveCount": "Archive ({count})",
+      "tabMovements": "Movements",
       "tabHistory": "History log",
       "labelNameDb": "Name (in database)",
       "optionalShort": "(optional)",
@@ -8002,6 +8021,33 @@
       "logErrorSaveMaterial": "Error saving:",
       "logErrorLoadUsedIn": "Error loading “used in”:"
     },
+    "materialMovements": {
+      "date": "Date",
+      "kind": "Type",
+      "qty": "Quantity",
+      "balance": "Stock after",
+      "batch": "Lot",
+      "reason": "Reason",
+      "person": "Person",
+      "allBatches": "All lots",
+      "empty": "No movements yet",
+      "errLoad": "Could not load movements",
+      "reversed": "reversed",
+      "reverse": "Reverse",
+      "reverseTitle": "Reverse booking",
+      "reverseHint": "The booking stays visible. A counter-booking restores the quantity.",
+      "reasonRequired": "Reason (required)",
+      "errReverse": "Could not reverse the booking",
+      "kinds": {
+        "opening": "Opening stock",
+        "received": "Received",
+        "consumed": "Consumed",
+        "disposed": "Disposed",
+        "converted": "Split",
+        "inventory_diff": "Stocktake difference",
+        "reversal": "Counter-booking"
+      }
+    },
     "logHistoryPanel": {
       "loading": "Loading history…",
       "empty": "No changes recorded yet",
@@ -8072,7 +8118,8 @@
         "to_container_batch_id": "Target box",
         "split_quantity": "Quantity split",
         "source_batch_id": "Source lot (ID)",
-        "public_code": "QR code"
+        "public_code": "QR code",
+        "movement.kind": "Booking type"
       },
       "logErrorLoad": "Error loading history:",
       "actions": {
@@ -8094,6 +8141,10 @@
           "split": "Split",
           "qr_created": "Lot QR code created",
           "qr_printed": "Lot QR code printed"
+        },
+        "movement": {
+          "booked": "Stock booked",
+          "reversed": "Booking reversed"
         }
       },
       "loadMore": "Load older",

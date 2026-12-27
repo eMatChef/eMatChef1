@@ -712,6 +712,8 @@ export interface AddBatchRequest {
 
 export interface UpdateBatchRequest {
   qty?: number
+  /** Pflicht, wenn sich `qty` ändert (wird als Inventurdifferenz gebucht) */
+  qty_reason?: string
   unit_price?: string | null
   status?: string
   notes?: string | null
@@ -801,6 +803,39 @@ export async function addBatch(
 export async function updateBatch(materialId: string, batchId: string, data: UpdateBatchRequest): Promise<MaterialBatch> {
   const response = await apiClient.patch<MaterialBatch>(`/api/materials/${materialId}/batches/${batchId}`, data)
   return response.data
+}
+
+export interface MaterialMovement {
+  id: string
+  kind: 'opening' | 'received' | 'consumed' | 'disposed' | 'converted' | 'inventory_diff' | 'reversal'
+  /** Mit Vorzeichen: Zugang positiv, Abgang negativ */
+  qty: number
+  /** Bestand (Artikel bzw. gefilterte Charge) nach der Buchung */
+  balance: number
+  occurred_at: string
+  reason: string | null
+  ref_type: string | null
+  ref_id: string | null
+  batch: { id: string; label: string | null; serial_number: string | null; acquired_on: string | null }
+  user_name: string | null
+  reversed: boolean
+  reversible: boolean
+}
+
+/** Bewegungsbuch, neueste zuerst. */
+export async function getMaterialMovements(
+  materialId: string,
+  { batchId = '', offset = 0 }: { batchId?: string; offset?: number } = {},
+): Promise<{ items: MaterialMovement[]; next_offset: number | null }> {
+  const response = await apiClient.get(`/api/materials/${materialId}/movements`, {
+    params: { batch_id: batchId || undefined, offset: offset || undefined },
+  })
+  return response.data
+}
+
+/** Gegenbuchung mit Pflichtgrund. */
+export async function reverseMaterialMovement(materialId: string, movementId: string, reason: string): Promise<void> {
+  await apiClient.post(`/api/materials/${materialId}/movements/${movementId}/reverse`, { reason })
 }
 
 export interface MoveBatchRequest {

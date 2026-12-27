@@ -3,8 +3,10 @@
 namespace App\Controller;
 
 use App\Entity\MaterialItem;
+use App\Entity\MaterialMovement;
 use App\Service\Log\LogService;
 use App\Security\Permission\DepartmentPermission;
+use App\Service\Material\MaterialStockService;
 use App\Service\Security\DepartmentPermissionChecker;
 use App\Entity\MaterialBatch;
 use App\Entity\BatchStorageAllocation;
@@ -53,6 +55,7 @@ class MaterialController extends AbstractController
         private LogService $logService,
         private MaterialBatchOwnershipService $batchOwnership,
         private WorkshopComboPartsService $workshopComboParts,
+        private MaterialStockService $stock,
     ) {}
 
     /**
@@ -665,7 +668,6 @@ class MaterialController extends AbstractController
                     
                     $batch = new MaterialBatch();
                     $batch->setMaterialItem($material);
-                    $batch->setQty(1); // Serialisiert = immer 1 Stück pro Batch
                     $batch->setIsInitial($index === 0);
                     $batch->setBatchType('initial');
                     $batch->setSerialNumber($serialEntry['serial_number']);
@@ -759,7 +761,7 @@ class MaterialController extends AbstractController
                         $batch->setSupplier($supplier);
                     }
                     
-                    $this->entityManager->persist($batch);
+                    $this->stock->receive($batch, 1);
                     $this->publicCodeService->ensureBatchPublicCode($batch, $this->getActorUserId());
                 }
                 $this->entityManager->flush();
@@ -779,7 +781,6 @@ class MaterialController extends AbstractController
 
                 $batch = new MaterialBatch();
                 $batch->setMaterialItem($material);
-                $batch->setQty((int)$data['initial_qty']);
                 $batch->setIsInitial(true);
                 $batch->setBatchType('initial');
                 $batch->setAcquiredOn($acquiredOnDate);
@@ -852,7 +853,7 @@ class MaterialController extends AbstractController
                 $this->applyBatchScanCodesFromPayload($batch, $data);
                 $this->applyBatchPackAndLengthFromPayload($batch, $data, $material);
 
-                $this->entityManager->persist($batch);
+                $this->stock->receive($batch, (int)$data['initial_qty']);
                 if (!$this->shouldSkipBatchPublicCode($material, $batch)) {
                     $this->publicCodeService->ensureBatchPublicCode($batch, $this->getActorUserId());
                 }
@@ -948,11 +949,10 @@ class MaterialController extends AbstractController
             if ($materialType === 'physical_combo') {
                 $comboBatch = new MaterialBatch();
                 $comboBatch->setMaterialItem($comboMaterial);
-                $comboBatch->setQty(1);
                 $comboBatch->setIsInitial(true);
                 $comboBatch->setBatchType('initial');
                 $comboBatch->setAcquiredOn(new \DateTime($data['purchase_date'] ?? 'now'));
-                $this->entityManager->persist($comboBatch);
+                $this->stock->receive($comboBatch, 1);
             }
 
             $sortOrder = 0;
@@ -1073,11 +1073,10 @@ class MaterialController extends AbstractController
             if ($materialType === 'physical_combo') {
                 $comboBatch = new MaterialBatch();
                 $comboBatch->setMaterialItem($comboMaterial);
-                $comboBatch->setQty(1);
                 $comboBatch->setIsInitial(true);
                 $comboBatch->setBatchType('initial');
                 $comboBatch->setAcquiredOn(new \DateTime($data['purchase_date'] ?? 'now'));
-                $this->entityManager->persist($comboBatch);
+                $this->stock->receive($comboBatch, 1);
 
                 $allocRes = $this->allocateInitialPhysicalComboBatch($comboBatch, $departmentId, $data);
                 if ($allocRes instanceof JsonResponse) {
@@ -1237,14 +1236,13 @@ class MaterialController extends AbstractController
             if ($isPhysicalCombo) {
                 $comboMainBatch = new MaterialBatch();
                 $comboMainBatch->setMaterialItem($comboMaterial);
-                $comboMainBatch->setQty(1);
                 $comboMainBatch->setIsInitial(true);
                 $comboMainBatch->setBatchType('initial');
                 $comboMainBatch->setAcquiredOn($acquiredOn);
                 if ($supplier) {
                     $comboMainBatch->setSupplier($supplier);
                 }
-                $this->entityManager->persist($comboMainBatch);
+                $this->stock->receive($comboMainBatch, 1);
             }
 
             $linkedContainerFromComponent = null;
@@ -1377,7 +1375,6 @@ class MaterialController extends AbstractController
                             }
                             $componentBatch = new MaterialBatch();
                             $componentBatch->setMaterialItem($componentMaterial);
-                            $componentBatch->setQty(1);
                             $componentBatch->setIsInitial(false);
                             $componentBatch->setBatchType('purchase');
                             $componentBatch->setSerialNumber($serialNumber);
@@ -1388,13 +1385,12 @@ class MaterialController extends AbstractController
                             if ($supplier) {
                                 $componentBatch->setSupplier($supplier);
                             }
-                            $this->entityManager->persist($componentBatch);
+                            $this->stock->receive($componentBatch, 1);
                             $qty = 1;
                         } else {
                             $qty = max(1, (int) ($input['qty'] ?? 1));
                             $componentBatch = new MaterialBatch();
                             $componentBatch->setMaterialItem($componentMaterial);
-                            $componentBatch->setQty($qty);
                             $componentBatch->setIsInitial(false);
                             $componentBatch->setBatchType('purchase');
                             $componentBatch->setAcquiredOn($acquiredOn);
@@ -1404,7 +1400,7 @@ class MaterialController extends AbstractController
                             if ($supplier) {
                                 $componentBatch->setSupplier($supplier);
                             }
-                            $this->entityManager->persist($componentBatch);
+                            $this->stock->receive($componentBatch, $qty);
                         }
                     } elseif ($tracking === 'serialized') {
                         $batchId = trim((string) ($input['batch_id'] ?? ''));
@@ -2158,7 +2154,6 @@ class MaterialController extends AbstractController
 
             $batch = new MaterialBatch();
             $batch->setMaterialItem($material);
-            $batch->setQty((int)$data['qty']);
             $batch->setIsInitial(false);
             $batch->setBatchType('purchase');
             $batch->setAcquiredOn($acquiredOnDate);
@@ -2249,7 +2244,7 @@ class MaterialController extends AbstractController
                 }
             }
 
-            $this->entityManager->persist($batch);
+            $this->stock->receive($batch, (int)$data['qty']);
             if (!$this->shouldSkipBatchPublicCode($material, $batch)) {
                 $this->publicCodeService->ensureMaterialPublicCode($material, $this->getActorUserId());
                 $this->publicCodeService->ensureBatchPublicCode($batch, $this->getActorUserId());
@@ -2428,7 +2423,6 @@ class MaterialController extends AbstractController
 
                 $batch = new MaterialBatch();
                 $batch->setMaterialItem($material);
-                $batch->setQty(1);
                 $batch->setIsInitial(false);
                 $batch->setBatchType('purchase');
                 $batch->setAcquiredOn($acquiredOnDate);
@@ -2522,7 +2516,7 @@ class MaterialController extends AbstractController
                 if ($useContainerBatch) {
                     $batch->setRack(null);
                     $batch->setSlot(null);
-                    $this->entityManager->persist($batch);
+                    $this->stock->receive($batch, 1);
                     $allocation = new BatchStorageAllocation();
                     $allocation->setBatch($batch);
                     $allocation->setContainerBatch($useContainerBatch);
@@ -2537,7 +2531,7 @@ class MaterialController extends AbstractController
                     if ($batchSlot) {
                         $batch->setSlot($batchSlot);
                     }
-                    $this->entityManager->persist($batch);
+                    $this->stock->receive($batch, 1);
                 }
 
                 $this->createHistoryEntry($material, 'batch.added', [
@@ -2642,10 +2636,16 @@ class MaterialController extends AbstractController
 
             if (isset($data['qty'])) {
                 $qty = (int)$data['qty'];
-                if ($qty <= 0) {
-                    return new JsonResponse(['error' => 'Menge muss größer als 0 sein'], 400);
+                if ($qty < 0) {
+                    return new JsonResponse(['error' => 'Menge darf nicht negativ sein'], 400);
                 }
-                $batch->setQty($qty);
+                if ($qty !== $batch->getQty()) {
+                    $reason = trim((string) ($data['qty_reason'] ?? ''));
+                    if ($reason === '') {
+                        return new JsonResponse(['error' => 'Grund für die geänderte Menge (qty_reason) ist Pflicht'], 400);
+                    }
+                    $this->stock->count($batch, $qty, $reason);
+                }
             }
 
             if (isset($data['unit_price'])) {
@@ -3174,11 +3174,11 @@ class MaterialController extends AbstractController
         $connection->beginTransaction();
 
         try {
-            $sourceBatch->setQty($sourceBatch->getQty() - $quantity);
+            $conversionGroupId = 'split_' . date('YmdHis') . '_' . substr(bin2hex(random_bytes(4)), 0, 8);
+            $this->stock->book($sourceBatch, -$quantity, MaterialMovement::CONVERTED, null, 'conversion', $conversionGroupId);
             if ($sourceBatch->getQty() === 0) {
                 $sourceBatch->setStatus('split_to_serial');
             }
-            $conversionGroupId = 'split_' . date('YmdHis') . '_' . substr(bin2hex(random_bytes(4)), 0, 8);
             $created = [];
 
             foreach ($serialEntries as $entry) {
@@ -3188,7 +3188,6 @@ class MaterialController extends AbstractController
 
                 $newBatch = new MaterialBatch();
                 $newBatch->setMaterialItem($material);
-                $newBatch->setQty(1);
                 $newBatch->setIsInitial(false);
                 $newBatch->setBatchType('split');
                 $newBatch->setStatus('active');
@@ -3258,7 +3257,7 @@ class MaterialController extends AbstractController
                 if ($useContainerBatch) {
                     $newBatch->setRack(null);
                     $newBatch->setSlot(null);
-                    $em->persist($newBatch);
+                    $this->stock->book($newBatch, 1, MaterialMovement::CONVERTED, null, 'conversion', $conversionGroupId);
                     $allocation = new BatchStorageAllocation();
                     $allocation->setBatch($newBatch);
                     $allocation->setContainerBatch($useContainerBatch);
@@ -3269,7 +3268,7 @@ class MaterialController extends AbstractController
                 } else {
                     $newBatch->setRack($batchRack);
                     $newBatch->setSlot($batchSlot);
-                    $em->persist($newBatch);
+                    $this->stock->book($newBatch, 1, MaterialMovement::CONVERTED, null, 'conversion', $conversionGroupId);
                 }
 
                 $created[] = [

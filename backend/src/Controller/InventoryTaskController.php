@@ -12,6 +12,7 @@ use App\Entity\WorkshopTicket;
 use App\Security\Permission\DepartmentPermission;
 use App\Security\Permission\DepartmentPermissionMatrix;
 use App\Service\Inventory\InventoryTaskLinkService;
+use App\Service\Material\InsufficientStockException;
 use App\Service\Inventory\InventoryTaskValidator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -143,7 +144,11 @@ class InventoryTaskController extends AbstractController
 
         $this->entityManager->persist($task);
         if ($status === InventoryTask::STATUS_COMPLETED) {
-            $this->inventoryTasks->logCounts($task);
+            try {
+                $this->inventoryTasks->applyCounts($task);
+            } catch (InsufficientStockException $e) {
+                return new JsonResponse(['error' => $e->getMessage()], 409);
+            }
         }
         $this->entityManager->flush();
 
@@ -203,7 +208,11 @@ class InventoryTaskController extends AbstractController
 
         $task->updateTimestamps();
         if ($task->getStatus() === InventoryTask::STATUS_COMPLETED) {
-            $this->inventoryTasks->logCounts($task, $loggedLines);
+            try {
+                $this->inventoryTasks->applyCounts($task, $loggedLines);
+            } catch (InsufficientStockException $e) {
+                return new JsonResponse(['error' => $e->getMessage()], 409);
+            }
         }
         $this->entityManager->flush();
 

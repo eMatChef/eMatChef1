@@ -3538,6 +3538,21 @@
         "during_event": "Während Event",
         "teardown": "Abbau",
         "months_after_2": "2 Monate danach"
+      },
+      "events": {
+        "title": "Lager und Anlässe",
+        "period": "{start} bis {end}",
+        "current": "Aktueller Stand",
+        "next": "Nächstes Ereignis",
+        "points": {
+          "created": "Aktivität erstellt",
+          "approved": "Genehmigt",
+          "week_before": "Eine Woche vorher",
+          "packing": "Beim Packen",
+          "during": "Während dem Anlass",
+          "returned": "Material zurück",
+          "completed": "Eingelagert und abgeschlossen"
+        }
       }
     },
     "onboardingResume": "Onboarding fortsetzen",
@@ -8897,6 +8912,9 @@
       "valPickBox": "Kiste/Tasche wählen",
       "valPickRackSlot": "Gestell und Fach wählen",
       "valQtyMin": "Menge muss mindestens 1 sein",
+      "qtyReason": "Grund der Mengenänderung",
+      "qtyReasonPlaceholder": "z. B. gezählt, falsch erfasst",
+      "valQtyReason": "Grund der Mengenänderung angeben",
       "valAllocationsSum": "Lagerplätze: Summe muss {qty} Stk. ergeben",
       "saveError": "Fehler beim Speichern der Charge",
       "receiptHint": "Charge: {name}",
@@ -9435,6 +9453,7 @@
       "tabRental": "Vermietung",
       "tabArchive": "Archiv",
       "tabArchiveCount": "Archiv ({count})",
+      "tabMovements": "Bewegungen",
       "tabHistory": "History Log",
       "labelNameDb": "Name (in der Datenbank)",
       "labelCode": "Code",
@@ -9966,6 +9985,33 @@
       "valueLoan": "Leihwert je Stück",
       "valueGift": "Geschenkwert je Stück"
     },
+    "materialMovements": {
+      "date": "Datum",
+      "kind": "Art",
+      "qty": "Menge",
+      "balance": "Bestand danach",
+      "batch": "Charge",
+      "reason": "Grund",
+      "person": "Person",
+      "allBatches": "Alle Chargen",
+      "empty": "Noch keine Bewegungen",
+      "errLoad": "Bewegungen konnten nicht geladen werden",
+      "reversed": "aufgehoben",
+      "reverse": "Gegenbuchen",
+      "reverseTitle": "Buchung aufheben",
+      "reverseHint": "Die Buchung bleibt sichtbar. Eine Gegenbuchung stellt die Menge wieder her.",
+      "reasonRequired": "Grund (Pflicht)",
+      "errReverse": "Gegenbuchung fehlgeschlagen",
+      "kinds": {
+        "opening": "Anfangsbestand",
+        "received": "Eingang",
+        "consumed": "Verbrauch",
+        "disposed": "Entsorgung",
+        "converted": "Aufgeteilt",
+        "inventory_diff": "Inventurdifferenz",
+        "reversal": "Gegenbuchung"
+      }
+    },
     "logHistoryPanel": {
       "loading": "Historie wird geladen...",
       "empty": "Noch keine Änderungen protokolliert",
@@ -10044,7 +10090,8 @@
         "to_container_batch_id": "Ziel-Kiste",
         "split_quantity": "Aufgeteilte Menge",
         "source_batch_id": "Ursprungs-Charge (ID)",
-        "public_code": "QR-Code"
+        "public_code": "QR-Code",
+        "movement.kind": "Art der Buchung"
       },
       "logErrorLoad": "Fehler beim Laden der Historie:",
       "actions": {
@@ -10066,6 +10113,10 @@
           "split": "Aufgeteilt",
           "qr_created": "QR-Code (Charge) erzeugt",
           "qr_printed": "QR-Code (Charge) gedruckt"
+        },
+        "movement": {
+          "booked": "Bestand gebucht",
+          "reversed": "Buchung aufgehoben"
         }
       },
       "loadMore": "Ältere laden",

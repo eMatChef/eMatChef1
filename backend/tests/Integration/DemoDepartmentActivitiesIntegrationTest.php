@@ -7,6 +7,7 @@ namespace App\Tests\Integration;
 use App\Entity\Activity;
 use App\Entity\Department;
 use App\Service\Demo\DemoStableCodes;
+use App\Service\Demo\Scenario\DemoClockEvents;
 use App\Service\Demo\Scenario\DemoScenarioKey;
 use App\Service\Demo\Scenario\DemoScenarioRegistry;
 use App\Service\Demo\Scenario\DemoScenarioRunner;
@@ -117,15 +118,6 @@ final class DemoDepartmentActivitiesIntegrationTest extends TestCase
                 self::assertSame(2, (int) $conn->fetchOne('SELECT count(*) FROM accounting_booking WHERE department_id = ? AND group_id IS NOT NULL', [$dept]));
                 self::assertSame(1, (int) $conn->fetchOne("SELECT count(*) FROM accounting_booking WHERE department_id = ? AND payment_status = 'open'", [$dept]));
 
-                // Gemeinsames Lager mit Abteilung Süd (Material beider Departments) und Aktivität der Gruppe Wölfe
-                $sued = (string) $conn->fetchOne("SELECT id FROM department WHERE name = 'Demo Abteilung Süd'");
-                $camp = (string) $conn->fetchOne("SELECT id FROM activity WHERE department_id = ? AND name = 'Pfingstlager mit Abteilung Süd'", [$dept]);
-                $invite = json_decode((string) $conn->fetchOne('SELECT invited_departments FROM activity WHERE id = ?', [$camp]), true)[0];
-                self::assertSame([$sued, 'accepted', 'Pfadistufe Süd'], [$invite['id'], $invite['status'], $invite['group_name']]);
-                self::assertSame(4, (int) $conn->fetchOne('SELECT count(*) FROM activity_item i JOIN material_item m ON m.id = i.material_item_id WHERE i.activity_id = ? AND m.department_id = ? AND i.submitter_department_id = ?', [$camp, $sued, $sued]));
-                self::assertSame(7, (int) $conn->fetchOne('SELECT count(*) FROM activity_item i JOIN material_item m ON m.id = i.material_item_id WHERE i.activity_id = ? AND m.department_id = ?', [$camp, $dept]));
-                self::assertSame('Wölfe', $conn->fetchOne("SELECT g.name FROM activity a JOIN \"group\" g ON g.id = a.group_id WHERE a.department_id = ? AND a.name = 'Wölfe: Waldtag'", [$dept]));
-
                 // Wiederholter Sync: nichts Neues, keine Meldungen; verify sauber
                 $before = (int) $conn->fetchOne('SELECT count(*) FROM demo_seed_record');
                 $again = $runner->sync($scenario);
@@ -135,29 +127,88 @@ final class DemoDepartmentActivitiesIntegrationTest extends TestCase
                 self::assertSame([], $runner->verify($scenario));
                 self::assertNotNull($first);
 
-                // Zeitreise: Ausgabe beim Vorspringen, Rücknahme weiter vorne, zurückspulen setzt auf «genehmigt»
+                // Zeitreise: am Ausgangspunkt gibt es noch keine Lager, die Zeitleiste legt sie an und führt sie bis zum Abschluss
                 $jump = $c->get(DemoTimelineJump::class);
-                $department = $em->find(Department::class, $dept);
+                $names = static fn (): array => $conn->fetchFirstColumn("SELECT name FROM activity WHERE department_id = ? AND name NOT LIKE 'Beispiel %' ORDER BY no", [$dept]);
+                $status = static fn (string $name): string => (string) $conn->fetchOne('SELECT status FROM activity WHERE department_id = ? AND name = ?', [$dept, $name]);
+                $to = static function (string $at, bool $confirmed = false) use ($jump, $em, $dept): array {
+                    $em->clear();
+
+                    return $jump->jump($em->find(Department::class, $dept), new \DateTimeImmutable($at), $confirmed);
+                };
+                self::assertSame([], $names());
+                self::assertSame(['status' => 'done', 'applied' => 1, 'lost' => []], $to('2027-03-06 10:00:00'));
+                self::assertSame('draft', $status('Pfingstlager mit Abteilung Süd'));
+                self::assertSame([], $runner->verify($scenario));
+
+                // Gemeinsames Lager mit Abteilung Süd (Material beider Departments) und Aktivität der Gruppe Wölfe
+                $sued = (string) $conn->fetchOne("SELECT id FROM department WHERE name = 'Demo Abteilung Süd'");
+                $camp = (string) $conn->fetchOne("SELECT id FROM activity WHERE department_id = ? AND name = 'Pfingstlager mit Abteilung Süd'", [$dept]);
+                $invite = json_decode((string) $conn->fetchOne('SELECT invited_departments FROM activity WHERE id = ?', [$camp]), true)[0];
+                self::assertSame([$sued, 'accepted', 'Pfadistufe Süd'], [$invite['id'], $invite['status'], $invite['group_name']]);
+                self::assertSame(4, (int) $conn->fetchOne('SELECT count(*) FROM activity_item i JOIN material_item m ON m.id = i.material_item_id WHERE i.activity_id = ? AND m.department_id = ? AND i.submitter_department_id = ?', [$camp, $sued, $sued]));
+                self::assertSame(7, (int) $conn->fetchOne('SELECT count(*) FROM activity_item i JOIN material_item m ON m.id = i.material_item_id WHERE i.activity_id = ? AND m.department_id = ?', [$camp, $dept]));
+
+                $to('2027-05-13 19:00:00');
+                self::assertSame('packing', $status('Pfingstlager mit Abteilung Süd'));
+                self::assertSame([11, 6], array_values($conn->fetchAssociative('SELECT count(*) AS total, count(*) FILTER (WHERE quantity_packed = quantity_ordered) AS packed FROM activity_pack_item WHERE activity_id = ?', [$camp])));
+
                 $state = static fn (): array => [$conn->fetchOne('SELECT status FROM activity WHERE id = ?', [$camp]), (int) $conn->fetchOne('SELECT coalesce(sum(quantity_issued), 0) FROM activity_pack_item WHERE activity_id = ?', [$camp]), (int) $conn->fetchOne('SELECT coalesce(sum(quantity_returned), 0) FROM activity_pack_item WHERE activity_id = ?', [$camp])];
-                self::assertSame(['status' => 'done', 'applied' => 1, 'lost' => []], $jump->jump($department, new \DateTimeImmutable('2027-05-15 12:00:00'), false));
+                $to('2027-05-15 12:00:00');
                 self::assertSame(['at_event', 79, 0], $state());
                 self::assertSame(4, (int) $conn->fetchOne("SELECT count(*) FROM activity_item WHERE activity_id = ? AND submitter_department_id = ? AND status = 'at_event'", [$camp, $sued]));
-                $jump->jump($department, new \DateTimeImmutable('2027-05-23 09:00:00'), false);
+                $to('2027-05-17 18:00:00');
                 self::assertSame(['returned', 79, 79], $state());
-                self::assertSame('returned', $conn->fetchOne("SELECT status FROM activity WHERE department_id = ? AND name = 'Wölfe: Waldtag'", [$dept]));
-                self::assertSame('confirm', $jump->jump($department, new \DateTimeImmutable('2027-05-16 09:00:00'), false)['status']);
-                $em->clear();
-                $jump->jump($em->find(Department::class, $dept), new \DateTimeImmutable('2027-05-16 09:00:00'), true);
-                self::assertSame(['at_event', 79, 0], $state());
-                self::assertSame('approved', $conn->fetchOne("SELECT status FROM activity WHERE department_id = ? AND name = 'Wölfe: Waldtag'", [$dept]));
-                $em->clear();
-                $jump->jump($em->find(Department::class, $dept), new \DateTimeImmutable('2027-03-01 09:00:00'), true);
-                self::assertSame(['approved', 0, 0], $state());
+
+                // Während dem Sommerlager: Verbrauch gemeldet, Schaden liegt in der Werkstatt; Verlauf trägt die Zeit der Schritte
+                $to('2027-07-17 12:00:00');
+                self::assertSame('at_event', $status('Sommerlager 2027'));
+                self::assertSame('completed', $status('Pfingstlager mit Abteilung Süd'));
+                self::assertSame('Wölfe', $conn->fetchOne("SELECT g.name FROM activity a JOIN \"group\" g ON g.id = a.group_id WHERE a.department_id = ? AND a.name = 'Wölfe: Waldtag'", [$dept]));
+                $sola = (string) $conn->fetchOne("SELECT id FROM activity WHERE department_id = ? AND name = 'Sommerlager 2027'", [$dept]);
+                self::assertSame(['consumption' => 5, 'damage' => 1], $conn->fetchAllKeyValue('SELECT type, count(*) FROM activity_issue_report WHERE activity_id = ? GROUP BY type ORDER BY type', [$sola]));
+                self::assertSame('2027-07-17 12:00:00', $conn->fetchOne('SELECT created_at FROM workshop_ticket WHERE activity_id = ?', [$sola]));
+                self::assertSame('2027-07-07 19:00:00', $conn->fetchOne("SELECT min(created_at) FROM activity_history WHERE activity_id = ? AND action = 'pack_move'", [$sola]));
+
+                // Nach anderthalb Jahren ist alles abgeschlossen; Verbrauchtes wird nicht eingelagert
+                $to('2028-08-26 14:00:00');
+                self::assertSame(\count($inv['jointActivities']), (int) $conn->fetchOne("SELECT count(*) FROM activity WHERE department_id = ? AND name NOT LIKE 'Beispiel %' AND status = 'completed'", [$dept]));
+                self::assertSame(1, (int) $conn->fetchOne("SELECT p.quantity_stored FROM activity_pack_item p JOIN material_item m ON m.id = p.material_item_id WHERE p.activity_id = ? AND m.name = 'Teigwaren Penne 5 kg'", [$sola]));
+                self::assertSame(0, (int) $conn->fetchOne("SELECT count(*) FROM activity_pack_item p JOIN activity a ON a.id = p.activity_id WHERE a.department_id = ? AND p.quantity_stored = 0 AND p.quantity_ordered > 0", [$dept]));
                 self::assertSame([], $runner->verify($scenario));
+                self::assertSame([], $runner->sync($scenario)->notes);
+
+                // Jeder angebotene Zeitpunkt liegt auf oder nach dem Schritt, den er zeigt
+                $department = $em->find(Department::class, $dept);
+                $events = $c->get(DemoClockEvents::class)->forDepartment($department);
+                self::assertSame(array_column($inv['jointActivities'], 'name'), array_column($events, 'label'));
+                self::assertSame(['created', 'approved', 'week_before', 'packing', 'during', 'returned', 'completed'], array_column($events[2]['points'], 'key'));
+
+                // Rückwärts nur nach Bestätigung; spätere Lager verschwinden samt Werkstatt-Ticket und kommen beim Vorspringen wieder
+                $tickets = (int) $conn->fetchOne('SELECT count(*) FROM workshop_ticket WHERE department_id = ?', [$dept]);
+                self::assertGreaterThan(\count($inv['workshop']), $tickets);
+                self::assertSame('confirm', $to('2027-05-16 09:00:00')['status']);
+                $to('2027-05-16 09:00:00', true);
+                self::assertSame('at_event', $status('Pfingstlager mit Abteilung Süd'));
+                self::assertSame('draft', $status('Sommerlager 2027'));
+                self::assertNotContains('Herbstlager Wölfe', $names());
+                self::assertSame(\count($inv['workshop']), (int) $conn->fetchOne('SELECT count(*) FROM workshop_ticket WHERE department_id = ?', [$dept]));
+                $to('2027-03-01 09:00:00', true);
+                self::assertSame([], $names());
+                self::assertSame([], $runner->verify($scenario));
+
+                // Bestand von früher (Lager direkt «genehmigt», ohne Planungs-Schritte): der Sync übernimmt ihn, danach geht es normal weiter
+                $to('2027-04-01 09:00:00');
+                $conn->executeStatement("DELETE FROM demo_seed_record WHERE scenario_key = 'materialverwaltung' AND seed_key LIKE 'materialverwaltung:step:pfingstlager-%'");
+                $em->clear();
+                self::assertSame([], $runner->sync($scenario)->notes);
+                self::assertSame(3, (int) $conn->fetchOne("SELECT count(*) FROM demo_seed_record WHERE seed_key LIKE 'materialverwaltung:step:pfingstlager-%'"));
+                $to('2027-05-14 14:00:00');
+                self::assertSame('at_event', $status('Pfingstlager mit Abteilung Süd'));
             } finally {
                 $conn->rollBack();
                 $em->clear();
             }
-        }, $url, [DemoScenarioRunner::class, DemoScenarioRegistry::class, DemoTimelineJump::class]);
+        }, $url, [DemoScenarioRunner::class, DemoScenarioRegistry::class, DemoTimelineJump::class, DemoClockEvents::class]);
     }
 }
