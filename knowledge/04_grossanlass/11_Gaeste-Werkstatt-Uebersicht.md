@@ -40,7 +40,7 @@ Die Tabelle ist bestätigt (Entscheid PO, 2026-10-27). Der Gesamtfortschritt hä
 ## Ist
 
 - `IMPLEMENTIERT` GA-Werkstattfälle `department_grossanlass_workshop_case` (`GrossanlassWorkshopCaseController`, Route `…/grossanlass/workshop-cases`, Ansicht `GrossanlassWerkstattView.vue`): Herkunft `own`/`loan`/`buy`, Weg `repair`/`owner`, Material und Firma als Freitext, ohne Bezug zu Charge oder Menge. Sie sind durch das Werkstatt-Ticket des Departments zu ersetzen.
-- `IMPLEMENTIERT` Übersicht (`GrossanlassUebersichtController`, `…/uebersicht`): Einsätze, Einreichungs-Board, Fortschritt, «meine Einsätze», Scan-Kontext, Einsatz anlegen und ausgeben; Ansicht `GrossanlassAuftragUebersichtView.vue`.
+- `IMPLEMENTIERT` Übersicht (`GrossanlassUebersichtController`, `…/uebersicht`): Einsätze, Einreichungs-Board, Fortschritt, «meine Einsätze», Scan-Kontext, Einsatz anlegen und ausgeben; Anzeige in `GrossanlassDashboardPanel.vue`, `GrossanlassOkLagePanel.vue` und `GrossanlassMeineEinsaetzeView.vue`.
 - `IMPLEMENTIERT` (UI-Prototyp) Gast-Vorschau (`GrossanlassGastVorschauView.vue`) und «Abteilungsmaterial» (`GrossanlassAbteilungsmatView.vue`); Gast-Freigabe und Verkauf an Gast-Departments im Backend (`GrossanlassGaesteController`, `…/gaeste`), der Verkauf geht im Shop auf ([10](./10_Rueckbau-und-Weiterverkauf.md)).
 - Nicht vorhanden: Werkstatt-Ticket aus dem Wareneingang, Zuweisung durch `mw`/`lw`, rollenabhängige Startseite.
 

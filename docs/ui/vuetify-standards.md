@@ -65,7 +65,7 @@ Views / Feature-Komponenten
 - **Keine** Vuetify-`defaults` für Formulare in `vuetify.ts` — Variant/Look leben in E* + CSS.
 - **Regel:** Vuetify-Input in 2+ Screens → E*-Wrapper, dann überall E* verwenden.
 - Details: [`form/base/README.md`](../../frontend/src/components/form/base/README.md)
-- **Icon-Welt:** `Icon*`-SVG parallel zu MDI — Inventar und MDI-Zuordnung: [icon-inventory.md](./icon-inventory.md)
+- **Icon-Welt:** nur MDI (`v-icon icon="mdi-…"`); die früheren `Icon*`-SVG-Komponenten sind entfernt.
 
 ### 3. Domäne / API / Auto-Save
 
@@ -194,7 +194,7 @@ Solange nicht alle Views migriert sind:
 
 - **Entscheid:** `@mdi/font` global importieren (`import '@mdi/font/css/materialdesignicons.css'`), Vuetify `defaultSet: 'mdi'`.
 - **Grund:** wenig Setup in Phase 0; Icons in `v-btn`, `v-navigation-drawer`, `v-select` funktionieren sofort.
-- Bestehende SVG-Icon-Komponenten (`components/icons/`) **parallel** behalten (Sidebar, Domain-Icons).
+- Eigene SVG-Icon-Komponenten gibt es nicht mehr, nur MDI.
 - **Optional später (Phase 12):** Umstieg auf `@mdi/js` nur für genutzte Icons (kleineres Bundle).
 
 ---
