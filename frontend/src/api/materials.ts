@@ -244,6 +244,8 @@ export interface Material {
   tent_capacity: number | null
   /** Entwurfs-Status für Kombos: 'draft' (in Bearbeitung, nicht buchbar) | 'ready' */
   combo_status: 'draft' | 'ready'
+  /** Unterartikel, die der Kombo wegen Werkstatt oder Abschreibung fehlen */
+  combo_missing_parts?: { ticket_id: string; component_id: string; name: string; serial_number: string | null; qty: number; written_off: boolean }[]
   is_consumable: boolean
   is_food: boolean
   is_js_material?: boolean
@@ -956,6 +958,7 @@ export interface MaterialStorageViaComboBlock {
   parent_linked_container_batch_id?: string | null
   /** Wenn gesetzt: gilt nur für diese konkrete Serien-Charge (Komponente fest zugewiesen). */
   component_batch_id: string | null
+  component_serial?: string | null
   /** Soll-Menge laut Stückliste (Tab Zusammensetzung). */
   component_qty: number
   /** Physisch in der verknüpften Kiste gebucht (Summe Allokationen). */

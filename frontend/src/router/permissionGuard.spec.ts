@@ -47,6 +47,14 @@ describe('route meta requirePermission', () => {
     expect(router.resolve('/ga1/ga/activity-settings/units').meta.requirePermission).toBe(GP.STRUKTUR_MANAGE)
     expect(router.resolve('/ga1/ga/activity-settings/inquiry-email').meta.requirePermission).toBe(GP.MAIL_SETTINGS_VIEW)
     expect(router.resolve('/ga1/dep/settings/my-department/fixed-dates').meta.requirePermission).toBe(DP.CALENDAR_MANAGE)
+    expect(router.resolve('/ga1/ga/closure').meta.requirePermission).toBe(GP.CLOSURE_VIEW)
+    expect(router.resolve('/ga1/ga/my-assignments').meta.requirePermission).toBe(GP.OWN_ASSIGNMENTS_VIEW)
+    expect(router.resolve('/d1/dep/supplier-shop').meta.requirePermission).toBe(DP.SUPPLIER_SHOP_USE)
+    for (const path of ['', '/kostenstellen', '/buchungen', '/materialkosten', '/abschreibung', '/budget']) {
+      expect(router.resolve(`/d1/dep/accounting${path}`).meta.requirePermission, path).toBe(DP.ACCOUNTING_MANAGE)
+    }
+    // Gruppenkosten: auch Gruppenchefs (★) ohne Schlüssel, geprüft in AccountingShellView
+    expect(router.resolve('/d1/dep/accounting/gruppen').meta.requirePermission).toBeUndefined()
     // Keine Route verlangt zusätzlich noch eine alte GA-Rollenliste (to.meta vereint Eltern und Kind).
     for (const r of router.getRoutes()) {
       if (r.meta.requirePermission) expect(r.meta.requiredRoles, r.path).toBeUndefined()
@@ -75,6 +83,13 @@ describe('route meta requirePermission', () => {
       name: 'SettingsMyDepartment',
       params: { departmentId: 'ga1' },
     })
+  })
+
+  it('sends leaders from the accounting menu entry to the group costs instead of the settings', async () => {
+    const leader = await storeWith(session('dep-l1', [DP.ACCOUNTING_VIEW], false))
+    expect(requirePermissionRedirect(router.resolve('/ga1/dep/accounting'), leader)).toEqual({ name: 'AccountingGroupCosts', params: { departmentId: 'ga1' } })
+    const manager = await storeWith(session('dep-mw', [DP.ACCOUNTING_VIEW, DP.ACCOUNTING_MANAGE], false))
+    expect(requirePermissionRedirect(router.resolve('/ga1/dep/accounting'), manager)).toBeNull()
   })
 
   it('uses the same permissions for the «Kosten» menu entry as for its route', () => {

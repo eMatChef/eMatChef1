@@ -1728,6 +1728,8 @@
     "statusAwaitingTitle": "Wartet auf Zuweisung",
     "statusAssignedTitle": "Zugewiesen",
     "statusLinkedTitle": "Verknüpft",
+    "statusPartInWorkshop": "{n}× in Werkstatt",
+    "statusPartWrittenOff": "{n}× defekt, fehlt",
     "lossReported": "Verlust gemeldet ({qty} Stk.)",
     "comboDraftBadge": "in Bearbeitung",
     "tableHint": "Doppelklick auf eine Zeile öffnet die Detailansicht",
@@ -2431,6 +2433,21 @@
       "removeShort": "Entfernen",
       "saveFailed": "Speichern fehlgeschlagen.",
       "loadFailed": "Favoriten konnten nicht geladen werden."
+    },
+    "apiKeys": {
+      "title": "Firmen-API",
+      "intro": "Mit einem Zugriffsschlüssel holt euer eigenes Tool Reparaturaufträge ab, meldet Status und Beträge zurück und pflegt Vorlagen und Preise.",
+      "active": "aktiv",
+      "revoked": "widerrufen",
+      "lastUsed": "zuletzt verwendet {date}",
+      "neverUsed": "noch nie verwendet",
+      "name": "Name des Tools",
+      "create": "Schlüssel erstellen",
+      "once": "Der Schlüssel wird nur jetzt angezeigt. Bitte sicher aufbewahren:",
+      "revoke": "Widerrufen",
+      "revokeTitle": "Schlüssel widerrufen",
+      "revokeMessage": "«{name}» verliert den Zugriff sofort. Das lässt sich nicht rückgängig machen.",
+      "failed": "Aktion fehlgeschlagen."
     },
     "title": "Profil & Kontakt",
     "readOnlyHint": "Du kannst die Firmendaten einsehen, aber nicht bearbeiten.",
@@ -3633,6 +3650,21 @@
         "during_event": "Während Event",
         "teardown": "Abbau",
         "months_after_2": "2 Monate danach"
+      },
+      "events": {
+        "title": "Lager und Anlässe",
+        "period": "{start} bis {end}",
+        "current": "Aktueller Stand",
+        "next": "Nächstes Ereignis",
+        "points": {
+          "created": "Aktivität erstellt",
+          "approved": "Genehmigt",
+          "week_before": "Eine Woche vorher",
+          "packing": "Beim Packen",
+          "during": "Während dem Anlass",
+          "returned": "Material zurück",
+          "completed": "Eingelagert und abgeschlossen"
+        }
       }
     },
     "onboardingResume": "Onboarding fortsetzen",
@@ -8231,6 +8263,7 @@
       "overviewEmptyMaterialHint": "Sobald Bestand zugeordnet wird, erscheint er hier gruppiert nach Standort und Lagerplatz.",
       "overviewEmptyStructureTitle": "Keine Regale oder Fächer vorhanden.",
       "overviewEmptyStructureHint": "Legen Sie Regale und Fächer in den Einstellungen an.",
+      "overviewPartOfCombo": "In Kombo «{name}»",
       "overviewComboIntroStrong": "Physische Kombination:",
       "overviewComboIntroRest": "Dieser Artikel liegt mit der Kombi-Einheit am gleichen Lagerplatz (keine separate Allokation nur für diesen Artikel).",
       "overviewComboQtyInCombo": "{qty} Stk. in dieser Kombi",
@@ -10010,7 +10043,6 @@
       "allocationLineRackSlot": "{rack} / {slot}",
       "allocationLineRackOnly": "{rack}",
       "batchOptionUnlabeledLot": "Charge …{id}",
-      "batchLocationViaCombo": "{qty} in {place} (über {parent})",
       "batchLocationInLabelledContainer": "{qty} in Kiste {label}{materialSuffix}{detail}",
       "batchLocationQtyInNamedPlace": "{qty} in {name}{detail}",
       "batchLocationQtyInPlace": "{qty} in {place}",
@@ -11074,6 +11106,21 @@
     "fallbackTabLabel": "Ticket {id}",
     "description": "Reparaturen, Inspektionen, Wartung und Abschreibung",
     "grossanlassDescription": "Defektes Material erfassen — intern reparieren oder mit der Firma klären, der es gehört (Leihgabe).",
+    "comboParts": {
+      "title": "Unterartikel der Kombo",
+      "hint": "Wähle die Teile, die repariert oder eingesendet werden. Ohne Auswahl geht die ganze Kombo.",
+      "hintClosed": "Die Auswahl ist nach dem Senden oder Abschliessen fix.",
+      "qty": "Menge",
+      "incomplete": "Kombo unvollständig, in der Werkstatt: {parts}",
+      "incompleteWrittenOff": "Kombo unvollständig, abgeschrieben und noch nicht ersetzt: {parts}",
+      "replaced": "Teile sind ersetzt",
+      "only": "nur {parts}",
+      "supplierOnly": "Nur diese Teile",
+      "badge": "unvollständig",
+      "badgeDetail": "unvollständig, es fehlt: {parts}",
+      "loadFailed": "Unterartikel konnten nicht geladen werden.",
+      "saveFailed": "Auswahl konnte nicht gespeichert werden."
+    },
     "triage": {
       "title": "Triage — wie weiter?",
       "start": "Triage starten",
@@ -16267,6 +16314,11 @@
       "roundOpenedPreview": "Bedarf einreichen — zur Planung wechseln"
     },
     "meinRessort": {
+      "procurementRight": {
+        "title": "Beschaffungsrecht weitergeben",
+        "hint": "Du darfst hier beschaffen und kannst das Recht weitergeben: Direkt-Bedarf erfassen und Offerten pflegen. Es gilt auch für alles unterhalb. Auswahl und Bestellung bleiben beim Materialwart.",
+        "saved": "Beschaffungsrecht gespeichert"
+      },
       "scope": {
         "label": "Ansicht",
         "own": "Eigenes Ressort",

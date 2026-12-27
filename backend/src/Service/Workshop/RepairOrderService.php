@@ -251,6 +251,7 @@ class RepairOrderService
                 'actual_cost' => $t->getActualCost(),
                 'material_item' => ['id' => $t->getMaterialItem()->getId(), 'name' => $t->getMaterialItem()->getName()],
                 'serial_number' => $t->getMaterialBatch()?->getSerialNumber(),
+                'combo_parts' => $t->getComboPartsSummary(),
             ], array_values($order->getTickets()->toArray())),
         ];
     }
@@ -365,7 +366,7 @@ class RepairOrderService
         if ($value === null || $value === '') {
             return null;
         }
-        if (!is_numeric($value) || (float) $value < 0) {
+        if (!is_numeric($value) || (float) $value < 0 || (float) $value >= 1e8) {
             throw new \InvalidArgumentException($field . ' muss ein Betrag ≥ 0 sein');
         }
 

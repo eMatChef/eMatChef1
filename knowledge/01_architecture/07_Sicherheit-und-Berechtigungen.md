@@ -66,7 +66,7 @@ Weitere Schutzmassnahmen im Code: `SecurityHeadersSubscriber` (CSP etc.), `ApiAu
 
 ## Frontend-Berechtigungen (nur UX)
 
-- Router-Meta `requiresAuth`, `requiredRoles`, `requireDepartmentRoles`, `denyDepartmentRoles`, `requiresGrossanlassDepartment`, `globalProfile`; Auswertung im globalen `router.beforeEach` (`frontend/src/router/index.ts`, ab Zeile ~2543).
+- Router-Meta `requiresAuth`, `requiredRoles`, `requirePermission`, `denyDepartmentRoles`, `requiresGrossanlassDepartment`, `globalProfile`; Auswertung im globalen `router.beforeEach` (`frontend/src/router/index.ts`, ab Zeile ~2543).
 - Verwaltungskontexte (Department, global, Organisation, Department-Verwaltung) im `authStore`; Auswahl in `localStorage` (`active_context`), **keine** Berechtigung.
 - `IMPLEMENTIERT` Spiegel der Backend-Regeln im Frontend: `utils/departmentMemberRoles.ts`, `utils/grossanlassAccess.ts`, `composables/useDepartmentSettingsManagerAccess.ts`. Backend bleibt massgebend.
 

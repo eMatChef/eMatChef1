@@ -341,13 +341,13 @@ Kein Command löscht ohne Szenario-Schlüssel. Alle Commands ausser `verify`/`st
 
 ### 7.11 Phase 2: Demo-Organisationen (IST)
 
-Code: `backend/src/Service/Demo/Organisation/`, Katalog: `backend/data/seeds/dev-demo/organisations.json` (versioniert über `catalogVersion`, aktuell `2026.10.10`). Migration `Version20261008110000` (zwei nullable Spalten am Ledger). Aufgerufen über `app:demo:sync --scenario=<key>|--all` (und `app:demo:verify`); **kein** Deployment-Schritt.
+Code: `backend/src/Service/Demo/Organisation/`, Katalog: `backend/data/seeds/dev-demo/organisations.json` (versioniert über `catalogVersion`, aktuell `2026.12.1`). Migration `Version20261008110000` (zwei nullable Spalten am Ledger). Aufgerufen über `app:demo:sync --scenario=<key>|--all` (und `app:demo:verify`); **kein** Deployment-Schritt.
 
 **Was ein Sync je Szenario anlegt:** Organisation → Department (plus zusätzliche Hierarchie-Departments, s. u.) → Gruppenbaum → Benutzer → Mitgliedschaften → Gruppenmitgliedschaften → Verwaltungsbereiche. Alle Szenarien verwenden **dieselbe** Demo-Organisation («Demo Organisation», §7.13) und haben je ein eigenes Szenario-Department. **Demo-Benutzer sind reine Testdaten ohne Bezug zu echten Identitäten und gehören keinem Szenario:** ein Konto darf in mehreren Demo-Departments Mitglied sein, je Department aber nur einmal (Katalog-Validator). Konten ohne Department-Mitgliedschaft (`sharedAccounts`, derzeit der Lieferant) legt jeder Sync mit an. Auf einer **neuen Develop-Installation** erzeugt `app:demo:sync --all` damit sämtliche Demo-Konten selbstständig.
 
 **Rollenmodell der Demo-Daten (IST seit Katalog 2026.10.3):** Globale Rollen (`sa`, `org`, `sub`) stehen in `profile.roles` und sind **keine** Mitgliedschaftsrolle. Superadmin, Orgchef und Suborgchef erhalten **nie** automatisch eine MW-Rolle (der Katalog-Validator lehnt `mw`/`cmw` für diese Konten ab; `verify` meldet sie als Verstoss). Ihre Verwaltungszuständigkeit steht in `adminScopes` (Department-Wurzeln im Admin-Scope des Profils, `profile.admin_capabilities.scope.department_root_ids`; der Unterbaum gehört dazu), ihre operativen Rollen nur ausdrücklich unter `members`. Früher sähte der Katalog für alle drei Konten `mw` in allen drei Szenario-Departments; das war ein Seed-Fehler (Ursache: `CreateRoleUsersCommand::getMembershipRole` speicherte sa/org/sub als `mw`, der Katalog übernahm das).
 
-**Seed-Katalog (Version 2026.10.10):**
+**Seed-Katalog (Version 2026.12.1):**
 
 | Szenario | Organisation / Departments | Gruppen | Konten (Rolle) |
 | --- | --- | --- | --- |

@@ -44,6 +44,8 @@ export interface SupplierRepairTicket {
     serial_number: string | null
     repair_template_key?: string | null
   }
+  /** Nur diese Teile einer Kombo sind im Auftrag; leer = ganzes Material */
+  combo_parts?: { name: string; serial_number: string | null; qty: number }[]
   repair_checklist?: Record<string, unknown> | null
   department: {
     id: string

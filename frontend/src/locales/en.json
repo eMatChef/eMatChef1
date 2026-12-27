@@ -3383,6 +3383,21 @@
         "during_event": "During event",
         "teardown": "Teardown",
         "months_after_2": "2 months after"
+      },
+      "events": {
+        "title": "Camps and events",
+        "period": "{start} to {end}",
+        "current": "Current state",
+        "next": "Next event",
+        "points": {
+          "created": "Activity created",
+          "approved": "Approved",
+          "week_before": "One week before",
+          "packing": "While packing",
+          "during": "During the event",
+          "returned": "Material returned",
+          "completed": "Stored and completed"
+        }
       }
     },
     "onboardingResume": "Continue onboarding",
@@ -8087,7 +8102,6 @@
       "qrAlt": "QR code",
       "allocationLineContainer": "Box {label}{extra}",
       "batchOptionUnlabeledLot": "Lot …{id}",
-      "batchLocationViaCombo": "{qty} in {place} (via {parent})",
       "batchLocationInLabelledContainer": "{qty} in box {label}{materialSuffix}{detail}",
       "fallbackContainerShort": "Box",
       "logErrorComposition": "Composition:",
@@ -13159,6 +13173,11 @@
       "roundOpenedPreview": "Submit demand — go to planning"
     },
     "meinRessort": {
+      "procurementRight": {
+        "title": "Pass on procurement right",
+        "hint": "You may procure here and can pass this right on: create direct demand and manage quotes. It also covers everything below. Selection and ordering stay with the material manager.",
+        "saved": "Procurement right saved"
+      },
       "scope": {
         "label": "View",
         "own": "Own department",

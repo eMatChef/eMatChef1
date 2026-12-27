@@ -163,19 +163,19 @@ final class DepartmentPermissionCheckerTest extends TestCase
 
     /** Erwartete `ga.*`-Schlüssel je GA-Rolle (Default-Regeln aus GrossanlassAccessRoles), ohne Präfix `ga.`. */
     private const GA_EXPECTED = [
-        'ga-mw' => ['ausgabe.operate', 'company_contacts.view', 'desk_shift.manage', 'drive_card.verify', 'einsatz.approve', 'gmail.connect', 'inquiry.take', 'mail.draft', 'mail.send', 'mail_settings.view', 'mailbox.work', 'material.view', 'overview.view', 'procurement.manage', 'setup.manage', 'setup.release', 'staffing.manage', 'staffing.view', 'struktur.manage', 'trip.release'],
-        'ga-cmw' => ['ausgabe.operate', 'company_contacts.view', 'desk_shift.manage', 'drive_card.verify', 'einsatz.approve', 'gmail.connect', 'inquiry.take', 'mail_settings.view', 'mailbox.work', 'material.view', 'overview.view', 'procurement.manage', 'setup.manage', 'staffing.view', 'struktur.manage', 'trip.release'],
-        'ga-dc' => ['company_contacts.view', 'drive_card.verify', 'gmail.connect', 'mail_settings.view', 'material.view', 'overview.view', 'setup.manage', 'setup.release', 'staffing.manage', 'staffing.view', 'struktur.manage'],
+        'ga-mw' => ['ausgabe.operate', 'closure.view', 'company_contacts.view', 'desk_shift.manage', 'drive_card.verify', 'einsatz.approve', 'gmail.connect', 'inquiry.take', 'mail.draft', 'mail.send', 'mail_settings.view', 'mailbox.work', 'material.view', 'overview.view', 'procurement.manage', 'setup.manage', 'setup.release', 'staffing.manage', 'staffing.view', 'struktur.manage', 'trip.release'],
+        'ga-cmw' => ['ausgabe.operate', 'closure.view', 'company_contacts.view', 'desk_shift.manage', 'drive_card.verify', 'einsatz.approve', 'gmail.connect', 'inquiry.take', 'mail_settings.view', 'mailbox.work', 'material.view', 'overview.view', 'procurement.manage', 'setup.manage', 'staffing.view', 'struktur.manage', 'trip.release'],
+        'ga-dc' => ['closure.view', 'company_contacts.view', 'drive_card.verify', 'gmail.connect', 'mail_settings.view', 'material.view', 'overview.view', 'setup.manage', 'setup.release', 'staffing.manage', 'staffing.view', 'struktur.manage'],
         'ga-komm' => ['company_contacts.view', 'gmail.connect', 'mail_settings.view', 'mailbox.work'],
         'ga-spon' => ['company_contacts.view', 'gmail.connect', 'mail_settings.view', 'mailbox.work'],
-        'ga-lw' => ['desk_shift.manage', 'drive_card.verify', 'einsatz.approve', 'gmail.connect', 'material.view', 'overview.view', 'staffing.view', 'trip.release'],
-        'ga-clw' => ['desk_shift.manage', 'drive_card.verify', 'einsatz.approve', 'gmail.connect', 'material.view', 'overview.view', 'staffing.view', 'trip.release'],
+        'ga-lw' => ['closure.view', 'desk_shift.manage', 'drive_card.verify', 'einsatz.approve', 'gmail.connect', 'material.view', 'overview.view', 'staffing.view', 'trip.release'],
+        'ga-clw' => ['closure.view', 'desk_shift.manage', 'drive_card.verify', 'einsatz.approve', 'gmail.connect', 'material.view', 'overview.view', 'staffing.view', 'trip.release'],
         'ga-bl' => ['gmail.connect', 'material.view'],
-        'ga-hv' => ['drive_card.verify', 'gmail.connect', 'staffing.manage', 'staffing.view'],
-        'ga-subhv' => ['drive_card.verify', 'gmail.connect', 'staffing.manage', 'staffing.view'],
-        'ga-u' => ['gmail.connect'],
-        'ga-b' => ['gmail.connect'],
-        'ga-h' => ['gmail.connect'],
+        'ga-hv' => ['closure.view', 'drive_card.verify', 'gmail.connect', 'staffing.manage', 'staffing.view'],
+        'ga-subhv' => ['closure.view', 'drive_card.verify', 'gmail.connect', 'staffing.manage', 'staffing.view'],
+        'ga-u' => ['gmail.connect', 'own_assignments.view'],
+        'ga-b' => ['gmail.connect', 'own_assignments.view'],
+        'ga-h' => ['gmail.connect', 'own_assignments.view'],
         'ga-archiveviewer' => ['gmail.connect'],
     ];
 

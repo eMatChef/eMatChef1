@@ -233,6 +233,7 @@ import { usePageHeadStore } from '@/stores/pageHead'
 import { useToast } from '@/composables/useToast'
 import { useHeaderNotificationsStore } from '@/stores/headerNotifications'
 import { useDetailTabsStore } from '@/stores/detailTabs'
+import { businessToday } from '@/stores/businessClock'
 import { useDepartmentLiveRefresh } from '@/composables/useDepartmentLiveRefresh'
 import { useListSearchQueryRoute } from '@/composables/useListSearchQueryRoute'
 import { activityStatusClass, activityStatusI18nKey } from '@/utils/activityStatus'
@@ -461,7 +462,7 @@ function isUpcomingActivity(a: ActivityListItem): boolean {
   if (!isOpenActivity(a)) return false
   if (!a.usageEnd) return true
   const endDate = new Date(a.usageEnd)
-  const todayStart = new Date()
+  const todayStart = businessToday()
   todayStart.setHours(0, 0, 0, 0)
   return endDate >= todayStart
 }

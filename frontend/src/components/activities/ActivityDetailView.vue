@@ -662,7 +662,7 @@
           <ActivityDetailTabPane v-if="showPacksTab" tab-id="packs" :active-tab="activeTab" eager>
             <div class="activity-detail-tab-panel tab-content activity-detail-tab-panel--packs">
             <ActivityMaterialJourneyView
-              v-if="activity && !useLegacyPackUi"
+              v-if="activity"
               ref="materialJourneyRef"
               :department-id="departmentId"
               :activity-id="activityId"
@@ -683,41 +683,6 @@
               @open-issue-wizard="onPackIssueWizard"
               @open-consumption-modal="onOpenConsumptionModal"
               @request-nachbuchung="openNachbuchungModal"
-            />
-            <ActivityPackListTab
-              v-else-if="activity"
-              ref="packListTabRef"
-              :activity-id="activityId"
-              :department-id="departmentId"
-              :activity-created-by-user-id="activity.created_by_user_id ?? null"
-              :status="activity.status"
-              :activity-type="activity.type"
-              :activity-name="activity.name"
-              :pack-list-editable="activity.is_pack_list_editable === true"
-              :transitions="transitions"
-              :can-report-issues="showDamageReportEntry"
-              :can-report-consumption="showConsumptionBooking"
-              :reload-token="packListReloadToken"
-              :consumption-modal-cancelled-token="consumptionModalCancelledToken"
-              :consumption-modal-return-without-consumption-token="consumptionModalReturnWithoutConsumptionToken"
-              :can-add-activity-material="canAddActivityMaterial"
-              :can-request-consumable-nachbuchung="canRequestConsumableNachbuchung"
-              :activity-type-for-material-add="activityTypeForMat"
-              :planning-start-iso="activity.planning_start ?? null"
-              :planning-end-iso="activity.planning_end ?? null"
-              :quantity-by-material-item-id-for-add="quantityByMaterialItemId"
-              :saved-quantity-by-material-item-id-for-add="savedQuantityByMaterialItemId"
-              :invited-departments-for-add="activity.invited_departments ?? []"
-              :adding-activity-material="addingDraftMaterial"
-              :virtual-combo-self-provided-hints="virtualComboSelfProvidedHints"
-              @workflow-next="onPackListWorkflowNext"
-              @packing-header-ready="onPackingHeaderReady"
-              @activity-items-changed="onPackListActivityItemsChanged"
-              @open-issue-wizard="onPackIssueWizard"
-              @open-consumption-modal="onOpenConsumptionModal"
-              @request-nachbuchung="openNachbuchungModal"
-              @add-activity-material="onDraftAddQuantity"
-              @material-scope-change="onMaterialLookupScopeChange"
             />
             </div>
           </ActivityDetailTabPane>
@@ -901,7 +866,6 @@ import ActivityDetailUserLine from '@/components/activities/ActivityDetailUserLi
 import ActivityCostsTab from '@/components/activities/ActivityCostsTab.vue'
 import ActivityVehiclesTab from '@/components/activities/ActivityVehiclesTab.vue'
 import ActivityCompletionChecklist from '@/components/activities/ActivityCompletionChecklist.vue'
-import ActivityPackListTab from '@/components/activities/ActivityPackListTab.vue'
 import ActivityMaterialJourneyView from '@/components/activities/ActivityMaterialJourneyView.vue'
 import ActivityDetailTabPane from '@/components/activities/ActivityDetailTabPane.vue'
 import ActivityIssuesTab from '@/components/activities/ActivityIssuesTab.vue'
@@ -953,7 +917,6 @@ import { usePageHeadStore } from '@/stores/pageHead'
 import { useDetailTabsStore } from '@/stores/detailTabs'
 import { useHeaderNotificationsStore } from '@/stores/headerNotifications'
 import { useToast } from '@/composables/useToast'
-import { resolvePackUiPreference } from '@/utils/packUiPreference'
 import { resolveQrUrl } from '@/utils/publicQrUrl'
 import { activityStatusClass, activityStatusI18nKey } from '@/utils/activityStatus'
 import {
@@ -966,7 +929,6 @@ import {
   resolveActiveJourneyStep,
   resolveEffectiveActiveJourneyStep,
 } from '@/utils/materialJourneyNavigation'
-import { isJourneyStepWorkComplete } from '@/utils/materialJourneyStepWorkStatus'
 import {
   isValidJourneyStep,
   materialJourneyStepI18nKey,
@@ -1066,7 +1028,6 @@ function hideQuickHandoffTransitionInActivityHeader(targetStatus: string): boole
       targetStatus === 'completed'
     )
   }
-  if (useLegacyPackUi.value) return targetStatus === 'at_event'
   if (targetStatus === 'at_event') return true
   if (targetStatus === 'returned') return true
   return false
@@ -1080,28 +1041,15 @@ function hideQuickStoringTransitionInActivityHeader(targetStatus: string): boole
   const profile = packWorkflowProfileForActivityType(act.type || 'activity')
   if (profile === 'logistics') return false
   if (!canManageMaterials.value) return targetStatus === 'storing'
-  if (!useLegacyPackUi.value) {
-    if (
-      targetStatus === 'completed' &&
-      activeTab.value === 'packs' &&
-      (act.status ?? '') === 'storing' &&
-      storeStageCompleteForHeader.value
-    ) {
-      return false
-    }
-    return true
-  }
-  if (activeTab.value !== 'packs') return true
-  if (targetStatus !== 'storing') return false
-  const s = act.status ?? ''
-  if (s !== 'returned' && s !== 'storing') return true
   if (
-    s === 'returned' &&
-    !isJourneyStepWorkComplete('return', profile, packItemsSnapshot.value, [], {})
+    targetStatus === 'completed' &&
+    activeTab.value === 'packs' &&
+    (act.status ?? '') === 'storing' &&
+    storeStageCompleteForHeader.value
   ) {
-    return true
+    return false
   }
-  return false
+  return true
 }
 
 const activity = ref<ActivityDetail | null>(null)
@@ -1192,15 +1140,12 @@ const canManageActivityVehicles = computed(() => {
   return act.created_by_user_id === authStore.userId
 })
 
-const useLegacyPackUi = computed(() => resolvePackUiPreference(route.query) === 'legacy')
-
 const packWorkflowProfile = computed(() =>
   packWorkflowProfileForActivityType(activity.value?.type ?? 'activity'),
 )
 
 /** Aktiver Journey-Schritt aus URL (neue Packliste), sonst null. */
 const activePackJourneyStep = computed((): JourneyStep | null => {
-  if (useLegacyPackUi.value) return null
   const raw = route.query.packStep
   const s = (Array.isArray(raw) ? raw[0] : raw)?.toString().trim()
   if (!s) return null
@@ -1219,7 +1164,7 @@ const currentReplenishmentPackStage = computed((): PackStage | null => {
 })
 
 const showPackJourneyStepBadge = computed(() => {
-  if (!activity.value || useLegacyPackUi.value || activeTab.value !== 'packs') return false
+  if (!activity.value || activeTab.value !== 'packs') return false
   const s = activity.value.status ?? ''
   return ['packing', 'packed', 'transport_out', 'at_event', 'transport_back', 'returned', 'storing'].includes(s)
 })
@@ -1296,7 +1241,7 @@ const showMemberScopeStatusHint = computed(() => {
 /** Gruppe nach Retour-Übergabe: Hinweis nur ausserhalb Packliste (dort zeigt der Journey-Banner). */
 const showMemberPostReturnHandoffLockHint = computed(() => {
   if (!isMemberPostReturnHandoffLock(activity.value, canManageMaterials.value)) return false
-  if (activeTab.value === 'packs' && !useLegacyPackUi.value) return false
+  if (activeTab.value === 'packs') return false
   return true
 })
 
@@ -1403,16 +1348,11 @@ function normalizeActivityTabQuery(value: unknown): ActivityTabId | null {
 const transitions = ref<ActivityTransitionRow[]>([])
 const completionBlockers = ref<ActivityCompletionBlockers | null>(null)
 
-type ActivityPackListTabExpose = {
-  confirmBeforeWorkflowTransition: (transition: ActivityTransitionRow) => Promise<boolean>
-}
-
 type ActivityMaterialJourneyViewExpose = {
   showPackCompletePanel: boolean
   markPacked: () => Promise<void>
 }
 
-const packListTabRef = ref<ActivityPackListTabExpose | null>(null)
 const materialJourneyRef = ref<ActivityMaterialJourneyViewExpose | null>(null)
 
 /** «Gepackt markieren» in der Kopfzeile — nur wenn Packliste/Journey meldet: alles erledigt. */
@@ -1436,28 +1376,6 @@ watch(
   },
 )
 
-function transitionNeedsPackListConfirmation(transition: ActivityTransitionRow): boolean {
-  const a = activity.value
-  if (!a?.is_pack_list_editable) return false
-  const s = a.status
-  if (transition.status === 'packing' && s === 'packed') return false
-  if (transition.status === 'packed' && s === 'at_event') return false
-  if (transition.status === 'at_event' && s === 'returned') return false
-  if (transition.status === 'at_event' && (s === 'packed' || s === 'packing')) return true
-  if (transition.status === 'returned' && s === 'at_event') return true
-  if (transition.status === 'at_event' && s === 'returned') return true
-  if (transition.status === 'packed' && s === 'packing') return true
-  return false
-}
-
-async function ensurePackListTabForTransition(): Promise<ActivityPackListTabExpose | null> {
-  if (activeTab.value !== 'packs') {
-    activeTab.value = 'packs'
-    mergeActivityQuery({ tab: 'packs' })
-    await nextTick()
-  }
-  return packListTabRef.value
-}
 const {
   showFullLoading: itemsShowFullLoading,
   isRefreshing: itemsRefreshing,
@@ -2086,23 +2004,6 @@ function virtualComboSyncExtras(r: ActivityItemRow): {
   }
 }
 
-const virtualComboSelfProvidedHints = computed(() => {
-  const out: Array<{
-    comboName: string
-    items: Array<{ name: string; total_qty: number }>
-  }> = []
-  for (const r of activityItems.value) {
-    if (r.material_type !== 'virtual_combo' || r.parent_activity_item_id) continue
-    const sp = r.config_snapshot?.self_provided ?? []
-    if (sp.length === 0) continue
-    out.push({
-      comboName: r.material_name,
-      items: sp.map((x) => ({ name: x.name, total_qty: x.total_qty })),
-    })
-  }
-  return out
-})
-
 const cancelTransition = computed(() => {
   const tr = transitions.value.find((t) => t.status === 'cancelled' && t.allowed)
   if (!tr) return undefined
@@ -2137,7 +2038,7 @@ const showDamageReportEntry = computed(() => {
 /** Meldungen inline in Material-Journey — «Schaden melden» oben auf Packliste ausblenden. */
 const showDamageReportInActivityHeader = computed(() => {
   if (!showDamageReportEntry.value) return false
-  if (activeTab.value !== 'packs' || useLegacyPackUi.value) return true
+  if (activeTab.value !== 'packs') return true
   return false
 })
 
@@ -2858,14 +2759,6 @@ async function consolidateDuplicateActivityItems() {
 }
 
 /** Packliste: Kiste als Behälter gewählt → Backend ergänzt ActivityItem; Materialliste & Summen aktualisieren */
-async function onPackListActivityItemsChanged() {
-  await loadItems()
-  await refreshActivityTotalsFromApi()
-  if (activity.value?.status === 'returned') {
-    await refreshCompletionBlockers()
-  }
-}
-
 async function onDamageReportSuccess() {
   if (damageReportQueue.value.length > 0) {
     issuesReloadToken.value += 1
@@ -3149,10 +3042,6 @@ async function onRemoveDraftItem(row: ActivityItemRow) {
   }
 }
 
-async function onPackListWorkflowNext(transition: ActivityTransitionRow) {
-  await onTransition(transition, { skipPackConfirm: true })
-}
-
 function onActivityVehiclesChanged(): void {
   vehiclesReloadToken.value += 1
 }
@@ -3170,7 +3059,7 @@ async function onJourneyStatusChanged(): Promise<void> {
     transitions.value = trNext.transitions || []
     completionBlockers.value = trNext.completion_blockers ?? null
     packListReloadToken.value += 1
-    if (detail.status === 'storing' && !useLegacyPackUi.value && canManageMaterials.value) {
+    if (detail.status === 'storing' && canManageMaterials.value) {
       activeTab.value = 'packs'
       mergeActivityQuery({ tab: 'packs', packStep: 'store' })
     }
@@ -3181,31 +3070,17 @@ async function onJourneyStatusChanged(): Promise<void> {
 
 async function onTransition(
   transition: ActivityTransitionRow,
-  options?: { skipPackConfirm?: boolean },
 ) {
   if (!transition.allowed || isTransitioning.value) return
 
   if (
     transition.status === 'packed' &&
-    activity.value?.status === 'packing' &&
-    !useLegacyPackUi.value
+    activity.value?.status === 'packing'
   ) {
     const journey = materialJourneyRef.value
     if (!journey?.showPackCompletePanel) return
     await journey.markPacked()
     return
-  }
-
-  if (
-    !options?.skipPackConfirm &&
-    transitionNeedsPackListConfirmation(transition)
-  ) {
-    const packTab = await ensurePackListTabForTransition()
-    if (!packTab) {
-      toast.error(t('activities.detail.toastPackListRequiredForTransition'))
-      return
-    }
-    if (!(await packTab.confirmBeforeWorkflowTransition(transition))) return
   }
 
   isTransitioning.value = true
@@ -3226,7 +3101,7 @@ async function onTransition(
       activeTab.value = 'packs'
       mergeActivityQuery({ tab: 'packs' })
     }
-    if (detail.status === 'storing' && !useLegacyPackUi.value && canManageMaterials.value) {
+    if (detail.status === 'storing' && canManageMaterials.value) {
       activeTab.value = 'packs'
       mergeActivityQuery({ tab: 'packs', packStep: 'store' })
     }
@@ -3257,7 +3132,7 @@ async function onTransition(
 function onCompletionGoTab(tab: 'packs' | 'issues' | 'costs') {
   activeTab.value = tab
   const updates: Record<string, string | undefined> = { tab }
-  if (tab === 'packs' && activity.value && !useLegacyPackUi.value) {
+  if (tab === 'packs' && activity.value) {
     const s = activity.value.status ?? ''
     if (s === 'storing') updates.packStep = 'store'
     else if (s === 'returned') updates.packStep = canManageMaterials.value ? 'store' : 'return'

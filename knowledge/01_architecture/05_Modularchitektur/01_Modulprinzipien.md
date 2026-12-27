@@ -44,6 +44,6 @@ Controller sollen nur HTTP-Belange behandeln; die Realität ist gemischt (`Categ
 | Symfony-Voter | `Security/Voter/SupplierCompanyVoter.php` | Objektbezogene Rechte (bisher nur Lieferanten) |
 | Event Subscriber | `EventSubscriber/` | Querschnitt (Header, Rate-Limit, JWT, GA-Gates) |
 | Konsolen-Command | `Command/` | Periodische/administrative Aufgaben |
-| Frontend-Route-Meta | `requiresAuth`, `requiredRoles`, `requireDepartmentRoles`, `denyDepartmentRoles`, `requiresGrossanlassDepartment`, `globalProfile` (`router/index.ts`) | UI-Zugriff (nur UX) |
+| Frontend-Route-Meta | `requiresAuth`, `requiredRoles`, `requirePermission`, `denyDepartmentRoles`, `requiresGrossanlassDepartment`, `globalProfile` (`router/index.ts`) | UI-Zugriff (nur UX) |
 
 Services werden per Autowiring geladen (`backend/config/services.yaml`, `resource: '../src/'`); ein neuer Service braucht keine Registrierung.

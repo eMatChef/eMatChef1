@@ -39,7 +39,7 @@ export type PackCrateCheckMode = 'lightweight' | 'full'
 export type PackReturnCrateMode = 'lightweight_modal' | 'full'
 export type PackIssuesUi = 'row_buttons' | 'combo_header_modal'
 
-/** Kontext für dynamische Mengen/Helfer aus ActivityPackListTab. */
+/** Kontext für dynamische Mengen/Helfer aus der Packliste. */
 export type PackWorkflowListContext = {
   stage: PackStage
   profile: PackWorkflowProfile

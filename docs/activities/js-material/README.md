@@ -484,7 +484,6 @@ Berechtigung: `ActivityAccessService` — analog Material bearbeiten (Camp/Event
 | J+S aus Suche filtern | `frontend/.../ActivityMaterialAvailabilityLookup.vue` |
 | Scope-Typ `js` ohne UI | `activityMaterialAvailabilityScope.ts` |
 | J+S-Stammdaten | `MaterialItem.is_js_material`, Seeds `dept_js00000` |
-| Pack-Summary J+S | `ActivityPackListTab.vue` → `jsWorkflowSummary` |
 | Venue / Zeitraum Wizard | `useActivityCreateWizard.ts`, `ActivityDraftOverviewForm.vue` |
 | Produktlinie | `docs/supplier/supplier-portal.md` §1b |
 
@@ -505,7 +504,7 @@ Berechtigung: `ActivityAccessService` — analog Material bearbeiten (Camp/Event
 | Prefill | `JsOrderPrefillService.php` |
 | Modal | `ActivityJsOrderModal.vue` |
 | Dotation | `jsDotationRules.ts` |
-| Pack-Reiter + Checks | `ActivityPackListTab.vue`, `packWorkflowRules.ts` |
+| Pack-Reiter + Checks | `ActivityMaterialJourneyView.vue`, `packWorkflowRules.ts` |
 | PDF | `ActivityJsOrderPdfService.php` |
 
 ---

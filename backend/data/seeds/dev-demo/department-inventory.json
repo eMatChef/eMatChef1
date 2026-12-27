@@ -2,14 +2,25 @@
   "_comment": "Inventar und Material-Aufgaben des Demo-Departments (Szenario materialverwaltung): Lagerort, Kategorien, Regale, Material samt Bestand, Kombos und Reservationen an den Beispiel-Aktivitäten. Schlüssel (key) sind stabile Seed-Identitäten und werden nie umbenannt. slot = <regal>/<fach-nr ab 1>. serials = je Einheit eine Seriennummer (serialisiert), sonst qty (Menge). defect = Seriennummern mit Status defekt. reservations gelten je Aktivitätstyp für die Zustände Entwurf, Eingereicht und Genehmigt und nennen nur Einzelmaterial (keine Kombos). repairTemplate = Schlüssel der Reparaturvorlage. repairOrder = Reparaturauftrag an «Demo Lieferant»; Fälle mit inRepairOrder gehören dazu, checklist = Position → Anzahl aus der Vorlage des Materials.",
   "storage": { "name": "Materiallager Pfadiheim", "street": "Lagerweg", "streetNumber": "4", "postalCode": "6005", "city": "Luzern", "canton": "LU", "latitude": 47.0412, "longitude": 8.3115 },
   "categories": [
-    { "key": "zelte", "name": "Zelte & Blachen" },
+    { "key": "pionier", "name": "Pionier" },
+    { "key": "werkzeug", "name": "Werkzeug", "parent": "pionier" },
+    { "key": "seil", "name": "Seil", "parent": "pionier" },
+    { "key": "kisten", "name": "Kisten", "parent": "pionier" },
+    { "key": "zeltbau", "name": "Zeltbau", "parent": "pionier" },
+    { "key": "technik", "name": "Diverses", "parent": "pionier" },
     { "key": "kueche", "name": "Küche" },
-    { "key": "werkzeug", "name": "Werkzeug" },
-    { "key": "technik", "name": "Strom & Licht" },
-    { "key": "spiel", "name": "Spiel & Sport" },
-    { "key": "sanitaet", "name": "Erste Hilfe" },
-    { "key": "verbrauch", "name": "Verbrauchsmaterial" },
-    { "key": "esswaren", "name": "Esswaren" }
+    { "key": "ausruestung", "name": "Ausrüstung", "parent": "kueche" },
+    { "key": "esswaren", "name": "Essen", "parent": "kueche" },
+    { "key": "kochbuch", "name": "Kochbuch", "parent": "kueche" },
+    { "key": "abwasch", "name": "Abwasch", "parent": "kueche" },
+    { "key": "verbrauch", "name": "Diverses", "parent": "kueche" },
+    { "key": "verkleidung", "name": "Verkleidung" },
+    { "key": "zelte", "name": "Zelt" },
+    { "key": "bastelmat", "name": "Bastelmat" },
+    { "key": "spiel", "name": "Spiele" },
+    { "key": "verpackung", "name": "Verpackung" },
+    { "key": "sanitaet", "name": "Diverses" },
+    { "key": "werbematerial", "name": "Werbematerial" }
   ],
   "racks": [
     { "key": "a", "name": "Regal A – Zelte", "slots": ["A1", "A2", "A3", "A4"] },
@@ -20,23 +31,25 @@
   ],
   "materials": [
     { "key": "spatz", "supplier": "outdoor-shop", "name": "Spatz-Zelt 4 Personen", "category": "zelte", "slot": "a/1", "serials": ["SP-01", "SP-02", "SP-03", "SP-04", "SP-05", "SP-06", "SP-07", "SP-08"], "defect": ["SP-07"], "unitPrice": 420, "repairTemplate": "spatz", "description": "Klassisches Pfadi-Zelt mit Innenzelt, inkl. Stangen und Heringe." },
+    { "key": "spatz-violett-aussen", "supplier": "outdoor-shop", "name": "Aussenzelt Spatz Violett 8er", "category": "zelte", "slot": "a/1", "serials": ["AZ-V8-01", "AZ-V8-02"], "unitPrice": 540 },
+    { "key": "spatz-violett-innen", "supplier": "outdoor-shop", "name": "Innenzelt Spatz Violett 8er", "category": "zelte", "slot": "a/1", "serials": ["IZ-V8-01", "IZ-V8-02"], "unitPrice": 310 },
     { "key": "sarasani", "supplier": "outdoor-shop", "name": "Gruppenzelt Sarasani", "category": "zelte", "slot": "a/4", "serials": ["SA-01"], "unitPrice": 1850, "description": "Grosses Aufenthaltszelt aus Blachen, Mittelmast 6 m." },
     { "key": "gruppenzelt", "supplier": "outdoor-shop", "name": "Gruppenzelt 8 Personen", "category": "zelte", "slot": "a/4", "serials": ["GZ-01", "GZ-02", "GZ-03"], "defect": ["GZ-01", "GZ-02"], "unitPrice": 680, "repairTemplate": "demo_lieferant_gruppenzelt", "description": "Zelt mit Innenzelt und Gestänge für eine Gruppe." },
-    { "key": "blache", "supplier": "outdoor-shop", "name": "Berner Blache", "category": "zelte", "slot": "a/2", "qty": 40, "unitPrice": 38 },
-    { "key": "zeltstange", "name": "Zeltstange 1.2 m", "category": "zelte", "slot": "a/3", "qty": 60, "unitPrice": 6 },
-    { "key": "hering", "name": "Hering Stahl 25 cm", "category": "zelte", "slot": "a/3", "qty": 200, "unitPrice": 1.2 },
-    { "key": "kochkessel", "name": "Kochkessel 30 l", "category": "kueche", "slot": "b/1", "qty": 4, "unitPrice": 95 },
-    { "key": "pfanne", "name": "Bratpfanne 40 cm", "category": "kueche", "slot": "b/1", "qty": 6, "unitPrice": 45 },
-    { "key": "kelle", "name": "Schöpfkelle", "category": "kueche", "slot": "b/2", "qty": 8, "unitPrice": 9 },
-    { "key": "ruestmesser", "name": "Rüstmesser", "category": "kueche", "slot": "b/2", "qty": 20, "unitPrice": 7 },
-    { "key": "abwaschbecken", "name": "Abwaschbecken faltbar", "category": "kueche", "slot": "b/3", "qty": 4, "unitPrice": 24 },
-    { "key": "wasserkanister", "name": "Wasserkanister 20 l", "category": "kueche", "slot": "b/3", "qty": 10, "unitPrice": 18 },
-    { "key": "gaskocher", "name": "Gaskocher 2-flammig", "category": "kueche", "slot": "b/4", "serials": ["GK-01", "GK-02", "GK-03"], "unitPrice": 160 },
-    { "key": "kuehlbox", "name": "Kühlbox 50 l", "category": "kueche", "slot": "b/4", "serials": ["KB-01", "KB-02", "KB-03"], "defect": ["KB-03"], "unitPrice": 120 },
+    { "key": "blache", "supplier": "outdoor-shop", "name": "Berner Blache", "category": "zeltbau", "slot": "a/2", "qty": 40, "unitPrice": 38 },
+    { "key": "zeltstange", "name": "Zeltstange 1.2 m", "category": "zeltbau", "slot": "a/3", "qty": 60, "unitPrice": 6 },
+    { "key": "hering", "name": "Hering Stahl 25 cm", "category": "zeltbau", "slot": "a/3", "qty": 200, "unitPrice": 1.2 },
+    { "key": "kochkessel", "name": "Kochkessel 30 l", "category": "ausruestung", "slot": "b/1", "qty": 4, "unitPrice": 95 },
+    { "key": "pfanne", "name": "Bratpfanne 40 cm", "category": "ausruestung", "slot": "b/1", "qty": 6, "unitPrice": 45 },
+    { "key": "kelle", "name": "Schöpfkelle", "category": "ausruestung", "slot": "b/2", "qty": 8, "unitPrice": 9 },
+    { "key": "ruestmesser", "name": "Rüstmesser", "category": "ausruestung", "slot": "b/2", "qty": 20, "unitPrice": 7 },
+    { "key": "abwaschbecken", "name": "Abwaschbecken faltbar", "category": "abwasch", "slot": "b/3", "qty": 4, "unitPrice": 24 },
+    { "key": "wasserkanister", "name": "Wasserkanister 20 l", "category": "ausruestung", "slot": "b/3", "qty": 10, "unitPrice": 18 },
+    { "key": "gaskocher", "name": "Gaskocher 2-flammig", "category": "ausruestung", "slot": "b/4", "serials": ["GK-01", "GK-02", "GK-03"], "unitPrice": 160 },
+    { "key": "kuehlbox", "name": "Kühlbox 50 l", "category": "ausruestung", "slot": "b/4", "serials": ["KB-01", "KB-02", "KB-03"], "defect": ["KB-03"], "unitPrice": 120 },
     { "key": "beil", "supplier": "werkzeug-shop", "name": "Beil", "category": "werkzeug", "slot": "c/1", "qty": 6, "unitPrice": 35 },
     { "key": "saege", "name": "Bügelsäge", "category": "werkzeug", "slot": "c/1", "qty": 4, "unitPrice": 28 },
     { "key": "spaten", "name": "Spaten", "category": "werkzeug", "slot": "c/1", "qty": 6, "unitPrice": 32 },
-    { "key": "seil", "name": "Seil 20 m", "category": "werkzeug", "slot": "c/2", "qty": 10, "unitPrice": 25 },
+    { "key": "seil", "name": "Seil 20 m", "category": "seil", "slot": "c/2", "qty": 10, "unitPrice": 25 },
     { "key": "akkubohrer", "supplier": "werkzeug-shop", "name": "Akku-Bohrschrauber", "category": "werkzeug", "slot": "c/2", "serials": ["AB-01", "AB-02"], "unitPrice": 189 },
     { "key": "stromverteiler", "origin": "loan", "owner": "werkzeug-shop", "name": "Stromverteiler 230 V", "category": "technik", "slot": "c/3", "serials": ["SV-01", "SV-02"], "unitPrice": 240 },
     { "key": "kabelrolle", "name": "Kabelrolle 25 m", "category": "technik", "slot": "c/3", "qty": 5, "unitPrice": 55 },
@@ -48,25 +61,28 @@
     { "key": "volleyball", "origin": "donation", "name": "Volleyball-Set mit Netz", "category": "spiel", "slot": "d/2", "serials": ["VB-01"], "unitPrice": 140 },
     { "key": "apotheke", "name": "Apotheke-Rucksack", "category": "sanitaet", "slot": "d/3", "serials": ["AP-01", "AP-02", "AP-03"], "unitPrice": 110 },
     { "key": "rettungsdecke", "name": "Rettungsdecke", "category": "sanitaet", "slot": "d/3", "qty": 30, "consumable": true, "unitPrice": 2.5, "minStock": 20 },
-    { "key": "klebband", "name": "Malerklebband", "category": "verbrauch", "slot": "d/2", "qty": 24, "consumable": true, "packUnit": "Rolle", "unitPrice": 3.5, "minStock": 10 },
-    { "key": "kabelbinder", "name": "Kabelbinder 300 mm", "category": "verbrauch", "slot": "c/2", "qty": 500, "consumable": true, "unitPrice": 0.08, "minStock": 200 },
+    { "key": "klebband", "name": "Malerklebband", "category": "technik", "slot": "d/2", "qty": 24, "consumable": true, "packUnit": "Rolle", "unitPrice": 3.5, "minStock": 10 },
+    { "key": "kabelbinder", "name": "Kabelbinder 300 mm", "category": "technik", "slot": "c/2", "qty": 500, "consumable": true, "unitPrice": 0.08, "minStock": 200 },
     { "key": "abfallsack", "name": "Abfallsack 35 l", "category": "verbrauch", "slot": "b/3", "qty": 200, "consumable": true, "unitPrice": 0.3, "minStock": 50 },
-    { "key": "wc-papier", "name": "Toilettenpapier", "category": "verbrauch", "slot": "e/2", "qty": 96, "consumable": true, "packUnit": "Rolle", "unitPrice": 0.45, "minStock": 48 },
-    { "key": "abwaschmittel", "name": "Abwaschmittel 1 l", "category": "verbrauch", "slot": "e/2", "qty": 12, "consumable": true, "unitPrice": 2.9 },
+    { "key": "wc-papier", "name": "Toilettenpapier", "category": "sanitaet", "slot": "e/2", "qty": 96, "consumable": true, "packUnit": "Rolle", "unitPrice": 0.45, "minStock": 48 },
+    { "key": "abwaschmittel", "name": "Abwaschmittel 1 l", "category": "abwasch", "slot": "e/2", "qty": 12, "consumable": true, "unitPrice": 2.9 },
     { "key": "gaskartusche", "name": "Gaskartusche", "category": "verbrauch", "slot": "b/4", "qty": 24, "consumable": true, "unitPrice": 4.2, "minStock": 12 },
-    { "key": "bastelpapier", "name": "Bastelpapier A4 farbig", "category": "verbrauch", "slot": "d/2", "qty": 500, "consumable": true, "packUnit": "Blatt", "unitPrice": 0.05 },
-    { "key": "batterie-aa", "name": "Batterie AA", "category": "verbrauch", "slot": "c/2", "qty": 32, "consumable": true, "unitPrice": 0.6, "minStock": 50, "description": "Unter Mindestbestand: erscheint als Nachbestellung." },
+    { "key": "bastelpapier", "name": "Bastelpapier A4 farbig", "category": "bastelmat", "slot": "d/2", "qty": 500, "consumable": true, "packUnit": "Blatt", "unitPrice": 0.05 },
+    { "key": "batterie-aa", "name": "Batterie AA", "category": "sanitaet", "slot": "c/2", "qty": 32, "consumable": true, "unitPrice": 0.6, "minStock": 50, "description": "Unter Mindestbestand: erscheint als Nachbestellung." },
     { "key": "penne", "supplier": "grosshandel", "name": "Teigwaren Penne 5 kg", "category": "esswaren", "slot": "e/1", "qty": 10, "consumable": true, "food": true, "expiry": "2027-11-30", "unitPrice": 9.5 },
     { "key": "reis", "supplier": "grosshandel", "name": "Reis 5 kg", "category": "esswaren", "slot": "e/1", "qty": 6, "consumable": true, "food": true, "expiry": "2028-02-28", "unitPrice": 11 },
     { "key": "tomatensauce", "name": "Tomatensauce Dose 800 g", "category": "esswaren", "slot": "e/1", "qty": 24, "consumable": true, "food": true, "expiry": "2027-09-30", "unitPrice": 2.2 },
     { "key": "sirup", "name": "Himbeersirup 1.5 l", "category": "esswaren", "slot": "e/1", "qty": 12, "consumable": true, "food": true, "expiry": "2027-08-31", "unitPrice": 4.8 },
     { "key": "militaerbiskuit", "name": "Militärbiskuit", "category": "esswaren", "slot": "e/1", "qty": 40, "consumable": true, "food": true, "expiry": "2027-06-30", "unitPrice": 1.9 },
     { "key": "bouillon", "name": "Gemüsebouillon 1 kg", "category": "esswaren", "slot": "e/1", "qty": 3, "consumable": true, "food": true, "expiry": "2027-12-31", "unitPrice": 12, "minStock": 4 },
-    { "key": "kaffee", "supplier": "grosshandel", "name": "Kaffee gemahlen 1 kg", "category": "esswaren", "slot": "e/1", "qty": 4, "consumable": true, "food": true, "expiry": "2027-03-10", "unitPrice": 14, "description": "Läuft am 10.3.2027 ab: erscheint in der Ablaufwarnung." }
+    { "key": "kaffee", "supplier": "grosshandel", "name": "Kaffee gemahlen 1 kg", "category": "esswaren", "slot": "e/1", "qty": 4, "consumable": true, "food": true, "expiry": "2027-03-10", "unitPrice": 14, "description": "Läuft am 10.3.2027 ab: erscheint in der Ablaufwarnung." },
+    { "key": "haferflocken", "supplier": "grosshandel", "name": "Haferflocken 1 kg", "category": "esswaren", "slot": "e/1", "qty": 8, "consumable": true, "food": true, "expiry": "2028-07-31", "unitPrice": 2.6 },
+    { "key": "konfituere", "supplier": "grosshandel", "name": "Erdbeerkonfitüre 1 kg", "category": "esswaren", "slot": "e/1", "qty": 6, "consumable": true, "food": true, "expiry": "2028-05-31", "unitPrice": 5.4 }
   ],
   "combos": [
-    { "key": "kuechenkiste", "name": "Küchenkiste Lager", "category": "kueche", "type": "physical_combo", "slot": "b/1", "parts": [["kochkessel", 1], ["pfanne", 2], ["kelle", 2], ["ruestmesser", 6], ["abwaschbecken", 1]], "description": "Gepackte Kiste für eine Lagerküche bis 30 Personen." },
+    { "key": "kuechenkiste", "name": "Küchenkiste Lager", "category": "kisten", "type": "physical_combo", "slot": "b/1", "parts": [["kochkessel", 1], ["pfanne", 2], ["kelle", 2], ["ruestmesser", 6], ["abwaschbecken", 1]], "description": "Gepackte Kiste für eine Lagerküche bis 30 Personen." },
     { "key": "zeltset", "name": "Zeltset Spatz komplett", "category": "zelte", "type": "physical_combo", "slot": "a/1", "parts": [["spatz", 1], ["blache", 2], ["hering", 10]] },
+    { "key": "spatz-violett", "name": "Spatz Violett 8er", "category": "zelte", "type": "physical_combo", "slot": "a/1", "serials": ["SV8-01"], "parts": [["spatz-violett-aussen", 1, "AZ-V8-01"], ["spatz-violett-innen", 1, "IZ-V8-01"], ["hering", 24]], "description": "Komplettes Gruppenzelt: Aussenzelt und Innenzelt mit Seriennummer, Heringe als Menge." },
     { "key": "werkzeugset", "name": "Lagerset Werkzeug", "category": "werkzeug", "type": "virtual_combo", "parts": [["beil", 2], ["saege", 2], ["spaten", 2], ["seil", 2]] },
     { "key": "postenlauf", "name": "Postenlauf-Kit", "category": "spiel", "type": "virtual_combo", "parts": [["funkgeraet", 4], ["stirnlampe", 6], ["leibchen", 20]] }
   ],
@@ -89,6 +105,7 @@
     { "key": "fussball", "material": "fussball", "status": "done", "at": "2027-02-20 10:15:00", "sender": "Hauswart Schulhaus", "message": "Euer Fussball lag nach dem Samstag auf dem Pausenplatz. Ich habe ihn ins Pfadiheim gebracht." }
   ],
   "workshop": [
+    { "key": "spatz-violett-naht", "material": "spatz-violett", "serial": "SV8-01", "type": "repair", "priority": "normal", "status": "open", "strategy": "triage", "title": "Naht am Aussenzelt offen", "description": "Beim Abbau bemerkt: Naht beim Eingang auf 30 cm offen. Innenzelt und Heringe sind in Ordnung." },
     { "key": "spatz-riss", "material": "spatz", "serial": "SP-07", "type": "repair", "priority": "high", "status": "open", "strategy": "triage", "title": "Riss im Aussenzelt", "description": "Nach dem Herbstlager zurückgekommen: 20 cm Riss an der Eingangsseite, Reissverschluss klemmt." },
     { "key": "kuehlbox-deckel", "material": "kuehlbox", "serial": "KB-03", "type": "repair", "priority": "normal", "status": "in_progress", "strategy": "internal_repair", "phase": "in_progress", "assigned": "matwart", "started": "2027-02-25 19:00:00", "estimated": 25, "title": "Deckel schliesst nicht", "description": "Scharnier gebrochen, Ersatzteil liegt im Materialraum." },
     { "key": "blachen-flicken", "material": "blache", "quantity": 3, "type": "repair", "priority": "low", "status": "in_progress", "strategy": "external_repair", "phase": "awaiting_quote", "estimated": 90, "title": "Drei Blachen flicken lassen", "description": "Ösen ausgerissen. Offerte bei Outdoor Lager AG angefragt." },
@@ -117,13 +134,13 @@
     "camp": [["spatz", 2], ["kochkessel", 1], ["pfanne", 2], ["gaskocher", 1], ["wasserkanister", 4], ["kuehlbox", 1], ["penne", 3], ["reis", 2], ["gaskartusche", 4]],
     "event": [["stromverteiler", 1], ["kabelrolle", 2], ["scheinwerfer", 2], ["sarasani", 1], ["funkgeraet", 4], ["abfallsack", 20]]
   },
-  "_partnerComment": "partner: Material eines zweiten Departments (Schlüssel aus organisations.json departments) für das gemeinsame Lager. jointActivities: Aktivitäten mit Material aus beiden Departments (Material «sued:<key>» = Partner, mit Partner-Department als Einreicher) bzw. einer Gruppe; Status genehmigt. Ausgabe und Rücknahme laufen über die Zeitleiste (organisations.json materialverwaltung.timeline, nur lokal/dev).",
+  "_partnerComment": "partner: Material eines zweiten Departments (Schlüssel aus organisations.json departments) für das gemeinsame Lager. jointActivities: Aktivitäten mit Material aus beiden Departments (Material «sued:<key>» = Partner, mit Partner-Department als Einreicher) bzw. einer Gruppe. Erstellen, Einreichen, Genehmigen, Packen, Ausgabe, Meldungen, Rücknahme und Abschluss laufen über die Zeitleiste (organisations.json materialverwaltung.timeline; Materialbewegungen nur lokal/dev).",
   "partner": {
     "department": "abteilung-sued",
     "prefix": "sued",
     "group": { "key": "pfadistufe", "name": "Pfadistufe Süd" },
     "storage": { "name": "Materialraum Abteilung Süd", "street": "Südhang", "streetNumber": "12", "postalCode": "6010", "city": "Kriens", "canton": "LU", "latitude": 47.0331, "longitude": 8.2785 },
-    "category": { "key": "lager", "name": "Lagermaterial" },
+    "category": { "key": "lager", "name": "Pionier" },
     "materials": [
       { "key": "gruppenzelt", "name": "Gruppenzelt 8 Personen (Süd)", "qty": 3, "unitPrice": 680 },
       { "key": "feldkueche", "name": "Feldküche mit Gasbrenner (Süd)", "qty": 1, "unitPrice": 1250 },
@@ -141,6 +158,31 @@
       "key": "woelfe-waldtag", "name": "Wölfe: Waldtag", "type": "activity", "group": "woelfe", "responsible": "leader1",
       "start": "2027-05-22 09:00:00", "end": "2027-05-22 17:00:00",
       "items": [["fussball", 2], ["leibchen", 16], ["seil", 1], ["stirnlampe", 4]]
+    },
+    {
+      "key": "sola-2027", "name": "Sommerlager 2027", "type": "camp", "group": "pfadis", "responsible": "leader2",
+      "start": "2027-07-10 10:00:00", "end": "2027-07-24 14:00:00",
+      "items": [["spatz", 6], ["sarasani", 1], ["blache", 20], ["zeltstange", 30], ["hering", 120], ["kochkessel", 3], ["pfanne", 4], ["kelle", 4], ["ruestmesser", 10], ["gaskocher", 2], ["kuehlbox", 2], ["wasserkanister", 8], ["beil", 4], ["saege", 3], ["spaten", 4], ["seil", 6], ["funkgeraet", 4], ["apotheke", 2], ["penne", 6], ["reis", 4], ["tomatensauce", 12], ["gaskartusche", 12], ["wc-papier", 48]]
+    },
+    {
+      "key": "hela-2027", "name": "Herbstlager Wölfe", "type": "camp", "group": "woelfe", "responsible": "leader1",
+      "start": "2027-10-02 10:00:00", "end": "2027-10-09 14:00:00",
+      "items": [["kochkessel", 2], ["pfanne", 3], ["kelle", 3], ["wasserkanister", 4], ["stirnlampe", 12], ["fussball", 3], ["leibchen", 20], ["seil", 3], ["apotheke", 1], ["bouillon", 2], ["abfallsack", 20]]
+    },
+    {
+      "key": "waldweihnacht-2027", "name": "Waldweihnacht", "type": "event", "group": "pios", "responsible": "leader3",
+      "start": "2027-12-18 16:00:00", "end": "2027-12-18 22:00:00",
+      "items": [["sarasani", 1], ["blache", 10], ["kochkessel", 2], ["kelle", 2], ["scheinwerfer", 2], ["kabelrolle", 2], ["stirnlampe", 10]]
+    },
+    {
+      "key": "pfila-2028", "name": "Pfingstlager 2028", "type": "camp", "group": "pfadis", "responsible": "leader2",
+      "start": "2028-06-02 16:00:00", "end": "2028-06-05 15:00:00",
+      "items": [["spatz", 5], ["blache", 10], ["zeltstange", 16], ["hering", 80], ["kochkessel", 2], ["pfanne", 3], ["gaskocher", 1], ["wasserkanister", 5], ["seil", 3], ["apotheke", 1], ["gaskartusche", 6]]
+    },
+    {
+      "key": "sola-2028", "name": "Sommerlager 2028", "type": "camp", "group": "pfadis", "responsible": "leader2",
+      "start": "2028-07-08 10:00:00", "end": "2028-07-22 14:00:00",
+      "items": [["spatz", 6], ["sarasani", 1], ["blache", 24], ["zeltstange", 36], ["hering", 140], ["kochkessel", 3], ["pfanne", 5], ["kelle", 4], ["ruestmesser", 12], ["gaskocher", 2], ["kuehlbox", 2], ["wasserkanister", 8], ["beil", 4], ["saege", 3], ["spaten", 4], ["seil", 6], ["funkgeraet", 4], ["apotheke", 2], ["haferflocken", 5], ["gaskartusche", 12], ["wc-papier", 48]]
     }
   ]
 }

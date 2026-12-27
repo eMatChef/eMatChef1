@@ -14,9 +14,9 @@ Ein realistisches Demo-Department zeigt die normale Materialverwaltung von Anfan
 | --- | --- | --- |
 | Benutzer, Rollen, Gruppen | Materialwart, Leitung, Stufenleitende, Mitglieder; Gruppen/Stufen | **IST** (Rollen-User via `app:create-role-users`; Demo-Konten in `demo-accounts.json`) |
 | Materiallager und Artikel | Lagerorte (Gestelle, Fächer), Artikel mit Chargen, Kombos, Vorlagen | **IST** (`StorageRack`, `StorageSlot`, `MaterialBatch`, [Kombos](../../material/combos/README.md), [Vorlagen](../../material/templates/README.md)) |
-| Bestände, Lagerbewegungen | Anfangsbestand, Zu-/Abgänge, Einkäufe | **IST** (Funktion); Seed: Anfangsbestand **IST** (Katalog `department-inventory.json`: Lagerort, 5 Regale, 48 Artikel inkl. Verbrauchsmaterial, Esswaren, Seriennummern, 4 defekte Einheiten, 4 Kombos), Bewegungen **SOLL** |
+| Bestände, Lagerbewegungen | Anfangsbestand, Zu-/Abgänge, Einkäufe | **IST** (Funktion); Seed: Anfangsbestand **IST** (Katalog `department-inventory.json`: Lagerort, 5 Regale, 51 Artikel inkl. Verbrauchsmaterial, Esswaren, Seriennummern, 4 defekte Einheiten, 5 Kombos, davon «Spatz Violett 8er» mit fest zugeordneten Seriennummern; Kategorien nach der Kategorievorlage), Bewegungen **SOLL** |
 | Ausgaben und Rückgaben | Ausgabe an Aktivitäten, Teil- und Vollrückgabe, Fehlmengen, Verbrauch | **IST** ([../../activities/](../../activities/README.md)) |
-| Aktivitäten | Anlässe in allen Status (`draft` … Rückgabe), Packliste/Pack-Journey, J+S-Material | Seed: je Typ und Status eine Aktivität, Materialzeilen nur in Entwurf/Eingereicht/Genehmigt; dazu «Pfingstlager mit Abteilung Süd» (Lager, Einladung an «Demo Abteilung Süd» angenommen, Material aus beiden Departments) und «Wölfe: Waldtag» (Aktivität der Gruppe Wölfe), Katalog `jointActivities`/`partner`; **IST** ([status.md](../../activities/status.md), [js-material](../../activities/js-material/README.md)) |
+| Aktivitäten | Anlässe in allen Status (`draft` … Rückgabe), Packliste/Pack-Journey, J+S-Material | Seed: je Typ und Status eine Aktivität, Materialzeilen nur in Entwurf/Eingereicht/Genehmigt; dazu sieben Lager und Anlässe der Zeitleiste (§4), darunter «Pfingstlager mit Abteilung Süd» (Einladung an «Demo Abteilung Süd» angenommen, Material aus beiden Departments), Katalog `jointActivities`/`partner`; **IST** ([status.md](../../activities/status.md), [js-material](../../activities/js-material/README.md)) |
 | Inventur | Inventuraufgaben, Abweichungen | Seed: drei Inventuren mit Positionen je Lagerort (offen, angefangen mit Abweichung, abgeschlossen), Druckkorb, zwei Fundmeldungen, sechs Kontakte inkl. Lieferanten; **IST/TEILWEISE** (`InventoryTask`; Geräte-Inventur laut [devices](../../devices/README.md) später) |
 | Wartungen und Reparaturen | Werkstatt-Tickets mit Phasen, Lieferanten-Reparatur | Seed: sieben Fälle (offen, intern in Arbeit, extern mit Offerte, Kontrolle, erledigt, zwei Gruppenzelte in einem Reparaturauftrag an «Demo Lieferant», der wegen der Schätzung über dem Kostendach auf Freigabe wartet), Zelte mit Reparaturvorlage verknüpft, Abteilung und «Demo Lieferant» gegenseitig Favoriten; «Demo Lieferant» hat die eigene Reparaturvorlage «Gruppenzelt 8P» (Hersteller «Demo Zeltbau») mit Preisen, Pauschale und Diensten; **IST** ([workshop](../../workshop/README.md), [supplier-portal](../../supplier/supplier-portal.md), [reparaturen-firmen](../../supplier/reparaturen-firmen.md)) |
 | Weitere Department-Funktionen | Buchhaltung, Nachrichten, Geräte, Medien, öffentliche Seiten | Seed Buchhaltung: Standard-Kostenstellen, Budget 2027, sieben Buchungen (eine offen); **IST** ([accounting.md](../../accounting.md), [nachrichtenzentrale.md](../../nachrichtenzentrale.md)); Umfang pro Funktion **OFFEN** |
@@ -42,15 +42,24 @@ Rollen-Sichten (Materialwart, Leitung, Mitglied) werden mit den Demo-Konten geze
 
 ## 4. Zeitstrahl
 
-**IST (Zeitleiste, nur lokal und Develop):** Katalog `organisations.json` → `materialverwaltung.timeline`, Aktion `dep.activity.material`. Springt die Header-Uhr über den Schritt, wird das Material über die Pack-Pipeline ausgegeben bzw. zurückgenommen (Packliste, Pack-Historie, Status):
+**IST (Zeitleiste):** Katalog `organisations.json` → `materialverwaltung.timeline`, Aktivitäten aus `department-inventory.json` → `jointActivities`. Am Ausgangspunkt (01.03.2027) gibt es noch keines dieser Lager; die Zeitleiste legt sie an und führt sie bis zum Abschluss:
 
-| Zeitpunkt | Schritt |
-| --- | --- |
-| 14.05.2027 14:00 | Pfingstlager: Material ausgegeben («am Anlass», eigenes und Material von Abteilung Süd draussen) |
-| 17.05.2027 18:00 | Pfingstlager: Material zurück («zurückgegeben»; Einlagern und Abschliessen von Hand) |
-| 22.05.2027 08:30 / 17:30 | Wölfe: Waldtag ausgegeben / zurück |
+| Lager oder Anlass | Erstellt | Packen | Zeitraum | Abgeschlossen |
+| --- | --- | --- | --- | --- |
+| Pfingstlager mit Abteilung Süd | 06.03.2027 | 13.05.2027 | 14.–17.05.2027 | 20.05.2027 |
+| Wölfe: Waldtag | 03.05.2027 | 21.05.2027 | 22.05.2027 | 22.05.2027 |
+| Sommerlager 2027 | 17.04.2027 | 07.07.2027 | 10.–24.07.2027 | 28.07.2027 |
+| Herbstlager Wölfe | 21.08.2027 | 30.09.2027 | 02.–09.10.2027 | 13.10.2027 |
+| Waldweihnacht | 06.11.2027 | 17.12.2027 | 18.12.2027 | 21.12.2027 |
+| Pfingstlager 2028 | 19.02.2028 | 01.06.2028 | 02.–05.06.2028 | 08.06.2028 |
+| Sommerlager 2028 | 15.04.2028 | 05.07.2028 | 08.–22.07.2028 | 26.08.2028 |
 
-Rückwärts springen (auch «Zurücksetzen» der Uhr) fragt nach und setzt nur diese Aktivitäten auf «genehmigt» zurück (Packliste und Pack-Historie weg), danach wird bis zum Ziel neu abgespielt; `app:demo:reset --scenario=materialverwaltung` tut dasselbe bis zum Ausgangspunkt. Auf Staging laufen die Schritte ohne Wirkung (Uhr springt, Material bleibt), in Production gibt es keine Demo-Departments (`DemoEnvironmentGuard::timeTravelDenial()`).
+- `dep.activity.plan`: `create` (Entwurf samt Material), `submit`, `approve`.
+- `dep.activity.material` (nur lokal und Develop): `pack` (Packliste, erste Hälfte gepackt), `issue`, `report` (Verbrauch und Schäden, Schäden mit Werkstatt-Ticket), `return`, `store`. Der Lagerbestand ändert sich dabei nicht, der Seed bucht keine Bewegungen. Hat jemand die Aktivität von Hand weitergeführt, bleibt der Schritt ohne Wirkung.
+- **Sprungziele:** `DemoClockEvents` leitet aus der Zeitleiste je Lager die Zeitpunkte ab (erstellt, genehmigt, eine Woche vorher, beim Packen, während, zurück, abgeschlossen) und liefert sie als `events` in `/api/departments/{id}/clock`. Der Header zeigt je Lager einen Knopf mit Auswahlfenster und «Nächstes Ereignis». Auf Staging und Production ist die Liste leer.
+- **Esswaren:** Ablaufdaten von März 2027 bis Juli 2028, die Ablaufanzeige folgt der Demo-Uhr.
+
+Rückwärts springen (auch «Zurücksetzen» der Uhr) fragt nach, entfernt diese Aktivitäten samt Meldungen und Werkstatt-Tickets und spielt bis zum Ziel neu ab; `app:demo:reset --scenario=materialverwaltung` tut dasselbe bis zum Ausgangspunkt. Auf Staging legen die Schritte die Lager an, bewegen aber kein Material (`DemoEnvironmentGuard::timeTravelDenial()`); in Production gibt es keine Demo-Departments. Bestehende Installationen mit den früher direkt «genehmigten» Aktivitäten übernimmt der Sync; der nächste Reset oder Rückwärtssprung baut sie neu auf.
 
 **SOLL.** Anker E in der Nähe von «heute». Innerhalb des Demo-Departments gleichzeitig:
 

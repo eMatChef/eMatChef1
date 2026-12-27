@@ -728,10 +728,12 @@ const uncheckedMaterialIds = computed(() => new Set(
 
 // Computed
 const filteredMaterials = computed(() => {
-  // 1. Tab-Filter
+  // 1. Tab-Filter («nicht kontrolliert» gilt über alle Reiter, sonst fänden virtuelle Kombos sich unter «Alle Artikel» nicht)
   let result = [...materials.value]
   
-  if (activeTab.value === 'combos') {
+  if (onlyUnchecked.value) {
+    result = result.filter(m => uncheckedMaterialIds.value.has(m.id))
+  } else if (activeTab.value === 'combos') {
     result = result.filter(m => m.material_type === 'physical_combo' || m.material_type === 'virtual_combo')
     // Kombos-Filter: Physisch / Virtuell / Beide
     if (comboFilter.value === 'physical') {
@@ -763,11 +765,6 @@ const filteredMaterials = computed(() => {
   const storageFilter = scanStorageFilter.value
   if (storageFilter) {
     result = result.filter(m => storageFilter.materialIds.has(m.id))
-  }
-
-  // 2c. Seit der Rückgabe nicht kontrollierte Kisten und Kombos
-  if (onlyUnchecked.value) {
-    result = result.filter(m => uncheckedMaterialIds.value.has(m.id))
   }
 
   // 3. Kategorie
@@ -830,6 +827,7 @@ async function loadData(opts?: { silent?: boolean }) {
     materials.value = materialsData
     categories.value = categoriesData
     writeMaterialsCache(deptId)
+    void refreshComboComponents()
   } catch (err: any) {
     if (!silent) {
       error.value = err.response?.data?.error || t('materialsView.errLoadList')
@@ -851,6 +849,15 @@ useDepartmentLiveRefresh({
     || showPostCreateComboGuideModal.value
     || (isLoading.value && materials.value.length === 0),
 })
+
+/** Umbenannte Artikel und neue Seriennummern: offene Kombos neu laden, zugeklappte beim nächsten Öffnen. */
+async function refreshComboComponents() {
+  const open = [...comboComponentsCache.value.keys()].filter((id) => expandedComboIds.value.includes(id))
+  const loaded = await Promise.all(
+    open.map(async (id) => [id, await getComboComponents(id).catch(() => comboComponentsCache.value.get(id) ?? [])] as const),
+  )
+  comboComponentsCache.value = new Map(loaded)
+}
 
 async function ensureComboComponentsLoaded(materialId: string) {
   if (comboComponentsCache.value.has(materialId)) return

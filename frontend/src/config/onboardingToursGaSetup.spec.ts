@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { ONBOARDING_TOURS, filterOnboardingToursForRole, getOnboardingTour } from './onboardingTours'
+import { ONBOARDING_TOURS, filterOnboardingTours, getOnboardingTour } from './onboardingTours'
+import { DepartmentPermission, GrossanlassPermission } from '@/composables/useDepartmentPermissions'
 
 describe('Grossanlass setup tour', () => {
   const tour = getOnboardingTour('ga-setup')
@@ -27,17 +28,14 @@ describe('Grossanlass setup tour', () => {
     }
   })
 
-  it('is visible for MW, Co-MW and OK-Leitung in a Grossanlass hub only, and alone there', () => {
-    for (const role of ['mw', 'cmw', 'dc']) {
-      const ids = filterOnboardingToursForRole(role, { isGrossanlass: true }).map((t) => t.id)
-      expect(ids, role).toEqual(['ga-setup'])
-    }
-    for (const role of ['bl', 'lw', 'komm', 'u', 'l1']) {
-      expect(filterOnboardingToursForRole(role, { isGrossanlass: true }), role).toEqual([])
-    }
-    // im normalen Department-Hub erscheint sie nie
-    for (const role of ['mw', 'dc', 'sa']) {
-      expect(filterOnboardingToursForRole(role, {}).map((t) => t.id), role).not.toContain('ga-setup')
+  it('is visible with ga.setup.manage in a Grossanlass hub only, and alone there', () => {
+    const setup = { permissions: new Set<string>([GrossanlassPermission.SETUP_MANAGE, DepartmentPermission.INVENTORY_MANAGE]), isMember: true }
+    const other = { permissions: new Set<string>([GrossanlassPermission.OVERVIEW_VIEW]), isMember: true }
+    expect(filterOnboardingTours(setup, { isGrossanlass: true }).map((t) => t.id)).toEqual(['ga-setup'])
+    expect(filterOnboardingTours(other, { isGrossanlass: true })).toEqual([])
+    // im normalen Department-Hub erscheint sie nie, auch nicht für den Superadmin
+    for (const viewer of [setup, other, { ...other, adminRole: 'superadmin' as const }]) {
+      expect(filterOnboardingTours(viewer).map((t) => t.id)).not.toContain('ga-setup')
     }
     expect(ONBOARDING_TOURS.filter((t) => t.audience === 'ga-setup')).toHaveLength(1)
   })

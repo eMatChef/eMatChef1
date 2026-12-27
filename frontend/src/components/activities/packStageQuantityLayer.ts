@@ -21,7 +21,7 @@ import type { PackWorkflowProfile } from '@/components/activities/packWorkflowPr
 
 export type ContainerQtyField = 'packed' | 'transport_to' | 'issued' | 'transport_back' | 'returned'
 
-/** Live-Daten aus ActivityPackListTab — keine UI, nur Mengen. */
+/** Live-Daten aus der Packliste — keine UI, nur Mengen. */
 export type PackQuantityContext = {
   stage: PackStage
   profile: PackWorkflowProfile

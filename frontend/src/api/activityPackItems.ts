@@ -144,10 +144,6 @@ export async function getPackItems(activityId: string): Promise<ActivityPackItem
   return list.map((row) => mapPackItem(row as Record<string, unknown>))
 }
 
-export async function postInitPackItems(activityId: string): Promise<void> {
-  await apiClient.post(`/api/activities/${activityId}/pack-items/init`)
-}
-
 export async function getPackProgress(activityId: string): Promise<PackProgress> {
   const { data } = await apiClient.get<Record<string, unknown>>(`/api/activities/${activityId}/pack-progress`)
   const d = data || {}
@@ -224,8 +220,4 @@ export async function postMoveBackPackItem(
     body,
   )
   return mapPackItem((data || {}) as Record<string, unknown>)
-}
-
-export async function postMoveAllPackItems(activityId: string, stage: PackMoveStage): Promise<void> {
-  await apiClient.post(`/api/activities/${activityId}/pack-items/move-all`, { stage })
 }
