@@ -23,7 +23,7 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-for="line in task.lines" :key="line.id" :class="{ 'inventory-report__diff': lineDifference(line) !== 0 }">
+          <tr v-for="line in lines" :key="line.id" :class="{ 'inventory-report__diff': lineDifference(line) !== 0 }">
             <td>{{ line.material_name }} <template v-if="line.serial">({{ line.serial }})</template></td>
             <td>{{ placeLabels.get(line.place_key) }}</td>
             <td>{{ line.expected_qty }}<template v-if="line.away_qty"> {{ t('tasksInventory.report.away', { count: line.away_qty }) }}</template></td>
@@ -40,12 +40,15 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { InventoryTaskDetail } from '@/api/inventoryTasks'
+import type { InventoryLine, InventoryTaskDetail } from '@/api/inventoryTasks'
 import { lineDifference } from '@/utils/inventoryCount'
 
 const props = defineProps<{ task: InventoryTaskDetail }>()
 const { t } = useI18n()
 const placeLabels = computed(() => new Map(props.task.places.map((p) => [p.key, p.label])))
+/** Abweichungen zuerst, nicht Gezähltes zuletzt */
+const rank = (l: InventoryLine): number => (lineDifference(l) !== 0 ? 0 : l.counted_qty !== null ? 1 : 2)
+const lines = computed(() => [...props.task.lines].sort((a, b) => rank(a) - rank(b)))
 </script>
 
 <style scoped>

@@ -24,15 +24,16 @@
             · {{ line.counted_by }}
           </div>
         </div>
-        <ESelect
-          class="inventory-review__reason"
-          :model-value="reasonOf(line)"
-          :items="reasonItems"
-          :label="t('tasksInventory.review.reason')"
-          :disabled="busy"
-          hide-details="auto"
-          @update:model-value="onReason(line, $event)"
-        />
+        <div class="inventory-review__reason">
+          <ESelect
+            :model-value="reasonOf(line)"
+            :items="reasonItems"
+            :label="t('tasksInventory.review.reason')"
+            :disabled="busy"
+            hide-details="auto"
+            @update:model-value="onReason(line, $event)"
+          />
+        </div>
         <form v-if="reasonOf(line) === 'other'" class="inventory-review__note" @submit.prevent="emit('reason', line, 'other', notes[line.id] ?? '')">
           <ETextField v-model="notes[line.id]" :label="t('tasksInventory.review.note')" hide-details="auto" />
           <EButton type="submit" variant="secondary" size="small" :disabled="busy || !notes[line.id]?.trim() || notes[line.id] === line.reason_note">{{ t('common.save') }}</EButton>
@@ -141,7 +142,7 @@ function onReason(line: InventoryLine, value: unknown) {
 }
 
 .inventory-review__reason {
-  flex: 0 1 200px;
+  flex: 1 1 200px;
 }
 
 .inventory-review__note {

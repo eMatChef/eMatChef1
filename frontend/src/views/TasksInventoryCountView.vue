@@ -6,7 +6,7 @@
         <h2>{{ task.title }}</h2>
         <span class="inventory-count__muted">{{ task.status_label }} · {{ t('tasksInventory.progress', { counted: countedTotal, total: task.lines.length }) }}</span>
       </div>
-      <div v-if="editable" class="inventory-count__tools">
+      <div v-if="editable && !activePlace" class="inventory-count__tools">
         <EButton variant="secondary" size="small" @click="cancel">{{ t('tasksInventory.cancelTask') }}</EButton>
         <EButton variant="danger" size="small" @click="remove">{{ t('common.delete') }}</EButton>
       </div>
@@ -452,6 +452,8 @@ async function reportFound(action: 'put_back' | 'move', position: InventoryPosit
   display: flex;
   flex-direction: column;
   gap: 12px;
+  /* Platz für den schwebenden Hilfe-Knopf: er liegt sonst auf dem Handy über «Abschliessen» */
+  padding-bottom: 88px;
 }
 
 .inventory-count__header,

@@ -1891,7 +1891,7 @@
     "allPlaces": "Alle Orte",
     "pickPlace": "Scanne den QR-Code eines Gestells, Fachs oder einer Kiste, oder wähle den Ort hier aus.",
     "placeEmpty": "An diesem Ort steht nichts auf der Zählliste. Liegt hier etwas, scanne es oder füge es hinzu.",
-    "placeDifferences": "{count} Abweichungen",
+    "placeDifferences": "Abweichungen: {count}",
     "noMatch": "Kein Ort passt zur Suche.",
     "inside": "Darin",
     "nextPlace": "Weiter: {place}",
@@ -1940,7 +1940,7 @@
       "numbers": "Soll {expected}, gezählt {counted} ({diff})",
       "reason": "Grund",
       "note": "Was ist der Grund?",
-      "reasonMissing": "Bei {count} Abweichungen fehlt der Grund."
+      "reasonMissing": "Abweichungen ohne Grund: {count}"
     },
     "reasons": {
       "loss": "Verlust",
@@ -12619,7 +12619,7 @@
           "title": "Aufgaben",
           "summary": "Alle Aufgaben des Departments: allgemeine, Inventur und Druck.",
           "p1": "Der Reiter «Allgemein» zeigt Aufgaben, die dir oder deiner Gruppe zugewiesen sind.",
-          "p2": "Inventur-Aufgaben führen dich durch das Zählen des Bestands.",
+          "p2": "Eine Inventur zählst du Ort für Ort, am schnellsten mit dem QR-Code von Gestell, Fach oder Kiste.",
           "p3": "Druck-Aufgaben sammeln Etiketten, die noch gedruckt werden müssen."
         },
         "notifications": {

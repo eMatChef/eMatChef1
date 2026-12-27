@@ -74,7 +74,11 @@ class InventoryTaskView
                 'counted_at' => $line->getCountedAt()?->format('c'),
                 'reason' => $line->getReason(),
                 'reason_note' => $line->getReasonNote(),
-                'tickets' => $tickets[$materialId] ?? [],
+                'tickets' => array_values(array_map(
+                    static fn (WorkshopTicket $t): array => ['id' => (string) $t->getId(), 'title' => $t->getTitle()],
+                    // Betrifft das Ticket ein bestimmtes Stück, steht es nur dort
+                    array_filter($tickets[$materialId] ?? [], static fn (WorkshopTicket $t): bool => $line->getBatch() === null || $t->getMaterialBatch() === null || $t->getMaterialBatch() === $line->getBatch()),
+                )),
             ];
         }
         // Gestell, Fach, Kiste in der Reihenfolge ihres Wegs; ohne Lagerort zuletzt
@@ -130,7 +134,7 @@ class InventoryTaskView
         ];
     }
 
-    /** @return array<string, list<array{id: string, title: string}>> offene Werkstatt-Tickets je Artikel */
+    /** @return array<string, list<WorkshopTicket>> offene Werkstatt-Tickets je Artikel */
     private function openTickets(InventoryTask $task): array
     {
         $tickets = [];
@@ -139,7 +143,7 @@ class InventoryTaskView
                 'departmentId' => $task->getDepartmentId(),
                 'status' => [WorkshopTicket::STATUS_OPEN, WorkshopTicket::STATUS_IN_PROGRESS, WorkshopTicket::STATUS_WAITING_PARTS],
             ]) as $ticket) {
-                $tickets[$ticket->getMaterialItemId()][] = ['id' => (string) $ticket->getId(), 'title' => $ticket->getTitle()];
+                $tickets[$ticket->getMaterialItemId()][] = $ticket;
             }
         }
 

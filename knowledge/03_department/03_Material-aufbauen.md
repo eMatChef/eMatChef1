@@ -30,7 +30,7 @@ Artikel, Chargen, Vorlagen, Import, Lagerorte, QR-Etiketten und Lieferungen im n
 - `IMPLEMENTIERT` Lagerorte: Regale, Fächer, Kisten (Container-Chargen), Lagerübersicht (`StorageLocationController`); Etiketten (`StorageQrController`).
 - `IMPLEMENTIERT` Vorlagen (`TemplateController`, `MaterialTemplate*`), Material-Import (`MaterialImportController`), PDF-Einkaufsimport (`docs/material/pdf-purchase-import.md`).
 - `IMPLEMENTIERT` Lieferungen von Lieferanten (Status Entwurf, eingereicht, importiert, storniert) mit Lieferanten-Shop (`DepartmentSupplierDeliveryController`, `DepartmentSupplierShopController`); der Import bucht die Chargen ein, ohne Prüfung von Menge und Zustand beim Eingang.
-- `IMPLEMENTIERT` Inventuraufgaben (`InventoryTaskController`).
+- `IMPLEMENTIERT` Inventur nach Lagerorten (`InventoryTaskController`, `InventoryCountService`) und letzte Kontrolle von Kisten und Kombos (`MaterialCheckController`); Regeln in [02_core/07](../02_core/07_Material-Bestand-und-Chargen.md).
 - Abweichung zum Core-Entscheid: Felder für Eigentümer, Herkunft und Wert bei Spende oder Leihe fehlen am `MaterialBatch`.
 
 ## Tests
