@@ -917,6 +917,7 @@ import { usePageHeadStore } from '@/stores/pageHead'
 import { useDetailTabsStore } from '@/stores/detailTabs'
 import { useHeaderNotificationsStore } from '@/stores/headerNotifications'
 import { useToast } from '@/composables/useToast'
+import { stockAdjustmentLine } from '@/components/activities/activityHistoryDisplay'
 import { resolveQrUrl } from '@/utils/publicQrUrl'
 import { activityStatusClass, activityStatusI18nKey } from '@/utils/activityStatus'
 import {
@@ -3085,7 +3086,8 @@ async function onTransition(
 
   isTransitioning.value = true
   try {
-    await patchActivityStatus(props.activityId, { status: transition.status })
+    const { stock_shortfalls = [] } = await patchActivityStatus(props.activityId, { status: transition.status })
+    stock_shortfalls.forEach((s) => toast.warning(stockAdjustmentLine(s, t), 10000))
     const detail = await getActivity(props.activityId, props.departmentId)
     activity.value = detail
     pageHeadStore.setDynamic(

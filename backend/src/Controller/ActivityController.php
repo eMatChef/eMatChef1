@@ -25,6 +25,7 @@ use App\Entity\User;
 use App\Security\Permission\DepartmentPermission;
 use App\Security\Permission\DepartmentPermissionMatrix;
 use App\Service\Admin\AdminCapabilityChecker;
+use App\Service\Activity\ActivityReturnStockService;
 use App\Service\ActivityAccessService;
 use App\Service\Onboarding\OnboardingSandboxService;
 use App\Service\Onboarding\OnboardingSandboxVisibility;
@@ -79,6 +80,7 @@ class ActivityController extends AbstractController
         private ActivityWetDryingService $wetDrying,
         private OnboardingSandboxService $onboardingSandbox,
         private AdminCapabilityChecker $adminCapabilities,
+        private ActivityReturnStockService $returnStock,
     ) {}
 
     private function getActorUserId(): ?string
@@ -1669,8 +1671,9 @@ class ActivityController extends AbstractController
             $this->autoInitReturnList($activity);
             $this->activityAccountingCost->syncActivityAccountingFollowUps($activity);
         }
+        $stockAdjustments = [];
         if ($newStatus === Activity::STATUS_COMPLETED) {
-            $this->applyStockAdjustments($activity);
+            $stockAdjustments = $this->applyStockAdjustments($activity);
         }
         if ($newStatus === Activity::STATUS_CANCELLED) {
             $this->resetPackPipelineOnCancel($activity, $oldStatus);
@@ -1760,7 +1763,9 @@ class ActivityController extends AbstractController
             $this->inboxMessageService->purgeByActivity($activity->getDepartment(), $activity->getId());
         }
 
-        return new JsonResponse($this->serializeActivity($activity));
+        return new JsonResponse($this->serializeActivity($activity) + [
+            'stock_shortfalls' => array_values(array_filter($stockAdjustments, static fn (array $a): bool => $a['booked'] < $a['reported'])),
+        ]);
     }
 
     /**
@@ -5131,41 +5136,41 @@ class ActivityController extends AbstractController
     }
 
     /**
-     * Bestandsanpassung bei Abschluss:
-     * Erstellt History-Einträge für Verluste/Beschädigungen.
-     * Die tatsächliche Bestandsbuchung erfolgt über das Batch-System.
-     * 
-     * TODO: Integration mit MaterialBatch/MaterialStockLedger für
-     * automatische Bestandsreduktion bei Verlust/Verbrauch.
+     * Verbrauch und Verlust abziehen; was der Bestand nicht hergibt, steht in der Historie und geht an die Oberfläche.
+     *
+     * @return list<array{material_item_id: string, material_name: string, kind: string, reported: int, booked: int}>
      */
-    private function applyStockAdjustments(Activity $activity): void
+    private function applyStockAdjustments(Activity $activity): array
     {
+        // Beim Zurücknehmen erfasste Differenzen ohne Meldung: nur dokumentieren
         $returnItems = $this->entityManager->getRepository(ActivityReturnItem::class)
             ->findBy(['activityId' => $activity->getId()]);
-
-        $adjustments = [];
+        $differences = [];
         foreach ($returnItems as $ri) {
-            $missingQty = $ri->getQuantityMissing();
-            $damagedQty = $ri->getQuantityDamaged();
-
-            if ($missingQty > 0 || $damagedQty > 0) {
-                $adjustments[] = [
+            if ($ri->getQuantityMissing() > 0 || $ri->getQuantityDamaged() > 0) {
+                $differences[] = [
                     'material_item_id' => $ri->getMaterialItemId(),
                     'material_name' => $ri->getMaterialItem()->getName(),
-                    'missing' => $missingQty,
-                    'damaged' => $damagedQty,
+                    'missing' => $ri->getQuantityMissing(),
+                    'damaged' => $ri->getQuantityDamaged(),
                 ];
             }
         }
-
-        // Differenzen als History dokumentieren
-        if (!empty($adjustments)) {
+        if ($differences !== []) {
             $this->createHistoryEntry($activity, 'stock_adjustment', [
-                'adjustments' => $adjustments,
-                'total_missing' => array_sum(array_column($adjustments, 'missing')),
-                'total_damaged' => array_sum(array_column($adjustments, 'damaged')),
+                'adjustments' => $differences,
+                'total_missing' => array_sum(array_column($differences, 'missing')),
+                'total_damaged' => array_sum(array_column($differences, 'damaged')),
             ]);
         }
+
+        $user = $this->getUser();
+        $result = $this->returnStock->bookCompletion($activity, $user instanceof User ? $user : null);
+        if ($result !== []) {
+            $this->createHistoryEntry($activity, 'stock_adjustment', ['adjustments' => $result]);
+        }
+
+        return $result;
     }
 
     /**

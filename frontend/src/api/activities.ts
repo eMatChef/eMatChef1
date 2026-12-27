@@ -311,11 +311,19 @@ export async function getActivityItems(activityId: string): Promise<ActivityItem
   return data
 }
 
+/** Beim Abschluss gemeldeter Verbrauch/Verlust und was davon abgezogen werden konnte */
+export interface ActivityStockAdjustment {
+  material_name: string
+  kind: 'consumed' | 'lost'
+  reported: number
+  booked: number
+}
+
 export async function patchActivityStatus(
   activityId: string,
   body: { status: string; comment?: string | null },
-): Promise<ActivityDetail> {
-  const { data } = await apiClient.patch<ActivityDetail>(`/api/activities/${activityId}/status`, body)
+): Promise<ActivityDetail & { stock_shortfalls?: ActivityStockAdjustment[] }> {
+  const { data } = await apiClient.patch(`/api/activities/${activityId}/status`, body)
   return data
 }
 

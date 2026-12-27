@@ -805,9 +805,11 @@ export async function updateBatch(materialId: string, batchId: string, data: Upd
   return response.data
 }
 
+export type MaterialRemovalKind = 'sold' | 'disposed' | 'consumed' | 'lost'
+
 export interface MaterialMovement {
   id: string
-  kind: 'opening' | 'received' | 'consumed' | 'disposed' | 'converted' | 'inventory_diff' | 'reversal'
+  kind: 'opening' | 'received' | MaterialRemovalKind | 'found' | 'converted' | 'inventory_diff' | 'reversal'
   /** Mit Vorzeichen: Zugang positiv, Abgang negativ */
   qty: number
   /** Bestand (Artikel bzw. gefilterte Charge) nach der Buchung */
@@ -817,20 +819,45 @@ export interface MaterialMovement {
   ref_type: string | null
   ref_id: string | null
   batch: { id: string; label: string | null; serial_number: string | null; acquired_on: string | null }
+  /** Nur bei Verkäufen, je Stück */
+  sale_price: string | null
+  buyer_name: string | null
   user_name: string | null
   reversed: boolean
   reversible: boolean
+}
+
+/** Verkäufe eines Artikels; Einkaufswert und Differenz fehlen, wenn eine Charge keinen Wert hat. */
+export interface MaterialSales {
+  qty: number
+  cost: string | null
+  revenue: string
+  difference: string | null
 }
 
 /** Bewegungsbuch, neueste zuerst. */
 export async function getMaterialMovements(
   materialId: string,
   { batchId = '', offset = 0 }: { batchId?: string; offset?: number } = {},
-): Promise<{ items: MaterialMovement[]; next_offset: number | null }> {
+): Promise<{ items: MaterialMovement[]; sales: MaterialSales | null; next_offset: number | null }> {
   const response = await apiClient.get(`/api/materials/${materialId}/movements`, {
     params: { batch_id: batchId || undefined, offset: offset || undefined },
   })
   return response.data
+}
+
+/** Abgang von Hand buchen, auch über mehrere Chargen. */
+export async function bookMaterialRemoval(
+  materialId: string,
+  data: {
+    kind: MaterialRemovalKind
+    parts: { batch_id: string; qty: number }[]
+    reason: string | null
+    sale_price?: string
+    buyer_address_id?: string | null
+  },
+): Promise<void> {
+  await apiClient.post(`/api/materials/${materialId}/movements`, data)
 }
 
 /** Gegenbuchung mit Pflichtgrund. */

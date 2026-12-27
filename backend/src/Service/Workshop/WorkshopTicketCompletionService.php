@@ -7,6 +7,7 @@ namespace App\Service\Workshop;
 use App\Entity\MaterialBatch;
 use App\Entity\MaterialItem;
 use App\Entity\MaterialMovement;
+use App\Service\Activity\ActivityReturnStockService;
 use App\Service\Log\LogService;
 use App\Entity\User;
 use App\Entity\WorkshopTicket;
@@ -24,6 +25,7 @@ final class WorkshopTicketCompletionService
         private WorkshopWriteoffRepurposeService $writeoffRepurposeService,
         private LogService $logService,
         private MaterialStockService $stock,
+        private ActivityReturnStockService $returnStock,
     ) {
     }
 
@@ -118,6 +120,10 @@ final class WorkshopTicketCompletionService
         $material = $ticket->getMaterialItem();
 
         if ($resolutionAction === 'repaired' || $resolutionAction === 'ok') {
+            $found = $this->returnStock->bookFound($ticket, $actor);
+            if ($found > 0) {
+                $historyChanges['found_qty'] = $found;
+            }
             $batchRepairHistory = $this->applyRepairedResolution($ticket, $material);
             if ($batchRepairHistory !== null) {
                 $historyChanges = array_merge($historyChanges, $batchRepairHistory);
@@ -387,6 +393,11 @@ final class WorkshopTicketCompletionService
         $oldCondition = $material->getCondition();
         $material->setCondition('defect');
         $material->updateTimestamps();
+
+        // Der Abschluss der Aktivität hat den Verlust schon abgezogen
+        if ($this->returnStock->lossIsBooked($ticket)) {
+            return ['material_condition' => ['old' => $oldCondition, 'new' => 'defect']];
+        }
 
         $writeoffQty = (int) ($data['writeoff_qty'] ?? 1);
         try {
