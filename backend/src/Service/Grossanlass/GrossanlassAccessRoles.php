@@ -166,6 +166,18 @@ final class GrossanlassAccessRoles
         return self::isOneOf($role, ['mw', 'cmw', 'lw', 'clw']);
     }
 
+    /** Abschluss und Archivierung ansehen (Prüfliste, Berichte). Freigeben regelt `GrossanlassClosureService::approvalRole`. */
+    public static function canSeeClosure(string $role): bool
+    {
+        return self::isOneOf($role, ['mw', 'cmw', 'dc', 'lw', 'clw', 'hv', 'subhv']);
+    }
+
+    /** Mitglied, Benutzer und Helfer ohne Leitungsrolle: sehen «Meine Einsätze». */
+    public static function isHelper(string $role): bool
+    {
+        return self::isOneOf($role, ['u', 'b', 'h']);
+    }
+
     /** Bereichsleitung: Systemrolle `bl`, nicht der Leader-Stern. */
     public static function isBereichsleitung(string $role): bool
     {

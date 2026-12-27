@@ -13050,6 +13050,11 @@
       "roundOpenedPreview": "Submit demand — go to planning"
     },
     "meinRessort": {
+      "procurementRight": {
+        "title": "Pass on procurement right",
+        "hint": "You may procure here and can pass this right on: create direct demand and manage quotes. It also covers everything below. Selection and ordering stay with the material manager.",
+        "saved": "Procurement right saved"
+      },
       "scope": {
         "label": "View",
         "own": "Own department",

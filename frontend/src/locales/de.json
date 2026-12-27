@@ -16173,6 +16173,11 @@
       "roundOpenedPreview": "Bedarf einreichen — zur Planung wechseln"
     },
     "meinRessort": {
+      "procurementRight": {
+        "title": "Beschaffungsrecht weitergeben",
+        "hint": "Du darfst hier beschaffen und kannst das Recht weitergeben: Direkt-Bedarf erfassen und Offerten pflegen. Es gilt auch für alles unterhalb. Auswahl und Bestellung bleiben beim Materialwart.",
+        "saved": "Beschaffungsrecht gespeichert"
+      },
       "scope": {
         "label": "Ansicht",
         "own": "Eigenes Ressort",

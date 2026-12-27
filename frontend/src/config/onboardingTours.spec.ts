@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
-  filterOnboardingToursForRole,
-  isTourVisibleForRole,
+  filterOnboardingTours,
+  isTourVisible,
   getOnboardingTour,
   getMissingTourPrerequisites,
   isActivityReadyForIssueTour,
@@ -9,19 +9,31 @@ import {
   isHandoffTourListCandidate,
   acceptPackTourTypeRank,
   ONBOARDING_TOUR_CATEGORY_ORDER,
+  type OnboardingTourViewer,
 } from '@/config/onboardingTours'
+import { DepartmentPermission } from '@/composables/useDepartmentPermissions'
+
+/** Rechte je Rolle wie in `DepartmentPermissionMatrix` (nur die für Touren massgebenden Schlüssel). */
+function viewer(role: string): OnboardingTourViewer {
+  const adminRole = role === 'organisationschef' || role === 'suborgchef' ? role : null
+  const manager = ['mw', 'dc'].includes(role)
+  const permissions = new Set<string>()
+  if (manager) permissions.add(DepartmentPermission.INVENTORY_MANAGE)
+  if (manager || ['l1', 'l2', 'l3'].includes(role)) permissions.add(DepartmentPermission.ACTIVITIES_CREATE_CAMP_EVENT)
+  return { permissions, isMember: !adminRole, isDepartmentChief: role === 'dc', adminRole }
+}
 
 describe('onboarding tour audience filter', () => {
   it('shows start + activity for l1 without camp; approve only with camp', () => {
-    const tours = filterOnboardingToursForRole('l1', { canCreateCamp: false })
+    const tours = filterOnboardingTours(viewer('l1'), { canCreateCamp: false })
     expect(tours.map((t) => t.id)).toEqual(['profile-overview', 'activity-create'])
     expect(
-      isTourVisibleForRole(getOnboardingTour('activity-approve')!, 'l1', { canCreateCamp: true })
+      isTourVisible(getOnboardingTour('activity-approve')!, viewer('l1'), { canCreateCamp: true })
     ).toBe(true)
   })
 
   it('includes camp + approve when camp create is allowed for group leader user', () => {
-    const tours = filterOnboardingToursForRole('user', {
+    const tours = filterOnboardingTours(viewer('user'), {
       canCreateCamp: true,
       isGroupLeader: true,
     })
@@ -38,13 +50,13 @@ describe('onboarding tour audience filter', () => {
 
   it('hides approve from plain user without group leader', () => {
     expect(
-      isTourVisibleForRole(getOnboardingTour('activity-approve')!, 'u', {
+      isTourVisible(getOnboardingTour('activity-approve')!, viewer('u'), {
         isGroupLeader: false,
         canCreateCamp: true,
       })
     ).toBe(false)
     expect(
-      isTourVisibleForRole(getOnboardingTour('activity-approve')!, 'u', {
+      isTourVisible(getOnboardingTour('activity-approve')!, viewer('u'), {
         isGroupLeader: true,
         canCreateCamp: true,
       })
@@ -52,7 +64,7 @@ describe('onboarding tour audience filter', () => {
   })
 
   it('shows mw pack chain and leader approve; not dc-close for mw', () => {
-    const tours = filterOnboardingToursForRole('mw', { canCreateCamp: true })
+    const tours = filterOnboardingTours(viewer('mw'), { canCreateCamp: true })
     const ids = tours.map((t) => t.id)
     expect(ids).toContain('profile-overview')
     expect(ids).toContain('material-create')
@@ -67,12 +79,12 @@ describe('onboarding tour audience filter', () => {
   })
 
   it('dc sees lower-role tours plus activity-close', () => {
-    expect(isTourVisibleForRole(getOnboardingTour('activity-close')!, 'mw')).toBe(false)
-    expect(isTourVisibleForRole(getOnboardingTour('activity-close')!, 'dc')).toBe(true)
-    expect(isTourVisibleForRole(getOnboardingTour('activity-approve')!, 'dc')).toBe(true)
-    expect(isTourVisibleForRole(getOnboardingTour('issue-return')!, 'dc')).toBe(true)
-    expect(isTourVisibleForRole(getOnboardingTour('activity-store')!, 'dc')).toBe(true)
-    const ids = filterOnboardingToursForRole('dc').map((t) => t.id)
+    expect(isTourVisible(getOnboardingTour('activity-close')!, viewer('mw'))).toBe(false)
+    expect(isTourVisible(getOnboardingTour('activity-close')!, viewer('dc'))).toBe(true)
+    expect(isTourVisible(getOnboardingTour('activity-approve')!, viewer('dc'))).toBe(true)
+    expect(isTourVisible(getOnboardingTour('issue-return')!, viewer('dc'))).toBe(true)
+    expect(isTourVisible(getOnboardingTour('activity-store')!, viewer('dc'))).toBe(true)
+    const ids = filterOnboardingTours(viewer('dc')).map((t) => t.id)
     expect(ids).toContain('activity-close')
     expect(ids).toContain('activity-store')
     expect(ids).toContain('activity-approve')
@@ -80,8 +92,8 @@ describe('onboarding tour audience filter', () => {
   })
 
   it('hides mw-only tours from basic members', () => {
-    expect(isTourVisibleForRole(getOnboardingTour('issue-return')!, 'l2')).toBe(false)
-    expect(isTourVisibleForRole(getOnboardingTour('material-create')!, 'u')).toBe(false)
+    expect(isTourVisible(getOnboardingTour('issue-return')!, viewer('l2'))).toBe(false)
+    expect(isTourVisible(getOnboardingTour('material-create')!, viewer('u'))).toBe(false)
   })
 
   it('activity tours have expected wizard targets', () => {
@@ -186,23 +198,23 @@ describe('onboarding tour audience filter', () => {
       expect.arrayContaining(['material-create', 'material-consumable'])
     )
     expect(
-      getMissingTourPrerequisites(activity, 'mw', new Set(), { canCreateCamp: false })
+      getMissingTourPrerequisites(activity, viewer('mw'), new Set(), { canCreateCamp: false })
     ).toEqual(expect.arrayContaining(['material-create', 'material-consumable']))
     expect(
-      getMissingTourPrerequisites(activity, 'mw', new Set(['material-create']), {
+      getMissingTourPrerequisites(activity, viewer('mw'), new Set(['material-create']), {
         canCreateCamp: false,
       })
     ).toEqual(['material-consumable'])
     expect(
       getMissingTourPrerequisites(
         activity,
-        'mw',
+        viewer('mw'),
         new Set(['material-create', 'material-consumable']),
         { canCreateCamp: false }
       )
     ).toEqual([])
     expect(
-      getMissingTourPrerequisites(activity, 'l1', new Set(), { canCreateCamp: false })
+      getMissingTourPrerequisites(activity, viewer('l1'), new Set(), { canCreateCamp: false })
     ).toEqual([])
   })
 
@@ -216,10 +228,10 @@ describe('onboarding tour audience filter', () => {
     expect(tour.steps[1]?.target).toContain('material-new')
     expect(tour.steps.length).toBe(11)
     expect(
-      getMissingTourPrerequisites(tour, 'mw', new Set(), { canCreateCamp: true })
+      getMissingTourPrerequisites(tour, viewer('mw'), new Set(), { canCreateCamp: true })
     ).toEqual(['material-create'])
     expect(
-      getMissingTourPrerequisites(tour, 'mw', new Set(['material-create']), {
+      getMissingTourPrerequisites(tour, viewer('mw'), new Set(['material-create']), {
         canCreateCamp: true,
       })
     ).toEqual([])
@@ -234,18 +246,18 @@ describe('onboarding tour audience filter', () => {
     const material = getOnboardingTour('material-create')!
     expect(material.requiresCompletedTours).toContain('categories')
     expect(
-      getMissingTourPrerequisites(material, 'mw', new Set(), { canCreateCamp: true })
+      getMissingTourPrerequisites(material, viewer('mw'), new Set(), { canCreateCamp: true })
     ).toEqual(['categories'])
     expect(
-      getMissingTourPrerequisites(material, 'mw', new Set(['categories']), {
+      getMissingTourPrerequisites(material, viewer('mw'), new Set(['categories']), {
         canCreateCamp: true,
       })
     ).toEqual([])
   })
 
   it('shows org/suborg admin tours', () => {
-    expect(isTourVisibleForRole(getOnboardingTour('org-overview')!, 'organisationschef')).toBe(true)
-    expect(isTourVisibleForRole(getOnboardingTour('suborg-overview')!, 'suborgchef')).toBe(true)
-    expect(isTourVisibleForRole(getOnboardingTour('org-overview')!, 'mw')).toBe(false)
+    expect(isTourVisible(getOnboardingTour('org-overview')!, viewer('organisationschef'))).toBe(true)
+    expect(isTourVisible(getOnboardingTour('suborg-overview')!, viewer('suborgchef'))).toBe(true)
+    expect(isTourVisible(getOnboardingTour('org-overview')!, viewer('mw'))).toBe(false)
   })
 })

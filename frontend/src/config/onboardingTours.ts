@@ -3,12 +3,7 @@
  * Bei UI-Änderungen an Targets (`data-onboarding`) → Touren + Version mitprüfen.
  * Siehe docs/onboarding/README.md § Wartung / Checkliste bei UI-Änderungen.
  */
-import {
-  isDepartmentBasicMemberRole,
-  isDepartmentDcRole,
-  isDepartmentLeaderRole,
-  isDepartmentMwOrDcRole,
-} from '@/composables/useDepartmentMemberRole'
+import { DepartmentPermission, GrossanlassPermission } from '@/composables/useDepartmentPermissions'
 
 export type OnboardingTourId =
   | 'profile-overview'
@@ -48,7 +43,7 @@ export interface OnboardingTourCompletionCta {
  * - all / member: Basis
  * - leader: L1–L3 / Gruppenchef ★ — und darüber MW/DC
  * - mw: Materialwart + Depchef
- * - dc: nur Depchef (und Superadmin)
+ * - dc: nur Depchef
  * - org / suborg: wie bisher
  * - ga-setup: Einrichtung eines Grossanlasses (MW, Co-MW, OK-Leitung); nur im Grossanlass-Hub sichtbar
  */
@@ -1895,69 +1890,73 @@ export function getRouteNameForTourStep(
   return step?.routeName ?? tour.routeName
 }
 
-export function isTourVisibleForRole(
+/**
+ * Wer die Touren ansieht: Rechte aus der Session, nicht die Rolle. Einzige Ausnahme ist `isDepartmentChief`: die
+ * Zielgruppe `dc` (Aktivität abschliessen) hat im Backend kein eigenes Recht gegenüber dem Materialwart.
+ */
+export interface OnboardingTourViewer {
+  permissions: ReadonlySet<string>
+  /** Mitglied des Departments (jede Rolle). */
+  isMember: boolean
+  isDepartmentChief?: boolean
+  /** Globale Admin-Rolle aus dem Profil. */
+  adminRole?: 'superadmin' | 'organisationschef' | 'suborgchef' | null
+}
+
+export function isTourVisible(
   tour: OnboardingTourDef,
-  role: string,
+  viewer: OnboardingTourViewer,
   options: OnboardingTourFilterOptions = {}
 ): boolean {
   const audience = tour.audience ?? 'mw'
-  const normalized = String(role || '').toLowerCase().trim()
+  const { permissions, adminRole } = viewer
   if (audience === 'ga-setup' || options.isGrossanlass) {
-    // Grossanlass: eigene Einrichtungs-Tour für die Rollen, die einrichten dürfen; keine Pfadi-Material-/Aktivitäts-Touren.
-    return audience === 'ga-setup' && !!options.isGrossanlass && ['mw', 'cmw', 'dc', 'matwart', 'depchef'].includes(normalized)
+    // Grossanlass: eigene Einrichtungs-Tour für alle, die einrichten dürfen; keine Pfadi-Material-/Aktivitäts-Touren.
+    return audience === 'ga-setup' && !!options.isGrossanlass && permissions.has(GrossanlassPermission.SETUP_MANAGE)
   }
-  const isMw = isDepartmentMwOrDcRole(role)
-  const isMember = isDepartmentBasicMemberRole(role)
-  const isLeaderRole = isDepartmentLeaderRole(role) || !!options.isGroupLeader
-  const isDc = isDepartmentDcRole(role)
-  const isOrg = ['org', 'organisationschef'].includes(normalized)
-  const isSuborg = ['sub', 'suborgchef'].includes(normalized)
-  const isSuperadmin = ['sa', 'superadmin'].includes(normalized)
+  if (audience === 'org') return adminRole === 'organisationschef' || adminRole === 'superadmin'
+  if (audience === 'suborg') return !!adminRole
 
-  if (audience === 'org') return isOrg || isSuperadmin
-  if (audience === 'suborg') return isSuborg || isOrg || isSuperadmin
-
-  let allowed = false
+  const managesInventory = permissions.has(DepartmentPermission.INVENTORY_MANAGE)
+  let allowed: boolean
   if (audience === 'dc') {
-    allowed = isDc || isSuperadmin
+    allowed = managesInventory && !!viewer.isDepartmentChief
   } else if (audience === 'leader') {
-    // L1–L3 / ★ — MW/DC sehen sie ebenfalls (höhere Rolle)
-    allowed = isLeaderRole || isMw || isSuperadmin
+    // L1–L3 / ★ — MW/DC haben das Recht ebenfalls
+    allowed = permissions.has(DepartmentPermission.ACTIVITIES_CREATE_CAMP_EVENT) || (viewer.isMember && !!options.isGroupLeader)
   } else if (audience === 'mw') {
-    allowed = isMw || isSuperadmin
-  } else if (audience === 'member') {
-    allowed = isMember || isMw || isSuperadmin
-  } else if (audience === 'all') {
-    allowed = isMw || isMember || isSuperadmin
+    allowed = managesInventory
+  } else {
+    allowed = viewer.isMember
   }
 
   if (!allowed) return false
-  // Auch für leader/dc: Camp-Touren nur mit Camp-Recht (MW/SA immer)
-  if (tour.requiresCampCreate && !isMw && !isSuperadmin && !options.canCreateCamp) return false
+  // Auch für leader/dc: Camp-Touren nur mit Camp-Recht (MW/DC immer)
+  if (tour.requiresCampCreate && !managesInventory && !options.canCreateCamp) return false
   return true
 }
 
 /**
- * Fehlende Vorgänger-Touren (nur solche, die die Rolle überhaupt sehen kann).
+ * Fehlende Vorgänger-Touren (nur solche, die die Person überhaupt sehen kann).
  * `requiresCompletedTours` = alle nötig; `requiresAnyCompletedTours` = mindestens eine.
  */
 export function getMissingTourPrerequisites(
   tour: OnboardingTourDef,
-  role: string,
+  viewer: OnboardingTourViewer,
   completedTourIds: ReadonlySet<OnboardingTourId>,
   options: OnboardingTourFilterOptions = {}
 ): OnboardingTourId[] {
   const missingAll = (tour.requiresCompletedTours ?? []).filter((prereqId) => {
     const prereq = getOnboardingTour(prereqId)
     if (!prereq) return false
-    if (!isTourVisibleForRole(prereq, role, options)) return false
+    if (!isTourVisible(prereq, viewer, options)) return false
     return !completedTourIds.has(prereqId)
   })
 
   const anyRequired = (tour.requiresAnyCompletedTours ?? []).filter((prereqId) => {
     const prereq = getOnboardingTour(prereqId)
     if (!prereq) return false
-    return isTourVisibleForRole(prereq, role, options)
+    return isTourVisible(prereq, viewer, options)
   })
 
   const missingAny: OnboardingTourId[] = []
@@ -2046,11 +2045,11 @@ export function isExistingActivityOfType(
   return s !== 'cancelled'
 }
 
-export function filterOnboardingToursForRole(
-  role: string,
+export function filterOnboardingTours(
+  viewer: OnboardingTourViewer,
   options: OnboardingTourFilterOptions = {}
 ): OnboardingTourDef[] {
-  return ONBOARDING_TOURS.filter((tour) => isTourVisibleForRole(tour, role, options))
+  return ONBOARDING_TOURS.filter((tour) => isTourVisible(tour, viewer, options))
 }
 
 export function groupOnboardingToursByCategory(
