@@ -227,15 +227,3 @@ export async function returnAllPackContainerItems(
     ...(source ? { source } : {}),
   })
 }
-
-/** Buchung des ganzen Behälters um eine Stufe zurück (stage = aktiver Tab). */
-export async function unissueAllPackContainerItems(
-  activityId: string,
-  containerId: string,
-  stage?: import('@/api/activityPackItems').PackMoveStage,
-): Promise<void> {
-  await apiClient.post(`/api/activities/${activityId}/pack-containers/${containerId}/unissue-all`, {
-    ...(stage ? { stage } : {}),
-  })
-}
-

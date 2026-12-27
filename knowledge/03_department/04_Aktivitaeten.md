@@ -28,7 +28,7 @@ Aktivitäten (Anlass, Lager, Ausleihe) mit Materialpipeline im normalen Departme
 ## Ist
 
 - `IMPLEMENTIERT` Backend: `ActivityController` (Anlegen, Ändern, Status, Positionen, Einladungen, Meldungen an den `mw`), `ActivityWorkflowController` (Packpositionen, Mängel, Überschuss, Retourpositionen), `ActivityPackSessionController`, `ActivityPackContainerController`, `ActivityTransportTourController`, `ActivityVehicleController`, `ActivityReplenishmentWishController`, `ActivityJsOrderController`; Dienste `PackPipelineService`, `ActivityItemPipelineStatusService`.
-- `IMPLEMENTIERT` Frontend: `ActivitiesView.vue`, `ActivityPackJourneyView.vue` (Material-Journey mit Stepper, Checkliste und Scan).
+- `IMPLEMENTIERT` Frontend: `ActivitiesView.vue`, `ActivityPackJourneyView.vue` (Material-Journey mit Stepper, Checkliste und Scan). Sie ist die einzige Packliste (`ActivityMaterialJourneyView`, auch im Tab «Packliste»); die frühere Zweispalten-Packliste ist entfernt (Issue #366).
 - `IMPLEMENTIERT` Statusmeldungen im Postfach des Departments ([nachrichtenzentrale.md](../../docs/nachrichtenzentrale.md)).
 
 ## Tests

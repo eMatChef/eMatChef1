@@ -157,7 +157,7 @@ Handheld: wenige Infos pro Zeile (Material, Soll/Ist, Stufe). Desktop: Tabelle +
 
 **Frontend (vorhanden, komplex):**
 
-- `ActivityDetailView`, `ActivityPackListTab`, viele `Pack*.vue`-Komponenten
+- `ActivityDetailView`, `ActivityMaterialJourneyView`, viele `Pack*.vue`-Komponenten
 
 **Strategie:** Eigenes schlankes UI auf `devices.`, **dieselben API-Calls**. Mittelfristig gemeinsames Composable `useActivityPackSession()` extrahieren (nicht iframe der vollen App).
 
