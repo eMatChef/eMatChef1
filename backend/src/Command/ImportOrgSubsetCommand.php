@@ -7,6 +7,7 @@ use App\Service\Bootstrap\AddressScopeDefaults;
 use App\Service\Bootstrap\SuperadminBootstrapService;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
+use App\Service\Material\MaterialStockService;
 use App\Util\DemoAccounts;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -25,6 +26,7 @@ class ImportOrgSubsetCommand extends Command
         private EntityManagerInterface $entityManager,
         private AccountingCostCenterBootstrapService $accountingCostCenterBootstrap,
         private SuperadminBootstrapService $superadminBootstrap,
+        private MaterialStockService $stock,
     ) {
         parent::__construct();
     }
@@ -166,6 +168,7 @@ class ImportOrgSubsetCommand extends Command
 
             $conn->commit();
             $this->entityManager->clear();
+            $this->stock->openMissing();
         } catch (\Throwable $e) {
             $conn->rollBack();
             $io->error('Import fehlgeschlagen: ' . $e->getMessage());

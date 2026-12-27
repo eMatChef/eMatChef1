@@ -431,10 +431,21 @@
                 :min="qtyInputMin"
                 :step="qtyInputStep"
                 class="form-input"
-                :class="{ 'is-invalid': submitted && form.qty < 1 }"
+                :class="{ 'is-invalid': submitted && form.qty < qtyInputMin }"
                 :placeholder="qtyPlaceholder"
               />
               <p v-if="qtyEntryHint" class="batch-field-hint">{{ qtyEntryHint }}</p>
+            </div>
+            <div v-if="qtyChanged" class="form-group">
+              <label for="batch-qty-reason">{{ t('components.batchModal.qtyReason') }} <span class="required">*</span></label>
+              <input
+                id="batch-qty-reason"
+                v-model="qtyReason"
+                type="text"
+                class="form-input"
+                :class="{ 'is-invalid': submitted && !qtyReason.trim() }"
+                :placeholder="t('components.batchModal.qtyReasonPlaceholder')"
+              />
             </div>
             <div class="form-group">
               <label>{{ t('components.batchModal.purchaseDate') }} <span class="required" v-if="!isEditMode">*</span></label>
@@ -1410,7 +1421,10 @@ function resolveBatchUnitPriceForPayload(): string | null {
   )
 }
 
-const qtyInputMin = computed(() => (qtyEntryMode.value === 'content' ? 1 : 1))
+/** Beim Bearbeiten ist 0 erlaubt: Charge aufgebraucht bzw. nichts mehr gezählt. */
+const qtyInputMin = computed(() => (isEditMode.value ? 0 : 1))
+const qtyReason = ref('')
+const qtyChanged = computed(() => !!props.batch && form.qty !== props.batch.qty)
 const qtyInputStep = computed(() =>
   qtyEntryMode.value === 'content' || getStockUnitKind(effectivePackUnit.value) !== 'piece' ? 1 : 1,
 )
@@ -1432,11 +1446,11 @@ const displayQty = computed({
   get(): number {
     const per = meterPieceLengthM.value
     if (useMeterQtyByCount.value && per) {
-      return form.qty > 0 ? Math.max(1, Math.round(form.qty / per)) : 1
+      return form.qty > 0 ? Math.max(1, Math.round(form.qty / per)) : qtyInputMin.value
     }
     const size = effectivePackSize.value || 0
     if (qtyEntryMode.value === 'pack' && canUsePackEntry.value && size > 0) {
-      return Math.max(1, Math.round(form.qty / size)) || 1
+      return form.qty > 0 ? Math.max(1, Math.round(form.qty / size)) : qtyInputMin.value
     }
     if (qtyEntryMode.value === 'content' && canUseContentEntry.value && size > 0) {
       return form.qty * size
@@ -1445,6 +1459,10 @@ const displayQty = computed({
   },
   set(raw: number) {
     const n = Number(raw)
+    if (isEditMode.value && n === 0) {
+      form.qty = 0
+      return
+    }
     const per = meterPieceLengthM.value
     if (useMeterQtyByCount.value && per) {
       if (!Number.isFinite(n) || n < 1) {
@@ -2211,6 +2229,7 @@ onMounted(async () => {
     form.acquired_on = props.batch.acquired_on || ''
     form.expiry_date = props.batch.expiry_date || ''
     form.qty = props.batch.qty
+    qtyReason.value = ''
     form.unit_price = displayMeterStockUnitPrice(
       props.batch.unit_price,
       useMeterQtyByCount.value,
@@ -2445,7 +2464,7 @@ function batchAddUnitPriceValid(): boolean {
 const canSubmit = computed(() => {
   if (ownerMissing.value) return false
   if (isEditMode.value) {
-    if (form.qty < 1) return false
+    if (qtyChanged.value && !qtyReason.value.trim()) return false
     if (props.isFood && !form.expiry_date) return false
     return true
   }
@@ -2494,8 +2513,11 @@ const missingFields = computed(() => {
     }
     return missing
   }
-  if (form.qty < 1) {
+  if (form.qty < qtyInputMin.value) {
     missing.push(t('components.batchModal.valQtyMin'))
+  }
+  if (qtyChanged.value && !qtyReason.value.trim()) {
+    missing.push(t('components.batchModal.valQtyReason'))
   }
   // Edit speichert Allokationen nicht (Verschieben über «Menge verschieben»)
   if (!isEditMode.value && form.split_allocations && !allocationLocationsValid.value) {
@@ -2615,7 +2637,10 @@ async function handleSubmit() {
     if (isEditMode.value && props.batch) {
       // Update
       const payload: UpdateBatchRequest = {}
-      if (form.qty !== props.batch.qty) payload.qty = form.qty
+      if (qtyChanged.value) {
+        payload.qty = form.qty
+        payload.qty_reason = qtyReason.value.trim()
+      }
       const resolvedUnitPrice = resolveBatchUnitPriceForPayload()
       if (resolvedUnitPrice !== (props.batch.unit_price || '')) payload.unit_price = resolvedUnitPrice
       if (form.notes !== (props.batch.notes || '')) payload.notes = form.notes || null

@@ -1,0 +1,224 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Service\Material;
+
+use App\Entity\MaterialBatch;
+use App\Entity\MaterialItem;
+use App\Entity\MaterialMovement;
+use App\Entity\User;
+use App\Service\Clock\BusinessClock;
+use App\Service\Log\LogService;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\SecurityBundle\Security;
+
+/**
+ * Einziger Schreibweg für Mengen (knowledge/02_core/07_Material-Bestand-und-Chargen.md): jede Änderung ist eine Buchung im
+ * Bewegungsbuch und ein Eintrag im Verlauf. Persistiert nur, der Aufrufer flusht.
+ *
+ * shortcut: kein Zeilen-Lock auf der Charge; gleichzeitige Buchungen auf dieselbe Charge meldet app:integrity:check, sperren sobald das vorkommt.
+ */
+class MaterialStockService
+{
+    public function __construct(
+        private EntityManagerInterface $entityManager,
+        private LogService $logService,
+        private BusinessClock $clock,
+        private ?Security $security = null,
+    ) {
+    }
+
+    /** Neue Charge speichern und ihren ersten Bestand buchen. */
+    public function receive(MaterialBatch $batch, int $qty, ?string $reason = null, ?string $refType = null, ?string $refId = null, ?User $actor = null): void
+    {
+        $this->book($batch, $qty, $batch->getIsInitial() ? MaterialMovement::OPENING : MaterialMovement::RECEIVED, $reason, $refType, $refId, $actor);
+    }
+
+    /**
+     * Bucht `$delta` (mit Vorzeichen) auf eine Charge.
+     *
+     * @return MaterialMovement|null null, wenn es nichts zu buchen gibt
+     *
+     * @throws InsufficientStockException wenn die Charge dadurch unter 0 fällt
+     */
+    public function book(MaterialBatch $batch, int $delta, string $kind, ?string $reason = null, ?string $refType = null, ?string $refId = null, ?User $actor = null, ?MaterialMovement $reverses = null): ?MaterialMovement
+    {
+        $material = $batch->getMaterialItem();
+        $this->entityManager->persist($material);
+        $this->entityManager->persist($batch);
+        if ($delta === 0) {
+            return null;
+        }
+        $old = $batch->getQty();
+        if ($delta < 0 && $old + $delta < 0) {
+            throw new InsufficientStockException($material, -$delta, max(0, $old));
+        }
+
+        $batch->applyMovement($delta);
+        if ($delta < 0) {
+            $this->shrinkAllocations($batch);
+        }
+
+        $actor ??= $this->security?->getUser() instanceof User ? $this->security->getUser() : null;
+        $movement = new MaterialMovement(
+            $batch,
+            $material->getDepartment(),
+            $kind,
+            $delta,
+            \DateTimeImmutable::createFromInterface($this->clock->now($material->getDepartment())),
+            $reason,
+            $refType,
+            $refId,
+            $reverses,
+            $actor,
+        );
+        $this->entityManager->persist($movement);
+        $this->logService->material(
+            $material,
+            $reverses !== null ? 'movement.reversed' : 'movement.booked',
+            ['movement.kind' => ['old' => null, 'new' => $kind], 'batch.qty' => ['old' => $old, 'new' => $batch->getQty()]],
+            [
+                ['type' => 'batch', 'id' => (string) $batch->getId()],
+                ['type' => 'movement', 'id' => (string) $movement->getId()],
+                ...($refType !== null && $refId !== null ? [['type' => $refType, 'id' => $refId]] : []),
+            ],
+            $reason,
+            $actor,
+        );
+
+        return $movement;
+    }
+
+    /**
+     * Bucht einen Abgang über mehrere aktive Chargen: zuerst `$first`, dann früher ablaufende, dann älteste.
+     *
+     * @return list<MaterialMovement>
+     *
+     * @throws InsufficientStockException wenn der Bestand nicht reicht; dann ist nichts gebucht
+     */
+    public function take(MaterialItem $material, int $qty, string $kind, ?string $reason = null, ?string $refType = null, ?string $refId = null, ?User $actor = null, ?MaterialBatch $first = null): array
+    {
+        /** @var list<MaterialBatch> $batches */
+        $batches = $this->entityManager->getRepository(MaterialBatch::class)->findBy(['materialItemId' => $material->getId(), 'status' => 'active']);
+        // Abschreibungen aus der Zeit vor dem Bewegungsbuch sind eigene Chargen mit negativer Menge
+        $available = array_sum(array_map(static fn (MaterialBatch $b): int => $b->getQty(), $batches));
+        if ($first !== null) {
+            $batches = array_values(array_filter($batches, static fn (MaterialBatch $b): bool => $b !== $first));
+            $available += $first->getStatus() === 'active' ? 0 : $first->getQty();
+        }
+        if ($available < $qty) {
+            throw new InsufficientStockException($material, $qty, max(0, $available));
+        }
+
+        usort($batches, static fn (MaterialBatch $a, MaterialBatch $b): int => [
+            $a->getExpiryDate()?->format('Y-m-d') ?? '9999', $a->getAcquiredOn()->format('Y-m-d'), $a->getId(),
+        ] <=> [
+            $b->getExpiryDate()?->format('Y-m-d') ?? '9999', $b->getAcquiredOn()->format('Y-m-d'), $b->getId(),
+        ]);
+        $movements = [];
+        foreach ($first !== null ? [$first, ...$batches] : $batches as $batch) {
+            $part = min($qty, max(0, $batch->getQty()));
+            $movement = $part > 0 ? $this->book($batch, -$part, $kind, $reason, $refType, $refId, $actor) : null;
+            if ($movement !== null) {
+                $movements[] = $movement;
+                $qty -= $part;
+            }
+        }
+
+        return $movements;
+    }
+
+    /** Gezählte Menge setzen: bucht die Differenz mit Pflichtgrund. */
+    public function count(MaterialBatch $batch, int $counted, string $reason, ?User $actor = null): ?MaterialMovement
+    {
+        if (trim($reason) === '') {
+            throw new \InvalidArgumentException('Für eine Inventurdifferenz ist ein Grund nötig');
+        }
+
+        return $this->book($batch, $counted - $batch->getQty(), MaterialMovement::INVENTORY_DIFF, trim($reason), actor: $actor);
+    }
+
+    /**
+     * Inventurdifferenz auf den Artikel buchen. Fehlendes geht wie ein Abgang über die Chargen, Überzähliges auf die
+     * jüngste aktive Charge (eigene vor fremden); ohne aktive Charge wird nichts gebucht.
+     *
+     * @throws InsufficientStockException wenn mehr fehlt, als an Bestand da ist
+     */
+    public function adjust(MaterialItem $material, int $delta, string $reason, ?string $refType = null, ?string $refId = null): void
+    {
+        if ($delta < 0) {
+            $this->take($material, -$delta, MaterialMovement::INVENTORY_DIFF, $reason, $refType, $refId);
+
+            return;
+        }
+        /** @var list<MaterialBatch> $batches */
+        $batches = $this->entityManager->getRepository(MaterialBatch::class)->findBy(['materialItemId' => $material->getId(), 'status' => 'active'], ['acquiredOn' => 'DESC', 'id' => 'DESC']);
+        usort($batches, static fn (MaterialBatch $a, MaterialBatch $b): int => ($b->getOwnerKind() === 'self') <=> ($a->getOwnerKind() === 'self'));
+        if ($batches !== []) {
+            $this->book($batches[0], $delta, MaterialMovement::INVENTORY_DIFF, $reason, $refType, $refId);
+        }
+    }
+
+    /**
+     * Gegenbuchung: hebt eine Buchung auf, ohne sie zu löschen.
+     *
+     * @throws \DomainException wenn die Buchung nicht aufgehoben werden kann
+     */
+    public function reverse(MaterialMovement $movement, string $reason, ?User $actor = null): MaterialMovement
+    {
+        if (trim($reason) === '') {
+            throw new \InvalidArgumentException('Für eine Gegenbuchung ist ein Grund nötig');
+        }
+        if (!\in_array($movement->getKind(), MaterialMovement::REVERSIBLE, true)) {
+            throw new \DomainException('Diese Buchung kann nicht aufgehoben werden');
+        }
+        if ($this->entityManager->getRepository(MaterialMovement::class)->findOneBy(['reverses' => $movement]) !== null) {
+            throw new \DomainException('Diese Buchung ist bereits aufgehoben');
+        }
+
+        return $this->book($movement->getBatch(), -$movement->getQty(), MaterialMovement::REVERSAL, trim($reason), $movement->getRefType(), $movement->getRefId(), $actor, $movement)
+            ?? throw new \LogicException('Leere Buchung');
+    }
+
+    /** Chargen, die ohne Buchungen in die Datenbank kamen (Import eines Datenauszugs), mit ihrer Menge eröffnen; flusht. */
+    public function openMissing(): int
+    {
+        /** @var list<MaterialBatch> $batches */
+        $batches = $this->entityManager->createQuery(
+            'SELECT b FROM ' . MaterialBatch::class . ' b WHERE b.qty <> 0 AND NOT EXISTS (SELECT m.id FROM ' . MaterialMovement::class . ' m WHERE m.batch = b)',
+        )->getResult();
+        foreach ($batches as $batch) {
+            $department = $batch->getMaterialItem()->getDepartment();
+            $this->entityManager->persist(new MaterialMovement(
+                $batch,
+                $department,
+                MaterialMovement::OPENING,
+                $batch->getQty(),
+                \DateTimeImmutable::createFromInterface($this->clock->now($department)),
+            ));
+        }
+        $this->entityManager->flush();
+
+        return \count($batches);
+    }
+
+    /** Lagerplätze dürfen zusammen nie mehr enthalten als die Charge; gekürzt wird vom zuletzt angelegten her. */
+    private function shrinkAllocations(MaterialBatch $batch): void
+    {
+        $allocations = $batch->getAllocations()->toArray();
+        $over = array_sum(array_map(static fn ($a): int => $a->getQty(), $allocations)) - $batch->getQty();
+        foreach (array_reverse($allocations) as $allocation) {
+            if ($over <= 0) {
+                return;
+            }
+            $part = min($over, $allocation->getQty());
+            $over -= $part;
+            if ($part === $allocation->getQty()) {
+                $batch->removeAllocation($allocation);
+            } else {
+                $allocation->setQty($allocation->getQty() - $part);
+            }
+        }
+    }
+}

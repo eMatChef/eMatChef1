@@ -15,6 +15,7 @@ use App\Entity\User;
 use App\Security\Permission\DepartmentPermission;
 use App\Security\Permission\DepartmentPermissionMatrix;
 use App\Service\Log\LogService;
+use App\Service\Material\MaterialStockService;
 use App\Service\Public\PublicCodeService;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -29,6 +30,7 @@ class MaterialImportService
         private PublicCodeService $publicCodeService,
         private MaterialWizardSupplierService $materialWizardSupplierService,
         private LogService $logService,
+        private MaterialStockService $stock,
     ) {
     }
 
@@ -504,7 +506,6 @@ class MaterialImportService
         $acquiredOn = new \DateTime($parsed['acquired_on']);
         $batch = new MaterialBatch();
         $batch->setMaterialItem($material);
-        $batch->setQty($parsed['qty']);
         $batch->setIsInitial(true);
         $batch->setBatchType('initial');
         $batch->setAcquiredOn($acquiredOn);
@@ -518,7 +519,7 @@ class MaterialImportService
             $batch->setNotes($parsed['description']);
         }
 
-        $this->entityManager->persist($batch);
+        $this->stock->receive($batch, $parsed['qty']);
         $this->applyStoragePlanToBatch($material, $batch, $storagePlan);
         $this->ensureImportPublicCodes($material, $batch, $actor?->getId());
 
@@ -543,7 +544,6 @@ class MaterialImportService
         $acquiredOn = new \DateTime($parsed['acquired_on']);
         $batch = new MaterialBatch();
         $batch->setMaterialItem($material);
-        $batch->setQty($parsed['qty']);
         $batch->setIsInitial(false);
         $batch->setBatchType('purchase');
         $batch->setAcquiredOn($acquiredOn);
@@ -557,7 +557,7 @@ class MaterialImportService
             $batch->setNotes($parsed['description']);
         }
 
-        $this->entityManager->persist($batch);
+        $this->stock->receive($batch, $parsed['qty']);
         $this->applyStoragePlanToBatch($material, $batch, $storagePlan);
         $this->ensureImportPublicCodes($material, $batch, $actor?->getId());
 
