@@ -80,12 +80,22 @@ Definiert in `WorkshopTicket::STATUS_TRANSITIONS`.
 |------|-------|
 | `material_batch_id` | Konkrete Seriennummer/Charge bei serialisiertem Material |
 | `affected_quantity` | Betroffene Menge bei Bulk-Material (Teilmengen) |
+| `combo_parts` | Kombo-Ticket: gewählte Unterartikel mit Menge; leer = ganze Kombo |
+| `combo_parts_replaced_at` | Abgeschriebene Unterartikel sind ersetzt, die Kombo ist wieder vollständig |
 | `assigned_to_supplier_company_id` | Zuweisung an externen Reparatur-Lieferanten |
 | `estimated_cost` / `actual_cost` | Kostenvoranschlag und Ist-Kosten |
 | `parts_used` | Verwendete Ersatzteile (JSON, Backend vorhanden) |
 | `photos` | Ticket-Fotos (Upload über Media-System) |
 
 ---
+
+### Kombo-Tickets: nur einzelne Unterartikel
+
+- Im Ticket (Tab «Meldung»), in der Triage und im Reparaturauftrag sind die Unterartikel der Kombo aufgelistet und mit Menge wählbar. Nach dem Senden an die Firma oder dem Abschluss ist die Auswahl fix (`WorkshopComboPartsService::select`).
+- Solange das Ticket offen ist, gilt die Kombo als «unvollständig» (Materialliste, Material-Detail); die Teile zeigen «in Werkstatt».
+- Abschreiben trifft nur die gewählten Teile. Eine physische Kombo bleibt danach unvollständig, bis im Ticket «Teile sind ersetzt» gewählt wird (`POST /api/workshop/{id}/combo-parts-replaced`).
+- Teile virtueller Kombos fehlen dem gemeinsamen Bestand; Teile physischer Kombos sind dort schon gebunden und zählen nicht doppelt.
+- Beim Öffnen eines Tickets startet die Triage nicht von selbst, sondern über «Triage starten».
 
 ## Ablauf im Detail
 

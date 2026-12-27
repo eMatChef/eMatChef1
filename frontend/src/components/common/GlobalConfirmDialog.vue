@@ -1,10 +1,12 @@
 <template>
+  <!-- z-index über den eigenen Fenstern (Material-Wizard 2400, Modals 2700): eine Rückfrage liegt immer zuvorderst -->
   <EDialog
     v-model="dialogOpen"
     max-width="420"
     card-variant="outlined"
     :card-class="confirmCardClass"
     :persistent="isPersistent"
+    :z-index="3000"
   >
     <div
       v-if="confirmStore.options"

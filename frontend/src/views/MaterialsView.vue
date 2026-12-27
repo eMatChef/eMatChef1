@@ -801,6 +801,7 @@ async function loadData(opts?: { silent?: boolean }) {
     materials.value = materialsData
     categories.value = categoriesData
     writeMaterialsCache(deptId)
+    void refreshComboComponents()
   } catch (err: any) {
     if (!silent) {
       error.value = err.response?.data?.error || t('materialsView.errLoadList')
@@ -822,6 +823,15 @@ useDepartmentLiveRefresh({
     || showPostCreateComboGuideModal.value
     || (isLoading.value && materials.value.length === 0),
 })
+
+/** Umbenannte Artikel und neue Seriennummern: offene Kombos neu laden, zugeklappte beim nächsten Öffnen. */
+async function refreshComboComponents() {
+  const open = [...comboComponentsCache.value.keys()].filter((id) => expandedComboIds.value.includes(id))
+  const loaded = await Promise.all(
+    open.map(async (id) => [id, await getComboComponents(id).catch(() => comboComponentsCache.value.get(id) ?? [])] as const),
+  )
+  comboComponentsCache.value = new Map(loaded)
+}
 
 async function ensureComboComponentsLoaded(materialId: string) {
   if (comboComponentsCache.value.has(materialId)) return

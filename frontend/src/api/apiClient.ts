@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { notifyDataChanged } from '@/utils/dataChanged'
 import { logSessionEvent } from '@/utils/sessionDiagnostics'
 import { clearAuthStorage } from '@/utils/authStorage'
 import { shouldSkipLoginRedirect, loginRedirectUrl } from '@/api/unauthorizedRedirect'
@@ -232,6 +233,7 @@ async function handleRefreshEndpointFailure(): Promise<void> {
 apiClient.interceptors.response.use(
   (response) => {
     const url = String(response.config?.url || '')
+    if (response.config?.method !== 'get' && !/\/api\/(auth|token)\b|login/.test(url)) notifyDataChanged()
     if (
       apiSuccessRefreshCallback &&
       lastApiSuccessRefresh > 0 &&

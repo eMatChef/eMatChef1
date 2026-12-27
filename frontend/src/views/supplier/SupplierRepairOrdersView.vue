@@ -42,6 +42,7 @@
         <li v-for="ticket in order.tickets" :key="ticket.id">
           {{ ticket.material_item.name }}<span v-if="ticket.serial_number"> · {{ ticket.serial_number }}</span>
           — {{ ticket.title }}
+          <span v-if="ticket.combo_parts?.length"> · {{ t('workshop.comboParts.only', { parts: comboPartsText(ticket.combo_parts) }) }}</span>
           <span class="muted">({{ t(`workshop.phase.${ticket.phase || 'triage'}`) }})</span>
         </li>
       </ul>
@@ -90,6 +91,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
+import { comboPartsText } from '@/utils/workshopComboParts'
 import { useI18n } from 'vue-i18n'
 import {
   listSupplierRepairOrders,

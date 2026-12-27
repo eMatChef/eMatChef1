@@ -380,6 +380,10 @@ final class WorkshopTicketCompletionService
         \DateTime $now,
         ?User $actor,
     ): array {
+        if ($ticket->getComboParts() !== null) {
+            return $this->writeoffComboParts($ticket, $actor);
+        }
+
         $oldCondition = $material->getCondition();
         $material->setCondition('defect');
         $material->updateTimestamps();
@@ -410,6 +414,33 @@ final class WorkshopTicketCompletionService
             'material_condition' => ['old' => $oldCondition, 'new' => 'defect'],
             'writeoff_qty' => $writeoffQty,
         ];
+    }
+
+    /** Nur die gewählten Unterartikel abschreiben; die Kombo selbst bleibt und ist unvollständig. @return array<string, mixed> */
+    private function writeoffComboParts(WorkshopTicket $ticket, ?User $actor): array
+    {
+        foreach ($ticket->getComboParts() ?? [] as $part) {
+            $material = $this->entityManager->find(MaterialItem::class, $part['material_item_id']);
+            if (!$material instanceof MaterialItem) {
+                throw new WorkshopTicketCompletionException(sprintf('Unterartikel «%s» gibt es nicht mehr', $part['name']), 'material_not_found');
+            }
+            $batch = $part['component_batch_id'] !== null ? $this->entityManager->find(MaterialBatch::class, $part['component_batch_id']) : null;
+            $reason = 'Abgeschrieben via Workshop-Ticket #' . $ticket->getId() . ' als Teil von «' . $ticket->getMaterialItem()->getName() . '»';
+            try {
+                $this->stock->take($material, $part['qty'], MaterialMovement::DISPOSED, $reason, 'workshop_ticket', $ticket->getId(), $actor, $batch);
+            } catch (InsufficientStockException $e) {
+                throw new WorkshopTicketCompletionException($e->getMessage(), 'insufficient_stock');
+            }
+            if ($batch instanceof MaterialBatch && $batch->getQty() === 0) {
+                $batch->setStatus('disposed');
+            }
+            $this->createMaterialHistoryEntry($material, 'writeoff', [
+                'writeoff_qty' => $part['qty'],
+                'reason' => $reason,
+            ], $actor, $ticket);
+        }
+
+        return ['writeoff_combo_parts' => $ticket->getComboPartsSummary()];
     }
 
     /** @return array<string, mixed>|null */
