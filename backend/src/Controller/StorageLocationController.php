@@ -106,10 +106,37 @@ class StorageLocationController extends AbstractController
         ";
         $directRows = $conn->executeQuery($directSql, ['departmentId' => $departmentId])->fetchAllAssociative();
 
+        // Fest verbaute Teile einer physischen Kombo liegen dort, wo die Kombo (oder ihre Referenz-Kiste) liegt.
+        $comboSql = "
+            SELECT DISTINCT ON (cc.component_batch_id)
+                   cc.component_batch_id, p.id AS combo_material_id, p.name AS combo_name, loc.rack_id, loc.slot_id
+            FROM material_combo_component cc
+            INNER JOIN material_item p ON p.id = cc.parent_material_id
+            LEFT JOIN LATERAL (
+                SELECT COALESCE(a.rack_id, b.rack_id) AS rack_id,
+                       CASE WHEN a.rack_id IS NOT NULL THEN a.slot_id ELSE b.slot_id END AS slot_id
+                FROM material_batch b
+                LEFT JOIN batch_storage_allocation a ON a.batch_id = b.id AND a.rack_id IS NOT NULL
+                WHERE (b.material_item_id = p.id OR b.id = p.linked_container_batch_id)
+                  AND b.status = 'active'
+                  AND COALESCE(a.rack_id, b.rack_id) IS NOT NULL
+                ORDER BY (b.material_item_id = p.id) DESC, b.id
+                LIMIT 1
+            ) loc ON true
+            WHERE p.department_id = :departmentId
+              AND p.material_type = 'physical_combo'
+              AND p.deleted_at IS NULL
+              AND cc.component_batch_id IS NOT NULL
+            ORDER BY cc.component_batch_id, p.id
+        ";
+        $comboByBatch = $conn->executeQuery($comboSql, ['departmentId' => $departmentId])->fetchAllAssociativeIndexed();
+
         $rackKeyToContents = [];
         foreach ($allocRows as $row) {
-            $rackId = $row['rack_id'];
-            $slotId = $row['slot_id'] ?? '';
+            $combo = $comboByBatch[$row['batch_id']] ?? null;
+            $place = $combo !== null && $combo['rack_id'] !== null && $row['container_batch_id'] === null ? $combo : $row;
+            $rackId = $place['rack_id'];
+            $slotId = $place['slot_id'] ?? '';
             $key = $rackId . '|' . $slotId;
             if (!isset($rackKeyToContents[$rackId])) $rackKeyToContents[$rackId] = [];
             if (!isset($rackKeyToContents[$rackId][$slotId])) $rackKeyToContents[$rackId][$slotId] = [];
@@ -121,13 +148,17 @@ class StorageLocationController extends AbstractController
                 'container_batch_id' => $row['container_batch_id'] ?? null,
                 'container_label' => $row['container_label'] ?? $row['container_serial'] ?? null,
                 'serial_number' => $row['serial_number'],
+                'combo_material_id' => $combo['combo_material_id'] ?? null,
+                'combo_name' => $combo['combo_name'] ?? null,
                 'qty' => (int) $row['qty'],
                 'tracking_type' => $row['tracking_type'] ?? 'bulk',
             ];
         }
         foreach ($directRows as $row) {
-            $rackId = $row['rack_id'];
-            $slotId = $row['slot_id'] ?? '';
+            $combo = $comboByBatch[$row['batch_id']] ?? null;
+            $place = $combo !== null && $combo['rack_id'] !== null ? $combo : $row;
+            $rackId = $place['rack_id'];
+            $slotId = $place['slot_id'] ?? '';
             $key = $rackId . '|' . $slotId;
             if (!isset($rackKeyToContents[$rackId])) $rackKeyToContents[$rackId] = [];
             if (!isset($rackKeyToContents[$rackId][$slotId])) $rackKeyToContents[$rackId][$slotId] = [];
@@ -138,6 +169,8 @@ class StorageLocationController extends AbstractController
                 'allocation_id' => null,
                 'container_label' => $row['batch_label'] ?? null,
                 'serial_number' => $row['serial_number'],
+                'combo_material_id' => $combo['combo_material_id'] ?? null,
+                'combo_name' => $combo['combo_name'] ?? null,
                 'qty' => (int) $row['qty'],
                 'tracking_type' => $row['tracking_type'] ?? 'bulk',
             ];

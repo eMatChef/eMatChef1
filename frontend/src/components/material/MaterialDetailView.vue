@@ -5409,6 +5409,8 @@ type BatchLocationEntry = {
   containerMaterialId: string | null
   containerBatchId: string | null
   containerSearchSeed: string
+  comboName?: string
+  comboPath?: string
 }
 
 /** Standort · Gestell (Regal) · Fach – aus API-Feldern; fehlende Teile werden weggelassen. */
@@ -5444,7 +5446,34 @@ function formatStorageLocationRow(loc: MaterialStorageLocationRow): string {
   return '-'
 }
 
+/** Fest in einer Kombo verbaute Charge: zuerst die Kombo, dann deren Lagerplatz (sonst der eigene). */
 const buildBatchLocationEntries = (batch: any): BatchLocationEntry[] => {
+  const own = buildOwnBatchLocationEntries(batch)
+  const combo = materialStorageLocations.value?.via_physical_combo?.find(
+    (block) => !!block.component_batch_id && String(block.component_batch_id) === String(batch?.id),
+  )
+  if (!combo) return own
+
+  const link = {
+    comboName: (combo.parent_name || '').trim() || t('components.materialDetail.fallbackParentComboName'),
+    comboPath: `/${props.departmentId}/dep/materials/${combo.parent_material_id}`,
+  }
+  const place = own.some((entry) => entry.containerBatchId)
+    ? undefined
+    : combo.locations.map(formatStorageLocationRow).find((text) => text.trim() && text !== '-')
+  if (!place) return own.map((entry) => ({ ...entry, ...link }))
+  return [
+    {
+      ...link,
+      text: t('components.materialDetail.batchLocationQtyInPlace', { qty: batch?.qty ?? 1, place }),
+      containerMaterialId: null,
+      containerBatchId: null,
+      containerSearchSeed: '',
+    },
+  ]
+}
+
+const buildOwnBatchLocationEntries = (batch: any): BatchLocationEntry[] => {
   const allocations = batch?.allocations
   if (allocations && Array.isArray(allocations) && allocations.length > 0) {
     const resolveContainerBatch = (containerBatchId?: string | null) => {
@@ -5542,44 +5571,6 @@ const buildBatchLocationEntries = (batch: any): BatchLocationEntry[] => {
         containerSearchSeed: '',
       },
     ]
-  }
-
-  // Physische Kombi: gleicher realer Ort wie die Kombi-Einheit (API liefert Gestell/Fach).
-  // Nur Stücklisten-Zeilen, die dieser Charge zugeordnet sind (component_batch_id), damit jede
-  // Seriennummer den passenden Eltern-Kombi-Ort sieht — nicht alle Kombis für alle Zeilen.
-  const combos = ms?.via_physical_combo ?? []
-  const bid = batch?.id != null ? String(batch.id) : ''
-  if (combos.length > 0) {
-    const out: BatchLocationEntry[] = []
-    for (const block of combos) {
-      const linked = block.component_batch_id != null && String(block.component_batch_id).trim() !== ''
-      if (linked && String(block.component_batch_id) !== bid) {
-        continue
-      }
-      if (!linked) {
-        // Ohne zugewiesene Serien-Charge: keinen Eltern-Lagerplatz jeder Instanz zuschreiben
-        continue
-      }
-      const parentName = (block.parent_name || '').trim() || t('components.materialDetail.fallbackParentComboName')
-      for (const loc of block.locations || []) {
-        const locText = formatStorageLocationRow(loc)
-        if (locText === '-' || !locText.trim()) continue
-        const q = Number(batch?.qty ?? loc.qty ?? 1) || 1
-        out.push({
-          text: t('components.materialDetail.batchLocationViaCombo', {
-            qty: q,
-            place: locText,
-            parent: parentName,
-          }),
-          containerMaterialId: null,
-          containerBatchId: null,
-          containerSearchSeed: '',
-        })
-      }
-    }
-    if (out.length > 0) {
-      return out
-    }
   }
 
   // Fallback: Material-Hauptlagerort + ggf. Batch-Rack

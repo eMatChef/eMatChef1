@@ -7986,7 +7986,6 @@
       "qrAlt": "QR code",
       "allocationLineContainer": "Box {label}{extra}",
       "batchOptionUnlabeledLot": "Lot …{id}",
-      "batchLocationViaCombo": "{qty} in {place} (via {parent})",
       "batchLocationInLabelledContainer": "{qty} in box {label}{materialSuffix}{detail}",
       "fallbackContainerShort": "Box",
       "logErrorComposition": "Composition:",

@@ -47,6 +47,9 @@ export interface StorageSlotContent {
   container_batch_id?: string | null
   container_label?: string | null
   serial_number?: string | null
+  /** Physische Kombo, in der diese Charge fest verbaut ist */
+  combo_material_id?: string | null
+  combo_name?: string | null
   qty: number
   tracking_type: 'serialized' | 'bulk' | null
 }

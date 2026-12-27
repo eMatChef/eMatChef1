@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Integration;
 
 use App\Controller\MaterialController;
+use App\Controller\StorageLocationController;
 use App\Controller\WorkshopController;
 use App\Entity\User;
 use App\Entity\WorkshopTicket;
@@ -96,9 +97,26 @@ final class WorkshopComboPartsIntegrationTest extends TestCase
 
                 self::assertSame(200, $login(WorkshopController::class)->comboPartsReplaced('wtkphys')->getStatusCode());
                 self::assertSame([], $material('phys')['combo_missing_parts']);
+
+                // Fest verbautes Teil: Lagerübersicht zeigt es am Platz der Kombo, mit Kombo-Bezug
+                $conn->executeStatement("INSERT INTO address (id,department_id,name) VALUES ('adrcombotest','odpcombotest00000000','Lager')");
+                foreach (['a', 'b'] as $rack) {
+                    $conn->executeStatement("INSERT INTO storage_rack (id,department_id,storage_address_id,name,sort_order,is_active,created_at,updated_at) VALUES (?,'odpcombotest00000000','adrcombotest',?,0,true,now(),now())", ["mrkcombo$rack", $rack]);
+                }
+                $conn->executeStatement("INSERT INTO material_batch (id,material_item_id,acquired_on,qty,rack_id,created_at) VALUES ('mbacombophys','mitcombophys','2026-01-01',1,'mrkcomboa',now())");
+                $conn->executeStatement("UPDATE material_batch SET rack_id = 'mrkcombob' WHERE id = 'mbacomboblache'");
+                $conn->executeStatement("UPDATE material_combo_component SET component_batch_id = 'mbacomboblache' WHERE id = 'mccphysblache'");
+                $request = new Request(['department_id' => 'odpcombotest00000000']);
+                $racks = array_column(json_decode((string) $login(StorageLocationController::class)->storageOverview($request)->getContent(), true)['racks'], null, 'name');
+                self::assertSame([], $racks['b']['slots']);
+                $byMaterial = array_column($racks['a']['slots'][0]['contents'], null, 'material_id');
+                self::assertSame('phys', $byMaterial['mitcomboblache']['combo_name']);
+                self::assertNull($byMaterial['mitcombophys']['combo_name']);
+                $via = json_decode((string) $login(MaterialController::class)->storageLocations('mitcomboblache', $request)->getContent(), true)['via_physical_combo'];
+                self::assertSame(['mbacomboblache', 'a'], [$via[0]['component_batch_id'], $via[0]['locations'][0]['rack_name']]);
             } finally {
                 $conn->rollBack();
             }
-        }, GrossanlassStaffingIntegrationTest::url(), [MaterialController::class, WorkshopController::class, WorkshopComboPartsService::class, WorkshopTicketCompletionService::class]);
+        }, GrossanlassStaffingIntegrationTest::url(), [MaterialController::class, StorageLocationController::class, WorkshopController::class, WorkshopComboPartsService::class, WorkshopTicketCompletionService::class]);
     }
 }

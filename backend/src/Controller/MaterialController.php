@@ -3586,9 +3586,6 @@ class MaterialController extends AbstractController
         foreach ($parents as $row) {
             $pid = (string) $row['parent_material_id'];
             $loc = $this->collectFlatStorageLocationsForMaterial($departmentId, $pid);
-            if ($loc === []) {
-                continue;
-            }
             $cbid = $row['component_batch_id'] ?? null;
             $parentMaterial = $this->entityManager->getRepository(MaterialItem::class)->find($pid);
             $linkedContainerBatchId = $parentMaterial?->getLinkedContainerBatchId();

@@ -129,6 +129,9 @@
           :key="`${item.id}-loc-${locationIndex}`"
           class="location-line"
         >
+          <router-link v-if="entry.comboPath" :to="entry.comboPath" class="location-link-text d-block">
+            {{ t('settings.storage.overviewPartOfCombo', { name: entry.comboName }) }}
+          </router-link>
           <button
             v-if="entry.containerMaterialId"
             type="button"
