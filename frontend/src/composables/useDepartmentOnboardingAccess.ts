@@ -2,17 +2,10 @@ import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import {
-  isDepartmentBasicMemberRole,
-  isDepartmentMwOrDcRole,
-} from '@/composables/useDepartmentMemberRole'
-import {
   isOnboardingDone,
   isOnboardingPaused,
 } from '@/utils/departmentOnboarding'
-
-function normalizeDeptRole(role: string): string {
-  return String(role || '').toLowerCase().trim()
-}
+import { canUseAdminTours, canUseDepartmentOnboarding, canUseDepartmentTours, onboardingTourViewer } from '@/utils/onboardingGate'
 
 export function useDepartmentOnboardingAccess() {
   const route = useRoute()
@@ -26,52 +19,21 @@ export function useDepartmentOnboardingAccess() {
 
   const profileId = computed(() => authStore.profileId || '')
 
-  const departmentRole = computed(() => normalizeDeptRole(authStore.currentDepartmentRole))
-
-  const hasSetupChecklistRole = computed(() => isDepartmentMwOrDcRole(departmentRole.value))
-
-  const hasTourRole = computed(
-    () =>
-      isDepartmentMwOrDcRole(departmentRole.value) ||
-      isDepartmentBasicMemberRole(departmentRole.value) ||
-      ['org', 'organisationschef', 'sub', 'suborgchef', 'sa', 'superadmin'].includes(departmentRole.value)
-  )
-
-  /** @deprecated use hasSetupChecklistRole — historically MW/DC only */
-  const hasOnboardingRole = hasSetupChecklistRole
-
-  const skipsPersonalDepartmentOnboarding = computed(() => {
-    const role = departmentRole.value
-    if (['sa', 'superadmin', 'org', 'organisationschef', 'sub', 'suborgchef'].includes(role)) {
-      return true
-    }
-    return authStore.userRoles.includes('ROLE_SUPERADMIN')
-  })
+  const tourViewer = computed(() => onboardingTourViewer(authStore, departmentId.value))
 
   const isGrossanlassDepartment = computed(() =>
     authStore.isDepartmentGrossanlass(departmentId.value)
   )
 
-  const baseAccess = computed(
-    () =>
-      authStore.isLoggedIn &&
-      !!departmentId.value &&
-      !!profileId.value &&
-      !skipsPersonalDepartmentOnboarding.value &&
-      !isGrossanlassDepartment.value
-  )
+  /** Setup-Checkliste (`inventory.manage`: MW/DC). */
+  const canUseSetupChecklist = computed(() => canUseDepartmentOnboarding(authStore, departmentId.value))
 
-  /** Setup-Checkliste (MW/DC). */
-  const canUseSetupChecklist = computed(() => baseAccess.value && hasSetupChecklistRole.value)
-
-  /** Hub Hilfe → Touren (Department-Mitglieder + Org/Suborg). */
+  /** Hub Hilfe → Touren (Department-Mitglieder und globale Admins), nicht im Grossanlass. */
   const canUseHelpTours = computed(
     () =>
-      authStore.isLoggedIn &&
       !!departmentId.value &&
-      !!profileId.value &&
-      hasTourRole.value &&
-      !isGrossanlassDepartment.value
+      !isGrossanlassDepartment.value &&
+      (canUseAdminTours(authStore) || canUseDepartmentTours(authStore, departmentId.value))
   )
 
   /** Spotlight-Touren starten. */
@@ -96,16 +58,12 @@ export function useDepartmentOnboardingAccess() {
   return {
     departmentId,
     profileId,
-    departmentRole,
+    tourViewer,
     canUseOnboarding,
     canUseSetupChecklist,
     canUseTours,
     canUseHelpTours,
     canUseHelpEinrichtung,
-    hasOnboardingRole,
-    hasSetupChecklistRole,
-    hasTourRole,
-    skipsPersonalDepartmentOnboarding,
     isGrossanlassDepartment,
     isPausedLocally,
     isDoneLocally,

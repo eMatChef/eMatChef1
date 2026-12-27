@@ -1,25 +1,17 @@
 import { computed, ref } from 'vue'
 import { useAuthStore } from '@/stores/auth'
-import {
-  DEPARTMENT_MW_DC_ROLES,
-  isDepartmentMwOrDcRole,
-  useDepartmentMemberRole,
-} from '@/composables/useDepartmentMemberRole'
+import { DepartmentPermission, useDepartmentPermissions } from '@/composables/useDepartmentPermissions'
 import { getGroups, type Group } from '@/api/groups'
 
-/** Voller Buchhaltungs-Zugriff (MW/DC). */
+/** Buchhaltung: verwalten (`accounting.manage`), Gruppenkosten ansehen (`accounting.view` oder Gruppenchef ★). */
 export function useAccountingAccess(departmentId: () => string) {
   const authStore = useAuthStore()
-  const { isDepartmentLeader } = useDepartmentMemberRole()
+  const { can } = useDepartmentPermissions()
 
   const groupsLoaded = ref(false)
   const groups = ref<Group[]>([])
 
-  const canManageAccounting = computed(() => {
-    const d = authStore.departments.find((x) => x.department_id === departmentId())
-    const role = (d?.role || authStore.currentDepartmentRole || '').toLowerCase().trim()
-    return isDepartmentMwOrDcRole(role)
-  })
+  const canManageAccounting = computed(() => can(DepartmentPermission.ACCOUNTING_MANAGE, departmentId()))
 
   const isGroupLeaderInDepartment = computed(() => {
     const userId = authStore.userId
@@ -30,7 +22,7 @@ export function useAccountingAccess(departmentId: () => string) {
   })
 
   const canViewGroupCosts = computed(
-    () => canManageAccounting.value || isDepartmentLeader.value || isGroupLeaderInDepartment.value,
+    () => can(DepartmentPermission.ACCOUNTING_VIEW, departmentId()) || isGroupLeaderInDepartment.value,
   )
 
   async function ensureGroupsForAccess(): Promise<void> {
@@ -50,6 +42,5 @@ export function useAccountingAccess(departmentId: () => string) {
     canViewGroupCosts,
     isGroupLeaderInDepartment,
     ensureGroupsForAccess,
-    mwDcRoles: DEPARTMENT_MW_DC_ROLES,
   }
 }

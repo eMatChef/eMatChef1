@@ -790,7 +790,7 @@ Freigabe «Beschaffung» pro Mitglied: MW setzt `can_procure` in Planung → Res
 | Offerte wählen, budgetieren, bestellen | ✓ | — | — |
 | Anfragen / Gmail | ✓ | — | — |
 | Wareneingang erfassen | ✓ | — | — |
-| `can_procure` setzen | ✓ | — | — |
+| `can_procure` setzen | ✓ | ✓ (im eigenen Zweig, «Mein Ressort») | — |
 | Beschaffung lesen (Offerten, eigene Direkt-Lines) | ✓ | ✓ | — |
 
 **Mein Ressort:** Delegierte erfassen Direkt-Bedarf; Link zu Beschaffung → Offerten.

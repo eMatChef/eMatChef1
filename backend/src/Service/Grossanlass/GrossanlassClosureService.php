@@ -45,7 +45,7 @@ final class GrossanlassClosureService
     {
         $role = $this->access->membershipRole($user, $department) ?? '';
 
-        return GrossanlassAccessRoles::isOneOf($role, ['mw', 'cmw', 'dc', 'lw', 'clw', 'hv', 'subhv']);
+        return GrossanlassAccessRoles::canSeeClosure($role);
     }
 
     /**

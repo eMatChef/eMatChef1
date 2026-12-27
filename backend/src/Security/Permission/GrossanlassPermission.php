@@ -34,6 +34,8 @@ final class GrossanlassPermission
     public const DRIVE_CARD_VERIFY = 'ga.drive_card.verify';
     public const DESK_SHIFT_MANAGE = 'ga.desk_shift.manage';
     public const TRIP_RELEASE = 'ga.trip.release';
+    public const CLOSURE_VIEW = 'ga.closure.view';
+    public const OWN_ASSIGNMENTS_VIEW = 'ga.own_assignments.view';
     /**
      * Kontextabhängig, nicht aus der Rolle: mindestens eine Ressort-Mitgliedschaft mit `can_procure` im GA (Beschaffung im
      * eigenen Zweig, `GrossanlassAccessService::resolveProcurementGroupScope`). Vergibt `DepartmentPermissionChecker`.
@@ -66,6 +68,8 @@ final class GrossanlassPermission
             self::DRIVE_CARD_VERIFY => GrossanlassAccessRoles::canVerifyDriveCard(...),
             self::DESK_SHIFT_MANAGE => GrossanlassAccessRoles::canManageDeskShift(...),
             self::TRIP_RELEASE => GrossanlassAccessRoles::canReleaseTrip(...),
+            self::CLOSURE_VIEW => GrossanlassAccessRoles::canSeeClosure(...),
+            self::OWN_ASSIGNMENTS_VIEW => GrossanlassAccessRoles::isHelper(...),
         ];
     }
 

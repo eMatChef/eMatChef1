@@ -1,17 +1,12 @@
-import { useAuthStore } from '@/stores/auth'
+import { DepartmentPermission, useDepartmentPermissions } from '@/composables/useDepartmentPermissions'
 import {
   createAcquisitionFollowup,
   uploadAcquisitionFollowupReceipt,
 } from '@/api/accountingAcquisitionFollowups'
 
-/** Rollen mit Zugriff auf Buchhaltung (Router meta matwart/depchef → API-Kürzel mw/dc). */
-const ACCOUNTING_ROLES = new Set(['mw', 'dc', 'matwart', 'depchef'])
-
+/** Darf in diesem Department die Buchhaltung verwalten (`accounting.manage`). */
 export function departmentHasAccountingRole(departmentId: string): boolean {
-  const auth = useAuthStore()
-  const d = auth.departments.find((x) => x.department_id === departmentId)
-  const role = (d?.role || '').toLowerCase()
-  return ACCOUNTING_ROLES.has(role)
+  return useDepartmentPermissions().can(DepartmentPermission.ACCOUNTING_MANAGE, departmentId)
 }
 
 export type CostBookingFollowUpInput = {
@@ -31,7 +26,7 @@ export type CostBookingFollowUpInput = {
 
 /**
  * Nach Material/Batch-Erfassung: ausstehenden Anschaffungs-Auftrag in der DB anlegen (Status pending).
- * Nur für mw/dc; ohne positiven Betrag keine Aktion.
+ * Nur mit `accounting.manage`; ohne positiven Betrag keine Aktion.
  * @returns true bei Erfolg
  */
 export async function enqueuePendingCostBookingAfterPurchase(

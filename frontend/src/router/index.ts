@@ -36,14 +36,11 @@ import { isDevToolsEnvironment } from '@/utils/devEnvironmentBanner'
 import {
   canUseHelpTours,
   canUseGrossanlassSetupTour,
-  isHelpToursPath,
 } from '@/utils/onboardingGate'
 import { isGrossanlassSetupAllowedPath } from '@/utils/grossanlassSetupRoutes'
 import {
   gaIsGrossanlassHelper,
   gaIsMailboxOnly,
-  GA_HELPER_ROUTE_ROLES,
-  GA_CLOSURE_ROUTE_ROLES,
 } from '@/utils/grossanlassAccess'
 import { gaHomePath, gaResolveHomePath } from '@/utils/grossanlassHome'
 import { resolveVerwaltungLandingPath } from '@/utils/verwaltungNavigation'
@@ -1321,7 +1318,7 @@ const routes: RouteRecordRaw[] = [
             component: () => import('@/views/grossanlass/GrossanlassMeineEinsaetzeView.vue'),
             meta: {
               requiresGrossanlassDepartment: true,
-              requiredRoles: [...GA_HELPER_ROUTE_ROLES],
+              requirePermission: GP.OWN_ASSIGNMENTS_VIEW,
               ...routeHead('grossanlassMeineEinsaetze'),
             },
           },
@@ -1565,7 +1562,7 @@ const routes: RouteRecordRaw[] = [
             component: () => import('@/views/grossanlass/GrossanlassAbschlussView.vue'),
             meta: {
               requiresGrossanlassDepartment: true,
-              requiredRoles: [...GA_CLOSURE_ROUTE_ROLES],
+              requirePermission: GP.CLOSURE_VIEW,
               ...routeHead('grossanlassAbschluss'),
             },
           },
@@ -2212,7 +2209,7 @@ const routes: RouteRecordRaw[] = [
             name: 'SupplierShop',
             component: () => import('@/views/SupplierShopView.vue'),
             meta: {
-              requiredRoles: ['matwart', 'depchef', 'mw', 'dc'],
+              requirePermission: DP.SUPPLIER_SHOP_USE,
               ...routeHead('supplierShop'),
             },
           },
@@ -2228,7 +2225,8 @@ const routes: RouteRecordRaw[] = [
                 name: 'AccountingOverview',
                 component: () => import('@/views/accounting/AccountingOverviewView.vue'),
                 meta: {
-                  requiredRoles: ['matwart', 'depchef'],
+                  requirePermission: DP.ACCOUNTING_MANAGE,
+                  denyRedirectTo: { name: 'AccountingGroupCosts' },
                   ...routeHead('accounting'),
                 },
               },
@@ -2237,7 +2235,8 @@ const routes: RouteRecordRaw[] = [
                 name: 'AccountingCostCenters',
                 component: () => import('@/views/accounting/AccountingCostCentersView.vue'),
                 meta: {
-                  requiredRoles: ['matwart', 'depchef'],
+                  requirePermission: DP.ACCOUNTING_MANAGE,
+                  denyRedirectTo: { name: 'AccountingGroupCosts' },
                   ...routeHead('accountingCostCenters'),
                 },
               },
@@ -2246,7 +2245,8 @@ const routes: RouteRecordRaw[] = [
                 name: 'AccountingBookings',
                 component: () => import('@/views/accounting/AccountingBookingsView.vue'),
                 meta: {
-                  requiredRoles: ['matwart', 'depchef'],
+                  requirePermission: DP.ACCOUNTING_MANAGE,
+                  denyRedirectTo: { name: 'AccountingGroupCosts' },
                   ...routeHead('accountingBookings'),
                 },
               },
@@ -2255,7 +2255,7 @@ const routes: RouteRecordRaw[] = [
                 name: 'AccountingGroupCosts',
                 component: () => import('@/views/accounting/AccountingGroupCostsView.vue'),
                 meta: {
-                  requiredRoles: ['matwart', 'depchef', 'leader1', 'leader2', 'leader3', 'user'],
+                  // `accounting.view` oder Gruppenchef (★): kein Schlüssel in der Session, darum prüft AccountingShellView.
                   ...routeHead('accountingGroupCosts'),
                 },
               },
@@ -2264,7 +2264,8 @@ const routes: RouteRecordRaw[] = [
                 name: 'AccountingMaterialCosts',
                 component: () => import('@/views/accounting/AccountingMaterialCostsView.vue'),
                 meta: {
-                  requiredRoles: ['matwart', 'depchef'],
+                  requirePermission: DP.ACCOUNTING_MANAGE,
+                  denyRedirectTo: { name: 'AccountingGroupCosts' },
                   ...routeHead('accountingMaterialCosts'),
                 },
               },
@@ -2273,7 +2274,8 @@ const routes: RouteRecordRaw[] = [
                 name: 'AccountingAmortization',
                 component: () => import('@/views/accounting/AccountingAmortizationView.vue'),
                 meta: {
-                  requiredRoles: ['matwart', 'depchef'],
+                  requirePermission: DP.ACCOUNTING_MANAGE,
+                  denyRedirectTo: { name: 'AccountingGroupCosts' },
                   ...routeHead('accountingAmortization'),
                 },
               },
@@ -2282,7 +2284,8 @@ const routes: RouteRecordRaw[] = [
                 name: 'AccountingBudget',
                 component: () => import('@/views/accounting/AccountingBudgetView.vue'),
                 meta: {
-                  requiredRoles: ['matwart', 'depchef'],
+                  requirePermission: DP.ACCOUNTING_MANAGE,
+                  denyRedirectTo: { name: 'AccountingGroupCosts' },
                   ...routeHead('accountingBudget'),
                 },
               },
@@ -2414,19 +2417,6 @@ const routes: RouteRecordRaw[] = [
                 alias: ['einrichtung'],
                 component: () => import('@/views/onboarding/OnboardingHubView.vue'),
                 meta: {
-                  requireDepartmentRoles: [
-                    'mw',
-                    'matwart',
-                    'dc',
-                    'depchef',
-                    'l1',
-                    'l2',
-                    'l3',
-                    'u',
-                    'user',
-                    'h',
-                  ],
-                  denyRedirectTo: { name: 'HelpDokumentation' },
                   ...routeHead('helpTours'),
                 },
               },
@@ -2968,36 +2958,6 @@ router.beforeEach(async (to, from, nextRaw) => {
   const permissionRedirect = requirePermissionRedirect(to, authStore)
   if (permissionRedirect) return next(permissionRedirect)
 
-  if (to.meta.requireDepartmentRoles && Array.isArray(to.meta.requireDepartmentRoles)) {
-    const allowedRoles = (to.meta.requireDepartmentRoles as string[]).map((r) => r.toLowerCase())
-    const currentRole = String(authStore.currentDepartmentRole || '').toLowerCase().trim()
-    const roleAliasByAllowed: Record<string, string[]> = {
-      mw: ['matwart', 'cmw'],
-      matwart: ['mw', 'cmw'],
-      cmw: ['mw', 'matwart'],
-      dc: ['depchef'],
-      depchef: ['dc'],
-    }
-    const hasAllowedRole = allowedRoles.some((allowed) => {
-      if (currentRole === allowed) return true
-      return (roleAliasByAllowed[allowed] || []).includes(currentRole)
-    })
-    if (!hasAllowedRole) {
-      const deptId = to.params.departmentId || authStore.activeDepartmentId
-      const denyRedirectTo = to.meta.denyRedirectTo as { name?: string } | undefined
-      if (denyRedirectTo?.name && deptId) {
-        return next({ name: denyRedirectTo.name, params: { departmentId: String(deptId) } })
-      }
-      if (deptId) {
-        if (authStore.isDepartmentGrossanlass(String(deptId))) {
-          return next(gaHomePath(String(deptId), authStore.currentDepartmentRole))
-        }
-        return next(`/${deptId}`)
-      }
-      return next('/login')
-    }
-  }
-
   // Department-Rollen, die diese Route nicht öffnen dürfen (z. B. Werkstatt für User)
   if (to.meta.denyDepartmentRoles && Array.isArray(to.meta.denyDepartmentRoles)) {
     const deniedRoles = to.meta.denyDepartmentRoles as string[]
@@ -3142,7 +3102,7 @@ router.beforeEach(async (to, from, nextRaw) => {
 
   const deptIdForOnboarding = to.params.departmentId as string | undefined
   if (deptIdForOnboarding && authStore.isLoggedIn && !isSuperAdmin()) {
-    const onHelpTours = isHelpToursPath(to.path, deptIdForOnboarding)
+    const onHelpTours = to.name === 'HelpTours'
 
     if (onHelpTours && !canUseHelpTours(authStore, deptIdForOnboarding)) {
       return next({

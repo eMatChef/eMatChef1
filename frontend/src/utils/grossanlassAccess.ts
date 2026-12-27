@@ -171,19 +171,9 @@ export function gaCanReleaseTrip(role: string | null | undefined, logisticsSepar
   return (logisticsSeparate ? ['lw', 'clw'] : ['lw', 'clw', 'mw', 'cmw']).includes(gaRole(role))
 }
 
-/** Abschluss und Archivierung: sehen darf die Leitung (Freigeben nur mw, dc und der Rollenchef von lw). */
-export const GA_CLOSURE_ROUTE_ROLES = ['matwart', 'mw', 'cmw', 'dc', 'lw', 'clw', 'hv', 'subhv'] as const
-
-export function gaCanSeeClosure(role: string | null | undefined): boolean {
-  return (GA_CLOSURE_ROUTE_ROLES as readonly string[]).includes(gaRole(role))
-}
-
 export function gaCanSeeMailSettings(role: string | null | undefined): boolean {
   return gaCanWorkMailbox(role) || ['mw', 'cmw', 'dc'].includes(gaRole(role))
 }
-
-/** Router: Meine Einsätze (Helfer). */
-export const GA_HELPER_ROUTE_ROLES = ['user', 'u', 'h'] as const
 
 /** Stern = Chef in diesem Ressort, nicht die Systemrolle BL. */
 export function gaIsChefFromGroups(

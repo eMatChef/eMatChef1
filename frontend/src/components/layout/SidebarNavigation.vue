@@ -320,7 +320,7 @@
 
       <!-- Meine Einsätze (Helfer) -->
       <router-link
-        v-if="!isPendingAssignmentRoute && isGrossanlassDept && showGrossanlassHelperNav && showMeineEinsaetzeSidebarLink"
+        v-if="!isPendingAssignmentRoute && isGrossanlassDept && showMeineEinsaetzeSidebarLink"
         :to="getLink('/ga/my-assignments')"
         class="nav-item"
         :class="{ active: isDeptSectionNavActive('meine-einsaetze') }"
@@ -645,7 +645,6 @@ import {
   type PermissionKey,
 } from '@/composables/useDepartmentPermissions'
 import {
-  gaCanSeeClosure,
   gaIsBereichsleitung,
   gaIsGrossanlassHelper,
 } from '@/utils/grossanlassAccess'
@@ -1057,7 +1056,7 @@ const showGrossanlassHelperSidebarLinks = computed(
   () => showDeptContextSidebarLinks.value && showGrossanlassHelperNav.value,
 )
 
-const showMeineEinsaetzeSidebarLink = computed(() => showGrossanlassHelperNav.value)
+const showMeineEinsaetzeSidebarLink = computed(() => can(GP.OWN_ASSIGNMENTS_VIEW))
 
 const grossanlassEinstellungenNavTitle = computed(() => t('sidebar.grossanlassEinstellungenHint'))
 
@@ -1130,7 +1129,7 @@ const showGrossanlassMailboxOnlyMenu = computed(() => {
   return can(GP.COMPANY_CONTACTS_VIEW)
 })
 
-const showGrossanlassClosureMenu = computed(() => !isSuperAdmin.value && isGrossanlassDept.value && gaCanSeeClosure(authStore.currentDepartmentRole))
+const showGrossanlassClosureMenu = computed(() => !isSuperAdmin.value && isGrossanlassDept.value && can(GP.CLOSURE_VIEW))
 
 const showGrossanlassKostenMenu = computed(() => {
   if (isSuperAdmin.value || !isGrossanlassDept.value) return false
