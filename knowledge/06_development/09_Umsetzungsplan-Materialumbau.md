@@ -80,5 +80,5 @@ Parallel möglich: M3 neben M4; M9 und M10 nach M7 nebeneinander. #382 (öffentl
 - **F2** `ENTSCHIEDEN` (Entscheid PO, 2026-12-20) Externe Leihen (Firmen, Personen) sind ebenfalls ein Leihvorgang mit der Adresse als Verleiher.
 - **F3** `ENTSCHIEDEN` (Entscheid PO, 2026-12-20) Fahrzeug-Zusagen (`commitment.family = vehicle`) wandern zu `DepartmentGrossanlassVehicleNeed`/`DepartmentVehicle`, nicht ins Materialmodell.
 - `ENTSCHIEDEN` (Entscheid PO, 2026-12-20) Eigentümer/Herkunft nachträglich ändern: `dep-mw` bzw. `ga-mw` (M1). Leihmaterial ist für den Verkauf gesperrt (M3, M6).
-- **F4** `UNKLAR` Gibt es auf prod echte GA-Chargen? Bis zur Klärung migriert M4 die bestehenden Daten vollständig (nicht nur über Seeds) und wird vorher auf einer Kopie der Prod-Daten geprüft.
+- **F4** `ENTSCHIEDEN` (Entscheid PO, 2026-12-28) Auf prod gibt es keine echten GA-Chargen und noch keinen aktiven Grossanlass: M4 braucht keine Datenübernahme, Demo-Daten entstehen neu.
 - Weiter offen aus [07](../02_core/07_Material-Bestand-und-Chargen.md#offen): Zusammenlegen von Chargen, externe Aktivität für den GA (vor M8), Verursacher und Kosten (vor M9), Ausleihe Department ↔ Department direkt (M7 baut sie technisch mit, Freischaltung offen).
