@@ -809,7 +809,7 @@ export type MaterialRemovalKind = 'sold' | 'disposed' | 'consumed' | 'lost'
 
 export interface MaterialMovement {
   id: string
-  kind: 'opening' | 'received' | MaterialRemovalKind | 'found' | 'converted' | 'inventory_diff' | 'reversal'
+  kind: 'opening' | 'received' | MaterialRemovalKind | 'found' | 'handed_over' | 'converted' | 'inventory_diff' | 'reversal'
   /** Mit Vorzeichen: Zugang positiv, Abgang negativ */
   qty: number
   /** Bestand (Artikel bzw. gefilterte Charge) nach der Buchung */

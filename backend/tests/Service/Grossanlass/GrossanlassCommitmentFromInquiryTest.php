@@ -11,6 +11,7 @@ use App\Entity\DepartmentGrossanlassInquiry;
 use App\Entity\User;
 use App\Service\Grossanlass\GrossanlassAccessService;
 use App\Service\Grossanlass\GrossanlassAvailabilityService;
+use App\Service\Grossanlass\GrossanlassStockService;
 use App\Service\Grossanlass\GrossanlassChargeMovementService;
 use App\Service\Grossanlass\GrossanlassCommitmentService;
 use App\Service\Grossanlass\GrossanlassCostService;
@@ -218,6 +219,7 @@ final class GrossanlassCommitmentFromInquiryTest extends TestCase
             $this->createMock(GrossanlassCostService::class),
             $movements,
             $this->createMock(GrossanlassAvailabilityService::class),
+            $this->createMock(GrossanlassStockService::class),
         );
     }
 }

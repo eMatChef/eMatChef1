@@ -8064,6 +8064,7 @@
         "sold": "Sold",
         "lost": "Lost",
         "found": "Found again",
+        "handed_over": "Handed over to the organisation",
         "consumed": "Consumed",
         "disposed": "Disposed",
         "converted": "Split",

@@ -11,6 +11,7 @@ use App\Entity\DepartmentGrossanlassOffer;
 use App\Entity\PublicCode;
 use App\Entity\DepartmentGrossanlassOfferReservation;
 use App\Entity\User;
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -26,6 +27,7 @@ final class GrossanlassOfferService
         private readonly GrossanlassAccessService $access,
         private readonly GrossanlassCostService $costs,
         private readonly \App\Service\Public\PublicCodeService $publicCodes,
+        private readonly GrossanlassStockService $stock,
     ) {
     }
 
@@ -126,6 +128,7 @@ final class GrossanlassOfferService
                 if (!$commitment instanceof DepartmentGrossanlassCommitment || $commitment->getDepartmentId() !== $department->getId()) {
                     throw new \InvalidArgumentException('Charge nicht gefunden');
                 }
+                $this->assertSellable($commitment);
                 $offer->setCommitmentId($commitment->getId());
             }
         }
@@ -195,6 +198,13 @@ final class GrossanlassOfferService
         return $out;
     }
 
+    private function assertSellable(DepartmentGrossanlassCommitment $commitment): void
+    {
+        if ($commitment->getOwnerKind() !== DepartmentGrossanlassCommitment::OWNER_GROSSANLASS) {
+            throw new \InvalidArgumentException('Geliehenes Material gehört jemand anderem und kann nicht verkauft werden');
+        }
+    }
+
     /** Bestätigen oder ablehnen; abgelehnte und verfallene Reservierungen geben die Menge wieder frei. */
     public function decide(Department $department, User $user, string $reservationId, bool $confirm): array
     {
@@ -230,20 +240,24 @@ final class GrossanlassOfferService
         }
         $offer = $this->find($department, $row->getOfferId());
         $revenue = round((float) $offer->getPriceChf() * $row->getQuantity(), 2);
+        $commitment = $offer->getCommitmentId() !== null ? $this->entityManager->find(DepartmentGrossanlassCommitment::class, $offer->getCommitmentId()) : null;
+        if ($commitment instanceof DepartmentGrossanlassCommitment) {
+            $this->assertSellable($commitment);
+        }
 
-        $this->entityManager->wrapInTransaction(function () use ($row, $offer, $user, $revenue): void {
-            $row->decide(DepartmentGrossanlassOfferReservation::STATUS_HANDED_OVER, $user->getId());
-            $commitment = $offer->getCommitmentId() !== null ? $this->entityManager->find(DepartmentGrossanlassCommitment::class, $offer->getCommitmentId()) : null;
+        $this->entityManager->wrapInTransaction(function () use ($row, $offer, $user, $revenue, $commitment): void {
             if ($commitment instanceof DepartmentGrossanlassCommitment) {
+                $this->entityManager->lock($commitment, LockMode::PESSIMISTIC_WRITE);
                 $movement = new DepartmentGrossanlassChargeMovement();
                 $movement->setCommitment($commitment);
                 $movement->setKind(DepartmentGrossanlassChargeMovement::KIND_SOLD_HANDOVER);
                 $movement->setQuantity($row->getQuantity());
                 $movement->setCreatedByUser($user);
                 $movement->setNote('Weiterverkauf: ' . $offer->getTitle());
-                $this->entityManager->persist($movement);
+                $this->stock->record($movement, $offer->getPriceChf());
                 $this->costs->recordGuestSaleProceeds($commitment, $revenue);
             }
+            $row->decide(DepartmentGrossanlassOfferReservation::STATUS_HANDED_OVER, $user->getId());
             $this->entityManager->flush();
         });
 

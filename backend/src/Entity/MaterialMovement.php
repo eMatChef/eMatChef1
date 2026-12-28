@@ -28,6 +28,8 @@ class MaterialMovement
     public const LOST = 'lost';
     /** Verlorenes ist wieder da. */
     public const FOUND = 'found';
+    /** Restbestand eines Grossanlasses an die Organisation übergeben. */
+    public const HANDED_OVER = 'handed_over';
     /** Aufteilen einer Charge: Abgang und Zugänge haben dieselbe `ref_id` (`conversion_group_id`). */
     public const CONVERTED = 'converted';
     /** Gezählte Menge weicht ab; Grund ist Pflicht (Entscheid PO, 2026-12-26). */
@@ -197,8 +199,8 @@ class MaterialMovement
         return $this->buyer;
     }
 
-    /** Preis und Käufer eines Verkaufs, vor dem Speichern der Buchung. */
-    public function setSale(string $price, Address $buyer): void
+    /** Preis und Käufer eines Verkaufs, vor dem Speichern der Buchung; im GA-Shop steht der Käufer an der Reservierung. */
+    public function setSale(string $price, ?Address $buyer): void
     {
         $this->salePrice = $price;
         $this->buyer = $buyer;
