@@ -28,6 +28,8 @@ final class DepartmentPermission
     public const MATERIAL_MANAGE = 'material.manage';
     /** Eigentümer oder Herkunft einer bestehenden Charge ändern. */
     public const MATERIAL_OWNERSHIP_CHANGE = 'material.ownership.change';
+    /** Verkauf, Entsorgung, Verbrauch und Verlust buchen. */
+    public const MATERIAL_REMOVAL_BOOK = 'material.removal.book';
     public const MATERIAL_PHOTOS_MANAGE = 'material.photos.manage';
     public const MATERIAL_IMPORT = 'material.import';
     public const TEMPLATES_IMPORT_EXPORT = 'templates.import_export';

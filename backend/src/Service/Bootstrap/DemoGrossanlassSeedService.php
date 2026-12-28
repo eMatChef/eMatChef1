@@ -74,6 +74,7 @@ final class DemoGrossanlassSeedService
         private GrossanlassPackService $packs,
         private BusinessClock $clock,
         private \App\Service\Public\PublicCodeService $publicCodes,
+        private \App\Service\Grossanlass\GrossanlassStockService $stock,
     ) {
     }
 
@@ -524,6 +525,7 @@ final class DemoGrossanlassSeedService
             $this->entityManager->persist($row);
         }
         $row->setQuantity($quantity);
+        $this->stock->sync($row);
 
         return $row;
     }

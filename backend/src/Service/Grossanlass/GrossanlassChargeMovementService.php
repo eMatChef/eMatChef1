@@ -36,6 +36,7 @@ final class GrossanlassChargeMovementService
         private EntityManagerInterface $entityManager,
         private GrossanlassAccessService $access,
         private GrossanlassStorageLagerplatzService $storageLagerplatz,
+        private GrossanlassStockService $stock,
     ) {}
 
     /**
@@ -227,7 +228,7 @@ final class GrossanlassChargeMovementService
         if ($occurredAt !== null) {
             $row->setOccurredAt($occurredAt);
         }
-        $this->entityManager->persist($row);
+        $this->stock->record($row);
         $this->entityManager->flush();
 
         $this->syncInboundStatus($commitment);
@@ -287,7 +288,7 @@ final class GrossanlassChargeMovementService
         if ($occurredAt !== null) {
             $row->setOccurredAt($occurredAt);
         }
-        $this->entityManager->persist($row);
+        $this->stock->record($row);
         $this->entityManager->flush();
 
         $this->syncInboundStatus($commitment);

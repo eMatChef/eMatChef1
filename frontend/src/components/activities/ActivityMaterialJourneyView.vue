@@ -85,6 +85,7 @@ import {
 import type { MaterialJourneyAccordionLine } from '@/components/activities/materialJourneyAccordionLines'
 import { activityStatusClass, activityStatusI18nKey } from '@/utils/activityStatus'
 import { useToast } from '@/composables/useToast'
+import { stockAdjustmentLine } from '@/components/activities/activityHistoryDisplay'
 import { useConfirm } from '@/composables/useConfirm'
 import { useBackgroundPoll } from '@/composables/useBackgroundPoll'
 import type { ActivityPackItem, PackMoveSource } from '@/api/activityPackItems'
@@ -2625,7 +2626,8 @@ async function onCompleteStoreActivity(): Promise<void> {
     if ((activity.value?.status ?? '') === 'returned') {
       await patchActivityStatus(props.activityId, { status: 'storing' })
     }
-    await patchActivityStatus(props.activityId, { status: 'completed' })
+    const { stock_shortfalls = [] } = await patchActivityStatus(props.activityId, { status: 'completed' })
+    stock_shortfalls.forEach((s) => toast.warning(stockAdjustmentLine(s, t), 10000))
     await reloadSilent()
     const statusKey = activityStatusI18nKey('completed')
     const statusLabel = te(`activities.status.${statusKey}`)

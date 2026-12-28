@@ -16,6 +16,7 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Index(name: 'idx_material_movement_batch', columns: ['material_batch_id', 'created_at'])]
 #[ORM\Index(name: 'idx_material_movement_department', columns: ['department_id', 'occurred_at'])]
 #[ORM\Index(name: 'idx_material_movement_user', columns: ['created_by_user_id'])]
+#[ORM\Index(name: 'idx_material_movement_buyer', columns: ['buyer_address_id'])]
 #[ORM\UniqueConstraint(name: 'uniq_material_movement_reverses', columns: ['reverses_id'])]
 class MaterialMovement
 {
@@ -23,6 +24,12 @@ class MaterialMovement
     public const RECEIVED = 'received';
     public const CONSUMED = 'consumed';
     public const DISPOSED = 'disposed';
+    public const SOLD = 'sold';
+    public const LOST = 'lost';
+    /** Verlorenes ist wieder da. */
+    public const FOUND = 'found';
+    /** Restbestand eines Grossanlasses an die Organisation übergeben. */
+    public const HANDED_OVER = 'handed_over';
     /** Aufteilen einer Charge: Abgang und Zugänge haben dieselbe `ref_id` (`conversion_group_id`). */
     public const CONVERTED = 'converted';
     /** Gezählte Menge weicht ab; Grund ist Pflicht (Entscheid PO, 2026-12-26). */
@@ -30,7 +37,10 @@ class MaterialMovement
     public const REVERSAL = 'reversal';
 
     /** Einzeln aufhebbar; Aufteilen und Eröffnung nicht, sie gehören zu mehreren Chargen bzw. zum Anfangsbestand. */
-    public const REVERSIBLE = [self::RECEIVED, self::CONSUMED, self::DISPOSED, self::INVENTORY_DIFF];
+    public const REVERSIBLE = [self::RECEIVED, self::CONSUMED, self::DISPOSED, self::SOLD, self::LOST, self::FOUND, self::INVENTORY_DIFF];
+
+    /** Abgänge, die der Materialchef von Hand bucht. */
+    public const MANUAL = [self::SOLD, self::DISPOSED, self::CONSUMED, self::LOST];
 
     #[ORM\Id]
     #[ORM\Column(type: 'string', length: 25)]
@@ -68,6 +78,18 @@ class MaterialMovement
     #[ORM\Column(name: 'ref_id', type: 'string', length: 40, nullable: true)]
     private ?string $refId;
 
+    /** Wert je Stück der Charge zum Zeitpunkt der Buchung. */
+    #[ORM\Column(name: 'unit_value', type: 'decimal', precision: 12, scale: 2, nullable: true)]
+    private ?string $unitValue;
+
+    /** Verkaufspreis je Stück, nur bei Verkäufen. */
+    #[ORM\Column(name: 'sale_price', type: 'decimal', precision: 12, scale: 2, nullable: true)]
+    private ?string $salePrice = null;
+
+    #[ORM\ManyToOne(targetEntity: Address::class)]
+    #[ORM\JoinColumn(name: 'buyer_address_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
+    private ?Address $buyer = null;
+
     #[ORM\OneToOne(targetEntity: self::class)]
     #[ORM\JoinColumn(name: 'reverses_id', referencedColumnName: 'id', nullable: true, onDelete: 'CASCADE')]
     private ?MaterialMovement $reverses;
@@ -101,6 +123,7 @@ class MaterialMovement
         $this->reason = $reason;
         $this->refType = $refType;
         $this->refId = $refId;
+        $this->unitValue = $batch->getUnitValue();
         $this->reverses = $reverses;
         $this->createdBy = $createdBy;
         $this->createdAt = new \DateTimeImmutable();
@@ -159,6 +182,28 @@ class MaterialMovement
     public function getRefId(): ?string
     {
         return $this->refId;
+    }
+
+    public function getUnitValue(): ?string
+    {
+        return $this->unitValue;
+    }
+
+    public function getSalePrice(): ?string
+    {
+        return $this->salePrice;
+    }
+
+    public function getBuyer(): ?Address
+    {
+        return $this->buyer;
+    }
+
+    /** Preis und Käufer eines Verkaufs, vor dem Speichern der Buchung; im GA-Shop steht der Käufer an der Reservierung. */
+    public function setSale(string $price, ?Address $buyer): void
+    {
+        $this->salePrice = $price;
+        $this->buyer = $buyer;
     }
 
     public function getReverses(): ?self

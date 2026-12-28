@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\Material;
 
+use App\Entity\Address;
 use App\Entity\BatchStorageAllocation;
 use App\Entity\MaterialBatch;
 use App\Entity\MaterialItem;
@@ -128,6 +129,48 @@ class MaterialStockService
         }
 
         return $movements;
+    }
+
+    /**
+     * Abgang von Hand mit gewählter Verteilung auf die Chargen; erst prüfen, dann buchen.
+     *
+     * @param array<string, int> $parts Chargen-ID => Menge
+     *
+     * @throws \InvalidArgumentException bei ungültiger Eingabe
+     * @throws InsufficientStockException wenn eine Charge nicht reicht; dann ist nichts gebucht
+     */
+    public function remove(MaterialItem $material, string $kind, array $parts, ?string $reason = null, ?string $salePrice = null, ?Address $buyer = null): void
+    {
+        if (!\in_array($kind, MaterialMovement::MANUAL, true)) {
+            throw new \InvalidArgumentException('Ungültige Art der Buchung');
+        }
+        $sale = $kind === MaterialMovement::SOLD;
+        if ($sale && ($salePrice === null || $buyer === null)) {
+            throw new \InvalidArgumentException('Für einen Verkauf sind Käufer und Preis nötig');
+        }
+        $batches = [];
+        foreach ($parts as $id => $qty) {
+            $batch = $this->entityManager->find(MaterialBatch::class, (string) $id);
+            if ($qty < 1 || !$batch instanceof MaterialBatch || $batch->getMaterialItem() !== $material || $batch->getStatus() !== 'active') {
+                throw new \InvalidArgumentException('Ungültige Charge oder Menge');
+            }
+            if ($sale && $batch->getOwnerKind() !== MaterialBatch::OWNER_SELF) {
+                throw new \InvalidArgumentException('Material, das jemand anderem gehört, kann nicht verkauft werden');
+            }
+            if ($batch->getQty() < $qty) {
+                throw new InsufficientStockException($material, $qty, max(0, $batch->getQty()));
+            }
+            $batches[] = [$batch, $qty];
+        }
+        if ($batches === []) {
+            throw new \InvalidArgumentException('Menge ist erforderlich');
+        }
+        foreach ($batches as [$batch, $qty]) {
+            $movement = $this->book($batch, -$qty, $kind, $reason);
+            if ($sale) {
+                $movement?->setSale($salePrice, $buyer);
+            }
+        }
     }
 
     /** Gezählte Menge setzen: bucht die Differenz mit Pflichtgrund. */

@@ -52,7 +52,7 @@ Gemeinsamer Kartenkern, Adressen und Geocoding sowie die Karten-Erweiterung des 
 
 ### Daten
 
-- `IMPLEMENTIERT` Department: Aktivitätsort `activity.venue_address_id`, J+S-Lieferpunkt `activity.js_delivery_address_id`, beides `Address` mit Breiten-/Längengrad; Erfassung in `components/activities/ActivityVenueLocationsSection.vue`.
+- `IMPLEMENTIERT` Department: Aktivitätsort `activity.venue_address_id`, J+S-Lieferpunkt `activity.js_delivery_address_id`, beides `Address` mit Breiten-/Längengrad; Erfassung in `components/activities/wizard/ActivityCreateWizardForm.vue` und `ActivityJsOrderModal.vue`.
 - `IMPLEMENTIERT` Grossanlass: Anlassort `department_grossanlass_config.venue_address_id`; Lieferpunkt als Adresse vom Typ `event_delivery` (`Address::TYPE_EVENT_DELIVERY`); GA-Orte `department_grossanlass_place` mit Art `bauprojekt`, `anfahrt`, `lagerplatz`, `unterlager`, `poi`, `area`, Koordinaten (Position auf dem Geländeplan wird daraus berechnet, nicht gespeichert), Polygon nur für Art `area`, Bezug zu Gruppe, Unterlager, Lageradresse; Geländeplan `department_grossanlass_map` (Bild, Abmessungen, Eckkoordinaten, Deckkraft); Display-Karten `Service/Display/DisplayMapDataService.php`.
 
 ### Geocoding

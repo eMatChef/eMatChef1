@@ -1723,8 +1723,10 @@
               <MaterialMovementsPanel
                 v-if="activeTab === 'movements'"
                 :material-id="materialId"
+                :department-id="departmentId"
                 :batches="batches"
                 :can-manage="canManageMaterials"
+                :can-book="can(DepartmentPermission.MATERIAL_REMOVAL_BOOK, departmentId)"
                 @changed="loadMaterial"
               />
             </div>
@@ -2477,6 +2479,7 @@ import RentalPriceAmortizationCalculator from '@/components/material/RentalPrice
 import MaterialConsumablePricingPanel from '@/components/material/MaterialConsumablePricingPanel.vue'
 import LogHistoryPanel from '@/components/log/LogHistoryPanel.vue'
 import MaterialMovementsPanel from '@/components/material/MaterialMovementsPanel.vue'
+import { DepartmentPermission, useDepartmentPermissions } from '@/composables/useDepartmentPermissions'
 import { AutoSaveField, useFormFieldBaselines } from '@/components/common/autoSave'
 import { normalizeMaterialMetricInput } from '@/utils/materialMetricUnits'
 import {
@@ -2650,6 +2653,8 @@ const canManageJsMaterial = computed(() => {
 
 const departmentRole = computed(() => String(authStore.currentDepartmentRole || 'u').toLowerCase())
 const isUserMaterialsBrowseOnly = computed(() => isDepartmentBasicMemberRole(departmentRole.value))
+const { can } = useDepartmentPermissions()
+
 const canManageMaterials = computed(() =>
   ['mw', 'dc', 'matwart', 'depchef'].includes(departmentRole.value)
 )

@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace App\Tests\Integration;
 
 use App\Entity\Department;
+use App\Entity\DepartmentGrossanlassCommitment;
 use App\Entity\User;
 use App\EventSubscriber\GrossanlassArchiveGateSubscriber;
 use App\EventSubscriber\GrossanlassSetupGateSubscriber;
 use App\Service\Admin\AdminCapabilityChecker;
 use App\Service\Grossanlass\GrossanlassAccessService;
+use App\Service\Grossanlass\GrossanlassChargeMovementService;
 use App\Service\Grossanlass\GrossanlassClosureService;
+use App\Service\Grossanlass\GrossanlassCommitmentService;
 use App\Service\Grossanlass\GrossanlassExportService;
 use App\Service\Grossanlass\GrossanlassGmailAccountService;
 use App\Service\Grossanlass\GrossanlassInquiryService;
@@ -734,6 +737,7 @@ final class GrossanlassSetupIntegrationTest extends TestCase
             // Übergabe: erst jetzt gilt die Menge als verkauft; mit Charge entsteht die Bewegung und der Erlös wird gebucht.
             $conn = $c->conn;
             $conn->executeStatement("INSERT INTO department_grossanlass_commitment (id,department_id,name,family,source,services,owner_kind,quantity,created_at,updated_at) VALUES ('cmsh00000001',?,'Festbank','material','own','[]','grossanlass',5,now(),now())", [self::GA]);
+            $conn->executeStatement("INSERT INTO department_grossanlass_charge_movement (id,department_id,commitment_id,kind,quantity,occurred_at,created_at) VALUES ('mvsh00000001',?,'cmsh00000001','received',5,now(),now())", [self::GA]);
             $c->offers->save($c->dept(), $mw(), $offer['id'], ['commitment_id' => 'cmsh00000001']);
             try {
                 $c->offers->handOver($c->dept(), $mw(), $first['id']);
@@ -743,6 +747,11 @@ final class GrossanlassSetupIntegrationTest extends TestCase
             $done = $c->offers->handOver($c->dept(), $mw(), $second['id']);
             self::assertSame(['handed_over', 50.0, true], [$done['status'], $done['revenue_chf'], $done['booked']]);
             self::assertSame(4, (int) $conn->fetchOne("SELECT quantity FROM department_grossanlass_charge_movement WHERE commitment_id = 'cmsh00000001' AND kind = 'sold_handover'"));
+            self::assertSame(
+                [['opening', 5, null], ['sold', -4, '12.50']],
+                array_map(static fn (array $r): array => array_values($r), $conn->fetchAllAssociative('SELECT m.kind, m.qty, m.sale_price FROM material_movement m JOIN department_grossanlass_commitment c ON c.material_batch_id = m.material_batch_id WHERE c.id = ? ORDER BY m.qty DESC', ['cmsh00000001'])),
+                'Zusage von vor dem gemeinsamen Modell wird mit ihrem Bestand eröffnet',
+            );
             self::assertEqualsWithDelta(50.0, (float) $conn->fetchOne("SELECT proceeds_actual_chf FROM department_grossanlass_cost WHERE commitment_id = 'cmsh00000001'"), 0.001);
             self::assertSame(1, $c->offers->publicOffers(self::GA)['offers'][0]['available'], 'Übergebenes bleibt gesperrt');
 
@@ -784,6 +793,63 @@ final class GrossanlassSetupIntegrationTest extends TestCase
             } catch (\RuntimeException) {
             }
             self::assertSame([], $c->offers->publicOffers(self::GA)['offers']);
+        });
+    }
+
+    public function testCommitmentsKeepArticleAndBatchInTheSharedMaterialModel(): void
+    {
+        $this->withDb(function (object $c): void {
+            $service = $c->svc(GrossanlassCommitmentService::class);
+            $mw = fn (): User => $c->user('usetmw000001');
+            $make = fn (array $data): array => $service->create($c->dept(), $mw(), $data + ['source' => 'Zelt AG', 'origin' => 'loan', 'quantity' => 5]);
+            $batch = fn (string $id): array => $c->conn->fetchAssociative('SELECT b.id, b.material_item_id AS item, i.name, b.qty, b.origin, b.owner_kind, a.id AS address, a.name AS lender FROM department_grossanlass_commitment c JOIN material_batch b ON b.id = c.material_batch_id JOIN material_item i ON i.id = b.material_item_id LEFT JOIN address a ON a.id = b.owner_address_id WHERE c.id = ?', [$id]) ?: [];
+
+            // Gleicher Name = ein Artikel, eine Charge je Zusage; der Leihgeber steht einmal im Adressbuch. Fahrzeuge bleiben draussen.
+            $loan = $make(['name' => 'Festbank'])['id'];
+            $bought = $make(['name' => 'festbank', 'source' => 'Bank GmbH', 'origin' => 'buy'])['id'];
+            $second = $make(['name' => 'Zelt', 'source' => 'zelt ag'])['id'];
+            $van = $make(['name' => 'Bus', 'family' => 'vehicle'])['id'];
+            self::assertSame(['Festbank', 0, 'loan', 'external', 'Zelt AG'], [$batch($loan)['name'], $batch($loan)['qty'], $batch($loan)['origin'], $batch($loan)['owner_kind'], $batch($loan)['lender']]);
+            self::assertSame([$batch($loan)['item'], 'purchase', 'self', null], [$batch($bought)['item'], $batch($bought)['origin'], $batch($bought)['owner_kind'], $batch($bought)['lender']]);
+            self::assertSame($batch($loan)['address'], $batch($second)['address']);
+            self::assertSame([], $batch($van));
+
+            // Umbenannt im Adressbuch: bleibt verknüpft. Umbenannte Zusage: Artikel zieht mit, bzw. wechselt zum gleichnamigen.
+            $c->conn->executeStatement("UPDATE address SET name = 'Zelt und Co', company = NULL WHERE id = ?", [$batch($loan)['address']]);
+            $service->update($c->dept(), $mw(), $second, ['name' => 'Grosszelt']);
+            self::assertSame(['Grosszelt', 'Zelt und Co'], [$batch($second)['name'], $batch($second)['lender']]);
+            $service->update($c->dept(), $mw(), $second, ['name' => 'Festbank']);
+            self::assertSame($batch($loan)['item'], $batch($second)['item']);
+            $service->delete($c->dept(), $mw(), $second);
+            self::assertSame(2, (int) $c->conn->fetchOne('SELECT count(*) FROM material_batch WHERE material_item_id = ?', [$batch($loan)['item']]));
+
+            // Wareneingang und Gegenbuchung stehen auch im Bewegungsbuch.
+            $movements = $c->svc(GrossanlassChargeMovementService::class);
+            $row = $c->em->find(DepartmentGrossanlassCommitment::class, $bought);
+            $movements->recordReceived($row, 5, $mw());
+            $movements->reverseReceived($row, 2, $mw(), 'verzählt');
+            $c->em->flush();
+            self::assertSame(3, $batch($bought)['qty']);
+            self::assertSame(['received' => 5, 'reversal' => -2], $c->conn->fetchAllKeyValue('SELECT kind, qty FROM material_movement WHERE material_batch_id = ? ORDER BY qty DESC', [$batch($bought)['id']]));
+
+            // Verkauf: nie Geliehenes, nie mehr als eingegangen ist.
+            $sale = function (string $id, int $qty) use ($c, $mw): void {
+                $offer = $c->offers->save($c->dept(), $mw(), null, ['title' => 'Festbank', 'price_chf' => 10, 'quantity' => 5, 'commitment_id' => $id]);
+                $c->conn->executeStatement("INSERT INTO department_grossanlass_offer_reservation (id,department_id,offer_id,buyer_name,buyer_email,quantity,status,expires_at,created_at) VALUES ('rsvstock0001',?,?,'Käufer','k@example.org',?,'confirmed',now() + interval '1 day',now())", [self::GA, $offer['id'], $qty]);
+                $c->offers->handOver($c->dept(), $mw(), 'rsvstock0001');
+            };
+            try {
+                $sale($loan, 1);
+                self::fail('Geliehenes ist gesperrt');
+            } catch (\InvalidArgumentException $e) {
+                self::assertStringContainsString('Geliehenes', $e->getMessage());
+            }
+            try {
+                $sale($bought, 4);
+                self::fail('Ohne Wareneingang kein Verkauf');
+            } catch (\InvalidArgumentException $e) {
+                self::assertStringContainsString('nur 3 an Lager, 4 nötig', $e->getMessage());
+            }
         });
     }
 
