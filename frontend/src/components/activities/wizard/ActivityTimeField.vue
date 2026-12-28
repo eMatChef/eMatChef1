@@ -5,12 +5,18 @@
     variant="outlined"
     :density="density"
     hide-details
-    readonly
+    :readonly="isTouch"
+    inputmode="numeric"
+    autocomplete="off"
     prepend-inner-icon="mdi-clock-outline"
     :disabled="isFieldDisabled"
-    :model-value="displayValue"
+    :model-value="typedValue ?? displayValue"
     :focused="menuOpen"
     :aria-label="ariaLabel"
+    @update:model-value="onTyped"
+    @blur="commitTyped"
+    @keydown.enter.prevent="commitTyped"
+    @keydown.esc="typedValue = null"
     @click:control="onFieldClick"
     @click:prepend-inner="onFieldClick"
   >
@@ -81,6 +87,10 @@ const { closeOnOutside } = useActivityPickerOutsideClose({
 const pickerModel = ref<string | null>(null)
 const pickerViewMode = ref<'hour' | 'minute' | 'second'>('hour')
 const draftHour = ref<number | null>(null)
+
+/** Auf Touch-Geräten nur die Uhr, sonst öffnet jeder Tipp die Bildschirmtastatur. */
+const isTouch = window.matchMedia?.('(pointer: coarse)').matches ?? false
+const typedValue = ref<string | null>(null)
 
 const QUARTER_MINUTES = [0, 15, 30, 45] as const
 
@@ -171,6 +181,22 @@ function applyHourMinute(hour: number, minute: number) {
     out = fixed
   }
   emit('update:modelValue', out)
+}
+
+function onTyped(value: string) {
+  typedValue.value = value
+  menuOpen.value = false
+}
+
+/** Eingetippte Zeit übernehmen («9», «930», «9.30», «09:30»); Unlesbares fällt auf die bisherige Zeit zurück. */
+function commitTyped() {
+  const match = /^(\d{1,2})(?:[:.]?(\d{2}))?$/.exec(typedValue.value?.trim() ?? '')
+  typedValue.value = null
+  if (!match || isFieldDisabled.value) return
+  const hour = Number(match[1])
+  const minute = Number(match[2] ?? 0)
+  if (hour > 23 || minute > 59) return
+  applyHourMinute(hour, Math.min(45, Math.round(minute / 15) * 15))
 }
 
 function onHourPicked(hour: number) {

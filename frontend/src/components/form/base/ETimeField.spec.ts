@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createApp, h, ref } from 'vue'
+import { createApp, h, nextTick, ref } from 'vue'
 
 // Vuetify-Komponenten werden im Node-Test durch einfache Elemente ersetzt; geprüft wird die angezeigte Uhrzeit.
 vi.mock('vuetify/components', async () => {
@@ -8,8 +8,10 @@ vi.mock('vuetify/components', async () => {
   return {
     VTextField: {
       props: ['modelValue'],
-      setup(props: { modelValue?: string }, { slots }: { slots: { default?: () => unknown } }) {
-        return () => h('div', [h('input', { 'data-testid': 'time', value: props.modelValue }), slots.default?.() as never])
+      emits: ['update:modelValue'],
+      setup(props: { modelValue?: string }, { slots, emit }: { slots: { default?: () => unknown }; emit: (e: 'update:modelValue', v: string) => void }) {
+        const onInput = (e: Event) => emit('update:modelValue', (e.target as HTMLInputElement).value)
+        return () => h('div', [h('input', { 'data-testid': 'time', value: props.modelValue, onInput }), slots.default?.() as never])
       },
     },
     VMenu: { render: () => h('span') },
@@ -21,7 +23,7 @@ import ETimeField from './ETimeField.vue'
 
 const mounted: Array<() => void> = []
 
-function shown(value: string): string {
+function mountField(value: string): HTMLInputElement {
   const host = document.createElement('div')
   document.body.appendChild(host)
   const model = ref(value)
@@ -32,7 +34,20 @@ function shown(value: string): string {
     host.remove()
   })
 
-  return (host.querySelector('[data-testid="time"]') as HTMLInputElement).value
+  return host.querySelector('[data-testid="time"]') as HTMLInputElement
+}
+
+const shown = (value: string): string => mountField(value).value
+
+async function typed(text: string): Promise<string> {
+  const input = mountField('13:00')
+  input.value = text
+  input.dispatchEvent(new Event('input'))
+  await nextTick()
+  input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+  await nextTick()
+
+  return input.value
 }
 
 afterEach(() => {
@@ -51,5 +66,18 @@ describe('ETimeField', () => {
 
   it('zeigt Zeiten ausserhalb des Rasters ohne Rundung', () => {
     expect(shown('12:52')).toBe('12:52')
+  })
+
+  it('übernimmt eingetippte Zeiten im 15-Minuten-Raster', async () => {
+    expect(await typed('9')).toBe('09:00')
+    expect(await typed('930')).toBe('09:30')
+    expect(await typed('9.30')).toBe('09:30')
+    expect(await typed('16:20')).toBe('16:15')
+    expect(await typed('23:59')).toBe('23:45')
+  })
+
+  it('behält die bisherige Zeit bei unlesbarer Eingabe', async () => {
+    expect(await typed('25:00')).toBe('13:00')
+    expect(await typed('abc')).toBe('13:00')
   })
 })
