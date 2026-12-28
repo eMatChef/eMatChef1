@@ -1,4 +1,4 @@
-import type { ActivityHistoryEntryRow } from '@/api/activities'
+import type { ActivityHistoryEntryRow, ActivityStockAdjustment } from '@/api/activities'
 import type { Composer } from 'vue-i18n'
 import { packMoveSummaryLine } from '@/components/activities/activityPackHistoryDisplay'
 
@@ -90,12 +90,22 @@ export function historyEntrySummaryLines(
     return [packMoveSummaryLine(e, t, te)]
   }
 
+  if (e.action === 'stock_adjustment' && Array.isArray(e.changes?.adjustments)) {
+    // Einträge von vor dem Bewegungsbuch haben kein `kind`
+    return (e.changes.adjustments as ActivityStockAdjustment[]).filter((a) => a.kind).map((a) => stockAdjustmentLine(a, t))
+  }
+
   const comment = e.changes?.comment
   if (typeof comment === 'string' && comment.trim()) {
     return [comment.trim()]
   }
 
   return []
+}
+
+export function stockAdjustmentLine(a: ActivityStockAdjustment, t: Translate): string {
+  const values = { kind: t(`components.materialMovements.kinds.${a.kind}`), name: a.material_name, reported: a.reported, booked: a.booked }
+  return a.booked < a.reported ? t('activities.history.stockShortfall', values) : t('activities.history.stockBooked', values)
 }
 
 type MaterialHistoryRow = {

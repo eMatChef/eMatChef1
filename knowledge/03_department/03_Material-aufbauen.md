@@ -44,3 +44,4 @@ Nicht in diesem Durchgang ausgeführt.
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) Die Markierung **«Weiterverkauf»** gibt es im Department **nicht**.
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) **Kombos und Vorlagen** bleiben unverändert.
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) **Bewegungsbuch:** gemeinsame Struktur und Tabelle; das Department nutzt nur die Arten für eigenes Material (Eingang, Einlagern, Ausgabe an Aktivität, Rücknahme, Werkstatt, Verbrauch, Verlust, Entsorgung); Leihe, Rückgabe an den Eigentümer und Verkauf bleiben dem Grossanlass.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-12-28) Den **Verkauf** gibt es auch im Department (Buchungsdialog, #507); der Punkt oben gilt dafür nicht mehr.
