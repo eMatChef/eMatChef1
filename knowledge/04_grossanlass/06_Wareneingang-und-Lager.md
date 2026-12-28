@@ -39,7 +39,7 @@ Ist: Unterscheidung «Rest kommt noch / kommt nicht», Engpassliste, Status und 
 
 - `IMPLEMENTIERT` Wareneingang pro Charge: `POST …/beschaffung/zusagen/{commitmentId}/movements` (`kind=received`), Teil- oder Restmenge, optional Annahmeort (Lagerplatz/Unterlager) und Notiz; Entity `DepartmentGrossanlassChargeMovement`; Service `GrossanlassChargeMovementService`.
 - `IMPLEMENTIERT` Mengen (bestellt, zugesagt, erwartet, eingegangen, offen, Überdeckung) werden aus Charge und Bewegungen berechnet (`GrossanlassProcurementQuantities`).
-- `IMPLEMENTIERT` Frontend: `GrossanlassMaterialWareneingangView.vue` (Route `GrossanlassMaterialWareneingang`), `GrossanlassBeschaffungErhaltenView.vue`.
+- `IMPLEMENTIERT` Frontend: `GrossanlassMaterialWareneingangView.vue` (Route `GrossanlassMaterialWareneingang`).
 - `IMPLEMENTIERT` Abhol- oder Liefer-Einsatz aus der Charge anlegbar (`item_details.pickup_einsatz_id` bzw. `delivery_einsatz_id`); die Ankunft bucht keinen Wareneingang.
 - `IMPLEMENTIERT` GA-Orte `DepartmentGrossanlassPlace` (Lagerplatz, Unterlager, GA-Ort); das Department hat Regale und Fächer (`StorageRack`, `StorageSlot`). Die beiden Strukturen sind getrennt; ein gemeinsames Modell steht aus (siehe Zielbild).
 - Nicht vorhanden: Zustand und Foto bei der Annahme, Engpass-Anzeige nach Teillieferung, Schicht-Freigabe, Lieferschein-Import.

@@ -595,9 +595,9 @@ const { baselines, syncBaselines, syncBaselineFor } = useFormFieldBaselines(form
 
 ---
 
-### Icons (`frontend/src/components/icons/`)
+### Icons
 
-SVG-Icons als Vue-Komponenten (`IconDashboard`, `IconMaterials`, `IconActivities`, …). In Navigation und Buttons per `markRaw(Icon…)` nutzen.
+Nur MDI-Icons (`v-icon icon="mdi-…"`); eigene SVG-Icon-Komponenten gibt es nicht mehr.
 
 ---
 
