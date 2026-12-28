@@ -14,8 +14,8 @@ use Doctrine\Migrations\AbstractMigration;
  */
 final class Version20261227190000 extends AbstractMigration
 {
-    /** Vier Stellen Jahr und 13 Zeichen nach dem Präfix-Register; der Bezug auf die Zeile erzwingt neue Zufallszeichen. */
-    private const RANDOM = "(SELECT string_agg(substr('0123456789abcdefghjkmnpqrstvwxyz', 1 + floor(random() * 32)::int, 1), '') FROM generate_series(1, 13) WHERE %s IS NOT NULL)";
+    /** Nach dem Präfix 17 Zeichen, mit Jahr 4 Stellen Jahr und 13 Zeichen (IdRegistry); der Bezug auf die Zeile erzwingt neue Zufallszeichen. */
+    private const RANDOM = "(SELECT string_agg(substr('0123456789abcdefghjkmnpqrstvwxyz', 1 + floor(random() * 32)::int, 1), '') FROM generate_series(1, %d) WHERE %s IS NOT NULL)";
 
     public function getDescription(): string
     {
@@ -52,7 +52,7 @@ final class Version20261227190000 extends AbstractMigration
             FROM inventory_task t
             CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(t.lines_json::jsonb -> 'lines') = 'array' THEN t.lines_json::jsonb -> 'lines' ELSE '[]'::jsonb END) AS l(line)
             LEFT JOIN material_item m ON m.id = l.line ->> 'material_item_id'
-            SQL, sprintf(self::RANDOM, 'l.line')));
+            SQL, sprintf(self::RANDOM, 17, 'l.line')));
         $this->addSql('ALTER TABLE inventory_task DROP lines_json');
 
         $this->addSql('CREATE TABLE material_check (id VARCHAR(25) NOT NULL, department_id VARCHAR(25) NOT NULL, material_item_id VARCHAR(25) NOT NULL, container_batch_id VARCHAR(25) DEFAULT NULL, activity_id VARCHAR(25) DEFAULT NULL, inventory_task_id VARCHAR(25) DEFAULT NULL, checked_by_user_id VARCHAR(25) DEFAULT NULL, occasion VARCHAR(20) NOT NULL, result VARCHAR(20) NOT NULL, lightweight BOOLEAN DEFAULT false NOT NULL, created_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, PRIMARY KEY(id))');
@@ -84,7 +84,7 @@ final class Version20261227190000 extends AbstractMigration
             JOIN material_item m ON m.id = h.changes::jsonb ->> 'shell_material_item_id'
             LEFT JOIN material_batch b ON b.id = h.changes::jsonb ->> 'container_batch_id'
             WHERE h.action = 'pack_crate_check'
-            SQL, sprintf(self::RANDOM, 'h.id')));
+            SQL, sprintf(self::RANDOM, 13, 'h.id')));
         $this->addSql(sprintf(<<<'SQL'
             INSERT INTO log_dep_material (id, occurred_at, actor_user_id, actor_kind, action, subject_type, subject_id, related, organisation_id, department_id, changes)
             SELECT 'mlg' || to_char(c.created_at, 'YYYY') || %s, c.created_at, c.checked_by_user_id,
@@ -96,7 +96,7 @@ final class Version20261227190000 extends AbstractMigration
                 json_build_object('check.occasion', json_build_object('old', NULL, 'new', c.occasion), 'check.result', json_build_object('old', NULL, 'new', c.result))
             FROM material_check c
             JOIN department d ON d.id = c.department_id
-            SQL, sprintf(self::RANDOM, 'c.id')));
+            SQL, sprintf(self::RANDOM, 13, 'c.id')));
     }
 
     public function down(Schema $schema): void
