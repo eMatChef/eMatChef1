@@ -41,9 +41,9 @@ import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
+import { createBaseTileLayer, type MapBaseLayer } from '@/utils/mapTiles'
 import { gaMapOverlayOpacity } from '@/utils/grossanlassGaMap'
 
-type MapBaseLayer = 'swisstopo' | 'swissimage' | 'osm'
 
 export type PlacePreviewOverlay = {
   url: string
@@ -54,8 +54,6 @@ export type PlacePreviewOverlay = {
   opacity?: number | null
 }
 
-const WMTS_BASE = 'https://wmts.geo.admin.ch/1.0.0'
-const SWISSTOPO_ATTRIBUTION = '&copy; <a href="https://www.swisstopo.admin.ch">swisstopo</a>'
 const DEFAULT_CENTER: L.LatLngExpression = [46.8182, 8.2275]
 const DEFAULT_ZOOM = 8
 
@@ -93,35 +91,6 @@ let activeTileLayer: L.TileLayer | null = null
 let unbindCtrlScroll: (() => void) | null = null
 const currentLayer = ref<MapBaseLayer>('swisstopo')
 
-function wmtsUrl(layerId: string, format: 'jpeg' | 'png' = 'jpeg'): string {
-  return `${WMTS_BASE}/${layerId}/default/current/3857/{z}/{x}/{y}.${format}`
-}
-
-function createTileLayer(layer: MapBaseLayer): L.TileLayer {
-  if (layer === 'swissimage') {
-    return L.tileLayer(wmtsUrl('ch.swisstopo.swissimage', 'jpeg'), {
-      attribution: SWISSTOPO_ATTRIBUTION,
-      maxNativeZoom: 18,
-      maxZoom: 21,
-      minZoom: 7,
-    })
-  }
-  if (layer === 'swisstopo') {
-    return L.tileLayer(wmtsUrl('ch.swisstopo.pixelkarte-farbe', 'jpeg'), {
-      attribution: SWISSTOPO_ATTRIBUTION,
-      maxNativeZoom: 18,
-      maxZoom: 20,
-      minZoom: 7,
-    })
-  }
-  return L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-    maxNativeZoom: 19,
-    maxZoom: 19,
-    referrerPolicy: 'origin',
-  })
-}
-
 function setLayer(layer: MapBaseLayer) {
   if (!map) return
   currentLayer.value = layer
@@ -129,7 +98,7 @@ function setLayer(layer: MapBaseLayer) {
     map.removeLayer(activeTileLayer)
     activeTileLayer = null
   }
-  activeTileLayer = createTileLayer(layer)
+  activeTileLayer = createBaseTileLayer(layer)
   activeTileLayer.addTo(map)
 }
 

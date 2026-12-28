@@ -1,4 +1,5 @@
 import type { Composer } from 'vue-i18n'
+import type { ActivityStockAdjustment } from '@/api/activities'
 import type { LogChange, LogEntry } from '@/api/log'
 
 type T = Composer['t']
@@ -76,7 +77,10 @@ export function logEntryLines(e: LogEntry, t: T): string[] | null {
       ]
     case 'activity.stock_adjustment':
       return rows(ch.adjustments).map((r) =>
-        t('activities.history.stockAdjustmentLine', { name: name(r), missing: num(r.missing), damaged: num(r.damaged) }),
+        // Ohne `kind`: bei der Rücknahme erfasste Differenz, nicht gebucht
+        r.kind
+          ? stockAdjustmentLine(r as unknown as ActivityStockAdjustment, t)
+          : t('activities.history.stockAdjustmentLine', { name: name(r), missing: num(r.missing), damaged: num(r.damaged) }),
       )
     case 'activity.pack_reset_cancel':
       return [
@@ -91,6 +95,11 @@ export function logEntryLines(e: LogEntry, t: T): string[] | null {
     default:
       return null
   }
+}
+
+export function stockAdjustmentLine(a: ActivityStockAdjustment, t: T): string {
+  const values = { kind: t(`components.materialMovements.kinds.${a.kind}`), name: a.material_name, reported: a.reported, booked: a.booked }
+  return a.booked < a.reported ? t('activities.history.stockShortfall', values) : t('activities.history.stockBooked', values)
 }
 
 function packStep(ch: Row, t: T): string {

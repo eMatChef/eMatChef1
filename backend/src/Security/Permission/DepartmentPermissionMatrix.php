@@ -57,6 +57,10 @@ final class DepartmentPermissionMatrix
             DepartmentPermission::SUPPLIER_DELIVERIES_VIEW => $mwDc + ['admin' => false],
             // Material, Regale/Fächer, QR und Druckliste schreiben (Entscheid PO, 2026-12-07). Im GA bleibt es bei jedem Mitglied ausser der Archiv-Leserolle.
             DepartmentPermission::MATERIAL_MANAGE => ['dep' => ['dep-mw', 'dep-dc'], 'ga' => array_values(array_diff(MembershipRoleCatalog::GA_ROLES, [MembershipRoleCatalog::ARCHIVE_VIEWER])), 'admin' => false],
+            // Entscheid PO, 2026-12-20
+            DepartmentPermission::MATERIAL_OWNERSHIP_CHANGE => ['dep' => ['dep-mw'], 'ga' => ['ga-mw'], 'admin' => false],
+            // Entscheid PO, 2026-10-26
+            DepartmentPermission::MATERIAL_REMOVAL_BOOK => ['dep' => ['dep-mw'], 'ga' => ['ga-mw'], 'admin' => false],
             DepartmentPermission::MATERIAL_PHOTOS_MANAGE => $mwDc + ['admin' => false],
             DepartmentPermission::MATERIAL_IMPORT => $mwDc + ['admin' => false],
             DepartmentPermission::TEMPLATES_IMPORT_EXPORT => ['dep' => ['dep-mw'], 'ga' => ['ga-mw'], 'admin' => false],

@@ -386,6 +386,10 @@
             </div>
           </div>
 
+          <div v-if="['physical_combo', 'virtual_combo'].includes(selectedTicket.material_item.material_type ?? '')" class="modal-section">
+            <WorkshopComboParts :ticket="selectedTicket" @updated="onRepairSheetUpdated" />
+          </div>
+
           <!-- Beschreibung -->
           <div v-if="selectedTicket.description" class="modal-section">
             <div class="modal-section-title">{{ t('common.description') }}</div>
@@ -962,6 +966,7 @@
     <WorkshopTriageDialog
       v-model="showTriageDialog"
       v-model:ticket="triageTicket"
+      @update:ticket="$event && onRepairSheetUpdated($event)"
       :department-id="currentDepartmentId"
       @triaged="onTicketTriaged"
       @writeoff="onTriageWriteoff"
@@ -1023,6 +1028,8 @@ import { filterMediaPhotos, normalizeMediaPhotos } from '@/api/media'
 import type { MediaPhoto } from '@/api/media'
 import PhotoGallery from '@/components/media/PhotoGallery.vue'
 import PhotoUpload from '@/components/media/PhotoUpload.vue'
+import { useDepartmentLiveRefresh } from '@/composables/useDepartmentLiveRefresh'
+import WorkshopComboParts from '@/components/workshop/WorkshopComboParts.vue'
 import WorkshopTriageDialog from '@/components/workshop/WorkshopTriageDialog.vue'
 import WorkshopRepairOrdersDialog from '@/components/workshop/WorkshopRepairOrdersDialog.vue'
 import WorkshopTicketRepairSheetPanel from '@/components/workshop/WorkshopTicketRepairSheetPanel.vue'
@@ -1193,7 +1200,7 @@ const createForm = ref({
 })
 
 const isSelectedMaterialSerialized = computed(
-  () => selectedMaterial.value?.tracking_type === 'serialized'
+  () => selectedMaterial.value?.tracking_type === 'serialized' && selectedMaterial.value.material_type !== 'virtual_combo'
 )
 
 const serialBatchSelectItems = computed(() => {
@@ -1504,10 +1511,10 @@ const completionMaterialCostHint = computed(() => {
 })
 
 // === Methods ===
-async function loadData() {
+async function loadData(opts?: { silent?: boolean }) {
   if (!currentDepartmentId.value) return
 
-  isLoading.value = true
+  isLoading.value = !opts?.silent
   try {
     const listOpts = materialFilterId.value ? { material_item_id: materialFilterId.value } : undefined
     const [ticketsData, statsData, workshopSettings] = await Promise.all([
@@ -1534,8 +1541,14 @@ async function loadData() {
     isLoading.value = false
   }
 
-  await tryOpenTicketFromQuery()
+  if (!opts?.silent) await tryOpenTicketFromQuery()
 }
+
+useDepartmentLiveRefresh({
+  departmentId: currentDepartmentId,
+  reload: loadData,
+  isBusy: () => isLoading.value,
+})
 
 function clearMaterialFilter() {
   const nextQuery = { ...route.query }
@@ -1622,14 +1635,6 @@ async function openTicketDetail(ticket: WorkshopTicket) {
     selectedTicket.value = await ensureTicketPublicCodeQuiet(detailed)
     registerWorkshopDetailTab(selectedTicket.value)
     detailTab.value = selectedTicket.value.strategy === 'triage' ? 'meldung' : 'arbeit'
-
-    if (
-      detailed.strategy === 'triage' &&
-      detailed.status !== 'completed' &&
-      detailed.status !== 'cancelled'
-    ) {
-      openTriageDialog(detailed)
-    }
   } catch (err) {
     console.error('Failed to load ticket details:', err)
     selectedTicket.value = ticket
@@ -1902,7 +1907,6 @@ async function handleCreateTicket() {
     }
     selectedTicket.value = withQr
     detailTab.value = 'meldung'
-    openTriageDialog(withQr)
     toast.success(t('workshop.toast.createdTriageNext'))
   } catch (err: any) {
     console.error('Failed to create ticket:', err)

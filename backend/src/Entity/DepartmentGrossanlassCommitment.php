@@ -10,6 +10,7 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Index(name: 'idx_ga_commitment_inquiry', columns: ['inquiry_id'])]
 #[ORM\Index(name: 'idx_ga_commitment_line', columns: ['procurement_line_id'])]
 #[ORM\UniqueConstraint(name: 'uniq_ga_commitment_order', columns: ['order_id'])]
+#[ORM\UniqueConstraint(name: 'uniq_ga_commitment_batch', columns: ['material_batch_id'])]
 #[ORM\Index(name: 'idx_ga_commitment_owner_dept', columns: ['owner_department_id'])]
 class DepartmentGrossanlassCommitment
 {
@@ -75,6 +76,11 @@ class DepartmentGrossanlassCommitment
     #[ORM\ManyToOne(targetEntity: ActivityGrossanlassProcurementOrder::class)]
     #[ORM\JoinColumn(name: 'order_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
     private ?ActivityGrossanlassProcurementOrder $order = null;
+
+    /** Charge im gemeinsamen Materialmodell, geführt von {@see \App\Service\Grossanlass\GrossanlassStockService}; Fahrzeuge haben keine. */
+    #[ORM\OneToOne(targetEntity: MaterialBatch::class)]
+    #[ORM\JoinColumn(name: 'material_batch_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
+    private ?MaterialBatch $materialBatch = null;
 
     #[ORM\Column(name: 'return_required', type: 'boolean', options: ['default' => false])]
     private bool $returnRequired = false;
@@ -620,6 +626,18 @@ class DepartmentGrossanlassCommitment
     {
         $this->order = $order;
         $this->orderId = $order?->getId();
+
+        return $this;
+    }
+
+    public function getMaterialBatch(): ?MaterialBatch
+    {
+        return $this->materialBatch;
+    }
+
+    public function setMaterialBatch(?MaterialBatch $batch): self
+    {
+        $this->materialBatch = $batch;
 
         return $this;
     }

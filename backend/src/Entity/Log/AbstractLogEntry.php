@@ -24,7 +24,7 @@ abstract class AbstractLogEntry
     #[ORM\Column(type: 'string', length: 25)]
     protected ?string $id = null;
 
-    /** Reale Systemzeit in UTC, nie BusinessClock. */
+    /** Reale Systemzeit in UTC, nie BusinessClock; Ausnahme: Zeitleiste der Demo ({@see setOccurredAt()}). */
     #[ORM\Column(name: 'occurred_at', type: 'datetime_immutable')]
     protected \DateTimeImmutable $occurredAt;
 
@@ -100,6 +100,12 @@ abstract class AbstractLogEntry
     public function getOccurredAt(): \DateTimeImmutable
     {
         return $this->occurredAt;
+    }
+
+    /** Nur für die Zeitleiste der Demo-Seeds, vor dem Speichern: der Verlauf zeigt dort die Zeit des Schritts. */
+    public function setOccurredAt(\DateTimeImmutable $occurredAt): void
+    {
+        $this->occurredAt = $occurredAt->setTimezone(new \DateTimeZone('UTC'));
     }
 
     public function getActorUserId(): ?string

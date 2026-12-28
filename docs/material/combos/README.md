@@ -120,7 +120,7 @@ flowchart TB
 > **Vereinheitlichtes Options-Modell (Weg B, Zielbild):** Alles Wählbare läuft über **Optionen mit Delta-Listen** (neue Tabellen, Abschnitt 6) — `is_optional` ist nur die degenerierte Toggle-Variante davon. Auch abziehende Optionen dürfen als Toggle erscheinen; nur Entweder-Oder braucht den Gruppen-Modus.
 
 **Zuweisungsmodi:**
-- `fixed` – physische Kombo, dauerhaft verbaut (Batch fest)
+- `fixed` – physische Kombo, dauerhaft verbaut (Batch fest). Der Lagerplatz kommt von der Kombo: Bestand, «Gelagert in» und Lagerübersicht zeigen zuerst die Kombo (verlinkt), dann deren Regal und Fach; einzeln verschieben geht dort nicht.
 - `assigned` – virtuelle Kombo, bei Erstellung zugewiesen (tauschbar)
 - `on_issue` – virtuelle Kombo, Batch erst beim Packen/Ausgeben (`isAwaitingAssignment()`)
 - `bulk` – nur Menge, keine Seriennummer

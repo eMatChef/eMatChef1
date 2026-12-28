@@ -30,7 +30,7 @@ Gemeinsamer Kartenkern, Adressen und Geocoding sowie die Karten-Erweiterung des 
 | GA-Lagekarte | GA-Erweiterung | eine Karte für alle GA-Benutzer: Grundkarte, Geländeplan (Bild oder DXF), alle Kartenobjekte (Punkt, Linie, Polygon), Ebenen und Filter nach Ressort, Bauprojekt, Aufgabe, Objektart; Klick öffnet Bauprojekt bzw. Aufgabe |
 | Kartenobjekt-Editor | GA-Erweiterung | Punkte, Linien, Polygone zeichnen; mit Bauprojekten, Aufträgen, Aufgaben verknüpfen |
 | Plan-Einpassung | GA-Erweiterung | Bild über Passpunkte drehen/verzerren; DXF hochladen |
-| Display-Karte | GA-Erweiterung | Lagekarte als Display-Widget; der SVG-Prototyp `GrossanlassSiteMap.vue` entfällt |
+| Display-Karte | GA-Erweiterung | Lagekarte als Display-Widget |
 | Ort-Scan | GA-Erweiterung | Ankommen bzw. Aufgaben und Material am Ort (wie heute) |
 
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-26) Sichtbarkeit auf der GA-Lagekarte: Leitung, Bereichsleitung, Logistik, Helferverantwortliche und interne Mitglieder (`ga-u`) sehen alle Objekte des Anlasses; Externe (`ga-b`) sehen Grundkarte, Geländeplan, Anfahrt, Lieferpunkt und allgemeine Orte (z. B. Eingang, WC, Info) sowie ihre eigenen Bauprojekte und Aufgaben, nicht die Details anderer Bauprojekte; Helfer (`ga-h`) wie intern, aber nur freigegebene Aufgaben. Bearbeiten darf, wer das Bauprojekt bzw. den Auftrag bearbeiten darf; Plan-Einpassung und DXF-Upload nur `ga-mw`, `ga-cmw`, `ga-dc`.
@@ -49,11 +49,10 @@ Gemeinsamer Kartenkern, Adressen und Geocoding sowie die Karten-Erweiterung des 
 | `frontend/src/components/activities/ActivityDualLocationMap.vue` | mehrere Pins, Polygone, Bild-Overlay, Ortssuche | auch für GA-Event-Ort, GA-Display-Widget (`components/display/layout/widgets/GrossanlassMapWidget.vue`), Kontakt-Veranstaltungsorte |
 | `frontend/src/components/grossanlass/GrossanlassInquiryMap.vue` | Anfrage-Partner im Umkreis des Anlassorts | eigene Leaflet-Instanz |
 | `frontend/src/components/grossanlass/GrossanlassPlacePreviewMap.vue` | Vorschau/Auswahl eines GA-Orts | eigene Leaflet-Instanz |
-| `frontend/src/views/grossanlass/displays/GrossanlassSiteMap.vue` | schematischer Lageplan auf GA-Displays | SVG, keine Geokarte (UI-Prototyp) |
 
 ### Daten
 
-- `IMPLEMENTIERT` Department: Aktivitätsort `activity.venue_address_id`, J+S-Lieferpunkt `activity.js_delivery_address_id`, beides `Address` mit Breiten-/Längengrad; Erfassung in `components/activities/ActivityVenueLocationsSection.vue`.
+- `IMPLEMENTIERT` Department: Aktivitätsort `activity.venue_address_id`, J+S-Lieferpunkt `activity.js_delivery_address_id`, beides `Address` mit Breiten-/Längengrad; Erfassung in `components/activities/wizard/ActivityCreateWizardForm.vue` und `ActivityJsOrderModal.vue`.
 - `IMPLEMENTIERT` Grossanlass: Anlassort `department_grossanlass_config.venue_address_id`; Lieferpunkt als Adresse vom Typ `event_delivery` (`Address::TYPE_EVENT_DELIVERY`); GA-Orte `department_grossanlass_place` mit Art `bauprojekt`, `anfahrt`, `lagerplatz`, `unterlager`, `poi`, `area`, Koordinaten (Position auf dem Geländeplan wird daraus berechnet, nicht gespeichert), Polygon nur für Art `area`, Bezug zu Gruppe, Unterlager, Lageradresse; Geländeplan `department_grossanlass_map` (Bild, Abmessungen, Eckkoordinaten, Deckkraft); Display-Karten `Service/Display/DisplayMapDataService.php`.
 
 ### Geocoding
@@ -65,7 +64,7 @@ Gemeinsamer Kartenkern, Adressen und Geocoding sowie die Karten-Erweiterung des 
 ### Abweichungen vom Zielbild
 
 - `IMPLEMENTIERT` Der Kern hängt vom GA ab: `MapView.vue` und `ActivityDualLocationMap.vue` importieren `utils/grossanlassGaMap.ts` und GA-API-Typen (`api/grossanlassLogistics`); `grossanlassGaMap.ts` mischt allgemeine Geometrie (Overlay-Grenzen, Seitenverhältnis, Klickpunkt, Polygon normalisieren) mit GA-Fachlichem (Ortsarten, Farben).
-- `IMPLEMENTIERT` Vier eigene Leaflet-Instanzen mit je eigener Kachelkonfiguration (swisstopo, OSM als Ersatz).
+- `IMPLEMENTIERT` Vier eigene Leaflet-Instanzen; Kacheln und Grundkarten (swisstopo, Luftbild, OSM) kommen gemeinsam aus `frontend/src/utils/mapTiles.ts` (#368). Kartenaufbau, Marker und Overlay bleiben je Komponente, bis der Kartenkern (Arbeitsvorrat Task 3) umgesetzt ist.
 - `IMPLEMENTIERT` Zwei Projektionen: LV95 nur in `MapView.vue`, sonst Web-Mercator.
 - `IMPLEMENTIERT` Linien (Polylinien) gibt es nicht; Polygone nur für GA-Orte der Art `area`.
 - `IMPLEMENTIERT` Aufgaben haben keinen eigenen Ort; Orte hängen an Gruppen bzw. Bauprojekten (`department_grossanlass_place_group`).

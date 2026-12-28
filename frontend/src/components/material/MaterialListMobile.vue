@@ -12,6 +12,8 @@
           {{ formatMaterialDisplayName(item.name, item.pack_unit, item.pack_size, item.size_length) }}
           <span v-if="item.is_js_material" class="source-badge">J&amp;S</span>
           <span v-if="isComboDraft(item)" class="combo-draft-badge">{{ t('materialsView.comboDraftBadge') }}</span>
+          <v-icon v-if="uncheckedIds?.has(item.id)" icon="mdi-clipboard-alert-outline" size="18" color="warning" :title="t('components.materialCheck.filterUnchecked')" :aria-label="t('components.materialCheck.filterUnchecked')" role="img" />
+          <span v-if="item.combo_missing_parts?.length" class="combo-draft-badge" :title="comboPartsText(item.combo_missing_parts)">{{ t('workshop.comboParts.badge') }}</span>
         </v-list-item-title>
 
         <v-list-item-subtitle class="material-list-mobile__meta">
@@ -104,6 +106,9 @@
                   <template v-if="comp.component_batch?.serial_number">
                     · {{ comp.component_batch.serial_number }}
                   </template>
+                  <span v-if="missingPart(item, comp.id)" class="combo-part-missing">
+                    {{ t(missingPart(item, comp.id)?.written_off ? 'materialsView.statusPartWrittenOff' : 'materialsView.statusPartInWorkshop', { n: missingPart(item, comp.id)?.qty }) }}
+                  </span>
                 </span>
               </li>
             </ul>
@@ -149,6 +154,7 @@
 </template>
 
 <script setup lang="ts">
+import { comboPartsText } from '@/utils/workshopComboParts'
 import { useI18n } from 'vue-i18n'
 import type { ComboComponent, Material, MaterialBatch } from '@/api/materials'
 import { isComboMaterial as isComboMaterialType } from '@/utils/comboDisplay'
@@ -172,6 +178,8 @@ const props = withDefaults(
   defineProps<{
     items: Material[]
     categoriesById: Record<string, string>
+    /** Kisten und Kombos, die seit der Rückgabe nicht kontrolliert sind */
+    uncheckedIds?: ReadonlySet<string>
     showComboExpandColumn: boolean
     showFoodColumns?: boolean
     showFoodExpandColumn?: boolean
@@ -208,6 +216,11 @@ function categoryLabel(item: Material) {
 
 function isComboMaterial(material: Material) {
   return isComboMaterialType(material)
+}
+
+/** Teil der Kombo, der in der Werkstatt ist oder abgeschrieben fehlt */
+function missingPart(combo: Material, componentId: string) {
+  return combo.combo_missing_parts?.find((p) => p.component_id === componentId)
 }
 
 function isComboDraft(material: Material) {

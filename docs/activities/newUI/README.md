@@ -2,7 +2,7 @@
 
 Zielbild für eine **neue Oberfläche** für Packen, Ausgabe, Retour und Einlagern in der Aktivität: weg vom **Zweispalten-Board**, hin zu **einer Journey-Achse**, **Checklisten** und **Scan/Suche** als zentralem Werkzeug — für **Materialwart und Gruppenleiter** in derselben Shell.
 
-**Stand:** Juni 2026 · **Status:** Phasen 0–8b umgesetzt (Journey Beta auf Route `pack-journey`); Legacy Tab `packs` bleibt Standard bis Phase 13
+**Stand:** Dezember 2026 · **Status:** umgesetzt. Die Journey ist die einzige Packliste; die frühere Packliste (`ActivityPackListTab`, `?packUi=legacy`) ist entfernt. Abschnitte zu Parallelbetrieb und Legacy sind Entwicklungsgeschichte.
 
 **Detail-Spec:** [SPEC.md](./SPEC.md) · **Architektur ADR:** [ADR-workflow-layers.md](./ADR-workflow-layers.md)
 

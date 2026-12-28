@@ -30,7 +30,7 @@ Artikel, Chargen, Vorlagen, Import, Lagerorte, QR-Etiketten und Lieferungen im n
 - `IMPLEMENTIERT` Lagerorte: Regale, Fächer, Kisten (Container-Chargen), Lagerübersicht (`StorageLocationController`); Etiketten (`StorageQrController`).
 - `IMPLEMENTIERT` Vorlagen (`TemplateController`, `MaterialTemplate*`), Material-Import (`MaterialImportController`), PDF-Einkaufsimport (`docs/material/pdf-purchase-import.md`).
 - `IMPLEMENTIERT` Lieferungen von Lieferanten (Status Entwurf, eingereicht, importiert, storniert) mit Lieferanten-Shop (`DepartmentSupplierDeliveryController`, `DepartmentSupplierShopController`); der Import bucht die Chargen ein, ohne Prüfung von Menge und Zustand beim Eingang.
-- `IMPLEMENTIERT` Inventuraufgaben (`InventoryTaskController`).
+- `IMPLEMENTIERT` Inventur nach Lagerorten (`InventoryTaskController`, `InventoryCountService`) und letzte Kontrolle von Kisten und Kombos (`MaterialCheckController`); Regeln in [02_core/07](../02_core/07_Material-Bestand-und-Chargen.md).
 - Abweichung zum Core-Entscheid: Felder für Eigentümer, Herkunft und Wert bei Spende oder Leihe fehlen am `MaterialBatch`.
 
 ## Tests
@@ -44,3 +44,4 @@ Nicht in diesem Durchgang ausgeführt.
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) Die Markierung **«Weiterverkauf»** gibt es im Department **nicht**.
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) **Kombos und Vorlagen** bleiben unverändert.
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) **Bewegungsbuch:** gemeinsame Struktur und Tabelle; das Department nutzt nur die Arten für eigenes Material (Eingang, Einlagern, Ausgabe an Aktivität, Rücknahme, Werkstatt, Verbrauch, Verlust, Entsorgung); Leihe, Rückgabe an den Eigentümer und Verkauf bleiben dem Grossanlass.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-12-28) Den **Verkauf** gibt es auch im Department (Buchungsdialog, #507); der Punkt oben gilt dafür nicht mehr.

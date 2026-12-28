@@ -1,6 +1,6 @@
 import { unref, type InjectionKey, type MaybeRef } from 'vue'
 
-/** Kontext für PackWarehouseIssueContainerCard (Gepackt → Am Event, linke Behälter) */
+/** Kontext der Packliste für Kistenkarten, Modals und Schnellaktionen */
 export const PACK_WAREHOUSE_ISSUE_INJECT_KEY: InjectionKey<Record<string, unknown>> = Symbol(
   'packWarehouseIssueInject',
 )

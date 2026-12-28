@@ -8,6 +8,7 @@ use App\Entity\MaterialBatch;
 use App\Entity\MaterialItem;
 use App\Entity\User;
 use App\Entity\WorkshopTicket;
+use App\Service\Material\MaterialStockService;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -18,6 +19,7 @@ final class WorkshopWriteoffRepurposeService
     public function __construct(
         private EntityManagerInterface $entityManager,
         private WorkshopSparePartsCategoryBootstrapService $sparePartsCategoryBootstrap,
+        private MaterialStockService $stock,
     ) {
     }
 
@@ -73,7 +75,6 @@ final class WorkshopWriteoffRepurposeService
         if (!$stockAlreadyBooked) {
             $repurposeBatch = new MaterialBatch();
             $repurposeBatch->setMaterialItem($targetMaterial);
-            $repurposeBatch->setQty((int) round($quantity));
             $repurposeBatch->setBatchType('purchase');
             $repurposeBatch->setStatus('active');
             $repurposeBatch->setLabel('Werkstatt-Umlagerung');
@@ -86,10 +87,10 @@ final class WorkshopWriteoffRepurposeService
 
             $unitCost = $raw['unit_cost'] ?? $sourceMaterial->getReferencePurchaseUnitChf();
             if ($unitCost !== null && $unitCost !== '' && is_numeric($unitCost)) {
-                $repurposeBatch->setUnitPrice(number_format((float) $unitCost, 2, '.', ''));
+                $repurposeBatch->setUnitValue(number_format((float) $unitCost, 2, '.', ''));
             }
 
-            $this->entityManager->persist($repurposeBatch);
+            $this->stock->receive($repurposeBatch, (int) round($quantity), 'Umlagerung aus Workshop-Ticket #' . $ticket->getId(), 'workshop_ticket', $ticket->getId(), $actor);
             $repurposeBatchId = $repurposeBatch->getId();
         }
 

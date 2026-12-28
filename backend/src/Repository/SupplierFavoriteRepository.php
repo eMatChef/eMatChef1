@@ -36,13 +36,15 @@ class SupplierFavoriteRepository extends ServiceEntityRepository
         );
     }
 
-    /** @return list<string> Firmen, die dieses Department als Favorit haben */
-    public function findCompanyIdsFavoringDepartment(string $departmentId): array
+    /** @return array<string, SupplierFavorite> Firmen-ID → Favorit der Firmen, die dieses Department als Favorit haben */
+    public function findFavoringCompanies(string $departmentId): array
     {
-        return array_map(
-            static fn (SupplierFavorite $f): string => $f->getSupplierCompanyId(),
-            $this->findBy(['departmentId' => $departmentId, 'ownerSide' => SupplierFavorite::OWNER_SUPPLIER]),
-        );
+        $result = [];
+        foreach ($this->findBy(['departmentId' => $departmentId, 'ownerSide' => SupplierFavorite::OWNER_SUPPLIER]) as $favorite) {
+            $result[$favorite->getSupplierCompanyId()] = $favorite;
+        }
+
+        return $result;
     }
 
     /** @return list<SupplierFavorite> */

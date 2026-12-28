@@ -113,24 +113,28 @@ use App\Entity\DepartmentSetting;
 use App\Entity\DepartmentVehicle;
 use App\Entity\DisplayPairingRequest;
 use App\Entity\WarehouseDevice;
+use App\Entity\WarehouseDevicePin;
 use App\Entity\ExternalIdentity;
 use App\Entity\ExternalStructureIdentity;
 use App\Entity\Group;
 use App\Entity\GroupMembership;
 use App\Entity\InboxMessage;
 use App\Entity\InventoryTask;
+use App\Entity\InventoryTaskLine;
 use App\Entity\JoinRequest;
 use App\Entity\LogDepActivity;
 use App\Entity\LogDepMaterial;
 use App\Entity\LogDepWorkshop;
 use App\Entity\LogSystemMail;
 use App\Entity\MaterialBatch;
+use App\Entity\MaterialCheck;
 use App\Entity\MaterialComboComponent;
 use App\Entity\MaterialComboOption;
 use App\Entity\MaterialComboOptionDelta;
 use App\Entity\MaterialComboOptionGroup;
 use App\Entity\MaterialHistory;
 use App\Entity\MaterialItem;
+use App\Entity\MaterialMovement;
 use App\Entity\MaterialRelatedAccessory;
 use App\Entity\MaterialTemplate;
 use App\Entity\MaterialTemplateComponent;
@@ -159,6 +163,7 @@ use App\Entity\SecurityAlertEvent;
 use App\Entity\SitePage;
 use App\Entity\StorageRack;
 use App\Entity\StorageSlot;
+use App\Entity\SupplierApiKey;
 use App\Entity\SupplierCatalogItem;
 use App\Entity\SupplierCompany;
 use App\Entity\SupplierDelivery;
@@ -281,13 +286,16 @@ final class IdRegistry
         MaterialComboComponent::class => ['mcc', self::NONE],
         MaterialComboOptionDelta::class => ['mcd', self::NONE],
         MaterialComboOptionGroup::class => ['mcg', self::NONE],
+        MaterialCheck::class => ['mck', self::CREATED],
         MaterialComboOption::class => ['mco', self::NONE],
         MaterialHistory::class => ['mhi', self::CREATED],
+        InventoryTaskLine::class => ['mil', self::NONE],
         InventoryTask::class => ['min', self::CREATED],
         LogDepActivity::class => ['alg', self::CREATED],
         LogDepMaterial::class => ['mlg', self::CREATED],
         LogDepWorkshop::class => ['wlg', self::CREATED],
         MaterialItem::class => ['mit', self::NONE],
+        MaterialMovement::class => ['mmv', self::CREATED],
         MaterialRelatedAccessory::class => ['mra', self::NONE],
         StorageRack::class => ['mrk', self::NONE],
         StorageSlot::class => ['msl', self::NONE],
@@ -326,6 +334,7 @@ final class IdRegistry
         DisplayPairingRequest::class => ['ppq', self::NONE],
         DepartmentPrintPreset::class => ['ppr', self::NONE],
         WarehouseDevice::class => ['pwd', self::NONE],
+        WarehouseDevicePin::class => ['pwp', self::NONE],
         PrintTaskItem::class => ['ppt', self::CREATED],
         AuditEvent::class => ['sae', self::CREATED],
         DemoSeedRecord::class => ['sds', self::NONE],
@@ -344,6 +353,7 @@ final class IdRegistry
         RepairOrder::class => ['wro', self::CREATED],
         RepairTemplate::class => ['wrt', self::NONE],
         WorkshopTicket::class => ['wtk', self::CREATED],
+        SupplierApiKey::class => ['xak', self::NONE],
         SupplierCatalogItem::class => ['xci', self::NONE],
         SupplierCompany::class => ['xco', self::NONE],
         SupplierDeliveryLine::class => ['xdi', self::CREATED],

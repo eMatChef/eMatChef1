@@ -23,6 +23,7 @@ use App\Service\Workshop\WorkshopPurchaseLineService;
 use App\Service\Workshop\WorkshopTicketCompletionException;
 use App\Service\Workshop\WorkshopTicketCompletionService;
 use App\Service\Inventory\InventoryTaskLinkService;
+use App\Service\Workshop\WorkshopComboPartsService;
 use App\Service\Workshop\WorkshopExternalCleaningService;
 use App\Service\Workshop\WorkshopSendToSupplierService;
 use App\Service\Workshop\WorkshopTicketPhaseService;
@@ -59,6 +60,7 @@ class WorkshopController extends AbstractController
         private ActivityWetDryingService $wetDrying,
         private AdminCapabilityChecker $adminCapabilities,
         private SupplierFavoriteService $supplierFavorites,
+        private WorkshopComboPartsService $comboParts,
         private LogService $logService,
     ) {}
 
@@ -494,6 +496,14 @@ class WorkshopController extends AbstractController
                 $changes['parts_used'] = ['updated' => true];
             }
 
+            if (array_key_exists('combo_parts', $data)) {
+                try {
+                    $changes['combo_parts'] = $this->comboParts->select($ticket, $data['combo_parts']);
+                } catch (\InvalidArgumentException $e) {
+                    return new JsonResponse(['error' => $e->getMessage()], 400);
+                }
+            }
+
             if (array_key_exists('repair_checklist', $data)) {
                 $ticket->setRepairChecklist($data['repair_checklist']);
                 $changes['repair_checklist'] = ['updated' => true];
@@ -705,6 +715,27 @@ class WorkshopController extends AbstractController
                 'error' => 'Fehler bei der Triage: ' . $e->getMessage(),
             ], 500);
         }
+    }
+
+    /** Abgeschriebene Unterartikel sind ersetzt: Die Kombo ist wieder vollständig und verfügbar. */
+    #[Route('/{id}/combo-parts-replaced', name: 'combo_parts_replaced', methods: ['POST'])]
+    #[IsGranted('ROLE_USER')]
+    public function comboPartsReplaced(string $id): JsonResponse
+    {
+        $ticket = $this->loadTicketForMutation($id);
+        if ($ticket instanceof JsonResponse) {
+            return $ticket;
+        }
+        if (!$ticket->isCompleted() || $ticket->getResolutionAction() !== 'writeoff' || $ticket->getComboParts() === null || $ticket->getComboPartsReplacedAt() !== null) {
+            return new JsonResponse(['error' => 'Bei diesem Ticket ist kein Unterartikel zu ersetzen'], 409);
+        }
+        $ticket->setComboPartsReplacedAt(new \DateTimeImmutable());
+        $ticket->getMaterialBatch()?->setStatus('active');
+        $ticket->updateTimestamps();
+        $this->createHistoryEntry($ticket, 'workshop.updated', ['combo_parts_replaced' => ['old' => false, 'new' => true]]);
+        $this->entityManager->flush();
+
+        return new JsonResponse($this->serializeTicket($ticket, true));
     }
 
     #[Route('/{id}/send-to-supplier', name: 'send_to_supplier', methods: ['POST'])]
@@ -935,7 +966,7 @@ class WorkshopController extends AbstractController
                             (string) $data['inventory_task_id'],
                         );
                         $historyChanges = array_merge($historyChanges, $linkChanges);
-                    } catch (\InvalidArgumentException $e) {
+                    } catch (\InvalidArgumentException|\DomainException $e) {
                         return new JsonResponse(['error' => $e->getMessage(), 'code' => 'inventory_task_link_failed'], 422);
                     }
                 }
@@ -1148,7 +1179,8 @@ class WorkshopController extends AbstractController
      */
     private function resolveTicketMaterialBatch(MaterialItem $material, mixed $batchId): MaterialBatch|null|JsonResponse
     {
-        $isSerialized = $material->getTrackingType() === 'serialized';
+        // Virtuelle Kombos gelten als serialisiert, haben aber keine eigene Charge.
+        $isSerialized = $material->getTrackingType() === 'serialized' && $material->getMaterialType() !== 'virtual_combo';
         $batchId = is_string($batchId) ? trim($batchId) : '';
 
         if ($isSerialized && $batchId === '') {
@@ -1319,6 +1351,7 @@ class WorkshopController extends AbstractController
                 'name' => $material->getName(),
                 'condition' => $material->getCondition(),
                 'tracking_type' => $material->getTrackingType(),
+                'material_type' => $material->getMaterialType(),
                 'pack_unit' => $material->getPackUnit(),
                 'total_stock' => $material->getTotalStock(),
                 'barcode_tag' => $ticket->getMaterialBatch()?->getBarcodeTag(),
@@ -1333,6 +1366,8 @@ class WorkshopController extends AbstractController
 
             'material_batch' => $this->serializeTicketMaterialBatch($ticket),
             'affected_quantity' => $ticket->getAffectedQuantity(),
+            'combo_parts' => $ticket->getComboParts() ?? [],
+            'combo_parts_replaced_at' => $ticket->getComboPartsReplacedAt()?->format('c'),
 
             // Zuweisung
             'assigned_to' => $assignedUser ? [

@@ -18,6 +18,9 @@
           <span v-if="isComboDraft" class="combo-draft-badge">
             {{ t('components.materialDetail.comboDraftBadge') }}
           </span>
+          <span v-if="material.combo_missing_parts?.length" class="loss-report-badge">
+            {{ t('workshop.comboParts.badgeDetail', { parts: comboPartsText(material.combo_missing_parts) }) }}
+          </span>
           <span v-if="material.open_loss_reports > 0" class="loss-report-badge">
             {{ t('components.materialDetail.lossReportBadge', { detail: openLossLabel }) }}
           </span>
@@ -102,6 +105,7 @@
 
     <!-- Content: Tabs fix, nur content-layout scrollt -->
     <div v-else class="detail-body">
+      <MaterialChecksPanel v-if="!isUserMaterialsBrowseOnly && material" class="px-4" :department-id="departmentId" :material-id="material.id" />
       <v-tabs
         v-if="!isUserMaterialsBrowseOnly"
         v-model="activeTab"
@@ -1711,6 +1715,24 @@
           </section>
           </v-tabs-window-item>
 
+          <!-- Tab: Bewegungen -->
+          <v-tabs-window-item value="movements" class="material-detail-window-item">
+          <section class="tab-content">
+            <div class="section-card">
+              <h2 class="section-title">{{ t('components.materialDetail.tabMovements') }}</h2>
+              <MaterialMovementsPanel
+                v-if="activeTab === 'movements'"
+                :material-id="materialId"
+                :department-id="departmentId"
+                :batches="batches"
+                :can-manage="canManageMaterials"
+                :can-book="can(DepartmentPermission.MATERIAL_REMOVAL_BOOK, departmentId)"
+                @changed="loadMaterial"
+              />
+            </div>
+          </section>
+          </v-tabs-window-item>
+
           <!-- Tab: History Log -->
           <v-tabs-window-item value="history" class="material-detail-window-item">
           <section class="tab-content">
@@ -2383,7 +2405,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted, onDeactivated, watch, nextTick } from 'vue'
+import { ref, reactive, computed, onActivated, onMounted, onDeactivated, watch, nextTick } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import {
   getMaterial,
@@ -2456,6 +2478,8 @@ import { getWorkshopTickets, type WorkshopTicket } from '@/api/workshop'
 import RentalPriceAmortizationCalculator from '@/components/material/RentalPriceAmortizationCalculator.vue'
 import MaterialConsumablePricingPanel from '@/components/material/MaterialConsumablePricingPanel.vue'
 import LogHistoryPanel from '@/components/log/LogHistoryPanel.vue'
+import MaterialMovementsPanel from '@/components/material/MaterialMovementsPanel.vue'
+import { DepartmentPermission, useDepartmentPermissions } from '@/composables/useDepartmentPermissions'
 import { AutoSaveField, useFormFieldBaselines } from '@/components/common/autoSave'
 import { normalizeMaterialMetricInput } from '@/utils/materialMetricUnits'
 import {
@@ -2474,6 +2498,7 @@ import { isDepartmentBasicMemberRole } from '@/composables/useDepartmentMemberRo
 import { usePageHeadStore } from '@/stores/pageHead'
 import { useToast } from '@/composables/useToast'
 import { useConfirm } from '@/composables/useConfirm'
+import { comboPartsText } from '@/utils/workshopComboParts'
 import { useI18n } from 'vue-i18n'
 import BatchModal from '@/components/material/BatchModal.vue'
 import MaterialDetailStockUnitField from '@/components/material/MaterialDetailStockUnitField.vue'
@@ -2507,6 +2532,7 @@ import { unitPriceFromPackSaleChf } from '@/utils/packPricing'
 import { isPrintableQrUrl } from '@/utils/publicQrUrl'
 import { isComboMaterial as isComboMaterialType, COMBO_BADGE } from '@/utils/comboDisplay'
 import MaterialImagePicker from '@/components/media/MaterialImagePicker.vue'
+import MaterialChecksPanel from '@/components/material/MaterialChecksPanel.vue'
 import { EButton, EDialog } from '@/components/form/base'
 
 interface Props {
@@ -2627,6 +2653,8 @@ const canManageJsMaterial = computed(() => {
 
 const departmentRole = computed(() => String(authStore.currentDepartmentRole || 'u').toLowerCase())
 const isUserMaterialsBrowseOnly = computed(() => isDepartmentBasicMemberRole(departmentRole.value))
+const { can } = useDepartmentPermissions()
+
 const canManageMaterials = computed(() =>
   ['mw', 'dc', 'matwart', 'depchef'].includes(departmentRole.value)
 )
@@ -3762,6 +3790,7 @@ const tabs = computed(() => {
             ? t('components.materialDetail.tabArchiveCount', { count: archCount })
             : t('components.materialDetail.tabArchive'),
       },
+      { id: 'movements', label: t('components.materialDetail.tabMovements') },
       { id: 'history', label: t('components.materialDetail.tabHistory') }
     )
     return comboTabs
@@ -3812,6 +3841,7 @@ const tabs = computed(() => {
         ? t('components.materialDetail.tabArchiveCount', { count: archN })
         : t('components.materialDetail.tabArchive'),
   })
+  baseTabs.push({ id: 'movements', label: t('components.materialDetail.tabMovements') })
   baseTabs.push({ id: 'history', label: t('components.materialDetail.tabHistory') })
   return baseTabs
 })
@@ -5405,6 +5435,8 @@ type BatchLocationEntry = {
   containerMaterialId: string | null
   containerBatchId: string | null
   containerSearchSeed: string
+  comboName?: string
+  comboPath?: string
 }
 
 /** Standort · Gestell (Regal) · Fach – aus API-Feldern; fehlende Teile werden weggelassen. */
@@ -5440,7 +5472,34 @@ function formatStorageLocationRow(loc: MaterialStorageLocationRow): string {
   return '-'
 }
 
+/** Fest in einer Kombo verbaute Charge: zuerst die Kombo, dann deren Lagerplatz (sonst der eigene). */
 const buildBatchLocationEntries = (batch: any): BatchLocationEntry[] => {
+  const own = buildOwnBatchLocationEntries(batch)
+  const combo = materialStorageLocations.value?.via_physical_combo?.find(
+    (block) => !!block.component_batch_id && String(block.component_batch_id) === String(batch?.id),
+  )
+  if (!combo) return own
+
+  const link = {
+    comboName: (combo.parent_name || '').trim() || t('components.materialDetail.fallbackParentComboName'),
+    comboPath: `/${props.departmentId}/dep/materials/${combo.parent_material_id}`,
+  }
+  const place = own.some((entry) => entry.containerBatchId)
+    ? undefined
+    : combo.locations.map(formatStorageLocationRow).find((text) => text.trim() && text !== '-')
+  if (!place) return own.map((entry) => ({ ...entry, ...link }))
+  return [
+    {
+      ...link,
+      text: t('components.materialDetail.batchLocationQtyInPlace', { qty: batch?.qty ?? 1, place }),
+      containerMaterialId: null,
+      containerBatchId: null,
+      containerSearchSeed: '',
+    },
+  ]
+}
+
+const buildOwnBatchLocationEntries = (batch: any): BatchLocationEntry[] => {
   const allocations = batch?.allocations
   if (allocations && Array.isArray(allocations) && allocations.length > 0) {
     const resolveContainerBatch = (containerBatchId?: string | null) => {
@@ -5538,44 +5597,6 @@ const buildBatchLocationEntries = (batch: any): BatchLocationEntry[] => {
         containerSearchSeed: '',
       },
     ]
-  }
-
-  // Physische Kombi: gleicher realer Ort wie die Kombi-Einheit (API liefert Gestell/Fach).
-  // Nur Stücklisten-Zeilen, die dieser Charge zugeordnet sind (component_batch_id), damit jede
-  // Seriennummer den passenden Eltern-Kombi-Ort sieht — nicht alle Kombis für alle Zeilen.
-  const combos = ms?.via_physical_combo ?? []
-  const bid = batch?.id != null ? String(batch.id) : ''
-  if (combos.length > 0) {
-    const out: BatchLocationEntry[] = []
-    for (const block of combos) {
-      const linked = block.component_batch_id != null && String(block.component_batch_id).trim() !== ''
-      if (linked && String(block.component_batch_id) !== bid) {
-        continue
-      }
-      if (!linked) {
-        // Ohne zugewiesene Serien-Charge: keinen Eltern-Lagerplatz jeder Instanz zuschreiben
-        continue
-      }
-      const parentName = (block.parent_name || '').trim() || t('components.materialDetail.fallbackParentComboName')
-      for (const loc of block.locations || []) {
-        const locText = formatStorageLocationRow(loc)
-        if (locText === '-' || !locText.trim()) continue
-        const q = Number(batch?.qty ?? loc.qty ?? 1) || 1
-        out.push({
-          text: t('components.materialDetail.batchLocationViaCombo', {
-            qty: q,
-            place: locText,
-            parent: parentName,
-          }),
-          containerMaterialId: null,
-          containerBatchId: null,
-          containerSearchSeed: '',
-        })
-      }
-    }
-    if (out.length > 0) {
-      return out
-    }
   }
 
   // Fallback: Material-Hauptlagerort + ggf. Batch-Rack
@@ -6625,8 +6646,14 @@ function closeAllDetailModals() {
   moveBatch.value = null
 }
 
+let wasDeactivated = false
 onDeactivated(() => {
+  wasDeactivated = true
   closeAllDetailModals()
+})
+/** Zurück aus einer anderen Ansicht (z. B. Werkstatt): Bestand und Status still nachladen, Eingaben bleiben. */
+onActivated(() => {
+  if (wasDeactivated) void loadMaterial({ silent: true })
 })
 
 async function loadSparePartsCategoryId() {

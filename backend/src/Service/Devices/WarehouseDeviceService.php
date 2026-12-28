@@ -9,6 +9,7 @@ use App\Entity\DisplayPairingRequest;
 use App\Entity\Membership;
 use App\Entity\User;
 use App\Entity\WarehouseDevice;
+use App\Entity\WarehouseDevicePin;
 use App\Security\Permission\DepartmentPermission;
 use App\Security\Permission\DepartmentPermissionMatrix;
 use App\Service\Display\DisplayRateLimiter;
@@ -45,6 +46,7 @@ class WarehouseDeviceService
     public const UNLOCK_INVALID = 'invalid';
     public const UNLOCK_LOCKED = 'locked';
 
+    private const USER_CODE_LENGTH = 4;
     private const USER_CODE_CHARSET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 
     public function __construct(
@@ -81,10 +83,27 @@ class WarehouseDeviceService
         return rtrim(trim($this->appFrontendUrl), '/') . '/connect-device/' . rawurlencode($token);
     }
 
+    /** Vier Zeichen sind der am Gerät angezeigte Kurzcode (Eingabe von Hand), alles andere das QR-Token. */
+    public static function isUserCode(string $token): bool
+    {
+        return preg_match('/^[' . self::USER_CODE_CHARSET . ']{' . self::USER_CODE_LENGTH . '}$/iD', $token) === 1;
+    }
+
+    /** Offene Anfrage zum QR-Token oder zum Kurzcode; ein mehrfach offener Kurzcode gilt als nicht gefunden. */
     public function findOpenByToken(string $token): ?DisplayPairingRequest
     {
         if ($token === '' || \strlen($token) > 128) {
             return null;
+        }
+        if (self::isUserCode($token)) {
+            $matches = $this->entityManager->getRepository(DisplayPairingRequest::class)->findBy([
+                'userCode' => strtoupper($token),
+                'kind' => DisplayPairingRequest::KIND_WAREHOUSE,
+                'status' => DisplayPairingRequest::STATUS_PENDING,
+            ]);
+            $open = array_values(array_filter($matches, static fn (DisplayPairingRequest $r): bool => !$r->isExpired()));
+
+            return \count($open) === 1 ? $open[0] : null;
         }
         $request = $this->entityManager->getRepository(DisplayPairingRequest::class)->findOneBy(['tokenHash' => self::hash($token)]);
         if ($request === null || $request->getKind() !== DisplayPairingRequest::KIND_WAREHOUSE
@@ -235,17 +254,16 @@ class WarehouseDeviceService
     }
 
     /**
-     * Wer sich auf dem Gerät entsperren kann: Lagerrolle im Department und PIN gesetzt (User ohne PIN erscheinen nicht).
+     * Wer sich auf dem Gerät entsperren kann: Lagerrolle im Department und PIN für dieses Gerät gesetzt (User ohne PIN erscheinen nicht).
      *
      * @return list<array{id: string, name: string}>
      */
     public function unlockCandidates(WarehouseDevice $device): array
     {
         $out = [];
-        foreach ($this->entityManager->getRepository(Membership::class)->findBy(['departmentId' => $device->getDepartmentId()]) as $membership) {
-            $user = $membership->getUser();
-            if ($user->getDevicesPinHash() === null
-                || !DepartmentPermissionMatrix::allows(strtolower($membership->getRole()), DepartmentPermission::WAREHOUSE_DEVICES_USE)) {
+        foreach ($this->entityManager->getRepository(WarehouseDevicePin::class)->findBy(['device' => $device]) as $pin) {
+            $user = $pin->getUser();
+            if (!$this->canUse($user->getId(), $device->getDepartmentId())) {
                 continue;
             }
             $out[] = ['id' => $user->getId(), 'name' => $user->getProfile()?->getDisplayName() ?? $user->getId()];
@@ -268,7 +286,7 @@ class WarehouseDeviceService
         }
 
         $user = $this->entityManager->getRepository(User::class)->find($userId);
-        $hash = $user instanceof User ? $user->getDevicesPinHash() : null;
+        $hash = $user instanceof User ? $this->findPin($device, $user->getId())?->getPinHash() : null;
         $ok = $user instanceof User
             && $hash !== null
             && self::isValidPinFormat($pin)
@@ -288,13 +306,41 @@ class WarehouseDeviceService
         return ['result' => self::UNLOCK_OK, 'user' => $user];
     }
 
-    public function setPin(User $user, ?string $pin): void
+    /** Aktives Gerät dieses Departments, sonst null. */
+    public function findActive(string $departmentId, string $deviceId): ?WarehouseDevice
     {
-        if ($pin !== null && !self::isValidPinFormat($pin)) {
+        $device = $this->entityManager->getRepository(WarehouseDevice::class)->find($deviceId);
+
+        return $device instanceof WarehouseDevice && $device->getDepartmentId() === $departmentId && $device->isActive() ? $device : null;
+    }
+
+    public function setPin(WarehouseDevice $device, User $user, string $pin): void
+    {
+        if (!self::isValidPinFormat($pin)) {
             throw new \InvalidArgumentException('Der PIN muss aus genau 6 Ziffern bestehen.');
         }
-        $user->setDevicesPinHash($pin === null ? null : password_hash($pin, PASSWORD_DEFAULT));
+        $hash = password_hash($pin, PASSWORD_DEFAULT);
+        $existing = $this->findPin($device, $user->getId());
+        if ($existing !== null) {
+            $existing->setPinHash($hash);
+        } else {
+            $this->entityManager->persist(new WarehouseDevicePin($device, $user, $hash));
+        }
         $this->entityManager->flush();
+    }
+
+    public function removePin(WarehouseDevice $device, string $userId): void
+    {
+        $pin = $this->findPin($device, $userId);
+        if ($pin !== null) {
+            $this->entityManager->remove($pin);
+            $this->entityManager->flush();
+        }
+    }
+
+    private function findPin(WarehouseDevice $device, string $userId): ?WarehouseDevicePin
+    {
+        return $this->entityManager->getRepository(WarehouseDevicePin::class)->findOneBy(['device' => $device, 'user' => $userId]);
     }
 
     /** @return list<WarehouseDevice> */
@@ -348,7 +394,7 @@ class WarehouseDeviceService
     {
         $max = \strlen(self::USER_CODE_CHARSET) - 1;
         $out = '';
-        for ($i = 0; $i < 4; $i++) {
+        for ($i = 0; $i < self::USER_CODE_LENGTH; $i++) {
             $out .= self::USER_CODE_CHARSET[random_int(0, $max)];
         }
 

@@ -5,16 +5,92 @@ namespace App\Service;
 use App\Entity\BatchStorageAllocation;
 use App\Entity\MaterialBatch;
 use App\Entity\MaterialItem;
+use App\Entity\User;
+use App\Service\Log\LogService;
+use App\Service\Material\StorageTarget;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
- * Verschiebt Bestand (Allokationen) in eine Kisten-Charge.
+ * Verschiebt Bestand einer Charge zwischen Lagerplätzen (Gestell, Fach, Kiste). Die Menge der Charge bleibt gleich; der Aufrufer flusht.
  */
 class BatchStorageMoveService
 {
     public function __construct(
         private EntityManagerInterface $entityManager,
+        private LogService $logService,
     ) {}
+
+    /**
+     * Umlagern mit Eintrag `batch.moved` im Materialverlauf.
+     *
+     * @param BatchStorageAllocation|null $from null = Menge ohne Allokation (direkter Platz der Charge oder ohne Lagerplatz)
+     * @param list<array{type: string, id: string}> $related zusätzliche Verweise im Verlauf
+     *
+     * @throws \InvalidArgumentException wenn die Menge an der Quelle nicht da ist oder Quelle und Ziel gleich sind
+     */
+    public function move(MaterialBatch $batch, ?BatchStorageAllocation $from, StorageTarget $to, int $qty, array $related = [], ?string $note = null, ?User $actor = null): void
+    {
+        $allocated = array_sum(array_map(static fn (BatchStorageAllocation $a): int => $a->getQty(), $batch->getAllocations()->toArray()));
+        $available = $from !== null ? $from->getQty() : $batch->getQty() - $allocated;
+        if ($qty <= 0 || $qty > $available) {
+            throw new \InvalidArgumentException('Menge muss grösser als 0 und darf nicht grösser als die verfügbare Menge an der Quelle sein (' . $available . ')');
+        }
+        $source = $from !== null
+            ? new StorageTarget($from->getRack(), $from->getSlot(), $from->getContainerBatch())
+            : new StorageTarget($batch->getRack(), $batch->getSlot());
+        if ($source->equals($to)) {
+            throw new \InvalidArgumentException('Quelle und Ziel dürfen nicht identisch sein');
+        }
+
+        if ($from !== null) {
+            $from->setQty($available - $qty);
+            if ($from->getQty() === 0) {
+                $batch->removeAllocation($from);
+                $this->entityManager->remove($from);
+            }
+            $this->allocate($batch, $to, $qty);
+        } elseif ($allocated === 0 && $qty === $available && $to->container === null && ($batch->getIsContainer() || $batch->getMaterialItem()->getIsContainer())) {
+            // Eine ganze Kiste behält einen direkten Platz: ihr Inhalt und die Kistenauswahl richten sich danach
+            $batch->setRack($to->rack);
+            $batch->setSlot($to->slot);
+        } else {
+            if ($available > $qty && $batch->getRack() !== null) {
+                $this->allocate($batch, $source, $available - $qty);
+            }
+            $this->allocate($batch, $to, $qty);
+            $batch->setRack(null);
+            $batch->setSlot(null);
+        }
+
+        $change = static fn (?string $old, ?string $new): array => ['old' => $old, 'new' => $new];
+        $this->logService->material($batch->getMaterialItem(), 'batch.moved', [
+            'batch_id' => $change($batch->getId(), $batch->getId()),
+            'qty_moved' => ['old' => null, 'new' => $qty],
+            'to_rack_id' => $change($source->rack?->getId(), $to->rack?->getId()),
+            'to_slot_id' => $change($source->slot?->getId(), $to->slot?->getId()),
+            'to_container_batch_id' => $change($source->container?->getId(), $to->container?->getId()),
+        ], [['type' => 'batch', 'id' => (string) $batch->getId()], ...$related], $note, $actor);
+    }
+
+    /** Menge der Charge einem Platz zuordnen, ohne sie woanders wegzunehmen. */
+    public function allocate(MaterialBatch $batch, StorageTarget $to, int $qty): void
+    {
+        foreach ($batch->getAllocations() as $a) {
+            if ($to->equals(new StorageTarget($a->getRack(), $a->getSlot(), $a->getContainerBatch()))) {
+                $a->setQty($a->getQty() + $qty);
+
+                return;
+            }
+        }
+        $allocation = (new BatchStorageAllocation())
+            ->setContainerBatch($to->container)
+            ->setRack($to->container === null ? $to->rack : null)
+            ->setSlot($to->container === null ? $to->slot : null)
+            ->setQty($qty)
+            ->setDepartmentId($batch->getMaterialItem()->getDepartmentId());
+        $batch->addAllocation($allocation);
+        $this->entityManager->persist($allocation);
+    }
 
     /**
      * Lose Allokation (ohne container_batch_id) → Ziel-Kiste.

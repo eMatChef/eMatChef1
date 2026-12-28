@@ -225,7 +225,7 @@ class GrossanlassAccessService
 
     public function isGrossanlassHelper(User $user, Department $department): bool
     {
-        return \in_array($this->membershipRole($user, $department) ?? '', ['u', 'b', 'h'], true);
+        return GrossanlassAccessRoles::isHelper($this->membershipRole($user, $department) ?? '');
     }
 
     /** Helfer sehen operative Arbeiten und Fahraufträge erst nach der Freigabe; Planungsrollen sehen alle Status. */

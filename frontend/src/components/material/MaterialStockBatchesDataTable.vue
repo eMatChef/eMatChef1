@@ -133,6 +133,9 @@
           :key="`${item.id}-loc-${locationIndex}`"
           class="location-line"
         >
+          <router-link v-if="entry.comboPath" :to="entry.comboPath" class="location-link-text d-block">
+            {{ t('settings.storage.overviewPartOfCombo', { name: entry.comboName }) }}
+          </router-link>
           <button
             v-if="entry.containerMaterialId"
             type="button"
@@ -144,6 +147,9 @@
           <span v-else>{{ entry.text }}</span>
         </div>
       </div>
+    </template>
+    <template #item.origin="{ item }">
+      <BatchOriginCell :batch="item" />
     </template>
     <template #item.status="{ item }">
       <span class="status-badge" :class="item.status">
@@ -175,6 +181,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { MaterialBatch } from '@/api/materials'
+import BatchOriginCell from '@/components/material/BatchOriginCell.vue'
 import PublicQrTag from '@/components/common/PublicQrTag.vue'
 import TableIconButton from '@/components/common/TableIconButton.vue'
 import SortHeaderButton from '@/components/material/SortHeaderButton.vue'
@@ -192,6 +199,9 @@ export type BatchLocationEntry = {
   containerMaterialId?: string
   containerBatchId?: string | null
   containerSearchSeed?: string
+  /** Kombo, in der die Charge fest verbaut ist (Name und Link) */
+  comboName?: string
+  comboPath?: string
 }
 
 const props = withDefaults(
@@ -266,6 +276,7 @@ const headers = computed(() => {
   h.push(
     { title: '', key: 'label', sortable: false },
     { title: '', key: 'unit_price', sortable: false, width: '120px' },
+    { title: t('components.batchOwnership.origin'), key: 'origin', sortable: false },
     { title: '', key: 'location', sortable: false },
     { title: '', key: 'status', sortable: false, width: '100px' },
     { title: '', key: 'notes', sortable: false },

@@ -87,7 +87,7 @@ import { useI18n } from 'vue-i18n'
 import { EButton } from '@/components/form/base'
 import UserAvatarBadge from '@/components/user/UserAvatarBadge.vue'
 import {
-  filterOnboardingToursForRole,
+  filterOnboardingTours,
   getMissingTourPrerequisites,
   getOnboardingTour,
   groupOnboardingToursByCategory,
@@ -110,7 +110,7 @@ const { t } = useI18n()
 const route = useRoute()
 const authStore = useAuthStore()
 const { startTour: launchTour, canStartToursOnViewport } = useOnboardingTour()
-const { departmentId, profileId, departmentRole } = useDepartmentOnboardingAccess()
+const { departmentId, profileId, tourViewer } = useDepartmentOnboardingAccess()
 const {
   canCreateCampAndEvent,
   isGroupLeaderInDepartment,
@@ -179,7 +179,7 @@ const tourFilterOptions = computed(() => ({
 }))
 
 const visibleTours = computed(() =>
-  filterOnboardingToursForRole(departmentRole.value, tourFilterOptions.value)
+  filterOnboardingTours(tourViewer.value, tourFilterOptions.value)
 )
 
 const groupedTours = computed(() => groupOnboardingToursByCategory(visibleTours.value))
@@ -222,7 +222,7 @@ function missingPrereqs(tourId: OnboardingTourId): OnboardingTourId[] {
   if (!tour) return []
   return getMissingTourPrerequisites(
     tour,
-    departmentRole.value,
+    tourViewer.value,
     completedTourIds.value,
     tourFilterOptions.value
   )

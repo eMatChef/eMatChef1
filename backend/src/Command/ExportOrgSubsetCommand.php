@@ -121,6 +121,14 @@ class ExportOrgSubsetCommand extends Command
             $batchIds = $this->columnValues($batchRows, 'id');
         }
 
+        // Eigentümer ausserhalb des Exports fehlen beim Import; owner_kind bleibt «department»
+        foreach ($batchRows as &$batchRow) {
+            if (!\in_array($batchRow['owner_department_id'], $departmentIds, true)) {
+                $batchRow['owner_department_id'] = null;
+            }
+        }
+        unset($batchRow);
+
         $templateRows = [];
         if ($departmentIds !== []) {
             $templateRows = $this->fetchByValues($conn, 'material_template', 'department_id', $departmentIds);

@@ -240,7 +240,7 @@ final class DepartmentClockControllerTest extends TestCase
 
         $timeline = $this->createMock(\App\Service\Demo\Scenario\DemoTimelineJump::class);
         $timeline->method('jump')->willReturn(['status' => 'none', 'applied' => 0, 'lost' => []]);
-        $controller = new DepartmentClockController($em, new BusinessClock($em, $kernel, [new GrossanlassClockOriginResolver()]), $access, $timeline);
+        $controller = new DepartmentClockController($em, new BusinessClock($em, $kernel, [new GrossanlassClockOriginResolver()]), $access, $timeline, $this->createStub(\App\Service\Demo\Scenario\DemoClockEvents::class));
         $tokenStorage = new TokenStorage();
         $tokenStorage->setToken(new UsernamePasswordToken((new User())->setId('user00000001'), 'api', ['ROLE_USER']));
         $container = new Container();

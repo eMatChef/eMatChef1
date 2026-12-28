@@ -112,6 +112,11 @@
       :can-edit="canEdit"
       :only-favorite-orders="profile.only_favorite_orders"
     />
+
+    <SupplierApiKeys
+      v-if="profile && !loading && !loadError && canEdit && profile.capabilities.includes('repairs')"
+      :company-id="companyId"
+    />
   </div>
 </template>
 
@@ -120,6 +125,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import AddressForm from '@/components/AddressForm.vue'
+import SupplierApiKeys from '@/components/supplier/SupplierApiKeys.vue'
 import SupplierFavoriteDepartments from '@/components/supplier/SupplierFavoriteDepartments.vue'
 import type { AddressFormData } from '@/api/addresses'
 import {

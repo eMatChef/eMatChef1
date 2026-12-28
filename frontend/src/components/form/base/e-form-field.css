@@ -7,6 +7,17 @@
   margin-bottom: 12px;
 }
 
+/* Mindestbreite: In Flex-Zeilen schrumpfen Felder sonst auf ihren Inhalt und schneiden Label und Wert ab.
+   100% begrenzt auf die Zelle, damit schmale Rasterspalten nicht überlaufen. */
+.e-form-field.autosave-field {
+  min-width: min(100%, 8rem);
+}
+
+.e-form-field.autosave-field:has(> .autosave-control .e-select),
+.e-form-field.autosave-field:has(> .autosave-control .e-autocomplete) {
+  min-width: min(100%, 13rem);
+}
+
 /* Vuetify comfortable/default fügt --v-input-padding-top ein → Rahmen rutscht unter externes Label */
 .e-form-field .v-input--density-comfortable,
 .e-form-field .v-input--density-default,

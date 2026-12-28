@@ -5,12 +5,14 @@ namespace App\Service;
 use App\Entity\Activity;
 use App\Entity\ActivityItem;
 use App\Entity\ActivityPackItem;
+use App\Service\Material\MaterialCheckService;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
  * Synchronisiert activity_item.status aus der Pack-Pipeline (activity_pack_item).
  *
  * Zielwerte: ordered, confirmed, packed, at_event, returned
+ * Alle Pack-Buchungen laufen hier durch; darum werden hier auch zurückgekommene Kisten ohne Kontrolle markiert.
  * Legacy-Alias beim Lesen: requested = ordered
  */
 class ActivityItemPipelineStatusService
@@ -23,6 +25,7 @@ class ActivityItemPipelineStatusService
 
     public function __construct(
         private EntityManagerInterface $entityManager,
+        private MaterialCheckService $materialChecks,
     ) {}
 
     public function syncForActivity(Activity $activity): void
@@ -48,6 +51,7 @@ class ActivityItemPipelineStatusService
                 $activityItem->setUpdatedAt(new \DateTime());
             }
         }
+        $this->materialChecks->syncReturns($activity);
     }
 
     /**

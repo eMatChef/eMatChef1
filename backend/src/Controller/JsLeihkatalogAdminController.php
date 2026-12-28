@@ -12,6 +12,7 @@ use App\Entity\MaterialItem;
 use App\Service\JsDotationRulesService;
 use App\Service\JsLeihkatalogCatalogService;
 use App\Service\JsPdfCatalogSyncService;
+use App\Service\Material\MaterialStockService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -28,6 +29,7 @@ class JsLeihkatalogAdminController extends AbstractController
         private JsLeihkatalogCatalogService $catalogService,
         private JsDotationRulesService $dotationRules,
         private JsPdfCatalogSyncService $pdfCatalogSync,
+        private MaterialStockService $stock,
     ) {
     }
 
@@ -117,14 +119,13 @@ class JsLeihkatalogAdminController extends AbstractController
 
         $batch = new MaterialBatch();
         $batch->setMaterialItem($material);
-        $batch->setQty($stockQty);
         $batch->setLabel('J+S Leih-Material');
         $batch->setBatchType('initial');
         $batch->setStatus('active');
         $batch->setAcquiredOn(new \DateTime());
 
         $this->entityManager->persist($material);
-        $this->entityManager->persist($batch);
+        $this->stock->receive($batch, $stockQty);
         $this->entityManager->flush();
 
         return new JsonResponse($this->serializeItem($material), 201);
@@ -167,7 +168,7 @@ class JsLeihkatalogAdminController extends AbstractController
             $stockQty = max(0, (int) $data['stock_qty']);
             $batch = $this->primaryBatchForMaterial($material);
             if ($batch instanceof MaterialBatch) {
-                $batch->setQty($stockQty);
+                $this->stock->count($batch, $stockQty, 'Bestand im J+S-Katalog geändert');
             }
         }
 

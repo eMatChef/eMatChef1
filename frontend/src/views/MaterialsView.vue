@@ -81,6 +81,18 @@
               hide-details
             />
           </v-col>
+          <v-col v-if="uncheckedMaterialIds.size" cols="auto">
+            <v-chip
+              :color="onlyUnchecked ? 'warning' : undefined"
+              :variant="onlyUnchecked ? 'flat' : 'tonal'"
+              :aria-pressed="onlyUnchecked"
+              prepend-icon="mdi-clipboard-alert-outline"
+              data-testid="filter-unchecked"
+              @click="onlyUnchecked = !onlyUnchecked"
+            >
+              {{ t('components.materialCheck.filterUnchecked') }} ({{ uncheckedMaterialIds.size }})
+            </v-chip>
+          </v-col>
           <v-col cols="auto" class="e-filter-row__actions">
             <EButton
               variant="text"
@@ -215,6 +227,7 @@
                   <MaterialListDataTable
                     :items="filteredMaterials"
                     :categories-by-id="categoriesById"
+                    :unchecked-ids="uncheckedMaterialIds"
                     :show-combo-columns="showComboColumns"
                     :show-combo-expand-column="showComboExpandColumn"
                     :show-food-columns="showFoodColumns"
@@ -235,6 +248,7 @@
                   <MaterialListMobile
                     :items="filteredMaterials"
                     :categories-by-id="categoriesById"
+                    :unchecked-ids="uncheckedMaterialIds"
                     :show-combo-expand-column="showComboExpandColumn"
                     :show-food-columns="showFoodColumns"
                     :show-food-expand-column="showFoodExpandColumn"
@@ -391,6 +405,7 @@ import { useScanShowMaterial, type ScanStorageFilter } from '@/composables/scan/
 import { EButton, EDialog, ESelect, ETextField } from '@/components/form/base'
 import { useDetailTabsStore } from '@/stores/detailTabs'
 import { useToast } from '@/composables/useToast'
+import { useMaterialChecks } from '@/composables/useMaterialChecks'
 import { useListSearchQueryRoute } from '@/composables/useListSearchQueryRoute'
 import { useDepartmentLiveRefresh } from '@/composables/useDepartmentLiveRefresh'
 import { useAuthStore } from '@/stores/auth'
@@ -705,12 +720,20 @@ function isComboMaterial(material: Material): boolean {
   return isComboMaterialType(material)
 }
 
+const { checks, loadChecks } = useMaterialChecks()
+const onlyUnchecked = ref(false)
+const uncheckedMaterialIds = computed(() => new Set(
+  checks.value.filter(c => c.unchecked_since).flatMap(c => [c.material_item_id, ...(c.container_material_id ? [c.container_material_id] : [])]),
+))
+
 // Computed
 const filteredMaterials = computed(() => {
-  // 1. Tab-Filter
+  // 1. Tab-Filter («nicht kontrolliert» gilt über alle Reiter, sonst fänden virtuelle Kombos sich unter «Alle Artikel» nicht)
   let result = [...materials.value]
   
-  if (activeTab.value === 'combos') {
+  if (onlyUnchecked.value) {
+    result = result.filter(m => uncheckedMaterialIds.value.has(m.id))
+  } else if (activeTab.value === 'combos') {
     result = result.filter(m => m.material_type === 'physical_combo' || m.material_type === 'virtual_combo')
     // Kombos-Filter: Physisch / Virtuell / Beide
     if (comboFilter.value === 'physical') {
@@ -768,6 +791,7 @@ const filteredMaterials = computed(() => {
 const hasActiveFilters = computed(() => {
   const baseFilters = searchQuery.value
     || scanStorageFilter.value
+    || onlyUnchecked.value
     || (!isUserMaterialsBrowseOnly.value && selectedCategory.value)
     || (!isUserMaterialsBrowseOnly.value && selectedCondition.value)
   const comboTypeFilter = activeTab.value === 'combos' && comboFilter.value !== 'all'
@@ -792,6 +816,8 @@ async function loadData(opts?: { silent?: boolean }) {
     error.value = null
   }
 
+  if (!isUserMaterialsBrowseOnly.value) void loadChecks(deptId)
+
   try {
     const [materialsData, categoriesData] = await Promise.all([
       getMaterials(deptId),
@@ -801,6 +827,7 @@ async function loadData(opts?: { silent?: boolean }) {
     materials.value = materialsData
     categories.value = categoriesData
     writeMaterialsCache(deptId)
+    void refreshComboComponents()
   } catch (err: any) {
     if (!silent) {
       error.value = err.response?.data?.error || t('materialsView.errLoadList')
@@ -822,6 +849,15 @@ useDepartmentLiveRefresh({
     || showPostCreateComboGuideModal.value
     || (isLoading.value && materials.value.length === 0),
 })
+
+/** Umbenannte Artikel und neue Seriennummern: offene Kombos neu laden, zugeklappte beim nächsten Öffnen. */
+async function refreshComboComponents() {
+  const open = [...comboComponentsCache.value.keys()].filter((id) => expandedComboIds.value.includes(id))
+  const loaded = await Promise.all(
+    open.map(async (id) => [id, await getComboComponents(id).catch(() => comboComponentsCache.value.get(id) ?? [])] as const),
+  )
+  comboComponentsCache.value = new Map(loaded)
+}
 
 async function ensureComboComponentsLoaded(materialId: string) {
   if (comboComponentsCache.value.has(materialId)) return
@@ -904,6 +940,7 @@ const { clearSearchFromRoute, stripQueryFromDetailRoute } = useListSearchQueryRo
 function resetFilters() {
   clearSearchFromRoute()
   scanStorageFilter.value = null
+  onlyUnchecked.value = false
   selectedCategory.value = ''
   selectedCondition.value = ''
   comboFilter.value = 'physical'

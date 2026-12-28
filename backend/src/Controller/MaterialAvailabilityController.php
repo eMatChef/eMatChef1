@@ -13,6 +13,7 @@ use App\Service\MaterialAvailabilityReservationQuery;
 use App\Service\MaterialPeriodAvailability;
 use App\Service\Onboarding\OnboardingSandboxVisibility;
 use App\Util\IdGenerator;
+use App\Service\Workshop\WorkshopComboPartsService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -36,6 +37,7 @@ class MaterialAvailabilityController extends AbstractController
         private EntityManagerInterface $entityManager,
         private ComboResolutionService $comboResolution,
         private MaterialPeriodAvailability $periodAvailability,
+        private WorkshopComboPartsService $comboParts,
     ) {}
 
     /**
@@ -1050,7 +1052,7 @@ class MaterialAvailabilityController extends AbstractController
         )));
         $materialIds = array_values(array_filter($materialIds));
 
-        $workshopRepair = $this->workshopRepairQtyByMaterialIds($materialIds);
+        $workshopRepair = $this->workshopRepairQtyByMaterialIds($materialIds, $departmentId);
         $issuedAtEvent = $this->issuedAtEventQtyByMaterialIds(
             $departmentId,
             $materialIds,
@@ -1109,7 +1111,7 @@ class MaterialAvailabilityController extends AbstractController
         if ($materialIds === []) {
             return $availMap;
         }
-        $workshopRepair = $this->workshopRepairQtyByMaterialIds($materialIds);
+        $workshopRepair = $this->workshopRepairQtyByMaterialIds($materialIds, $departmentId);
         $out = [];
         foreach ($availMap as $mid => $avail) {
             $out[$mid] = max(0, (int) $avail - (int) ($workshopRepair[$mid] ?? 0));
@@ -1122,7 +1124,7 @@ class MaterialAvailabilityController extends AbstractController
      * @param list<string> $materialIds
      * @return array<string, int>
      */
-    private function workshopRepairQtyByMaterialIds(array $materialIds): array
+    private function workshopRepairQtyByMaterialIds(array $materialIds, string $departmentId): array
     {
         if ($materialIds === []) {
             return [];
@@ -1152,6 +1154,9 @@ class MaterialAvailabilityController extends AbstractController
             }
             $report = $ticket->getIssueReport();
             $qty = $report ? max(1, $report->getQuantity()) : 1;
+            $map[$mid] = ($map[$mid] ?? 0) + $qty;
+        }
+        foreach ($this->comboParts->forDepartment($departmentId)['pool'] as $mid => $qty) {
             $map[$mid] = ($map[$mid] ?? 0) + $qty;
         }
 

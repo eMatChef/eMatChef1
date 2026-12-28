@@ -22,6 +22,7 @@ export interface RepairOrderTicket {
   actual_cost: string | null
   material_item: { id: string; name: string }
   serial_number: string | null
+  combo_parts?: { name: string; serial_number: string | null; qty: number }[]
 }
 
 export interface RepairOrder {

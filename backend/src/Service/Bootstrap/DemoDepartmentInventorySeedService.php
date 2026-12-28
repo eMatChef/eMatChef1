@@ -14,11 +14,13 @@ use App\Entity\Category;
 use App\Entity\Department;
 use App\Entity\Group;
 use App\Entity\InventoryTask;
+use App\Entity\InventoryTaskLine;
 use App\Entity\MaterialBatch;
 use App\Entity\MaterialComboComponent;
 use App\Entity\MaterialItem;
 use App\Entity\PrintTaskItem;
 use App\Entity\PublicFoundItemMessage;
+use App\Entity\RepairOrder;
 use App\Entity\StorageRack;
 use App\Entity\StorageSlot;
 use App\Entity\SupplierCompany;
@@ -31,6 +33,7 @@ use App\Service\Demo\Organisation\ManagedSpec;
 use App\Service\Demo\Organisation\SyncReport;
 use App\Service\Demo\Scenario\DemoScenarioException;
 use App\Service\Demo\Scenario\SeedContext;
+use App\Service\Material\MaterialStockService;
 use App\Service\Public\PublicCodeService;
 use App\Service\Supplier\SupplierFavoriteService;
 use Doctrine\ORM\EntityManagerInterface;
@@ -62,6 +65,7 @@ class DemoDepartmentInventorySeedService
         private DemoDepartmentActivitySeedService $activities,
         private AccountingCostCenterBootstrapService $costCenterBootstrap,
         private SupplierFavoriteService $supplierFavorites,
+        private MaterialStockService $stock,
         private string $file = self::FILE,
     ) {
     }
@@ -106,12 +110,17 @@ class DemoDepartmentInventorySeedService
         }
 
         $categories = [];
+        // Baum der Kategorievorlage (frontend/src/config/standardCategoryTemplates.ts), Hauptkategorien vor ihren Unterkategorien
         foreach ($def['categories'] as $i => $c) {
+            $parent = isset($c['parent']) ? ($categories[$c['parent']] ?? null) : null;
             $categories[$c['key']] = $this->ensure($context, $report, $p . 'kategorie:' . $c['key'], Category::class, $version,
                 static fn (): Category => (new Category())->setDepartment($department),
-                ['name' => $c['name'], 'sort' => $i * 10],
-                static fn (Category $e): array => ['name' => $e->getName(), 'sort' => $e->getSortOrder()],
-                static function (Category $e, array $d): void { $e->setName($d['name'])->setSortOrder($d['sort']); },
+                ['name' => $c['name'], 'sort' => $i * 10] + ($parent instanceof Category ? ['parent' => $parent->getId()] : []),
+                // parent nur wenn gesetzt, damit der gespeicherte Vergleichswert früherer Syncs gültig bleibt
+                static fn (Category $e): array => ['name' => $e->getName(), 'sort' => $e->getSortOrder()] + ($e->getParentId() !== null ? ['parent' => $e->getParentId()] : []),
+                function (Category $e, array $d): void {
+                    $e->setName($d['name'])->setSortOrder($d['sort'])->setParent(isset($d['parent']) ? $this->entityManager->find(Category::class, $d['parent']) : null);
+                },
             );
         }
 
@@ -160,22 +169,26 @@ class DemoDepartmentInventorySeedService
             $materials[$m['key']] = $material;
             $slot = isset($m['slot']) ? ($slots[$m['slot']] ?? null) : null;
             $supplier = isset($m['supplier']) ? ($contacts[$m['supplier']] ?? null) : null;
+            $owner = isset($m['owner']) ? ($contacts[$m['owner']] ?? null) : null;
             foreach ($this->batchesOf($m) as $suffix => $b) {
-                $batches[$m['key'] . $suffix] = $this->batch($context, $report, $p . 'bestand:' . $m['key'] . $suffix, $material, $b + ['supplier' => $supplier?->getId()], $slot, $department, $sk, $version);
+                $batches[$m['key'] . $suffix] = $this->batch($context, $report, $p . 'bestand:' . $m['key'] . $suffix, $material, $b + ['supplier' => $supplier?->getId(), 'owner' => $owner?->getId()], $slot, $department, $sk, $version);
             }
         }
 
         foreach ($def['combos'] as $combo) {
             $parent = $materials[$combo['key']] ?? null;
-            foreach ($combo['parts'] as $n => [$partKey, $qty]) {
+            foreach ($combo['parts'] as $n => $entry) {
+                [$partKey, $qty] = $entry;
                 $part = $materials[$partKey] ?? null;
+                $partBatch = isset($entry[2]) ? ($batches[$partKey . ':' . strtolower($entry[2])] ?? null) : null;
                 if (!$parent instanceof MaterialItem || !$part instanceof MaterialItem) {
                     continue;
                 }
                 $this->ensure($context, $report, $p . 'kombo:' . $combo['key'] . ':teil:' . ($n + 1), MaterialComboComponent::class, $version,
                     static fn (): MaterialComboComponent => (new MaterialComboComponent())->setParentMaterial($parent)->setComponentMaterial($part)
                         ->setComponentRole($part->getName())->setSortOrder($n)
-                        ->setAssignmentMode($part->getTrackingType() === 'serialized' ? 'on_issue' : 'bulk'),
+                        ->setComponentBatch($partBatch)
+                        ->setAssignmentMode($partBatch !== null ? 'fixed' : ($part->getTrackingType() === 'serialized' ? 'on_issue' : 'bulk')),
                     ['qty' => (int) $qty],
                     static fn (MaterialComboComponent $e): array => ['qty' => $e->getQty()],
                     static function (MaterialComboComponent $e, array $d): void { $e->setQty($d['qty']); },
@@ -184,11 +197,11 @@ class DemoDepartmentInventorySeedService
         }
 
         $this->reservations($context, $report, $p, $materials, $version);
-        $this->tasks($context, $report, $p, $department, $materials, $batches, $version);
+        $this->tasks($context, $report, $p, $department, $materials, $batches, $slots, $version);
         $this->workshop($context, $report, $p, $department, $materials, $batches, $version);
         $this->supplierFavorites($department);
         $this->accounting($context, $report, $p, $department, $materials, $version);
-        $this->joint($context, $report, $p, $department, $materials, $version);
+        $this->joint($context, $report, $p, $version);
         $this->entityManager->flush();
     }
 
@@ -199,13 +212,10 @@ class DemoDepartmentInventorySeedService
     }
 
     /**
-     * Partner-Department (Gruppe, Lagerort, Material) und die Aktivitäten aus `jointActivities`: ein Lager mit Einladung an den
-     * Partner (angenommen, mit Gruppe) und Material aus beiden Departments (Partner-Zeilen mit dem Partner als Einreicher) sowie eine
-     * Aktivität einer eigenen Gruppe. Beide stehen auf «genehmigt»; Ausgabe und Rücknahme spielt die Zeitleiste ab.
-     *
-     * @param array<string, object> $materials
+     * Partner-Department (Gruppe, Lagerort, Material). Die Aktivitäten aus `jointActivities` legt die Zeitleiste an
+     * ({@see createJointActivity()}); der Sync ergänzt hier nur eine angelegte, inzwischen gelöschte Aktivität.
      */
-    private function joint(SeedContext $context, SyncReport $report, string $p, Department $department, array $materials, string $version): void
+    private function joint(SeedContext $context, SyncReport $report, string $p, string $version): void
     {
         $def = $this->def();
         $partnerDef = $def['partner'];
@@ -217,7 +227,7 @@ class DemoDepartmentInventorySeedService
             return;
         }
         $pp = $p . 'partner:';
-        $partnerGroup = $this->ensure($context, $report, $pp . 'gruppe:' . $partnerDef['group']['key'], Group::class, $version,
+        $this->ensure($context, $report, $pp . 'gruppe:' . $partnerDef['group']['key'], Group::class, $version,
             static fn (): Group => (new Group())->setDepartment($partner),
             ['name' => $partnerDef['group']['name']],
             static fn (Group $e): array => ['name' => $e->getName()],
@@ -233,80 +243,132 @@ class DemoDepartmentInventorySeedService
         foreach ($partnerDef['materials'] as $m) {
             $material = $this->material($context, $report, $pp, $partner, $m, $category, $storage, $version);
             if ($material instanceof MaterialItem) {
-                $materials[$partnerDef['prefix'] . ':' . $m['key']] = $material;
-                $this->batch($context, $report, $pp . 'bestand:' . $m['key'], $material, $this->batchesOf($m)[''] + ['supplier' => null], null, $partner, $context->scenarioKey(), $version);
+                $this->batch($context, $report, $pp . 'bestand:' . $m['key'], $material, $this->batchesOf($m)[''] + ['supplier' => null, 'owner' => null], null, $partner, $context->scenarioKey(), $version);
             }
         }
 
-        foreach ($def['jointActivities'] as $n => $a) {
-            $owner = $this->activities->userFor($a['responsible'] ?? 'matwart');
-            $seedKey = $p . self::jointActivityKey($a['key']);
-            $groupRecord = isset($a['group']) ? $context->findRecord($context->scenarioKey() . ':group:' . $a['group']) : null;
-            $group = $groupRecord !== null ? $this->entityManager->find(Group::class, $groupRecord->getEntityId()) : null;
-            $invites = ($a['partner'] ?? false) && $partnerGroup instanceof Group ? [[
-                'id' => $partner->getId(), 'name' => $partner->getName(), 'organisation_name' => '', 'status' => 'accepted',
-                'invited_at' => '2027-02-15T10:00:00+01:00', 'decided_at' => '2027-02-18T19:30:00+01:00', 'decided_by_user_id' => null,
-                'group_id' => $partnerGroup->getId(), 'group_name' => $partnerGroup->getName(),
-            ]] : null;
-            $activity = $this->ensure($context, $report, $seedKey, Activity::class, $version,
-                static function () use ($department, $owner, $n): Activity {
-                    $e = (new Activity())->setDepartment($department)->setNo(101 + $n);
-                    if ($owner instanceof User) {
-                        $e->setCreatedByUser($owner);
-                        $e->setResponsibleUser($owner);
-                    }
+        foreach ($def['jointActivities'] as $a) {
+            $record = $context->findRecord($p . self::jointActivityKey($a['key']));
+            if ($record !== null && $this->entityManager->find(Activity::class, $record->getEntityId()) === null) {
+                $this->createJointActivity($context, $report, $a['key'], $version);
+            }
+        }
+    }
 
-                    return $e;
-                },
-                [
-                    'name' => $a['name'], 'type' => $a['type'], 'status' => Activity::STATUS_APPROVED, 'start' => $a['start'], 'end' => $a['end'],
-                    'group' => $group?->getId(), 'invites' => $invites,
-                ],
-                static fn (Activity $e): array => [
-                    'name' => $e->getName(), 'type' => $e->getType(), 'status' => $e->getStatus(), 'start' => $e->getUsageStart()?->format('Y-m-d H:i:s'),
-                    'end' => $e->getUsageEnd()?->format('Y-m-d H:i:s'), 'group' => $e->getGroupId(), 'invites' => $e->getInvitedDepartments(),
-                ],
-                function (Activity $e, array $d): void {
-                    $e->setName($d['name'])->setType($d['type'])->setStatus($d['status'])
-                        ->setUsageStart(new \DateTime($d['start']))->setUsageEnd(new \DateTime($d['end']))
-                        ->setSubmittedAt(new \DateTime('2027-02-15 10:00:00'))->setApprovedAt(new \DateTime('2027-02-20 09:00:00'))
-                        ->setGroup($d['group'] !== null ? $this->entityManager->find(Group::class, $d['group']) : null);
-                    $e->setInvitedDepartments($d['invites']);
-                },
-            );
-            if (!$activity instanceof Activity) {
+    /** @return array<string, array{name: string, start: string, end: string}> Name und Zeitraum der Aktivitäten der Zeitleiste, je Schlüssel */
+    public function jointActivityPeriods(): array
+    {
+        return array_map(static fn (array $a): array => ['name' => $a['name'], 'start' => $a['start'], 'end' => $a['end']], array_column($this->def()['jointActivities'], null, 'key'));
+    }
+
+    /**
+     * Legt eine Aktivität aus `jointActivities` samt Materialzeilen an (Status «genehmigt»; der Zeitleisten-Schritt «create» setzt sie
+     * danach auf «Entwurf»). Mit `partner` ist das Partner-Department eingeladen (angenommen, mit Gruppe) und Material aus beiden
+     * Departments dabei (Partner-Zeilen mit dem Partner als Einreicher).
+     */
+    public function createJointActivity(SeedContext $context, SyncReport $report, string $key, string $version): Activity
+    {
+        $def = $this->def();
+        $department = $context->requireDepartment();
+        $p = $context->scenarioKey() . ':inventar:';
+        $n = array_search($key, array_column($def['jointActivities'], 'key'), true);
+        if ($n === false) {
+            throw new DemoScenarioException(sprintf('Demo-Inventar: Aktivität «%s» fehlt unter jointActivities.', $key));
+        }
+        $a = $def['jointActivities'][$n];
+        $owner = $this->activities->userFor($a['responsible'] ?? 'matwart');
+        $seedKey = $p . self::jointActivityKey($key);
+        $group = isset($a['group']) ? $this->seeded($context, $context->scenarioKey() . ':group:' . $a['group'], Group::class) : null;
+        $partner = $this->seeded($context, $context->scenarioKey() . ':department:' . $def['partner']['department'], Department::class);
+        $partnerGroup = $this->seeded($context, $p . 'partner:gruppe:' . $def['partner']['group']['key'], Group::class);
+        $invites = ($a['partner'] ?? false) && $partner !== null && $partnerGroup !== null ? [[
+            'id' => $partner->getId(), 'name' => $partner->getName(), 'organisation_name' => '', 'status' => 'accepted',
+            'invited_at' => '2027-03-06T10:00:00+01:00', 'decided_at' => '2027-03-08T19:30:00+01:00', 'decided_by_user_id' => null,
+            'group_id' => $partnerGroup->getId(), 'group_name' => $partnerGroup->getName(),
+        ]] : null;
+        $activity = $this->ensure($context, $report, $seedKey, Activity::class, $version,
+            static function () use ($department, $owner, $n): Activity {
+                $e = (new Activity())->setDepartment($department)->setNo(101 + $n);
+                if ($owner instanceof User) {
+                    $e->setCreatedByUser($owner);
+                    $e->setResponsibleUser($owner);
+                }
+
+                return $e;
+            },
+            [
+                'name' => $a['name'], 'type' => $a['type'], 'status' => Activity::STATUS_APPROVED, 'start' => $a['start'], 'end' => $a['end'],
+                'group' => $group?->getId(), 'invites' => $invites,
+            ],
+            static fn (Activity $e): array => [
+                'name' => $e->getName(), 'type' => $e->getType(), 'status' => $e->getStatus(), 'start' => $e->getUsageStart()?->format('Y-m-d H:i:s'),
+                'end' => $e->getUsageEnd()?->format('Y-m-d H:i:s'), 'group' => $e->getGroupId(), 'invites' => $e->getInvitedDepartments(),
+            ],
+            static function (Activity $e, array $d) use ($group): void {
+                $e->setName($d['name'])->setType($d['type'])->setStatus($d['status'])
+                    ->setUsageStart(new \DateTime($d['start']))->setUsageEnd(new \DateTime($d['end']))->setGroup($group);
+                $e->setInvitedDepartments($d['invites']);
+            },
+        );
+        if (!$activity instanceof Activity) {
+            throw new DemoScenarioException(sprintf('Demo-Inventar: Aktivität «%s» liess sich nicht anlegen.', $key));
+        }
+        $this->entityManager->flush();
+        $this->code(PublicCodeService::ENTITY_ACTIVITY, (string) $activity->getId(), $department, $context->scenarioKey(), $seedKey, true);
+        foreach ($a['items'] as [$materialKey, $qty]) {
+            $material = $this->jointMaterial($context, $materialKey);
+            if ($material === null) {
                 continue;
             }
-            $this->entityManager->flush();
-            $this->code(PublicCodeService::ENTITY_ACTIVITY, (string) $activity->getId(), $department, $context->scenarioKey(), $seedKey, true);
-            foreach ($a['items'] as [$materialKey, $qty]) {
-                $material = $materials[$materialKey] ?? null;
-                if (!$material instanceof MaterialItem) {
-                    continue;
-                }
-                $submitter = $material->getDepartmentId() === $partner->getId() ? $partner : $department;
-                $this->ensure($context, $report, $seedKey . ':' . str_replace(':', '.', $materialKey), ActivityItem::class, $version,
-                    static fn (): ActivityItem => (new ActivityItem())->setActivity($activity)->setMaterialItem($material)->setSubmitterDepartment($submitter)
-                        ->setIsConsumable($material->countsAsConsumableForActivity())->setCreatedByUser($activity->getCreatedByUser())->setStatus('confirmed'),
-                    ['qty' => (int) $qty],
-                    static fn (ActivityItem $e): array => ['qty' => $e->getQuantity()],
-                    static function (ActivityItem $e, array $d): void { $e->setQuantity($d['qty']); },
-                );
-            }
-            $this->entityManager->flush();
-            $activity->setItemCount(\count($this->entityManager->getRepository(ActivityItem::class)->findBy(['activityId' => $activity->getId(), 'parentActivityItemId' => null])));
+            $submitter = $partner !== null && $material->getDepartmentId() === $partner->getId() ? $partner : $department;
+            $this->ensure($context, $report, $seedKey . ':' . str_replace(':', '.', $materialKey), ActivityItem::class, $version,
+                static fn (): ActivityItem => (new ActivityItem())->setActivity($activity)->setMaterialItem($material)->setSubmitterDepartment($submitter)
+                    ->setIsConsumable($material->countsAsConsumableForActivity())->setCreatedByUser($activity->getCreatedByUser())->setStatus('confirmed'),
+                ['qty' => (int) $qty],
+                static fn (ActivityItem $e): array => ['qty' => $e->getQuantity()],
+                static function (ActivityItem $e, array $d): void { $e->setQuantity($d['qty']); },
+            );
         }
+        $this->entityManager->flush();
+        $activity->setItemCount(\count($this->entityManager->getRepository(ActivityItem::class)->findBy(['activityId' => $activity->getId(), 'parentActivityItemId' => null])));
+
+        return $activity;
+    }
+
+    /** Material einer Zeile aus `jointActivities` («sued:<key>» = Partner); null, wenn der Seed es (noch) nicht angelegt hat. */
+    public function jointMaterial(SeedContext $context, string $materialKey): ?MaterialItem
+    {
+        $prefix = $this->def()['partner']['prefix'] . ':';
+        $key = str_starts_with($materialKey, $prefix) ? 'partner:material:' . substr($materialKey, \strlen($prefix)) : 'material:' . $materialKey;
+
+        return $this->seeded($context, $context->scenarioKey() . ':inventar:' . $key, MaterialItem::class);
+    }
+
+    /**
+     * @template T of object
+     *
+     * @param class-string<T> $class
+     *
+     * @return T|null
+     */
+    private function seeded(SeedContext $context, string $seedKey, string $class): ?object
+    {
+        $record = $context->findRecord($seedKey);
+
+        return $record !== null ? $this->entityManager->find($class, $record->getEntityId()) : null;
     }
 
     /**
      * Werkstatt-Fälle an Material bzw. Seriennummer, je ein Fall pro Arbeitsweise und Stand (offen, intern in Arbeit, extern mit
-     * Offerte, Kontrolle, erledigt).
+     * Offerte, Kontrolle, erledigt); zwei externe Fälle stecken im Reparaturauftrag an «Demo Lieferant».
      *
      * @param array<string, MaterialItem>       $materials
      * @param array<string, MaterialBatch|null> $batches
      */
     private function workshop(SeedContext $context, SyncReport $report, string $p, Department $department, array $materials, array $batches, string $version): void
     {
+        $order = $this->repairOrder($context, $report, $p, $department, $version);
+        $templateKeys = array_column($this->def()['materials'], 'repairTemplate', 'key');
         foreach ($this->def()['workshop'] as $w) {
             $material = $materials[$w['material']] ?? null;
             $batch = isset($w['serial']) ? ($batches[$w['material'] . ':' . strtolower($w['serial'])] ?? null) : null;
@@ -314,6 +376,16 @@ class DemoDepartmentInventorySeedService
                 continue;
             }
             $user = isset($w['assigned']) ? $this->activities->userFor($w['assigned']) : null;
+            $repair = [];
+            if (isset($w['checklist'])) {
+                $repair['checklist'] = [
+                    'template_key' => $templateKeys[$w['material']], 'scope' => 'partial', 'active_section_key' => null, 'marker_ids' => [],
+                    'items' => array_map(static fn (int $n): array => ['quantity' => $n], $w['checklist']), 'notes' => '',
+                ];
+            }
+            if (($w['inRepairOrder'] ?? false) && $order instanceof RepairOrder) {
+                $repair['order'] = $order->getId();
+            }
             $this->ensure($context, $report, $p . 'werkstatt:' . $w['key'], WorkshopTicket::class, $version,
                 static fn (): WorkshopTicket => (new WorkshopTicket())->setDepartment($department)->setMaterialItem($material)->setMaterialBatch($batch),
                 [
@@ -322,30 +394,73 @@ class DemoDepartmentInventorySeedService
                     'estimated' => isset($w['estimated']) ? number_format((float) $w['estimated'], 2, '.', '') : null,
                     'actual' => isset($w['actual']) ? number_format((float) $w['actual'], 2, '.', '') : null,
                     'started' => $w['started'] ?? null, 'completed' => $w['completed'] ?? null, 'resolution' => $w['resolution'] ?? null,
-                ],
+                ] + $repair,
                 static fn (WorkshopTicket $e): array => [
                     'title' => $e->getTitle(), 'description' => $e->getDescription(), 'type' => $e->getType(), 'priority' => $e->getPriority(), 'status' => $e->getStatus(),
                     'strategy' => $e->getStrategy(), 'phase' => $e->getPhase(), 'quantity' => $e->getAffectedQuantity(), 'assigned' => $e->getAssignedToUserId(),
                     'estimated' => $e->getEstimatedCost(), 'actual' => $e->getActualCost(), 'started' => $e->getStartedAt()?->format('Y-m-d H:i:s'),
                     'completed' => $e->getCompletedAt()?->format('Y-m-d H:i:s'), 'resolution' => $e->getResolutionNotes(),
-                ],
+                ] + ($e->getRepairChecklist() !== null ? ['checklist' => $e->getRepairChecklist()] : [])
+                    + ($e->getRepairOrder() !== null ? ['order' => $e->getRepairOrder()->getId()] : []),
                 function (WorkshopTicket $e, array $d): void {
                     $e->setTitle($d['title'])->setDescription($d['description'])->setType($d['type'])->setPriority($d['priority'])->setStatus($d['status'])
                         ->setStrategy($d['strategy'])->setPhase($d['phase'])->setAffectedQuantity($d['quantity'])
                         ->setAssignedToUser($d['assigned'] !== null ? $this->entityManager->find(User::class, $d['assigned']) : null)
                         ->setEstimatedCost($d['estimated'])->setActualCost($d['actual'])
                         ->setStartedAt($d['started'] !== null ? new \DateTime($d['started']) : null)
-                        ->setCompletedAt($d['completed'] !== null ? new \DateTime($d['completed']) : null)->setResolutionNotes($d['resolution']);
+                        ->setCompletedAt($d['completed'] !== null ? new \DateTime($d['completed']) : null)->setResolutionNotes($d['resolution'])
+                        ->setRepairChecklist($d['checklist'] ?? null);
+                    $order = isset($d['order']) ? $this->entityManager->find(RepairOrder::class, $d['order']) : null;
+                    $e->setRepairOrder($order);
+                    if ($order instanceof RepairOrder) {
+                        $e->setAssignedToSupplierCompany($order->getSupplierCompany());
+                    }
                 },
             );
         }
     }
 
+    /** Auftrag an «Demo Lieferant», der wegen der Schätzung über dem Kostendach auf die Freigabe des Vereins wartet. */
+    private function repairOrder(SeedContext $context, SyncReport $report, string $p, Department $department, string $version): ?object
+    {
+        $def = $this->def()['repairOrder'];
+
+        return $this->ensure($context, $report, $p . 'reparaturauftrag', RepairOrder::class, $version,
+            function () use ($department): RepairOrder {
+                $order = new RepairOrder($department, $this->demoSupplier(), $this->activities->userFor('matwart'));
+                $order->transition('department', RepairOrder::STATUS_SUBMITTED);
+                $order->transition('supplier', RepairOrder::STATUS_RECEIVED);
+                $order->transition('supplier', RepairOrder::STATUS_IN_PROGRESS);
+
+                return $order;
+            },
+            [
+                'status' => RepairOrder::STATUS_QUOTE_NEEDED, 'company' => $this->demoSupplier()?->getId(), 'delivery' => $def['delivery'], 'note' => $def['note'],
+                'cap' => number_format((float) $def['costCap'], 2, '.', ''), 'estimated' => number_format((float) $def['estimatedTotal'], 2, '.', ''),
+            ],
+            static fn (RepairOrder $e): array => [
+                'status' => $e->getStatus(), 'company' => $e->getSupplierCompany()?->getId(), 'delivery' => $e->getDeliveryMethod(), 'note' => $e->getNote(),
+                'cap' => $e->getCostCap(), 'estimated' => $e->getEstimatedTotal(),
+            ],
+            function (RepairOrder $e, array $d): void {
+                $e->setSupplierCompany($this->demoSupplier())->setDeliveryMethod($d['delivery'])->setNote($d['note'])->setCostCap($d['cap']);
+                // shortcut: ein zurückgesendeter, abgeschlossener oder stornierter Auftrag bleibt so (kein Rückweg in RepairOrder), erst nötig, wenn die Demo ihn zurückspielen soll
+                if (\in_array($e->getStatus(), [RepairOrder::STATUS_IN_PROGRESS, RepairOrder::STATUS_QUOTE_NEEDED], true)) {
+                    $e->applyEstimate($d['estimated']);
+                }
+            },
+        );
+    }
+
+    private function demoSupplier(): ?SupplierCompany
+    {
+        return $this->entityManager->getRepository(SupplierCompany::class)->findOneBy(['manufacturerKey' => DemoSupplierSeedService::MANUFACTURER_KEY]);
+    }
+
     /** Demo-Abteilung und «Demo Lieferant» sind gegenseitig Favoriten (reparaturen-firmen.md, 4.1); idempotent. */
     private function supplierFavorites(Department $department): void
     {
-        $company = $this->entityManager->getRepository(SupplierCompany::class)
-            ->findOneBy(['manufacturerKey' => DemoSupplierSeedService::MANUFACTURER_KEY]);
+        $company = $this->demoSupplier();
         if (!$company instanceof SupplierCompany) {
             return;
         }
@@ -412,35 +527,72 @@ class DemoDepartmentInventorySeedService
      *
      * @param array<string, MaterialItem>       $materials
      * @param array<string, MaterialBatch|null> $batches
+     * @param array<string, StorageSlot>        $slots
      */
-    private function tasks(SeedContext $context, SyncReport $report, string $p, Department $department, array $materials, array $batches, string $version): void
+    private function tasks(SeedContext $context, SyncReport $report, string $p, Department $department, array $materials, array $batches, array $slots, string $version): void
     {
         $def = $this->def();
         foreach ($def['inventoryTasks'] as $t) {
             $lines = [];
-            foreach ($def['materials'] as $m) {
-                if (!str_starts_with((string) ($m['slot'] ?? ''), $t['rack'] . '/') || !isset($materials[$m['key']])) {
+            $rackId = null;
+            foreach ([...$def['materials'], ...$def['combos']] as $m) {
+                $slot = $slots[$m['slot'] ?? ''] ?? null;
+                if ($slot === null || !str_starts_with($m['slot'], $t['rack'] . '/') || !isset($materials[$m['key']])) {
                     continue;
                 }
-                $expected = 0;
-                foreach ($this->batchesOf($m) as $b) {
-                    $expected += $b['status'] === 'active' ? $b['qty'] : 0;
-                }
-                $line = ['id' => 'line_' . (\count($lines) + 1), 'material_item_id' => (string) $materials[$m['key']]->getId(), 'material_name' => $m['name'], 'expected_qty' => $expected];
-                if (\count($lines) < ($t['counted'] ?? 0)) {
-                    $short = ($t['deviation'] ?? null) === $m['key'];
-                    $line['counted_qty'] = $short ? $expected - 2 : $expected;
-                    if ($short) {
-                        $line['notes'] = 'Zwei Stück fehlen, evtl. noch im Lagerküchen-Material.';
+                $rackId = $slot->getRack()->getId();
+                $counts = \count(array_unique(array_column($lines, 'material'))) < ($t['counted'] ?? 0);
+                $short = $counts && ($t['deviation'] ?? null) === $m['key'];
+                foreach ($this->batchesOf($m) as $suffix => $b) {
+                    if ($b['status'] === 'active') {
+                        $lines[] = [
+                            'material' => (string) $materials[$m['key']]->getId(),
+                            'batch' => $materials[$m['key']]->getTrackingType() === 'serialized' ? ($batches[$m['key'] . $suffix] ?? null)?->getId() : null,
+                            'slot' => (string) $slot->getId(),
+                            'expected' => $b['qty'],
+                            'counted' => $counts ? $b['qty'] - ($short ? 2 : 0) : null,
+                            'note' => $short ? 'Zwei Stück fehlen, evtl. noch im Lagerküchen-Material.' : null,
+                        ];
                     }
                 }
-                $lines[] = $line;
             }
+            sort($lines);
             $this->ensure($context, $report, $p . 'inventur:' . $t['key'], InventoryTask::class, $version,
-                static fn (): InventoryTask => (new InventoryTask())->setDepartment($department),
-                ['title' => $t['title'], 'status' => $t['status'], 'lines' => ['lines' => $lines]],
-                static fn (InventoryTask $e): array => ['title' => $e->getTitle(), 'status' => $e->getStatus(), 'lines' => $e->getLinesJson()],
-                static function (InventoryTask $e, array $d): void { $e->setTitle($d['title'])->setStatus($d['status'])->setLinesJson($d['lines']); },
+                static fn (): InventoryTask => (new InventoryTask())->setDepartment($department)->setScope(['type' => 'places', 'ids' => ['r:' . $rackId]]),
+                ['title' => $t['title'], 'status' => $t['status'], 'lines' => $lines],
+                static function (InventoryTask $e): array {
+                    $lines = array_map(static fn (InventoryTaskLine $l): array => [
+                        'material' => (string) $l->getMaterialItem()?->getId(), 'batch' => $l->getBatch()?->getId(), 'slot' => substr($l->getPlaceKey(), 2),
+                        'expected' => $l->getExpectedQty(), 'counted' => $l->getCountedQty(), 'note' => $l->getReasonNote(),
+                    ], $e->getLines()->getValues());
+                    sort($lines);
+
+                    return ['title' => $e->getTitle(), 'status' => $e->getStatus(), 'lines' => $lines];
+                },
+                function (InventoryTask $e, array $d): void {
+                    $e->setTitle($d['title'])->setStatus($d['status'])->getLines()->clear();
+                    if ($d['status'] === InventoryTask::STATUS_COMPLETED) {
+                        $e->complete(new \DateTimeImmutable());
+                    }
+                    foreach ($d['lines'] as $l) {
+                        $material = $this->entityManager->find(MaterialItem::class, $l['material']);
+                        $slot = $this->entityManager->find(StorageSlot::class, $l['slot']);
+                        if ($material === null || $slot === null) {
+                            continue;
+                        }
+                        $rack = $slot->getRack();
+                        $line = new InventoryTaskLine($e, $material, $l['batch'] !== null ? $this->entityManager->find(MaterialBatch::class, $l['batch']) : null,
+                            's:' . $slot->getId(), implode(' · ', [$rack->getStorageAddress()?->getName(), $rack->getName(), $slot->getName()]));
+                        $line->setExpected($l['expected'], 0);
+                        if ($l['counted'] !== null) {
+                            $line->count($l['counted'], $this->activities->userFor('matwart'), new \DateTimeImmutable());
+                        }
+                        if ($l['note'] !== null) {
+                            $line->setReason(InventoryTaskLine::REASON_OTHER, $l['note']);
+                        }
+                        $e->getLines()->add($line);
+                    }
+                },
             );
         }
 
@@ -538,6 +690,7 @@ class DemoDepartmentInventorySeedService
         foreach ($def['workshop'] as $w) {
             $plan['werkstatt:' . $w['key']] = WorkshopTicket::class;
         }
+        $plan['reparaturauftrag'] = RepairOrder::class;
         foreach ($def['accounting']['budget'] as $ccKey => $_) {
             $plan['budget:' . $def['accounting']['budgetYear'] . ':' . $ccKey] = AccountingBudgetLine::class;
         }
@@ -576,7 +729,7 @@ class DemoDepartmentInventorySeedService
         if ($type === 'virtual_combo') {
             return [];
         }
-        $base = ['unit_price' => isset($m['unitPrice']) ? number_format((float) $m['unitPrice'], 2, '.', '') : null, 'expiry' => $m['expiry'] ?? null];
+        $base = ['unit_price' => isset($m['unitPrice']) ? number_format((float) $m['unitPrice'], 2, '.', '') : null, 'expiry' => $m['expiry'] ?? null, 'origin' => $m['origin'] ?? MaterialBatch::ORIGIN_PURCHASE];
         if (isset($m['serials'])) {
             $out = [];
             foreach ($m['serials'] as $serial) {
@@ -612,14 +765,15 @@ class DemoDepartmentInventorySeedService
                 'food' => (bool) ($m['food'] ?? false),
                 'min_stock' => $m['minStock'] ?? null,
                 'pack_unit' => $m['packUnit'] ?? null,
-            ],
+            ] + (isset($m['repairTemplate']) ? ['repair_template' => $m['repairTemplate']] : []),
             static fn (MaterialItem $e): array => [
                 'name' => $e->getName(), 'description' => $e->getDescription(), 'category' => $e->getCategoryId(), 'consumable' => $e->getIsConsumable(),
                 'food' => $e->getIsFood(), 'min_stock' => $e->getMinStock(), 'pack_unit' => $e->getPackUnit(),
-            ],
+                // nur wenn gesetzt, damit der gespeicherte Vergleichswert früherer Syncs gültig bleibt
+            ] + ($e->getRepairTemplateKey() !== null ? ['repair_template' => $e->getRepairTemplateKey()] : []),
             function (MaterialItem $e, array $d): void {
                 $e->setName($d['name'])->setDescription($d['description'])->setIsConsumable($d['consumable'])->setIsFood($d['food'])
-                    ->setMinStock($d['min_stock'])->setPackUnit($d['pack_unit'])
+                    ->setMinStock($d['min_stock'])->setPackUnit($d['pack_unit'])->setRepairTemplateKey($d['repair_template'] ?? null)
                     ->setCategory($d['category'] !== null ? $this->entityManager->find(Category::class, $d['category']) : null);
             },
         );
@@ -638,15 +792,19 @@ class DemoDepartmentInventorySeedService
                 ->setAcquiredOn(new \DateTime(self::ACQUIRED_ON))->setLabel('Demo-Anfangsbestand'),
             $b + ['slot' => $slot?->getId()],
             static fn (MaterialBatch $e): array => [
-                'qty' => $e->getQty(), 'serial' => $e->getSerialNumber(), 'status' => $e->getStatus(), 'unit_price' => $e->getUnitPrice(),
+                'qty' => $e->getQty(), 'serial' => $e->getSerialNumber(), 'status' => $e->getStatus(), 'unit_price' => $e->getUnitValue(),
                 'expiry' => $e->getExpiryDate()?->format('Y-m-d'), 'slot' => $e->getSlotId(), 'supplier' => $e->getSupplierId(),
+                'origin' => $e->getOrigin(), 'owner' => $e->getOwnerAddress()?->getId(),
             ],
             function (MaterialBatch $e, array $d): void {
                 $slot = $d['slot'] !== null ? $this->entityManager->find(StorageSlot::class, $d['slot']) : null;
-                $e->setQty($d['qty'])->setSerialNumber($d['serial'])->setStatus($d['status'])->setUnitPrice($d['unit_price'])
+                $e->setSerialNumber($d['serial'])->setStatus($d['status'])->setUnitValue($d['unit_price'])
                     ->setExpiryDate($d['expiry'] !== null ? new \DateTime($d['expiry']) : null)
                     ->setSlot($slot)->setRack($slot?->getRack())
-                    ->setSupplier($d['supplier'] !== null ? $this->entityManager->find(Address::class, $d['supplier']) : null);
+                    ->setSupplier($d['supplier'] !== null ? $this->entityManager->find(Address::class, $d['supplier']) : null)
+                    ->setOrigin($d['origin'])->setOwner($d['owner'] !== null ? $this->entityManager->find(Address::class, $d['owner']) : null);
+                // ohne ID ist die Charge neu: Eröffnung statt Inventurdifferenz
+                $e->getId() === null ? $this->stock->receive($e, $d['qty']) : $this->stock->count($e, $d['qty'], 'Demo-Daten aktualisiert');
             },
         );
         if (!$batch instanceof MaterialBatch) {
@@ -775,6 +933,7 @@ class DemoDepartmentInventorySeedService
             }
         }
         $materialKeys = [];
+        $serials = array_column($def['materials'], 'serials', 'key');
         foreach ([...$def['materials'], ...$def['combos']] as $m) {
             if (isset($materialKeys[$m['key']]) || !\in_array($m['category'], array_column($def['categories'], 'key'), true)
                 || (isset($m['slot']) && !isset($slotRefs[$m['slot']])) || (!isset($m['serials']) && !isset($m['qty']) && !isset($m['type']))) {
@@ -783,14 +942,18 @@ class DemoDepartmentInventorySeedService
             $materialKeys[$m['key']] = $m['type'] ?? 'physical';
         }
         foreach ($def['combos'] as $combo) {
-            foreach ($combo['parts'] as [$part]) {
-                if (($materialKeys[$part] ?? null) !== 'physical') {
-                    throw new DemoScenarioException(sprintf('Demo-Inventar: Kombo «%s» nennt unbekanntes Einzelmaterial «%s».', $combo['key'], $part));
+            foreach ($combo['parts'] as $entry) {
+                $part = $entry[0];
+                if (($materialKeys[$part] ?? null) !== 'physical' || (isset($entry[2]) && !\in_array($entry[2], $serials[$part] ?? [], true))) {
+                    throw new DemoScenarioException(sprintf('Demo-Inventar: Kombo «%s» nennt unbekanntes Einzelmaterial oder unbekannte Seriennummer «%s».', $combo['key'], $part));
                 }
             }
         }
         $contactKeys = array_column($def['contacts'], 'key');
         foreach ($def['materials'] as $m) {
+            if (isset($m['owner']) && !\in_array($m['owner'], $contactKeys, true)) {
+                throw new DemoScenarioException(sprintf('Demo-Inventar: Material «%s» nennt unbekannten Eigentümer «%s».', $m['key'], $m['owner']));
+            }
             if (isset($m['supplier']) && !\in_array($m['supplier'], $contactKeys, true)) {
                 throw new DemoScenarioException(sprintf('Demo-Inventar: Material «%s» nennt unbekannten Lieferanten «%s».', $m['key'], $m['supplier']));
             }

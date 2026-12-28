@@ -46,6 +46,7 @@
             >
               {{ block.parent_name }}
             </router-link>
+            <span v-if="block.component_serial" class="serial-code">{{ block.component_serial }}</span>
             <span class="combo-derived-qty">
               {{ t('settings.storage.overviewComboQtyInCombo', { qty: block.component_qty }) }}
               <template v-if="block.stored_qty_in_container != null">
@@ -222,6 +223,13 @@
                     </template>
                     <template v-else>
                       <div class="content-main">
+                        <router-link
+                          v-if="row.item.combo_material_id"
+                          class="combo-derived-parent-link"
+                          :to="`/${departmentId}/dep/materials/${row.item.combo_material_id}`"
+                        >
+                          {{ t('settings.storage.overviewPartOfCombo', { name: row.item.combo_name }) }}
+                        </router-link>
                         <template v-if="isContainerStoredItem(row.item)">
                           <span class="container-label">{{ getContainerDisplayLabel(row.item) }}</span>
                           <span class="container-article">{{ row.item.material_name }}</span>
@@ -246,6 +254,7 @@
                           </template>
                         </template>
                       </div>
+                      <span v-if="row.item.serial_number" class="serial-code">{{ row.item.serial_number }}</span>
                       <span class="content-qty">{{ t('settings.storage.overviewLineQty', { qty: row.item.qty }) }}</span>
                       <div
                         class="content-actions"
@@ -595,6 +604,8 @@ function matchesSearch(item: StorageSlotContent): boolean {
     item.container_label || '',
     item.container_batch_id || '',
     item.batch_id || '',
+    item.serial_number || '',
+    item.combo_name || '',
   ]
     .join(' ')
     .toLocaleLowerCase('de-CH')
@@ -1485,8 +1496,9 @@ function openContainerMaterialFromStoredItem(item: StorageSlotContent) {
   navigateToContainerContentTab(containerId)
 }
 
-/** Verschieben: Bulk immer; serialisiert nur im Material-Detail für die eigene Einheit (z. B. phys. Kombi). */
+/** Verschieben: Teile einer Kombo nie einzeln (sie liegen, wo die Kombo liegt); Bulk immer; serialisiert nur im Material-Detail für die eigene Einheit (z. B. phys. Kombi). */
 function rowAllowsMoveForStoredItem(item: StorageSlotContent): boolean {
+  if (item.combo_material_id) return false
   if (item.tracking_type !== 'serialized') return true
   if (!props.allowMoveActions) return false
   const mid = (props.materialId || '').trim()

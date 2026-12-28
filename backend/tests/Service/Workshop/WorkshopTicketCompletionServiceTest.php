@@ -6,6 +6,8 @@ namespace App\Tests\Service\Workshop;
 
 use App\Entity\MaterialItem;
 use App\Entity\WorkshopTicket;
+use App\Service\Activity\ActivityReturnStockService;
+use App\Service\Material\MaterialStockService;
 use App\Service\Workshop\WorkshopPartsUsedValidator;
 use App\Service\Workshop\WorkshopTicketCompletionService;
 use App\Service\Workshop\WorkshopWriteoffRepurposeService;
@@ -126,7 +128,6 @@ class WorkshopTicketCompletionServiceTest extends TestCase
         $em = $this->createMock(EntityManagerInterface::class);
         $em->method('createQueryBuilder')->willReturn($this->stockQueryBuilder(5));
         $em->method('getRepository')->with(MaterialItem::class)->willReturn($materialRepo);
-        $em->expects($this->atLeastOnce())->method('persist');
 
         $service = $this->createCompletionService($em);
         $changes = $service->applyCompletion($ticket, 'repaired', [], new \DateTime(), null);
@@ -141,6 +142,8 @@ class WorkshopTicketCompletionServiceTest extends TestCase
         return new WorkshopTicketCompletionService(
             $em,
             $this->createMock(WorkshopWriteoffRepurposeService::class),
+            $this->createMock(MaterialStockService::class),
+            $this->createMock(ActivityReturnStockService::class),
         );
     }
 

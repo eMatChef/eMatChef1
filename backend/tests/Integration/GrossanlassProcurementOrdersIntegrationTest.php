@@ -128,6 +128,7 @@ final class GrossanlassProcurementOrdersIntegrationTest extends TestCase
             $line = $p->createOrder($d, $u, $lineId, ['supplier' => 'A AG', 'no_quote_reason' => 'Webshop', 'no_quote_reason' => 'Webshop', 'quantity' => 2, 'cost_chf' => 80]);
             self::assertSame('approved', $line['orders'][0]['approval_status']);
             self::assertSame(2, $line['quantity_ordered']);
+            self::assertSame('40.00', $conn->fetchOne('SELECT b.unit_value FROM material_batch b JOIN department_grossanlass_commitment c ON c.material_batch_id = b.id WHERE c.id = ?', [$line['orders'][0]['commitment_id']]), '80 CHF für 2 Stück');
 
             // Darüber: wartet auf die Freigabeperson, deckt noch keinen Bedarf.
             $line = $p->createOrder($d, $u, $lineId, ['supplier' => 'B AG', 'no_quote_reason' => 'Webshop', 'no_quote_reason' => 'Webshop', 'quantity' => 3, 'cost_chf' => 500]);

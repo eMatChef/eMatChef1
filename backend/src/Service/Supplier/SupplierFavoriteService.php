@@ -33,13 +33,35 @@ class SupplierFavoriteService
         $this->toggle($this->requireDepartment($departmentId), $company, SupplierFavorite::OWNER_DEPARTMENT, $favorite, $user);
     }
 
-    /** Firma markiert ein Department als Favorit oder entfernt es. */
-    public function setSupplierFavorite(string $companyId, string $departmentId, bool $favorite, ?User $user): void
+    /**
+     * Firma markiert ein Department als Favorit oder entfernt es.
+     *
+     * @param array<string, mixed> $conditions discount_percent, default_cost_cap; fehlende Felder bleiben unverändert
+     *
+     * @throws \InvalidArgumentException bei ungültigen Konditionen
+     */
+    public function setSupplierFavorite(string $companyId, string $departmentId, bool $favorite, ?User $user, array $conditions = []): void
     {
-        $this->toggle($this->requireDepartment($departmentId), $this->requireCompany($companyId), SupplierFavorite::OWNER_SUPPLIER, $favorite, $user);
+        $values = [];
+        foreach (['discount_percent' => 100.0, 'default_cost_cap' => 99999999.99] as $field => $max) {
+            if (\array_key_exists($field, $conditions)) {
+                $values[$field] = $this->decimal($conditions[$field], $field, $max);
+            }
+        }
+        $row = $this->toggle($this->requireDepartment($departmentId), $this->requireCompany($companyId), SupplierFavorite::OWNER_SUPPLIER, $favorite, $user);
+        if ($row === null || $values === []) {
+            return;
+        }
+        if (\array_key_exists('discount_percent', $values)) {
+            $row->setDiscountPercent($values['discount_percent']);
+        }
+        if (\array_key_exists('default_cost_cap', $values)) {
+            $row->setDefaultCostCap($values['default_cost_cap']);
+        }
+        $this->entityManager->flush();
     }
 
-    /** @return list<array{id: string, name: string, organisation_name: string}> */
+    /** @return list<array{id: string, name: string, organisation_name: string, discount_percent: ?string, default_cost_cap: ?string}> */
     public function listSupplierFavoriteDepartments(string $companyId): array
     {
         return array_map(static function (SupplierFavorite $f): array {
@@ -49,6 +71,8 @@ class SupplierFavoriteService
                 'id' => (string) $d->getId(),
                 'name' => $d->getName(),
                 'organisation_name' => $d->getOrganisation()->getName(),
+                'discount_percent' => $f->getDiscountPercent(),
+                'default_cost_cap' => $f->getDefaultCostCap(),
             ];
         }, $this->favoriteRepository->findDepartmentsFavoredByCompany($companyId));
     }
@@ -59,12 +83,12 @@ class SupplierFavoriteService
      *
      * @param list<SupplierCompany> $companies
      *
-     * @return list<array{id: string, name: string, manufacturer_key: ?string, is_favorite: bool}>
+     * @return list<array{id: string, name: string, manufacturer_key: ?string, is_favorite: bool, default_cost_cap: ?string}>
      */
     public function rankRepairCompaniesForDepartment(array $companies, string $departmentId): array
     {
         $favoriteIds = array_flip($this->favoriteRepository->findCompanyIdsFavoredByDepartment($departmentId));
-        $favoringIds = array_flip($this->favoriteRepository->findCompanyIdsFavoringDepartment($departmentId));
+        $favoring = $this->favoriteRepository->findFavoringCompanies($departmentId);
 
         $items = [];
         foreach ($companies as $company) {
@@ -72,7 +96,7 @@ class SupplierFavoriteService
             if (!$this->isActiveRepairCompany($company)) {
                 continue;
             }
-            if ($company->isOnlyFavoriteOrders() && !isset($favoringIds[$id])) {
+            if ($company->isOnlyFavoriteOrders() && !isset($favoring[$id])) {
                 continue;
             }
             $items[] = [
@@ -80,6 +104,7 @@ class SupplierFavoriteService
                 'name' => $company->getName(),
                 'manufacturer_key' => $company->getManufacturerKey(),
                 'is_favorite' => isset($favoriteIds[$id]),
+                'default_cost_cap' => ($favoring[$id] ?? null)?->getDefaultCostCap(),
             ];
         }
 
@@ -92,22 +117,46 @@ class SupplierFavoriteService
     /** Nimmt die Firma Aufträge dieses Departments an? (Einstellung «nur Aufträge von meinen Favoriten») */
     public function acceptsOrdersFrom(SupplierCompany $company, string $departmentId): bool
     {
-        if (!$company->isOnlyFavoriteOrders()) {
-            return true;
-        }
-
-        return $this->favoriteRepository->findOne($departmentId, (string) $company->getId(), SupplierFavorite::OWNER_SUPPLIER) !== null;
+        return !$company->isOnlyFavoriteOrders() || $this->companyFavors((string) $company->getId(), $departmentId);
     }
 
-    private function toggle(Department $department, SupplierCompany $company, string $side, bool $favorite, ?User $user): void
+    /** Hat die Firma das Department als Favorit? Nur intern verwenden, der Verein erfährt es nicht. */
+    public function companyFavors(string $companyId, string $departmentId): bool
+    {
+        return $this->favoriteRepository->findOne($departmentId, $companyId, SupplierFavorite::OWNER_SUPPLIER) !== null;
+    }
+
+    /** Rabatt in %, den die Firma diesem Department auf ihre Reparaturpreise gibt (0 = Listenpreis). */
+    public function discountPercent(string $companyId, string $departmentId): float
+    {
+        return (float) $this->favoriteRepository->findOne($departmentId, $companyId, SupplierFavorite::OWNER_SUPPLIER)?->getDiscountPercent();
+    }
+
+    private function decimal(mixed $value, string $field, float $max): ?string
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+        if (!is_numeric($value) || (float) $value < 0 || (float) $value > $max) {
+            throw new \InvalidArgumentException(sprintf('%s muss eine Zahl zwischen 0 und %s sein', $field, $max));
+        }
+
+        return number_format((float) $value, 2, '.', '');
+    }
+
+    private function toggle(Department $department, SupplierCompany $company, string $side, bool $favorite, ?User $user): ?SupplierFavorite
     {
         $existing = $this->favoriteRepository->findOne((string) $department->getId(), (string) $company->getId(), $side);
         if ($favorite && $existing === null) {
-            $this->entityManager->persist(new SupplierFavorite($department, $company, $side, $user));
+            $existing = new SupplierFavorite($department, $company, $side, $user);
+            $this->entityManager->persist($existing);
         } elseif (!$favorite && $existing !== null) {
             $this->entityManager->remove($existing);
+            $existing = null;
         }
         $this->entityManager->flush();
+
+        return $existing;
     }
 
     private function isActiveRepairCompany(SupplierCompany $company): bool

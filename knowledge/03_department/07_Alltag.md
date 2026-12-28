@@ -8,7 +8,7 @@ Aufgaben (Inventar, Druck), Werkstatt, Nachrichten, Benachrichtigungen, Statisti
 
 ## Fachlicher Ablauf
 
-1. **Aufgaben:** Inventuraufgaben und Druckaufgaben (Etiketten) werden angelegt, bearbeitet und abgeschlossen (Status `open`, `in_progress`, `completed`, `cancelled`).
+1. **Aufgaben:** Inventuren und Druckaufgaben (Etiketten) werden angelegt, bearbeitet und abgeschlossen (Status `open`, `in_progress`, `completed`, `cancelled`). Eine Inventur läuft in drei Schritten: Umfang wählen, Ort für Ort zählen (mit Scan), Abweichungen prüfen und abschliessen.
 2. **Werkstatt:** Ein Ticket wird für ein defektes Teil angelegt, bekommt Phase und Status (`open`, `in_progress`, `waiting_parts`, `completed`, `cancelled`), kann einem Lieferanten zugeschickt werden; verwendete Teile lassen sich bestellen und empfangen.
 3. **Nachrichten:** Das Postfach des Departments zeigt Nachrichten, gesendete Nachrichten und Statusmeldungen der Aktivitäten.
 4. **Statistik und Suche:** Kennzahlen und eine globale Suche.
@@ -16,12 +16,13 @@ Aufgaben (Inventar, Druck), Werkstatt, Nachrichten, Benachrichtigungen, Statisti
 ## Fachliche Regeln
 
 - `IMPLEMENTIERT` Werkstatt-Ticket mit Triage, Phasenwechsel, Verlauf, öffentlichem Code für das Etikett, Statistik (`WorkshopController`, `WorkshopTicket`, `LogDepWorkshop`, Reparaturvorlagen `DepartmentRepairTemplateController`).
+- `IMPLEMENTIERT` Bei einer Kombo können nur einzelne Unterartikel in die Reparatur gehen; die Kombo ist bis zur Rückkehr oder zum Ersatz «unvollständig» ([docs/workshop](../../docs/workshop/README.md)).
 - `IMPLEMENTIERT` Rechte: Werkstatt, Inventar, Postfach `dep-mw` und `dep-dc` ([02](./02_Mitglieder-und-Rollen.md)).
 
 ## Ist
 
-- `IMPLEMENTIERT` Frontend: `TasksShellView`, `TasksInventoryView`, `TasksPrintView`, `TasksGeneralView`, `WorkshopView`, `NotificationsCenterView`, `StatisticsView`, `GlobalSearchView`, `ContactsView`.
-- `IMPLEMENTIERT` Backend: `InventoryTaskController`, `PrintTaskController`, `DepartmentInboxController`, `MembershipNotificationEmailController`.
+- `IMPLEMENTIERT` Frontend: `TasksShellView`, `TasksInventoryView`, `TasksInventoryCountView`, `TasksPrintView`, `TasksGeneralView`, `WorkshopView`, `NotificationsCenterView`, `StatisticsView`, `GlobalSearchView`, `ContactsView`.
+- `IMPLEMENTIERT` Backend: `InventoryTaskController`, `MaterialCheckController`, `PrintTaskController`, `DepartmentInboxController`, `MembershipNotificationEmailController`.
 
 ## Tests
 

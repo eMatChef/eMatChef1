@@ -11,6 +11,7 @@ use App\Repository\RepairTemplateRepository;
 use App\Repository\SupplierRepairTemplateRepository;
 use App\Security\Voter\SupplierCompanyVoter;
 use App\Service\Supplier\SupplierCompanyAccessService;
+use App\Service\Supplier\SupplierFavoriteService;
 use App\Service\Supplier\SupplierRepairTemplateService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -28,13 +29,15 @@ class SupplierRepairTemplateController extends AbstractController
         private RepairTemplateRepository $repairTemplateRepository,
         private SupplierCompanyAccessService $accessService,
         private SupplierRepairTemplateService $repairTemplateService,
+        private SupplierFavoriteService $favoriteService,
     ) {
     }
 
+    /** Listenpreise; mit `department_id` die Preise, die dieses Department sieht (Favoriten-Rabatt). */
     #[Route('', name: 'list', methods: ['GET'])]
     #[IsGranted('ROLE_USER')]
     #[IsGranted(SupplierCompanyVoter::ACCESS, subject: 'companyId')]
-    public function list(string $companyId): JsonResponse
+    public function list(string $companyId, Request $request): JsonResponse
     {
         $user = $this->requireUser();
         try {
@@ -43,8 +46,11 @@ class SupplierRepairTemplateController extends AbstractController
             return new JsonResponse(['error' => $e->getMessage()], 403);
         }
 
+        $departmentId = trim((string) $request->query->get('department_id', ''));
+        $discount = $departmentId !== '' ? $this->favoriteService->discountPercent($companyId, $departmentId) : 0.0;
+
         return new JsonResponse([
-            'repair_templates' => $this->repairTemplateService->listMergedForCompany($companyId, true),
+            'repair_templates' => $this->repairTemplateService->listMergedForCompany($companyId, true, false, $discount),
         ]);
     }
 
@@ -166,64 +172,23 @@ class SupplierRepairTemplateController extends AbstractController
             return new JsonResponse(['error' => $e->getMessage()], 403);
         }
 
-        $templateKey = strtolower(trim($templateKey));
-        $supplierTemplate = $this->supplierRepairTemplateRepository->findOneByCompanyAndKey($companyId, $templateKey);
-        if (!$supplierTemplate instanceof SupplierRepairTemplate) {
-            return new JsonResponse(['error' => 'Supplier-Vorlage nicht gefunden'], 404);
-        }
-
-        $platform = $this->repairTemplateRepository->findOneByTemplateKey($templateKey);
-        if (!$platform instanceof RepairTemplate) {
-            return new JsonResponse(['error' => 'Plattform-Vorlage nicht gefunden'], 404);
-        }
-
         $data = json_decode($request->getContent(), true);
         if (!\is_array($data)) {
             return new JsonResponse(['error' => 'Ungültige Daten'], 400);
         }
 
-        $structureFields = array_intersect_key(
-            $data,
-            array_flip(['name', 'manufacturer', 'material_class', 'structure_json', 'diagram_json']),
-        );
-        if ($structureFields !== []) {
-            if (!$platform->isOwnedBy($companyId)) {
-                return new JsonResponse(['error' => 'Plattform-Vorlagen können nicht verändert werden; bitte kopieren'], 403);
-            }
-            try {
-                $this->repairTemplateService->updateOwnTemplate($company, $platform, $supplierTemplate, $structureFields);
-            } catch (\InvalidArgumentException $e) {
-                return new JsonResponse(['error' => $e->getMessage()], 400);
-            }
+        try {
+            $supplierTemplate = $this->repairTemplateService->update($company, $templateKey, $data);
+            $this->entityManager->flush();
+        } catch (\OutOfBoundsException $e) {
+            return new JsonResponse(['error' => $e->getMessage()], 404);
+        } catch (\Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException $e) {
+            return new JsonResponse(['error' => $e->getMessage()], 403);
+        } catch (\InvalidArgumentException $e) {
+            return new JsonResponse(['error' => $e->getMessage()], 400);
         }
 
-        if (array_key_exists('prices_json', $data)) {
-            if (!\is_array($data['prices_json'])) {
-                return new JsonResponse(['error' => 'prices_json muss ein Objekt sein'], 400);
-            }
-            $supplierTemplate->setPricesJson($data['prices_json']);
-        }
-
-        if (array_key_exists('services_json', $data)) {
-            if (!\is_array($data['services_json'])) {
-                return new JsonResponse(['error' => 'services_json muss ein Objekt sein'], 400);
-            }
-            $supplierTemplate->setServicesJson($data['services_json']);
-        }
-
-        if (array_key_exists('flat_rate_chf', $data)) {
-            $flat = $data['flat_rate_chf'];
-            $supplierTemplate->setFlatRateChf($flat !== null && $flat !== '' ? (string) $flat : null);
-        }
-
-        if (array_key_exists('is_active', $data)) {
-            $supplierTemplate->setIsActive((bool) $data['is_active']);
-        }
-
-        $supplierTemplate->updateTimestamps();
-        $this->entityManager->flush();
-
-        return new JsonResponse($this->repairTemplateService->serializeMerged($supplierTemplate, $platform, true));
+        return $this->respondMerged($supplierTemplate);
     }
 
     #[Route('/{templateKey}', name: 'delete', methods: ['DELETE'])]

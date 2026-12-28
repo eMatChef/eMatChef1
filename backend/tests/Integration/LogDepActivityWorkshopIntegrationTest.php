@@ -57,7 +57,7 @@ final class LogDepActivityWorkshopIntegrationTest extends TestCase
                 $material = $em->find(MaterialItem::class, self::MAT);
                 self::assertTrue($mw instanceof User && $material instanceof MaterialItem);
 
-                $batch = (new MaterialBatch())->setId(self::BATCH)->setMaterialItem($material)->setQty(1);
+                $batch = (new MaterialBatch())->setId(self::BATCH)->setMaterialItem($material);
                 $activity = (new Activity())->setId(self::ACT)->setDepartment($material->getDepartment())->setName('Pfila')->setType('activity')->setCreatedByUser($mw);
                 $ticket = (new WorkshopTicket())->setDepartment($material->getDepartment())->setMaterialItem($material)->setMaterialBatch($batch)
                     ->setActivity($activity)->setTitle('Zelt flicken')->setType(WorkshopTicket::TYPE_REPAIR);

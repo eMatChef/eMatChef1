@@ -284,12 +284,23 @@ function formatTime(iso: string): string {
   return new Date(iso).toLocaleTimeString(intlLocale(), { hour: '2-digit', minute: '2-digit', second: '2-digit' })
 }
 
+/** Felder mit festen Werten, die übersetzt werden */
+const VALUE_LABELS: Record<string, string> = {
+  'batch.origin': 'components.batchOwnership.origins',
+  'batch.owner_kind': 'components.batchOwnership.owners',
+  'movement.kind': 'components.materialMovements.kinds',
+  'check.occasion': 'components.materialCheck.occasions',
+  'check.result': 'components.materialCheck.results',
+}
+
 function formatValue(val: unknown, field: string): string {
   const text = logFieldValue(selected.value!, field, val, t)
   if (text !== null) return text
   if (val === null || val === undefined || val === '') return t('components.materialDetail.emDash')
   if (typeof val === 'boolean') return val ? t('components.materialDetail.yes') : t('components.materialDetail.no')
   if (typeof val === 'object') return JSON.stringify(val)
+  const label = `${VALUE_LABELS[field]}.${String(val)}`
+  if (field in VALUE_LABELS && te(label)) return t(label)
   return names.value[String(val)] ?? String(val)
 }
 </script>

@@ -911,7 +911,7 @@
                         type="text"
                         class="form-input"
                         :placeholder="t('components.materialCreateWizard.phSearchSupplier')"
-                        @input="searchSuppliers"
+                        @input="filterSuppliers"
                         @focus="showSupplierDropdown = true"
                         @blur="hideSupplierDropdownDelayed"
                       />
@@ -2315,7 +2315,7 @@
                           type="text" 
                           class="form-input"
                           :placeholder="t('components.materialCreateWizard.phSearchSupplier')"
-                          @input="searchSuppliers"
+                          @input="filterSuppliers"
                           @focus="showSupplierDropdown = true"
                           @blur="hideSupplierDropdownDelayed"
                         />
@@ -2767,7 +2767,7 @@
                           type="text" 
                           class="form-input"
                           :placeholder="t('components.materialCreateWizard.phSearchSupplier')"
-                          @input="searchSuppliers"
+                          @input="filterSuppliers"
                           @focus="showSupplierDropdown = true"
                           @blur="hideSupplierDropdownDelayed"
                         />
@@ -3242,21 +3242,13 @@ import { createCategory, getCategories, type Category } from '@/api/categories'
 import { getWorkshopSettings } from '@/api/departmentSettings'
 import {
   createStorageRack,
-  getRackContents,
-  getStorageOverview,
   getContainerBatchContents,
   getContainerBatches,
   type StorageRack,
   type StorageSlot,
-  type StorageOverviewResponse,
   type ContainerBatchContentsResponse,
 } from '@/api/storageLocations'
 import { isContainerNamedStorageSlot } from '@/utils/storageSlotDisplay'
-import {
-  formatFachSelectPreviewLine,
-  formatRackSlotsDirectPreview,
-  summarizeMaterialsForPreview,
-} from '@/utils/storageSlotContentPreview'
 import {
   formatContainerBatchOptionFullLabel,
   formatContainerBatchSelectLabel,
@@ -3317,8 +3309,11 @@ import { createBasicMaterialLookupFetcher } from '@/composables/useMaterialLooku
 import GlobalSearchInput from '@/components/common/GlobalSearchInput.vue'
 import type { SearchSuggestion } from '@/composables/useSearchNavigation'
 import { useStorageStructure } from '@/composables/useStorageStructure'
+import { newAllocationRow, useAllocationRows, type AllocationRow } from '@/composables/useAllocationRows'
+import { useSerialEntries, type SerialEntry } from '@/composables/useSerialEntries'
+import { useStoragePreviews } from '@/composables/useStoragePreviews'
+import { useSupplierPicker } from '@/composables/useSupplierPicker'
 import { unitPriceFromPackSaleChf } from '@/utils/packPricing'
-import { localizedBarcodeScannerError } from '@/utils/barcodeScannerErrors'
 import { buildMaterialWizardPrefillFromMaterial } from '@/utils/materialWizardPrefill'
 import { ONBOARDING_TOUR_QUERY, ONBOARDING_TOUR_STEP_QUERY } from '@/config/onboardingTours'
 import '@/styles/material-wizard.css'
@@ -3433,24 +3428,34 @@ const isCreatingRack = ref(false)
 /** Alle Regale der Abteilung (wird aus useStorageStructure.loadRacks gefüllt) */
 const allStorageRacks = ref<StorageRack[]>([])
 const storageSlots = ref<StorageSlot[]>([])
-const rackPreviewTitles = ref<Record<string, string>>({})
-const slotPreviewTitles = ref<Record<string, string>>({})
-const containerPreviewTitles = ref<Record<string, string>>({})
-const storageOverviewCache = ref<StorageOverviewResponse | null>(null)
-
-// Allokationen für mehrere Lagerplätze (Bulk)
-interface AllocationRow {
-  id: number
-  mode: 'slot' | 'kiste'
-  storage_address_id: string
-  rack_id: string
-  slot_id: string
-  container_batch_id: string
-  qty: number
-}
-let allocationIdCounter = 0
-const initialAllocations = ref<AllocationRow[]>([])
+const {
+  allocationRows: initialAllocations,
+  allocationSum,
+  allocationSumValid,
+  appendAllocationRow,
+  setAllocationRowMode,
+  onAllocationStorageAddressChange,
+} = useAllocationRows(() => formData.initial_qty)
 const containerBatches = ref<import('@/api/storageLocations').ContainerBatch[]>([])
+const {
+  rackPreviewTitles,
+  slotPreviewTitles,
+  prefetchStorageOverview: prefetchContainerPreviews,
+  prefetchRackPreview,
+  prefetchSlotPreview,
+  prefetchSlotPreviewsForRack,
+  prefetchVisibleRackPreviews,
+  formatRackOptionLabel,
+  formatSlotOptionLabel,
+  getRackPreviewTitle,
+  getSlotPreviewTitle,
+  getContainerPreviewTitle,
+} = useStoragePreviews(() => props.departmentId, containerBatches, {
+  loading: () => t('components.materialCreateWizard.previewHoverLoading'),
+  pickRack: () => t('components.materialCreateWizard.pickRackShort'),
+  pickSlot: () => t('components.materialCreateWizard.pickSlotShort'),
+  pickContainer: () => t('components.materialCreateWizard.pickBoxShort'),
+})
 
 function normalizeAllocationRowsToTotal() {
   if (!formData.split_allocations) return
@@ -3473,15 +3478,11 @@ function normalizeAllocationRowsToTotal() {
     if (q0 > 0 && q0 < formData.initial_qty) {
       initialAllocations.value = [
         sanitizedRows[0],
-        {
-          id: ++allocationIdCounter,
+        newAllocationRow({
           mode: sanitizedRows[0].mode,
           storage_address_id: sanitizedRows[0].storage_address_id || getPreferredStorageAddressId(),
-          rack_id: '',
-          slot_id: '',
-          container_batch_id: '',
           qty: formData.initial_qty - q0,
-        },
+        }),
       ]
       return
     }
@@ -3494,28 +3495,10 @@ function normalizeAllocationRowsToTotal() {
   initialAllocations.value = sanitizedRows
 }
 
-function setAllocationRowMode(row: AllocationRow, mode: 'slot' | 'kiste') {
-  if (row.mode === mode) return
-  row.mode = mode
-  row.rack_id = ''
-  row.slot_id = ''
-  row.container_batch_id = ''
-}
-
 function addAllocationRow() {
   const remainingQty = Math.max(formData.initial_qty - allocationSum.value, 0)
   if (remainingQty <= 0) return
-  const lastRow = initialAllocations.value[initialAllocations.value.length - 1]
-  const lastMode = lastRow?.mode ?? 'slot'
-  initialAllocations.value.push({
-    id: ++allocationIdCounter,
-    mode: lastMode,
-    storage_address_id: lastRow?.storage_address_id ?? getPreferredStorageAddressId(),
-    rack_id: '',
-    slot_id: '',
-    container_batch_id: '',
-    qty: remainingQty
-  })
+  appendAllocationRow(remainingQty, getPreferredStorageAddressId())
 }
 
 function removeAllocationRow(id: number) {
@@ -3551,15 +3534,6 @@ function getRacksForAllocationRow(row: AllocationRow): StorageRack[] {
   if (!row.storage_address_id) return allStorageRacks.value
   return allStorageRacks.value.filter((rack) => rack.storage_address_id === row.storage_address_id)
 }
-
-function onAllocationStorageAddressChange(row: AllocationRow) {
-  row.rack_id = ''
-  row.slot_id = ''
-}
-
-const allocationSum = computed(() =>
-  initialAllocations.value.reduce((sum, r) => sum + (r.qty || 0), 0)
-)
 const canAddAllocationRow = computed(() =>
   formData.initial_qty > 0 && allocationSum.value < formData.initial_qty
 )
@@ -3574,9 +3548,6 @@ const hasInvalidAllocationRows = computed(() =>
   }),
 )
 const hasRelevantAllocationRows = computed(() => relevantAllocationRows.value.length > 0)
-const allocationSumValid = computed(() =>
-  formData.initial_qty > 0 && allocationSum.value === formData.initial_qty
-)
 
 // Hersteller Autocomplete
 const manufacturerSearch = ref('')
@@ -3586,11 +3557,17 @@ const filteredManufacturers = ref<Address[]>([])
 const selectedManufacturer = ref<Address | null>(null)
 
 // Lieferant Autocomplete
-const supplierSearch = ref('')
-const showSupplierDropdown = ref(false)
-const allSuppliers = ref<Address[]>([])
-const filteredSuppliers = ref<Address[]>([])
-const selectedSupplier = ref<Address | null>(null)
+const {
+  allSuppliers,
+  filteredSuppliers,
+  supplierSearch,
+  showSupplierDropdown,
+  selectedSupplier,
+  filterSuppliers,
+  selectSupplier,
+  clearSupplier,
+  hideSupplierDropdownDelayed,
+} = useSupplierPicker((id) => { formData.supplier_id = id })
 
 // Kombinations-Materialien
 const comboMaterialSearch = ref('')
@@ -4330,36 +4307,42 @@ watch(
 )
 
 // Seriennummern für serialisierte Artikel
-interface SerialNumberEntry {
-  id: number
-  serial_number: string
-  label: string
-  notes: string
+interface SerialNumberEntry extends SerialEntry {
   /** eMatChef-/Intern-Code (scanbar) */
   barcode_tag: string
   /** Hersteller-/Fremdcode / EAN (scanbar) */
   ean: string
   /** Diese Instanz ist ein Behälter (erscheint in Container-Listen) */
   is_container: boolean
-  location_mode: 'slot' | 'kiste'
-  storage_address_id: string
-  rack_id: string
-  slot_id: string
-  container_batch_id: string
 }
-const serialNumbers = ref<SerialNumberEntry[]>([])
-let serialIdCounter = 0
-const serialScannerActive = ref(false)
-const serialScannerTargetId = ref<number | null>(null)
+const {
+  serialEntries: serialNumbers,
+  serialScannerActive,
+  serialLocationSameForAll,
+  serialAutoGenerateEnabled,
+  autoGenPrefix,
+  autoGenStart,
+  autoGenPad,
+  autoGenCount,
+  autoGenPreview,
+  serializedQty,
+  hasIncompleteSerialLocations: hasInvalidSerialLocations,
+  addSerialNumber,
+  removeSerialNumber,
+  generateSerialNumbers,
+  onSerialEntryStorageAddressChange,
+  openSerialScannerFor,
+  toggleSerialScanner,
+  onSerialDetected,
+  onSerialScannerError,
+  resetSerialEntries,
+} = useSerialEntries<SerialNumberEntry>({
+  createEntry: (base) => ({ ...base, barcode_tag: '', ean: '', is_container: serialAllAsContainers.value }),
+  preferredStorageAddressId: getPreferredStorageAddressId,
+  defaultPrefix: () => suggestedSerialPrefix.value,
+  appendRowAfterScan: true,
+})
 const showExpiryDateForNonFood = ref(false)
-
-// Automatisch erzeugen
-const autoGenPrefix = ref('')
-const autoGenStart = ref(1)
-const autoGenPad = ref(3)
-const autoGenCount = ref(5)
-const serialAutoGenerateEnabled = ref(false)
-const serialLocationSameForAll = ref(true)
 const serialAllAsContainers = ref(false)
 
 watch(serialAllAsContainers, (value) => {
@@ -4439,57 +4422,6 @@ function applyWizardStockPrefs() {
   if (typeof prefs.serialAllAsContainers === 'boolean') serialAllAsContainers.value = prefs.serialAllAsContainers
 }
 
-const autoGenPreview = computed(() => {
-  const prefix = (autoGenPrefix.value || '').trim() || suggestedSerialPrefix.value
-  const start = Math.max(1, autoGenStart.value)
-  const pad = Math.max(1, Math.min(6, autoGenPad.value || 3))
-  const count = Math.max(1, Math.min(100, autoGenCount.value || 1))
-  if (count <= 2) {
-    return Array.from({ length: count }, (_, i) => prefix + String(start + i).padStart(pad, '0')).join(', ')
-  }
-  const first = prefix + String(start).padStart(pad, '0')
-  const last = prefix + String(start + count - 1).padStart(pad, '0')
-  return `${first} … ${last} (${count} Stk.)`
-})
-
-function generateSerialNumbers() {
-  const prefix = (autoGenPrefix.value || '').trim() || suggestedSerialPrefix.value
-  const start = Math.max(1, autoGenStart.value)
-  const pad = Math.max(1, Math.min(6, autoGenPad.value || 3))
-  const count = Math.max(1, Math.min(100, autoGenCount.value || 1))
-  serialNumbers.value = Array.from({ length: count }, (_, i) => ({
-    id: ++serialIdCounter,
-    serial_number: prefix + String(start + i).padStart(pad, '0'),
-    label: '',
-    notes: '',
-    barcode_tag: '',
-    ean: '',
-    is_container: serialAllAsContainers.value,
-    location_mode: 'slot',
-    storage_address_id: getPreferredStorageAddressId(),
-    rack_id: '',
-    slot_id: '',
-    container_batch_id: ''
-  }))
-}
-
-function addSerialNumber() {
-  serialNumbers.value.push({
-    id: ++serialIdCounter,
-    serial_number: '',
-    label: '',
-    notes: '',
-    barcode_tag: '',
-    ean: '',
-    is_container: serialAllAsContainers.value,
-    location_mode: 'slot',
-    storage_address_id: getPreferredStorageAddressId(),
-    rack_id: '',
-    slot_id: '',
-    container_batch_id: ''
-  })
-}
-
 function ensureInitialSerialRow() {
   if (serialNumbers.value.length === 0) {
     addSerialNumber()
@@ -4505,28 +4437,12 @@ function getPreferredStorageAddressId(): string {
   return formData.storage_address_id || storageAddresses.value[0]?.id || ''
 }
 
-function onSerialEntryStorageAddressChange(entry: SerialNumberEntry) {
-  entry.rack_id = ''
-  entry.slot_id = ''
-}
-
 async function onSerialEntryRackChange(entry: SerialNumberEntry) {
   entry.slot_id = ''
   if (entry.rack_id) {
     await loadSlotsForRack(String(entry.rack_id))
   }
 }
-
-const hasInvalidSerialLocations = computed(() =>
-  !serialLocationSameForAll.value &&
-  serialNumbers.value
-    .filter((entry) => entry.serial_number.trim())
-    .some((entry) =>
-      entry.location_mode === 'kiste'
-        ? !entry.container_batch_id
-        : (!entry.rack_id || !entry.slot_id)
-    )
-)
 
 const duplicateSerialNumbers = computed(() => {
   const counts = new Map<string, number>()
@@ -4560,66 +4476,6 @@ function getSerialRowTitle(entry: SerialNumberEntry, index: number): string {
   const n = index + 1
   return sn ? t(`${m}.serialRowTitleWithSn`, { n, sn }) : t(`${m}.serialRowTitleNumberOnly`, { n })
 }
-
-function removeSerialNumber(id: number) {
-  serialNumbers.value = serialNumbers.value.filter(s => s.id !== id)
-  if (serialScannerTargetId.value === id) {
-    serialScannerTargetId.value = null
-  }
-}
-
-function openSerialScannerFor(id: number) {
-  serialScannerTargetId.value = id
-  serialScannerActive.value = true
-}
-
-function stopSerialScanner() {
-  serialScannerActive.value = false
-}
-
-function toggleSerialScanner() {
-  if (serialScannerActive.value) {
-    stopSerialScanner()
-    return
-  }
-  const firstEmpty = serialNumbers.value.find(s => !s.serial_number.trim())
-  serialScannerTargetId.value = firstEmpty?.id ?? serialNumbers.value[0]?.id ?? null
-  if (!serialScannerTargetId.value) {
-    addSerialNumber()
-    serialScannerTargetId.value = serialNumbers.value[serialNumbers.value.length - 1]?.id ?? null
-  }
-  serialScannerActive.value = true
-}
-
-function onSerialDetected(payload: { text: string }) {
-  const value = payload.text.trim()
-  if (!value) return
-
-  let target = serialNumbers.value.find(s => s.id === serialScannerTargetId.value)
-  if (!target) {
-    target = serialNumbers.value.find(s => !s.serial_number.trim())
-  }
-  if (!target) {
-    addSerialNumber()
-    target = serialNumbers.value[serialNumbers.value.length - 1]
-  }
-
-  target.serial_number = value
-
-  const nextEmpty = serialNumbers.value.find(s => !s.serial_number.trim())
-  serialScannerTargetId.value = nextEmpty?.id ?? null
-  if (!nextEmpty) {
-    addSerialNumber()
-    serialScannerTargetId.value = serialNumbers.value[serialNumbers.value.length - 1]?.id ?? null
-  }
-}
-
-function onSerialScannerError(message: string) {
-  toast.error(localizedBarcodeScannerError(message, t))
-}
-
-// Automatisch initial_qty bei Seriennummern aktualisieren
-const serializedQty = computed(() => serialNumbers.value.filter(s => s.serial_number.trim()).length)
 const stockInputReady = computed(() => {
   if (formData.tracking_type === 'serialized') return serializedQty.value > 0
   return formData.initial_qty > 0
@@ -5597,17 +5453,8 @@ function resetForm(options: { restoreStockPrefs?: boolean } = {}) {
   categorySearch.value = ''
   selectedCategory.value = null
   // Seriennummern zurücksetzen
-  serialNumbers.value = []
-  serialIdCounter = 0
-  serialScannerActive.value = false
-  serialScannerTargetId.value = null
-  serialLocationSameForAll.value = true
+  resetSerialEntries()
   serialAllAsContainers.value = false
-  serialAutoGenerateEnabled.value = false
-  autoGenPrefix.value = ''
-  autoGenStart.value = 1
-  autoGenPad.value = 3
-  autoGenCount.value = 5
   // Template-Modus zurücksetzen
   isFromTemplate.value = false
   selectedTemplate.value = null
@@ -6099,136 +5946,6 @@ function suggestedArticleNameFromContainerBatch(cb: import('@/api/storageLocatio
   return (cb.material_name || '').trim() || 'Kombination'
 }
 
-function resolveContainerBatchLabel(containerBatchId: string): string {
-  const cb = containerBatches.value.find((c) => c.id === containerBatchId)
-  if (!cb) return ''
-  return (cb.label || cb.serial_number || cb.display_label || cb.material_name || '').trim()
-}
-
-function formatSlotOptionLabel(rackId: string, slot: StorageSlot): string {
-  const key = `${rackId}:${String(slot.id)}`
-  const preview = (slotPreviewTitles.value[key] || '').trim()
-  const base = slot.name
-  if (preview) {
-    return `${base} · ${preview}`
-  }
-  return base
-}
-
-function formatRackOptionLabel(rack: StorageRack): string {
-  // Nur Gestellname in der Liste — Inhaltsvorschau bleibt im title-Tooltip (weniger Verwirrung).
-  return rack.name
-}
-
-async function prefetchRackPreview(rackId: string) {
-  if (!rackId || rackPreviewTitles.value[rackId]) return
-  if (!storageOverviewCache.value) {
-    storageOverviewCache.value = await getStorageOverview(props.departmentId).catch(() => null)
-  }
-  const overviewRack = storageOverviewCache.value?.racks?.find((r) => r.id === rackId)
-  const resolve = (id: string) => resolveContainerBatchLabel(id)
-
-  let text = ''
-  if (overviewRack?.slots?.length) {
-    text = formatRackSlotsDirectPreview(overviewRack.slots, resolve).trim()
-  }
-  if (!text) {
-    const data = await getRackContents(rackId).catch(() => null)
-    const items = (data?.contents || []).map((c: { material_name: string; qty: number }) => ({
-      material_name: c.material_name || t('common.material'),
-      qty: Number(c.qty || 0),
-    }))
-    text = summarizeMaterialsForPreview(items)
-  }
-  if (!text.trim()) text = 'Leer'
-
-  rackPreviewTitles.value = {
-    ...rackPreviewTitles.value,
-    [rackId]: text,
-  }
-}
-
-async function prefetchSlotPreview(rackId: string, slotId: string) {
-  if (!rackId || !slotId) return
-  const key = `${rackId}:${slotId}`
-  if (slotPreviewTitles.value[key]) return
-  if (!storageOverviewCache.value) {
-    storageOverviewCache.value = await getStorageOverview(props.departmentId).catch(() => null)
-  }
-  const rack = storageOverviewCache.value?.racks?.find((r) => r.id === rackId)
-  const slot = rack?.slots?.find((s) => String(s.id) === String(slotId))
-  const line = formatFachSelectPreviewLine(slot?.contents || [])
-  slotPreviewTitles.value = {
-    ...slotPreviewTitles.value,
-    [key]: line,
-  }
-}
-
-async function prefetchVisibleRackPreviews(racks: StorageRack[]) {
-  const sample = racks.slice(0, 20)
-  await Promise.all(sample.map((rack) => prefetchRackPreview(rack.id)))
-}
-
-async function prefetchSlotPreviewsForRack(rackId: string) {
-  if (!rackId) return
-  if (!storageOverviewCache.value) {
-    storageOverviewCache.value = await getStorageOverview(props.departmentId).catch(() => null)
-  }
-  const rack = storageOverviewCache.value?.racks?.find((r) => r.id === rackId)
-  if (!rack?.slots?.length) return
-  const next: Record<string, string> = { ...slotPreviewTitles.value }
-  for (const slot of rack.slots) {
-    const key = `${rackId}:${String(slot.id)}`
-    if (next[key]) continue
-    next[key] = formatFachSelectPreviewLine(slot.contents || [])
-  }
-  slotPreviewTitles.value = next
-}
-
-async function prefetchContainerPreviews() {
-  if (!containerBatches.value.length) return
-  if (!storageOverviewCache.value) {
-    storageOverviewCache.value = await getStorageOverview(props.departmentId).catch(() => null)
-  }
-  const grouped: Record<string, Array<{ material_name: string; qty: number }>> = {}
-  for (const rack of storageOverviewCache.value?.racks || []) {
-    for (const slot of rack.slots || []) {
-      for (const content of slot.contents || []) {
-        const containerId = (content.container_batch_id || '').trim()
-        if (!containerId) continue
-        if (!grouped[containerId]) grouped[containerId] = []
-        grouped[containerId].push({
-          material_name: content.material_name || t('common.material'),
-          qty: Number(content.qty || 0),
-        })
-      }
-    }
-  }
-  const next: Record<string, string> = { ...containerPreviewTitles.value }
-  for (const cb of containerBatches.value) {
-    if (next[cb.id]) continue
-    next[cb.id] = summarizeMaterialsForPreview(grouped[cb.id] || [])
-  }
-  containerPreviewTitles.value = next
-}
-
-function getContainerPreviewTitle(containerBatchId: string): string {
-  if (!containerBatchId) return t('components.materialCreateWizard.pickBoxShort')
-  const cb = containerBatches.value.find((c) => c.id === containerBatchId)
-  if (cb) return formatContainerBatchOptionFullLabel(cb)
-  return containerPreviewTitles.value[containerBatchId] || t('components.materialCreateWizard.previewHoverLoading')
-}
-
-function getRackPreviewTitle(rackId: string): string {
-  if (!rackId) return t('components.materialCreateWizard.pickRackShort')
-  return rackPreviewTitles.value[rackId] || t('components.materialCreateWizard.previewHoverLoading')
-}
-
-function getSlotPreviewTitle(rackId: string, slotId: string): string {
-  if (!slotId) return t('components.materialCreateWizard.pickSlotShort')
-  return slotPreviewTitles.value[`${rackId}:${slotId}`] || t('components.materialCreateWizard.previewHoverLoading')
-}
-
 /** Ein Handler: zuerst rack_id setzen, dann Slots laden (kein zweites rackChange-Event nötig). */
 async function onStorageLocationRackUpdate(rackId: string) {
   const rid = String(rackId ?? '').trim()
@@ -6353,35 +6070,6 @@ async function handleCategorySaved(newCategory: Category) {
   // Neue Kategorie auswählen
   selectCategory(newCategory)
   categoryModalDefaultName.value = ''
-}
-
-// Lieferant Suche
-function searchSuppliers() {
-  const query = supplierSearch.value.toLowerCase().trim()
-  if (!query) {
-    filteredSuppliers.value = allSuppliers.value.slice(0, 10)
-    return
-  }
-  filteredSuppliers.value = allSuppliers.value
-    .filter(a => (a.name?.toLowerCase().includes(query)) || (a.company?.toLowerCase().includes(query)))
-    .slice(0, 10)
-}
-
-function selectSupplier(addr: Address) {
-  selectedSupplier.value = addr
-  supplierSearch.value = addr.name || addr.company || ''
-  showSupplierDropdown.value = false
-  formData.supplier_id = addr.id
-}
-
-function clearSupplier() {
-  selectedSupplier.value = null
-  supplierSearch.value = ''
-  formData.supplier_id = ''
-}
-
-function hideSupplierDropdownDelayed() {
-  setTimeout(() => { showSupplierDropdown.value = false }, 200)
 }
 
 const virtualComboHasStockArticle = computed(() =>
@@ -7753,6 +7441,7 @@ async function handleSubmit() {
         initial_expiry_date: expiryDatePayload,
         initial_unit_price: resolveWizardStoredUnitPrice() ?? undefined,
         initial_supplier_id: formData.supplier_id || undefined,
+        initial_receipt_ref: formData.invoice_number.trim() || undefined,
         ...(formData.split_allocations && hasRelevantAllocationRows.value && allocationSumValid.value && !hasInvalidAllocationRows.value
           ? {
               initial_allocations: initialAllocations.value

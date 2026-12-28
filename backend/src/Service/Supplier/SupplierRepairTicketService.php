@@ -285,6 +285,7 @@ class SupplierRepairTicketService
                 'serial_number' => $this->resolveMaterialSerial($material->getId()),
                 'repair_template_key' => $material->getRepairTemplateKey(),
             ],
+            'combo_parts' => $ticket->getComboPartsSummary(),
             'department' => [
                 'id' => $department->getId(),
                 'name' => $department->getName(),

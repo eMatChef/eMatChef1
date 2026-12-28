@@ -22,6 +22,8 @@ export const DepartmentPermission = {
   SUPPLIER_SHOP_USE: 'supplier_shop.use',
   SUPPLIER_DELIVERIES_VIEW: 'supplier_deliveries.view',
   MATERIAL_MANAGE: 'material.manage',
+  MATERIAL_OWNERSHIP_CHANGE: 'material.ownership.change',
+  MATERIAL_REMOVAL_BOOK: 'material.removal.book',
   MATERIAL_PHOTOS_MANAGE: 'material.photos.manage',
   MATERIAL_IMPORT: 'material.import',
   TEMPLATES_IMPORT_EXPORT: 'templates.import_export',
@@ -56,6 +58,8 @@ export const GrossanlassPermission = {
   DRIVE_CARD_VERIFY: 'ga.drive_card.verify',
   DESK_SHIFT_MANAGE: 'ga.desk_shift.manage',
   TRIP_RELEASE: 'ga.trip.release',
+  CLOSURE_VIEW: 'ga.closure.view',
+  OWN_ASSIGNMENTS_VIEW: 'ga.own_assignments.view',
   /** Kontextabhängig: Ressort-Mitgliedschaft mit `can_procure` (Beschaffung im eigenen Zweig). */
   PROCUREMENT_DELEGATE: 'ga.procurement.delegate',
 } as const

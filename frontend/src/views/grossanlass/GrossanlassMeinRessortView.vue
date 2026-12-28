@@ -174,6 +174,13 @@
         <p v-if="costRows.length === 0" class="no-wishes">{{ t('grossanlass.meinRessort.noCostsYet') }}</p>
       </div>
 
+      <GrossanlassProcurementRightPanel
+        v-if="!canManageStruktur"
+        :department-id="departmentId"
+        :groups="procurementRightGroups"
+        @changed="loadGroupsAfterPlaces"
+      />
+
       </template>
     </div>
 
@@ -359,6 +366,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import PageShell from '@/components/layout/PageShell.vue'
 import EEmptyState from '@/components/layout/EEmptyState.vue'
+import GrossanlassProcurementRightPanel from '@/components/grossanlass/GrossanlassProcurementRightPanel.vue'
 import GrossanlassMeinRessortSkeleton from '@/views/grossanlass/GrossanlassMeinRessortSkeleton.vue'
 import MaterialJourneyScanBar from '@/components/activities/materialJourney/MaterialJourneyScanBar.vue'
 import GrossanlassHelperScanResultPanel from '@/views/grossanlass/GrossanlassHelperScanResultPanel.vue'
@@ -474,6 +482,7 @@ const {
   canDeleteGroup,
   canShareGroup,
   canManageStruktur,
+  canPassOnProcurement,
   isBereichsleitung,
   isInOwnAssignedBranch,
 } = useGrossanlassRessortScope(groupsRef)
@@ -835,6 +844,9 @@ const {
   orgGroups: () => helperOrgGroups.value,
   onChanged: reloadMyEinsaetze,
 })
+
+/** Beschaffungsrecht weitergeben; `mw`/`cmw`/`dc` machen das im Ressort-Tab. */
+const procurementRightGroups = computed(() => groups.value.filter((group) => canPassOnProcurement(group)))
 
 const helperDetailCards = computed(() => {
   const byId = new Map<string, GrossanlassUserCard>()

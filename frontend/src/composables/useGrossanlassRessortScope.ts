@@ -143,6 +143,23 @@ export function useGrossanlassRessortScope(groups: Ref<GrossanlassGroup[]>) {
     return canManageStruktur.value || canActOnOwnBranch(group) || isLeaderOfGroup(group)
   }
 
+  /** Zweige, in denen die Person selbst das Beschaffungsrecht (`can_procure`) hat, inkl. Nachfahren. */
+  const ownProcureBranchIds = computed(() => {
+    const userId = authStore.userId
+    const ids = new Set<string>()
+    if (!userId) return ids
+    for (const root of groups.value) {
+      if (!root.members?.some((m) => m.user_id === userId && m.can_procure)) continue
+      for (const id of collectBranchIds(root.id, groups.value)) ids.add(id)
+    }
+    return ids
+  })
+
+  /** Beschaffungsrecht weitergeben: Spiegel von `GrossanlassGroupService::updateMember` für reine `can_procure`-Änderungen. */
+  function canPassOnProcurement(group: GrossanlassGroup): boolean {
+    return canManageMembersForGroup(group) || isLeaderOfGroupOrAncestor(group) || ownProcureBranchIds.value.has(group.id)
+  }
+
   const isRessortMemberSomewhere = computed(() =>
     groups.value.some((g) => isMemberInRessortBranch(g) || isLeaderOfGroup(g)),
   )
@@ -167,6 +184,7 @@ export function useGrossanlassRessortScope(groups: Ref<GrossanlassGroup[]>) {
     canEditGroup,
     canDeleteGroup,
     canManageMembersForGroup,
+    canPassOnProcurement,
     isRessortMemberSomewhere,
     showManagementActions,
   }

@@ -512,7 +512,7 @@ Lieferant wählt beim Speichern von Katalog-Artikel oder Vorlage:
 ```text
 Sichtbarkeit:
   ○ Nur für mich (Entwurf)
-  ○ Bestimmte Departments  [Einladung / Freischaltung]
+  ○ Favoriten-Vereine  [Favoriten der Firma]
   ○ Global (alle Departments)  →  Hinweis: „Wird von eMatChef geprüft"
 ```
 
@@ -521,7 +521,7 @@ Sichtbarkeit:
 | Feld / Status | Bedeutung |
 |---------------|-----------|
 | `status: draft` | Nur Lieferant |
-| `status: published` + `visibility: departments` | Nur freigeschaltete Departments |
+| `status: published` + `visibility: departments` | Nur Departments, die die Firma als Favorit hat ([reparaturen-firmen.md](./reparaturen-firmen.md), 4.1) |
 | `status: pending_review` + `visibility: global` | Lieferant beantragt global |
 | `status: published` + `visibility: global` | Nach Admin-Freigabe — wie heutige `scope=global`-Vorlagen |
 
@@ -530,7 +530,7 @@ Sichtbarkeit:
 | Sichtbarkeit | Wer darf sehen | Freigabe |
 |--------------|----------------|----------|
 | **Entwurf** | Nur Lieferant | sofort |
-| **Bestimmte Departments** | Eingeladene MW | Lieferant sofort |
+| **Favoriten-Vereine** | MW der Favoriten der Firma | Lieferant sofort |
 | **Global** | Alle Departments | **Admin-Freigabe Pflicht** |
 
 > **Warum Review für global?** Falsche Combo-Stücklisten oder Preise dürfen nicht ungeprüft in alle Departments wandern. Department-spezifische Freigabe kann der Lieferant selbst steuern.

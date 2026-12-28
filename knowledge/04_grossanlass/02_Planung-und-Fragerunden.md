@@ -47,7 +47,7 @@ Stammdaten und Struktur des Anlasses, Teilnehmer-Departments, Planungsrunden mit
 - `IMPLEMENTIERT` Wunsch anlegen, ändern, löschen, annehmen (`GrossanlassWishController`, `GrossanlassWishService`). Annehmen nur Materialchef (`canAcceptWishResponses`). Eingabe ins richtige Ressort über `canSelectRessortForWish`; ausserhalb offener Runden nur für den Materialchef.
 - `IMPLEMENTIERT` Wunschfelder zusätzlich zu Ressort, Bezeichnung, Menge, Ort, Zeitraum: Einheit (`quantity_unit`), «genug vorhanden» mit Herkunft Bestand/Zusage, selbst organisiert, Abholung beim Partner, Zurückbringen, Beschaffungskategorie (`ActivityGrossanlassWishLine`).
 - `IMPLEMENTIERT` Material am Bauprojekt ist ebenfalls eine Wunschzeile in der offenen Materialrunde (`createProjectMaterialWish`); siehe [03](./03_Aufgaben-Auftraege-Bauprojekt.md).
-- `IMPLEMENTIERT` «Mein Ressort» (`GET …/mein-ressort/wishes`, `GrossanlassMeinRessortView.vue`) und Abholungen bei Partnern (`GET …/abholen`, `GrossanlassPlanungAbholenView.vue`).
+- `IMPLEMENTIERT` «Mein Ressort» (`GET …/mein-ressort/wishes`, `GrossanlassMeinRessortView.vue`) und Abholungen bei Partnern (`GET …/abholen`, nur Backend, keine Ansicht).
 - `IMPLEMENTIERT` Firmenvorschläge und freie Ideen landen in der Sammelstelle der Beschaffung (`GrossanlassAnswerCollectorService`; Aktionen «zu Anfrage», «zu Material», «verwerfen» in `GrossanlassProcurementController`), Details in 05.
 
 ## Tests

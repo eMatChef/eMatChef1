@@ -5,16 +5,14 @@ declare(strict_types=1);
 namespace App\Service\Inventory;
 
 use App\Entity\InventoryTask;
-use App\Entity\MaterialItem;
 use App\Entity\WorkshopTicket;
-use App\Service\Log\LogService;
 use Doctrine\ORM\EntityManagerInterface;
 
 final class InventoryTaskLinkService
 {
     public function __construct(
         private EntityManagerInterface $entityManager,
-        private LogService $logService,
+        private InventoryCountService $inventory,
     ) {
     }
 
@@ -22,6 +20,8 @@ final class InventoryTaskLinkService
      * Verknüpft eine Inventur-Aufgabe mit einem abgeschlossenen Inspektions-Ticket.
      *
      * @return array<string, mixed> history changes
+     *
+     * @throws \InvalidArgumentException|\DomainException wenn die Inventur nicht verknüpft oder nicht abgeschlossen werden kann
      */
     public function linkOnInspectionComplete(WorkshopTicket $ticket, string $inventoryTaskId): array
     {
@@ -44,11 +44,12 @@ final class InventoryTaskLinkService
         }
 
         $oldStatus = $task->getStatus();
+        if ($oldStatus === InventoryTask::STATUS_CANCELLED) {
+            throw new \InvalidArgumentException('Die Inventur ist abgebrochen');
+        }
         $task->setWorkshopTicket($ticket);
-        $task->setStatus(InventoryTask::STATUS_COMPLETED);
-        $task->updateTimestamps();
         if ($oldStatus !== InventoryTask::STATUS_COMPLETED) {
-            $this->logCounts($task);
+            $this->inventory->book($task);
         }
 
         return [
@@ -56,30 +57,5 @@ final class InventoryTaskLinkService
             'inventory_task_status' => ['old' => $oldStatus, 'new' => InventoryTask::STATUS_COMPLETED],
             'workshop_ticket_id' => $ticket->getId(),
         ];
-    }
-
-    /**
-     * Schreibt für jede gezählte Zeile einer abgeschlossenen Inventur einen Eintrag (Soll → Gezählt) in den Materialverlauf.
-     *
-     * @param list<array<string, mixed>> $alreadyLogged Zeilen, die schon protokolliert sind (Korrektur nach dem Abschluss)
-     */
-    public function logCounts(InventoryTask $task, array $alreadyLogged = []): void
-    {
-        foreach ($task->getLinesJson()['lines'] ?? [] as $line) {
-            if (!isset($line['material_item_id'], $line['counted_qty']) || \in_array($line, $alreadyLogged, false)) {
-                continue;
-            }
-            $material = $this->entityManager->find(MaterialItem::class, $line['material_item_id']);
-            if ($material === null || $material->getDepartmentId() !== $task->getDepartmentId()) {
-                continue;
-            }
-            $this->logService->material(
-                $material,
-                'material.inventory',
-                ['qty' => ['old' => $line['expected_qty'] ?? null, 'new' => $line['counted_qty']]],
-                [['type' => 'inventory_task', 'id' => $task->getId()]],
-                $task->getTitle() . (isset($line['notes']) ? ': ' . $line['notes'] : ''),
-            );
-        }
     }
 }

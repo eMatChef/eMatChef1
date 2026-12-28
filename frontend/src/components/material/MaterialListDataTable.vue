@@ -60,6 +60,8 @@
             {{ formatMaterialDisplayName(item.name, item.pack_unit, item.pack_size, item.size_length) }}
             <span v-if="item.is_js_material" class="source-badge">J&amp;S</span>
             <span v-if="isComboDraft(item)" class="combo-draft-badge">{{ t('materialsView.comboDraftBadge') }}</span>
+            <v-icon v-if="uncheckedIds?.has(item.id)" icon="mdi-clipboard-alert-outline" size="18" color="warning" :title="t('components.materialCheck.filterUnchecked')" :aria-label="t('components.materialCheck.filterUnchecked')" role="img" />
+            <span v-if="item.combo_missing_parts?.length" class="combo-draft-badge" :title="comboPartsText(item.combo_missing_parts)">{{ t('workshop.comboParts.badge') }}</span>
           </span>
           <span v-if="item.manufacturer" class="material-manufacturer">{{ item.manufacturer }}</span>
           <span v-if="item.open_loss_reports > 0" class="loss-reported-badge">
@@ -194,7 +196,10 @@
                     </span>
                   </td>
                   <td>
-                    <span v-if="comp.is_awaiting" class="status-dot awaiting" :title="t('materialsView.statusAwaitingTitle')"></span>
+                    <span v-if="missingPart(item, comp.id)" class="combo-part-missing">
+                      {{ t(missingPart(item, comp.id)?.written_off ? 'materialsView.statusPartWrittenOff' : 'materialsView.statusPartInWorkshop', { n: missingPart(item, comp.id)?.qty }) }}
+                    </span>
+                    <span v-else-if="comp.is_awaiting" class="status-dot awaiting" :title="t('materialsView.statusAwaitingTitle')"></span>
                     <span v-else-if="comp.is_assigned" class="status-dot assigned" :title="t('materialsView.statusAssignedTitle')"></span>
                     <span v-else class="status-dot linked" :title="t('materialsView.statusLinkedTitle')"></span>
                   </td>
@@ -255,6 +260,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { comboPartsText } from '@/utils/workshopComboParts'
 import { useI18n } from 'vue-i18n'
 import type { ComboComponent, Material, MaterialBatch } from '@/api/materials'
 import { comboBadgeEmoji, isComboMaterial as isComboMaterialType } from '@/utils/comboDisplay'
@@ -280,6 +286,8 @@ const props = withDefaults(
   defineProps<{
     items: Material[]
     categoriesById: Record<string, string>
+    /** Kisten und Kombos, die seit der Rückgabe nicht kontrolliert sind */
+    uncheckedIds?: ReadonlySet<string>
     showComboColumns: boolean
     showComboExpandColumn: boolean
     showFoodColumns?: boolean
@@ -379,6 +387,11 @@ function rowProps({ item }: { item: Material }) {
 
 function isComboMaterial(material: Material) {
   return isComboMaterialType(material)
+}
+
+/** Teil der Kombo, der in der Werkstatt ist oder abgeschrieben fehlt */
+function missingPart(combo: Material, componentId: string) {
+  return combo.combo_missing_parts?.find((p) => p.component_id === componentId)
 }
 
 function isComboDraft(material: Material) {

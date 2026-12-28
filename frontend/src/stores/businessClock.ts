@@ -1,4 +1,4 @@
-import { defineStore } from 'pinia'
+import { defineStore, getActivePinia } from 'pinia'
 import { computed, ref } from 'vue'
 import {
   getDepartmentClock,
@@ -39,11 +39,15 @@ export const useBusinessClockStore = defineStore('businessClock', () => {
   const canTravel = computed(() => clock.value?.can_travel === true)
   const mode = computed(() => clock.value?.mode ?? 'real')
   const presets = computed(() => clock.value?.presets ?? [])
+  const events = computed(() => clock.value?.events ?? [])
   /** Angezeigte Fachzeit (Wandzeit-Felder als lokale Felder), läuft sichtbar weiter. */
   const displayNow = computed(() => {
     const base = clock.value ? parseWallClock(clock.value.now) : new Date(tick.value)
     return new Date(base.getTime() + (clock.value ? tick.value - fetchedAt.value : 0))
   })
+
+  /** Fachtag `YYYY-MM-DD` bei verstellbarer Uhr, sonst null; ändert sich nur beim Tageswechsel, nicht im Sekundentakt. */
+  const simulatedDay = computed(() => (clock.value && mode.value !== 'real' ? formatWallClock(displayNow.value).slice(0, 10) : null))
 
   function startTicking() {
     if (timer) return
@@ -113,5 +117,11 @@ export const useBusinessClockStore = defineStore('businessClock', () => {
     revision.value++
   }
 
-  return { clock, canTravel, mode, presets, displayNow, revision, load, travelTo, travelToWall, shift, reset, stopTicking }
+  return { clock, canTravel, mode, presets, events, displayNow, simulatedDay, revision, load, travelTo, travelToWall, shift, reset, stopTicking }
 })
+
+/** «Heute» für Listen und Fristen: der Fachtag der Demo-Uhr (Mitternacht), sonst die aktuelle Zeit. */
+export function businessToday(): Date {
+  const day = getActivePinia() ? useBusinessClockStore().simulatedDay : null
+  return day ? parseWallClock(day) : new Date()
+}

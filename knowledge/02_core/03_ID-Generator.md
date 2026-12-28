@@ -197,13 +197,16 @@ Lücken: keine Tests für `IdGenerator` (Formate, Längen, Kollisionswiederholun
 | `mba` | batch | `MaterialBatch` | Entstehung |
 | `mca` | category | `Category` | nein |
 | `mcc` | combo component | `MaterialComboComponent` | nein |
+| `mck` | material check | `MaterialCheck` | Entstehung |
 | `mcd` | combo option delta | `MaterialComboOptionDelta` | nein |
 | `mcg` | combo option group | `MaterialComboOptionGroup` | nein |
 | `mco` | combo option | `MaterialComboOption` | nein |
 | `mhi` | material history | `MaterialHistory` | Entstehung |
+| `mil` | inventory task line | `InventoryTaskLine` | nein |
 | `min` | inventory task | `InventoryTask` | Entstehung |
 | `mlg` | material log | `LogDepMaterial` | Entstehung |
 | `mit` | material item | `MaterialItem` | nein |
+| `mmv` | material movement | `MaterialMovement` | Entstehung |
 | `mra` | related accessory | `MaterialRelatedAccessory` | nein |
 | `mrk` | storage rack | `StorageRack` | nein |
 | `msl` | storage slot | `StorageSlot` | nein |
@@ -243,6 +246,7 @@ Lücken: keine Tests für `IdGenerator` (Formate, Längen, Kollisionswiederholun
 | `ppr` | print preset | `DepartmentPrintPreset` | nein |
 | `ppt` | print task item | `PrintTaskItem` | Entstehung |
 | `pwd` | warehouse device | `WarehouseDevice` | nein |
+| `pwp` | warehouse device pin | `WarehouseDevicePin` | nein |
 | `sae` | audit event | `AuditEvent` | Entstehung |
 | `sds` | demo seed record | `DemoSeedRecord` | nein |
 | `sim` | inbox message | `InboxMessage` | Entstehung |
@@ -261,6 +265,7 @@ Lücken: keine Tests für `IdGenerator` (Formate, Längen, Kollisionswiederholun
 | `wro` | repair order | `RepairOrder` | Entstehung |
 | `wrt` | repair template | `RepairTemplate` | nein |
 | `wtk` | workshop ticket | `WorkshopTicket` | Entstehung |
+| `xak` | supplier api key | `SupplierApiKey` | nein |
 | `xci` | catalogue item | `SupplierCatalogItem` | nein |
 | `xco` | supplier company | `SupplierCompany` | nein |
 | `xdi` | delivery line | `SupplierDeliveryLine` | Entstehung |

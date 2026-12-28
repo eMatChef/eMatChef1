@@ -2,7 +2,7 @@
   <div class="tasks-inventory-panel">
     <div class="tasks-inventory-toolbar">
       <p class="tasks-inventory-intro">{{ t('tasksInventory.intro') }}</p>
-      <EButton variant="primary" size="small" @click="openCreateDialog">
+      <EButton v-if="canManage" variant="primary" size="small" @click="createDialogOpen = true">
         {{ t('tasksInventory.createTask') }}
       </EButton>
     </div>
@@ -50,7 +50,15 @@
         </div>
         <div class="task-row__actions">
           <EButton
-            v-if="statusTab === 'open'"
+            v-if="item.kind === 'task'"
+            variant="primary"
+            size="small"
+            :to="{ name: 'TasksInventoryCount', params: { departmentId, taskId: item.taskId } }"
+          >
+            {{ statusTab === 'open' ? t('tasksInventory.actionCount') : t('tasksInventory.actionReport') }}
+          </EButton>
+          <EButton
+            v-else-if="statusTab === 'open'"
             variant="primary"
             size="small"
             @click="openCountDialog(item)"
@@ -58,7 +66,7 @@
             {{ t('tasksInventory.actionCount') }}
           </EButton>
           <EButton
-            v-else-if="item.kind === 'inspection'"
+            v-else
             variant="secondary"
             size="small"
             @click="openWorkshopTicket(item.ticketId)"
@@ -101,16 +109,6 @@
           {{ t('common.cancel') }}
         </EButton>
         <EButton
-          v-if="activeItem?.kind === 'task'"
-          variant="secondary"
-          size="small"
-          :disabled="acting || !editableLines.length"
-          :loading="acting"
-          @click="saveTaskProgress"
-        >
-          {{ t('tasksInventory.saveProgress') }}
-        </EButton>
-        <EButton
           variant="primary"
           size="small"
           :disabled="acting || !editableLines.length"
@@ -122,20 +120,7 @@
       </template>
     </EDialog>
 
-    <EDialog v-model="createDialogOpen" :title="t('tasksInventory.createTitle')" :max-width="480">
-      <ETextField
-        v-model="createTitle"
-        :label="t('tasksInventory.createTitleLabel')"
-        hide-details="auto"
-      />
-      <p v-if="createError" class="count-dialog-error">{{ createError }}</p>
-      <template #actions>
-        <EButton variant="secondary" size="small" @click="createDialogOpen = false">{{ t('common.cancel') }}</EButton>
-        <EButton variant="primary" size="small" :loading="acting" :disabled="!createTitle.trim()" @click="createTask">
-          {{ t('common.create') }}
-        </EButton>
-      </template>
-    </EDialog>
+    <InventoryCreateDialog v-model="createDialogOpen" :department-id="departmentId" @created="openTask" />
   </div>
 </template>
 
@@ -143,20 +128,15 @@
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { DepartmentPermission, useDepartmentPermissions } from '@/composables/useDepartmentPermissions'
 import { useToast } from '@/composables/useToast'
-import {
-  createInventoryTask,
-  getInventoryTask,
-  listInventoryTasks,
-  updateInventoryTask,
-  type InventoryTask,
-  type InventoryTaskLine,
-} from '@/api/inventoryTasks'
+import { listInventoryTasks, type InventoryTask } from '@/api/inventoryTasks'
 import { getWorkshopTickets, transitionWorkshopTicket, type WorkshopTicket } from '@/api/workshop'
-import InventoryCountLines from '@/components/inventory/InventoryCountLines.vue'
+import InventoryCountLines, { type CountLine } from '@/components/inventory/InventoryCountLines.vue'
+import InventoryCreateDialog from '@/components/inventory/InventoryCreateDialog.vue'
 import EEmptyState from '@/components/layout/EEmptyState.vue'
 import ELoadingState from '@/components/layout/ELoadingState.vue'
-import { EButton, EDialog, ETextField, ETextarea } from '@/components/form/base'
+import { EButton, EDialog, ETextarea } from '@/components/form/base'
 
 type InventoryItemKind = 'task' | 'inspection'
 
@@ -167,7 +147,7 @@ interface InventoryListItem {
   preview: string
   updatedAt: string
   ticketId?: string
-  task?: InventoryTask
+  taskId?: string
   ticket?: WorkshopTicket
 }
 
@@ -175,8 +155,11 @@ const route = useRoute()
 const router = useRouter()
 const { t } = useI18n()
 const toast = useToast()
+const { can } = useDepartmentPermissions()
 
 const departmentId = computed(() => String(route.params.departmentId || ''))
+
+const canManage = computed(() => can(DepartmentPermission.INVENTORY_MANAGE, departmentId.value))
 
 const loading = ref(true)
 const loadError = ref('')
@@ -188,22 +171,20 @@ const countDialogOpen = ref(false)
 const countDialogTitle = ref('')
 const countDialogSubtitle = ref('')
 const activeItem = ref<InventoryListItem | null>(null)
-const editableLines = ref<InventoryTaskLine[]>([])
+const editableLines = ref<CountLine[]>([])
 const completionNotes = ref('')
 const countError = ref('')
 const acting = ref(false)
 const countLinesRef = ref<InstanceType<typeof InventoryCountLines> | null>(null)
 
 const createDialogOpen = ref(false)
-const createTitle = ref('')
-const createError = ref('')
 
 const openInventoryTasks = computed(() =>
   inventoryTasks.value.filter((task) => ['open', 'in_progress'].includes(task.status)),
 )
 
 const doneInventoryTasks = computed(() =>
-  inventoryTasks.value.filter((task) => task.status === 'completed'),
+  inventoryTasks.value.filter((task) => ['completed', 'cancelled'].includes(task.status)),
 )
 
 const openInspectionTickets = computed(() =>
@@ -221,14 +202,17 @@ const doneInspectionTickets = computed(() =>
 )
 
 function toTaskItem(task: InventoryTask): InventoryListItem {
-  const lineCount = task.lines_json?.lines?.length ?? 0
   return {
     key: `task-${task.id}`,
     kind: 'task',
     title: task.title,
-    preview: t('tasksInventory.previewTask', { count: lineCount }),
+    preview: [
+      task.status === 'cancelled' ? task.status_label : '',
+      t('tasksInventory.progress', { counted: task.counts?.counted ?? 0, total: task.counts?.total ?? 0 }),
+      task.counts?.differences ? t('tasksInventory.placeDifferences', { count: task.counts.differences }) : '',
+    ].filter(Boolean).join(' · '),
     updatedAt: task.updated_at,
-    task,
+    taskId: task.id,
   }
 }
 
@@ -292,7 +276,7 @@ async function loadData() {
 
 void loadData()
 
-function inspectionLines(ticket: WorkshopTicket): InventoryTaskLine[] {
+function inspectionLines(ticket: WorkshopTicket): CountLine[] {
   const expected = Math.max(1, ticket.affected_quantity ?? ticket.material_item?.total_stock ?? 1)
   return [
     {
@@ -305,36 +289,16 @@ function inspectionLines(ticket: WorkshopTicket): InventoryTaskLine[] {
   ]
 }
 
-function taskLines(task: InventoryTask): InventoryTaskLine[] {
-  const lines = task.lines_json?.lines ?? []
-  return lines.map((line) => ({
-    ...line,
-    counted_qty: line.counted_qty ?? null,
-  }))
-}
-
-async function openCountDialog(item: InventoryListItem) {
+function openCountDialog(item: InventoryListItem) {
+  if (!item.ticket) return
   activeItem.value = item
   countError.value = ''
   completionNotes.value = ''
-
-  if (item.kind === 'task' && item.task) {
-    countDialogTitle.value = item.task.title
-    countDialogSubtitle.value = t('tasksInventory.dialogTaskHint')
-    try {
-      const detailed = await getInventoryTask(item.task.id)
-      editableLines.value = taskLines(detailed)
-    } catch {
-      editableLines.value = taskLines(item.task)
-    }
-  } else if (item.kind === 'inspection' && item.ticket) {
-    countDialogTitle.value = item.ticket.title
-    countDialogSubtitle.value = t('tasksInventory.dialogInspectionHint', {
-      material: item.ticket.material_item?.name || '—',
-    })
-    editableLines.value = inspectionLines(item.ticket)
-  }
-
+  countDialogTitle.value = item.ticket.title
+  countDialogSubtitle.value = t('tasksInventory.dialogInspectionHint', {
+    material: item.ticket.material_item?.name || '—',
+  })
+  editableLines.value = inspectionLines(item.ticket)
   countDialogOpen.value = true
 }
 
@@ -342,15 +306,6 @@ function closeCountDialog() {
   countDialogOpen.value = false
   activeItem.value = null
   editableLines.value = []
-}
-
-function buildLinesPayload(): { lines: InventoryTaskLine[] } {
-  return {
-    lines: editableLines.value.map((line) => ({
-      ...line,
-      counted_qty: line.counted_qty ?? 0,
-    })),
-  }
 }
 
 function ensureAllConfirmed(): boolean {
@@ -361,46 +316,13 @@ function ensureAllConfirmed(): boolean {
   return true
 }
 
-async function saveTaskProgress() {
-  if (!activeItem.value?.task) return
-  acting.value = true
-  countError.value = ''
-  try {
-    await updateInventoryTask(activeItem.value.task.id, {
-      lines_json: buildLinesPayload(),
-      status: 'in_progress',
-    })
-    toast.success(t('tasksInventory.savedProgress'))
-    await loadData()
-  } catch (err: unknown) {
-    const message = (err as { response?: { data?: { error?: string } } })?.response?.data?.error
-    countError.value = message || t('tasksInventory.saveFailed')
-  } finally {
-    acting.value = false
-  }
-}
-
 async function completeCounting() {
   if (!ensureAllConfirmed() || !activeItem.value) return
 
   acting.value = true
   countError.value = ''
   try {
-    if (activeItem.value.kind === 'task' && activeItem.value.task) {
-      const task = await updateInventoryTask(activeItem.value.task.id, {
-        lines_json: buildLinesPayload(),
-        status: 'completed',
-      })
-      if (task.workshop_ticket_id) {
-        await transitionWorkshopTicket(task.workshop_ticket_id, {
-          status: 'completed',
-          resolution_action: 'ok',
-          resolution_notes: completionNotes.value || undefined,
-          inventory_task_id: task.id,
-        })
-      }
-      toast.success(t('tasksInventory.completedTask'))
-    } else if (activeItem.value.kind === 'inspection' && activeItem.value.ticketId) {
+    if (activeItem.value.ticketId) {
       await transitionWorkshopTicket(activeItem.value.ticketId, {
         status: 'completed',
         resolution_action: 'ok',
@@ -435,32 +357,8 @@ function openWorkshopTicket(ticketId?: string) {
   })
 }
 
-function openCreateDialog() {
-  createTitle.value = ''
-  createError.value = ''
-  createDialogOpen.value = true
-}
-
-async function createTask() {
-  if (!departmentId.value || !createTitle.value.trim()) return
-  acting.value = true
-  createError.value = ''
-  try {
-    const task = await createInventoryTask({
-      department_id: departmentId.value,
-      title: createTitle.value.trim(),
-      lines_json: { lines: [] },
-    })
-    createDialogOpen.value = false
-    toast.success(t('tasksInventory.created'))
-    await loadData()
-    openCountDialog(toTaskItem(task))
-  } catch (err: unknown) {
-    const message = (err as { response?: { data?: { error?: string } } })?.response?.data?.error
-    createError.value = message || t('tasksInventory.createFailed')
-  } finally {
-    acting.value = false
-  }
+function openTask(task: InventoryTask) {
+  void router.push({ name: 'TasksInventoryCount', params: { departmentId: departmentId.value, taskId: task.id } })
 }
 </script>
 

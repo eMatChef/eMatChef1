@@ -7,6 +7,12 @@ export interface BatchLike {
   qty?: number
   unit_price?: string | null
   status?: string | null
+  /** Leih- und Geschenkwerte sind keine Anschaffung */
+  value_kind?: 'purchase' | 'loan' | 'gift'
+}
+
+export function hasPurchaseValue(batch: Pick<BatchLike, 'value_kind'>): boolean {
+  return (batch.value_kind ?? 'purchase') === 'purchase'
 }
 
 /**
@@ -18,6 +24,7 @@ export function sumAcquisitionBasisFromBatches(batches: BatchLike[] | undefined 
   let has = false
   for (const b of batches) {
     if (b.status && b.status !== 'active') continue
+    if (!hasPurchaseValue(b)) continue
     const qty = Number(b.qty ?? 0)
     if (!Number.isFinite(qty) || qty <= 0) continue
     const raw = b.unit_price
@@ -39,6 +46,7 @@ export function sumAcquisitionPieceCountFromBatches(batches: BatchLike[] | undef
   let has = false
   for (const b of batches) {
     if (b.status && b.status !== 'active') continue
+    if (!hasPurchaseValue(b)) continue
     const qty = Number(b.qty ?? 0)
     if (!Number.isFinite(qty) || qty <= 0) continue
     const raw = b.unit_price

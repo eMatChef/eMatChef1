@@ -78,6 +78,9 @@
         <p v-if="selectedTicket.material_item.serial_number">
           <strong>{{ t('supplierRepairs.serial') }}:</strong> {{ selectedTicket.material_item.serial_number }}
         </p>
+        <p v-if="selectedTicket.combo_parts?.length">
+          <strong>{{ t('workshop.comboParts.supplierOnly') }}:</strong> {{ comboPartsText(selectedTicket.combo_parts) }}
+        </p>
         <p v-if="selectedTicket.description">{{ selectedTicket.description }}</p>
         <p v-if="selectedTicket.issue_report?.description" class="issue-desc">
           {{ selectedTicket.issue_report.description }}
@@ -181,6 +184,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import { comboPartsText } from '@/utils/workshopComboParts'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/stores/auth'
 import { useToast } from '@/composables/useToast'
@@ -327,7 +331,7 @@ async function loadRepairSheet(ticket: SupplierRepairTicket) {
 
   sheetLoading.value = true
   try {
-    const templates = await getSupplierRepairTemplates(companyId.value)
+    const templates = await getSupplierRepairTemplates(companyId.value, ticket.department.id)
 
     if (ticket.strategy === 'external_cleaning') {
       const serviceKey = getCleaningServiceKey(ticket.repair_checklist)
@@ -372,7 +376,7 @@ async function openTicket(ticketId: string) {
     await loadRepairSheet(ticket)
     if (!formEstimatedCost.value) {
       if (ticket.strategy === 'external_cleaning') {
-        const templates = await getSupplierRepairTemplates(companyId.value)
+        const templates = await getSupplierRepairTemplates(companyId.value, ticket.department.id)
         const service = resolveCleaningServiceOption(
           templates,
           getCleaningServiceKey(ticket.repair_checklist),

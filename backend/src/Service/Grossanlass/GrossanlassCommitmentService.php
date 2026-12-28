@@ -27,6 +27,7 @@ final class GrossanlassCommitmentService
         private GrossanlassCostService $costService,
         private GrossanlassChargeMovementService $movements,
         private GrossanlassAvailabilityService $availability,
+        private GrossanlassStockService $stock,
     ) {}
 
     /**
@@ -76,6 +77,7 @@ final class GrossanlassCommitmentService
         $this->assertNoOvercoverage($row, $department, 0, null, $data);
         $this->entityManager->persist($row);
         $this->defaultBarcode($row, $data);
+        $this->stock->sync($row);
         $this->syncCost($row, $data);
         $this->entityManager->flush();
 
@@ -103,6 +105,7 @@ final class GrossanlassCommitmentService
         $this->availability->transactional(function () use ($row, $department, $data, $previousQty, $previousLineId): void {
             $this->apply($row, $department, $data, false);
             $this->assertNoOvercoverage($row, $department, $previousQty, $previousLineId, $data);
+            $this->stock->sync($row);
             $this->syncCost($row, $data);
             $this->entityManager->flush();
         });
@@ -144,6 +147,7 @@ final class GrossanlassCommitmentService
             );
         }
         $this->detachRelated($row);
+        $this->stock->release($row);
         $this->entityManager->remove($row);
         $this->entityManager->flush();
     }
@@ -215,6 +219,7 @@ final class GrossanlassCommitmentService
         $row = $this->find($department, $id);
         $this->assertDeletable($row);
         $this->detachRelated($row);
+        $this->stock->release($row);
         $this->entityManager->remove($row);
         $this->entityManager->flush();
     }
@@ -399,6 +404,7 @@ final class GrossanlassCommitmentService
             }
             $this->apply($existing, $department, $payload, false);
             $existing->setOrder($order);
+            $this->stock->sync($existing);
             $this->entityManager->flush();
 
             return;
@@ -424,6 +430,7 @@ final class GrossanlassCommitmentService
         $row->setOrder($order);
         $this->entityManager->persist($row);
         $this->defaultBarcode($row, []);
+        $this->stock->sync($row);
         $this->entityManager->flush();
     }
 
@@ -884,6 +891,7 @@ final class GrossanlassCommitmentService
             'missing_quantity' => $inbound['missing'],
             'inbound_state' => $inbound['state'],
             'item_details' => $row->getItemDetails(),
+            'material_batch_id' => $row->getMaterialBatch()?->getId(),
             'source' => $row->getSource(),
             'plate' => $row->getPlate(),
             'barcode' => $row->getBarcode(),

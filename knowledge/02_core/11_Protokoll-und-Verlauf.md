@@ -24,7 +24,7 @@ Ein gemeinsames Protokoll für alle Bereiche: wer hat wann was gemacht, angezeig
 
 | Tabelle | Inhalt | ersetzt | Phase |
 | --- | --- | --- | --- |
-| `log_dep_material` | Artikel, Charge, Lagerort verschieben, Bestandskorrektur, Inventur, Aufteilen, QR-Code erzeugt/gedruckt | `material_history`; geplantes `qr_url_history` (`docs/qr/scan-and-url-history.md`) | 1, `IMPLEMENTIERT` |
+| `log_dep_material` | Artikel, Charge, Lagerort verschieben, Bestandskorrektur, Inventur, Kontrolle von Kisten und Kombos, Aufteilen, QR-Code erzeugt/gedruckt | `material_history`; geplantes `qr_url_history` (`docs/qr/scan-and-url-history.md`) | 1, `IMPLEMENTIERT` |
 | `log_dep_activity` | Aktivität, Status, Positionen, Packen/Ausgabe/Rücknahme (Pack-Moves, `docs/activities/newUI/SPEC.md` §20.2), Schadensmeldung, Fahrzeug | `activity_history` (ohne Kistencheck-Stand); geplantes `activity_pack_event` | 1, `IMPLEMENTIERT` |
 | `log_dep_workshop` | Werkstatt-Ticket: Triage, Phasen, Kosten, Abschluss | `workshop_ticket_history` | 1, `IMPLEMENTIERT` |
 | `log_dep_member` | Mitglieder (Eintritt, Austritt, Rolle), Beitrittsanfragen, Gruppen, Lagerorte, Department-Einstellungen, Kalender, Adressen | `admin_join_request_event`, fachliche Teile von `audit_event` | 1 |
@@ -60,7 +60,8 @@ Gemeinsame Spalten (`IMPLEMENTIERT`, `MappedSuperclass` `backend/src/Entity/Log/
 - `IMPLEMENTIERT` Kombos: Die Reparatur eines Teils erscheint auch bei der Kombo, die Reparatur der Kombo auch bei ihren Teilen. Massgebend ist die Stückliste beim Eintrag; ist eine bestimmte Charge verbaut, zählt nur diese. Teile aus Optionen und selbst mitgebrachte Teile zählen nicht.
 - `IMPLEMENTIERT` Ein Werkstatt-Abschluss schreibt genau einen Eintrag (`workshop.completed`) statt zusätzlicher Einträge am Hauptmaterial und an den Ersatzteilen.
 - `IMPLEMENTIERT` Pack-Buchungen derselben Person im selben Schritt innert 2 Minuten zeigt die Oberfläche als eine Zeile; gespeichert bleibt jede Buchung.
-- `IMPLEMENTIERT` Inventur (`material.inventory`, Soll → Gezählt): ein Eintrag je gezählter Zeile beim Abschluss der Inventur-Aufgabe, bei späterer Korrektur nur für geänderte Zeilen (`InventoryTaskLinkService::logCounts`).
+- `IMPLEMENTIERT` Inventur (`material.inventory`, Soll → Gezählt): ein Eintrag je gezählter Position beim Abschluss der Inventur (`InventoryCountService::book`). Zurückgelegtes schreibt `material.misplaced`, Umgelagertes `batch.moved` mit Bezug zur Inventur.
+- `IMPLEMENTIERT` Kontrolle von Kisten und Kombos: `material.checked` mit Anlass und Ergebnis, `material.unchecked` bei Rückkehr ohne Kontrolle (`MaterialCheckService`).
 - `IMPLEMENTIERT` QR-Code: `material.`/`batch.qr_created` beim Erzeugen (`PublicCodeService`), `material.`/`batch.qr_printed`, wenn ein Eintrag im Druckkorb als gedruckt markiert wird (`PrintTaskController`). Der PDF-Export aller QR-Codes gilt nicht als Druck und schreibt keinen Eintrag.
 - `IMPLEMENTIERT` Lagerort, Person, Gruppe, Adresse und Firma stehen als ID im Eintrag; die API liefert dazu die heutigen Namen (`names`), bei Gelöschtem bleibt die ID sichtbar.
 - `ENTSCHIEDEN` (Entscheid PO, 2026-12-18) Die Anzeige folgt dem Tab «History Log» im Material: Liste mit Zeit und Person, Details mit «Erstellt» und Änderungen alt → neu. `IMPLEMENTIERT` als gemeinsame Komponente `frontend/src/components/log/LogHistoryPanel.vue` (Daten über `frontend/src/api/log.ts`), genutzt im Material-Tab, im Dialog «Charge bearbeiten» und in den Tabs «Verlauf» von Aktivität und Werkstatt-Ticket.

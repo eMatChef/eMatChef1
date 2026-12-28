@@ -12,6 +12,7 @@ use App\Entity\ActivityPackItem;
 use App\Entity\MaterialItem;
 use App\Entity\User;
 use App\Service\Log\LogService;
+use App\Service\Material\MaterialCheckService;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -24,6 +25,7 @@ class ActivityPackCrateCheckService
         private BatchStorageMoveService $batchStorageMoveService,
         private InboxMessageService $inboxMessages,
         private LogService $logService,
+        private MaterialCheckService $materialChecks,
     ) {}
 
     /** Kistencheck: Phys.-Kombi oder physische Kiste mit Pack-Behälter. */
@@ -298,6 +300,9 @@ class ActivityPackCrateCheckService
             'actions_applied' => $actionsApplied,
             'errors' => $errors,
         ], $user);
+        if ($shellPackItem->getMaterialItem() !== null) {
+            $this->materialChecks->recordCrateCheck($activity, $shellPackItem->getMaterialItem(), $containerBatchId, $checkLeg, $result === 'ok', $user);
+        }
 
         if ($result === 'incomplete' && $user !== null && $errors === []) {
             $this->inboxMessages->notifyActivityPackCrateCheckIncomplete(

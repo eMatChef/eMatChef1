@@ -64,6 +64,10 @@ class DemoEventContentPurger
         'department_grossanlass_offer_reservation' => 'DELETE FROM department_grossanlass_offer_reservation WHERE department_id = :d',
         'department_grossanlass_offer' => 'DELETE FROM department_grossanlass_offer WHERE department_id = :d',
         'department_grossanlass_commitment' => 'DELETE FROM department_grossanlass_commitment WHERE department_id = :d',
+        // Artikel und Chargen der Zusagen.
+        'material_movement' => 'DELETE FROM material_movement WHERE department_id = :d',
+        'material_batch' => 'DELETE FROM material_batch WHERE material_item_id IN (SELECT id FROM material_item WHERE department_id = :d)',
+        'material_item' => 'DELETE FROM material_item WHERE department_id = :d',
         'department_grossanlass_inquiry' => 'DELETE FROM department_grossanlass_inquiry WHERE department_id = :d',
         'activity_grossanlass_procurement_line' => 'DELETE FROM activity_grossanlass_procurement_line WHERE department_id = :d',
         'activity_grossanlass_wish_response' => 'DELETE FROM activity_grossanlass_wish_response WHERE round_id IN (SELECT r.id FROM activity_grossanlass_round r JOIN activity a ON a.id = r.activity_id WHERE a.department_id = :d)',

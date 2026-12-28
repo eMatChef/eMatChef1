@@ -73,6 +73,7 @@ import { useDisplay } from 'vuetify'
 import { useAuthStore } from '@/stores/auth'
 import { useDepartmentMemberRole } from '@/composables/useDepartmentMemberRole'
 import { gaCanSeeAnlassOverview, gaIsMailboxOnly } from '@/utils/grossanlassAccess'
+import { canAccessDevicesWarehouse } from '@/utils/devicesHost'
 import SettingsSubnavList from '@/components/settings/SettingsSubnavList.vue'
 import '@/styles/views/settings-shell.css'
 
@@ -205,6 +206,9 @@ const allMenuItems = computed(() => [
   { id: 'addons', label: t('settings.nav.addons'), mdiIcon: 'mdi-puzzle-outline' },
 ])
 
+/** Lager-Geräte (Liste und eigener PIN): alle Lagerrollen, auch im Grossanlass. */
+const WAREHOUSE_DEVICES_ID = 'my-department/warehouse-devices'
+
 const USER_ALLOWED_MENU_IDS = new Set(['my-department'])
 
 /** Grossanlass-Dept: Mein Department + Zeit/Print für MW/CMW/OK-L; Komm/Spon nur Mein Department */
@@ -233,6 +237,8 @@ const visibleMenuItems = computed(() => {
         }
         return item
       })
+    const warehouse = allMenuItems.value.find((item) => item.id === WAREHOUSE_DEVICES_ID)
+    if (warehouse && canAccessDevicesWarehouse(authStore.currentDepartmentRole)) items.push(warehouse)
     if (allowedIds.has('user-karten')) {
       items.push({
         id: 'user-karten',
@@ -248,6 +254,9 @@ const visibleMenuItems = computed(() => {
     : allMenuItems.value.filter((item) => item.id !== 'zeit')
   if (!canManageMaterials.value) {
     items = items.filter((item) => !(item as { requiresMaterialManage?: boolean }).requiresMaterialManage)
+  }
+  if (!canAccessDevicesWarehouse(authStore.currentDepartmentRole)) {
+    items = items.filter((item) => item.id !== WAREHOUSE_DEVICES_ID)
   }
   return items
 })

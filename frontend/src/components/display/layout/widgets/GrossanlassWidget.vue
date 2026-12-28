@@ -7,8 +7,8 @@
       <div class="ga-w__body">
         <DisplayMaterial v-if="family === 'material'" :board="materialData" :view="materialView" />
         <DisplayLogistik v-else-if="family === 'logistik'" :board="logistikData" :view="logistikView" />
-        <DisplayGesamt v-else-if="family === 'overall'" :data="overallData" :live="isLive" real-map />
-        <DisplayProjekt v-else-if="family === 'projekt'" passive :live="isLive" real-map :boards="boards" :trips="tripList" :active-id="activeProject" />
+        <DisplayGesamt v-else-if="family === 'overall'" :data="overallData" />
+        <DisplayProjekt v-else-if="family === 'projekt'" passive :boards="boards" :active-id="activeProject" />
         <DisplayFeed v-else-if="family === 'feed'" :events="feed" />
         <ul v-else-if="family === 'tasks'" class="ga-w__list">
           <li v-for="task in openTasks" :key="task.id">
@@ -65,7 +65,6 @@ import {
   matchesTaskFilter,
   overall,
   projectBoards,
-  trips as tripsOf,
 } from '@/views/grossanlass/live/gaLiveModel'
 import ScaledBox from './ScaledBox.vue'
 import { LAYOUT_DATA_MODE_KEY, LAYOUT_LIVE_DATA_KEY } from '../layoutContext'
@@ -188,11 +187,6 @@ const boards = computed(() => {
   void now.value
   void tasks.value
   return projectBoards(filter.value)
-})
-const tripList = computed(() => {
-  if (isLive.value) return liveLogistikBoard(liveRows.value, filter.value).trips
-  void now.value
-  return tripsOf(filter.value).filter((trip) => matchesTaskFilter(trip.task, filter.value))
 })
 
 // Projektrotation (rein automatisch)
