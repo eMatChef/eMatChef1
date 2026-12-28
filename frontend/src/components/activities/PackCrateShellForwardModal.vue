@@ -45,6 +45,8 @@ const props = defineProps<{
   sections: PackCrateShellPeekSection[]
   departmentId: string
   containerBatchId: string | null
+  /** Kombo; Kombos ohne verknüpfte Kiste zeigen darüber ihre letzte Kontrolle */
+  materialItemId?: string | null
   looseStockByMid: Record<string, number>
   stockLoading: boolean
   historyReplenishByKey: Record<string, boolean>
@@ -534,7 +536,7 @@ function asCheckLine(sec: PackCrateShellPeekSection, line: PackCrateShellPeekSec
       >
         {{ historyPrefillHint }}
       </p>
-      <MaterialChecksPanel v-if="open && containerBatchId" :department-id="departmentId" :batch-id="containerBatchId" />
+      <MaterialChecksPanel v-if="open && (containerBatchId || materialItemId)" :department-id="departmentId" :material-id="materialItemId" :batch-id="containerBatchId" />
     </template>
 
     <div class="pack-shell-forward-preview">

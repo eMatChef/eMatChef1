@@ -105,6 +105,7 @@ async function onSubmit(payload: Parameters<typeof submit>[0]): Promise<void> {
     :sections="sections"
     :department-id="departmentId"
     :container-batch-id="containerBatchId"
+    :material-item-id="packItem?.materialItemId ?? null"
     :loose-stock-by-mid="looseStockByMid"
     :stock-loading="stockLoading"
     :history-replenish-by-key="historyReplenishByKey"
