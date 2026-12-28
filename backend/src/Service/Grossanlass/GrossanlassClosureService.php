@@ -22,21 +22,11 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 final class GrossanlassClosureService
 {
-    /** Bewegungen, die Material aus dem Bestand nehmen (alles ausser Eingang und dessen Gegenbuchung). */
-    private const OUTGOING = [
-        DepartmentGrossanlassChargeMovement::KIND_RETURNED_TO_STORE,
-        DepartmentGrossanlassChargeMovement::KIND_RETURNED_TO_OWNER,
-        DepartmentGrossanlassChargeMovement::KIND_SOLD_HANDOVER,
-        DepartmentGrossanlassChargeMovement::KIND_DISPOSED,
-        DepartmentGrossanlassChargeMovement::KIND_CONSUMED,
-        DepartmentGrossanlassChargeMovement::KIND_LOST,
-        DepartmentGrossanlassChargeMovement::KIND_HANDED_TO_ORGANISATION,
-    ];
-
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
         private readonly GrossanlassAccessService $access,
         private readonly GrossanlassGmailAccountService $mailboxes,
+        private readonly GrossanlassStockService $stock,
     ) {
     }
 
@@ -214,7 +204,7 @@ final class GrossanlassClosureService
             $movement->setQuantity($row['qty']);
             $movement->setCreatedByUser($user);
             $movement->setNote('Restbestand beim Abschluss an die Organisation übergeben');
-            $this->entityManager->persist($movement);
+            $this->stock->record($movement);
             ++$handed;
             $units += $row['qty'];
         }
@@ -284,13 +274,12 @@ final class GrossanlassClosureService
     private function onHand(Department $department): array
     {
         $rows = $this->entityManager->getConnection()->fetchAllAssociative(
-            "SELECT c.id, c.owner_kind,
-                    COALESCE(SUM(CASE WHEN m.kind = 'received' THEN m.quantity WHEN m.kind = 'receipt_reversed' THEN -m.quantity
-                                      WHEN m.kind IN ('" . implode("','", self::OUTGOING) . "') THEN -m.quantity ELSE 0 END), 0) AS qty
+            'SELECT c.id, c.owner_kind, COALESCE(b.qty, ' . GrossanlassStockService::balanceSql() . ') AS qty
              FROM department_grossanlass_commitment c
+             LEFT JOIN material_batch b ON b.id = c.material_batch_id
              LEFT JOIN department_grossanlass_charge_movement m ON m.commitment_id = c.id
              WHERE c.department_id = ?
-             GROUP BY c.id, c.owner_kind",
+             GROUP BY c.id, c.owner_kind, b.qty',
             [$department->getId()],
         );
 
