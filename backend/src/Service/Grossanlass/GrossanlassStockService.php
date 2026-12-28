@@ -69,6 +69,11 @@ final class GrossanlassStockService
         $batch ??= new MaterialBatch();
         $this->assignItem($commitment, $batch, $new);
         $batch->setOrigin(self::ORIGINS[$commitment->getOrigin()]);
+        $order = $commitment->getOrder();
+        if ($order !== null && $commitment->getQuantity() > 0) {
+            // Was zurück muss, ist gemietet: Der Betrag ist dann kein Wert des Materials.
+            $batch->setUnitValue($commitment->isReturnRequired() ? null : number_format((float) $order->getCostChf() / $commitment->getQuantity(), 2, '.', ''));
+        }
         // Ein im Adressbuch umbenannter Leihgeber bleibt verknüpft, solange die Zusage selbst nicht ändert.
         $before = $this->entityManager->getUnitOfWork()->getOriginalEntityData($commitment);
         if ($new || $before === [] || $before['source'] !== $commitment->getSource() || $before['ownerKind'] !== $commitment->getOwnerKind()
