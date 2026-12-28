@@ -5,6 +5,7 @@ import type { ReturnCrateLineEdit } from '@/components/activities/PackReturnCrat
 import {
   buildMaterialJourneyReturnCrateLines,
   materialJourneyReturnCrateBatchSteps,
+  materialJourneyReturnCrateCheck,
   materialJourneyReturnCrateContentStillOpen,
   materialJourneyReturnCrateSubmitDisabled,
   returnCrateLineWetIncomplete,
@@ -61,6 +62,24 @@ describe('materialJourneyReturnCrate', () => {
 
     const wetHungWithLoc = { ...wetHungNoLoc, wetDryingStorageAddressId: 'addr-1' }
     expect(returnCrateLineWetIncomplete(wetHungWithLoc)).toBe(false)
+  })
+
+  it('records a check only when the whole content comes back', () => {
+    const full = line({ id: 'l1', kind: 'line' })
+    expect(materialJourneyReturnCrateCheck([full], 'mba1')).toEqual({
+      container_batch_id: 'mba1',
+      check_leg: 'return',
+      result: 'ok',
+      lines: [],
+    })
+    expect(materialJourneyReturnCrateCheck([{ ...full, qty: 3 }], 'mba1')).toBeNull()
+    expect(materialJourneyReturnCrateCheck([full], null)).toBeNull()
+
+    const withLoss = materialJourneyReturnCrateCheck([{ ...full, loss: 1, repair: 1 }], 'mba1')
+    expect(withLoss?.result).toBe('incomplete')
+    expect(withLoss?.lines).toEqual([
+      { line_key: 'l1', material_item_id: 'm1', material_name: 'Fackeln', status: 'problem', missing_qty: 2 },
+    ])
   })
 
   it('includes shell together with open content lines', () => {

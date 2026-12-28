@@ -16,11 +16,13 @@ import {
   type ActivityPackItem,
   type PackItemWetDisposition,
 } from '@/api/activityPackItems'
+import { postPackCrateCheck } from '@/api/activityPackCrateCheck'
 import type { ReturnCrateLineEdit, ReturnCratePartitionView } from '@/components/activities/PackReturnCrateModal.vue'
 import {
   buildMaterialJourneyReturnCrateLines,
   materialJourneyReturnCrateBatchSteps,
   materialJourneyReturnCrateCanCompleteWithoutMoves,
+  materialJourneyReturnCrateCheck,
   materialJourneyReturnCrateSubmitDisabled,
   type MaterialJourneyReturnCrateBatchStep,
 } from '@/components/activities/materialJourneyReturnCrate'
@@ -456,6 +458,13 @@ export function useMaterialJourneyReturnCrate(options: {
     }
   }
 
+  /** Vor dem Buchen, damit die Rückgabe nicht erst als «ohne Kontrolle» markiert wird. */
+  async function recordReturnCheck(c: ActivityPackContainer): Promise<void> {
+    const check = materialJourneyReturnCrateCheck(lines.value, c.container_batch_id ?? null)
+    const shell = options.shellPackItemForContainer(c.id)
+    if (check && shell) await postPackCrateCheck(options.activityId.value, shell.id, check)
+  }
+
   async function submit(): Promise<void> {
     if (loosePackItem.value) {
       await submitLooseReturn()
@@ -470,6 +479,7 @@ export function useMaterialJourneyReturnCrate(options: {
       // Wet-only Updates auf bereits retournierten Zeilen
       submitting.value = true
       try {
+        await recordReturnCheck(c)
         for (const line of lines.value) {
           if (line.wetEnabled && line.wetQty > 0) {
             await applyWetForLine(c.id, line)
@@ -489,6 +499,7 @@ export function useMaterialJourneyReturnCrate(options: {
 
     submitting.value = true
     try {
+      await recordReturnCheck(c)
       pendingReturnCrateBatch.value = { containerId: c.id, remaining: steps }
       await continueReturnCrateBatch()
     } catch (e) {

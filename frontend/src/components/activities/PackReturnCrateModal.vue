@@ -7,6 +7,7 @@ import { getAddresses, type Address } from '@/api/addresses'
 import PackWorkflowModal from '@/components/activities/PackWorkflowModal.vue'
 import PackModalFooter from '@/components/activities/PackModalFooter.vue'
 import PackShellCheckToggle from '@/components/activities/PackShellCheckToggle.vue'
+import MaterialChecksPanel from '@/components/material/MaterialChecksPanel.vue'
 import StorageLocationPicker from '@/components/storage/StorageLocationPicker.vue'
 import {
   formatReturnCrateLineMeta,
@@ -78,6 +79,8 @@ type ReturnCrateLineSection = {
 const props = defineProps<{
   open: boolean
   containerLabel: string
+  /** Kiste, deren letzte Kontrolle im Dialog steht */
+  containerBatchId?: string | null
   contentsLoading: boolean
   contentsError: boolean
   noLinkedBatch: boolean
@@ -385,6 +388,7 @@ function onAddMaterialSelect(event: Event): void {
     }}</template>
     <template #intro>
       <p class="pack-modal-hint text-muted">{{ t('activities.packList.returnCrateModalIntro') }}</p>
+      <MaterialChecksPanel v-if="open && departmentId && containerBatchId" :department-id="departmentId" :batch-id="containerBatchId" />
     </template>
 
     <div v-if="notTakenReminders.length > 0" class="pack-not-taken-reminder" role="status">

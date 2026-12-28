@@ -1,6 +1,7 @@
 import type { ActivityIssueReportRow } from '@/api/activities'
 import type { ActivityPackContainer, ActivityPackContainerItem } from '@/api/activityContainers'
 import type { ActivityPackItem } from '@/api/activityPackItems'
+import type { PackCrateCheckRequest } from '@/api/activityPackCrateCheck'
 import {
   consumedQtyForMaterial,
   lossQtyForMaterial,
@@ -221,6 +222,30 @@ export function materialJourneyReturnCrateContentStillOpen(lines: ReturnCrateLin
       line.max > 0 &&
       (!line.included || line.qty < line.max),
   )
+}
+
+/**
+ * Mit der Rücknahme des ganzen Inhalts gilt die Kiste als kontrolliert; bleibt etwas offen, gibt es noch keine Kontrolle.
+ * Verlust und Reparatur sind schon gemeldet, die Zeilen dokumentieren sie nur (ohne gezählte Menge, sonst würde die Packmenge angepasst).
+ */
+export function materialJourneyReturnCrateCheck(
+  lines: ReturnCrateLineEdit[],
+  containerBatchId: string | null,
+): PackCrateCheckRequest | null {
+  if (!containerBatchId || materialJourneyReturnCrateContentStillOpen(lines)) return null
+  const missing = lines.filter((line) => line.loss + line.repair > 0)
+  return {
+    container_batch_id: containerBatchId,
+    check_leg: 'return',
+    result: missing.length > 0 ? 'incomplete' : 'ok',
+    lines: missing.map((line) => ({
+      line_key: line.id,
+      material_item_id: line.materialItemId,
+      material_name: line.materialName,
+      status: 'problem',
+      missing_qty: line.loss + line.repair,
+    })),
+  }
 }
 
 export function materialJourneyReturnCrateBatchSteps(

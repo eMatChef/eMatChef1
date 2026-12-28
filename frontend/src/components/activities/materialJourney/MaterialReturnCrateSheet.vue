@@ -7,6 +7,7 @@ import type { ReturnCratePartitionView } from '@/components/activities/PackRetur
 defineProps<{
   open: boolean
   containerLabel: string
+  containerBatchId?: string | null
   partition: ReturnCratePartitionView
   lines: ReturnCrateLineEdit[]
   submitting: boolean
@@ -35,6 +36,7 @@ function onCancel(): void {
   <PackReturnCrateModal
     :open="open"
     :container-label="containerLabel"
+    :container-batch-id="containerBatchId"
     :contents-loading="false"
     :contents-error="false"
     :no-linked-batch="false"
