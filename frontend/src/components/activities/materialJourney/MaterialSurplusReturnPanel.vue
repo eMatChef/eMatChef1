@@ -83,112 +83,126 @@ defineExpose({ resetForm })
 </script>
 
 <template>
-  <div class="material-surplus-return-panel section-card">
-    <h2 class="material-surplus-return-panel__title">
-      {{ t('activities.materialJourney.surplusReturn.title') }}
-    </h2>
-    <p class="material-surplus-return-panel__hint text-muted">
-      {{ t('activities.materialJourney.surplusReturn.hint') }}
-    </p>
+  <details class="material-surplus-return-panel section-card">
+    <summary class="material-surplus-return-panel__summary">
+      <h2 class="material-surplus-return-panel__title">
+        {{ t('activities.materialJourney.surplusReturn.title') }}
+        <span v-if="reports.length" class="text-muted">({{ reports.length }})</span>
+      </h2>
+    </summary>
+    <div class="material-surplus-return-panel__body">
+      <p class="material-surplus-return-panel__hint text-muted">
+        {{ t('activities.materialJourney.surplusReturn.hint') }}
+      </p>
 
-    <div v-if="canEdit" class="material-surplus-return-panel__form">
-      <ETextField
-        v-model="nameFreeText"
-        :label="t('activities.materialJourney.surplusReturn.nameLabel')"
-        :placeholder="t('activities.materialJourney.surplusReturn.namePlaceholder')"
-      />
-
-      <div class="material-surplus-return-panel__row">
+      <div v-if="canEdit" class="material-surplus-return-panel__form">
         <ETextField
-          v-model.number="qty"
-          type="number"
-          :label="t('activities.materialJourney.surplusReturn.qtyLabel')"
-          :min="1"
-          inputmode="numeric"
+          v-model="nameFreeText"
+          :label="t('activities.materialJourney.surplusReturn.nameLabel')"
+          :placeholder="t('activities.materialJourney.surplusReturn.namePlaceholder')"
         />
-        <ESelect
-          v-model="kind"
-          :label="t('activities.materialJourney.surplusReturn.kindLabel')"
-          :items="kindItems"
-          item-title="title"
-          item-value="value"
+
+        <div class="material-surplus-return-panel__row">
+          <ETextField
+            v-model.number="qty"
+            type="number"
+            :label="t('activities.materialJourney.surplusReturn.qtyLabel')"
+            :min="1"
+            inputmode="numeric"
+          />
+          <ESelect
+            v-model="kind"
+            :label="t('activities.materialJourney.surplusReturn.kindLabel')"
+            :items="kindItems"
+            item-title="title"
+            item-value="value"
+          />
+        </div>
+
+        <ETextField
+          v-if="kind === 'food'"
+          v-model="expiryDate"
+          type="date"
+          :label="t('activities.materialJourney.surplusReturn.expiryLabel')"
         />
+
+        <ETextField
+          v-model="notes"
+          :label="t('activities.materialJourney.surplusReturn.notesLabel')"
+          :placeholder="t('activities.materialJourney.surplusReturn.notesPlaceholder')"
+        />
+
+        <EButton variant="primary" :disabled="!canSubmit" :loading="submitting" @click="onSubmit">
+          {{ t('activities.materialJourney.surplusReturn.submit') }}
+        </EButton>
       </div>
 
-      <ETextField
-        v-if="kind === 'food'"
-        v-model="expiryDate"
-        type="date"
-        :label="t('activities.materialJourney.surplusReturn.expiryLabel')"
-      />
-
-      <ETextField
-        v-model="notes"
-        :label="t('activities.materialJourney.surplusReturn.notesLabel')"
-        :placeholder="t('activities.materialJourney.surplusReturn.notesPlaceholder')"
-      />
-
-      <EButton variant="primary" :disabled="!canSubmit" :loading="submitting" @click="onSubmit">
-        {{ t('activities.materialJourney.surplusReturn.submit') }}
-      </EButton>
+      <div v-if="reports.length" class="material-surplus-return-panel__list-wrap">
+        <h3 class="material-surplus-return-panel__subtitle">
+          {{ t('activities.materialJourney.surplusReturn.listTitle') }}
+        </h3>
+        <ul class="material-surplus-return-panel__list">
+          <li v-for="report in reports" :key="report.id" class="material-surplus-return-panel__item">
+            <div class="material-surplus-return-panel__item-main">
+              <span class="material-surplus-return-panel__item-name">
+                {{ report.nameFreeText }}
+                <span class="text-muted">({{ report.qty }})</span>
+              </span>
+              <span class="material-surplus-return-panel__item-meta text-muted">
+                {{ kindLabel(report) }} — {{ statusLabel(report) }}
+                <template v-if="report.expiryDate">
+                  · {{ t('activities.materialJourney.surplusReturn.expiryShort', { date: report.expiryDate }) }}
+                </template>
+              </span>
+            </div>
+            <div v-if="canEdit && report.status === 'open'" class="material-surplus-return-panel__item-actions">
+              <EButton
+                variant="secondary"
+                size="small"
+                :disabled="submitting"
+                @click="emit('remove', report.id)"
+              >
+                {{ t('common.delete') }}
+              </EButton>
+              <EButton
+                variant="text"
+                size="small"
+                :disabled="submitting"
+                @click="emit('dismiss', report.id)"
+              >
+                {{ t('activities.materialJourney.surplusReturn.dismiss') }}
+              </EButton>
+            </div>
+          </li>
+        </ul>
+      </div>
+      <p v-else class="material-surplus-return-panel__empty text-muted">
+        {{ t('activities.materialJourney.surplusReturn.empty') }}
+      </p>
     </div>
-
-    <div v-if="reports.length" class="material-surplus-return-panel__list-wrap">
-      <h3 class="material-surplus-return-panel__subtitle">
-        {{ t('activities.materialJourney.surplusReturn.listTitle') }}
-      </h3>
-      <ul class="material-surplus-return-panel__list">
-        <li v-for="report in reports" :key="report.id" class="material-surplus-return-panel__item">
-          <div class="material-surplus-return-panel__item-main">
-            <span class="material-surplus-return-panel__item-name">
-              {{ report.nameFreeText }}
-              <span class="text-muted">({{ report.qty }})</span>
-            </span>
-            <span class="material-surplus-return-panel__item-meta text-muted">
-              {{ kindLabel(report) }} — {{ statusLabel(report) }}
-              <template v-if="report.expiryDate">
-                · {{ t('activities.materialJourney.surplusReturn.expiryShort', { date: report.expiryDate }) }}
-              </template>
-            </span>
-          </div>
-          <div v-if="canEdit && report.status === 'open'" class="material-surplus-return-panel__item-actions">
-            <EButton
-              variant="secondary"
-              size="small"
-              :disabled="submitting"
-              @click="emit('remove', report.id)"
-            >
-              {{ t('common.delete') }}
-            </EButton>
-            <EButton
-              variant="text"
-              size="small"
-              :disabled="submitting"
-              @click="emit('dismiss', report.id)"
-            >
-              {{ t('activities.materialJourney.surplusReturn.dismiss') }}
-            </EButton>
-          </div>
-        </li>
-      </ul>
-    </div>
-    <p v-else class="material-surplus-return-panel__empty text-muted">
-      {{ t('activities.materialJourney.surplusReturn.empty') }}
-    </p>
-  </div>
+  </details>
 </template>
 
 <style scoped>
 @import '@/styles/views/activities/material-journey.css';
 
 .material-surplus-return-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
   padding: 12px;
 }
 
+.material-surplus-return-panel__summary {
+  cursor: pointer;
+}
+
+.material-surplus-return-panel__body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+}
+
 .material-surplus-return-panel__title {
+  display: inline;
   margin: 0;
   font-size: 1rem;
 }
