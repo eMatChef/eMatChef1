@@ -96,6 +96,7 @@ import { useI18n } from 'vue-i18n'
 import {
   formatCents,
   getLabelService,
+  newLabelOrders,
   printLabelOrder,
   replaceMisprintedOrderCode,
   runLabelOrderAction,
@@ -152,6 +153,7 @@ async function load(): Promise<void> {
   try {
     const data = await getLabelService()
     orders.value = data.orders
+    newLabelOrders.value = data.orders.filter((order) => order.status === 'submitted').length
     products.value = data.products
     loadError.value = ''
   } catch (e) {
