@@ -676,7 +676,7 @@ import {
 import EmcLogoMark from '@/components/brand/EmcLogoMark.vue'
 import { isDevToolsEnvironment } from '@/utils/devEnvironmentBanner'
 import { getSupplierShopAvailability } from '@/api/supplierShop'
-import { countNewLabelOrders } from '@/api/labelShop'
+import { countNewLabelOrders, newLabelOrders } from '@/api/labelShop'
 const route = useRoute()
 const { t } = useI18n()
 const authStore = useAuthStore()
@@ -1220,7 +1220,6 @@ watch(
 )
 
 /** Neue Etikettenbestellungen: beim Laden, beim Öffnen und beim Verlassen des Etikettenservice. */
-const newLabelOrders = ref(0)
 const labelServiceTitle = computed(() =>
   newLabelOrders.value > 0 ? t('sidebar.labelServiceNew', { count: newLabelOrders.value }) : t('sidebar.labelService'),
 )

@@ -53,7 +53,7 @@
 import { defineAsyncComponent, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { getMaterial, getMaterialBatches, type Material, type MaterialBatch } from '@/api/materials'
+import { getMaterial, type Material, type MaterialBatch } from '@/api/materials'
 import { assignLabelToBatch } from '@/api/publicCodeBlocks'
 import GlobalSearchInput from '@/components/common/GlobalSearchInput.vue'
 import EButton from '@/components/form/base/EButton.vue'
@@ -91,10 +91,10 @@ watch(open, () => {
 async function selectMaterial(suggestion: SearchSuggestion): Promise<void> {
   loading.value = true
   try {
-    const [item, rows] = await Promise.all([getMaterial(suggestion.id), getMaterialBatches(suggestion.id)])
+    const item = await getMaterial(suggestion.id)
     material.value = item
     // Serialisiertes Material: Codes gibt es nur pro Seriennummer.
-    batches.value = rows.filter((b) => b.qty > 0 && (item.tracking_type !== 'serialized' || b.serial_number))
+    batches.value = (item.batches ?? []).filter((b) => b.qty > 0 && (item.tracking_type !== 'serialized' || b.serial_number))
   } catch (e) {
     toast.error(apiErrorMessage(e, t('components.assignLabel.error')))
   } finally {
@@ -103,7 +103,7 @@ async function selectMaterial(suggestion: SearchSuggestion): Promise<void> {
 }
 
 function batchLabel(batch: MaterialBatch): string {
-  return [batch.serial_number, batch.label, t('components.assignLabel.batch', { qty: batch.qty, date: batch.acquired_on })].filter(Boolean).join(' · ')
+  return [batch.serial_number, batch.label, t('components.assignLabel.batch', { qty: batch.qty, date: new Date(batch.acquired_on).toLocaleDateString('de-CH') })].filter(Boolean).join(' · ')
 }
 
 function finish(query: Record<string, string>): void {

@@ -1,3 +1,4 @@
+import { ref } from 'vue'
 import apiClient from './apiClient'
 import type { BlankLabelSize } from './publicCodeBlocks'
 
@@ -73,6 +74,9 @@ export async function getLabelService(): Promise<{ orders: LabelServiceOrder[]; 
   const { data } = await apiClient.get<{ orders: LabelServiceOrder[]; products: LabelProduct[] }>(serviceUrl)
   return data
 }
+
+/** Zahl am Menüpunkt; der Etikettenservice hält sie beim Annehmen und Ablehnen aktuell. */
+export const newLabelOrders = ref(0)
 
 export async function countNewLabelOrders(): Promise<number> {
   const { data } = await apiClient.get<{ submitted: number }>(`${serviceUrl}/count`)
