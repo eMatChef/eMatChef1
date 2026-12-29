@@ -1,6 +1,6 @@
 <template>
   <div class="print-settings-panel">
-    <div class="header">
+    <div v-if="useAccordions" class="header">
       <h1>{{ t('printSettings.title') }}</h1>
       <p class="description">{{ t('printSettings.description') }}</p>
     </div>
@@ -52,12 +52,13 @@
           <span class="print-accordion__chevron" aria-hidden="true">▾</span>
         </summary>
         <div class="print-accordion__body">
-          <PrintLayoutEditor :department-id="departmentId" embedded />
+          <PrintLayoutEditor :department-id="departmentId" embedded @add-printer="openPresetDialog()" />
         </div>
       </details>
       <PrintLayoutEditor
         v-else-if="showLayouts && departmentId"
         :department-id="departmentId"
+        @add-printer="openPresetDialog()"
       />
     </template>
 
@@ -185,6 +186,8 @@ const props = defineProps<{
   departmentId: string
   sections?: 'all' | 'devices' | 'layouts'
 }>()
+
+const emit = defineEmits<{ loaded: [needsPrinter: boolean] }>()
 
 const { t } = useI18n()
 const toast = useToast()
@@ -317,6 +320,7 @@ async function load() {
     ])
     catalog.value = nextCatalog
     presets.value = nextPresets
+    emit('loaded', nextCatalog.can_manage_presets && nextPresets.length === 0)
   } catch (e: unknown) {
     const err = e as { response?: { data?: { error?: string } } }
     loadError.value = err.response?.data?.error || t('printSettings.loadError')

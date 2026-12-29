@@ -39,7 +39,11 @@
               :title="t('printLayout.needsPrintersTitle')"
               :description="t('printLayout.needsPrinters')"
               icon="mdi-printer-outline"
-            />
+            >
+              <template v-if="allowManage" #actions>
+                <EButton variant="primary" @click="emit('add-printer')">{{ t('printJob.addPrinter') }}</EButton>
+              </template>
+            </EEmptyState>
             <EEmptyState
               v-else-if="layouts.length === 0"
               variant="generic"
@@ -359,6 +363,7 @@ import { mediaCompatibleWithAnyModel, uniqueModelsFromPresets } from '@/print/me
 import { buildLayoutPdf, downloadPdfBytes, renderPdfPageToCanvas } from '@/print/renderPrintLayout'
 
 const props = defineProps<{ departmentId: string; embedded?: boolean }>()
+const emit = defineEmits<{ 'add-printer': [] }>()
 
 const { t } = useI18n()
 const toast = useToast()
