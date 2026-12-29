@@ -267,7 +267,7 @@ UHF-RFID ist für Inventur und mehrere Tags in einer Erfassung geeigneter als NF
 
 | Gerät | Schnittstelle | Eignung / Stand |
 | --- | --- | --- |
-| TUND Smart Adapter (TSA) | USB-C, HID oder API-Modus | Erster Testkandidat, Hersteller ca. EUR 120 exkl. MwSt., typische Reichweite 10–20 cm, 50 × 28 × 9 mm, EU 865,7–867,5 MHz; Android/Windows/Linux klar unterstützt. iPhone USB-HID nicht ausdrücklich bestätigt: vor Kauf testen/anfragen. |
+| TUND Smart Adapter (TSA) | USB-C, HID oder API-Modus | Erster Testkandidat, typische Reichweite 10–20 cm, 50 × 28 × 9 mm, EU 865,7–867,5 MHz; Android/Windows/Linux klar unterstützt. iPhone USB-HID nicht ausdrücklich bestätigt: vor Kauf testen/anfragen. |
 | Promag MU400H-30 | USB-C, HID | Android-Kandidat; 865–868 MHz, EPC Gen2; Preis/Verfügbarkeit anfragen. MU400C-30 ist Virtual COM, nicht die bevorzugte Wedge-Variante. |
 | CAEN qIDmini R1170IEHIDP | Bluetooth-HID | iOS/Android laut Hersteller-HD-Dokumentation; ETSI-HID-Modell (nicht Apple-Profil ohne HID). Aktuelle Verfügbarkeit und Preis anfragen. |
 | TSL 1128 | Bluetooth-HID / weitere Modi | Professioneller Handreader für iOS/Android/Windows; Reichweite und Preis mit Lieferant klären. |
