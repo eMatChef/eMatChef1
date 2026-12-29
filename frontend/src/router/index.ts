@@ -3004,7 +3004,7 @@ router.beforeEach(async (to, from, nextRaw) => {
     // Dieselbe Oberfläche unter /dep/settings und /ga/settings.
     const settingsBase = to.path.startsWith(`/${deptIdForSettings}/ga/settings`) ? 'ga' : 'dep'
     const settingsTail = to.path
-      .replace(new RegExp(`^/${deptIdForSettings}/(?:dept|ga)/settings/?`), '')
+      .replace(new RegExp(`^/${deptIdForSettings}/(?:dep|ga)/settings/?`), '')
       .replace(/\/$/, '')
     const role = String(authStore.currentDepartmentRole || '').toLowerCase().trim()
     const isBasicUser = isDepartmentBasicMemberRole(role)
