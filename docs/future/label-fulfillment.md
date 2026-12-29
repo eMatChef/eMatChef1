@@ -1,6 +1,7 @@
 # Etiketten- & Plaketten-Fulfillment (Zukunft)
 
 **Status:** Idee / Zukunft — **nicht** im aktuellen MVP.  
+**Überholt (2026-12-29):** Der Ausschluss eines Vorrats an Blanko-Codes (Abschnitt 3) gilt nicht mehr. Vorgedruckte Etiketten auf Vorrat sind entschieden: `knowledge/02_core/15_Etikettenservice-und-RFID.md`. Der Hub zwischen Departments bleibt eine Idee.  
 **Stand:** Juni 2026
 
 Departments ohne Drucker oder Metall-Laser können QR-Etiketten und Plaketten über ein **Hub-Department** derselben Organisation beziehen. Kein Blanko-QR-Pool — immer **Material + Charge zuerst**, dann Sammelbestellung mit **Druckspezifikation** (Menge, Träger, Format).
