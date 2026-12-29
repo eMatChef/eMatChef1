@@ -10,6 +10,8 @@ export interface PublicCodeBlock {
   created_at: string
   released_at: string | null
   free: number
+  /** Frei und noch nicht gedruckt */
+  unprinted: number
   assigned: number
   blocked: number
 }
@@ -21,6 +23,20 @@ export async function getPublicCodeBlocks(): Promise<PublicCodeBlock[]> {
 
 export async function reservePublicCodeBlock(payload: { department_id: string; label: string; quantity: number }): Promise<void> {
   await apiClient.post('/api/admin/public-code-blocks', payload)
+}
+
+export const BLANK_LABEL_SIZES = ['50x25', '76x25'] as const
+export type BlankLabelSize = (typeof BLANK_LABEL_SIZES)[number]
+
+/** PDF mit einer Etikette pro Seite; die Codes gelten danach als gedruckt. `reprint` beginnt bewusst wieder mit allen freien. */
+export async function printPublicCodeBlock(id: string, payload: { size: BlankLabelSize; reprint: boolean }): Promise<Blob> {
+  const { data } = await apiClient.post<Blob>(`/api/admin/public-code-blocks/${encodeURIComponent(id)}/print`, payload, { responseType: 'blob', timeout: 120_000 })
+  return data
+}
+
+/** Fehldruck sperren; der Block erhält dafür einen neuen, noch nicht gedruckten Code. */
+export async function replaceMisprintedCode(id: string, code: string): Promise<void> {
+  await apiClient.post(`/api/admin/public-code-blocks/${encodeURIComponent(id)}/misprint`, { code })
 }
 
 export async function releasePublicCodeBlock(id: string): Promise<void> {

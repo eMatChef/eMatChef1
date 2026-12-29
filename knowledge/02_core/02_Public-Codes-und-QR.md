@@ -58,7 +58,14 @@ Gedruckte URL für alle Typen: `{APP_PUBLIC_QR_URL}/{CODE}` (18 Zeichen, ohne Bi
 - **Etikett zuerst:** Ein Scan in der Inventarübersicht, in der Kopfsuche oder unter `/{CODE}` öffnet mit `material.manage` den Wizard mit eingetragenem Code (`?new=1&label=…`). «Zu bestehendem Material hinzufügen» (`AssignLabelDialog.vue`) führt zu einer neuen oder einer bestehenden Charge; hat sie schon einen Code, fragt eMatChef «Neues Etikett verwenden?». Ohne Anmeldung führt «Anmelden» danach zum selben Code zurück, ohne das Recht erscheint nur der Hinweis.
 - **In laufenden Abläufen** (Packen, Rücknahme, Einlagern, Inventur) erscheint nur der Hinweis «noch keinem Material zugeordnet».
 
-`GEPLANT` Lager-Geräte und Druck der Blöcke.
+`IMPLEMENTIERT` (2026-12-29, Migration `Version20261229221500`) Blöcke drucken, nur Superadmin (Verwaltung → Etikettencodes):
+
+- `POST /api/admin/public-code-blocks/{id}/print` liefert ein PDF in Etikettengrösse, eine Etikette pro Seite (`Service/Print/BlankLabelPdfService.php` auf dem zentralen `PdfRenderer`; 50 × 25 oder 76 × 25 mm). Aufdruck: QR 20 mm mit Fehlerkorrektur H und 2.5 mm Rand, Code als Klartext, eMatChef; kein Material, kein Department.
+- Jeder Code wird einmal gedruckt: `public_code.printed_at` steht erst nach erfolgreicher Erzeugung, ein weiterer Druck nimmt nur die übrigen. Ein PDF enthält höchstens 250 Etiketten, grössere Blöcke entstehen in Teilen. «Nochmals drucken» (`reprint: true`) beginnt nach Rückfrage mit allen freien Codes von vorn. Protokoll: `code_block.printed`, `code_block.reprinted`.
+- Fehldruck: `POST …/{id}/misprint` sperrt den Code (`revoked`) und legt im selben Block einen Ersatz an (`code_block.misprint`).
+- Der Druck läuft am Druckkorb vorbei; dieser bleibt an Objekte gebunden. Direktdruck über eingerichtete Drucker folgt mit #568. Der Testdruck auf Polyester ist offen.
+
+`GEPLANT` Lager-Geräte.
 
 ### Auflösung (zentral)
 
