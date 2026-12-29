@@ -11,6 +11,8 @@ export type LayoutSample = {
   event?: string
   place?: string
   drive?: string
+  /** Freie Zusatzzeile unter dem Namen. */
+  extra?: string
 }
 
 export function sampleFromUnknown(item: {
@@ -21,6 +23,7 @@ export function sampleFromUnknown(item: {
   event?: string
   place?: string
   drive?: string
+  extra?: string
 }): LayoutSample {
   return {
     label: item.label || '',
@@ -30,6 +33,7 @@ export function sampleFromUnknown(item: {
     event: item.event || '',
     place: item.place || '',
     drive: item.drive || '',
+    extra: item.extra || '',
   }
 }
 
@@ -138,7 +142,7 @@ export async function buildLayoutPdf(options: {
     if (!cell) continue
     const page = pdf.getPage(place.pageIndex)
     const pageH = page.getHeight() || pageHeight
-    const canvas = await renderLayoutCellToCanvas(options.layout, item, place.cellIndex, 220, face)
+    const canvas = await renderLayoutCellToCanvas(options.layout, item, place.cellIndex, 300, face)
     const png = await pdf.embedPng(canvasPngBytes(canvas))
     page.drawImage(png, {
       x: mm(cell.x),

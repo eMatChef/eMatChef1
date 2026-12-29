@@ -7,6 +7,7 @@ import {
   type PrintContentKey,
 } from '@/print/layoutFields'
 import { downloadCartLayoutPdf } from '@/print/printCartLayout'
+import type { PrintEntity } from '@/print/labelStyles'
 import type { PrintFace } from '@/print/printFace'
 import type { LayoutSample } from '@/print/renderPrintLayout'
 
@@ -14,6 +15,10 @@ export type PrintJobItem = {
   label: string
   public_code?: string | null
   public_url: string
+  /** Freie Zusatzzeile, im Druckdialog für diesen Auftrag eingegeben. */
+  extra?: string
+  /** Kiste oder Lagerort: bestimmt den vorgewählten Stil. */
+  entity?: PrintEntity
   extras?: Partial<Record<'event' | 'ressort' | 'role' | 'drive', string>>
   /** If set, the print dialog can queue this row into the print cart. */
   cart?: AddPrintCartItemRequest
@@ -59,6 +64,7 @@ export function sampleForPrint(item: PrintJobItem, enabled: PrintContentKey[]): 
     event,
     place: placeLine,
     drive,
+    extra: name ? item.extra?.trim() || '' : '',
   }
 }
 

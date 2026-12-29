@@ -1,5 +1,7 @@
 import type { PrintLayout } from '@/api/printLayouts'
-import { faceInk, faceRadius, type PrintFace } from '@/print/printFace'
+import { fitText, LINE_HEIGHT, type TextPart } from '@/print/fitText'
+import { defaultTextStyle } from '@/print/labelStyles'
+import { faceInk, faceRadius, type PrintFace, type PrintTextStyle } from '@/print/printFace'
 import type { LayoutSample } from '@/print/renderPrintLayout'
 
 function roundRectPath(
@@ -42,16 +44,57 @@ function wrapLines(ctx: CanvasRenderingContext2D, text: string, maxWidth: number
   return lines.length ? lines : ['']
 }
 
-async function loadQr(url: string): Promise<HTMLImageElement | null> {
-  if (!url) return null
+/** Fehlerkorrektur H und vier Module weisser Rand, jedes Modul auf ganze Pixel: bleibt auch klein scharf. */
+async function drawQr(ctx: CanvasRenderingContext2D, url: string, x: number, y: number, size: number) {
   const QRCode = (await import('qrcode')).default
-  const dataUrl = await QRCode.toDataURL(url, { margin: 0, width: 512 })
-  return new Promise((resolve) => {
-    const img = new Image()
-    img.onload = () => resolve(img)
-    img.onerror = () => resolve(null)
-    img.src = dataUrl
-  })
+  const { modules } = QRCode.create(url, { errorCorrectionLevel: 'H' })
+  const step = size / (modules.size + 8)
+  const edge = (index: number) => Math.round((index + 4) * step)
+  ctx.fillStyle = '#ffffff'
+  ctx.fillRect(x, y, size, size)
+  ctx.fillStyle = '#000000'
+  for (let row = 0; row < modules.size; row += 1) {
+    for (let col = 0; col < modules.size; col += 1) {
+      if (!modules.get(row, col)) continue
+      ctx.fillRect(
+        Math.round(x) + edge(col),
+        Math.round(y) + edge(row),
+        edge(col + 1) - edge(col),
+        edge(row + 1) - edge(row),
+      )
+    }
+  }
+}
+
+const SIZE_FACTOR = { auto: 1, medium: 0.75, small: 0.5 }
+
+function drawFittedText(
+  ctx: CanvasRenderingContext2D,
+  options: TextPart[][],
+  box: { x: number; y: number; w: number; h: number },
+  style: PrintTextStyle,
+  minSize: number,
+) {
+  const font = (size: number, bold: boolean) => `${bold ? 700 : 400} ${size}px sans-serif`
+  const measure = (text: string, bold: boolean) => {
+    ctx.font = font(100, bold)
+    return ctx.measureText(text).width / 100
+  }
+  const fitted = options
+    .map((parts) => fitText(measure, parts, box.w, box.h, minSize))
+    .reduce((best, next) => (next.size > best.size ? next : best))
+  const size = fitted.size * SIZE_FACTOR[style.size]
+  const total = fitted.lines.reduce((sum, line) => sum + line.scale * size * LINE_HEIGHT, 0)
+  const x = style.align === 'left' ? box.x : style.align === 'center' ? box.x + box.w / 2 : box.x + box.w
+  let y = style.middle ? box.y + (box.h - total) / 2 : box.y
+  ctx.textAlign = style.align
+  ctx.textBaseline = 'middle'
+  for (const line of fitted.lines) {
+    const height = line.scale * size * LINE_HEIGHT
+    ctx.font = font(line.scale * size, line.bold)
+    ctx.fillText(line.text, x, y + height / 2)
+    y += height
+  }
 }
 
 function drawTextBlock(
@@ -100,8 +143,6 @@ export async function drawPrintFace(
   ctx.lineWidth = face.color ? Math.max(2, Math.min(width, height) * 0.012) : Math.max(1, Math.min(width, height) * 0.008)
   ctx.stroke()
 
-  const qr = await loadQr(item.public_url)
-
   if (face.design === 'badge') {
     let y = pad * 1.2
     const cx = width / 2
@@ -117,15 +158,16 @@ export async function drawPrintFace(
     if (item.name) {
       y += drawTextBlock(ctx, item.name, cx, y, inner, Math.max(14, height * 0.09), ink.ink, 'center', 2)
     }
-    if (item.place) {
+    const place = [item.place, item.extra].filter(Boolean).join(' · ')
+    if (place) {
       y += 2
-      y += drawTextBlock(ctx, item.place, cx, y, inner, Math.max(10, height * 0.05), ink.muted, 'center', 2)
+      y += drawTextBlock(ctx, place, cx, y, inner, Math.max(10, height * 0.05), ink.muted, 'center', 2)
     }
     const bottomReserve = (item.public_code ? height * 0.07 : 0) + (item.drive ? height * 0.07 : 0) + pad
     const qrMax = Math.min(inner * 0.72, height - y - bottomReserve - pad)
-    if (qr && qrMax > 12) {
+    if (item.public_url && qrMax > 12) {
       const size = qrMax
-      ctx.drawImage(qr, (width - size) / 2, y, size, size)
+      await drawQr(ctx, item.public_url, (width - size) / 2, y, size)
       y += size + pad * 0.6
     } else {
       y += pad
@@ -144,28 +186,32 @@ export async function drawPrintFace(
     return
   }
 
+  const text = face.text || defaultTextStyle('standard', width, height)
   for (const field of layout.fields) {
-    const x = (field.x / 100) * width
-    const y = (field.y / 100) * height
-    const w = (field.w / 100) * width
-    const h = (field.h / 100) * height
+    // Nie näher als 3 % an den Rand: Drucker schneiden dort ab.
+    const edge = Math.min(width, height) * 0.03
+    const x = Math.max(edge, (field.x / 100) * width)
+    const y = Math.max(edge, (field.y / 100) * height)
+    const w = Math.min(width - edge, ((field.x + field.w) / 100) * width) - x
+    const h = Math.min(height - edge, ((field.y + field.h) / 100) * height) - y
+    if (w <= 0 || h <= 0) continue
     if (field.type === 'qr') {
-      if (qr) {
-        const size = Math.min(w, h)
-        ctx.drawImage(qr, x, y + (h - size) / 2, size, size)
-      }
+      const size = Math.min(w, h)
+      if (item.public_url) await drawQr(ctx, item.public_url, x, y + (h - size) / 2, size)
       continue
     }
-    const text = field.key === 'public_code' ? item.public_code : item.label
-    const lines = text.split(/\n/).map((line) => line.trim()).filter(Boolean)
-    const fontSize = Math.max(10, Math.min(32, Math.round(h / Math.max(1, lines.length * 1.25)), Math.round(h * 0.32)))
     ctx.fillStyle = ink.ink
-    ctx.font = `${fontSize}px sans-serif`
-    ctx.textAlign = 'left'
-    ctx.textBaseline = 'top'
-    const use = lines.length ? lines : [' ']
-    use.forEach((line, index) => {
-      ctx.fillText(line, x + 2, y + 2 + index * fontSize * 1.15, Math.max(8, w - 4))
-    })
+    if (field.key === 'public_code') {
+      // Der Code hat keine Leerzeichen; in schmalen Feldern ist er auf zwei Zeilen besser lesbar.
+      const code = item.public_code
+      const half = Math.ceil(code.length / 2)
+      const one = [{ text: code }]
+      const two = [{ text: code.slice(0, half) }, { text: code.slice(half) }]
+      drawFittedText(ctx, code.length > 9 ? [one, two] : [one], { x, y, w, h }, text, 0)
+      continue
+    }
+    const parts: TextPart[] = item.label.split('\n').map((line) => ({ text: line, bold: text.bold }))
+    if (item.extra) parts.push({ text: item.extra, scale: 0.55 })
+    drawFittedText(ctx, [parts], { x, y, w, h }, text, text.shorten ? h * 0.13 : 0)
   }
 }

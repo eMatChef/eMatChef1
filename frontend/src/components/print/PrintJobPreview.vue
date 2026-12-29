@@ -48,111 +48,25 @@
 
     <div v-if="layout" class="preview-label">
       <p class="preview-kicker">{{ t('printJob.previewLabel') }}</p>
-      <div class="label-frame" :class="{ 'is-color': face.color }" :style="{ aspectRatio: labelAspect }">
+      <div class="label-frame" :style="{ aspectRatio: labelAspect }">
         <svg
           class="label"
           :viewBox="`0 0 ${previewCell.w} ${previewCell.h}`"
           role="img"
           :aria-label="t('printJob.previewLabelAria')"
         >
-          <rect
-            class="label__bg"
-            :class="{ 'is-color': face.color, 'is-badge': isBadge }"
-            x="0.6"
-            y="0.6"
-            :width="previewCell.w - 1.2"
-            :height="previewCell.h - 1.2"
-            :rx="labelRadius"
+          <image v-if="rendered" :href="rendered" x="0" y="0" :width="previewCell.w" :height="previewCell.h" />
+          <PrintFieldBoxes
+            v-if="editable"
+            :fields="previewFields"
+            :cell-w="previewCell.w"
+            :cell-h="previewCell.h"
+            :editable="true"
+            :selected-id="selectedFieldId"
+            variant="overlay"
+            @update:fields="emit('update:fields', $event)"
+            @update:selected-id="emit('update:selectedId', $event)"
           />
-          <template v-if="isBadge">
-            <text
-              v-if="firstSample.event"
-              class="label__kicker"
-              :x="previewCell.w / 2"
-              :y="previewCell.h * 0.1"
-              text-anchor="middle"
-            >
-              {{ firstSample.event }} · eMatChef
-            </text>
-            <text
-              v-if="firstSample.name"
-              class="label__name"
-              :x="previewCell.w / 2"
-              :y="previewCell.h * (firstSample.event ? 0.2 : 0.12)"
-              text-anchor="middle"
-            >
-              {{ firstSample.name }}
-            </text>
-            <text
-              v-if="firstSample.place"
-              class="label__place"
-              :x="previewCell.w / 2"
-              :y="previewCell.h * 0.3"
-              text-anchor="middle"
-            >
-              {{ firstSample.place }}
-            </text>
-            <rect
-              v-if="firstSample.public_url"
-              class="label__qr"
-              :x="previewCell.w * 0.32"
-              :y="previewCell.h * 0.36"
-              :width="previewCell.w * 0.36"
-              :height="previewCell.w * 0.36"
-              rx="1"
-            />
-            <text
-              v-if="firstSample.public_code"
-              class="label__code"
-              :x="previewCell.w / 2"
-              :y="previewCell.h * 0.82"
-              text-anchor="middle"
-            >
-              {{ firstSample.public_code }}
-            </text>
-            <text
-              v-if="firstSample.drive"
-              class="label__drive"
-              :x="previewCell.w / 2"
-              :y="previewCell.h * 0.92"
-              text-anchor="middle"
-            >
-              {{ firstSample.drive }}
-            </text>
-          </template>
-          <g v-else>
-            <g v-for="field in previewFields" :key="field.id">
-              <rect
-                v-if="field.type === 'qr'"
-                class="label__qr"
-                :x="(field.x / 100) * previewCell.w + 0.6"
-                :y="(field.y / 100) * previewCell.h + 0.6"
-                :width="Math.min((field.w / 100) * previewCell.w, (field.h / 100) * previewCell.h) - 1.2"
-                :height="Math.min((field.w / 100) * previewCell.w, (field.h / 100) * previewCell.h) - 1.2"
-                :rx="face.rounded ? 1.2 : 0.2"
-              />
-              <text
-                v-else
-                class="label__text"
-                :x="(field.x / 100) * previewCell.w + 1.2"
-                :y="(field.y / 100) * previewCell.h + Math.min(5, (field.h / 100) * previewCell.h * 0.45)"
-                :font-size="Math.max(2.4, Math.min(8, (field.h / 100) * previewCell.h * 0.38))"
-              >
-                {{ fieldPreviewText(field) }}
-              </text>
-            </g>
-            <PrintFieldBoxes
-              v-if="editable"
-              :fields="previewFields"
-              :cell-w="previewCell.w"
-              :cell-h="previewCell.h"
-              :editable="true"
-              :selected-id="selectedFieldId"
-              variant="overlay"
-              @update:fields="emit('update:fields', $event)"
-              @update:selected-id="emit('update:selectedId', $event)"
-            />
-          </g>
         </svg>
       </div>
     </div>
@@ -160,21 +74,25 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { DepartmentPrintPreset } from '@/api/printCatalog'
 import type { PrintLayout, PrintLayoutField } from '@/api/printLayouts'
 import PrintDeviceThumb from '@/components/print/PrintDeviceThumb.vue'
 import PrintFieldBoxes from '@/components/print/PrintFieldBoxes.vue'
 import { layoutKeysFromContent, layoutWithEnabledFields, type PrintContentKey } from '@/print/layoutFields'
-import { defaultPrintFace, faceRadius, type PrintFace } from '@/print/printFace'
+import { defaultPrintFace, type PrintFace } from '@/print/printFace'
 import { sampleForPrint, type PrintJobItem } from '@/print/printJob'
+import { renderLayoutCellToCanvas } from '@/print/renderPrintLayout'
 import { filledCellIndexesOnPage, sheetPageCount } from '@/print/sheetPlacement'
 
 const props = defineProps<{
   printer?: DepartmentPrintPreset | null
   layout?: PrintLayout | null
   items?: PrintJobItem[]
+  /** Welcher Eintrag als Etikette gezeigt wird. */
+  sampleIndex?: number
+  paperTitle?: string
   startCell?: number
   enabledFields?: PrintContentKey[]
   face?: PrintFace
@@ -207,9 +125,7 @@ const printerTitle = computed(() => {
 })
 
 const paperKicker = computed(() => {
-  const item = layout.value
-  if (!item) return ''
-  return t('printJob.previewSheet')
+  return layout.value ? props.paperTitle || t('printJob.previewSheet') : ''
 })
 
 const sheetAspect = computed(() => {
@@ -231,7 +147,6 @@ const previewCell = computed(() => {
   const cells = layout.value?.cells || []
   return cells[startIndex.value] || cells[0] || { x: 0, y: 0, w: 50, h: 30, col: 0, row: 0, index: 0 }
 })
-const labelRadius = computed(() => faceRadius(face.value, previewCell.value.w, previewCell.value.h))
 const labelAspect = computed(() => `${previewCell.value.w} / ${previewCell.value.h}`)
 const cellRadius = computed(() => {
   const spec = layout.value?.sheet
@@ -254,7 +169,7 @@ const extraPages = computed(() => {
 })
 
 const firstSample = computed(() => {
-  const row = items.value[0]
+  const row = items.value[props.sampleIndex || 0]
   if (!row) return { label: '', public_url: '', public_code: '' }
   return sampleForPrint(row, enabled.value)
 })
@@ -272,12 +187,24 @@ function onCellClick(index: number) {
   emit('update:startCell', index + 1)
 }
 
-function fieldPreviewText(field: { key: string }): string {
-  const sample = firstSample.value
-  if (field.key === 'public_code') return sample.public_code || t('printLayout.field.code')
-  const line = sample.label.split('\n')[0]?.trim()
-  return line || t('printLayout.field.title')
-}
+/** Dasselbe Bild wie im PDF, nur kleiner gerechnet. */
+const rendered = ref('')
+let renderRun = 0
+watch(
+  [jobLayout, firstSample, face, startIndex],
+  async () => {
+    const run = ++renderRun
+    const target = jobLayout.value
+    if (!target?.cells.length) {
+      rendered.value = ''
+      return
+    }
+    const dpi = (900 * 25.4) / Math.max(previewCell.value.w, previewCell.value.h)
+    const canvas = await renderLayoutCellToCanvas(target, firstSample.value, startIndex.value, dpi, face.value)
+    if (run === renderRun) rendered.value = canvas.toDataURL('image/png')
+  },
+  { immediate: true, deep: true },
+)
 </script>
 
 <style scoped>
@@ -343,52 +270,6 @@ function fieldPreviewText(field: { key: string }): string {
   fill: #fff;
   stroke: #cbd5e1;
   stroke-width: 0.7;
-}
-.label__bg {
-  fill: #fff;
-  stroke: #111827;
-  stroke-width: 0.7;
-}
-.label__bg.is-color {
-  stroke: #166534;
-}
-.label__bg.is-badge.is-color {
-  fill: #ecfdf3;
-}
-.label__qr {
-  fill: #0f172a;
-}
-.label__text,
-.label__name,
-.label__place,
-.label__code,
-.label__kicker,
-.label__drive {
-  font-family: sans-serif;
-}
-.label__text,
-.label__name {
-  fill: #111827;
-  font-weight: 800;
-}
-.label__kicker,
-.label__drive {
-  fill: #111827;
-  font-size: 3.2px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-}
-.label-frame.is-color .label__kicker,
-.label-frame.is-color .label__drive {
-  fill: #166534;
-}
-.label__place,
-.label__code {
-  fill: #64748b;
-  font-size: 3.1px;
-}
-.label__name {
-  font-size: 5.2px;
 }
 .sheet__cell {
   fill: #f8fafc;

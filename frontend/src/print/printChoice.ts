@@ -1,4 +1,5 @@
 import { defaultPrintFace, parsePrintFace, type PrintFace } from '@/print/printFace'
+import { LABEL_STYLES, type LabelStyle } from '@/print/labelStyles'
 import type { PrintLayoutField } from '@/api/printLayouts'
 
 export function printerStorageKey(dept: string) {
@@ -93,6 +94,20 @@ export function loadPrintFace(dept: string, kind: string): PrintFace {
   } catch {
     return fallback
   }
+}
+
+function styleStorageKey(dept: string, suggested: LabelStyle) {
+  return `ematchef.print-style.${dept}.${suggested}`
+}
+
+/** Merkt sich, was jemand statt des vorgeschlagenen Stils gewählt hat. */
+export function saveLabelStyle(dept: string, suggested: LabelStyle, style: LabelStyle) {
+  if (dept) localStorage.setItem(styleStorageKey(dept, suggested), style)
+}
+
+export function loadLabelStyle(dept: string, suggested: LabelStyle): LabelStyle {
+  const stored = localStorage.getItem(styleStorageKey(dept, suggested))
+  return LABEL_STYLES.find((item) => item === stored) || suggested
 }
 
 function boxesStorageKey(dept: string, layoutId: string) {
