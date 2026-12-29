@@ -13,7 +13,7 @@ Etiketten und A4-Blätter für Material, Aktivitäten, Werkstatt und Lagerorte. 
 | Art | Zweck | Inhalt | Stand |
 | --- | --- | --- | --- |
 | Etikette | aufkleben und scannen | QR, Bezeichnung, Code | `IMPLEMENTIERT` (Einschränkungen unten) |
-| Blatt A4 | mitnehmen, abhaken, ablegen | Inhalt des Eintrags und QR | `GEPLANT` |
+| Blatt A4 | mitnehmen, abhaken, ablegen | Inhalt des Eintrags und QR | `ENTSCHIEDEN`, nicht gebaut |
 
 ## Ist
 
@@ -36,20 +36,57 @@ Am Code geprüft, nicht an einem Gerät.
 | Ohne ein passendes Design lässt sich mit einem neuen Drucker nicht drucken. | `PrintJobDialog.vue` |
 | Nach dem Drucken bleiben die Einträge im Druckkorb, bis man sie von Hand als gedruckt markiert. | `TasksPrintView.vue` |
 
-## Geplant
+## Entscheide zum Umbau
 
-Vorschlag vom 2026-12-29, vom PO noch nicht im Einzelnen bestätigt.
+`ENTSCHIEDEN` (Entscheid PO, 2026-12-29), umgesetzt ist davon noch nichts.
 
-- `GEPLANT` **Ein Druckweg für alle Drucker:** PDF in der genauen Grösse der Etikette oder des Bogens, danach der Druckdialog des Systems. Das geht über USB und WLAN mit jedem Modell, für das ein Treiber installiert ist. Der USB-Direktdruck wird ausgeblendet.
-- `GEPLANT` Je ein Standarddrucker für Etiketten und für Blätter. eMatChef wählt Drucker und Format vor; das Gerät bestätigt man im Druckdialog, weil eine Webseite es nicht vorgeben kann.
-- `GEPLANT` Beim Anlegen eines Druckers entsteht ein Standarddesign, dazu ein Knopf «Testdruck».
-- `GEPLANT` Blätter über den zentralen PDF-Dienst: Packliste der Aktivität, Auftragsblatt der Werkstatt, Inhaltsliste einer Kombo.
-- `GEPLANT` Sammeldruck: Mehrfachauswahl in den Listen, Anzahl pro Eintrag (neue Spalte am Druckkorb), PDF-Exporte über denselben Dialog.
-- `GEPLANT` Nach dem Drucken aus dem Druckkorb fragt eMatChef, ob es geklappt hat, und markiert die Einträge als gedruckt.
+### Druckweg
+
+- Gedruckt wird immer über den Treiber des Herstellers: eMatChef erzeugt ein PDF in der genauen Grösse der Etikette oder des Bogens. Der USB-Direktdruck aus dem Browser fällt weg.
+- **Stufe 1:** Druckdialog des Browsers. Auf dem PC braucht es nur den Treiber.
+- **Stufe 2:** ein kleines eMatChef-Druckprogramm auf einem PC im Netzwerk. Es wird mit dem Department gekoppelt, holt Aufträge selbst ab und druckt ohne Dialog, auch vom Handy aus. Es druckt nur auf freigegebenen Druckern, meldet das Ergebnis zurück, lässt sich entkoppeln und braucht keinen Zugang von aussen.
+
+### Drucker
+
+- Pro Department ein Etikettendrucker und ein A4-Drucker als Standard. eMatChef wählt je nach Druckart den passenden vor; in Stufe 1 bestätigt man das Gerät im Druckdialog.
+- Beim Anlegen fragt eMatChef, ob der Drucker an diesem Computer angeschlossen ist. Wenn ja, sucht es ihn über USB (nur Chrome und Edge); sonst wählt man das Modell aus der Liste. Vorschläge kommen aus dem eigenen Katalog, nicht aus dem Internet. Zuoberst stehen Brother QL-820NWB und TSC DA210.
+- Mit dem Drucker entstehen Startlayouts, dazu gibt es einen Testdruck.
+
+### Etiketten im Layouteditor
+
+- Grösse und Inhalt bestimmt der Benutzer im Layouteditor, auch eigene Masse.
+- Neue Felder: Charge oder Seriennummer, Lagerort, Datum, Department, Status, freier Text, Logo.
+- Schrift wächst mit dem Feld, fett und Ausrichtung sind wählbar. Pro Layout lässt sich festlegen, wofür es Standard ist. Die Vorschau zeigt einen echten Eintrag.
+- Der Editor warnt, wenn der QR-Code kleiner als etwa 20 mm ist. Etiketten nutzen wie die übrigen QR-Codes Fehlerkorrektur H, mit weissem Rand.
+
+### A4-Blätter
+
+Fest gestaltet, nicht im Layouteditor, ohne Preise, mit QR oben rechts, über den zentralen PDF-Dienst.
+
+| Blatt | Inhalt |
+| --- | --- |
+| Packliste der Aktivität | Name, Typ, Datum von/bis, Ort, verantwortliche Person, Department; Material mit Menge, Lagerort und Kästchen «gepackt» und «zurück»; Notizen, Druckdatum, Seitenzahl. Umstellbar: Sortierung nach Lagerort (Standard) oder Kategorie, Kisten und Kombos mit Teilen (Standard) oder als eine Zeile, Unterschriften an (Standard) oder aus |
+| Auftragsblatt der Werkstatt | Titel, Status, Priorität, Erstelldatum; Material mit Charge oder Seriennummer, Lagerort und Menge; Schaden mit bis zu zwei Fotos; Checkliste; leere Felder für erledigte Arbeiten, Ersatzteile, Datum und Unterschrift |
+| Inhaltsliste der Kombo | Name, alle Teile mit Menge, Kästchen zum Kontrollieren |
+
+### Sammlungen und Druckkorb
+
+- «Sammlungen drucken» heisst beides: viele Etiketten in einem Durchgang und Kombos mit Inhaltsliste.
+- Mehrfachauswahl in den Listen von Material, Aktivitäten und Werkstatt, Anzahl pro Eintrag. Mehrere Blätter ergeben ein PDF. Die PDF-Exporte nutzen denselben Dialog.
+- Nach dem Drucken fragt eMatChef «Hat es geklappt?» und leert bei Ja den Druckkorb.
+
+### Rechte
+
+| Aktion | Matwart, Departmentchef | Verantwortliche Person der Aktivität | Alle, die den Eintrag sehen |
+| --- | --- | --- | --- |
+| Drucker und Druckprogramm einrichten | Ja | Nein | Nein |
+| Layouts gestalten | Ja | Nein | Nein |
+| Etiketten drucken, Druckkorb | Ja | Nur Etikette der eigenen Aktivität | Nein |
+| A4-Blätter drucken | Ja | Ja | Ja |
 
 ## Offen
 
-- `UNKLAR` Umfang von «Sammlungen drucken»: viele Etiketten in einem Durchgang, Kombos mit Inhalt oder beides.
-- `UNKLAR` Wer Blätter drucken darf. Vorschlag: wer den Eintrag sehen darf.
-- `UNKLAR` Modell und Anschluss des Etikettendruckers für den Testdruck.
+- `UNKLAR` Betriebssysteme für das Druckprogramm: nur Windows oder auch Mac und Linux.
+- `UNKLAR` Anschluss des TSC DA210 (Netzwerk oder nur USB) und vorhandene Rollen, nötig für den Testdruck.
+- RFID bleibt eine Idee für später, vor allem für die Inventur. Der QR-Code bleibt in jedem Fall auf der Etikette.
 - Etiketten für andere Departments drucken bleibt eine Idee: `docs/future/label-fulfillment.md`.
