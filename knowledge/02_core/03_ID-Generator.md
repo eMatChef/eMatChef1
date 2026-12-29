@@ -196,10 +196,12 @@ Lücken: keine Tests für `IdGenerator` (Formate, Längen, Kollisionswiederholun
 | `mba` | batch | `MaterialBatch` | Entstehung |
 | `mca` | category | `Category` | nein |
 | `mcc` | combo component | `MaterialComboComponent` | nein |
+| `mck` | material check | `MaterialCheck` | Entstehung |
 | `mcd` | combo option delta | `MaterialComboOptionDelta` | nein |
 | `mcg` | combo option group | `MaterialComboOptionGroup` | nein |
 | `mco` | combo option | `MaterialComboOption` | nein |
 | `mhi` | material history | `MaterialHistory` | Entstehung |
+| `mil` | inventory task line | `InventoryTaskLine` | nein |
 | `min` | inventory task | `InventoryTask` | Entstehung |
 | `mlg` | material log | `LogDepMaterial` | Entstehung |
 | `mit` | material item | `MaterialItem` | nein |

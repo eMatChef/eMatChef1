@@ -105,6 +105,7 @@
 
     <!-- Content: Tabs fix, nur content-layout scrollt -->
     <div v-else class="detail-body">
+      <MaterialChecksPanel v-if="!isUserMaterialsBrowseOnly && material" class="px-4" :department-id="departmentId" :material-id="material.id" />
       <v-tabs
         v-if="!isUserMaterialsBrowseOnly"
         v-model="activeTab"
@@ -2531,6 +2532,7 @@ import { unitPriceFromPackSaleChf } from '@/utils/packPricing'
 import { isPrintableQrUrl } from '@/utils/publicQrUrl'
 import { isComboMaterial as isComboMaterialType, COMBO_BADGE } from '@/utils/comboDisplay'
 import MaterialImagePicker from '@/components/media/MaterialImagePicker.vue'
+import MaterialChecksPanel from '@/components/material/MaterialChecksPanel.vue'
 import { EButton, EDialog } from '@/components/form/base'
 
 interface Props {

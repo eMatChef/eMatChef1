@@ -6,7 +6,9 @@ use App\Entity\MaterialItem;
 use App\Entity\MaterialMovement;
 use App\Service\Log\LogService;
 use App\Security\Permission\DepartmentPermission;
+use App\Service\BatchStorageMoveService;
 use App\Service\Material\MaterialStockService;
+use App\Service\Material\StorageTarget;
 use App\Service\Security\DepartmentPermissionChecker;
 use App\Entity\MaterialBatch;
 use App\Entity\BatchStorageAllocation;
@@ -56,6 +58,7 @@ class MaterialController extends AbstractController
         private MaterialBatchOwnershipService $batchOwnership,
         private WorkshopComboPartsService $workshopComboParts,
         private MaterialStockService $stock,
+        private BatchStorageMoveService $batchStorageMove,
     ) {}
 
     /**
@@ -2844,8 +2847,6 @@ class MaterialController extends AbstractController
         $toContainerBatch = null;
         $toRack = null;
         $toSlot = null;
-        $targetEffectiveRackId = null;
-        $targetEffectiveSlotId = null;
 
         if ($toContainerBatchId !== null) {
             $toContainerBatch = $this->entityManager->getRepository(MaterialBatch::class)->find($toContainerBatchId);
@@ -2855,8 +2856,6 @@ class MaterialController extends AbstractController
             if ($toContainerBatch->getRackId() === null) {
                 return new JsonResponse(['error' => 'Ziel-Kiste hat keinen Lagerplatz'], 400);
             }
-            $targetEffectiveRackId = $toContainerBatch->getRackId();
-            $targetEffectiveSlotId = $toContainerBatch->getSlotId();
         } else {
             $toRack = $this->entityManager->getRepository(StorageRack::class)->find($toRackId);
             if (!$toRack || $toRack->getDepartmentId() !== $material->getDepartmentId()) {
@@ -2869,121 +2868,24 @@ class MaterialController extends AbstractController
                     return new JsonResponse(['error' => 'Ziel-Platz ungültig oder gehört nicht zum Gestell'], 400);
                 }
             }
-            $targetEffectiveRackId = $toRackId;
-            $targetEffectiveSlotId = $toSlotId;
         }
 
-        $allocations = $batch->getAllocations();
-        $hasAllocations = $allocations->count() > 0;
-
-        if ($hasAllocations && $fromAllocationId !== null) {
-            // Batch mit Allokationen: aus spezifischer Allokation verschieben
-            $fromAlloc = $this->entityManager->getRepository(BatchStorageAllocation::class)->find($fromAllocationId);
-            if (!$fromAlloc || $fromAlloc->getBatchId() !== $batchId) {
+        $fromAlloc = null;
+        if ($batch->getAllocations()->count() > 0) {
+            $fromAlloc = $fromAllocationId !== null ? $this->entityManager->getRepository(BatchStorageAllocation::class)->find($fromAllocationId) : null;
+            if ($fromAllocationId !== null && (!$fromAlloc || $fromAlloc->getBatchId() !== $batchId)) {
                 return new JsonResponse(['error' => 'Quell-Allokation nicht gefunden oder gehört nicht zu dieser Charge'], 404);
             }
-            $sourceQty = $fromAlloc->getQty();
-            if ($moveQty > $sourceQty) {
-                return new JsonResponse(['error' => 'Menge darf nicht größer als verfügbare Menge an der Quelle sein (' . $sourceQty . ')'], 400);
-            }
-            $fromContainerBatchId = $fromAlloc->getContainerBatchId();
-            $fromRackId = $fromAlloc->getEffectiveRackId();
-            $fromSlotId = $fromAlloc->getEffectiveSlotId();
-            $isSameTarget = $toContainerBatchId !== null
-                ? ($fromContainerBatchId !== null && $fromContainerBatchId === $toContainerBatchId)
-                : ($fromContainerBatchId === null && $fromRackId === $targetEffectiveRackId && ($fromSlotId ?? '') === ($targetEffectiveSlotId ?? ''));
-            if ($isSameTarget) {
-                return new JsonResponse(['error' => 'Quelle und Ziel dürfen nicht identisch sein'], 400);
-            }
-
-            $fromAlloc->setQty($sourceQty - $moveQty);
-            if ($fromAlloc->getQty() <= 0) {
-                $batch->removeAllocation($fromAlloc);
-                $this->entityManager->remove($fromAlloc);
-            }
-
-            $existingTarget = null;
-            foreach ($allocations as $a) {
-                $matchesTarget = $toContainerBatchId !== null
-                    ? ($a->getContainerBatchId() !== null && $a->getContainerBatchId() === $toContainerBatchId)
-                    : ($a->getContainerBatchId() === null && $a->getEffectiveRackId() === $targetEffectiveRackId && ($a->getEffectiveSlotId() ?? '') === ($targetEffectiveSlotId ?? ''));
-                if ($matchesTarget) {
-                    $existingTarget = $a;
-                    break;
-                }
-            }
-            if ($existingTarget) {
-                $existingTarget->setQty($existingTarget->getQty() + $moveQty);
-            } else {
-                $newAlloc = new BatchStorageAllocation();
-                $newAlloc->setBatch($batch);
-                if ($toContainerBatch !== null) {
-                    $newAlloc->setContainerBatch($toContainerBatch);
-                    $newAlloc->setRack(null);
-                    $newAlloc->setSlot(null);
-                } else {
-                    $newAlloc->setContainerBatch(null);
-                    $newAlloc->setRack($toRack);
-                    $newAlloc->setSlot($toSlot);
-                }
-                $newAlloc->setQty($moveQty);
-                $newAlloc->setDepartmentId($material->getDepartmentId());
-                $batch->addAllocation($newAlloc);
-                $this->entityManager->persist($newAlloc);
-            }
-        } elseif (!$hasAllocations && $batch->getRackId() !== null) {
-            // Batch mit direktem rack/slot: in Allokationen überführen
-            $sourceQty = $batch->getQty();
-            if ($moveQty > $sourceQty) {
-                return new JsonResponse(['error' => 'Menge darf nicht größer als Batch-Menge sein (' . $sourceQty . ')'], 400);
-            }
-            $fromRack = $batch->getRack();
-            $fromSlot = $batch->getSlot();
-            if ($toContainerBatchId === null && $fromRack->getId() === $targetEffectiveRackId && (($fromSlot?->getId()) ?? '') === ($targetEffectiveSlotId ?? '')) {
-                return new JsonResponse(['error' => 'Quelle und Ziel dürfen nicht identisch sein'], 400);
-            }
-
-            $remainQty = $sourceQty - $moveQty;
-            if ($remainQty > 0) {
-                $allocStay = new BatchStorageAllocation();
-                $allocStay->setBatch($batch);
-                $allocStay->setRack($fromRack);
-                $allocStay->setSlot($fromSlot);
-                $allocStay->setQty($remainQty);
-                $allocStay->setDepartmentId($material->getDepartmentId());
-                $batch->addAllocation($allocStay);
-                $this->entityManager->persist($allocStay);
-            }
-
-            $allocNew = new BatchStorageAllocation();
-            $allocNew->setBatch($batch);
-            if ($toContainerBatch !== null) {
-                $allocNew->setContainerBatch($toContainerBatch);
-                $allocNew->setRack(null);
-                $allocNew->setSlot(null);
-            } else {
-                $allocNew->setContainerBatch(null);
-                $allocNew->setRack($toRack);
-                $allocNew->setSlot($toSlot);
-            }
-            $allocNew->setQty($moveQty);
-            $allocNew->setDepartmentId($material->getDepartmentId());
-            $batch->addAllocation($allocNew);
-            $this->entityManager->persist($allocNew);
-
-            $batch->setRack(null);
-            $batch->setSlot(null);
-        } else {
+        }
+        if ($fromAlloc === null && ($batch->getAllocations()->count() > 0 || $batch->getRackId() === null)) {
             return new JsonResponse(['error' => 'Charge hat keinen Lagerplatz oder from_allocation_id fehlt bei Allokationen'], 400);
         }
 
-        $this->createHistoryEntry($material, 'batch.moved', [
-            'batch_id' => ['old' => $batchId, 'new' => $batchId],
-            'qty_moved' => ['old' => null, 'new' => $moveQty],
-            'to_rack_id' => ['old' => null, 'new' => $toRackId],
-            'to_slot_id' => ['old' => null, 'new' => $toSlotId],
-            'to_container_batch_id' => ['old' => null, 'new' => $toContainerBatchId],
-        ], $batchId);
+        try {
+            $this->batchStorageMove->move($batch, $fromAlloc, new StorageTarget($toRack, $toSlot, $toContainerBatch), $moveQty);
+        } catch (\InvalidArgumentException $e) {
+            return new JsonResponse(['error' => $e->getMessage()], 400);
+        }
 
         $this->entityManager->flush();
 

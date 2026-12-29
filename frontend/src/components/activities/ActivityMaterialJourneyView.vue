@@ -3171,6 +3171,7 @@ defineExpose({
       <MaterialReturnCrateSheet
         v-model:open="returnCrateOpen"
         :container-label="returnCrateSheetLabel"
+        :container-batch-id="returnCrateContainer?.container_batch_id ?? null"
         :partition="returnCratePartition"
         :lines="returnCrateLines"
         :submitting="returnCrateSubmitting"

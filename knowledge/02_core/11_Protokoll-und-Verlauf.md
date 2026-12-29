@@ -23,7 +23,7 @@ Ein gemeinsames Protokoll für alle Bereiche: wer hat wann was gemacht, angezeig
 
 | Tabelle | Inhalt | ersetzt | Phase |
 | --- | --- | --- | --- |
-| `log_dep_material` | Artikel, Charge, Lagerort verschieben, Bestandskorrektur, Inventur, Aufteilen, QR-Code erzeugt/gedruckt | `material_history`; geplantes `qr_url_history` (`docs/qr/scan-and-url-history.md`) | 1, `IMPLEMENTIERT` |
+| `log_dep_material` | Artikel, Charge, Lagerort verschieben, Bestandskorrektur, Inventur, Kontrolle von Kisten und Kombos, Aufteilen, QR-Code erzeugt/gedruckt | `material_history`; geplantes `qr_url_history` (`docs/qr/scan-and-url-history.md`) | 1, `IMPLEMENTIERT` |
 | `log_dep_activity` | Aktivität, Status, Positionen, Packen/Ausgabe/Rücknahme (Pack-Moves, `docs/activities/newUI/SPEC.md` §20.2), Schadensmeldung, Fahrzeug | `activity_history`; geplantes `activity_pack_event` | 1 |
 | `log_dep_workshop` | Werkstatt-Ticket: Triage, Phasen, Kosten, Abschluss | `workshop_ticket_history` | 1 |
 | `log_dep_member` | Mitglieder (Eintritt, Austritt, Rolle), Beitrittsanfragen, Gruppen, Lagerorte, Department-Einstellungen, Kalender, Adressen | `admin_join_request_event`, fachliche Teile von `audit_event` | 1 |
@@ -55,7 +55,8 @@ Bereichsübergreifende Ansichten lesen über eine Datenbank-View `log_all` (`UNI
 - `IMPLEMENTIERT` Ein `LogService` (`backend/src/Service/Log/LogService.php`) für alle `log_*`-Tabellen; er setzt Actor, Department, Organisation, Zeit und Request-ID selbst und schwärzt wie `AuditLogger::redact`. Er persistiert nur, der Aufrufer flusht. `GEPLANT` `AuditLogger` schreibt danach über ihn.
 - `IMPLEMENTIERT` API `GET /api/log?subject=<typ>:<id>` (`LogController`, Typen `material` und `batch`, neueste zuerst, 50 je Seite, weiter mit `cursor`); ersetzt `GET /api/materials/{id}/history`. Zugriff wie auf das Material selbst: Mitglieder des Departments. `GEPLANT` Abfrage nach Department und eigenen Einträgen, Filter Zeitraum, Aktion, Person.
 - `IMPLEMENTIERT` Verlauf einer Charge: Hauptobjekt der Einträge ist das Material, die Charge steht in `related`.
-- `IMPLEMENTIERT` Inventur (`material.inventory`, Soll → Gezählt): ein Eintrag je gezählter Zeile beim Abschluss der Inventur-Aufgabe, bei späterer Korrektur nur für geänderte Zeilen (`InventoryTaskLinkService::applyCounts`).
+- `IMPLEMENTIERT` Inventur (`material.inventory`, Soll → Gezählt): ein Eintrag je gezählter Position beim Abschluss der Inventur (`InventoryCountService::book`). Zurückgelegtes schreibt `material.misplaced`, Umgelagertes `batch.moved` mit Bezug zur Inventur.
+- `IMPLEMENTIERT` Kontrolle von Kisten und Kombos: `material.checked` mit Anlass und Ergebnis, `material.unchecked` bei Rückkehr ohne Kontrolle (`MaterialCheckService`).
 - `IMPLEMENTIERT` QR-Code: `material.`/`batch.qr_created` beim Erzeugen (`PublicCodeService`), `material.`/`batch.qr_printed`, wenn ein Eintrag im Druckkorb als gedruckt markiert wird (`PrintTaskController`). Der PDF-Export aller QR-Codes gilt nicht als Druck und schreibt keinen Eintrag.
 - `IMPLEMENTIERT` Regal, Fach und Kiste stehen als ID im Eintrag; die API liefert dazu die heutigen Namen (`names`), bei gelöschten Lagerorten bleibt die ID sichtbar.
 - `ENTSCHIEDEN` (Entscheid PO, 2026-12-18) Die Anzeige folgt dem Tab «History Log» im Material: Liste mit Zeit und Person, Details mit «Erstellt» und Änderungen alt → neu. `IMPLEMENTIERT` als gemeinsame Komponente `frontend/src/components/log/LogHistoryPanel.vue` (Daten über `frontend/src/api/log.ts`), genutzt im Material-Tab und im Dialog «Charge bearbeiten».

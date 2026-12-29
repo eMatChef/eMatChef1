@@ -255,7 +255,10 @@ const qtyLabel = computed(() => {
   return t('activities.materialJourney.row.doneQty', { count: props.row.doneQty })
 })
 
-const isInventoryPeekMode = computed(() => Boolean(props.atEventQtyLabel))
+/** Offene Kisten öffnen beim Retour den Prüfdialog; sonst klappt der Klick nur den Inhalt auf. */
+const isInventoryPeekMode = computed(
+  () => Boolean(props.atEventQtyLabel) && !(props.journeyStep === 'return' && props.row.canOpenSheet),
+)
 
 const isMainClickable = computed(() => {
   if (Boolean(props.packTargetSelectable)) {

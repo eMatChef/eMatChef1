@@ -14,6 +14,7 @@ use App\Entity\Category;
 use App\Entity\Department;
 use App\Entity\Group;
 use App\Entity\InventoryTask;
+use App\Entity\InventoryTaskLine;
 use App\Entity\MaterialBatch;
 use App\Entity\MaterialComboComponent;
 use App\Entity\MaterialItem;
@@ -196,7 +197,7 @@ class DemoDepartmentInventorySeedService
         }
 
         $this->reservations($context, $report, $p, $materials, $version);
-        $this->tasks($context, $report, $p, $department, $materials, $batches, $version);
+        $this->tasks($context, $report, $p, $department, $materials, $batches, $slots, $version);
         $this->workshop($context, $report, $p, $department, $materials, $batches, $version);
         $this->supplierFavorites($department);
         $this->accounting($context, $report, $p, $department, $materials, $version);
@@ -526,35 +527,72 @@ class DemoDepartmentInventorySeedService
      *
      * @param array<string, MaterialItem>       $materials
      * @param array<string, MaterialBatch|null> $batches
+     * @param array<string, StorageSlot>        $slots
      */
-    private function tasks(SeedContext $context, SyncReport $report, string $p, Department $department, array $materials, array $batches, string $version): void
+    private function tasks(SeedContext $context, SyncReport $report, string $p, Department $department, array $materials, array $batches, array $slots, string $version): void
     {
         $def = $this->def();
         foreach ($def['inventoryTasks'] as $t) {
             $lines = [];
-            foreach ($def['materials'] as $m) {
-                if (!str_starts_with((string) ($m['slot'] ?? ''), $t['rack'] . '/') || !isset($materials[$m['key']])) {
+            $rackId = null;
+            foreach ([...$def['materials'], ...$def['combos']] as $m) {
+                $slot = $slots[$m['slot'] ?? ''] ?? null;
+                if ($slot === null || !str_starts_with($m['slot'], $t['rack'] . '/') || !isset($materials[$m['key']])) {
                     continue;
                 }
-                $expected = 0;
-                foreach ($this->batchesOf($m) as $b) {
-                    $expected += $b['status'] === 'active' ? $b['qty'] : 0;
-                }
-                $line = ['id' => 'line_' . (\count($lines) + 1), 'material_item_id' => (string) $materials[$m['key']]->getId(), 'material_name' => $m['name'], 'expected_qty' => $expected];
-                if (\count($lines) < ($t['counted'] ?? 0)) {
-                    $short = ($t['deviation'] ?? null) === $m['key'];
-                    $line['counted_qty'] = $short ? $expected - 2 : $expected;
-                    if ($short) {
-                        $line['notes'] = 'Zwei Stück fehlen, evtl. noch im Lagerküchen-Material.';
+                $rackId = $slot->getRack()->getId();
+                $counts = \count(array_unique(array_column($lines, 'material'))) < ($t['counted'] ?? 0);
+                $short = $counts && ($t['deviation'] ?? null) === $m['key'];
+                foreach ($this->batchesOf($m) as $suffix => $b) {
+                    if ($b['status'] === 'active') {
+                        $lines[] = [
+                            'material' => (string) $materials[$m['key']]->getId(),
+                            'batch' => $materials[$m['key']]->getTrackingType() === 'serialized' ? ($batches[$m['key'] . $suffix] ?? null)?->getId() : null,
+                            'slot' => (string) $slot->getId(),
+                            'expected' => $b['qty'],
+                            'counted' => $counts ? $b['qty'] - ($short ? 2 : 0) : null,
+                            'note' => $short ? 'Zwei Stück fehlen, evtl. noch im Lagerküchen-Material.' : null,
+                        ];
                     }
                 }
-                $lines[] = $line;
             }
+            sort($lines);
             $this->ensure($context, $report, $p . 'inventur:' . $t['key'], InventoryTask::class, $version,
-                static fn (): InventoryTask => (new InventoryTask())->setDepartment($department),
-                ['title' => $t['title'], 'status' => $t['status'], 'lines' => ['lines' => $lines]],
-                static fn (InventoryTask $e): array => ['title' => $e->getTitle(), 'status' => $e->getStatus(), 'lines' => $e->getLinesJson()],
-                static function (InventoryTask $e, array $d): void { $e->setTitle($d['title'])->setStatus($d['status'])->setLinesJson($d['lines']); },
+                static fn (): InventoryTask => (new InventoryTask())->setDepartment($department)->setScope(['type' => 'places', 'ids' => ['r:' . $rackId]]),
+                ['title' => $t['title'], 'status' => $t['status'], 'lines' => $lines],
+                static function (InventoryTask $e): array {
+                    $lines = array_map(static fn (InventoryTaskLine $l): array => [
+                        'material' => (string) $l->getMaterialItem()?->getId(), 'batch' => $l->getBatch()?->getId(), 'slot' => substr($l->getPlaceKey(), 2),
+                        'expected' => $l->getExpectedQty(), 'counted' => $l->getCountedQty(), 'note' => $l->getReasonNote(),
+                    ], $e->getLines()->getValues());
+                    sort($lines);
+
+                    return ['title' => $e->getTitle(), 'status' => $e->getStatus(), 'lines' => $lines];
+                },
+                function (InventoryTask $e, array $d): void {
+                    $e->setTitle($d['title'])->setStatus($d['status'])->getLines()->clear();
+                    if ($d['status'] === InventoryTask::STATUS_COMPLETED) {
+                        $e->complete(new \DateTimeImmutable());
+                    }
+                    foreach ($d['lines'] as $l) {
+                        $material = $this->entityManager->find(MaterialItem::class, $l['material']);
+                        $slot = $this->entityManager->find(StorageSlot::class, $l['slot']);
+                        if ($material === null || $slot === null) {
+                            continue;
+                        }
+                        $rack = $slot->getRack();
+                        $line = new InventoryTaskLine($e, $material, $l['batch'] !== null ? $this->entityManager->find(MaterialBatch::class, $l['batch']) : null,
+                            's:' . $slot->getId(), implode(' · ', [$rack->getStorageAddress()?->getName(), $rack->getName(), $slot->getName()]));
+                        $line->setExpected($l['expected'], 0);
+                        if ($l['counted'] !== null) {
+                            $line->count($l['counted'], $this->activities->userFor('matwart'), new \DateTimeImmutable());
+                        }
+                        if ($l['note'] !== null) {
+                            $line->setReason(InventoryTaskLine::REASON_OTHER, $l['note']);
+                        }
+                        $e->getLines()->add($line);
+                    }
+                },
             );
         }
 

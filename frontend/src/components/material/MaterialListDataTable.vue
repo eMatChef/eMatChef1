@@ -60,6 +60,7 @@
             {{ formatMaterialDisplayName(item.name, item.pack_unit, item.pack_size, item.size_length) }}
             <span v-if="item.is_js_material" class="source-badge">J&amp;S</span>
             <span v-if="isComboDraft(item)" class="combo-draft-badge">{{ t('materialsView.comboDraftBadge') }}</span>
+            <v-icon v-if="uncheckedIds?.has(item.id)" icon="mdi-clipboard-alert-outline" size="18" color="warning" :title="t('components.materialCheck.filterUnchecked')" :aria-label="t('components.materialCheck.filterUnchecked')" role="img" />
             <span v-if="item.combo_missing_parts?.length" class="combo-draft-badge" :title="comboPartsText(item.combo_missing_parts)">{{ t('workshop.comboParts.badge') }}</span>
           </span>
           <span v-if="item.manufacturer" class="material-manufacturer">{{ item.manufacturer }}</span>
@@ -285,6 +286,8 @@ const props = withDefaults(
   defineProps<{
     items: Material[]
     categoriesById: Record<string, string>
+    /** Kisten und Kombos, die seit der Rückgabe nicht kontrolliert sind */
+    uncheckedIds?: ReadonlySet<string>
     showComboColumns: boolean
     showComboExpandColumn: boolean
     showFoodColumns?: boolean

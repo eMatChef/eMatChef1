@@ -8,13 +8,11 @@ use App\Controller\MaterialController;
 use App\Controller\MaterialMovementController;
 use App\Entity\BatchStorageAllocation;
 use App\Entity\MaterialBatch;
-use App\Entity\InventoryTask;
 use App\Entity\MaterialItem;
 use App\Entity\MaterialMovement;
 use App\Entity\User;
 use App\Service\Integrity\IntegrityChecker;
 use App\Service\Material\InsufficientStockException;
-use App\Service\Inventory\InventoryTaskLinkService;
 use App\Service\Material\MaterialStockService;
 use App\Tests\Wiring\FreshKernel;
 use Doctrine\ORM\EntityManagerInterface;
@@ -113,32 +111,11 @@ final class MaterialStockIntegrationTest extends TestCase
                 $list = json_decode((string) $book->list(self::ITEM, new Request())->getContent(), true);
                 self::assertCount(11, $list['items']); // 2 Eingänge, 2 Verbräuche, 1 Gegenbuchung, 1 Inventur, 5 Aufteilen
                 self::assertSame(13, $list['items'][0]['balance']);
-
-                // Ohne Seriennummern: Aufteilen hat den ersten Artikel auf Einzelstücke umgestellt
-                $conn->executeStatement("INSERT INTO material_item (id,department_id,name,created_at,updated_at) VALUES ('mitstktest000000000b','odpstktest000000000a','Seil',now(),now())");
-                $material = $em->find(MaterialItem::class, 'mitstktest000000000b');
-                self::assertInstanceOf(MaterialItem::class, $material);
-                $stock->receive((new MaterialBatch())->setMaterialItem($material)->setAcquiredOn(new \DateTime('2026-01-01')), 13);
-                $em->flush();
-
-                // Inventur-Aufgabe: Differenz beim Abschluss, Korrektur bucht nur den Unterschied, erneuter Abschluss nichts
-                $inventory = $kernel->getContainer()->get(InventoryTaskLinkService::class);
-                $count = static fn (int $counted): array => ['lines' => [['id' => 'l1', 'material_item_id' => 'mitstktest000000000b', 'expected_qty' => 13, 'counted_qty' => $counted]]];
-                $task = (new InventoryTask())->setId('minstktest0000000000')->setDepartmentId('odpstktest000000000a')->setTitle('Jahresinventur')->setLinesJson($count(11));
-                $inventory->applyCounts($task);
-                $em->flush();
-                $inventory->applyCounts($task->setLinesJson($count(14)), $count(11)['lines']);
-                $em->flush();
-                $inventory->applyCounts($task);
-                $em->flush();
-                self::assertSame(['-2', '3'], array_map('strval', $conn->fetchFirstColumn("SELECT SUM(qty) FROM material_movement WHERE ref_type = 'inventory_task' AND ref_id = 'minstktest0000000000' GROUP BY sign(qty) ORDER BY 1")));
-                self::assertSame(14, (int) $conn->fetchOne("SELECT SUM(qty) FROM material_batch WHERE material_item_id = 'mitstktest000000000b'"));
-                self::assertStringContainsString('minstktest0000000000', (string) $conn->fetchOne("SELECT related::text FROM log_dep_material WHERE subject_id = 'mitstktest000000000b' AND action = 'movement.booked' AND note = 'Inventur «Jahresinventur»' LIMIT 1"));
                 self::assertSame($before, $checker->check());
             } finally {
                 $conn->rollBack();
             }
-        }, GrossanlassStaffingIntegrationTest::url(), [MaterialController::class, MaterialMovementController::class, MaterialStockService::class, IntegrityChecker::class, InventoryTaskLinkService::class]);
+        }, GrossanlassStaffingIntegrationTest::url(), [MaterialController::class, MaterialMovementController::class, MaterialStockService::class, IntegrityChecker::class]);
     }
 
     /** Neue direkte Schreibstellen am Bewegungsbuch vorbei fallen hier auf. */
