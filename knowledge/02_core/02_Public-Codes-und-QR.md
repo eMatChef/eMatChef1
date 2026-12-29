@@ -56,7 +56,7 @@ Gedruckte URL für alle Typen: `{APP_PUBLIC_QR_URL}/{CODE}` (18 Zeichen, ohne Bi
 - **Felder:** «Etikett scannen» (`components/material/LabelScanField.vue`; Kamera, Hand-Scanner oder Eingabe) steht im Material-Wizard und im Dialog für neue Chargen, solange das Department freie Etiketten aus freigegebenen Blöcken hat. Es darf leer bleiben.
 - **Lebensmittel** nutzen den Barcode der Packung (EAN mit Scan-Knopf) und nie ein Etikett; das Backend lehnt die Zuordnung mit 400 ab (Entscheid PO, 2026-12-29).
 - **Etikett zuerst:** Ein Scan in der Inventarübersicht, in der Kopfsuche oder unter `/{CODE}` öffnet mit `material.manage` den Wizard mit eingetragenem Code (`?new=1&label=…`). «Zu bestehendem Material hinzufügen» (`AssignLabelDialog.vue`) führt zu einer neuen oder einer bestehenden Charge; hat sie schon einen Code, fragt eMatChef «Neues Etikett verwenden?». Ohne Anmeldung führt «Anmelden» danach zum selben Code zurück, ohne das Recht erscheint nur der Hinweis.
-- **In laufenden Abläufen** (Packen, Rücknahme, Einlagern, Inventur) erscheint nur der Hinweis «noch keinem Material zugeordnet».
+- **In laufenden Abläufen** (Packen auch am Lager-Gerät, Rücknahme, Einlagern, Inventur) erscheint nur der Hinweis «noch keinem Material zugeordnet».
 
 `IMPLEMENTIERT` (2026-12-29, Migration `Version20261229221500`) Blöcke drucken, nur Superadmin (Verwaltung → Etikettencodes):
 
@@ -74,7 +74,7 @@ Gedruckte URL für alle Typen: `{APP_PUBLIC_QR_URL}/{CODE}` (18 Zeichen, ohne Bi
 - **Hinweis «Etiketten kaufen»** im Material-Wizard (`components/material/LabelBuyHint.vue`): ohne freie Etiketten, nur mit Shop-Recht und aktivem Angebot, nicht bei Lebensmitteln; öffnet den Shop in einem neuen Tab und lässt sich ausblenden (je Browser).
 - **Protokoll** in `log_dep_material`: `label_order.submitted`, `.accepted`, `.shipped`, `.received`, `.cancelled`, `.paid`, `.unpaid`; die Freigabe steht im Audit der Benutzerverwaltung (`label_service`).
 
-`GEPLANT` Lager-Geräte.
+`IMPLEMENTIERT` (2026-12-29) Lager-Geräte: Ein freies Etikett auf der Startseite öffnet dort den Material-Wizard; siehe [12](./12_Geraete-und-Scannen.md#lager-geräte-devicesematchefch).
 
 ### Auflösung (zentral)
 

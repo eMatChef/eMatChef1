@@ -4,7 +4,7 @@ Handheld (**Zebra TC700H**), Pistolen-Scanner (**Datalogic PowerScan 8530** am P
 
 **QR-URLs** (Etiketten, PDF, Display): [docs/qr/](../qr/)
 
-**Stand:** Oktober 2026 · **Ist:** D1–D3 und D5 Desktop-Layout (`DevicesHomeView`, `DevicesPackSessionView`, Flow nur «Hin», Home-Scan nur Aktivitäts-QR). **Soll:** D4 Retour. **Soll:** Universal-Scan-Hub (kein Phasenname D5; D5 im [rollout-plan.md](./rollout-plan.md) ist das Desktop-Lager). **Soll:** Geräte-Kopplung (QR) + User-PIN + Zugriffs-Tracking.
+**Stand:** Oktober 2026 · **Ist:** D1–D3 und D5 Desktop-Layout (`DevicesHomeView`, `DevicesPackSessionView`, Flow nur «Hin», Home-Scan nur Aktivitäts-QR und freie Etiketten). **Soll:** D4 Retour. **Soll:** Universal-Scan-Hub (kein Phasenname D5; D5 im [rollout-plan.md](./rollout-plan.md) ist das Desktop-Lager). **Soll:** Geräte-Kopplung (QR) + User-PIN + Zugriffs-Tracking.
 
 Entscheidung Oktober 2026: Phase D5 bleibt «Desktop Lager». Der Scan-Hub bleibt geplant und bekommt diese Nummer nicht.
 
@@ -17,6 +17,7 @@ Ein zentraler Scan-Einstieg auf `devices.ematchef.ch/{dept}/` — Parser erkennt
 | Scan | Vorgeschlagene Aktion |
 |------|------------------------|
 | Anlass `/i/a/…` | Pack-Session öffnen |
+| Freies Etikett auf Vorrat | Material erfassen oder zu bestehendem Material hinzufügen (umgesetzt); beim Packen nur Hinweis |
 | Material `/i/m/…/b/…` | +1 buchen (in aktiver Session) oder «Anlass zuerst scannen» |
 | Regal/Fach/Ort `/i/r/…` `/i/s/…` `/i/l/…` | Offene Positionen am Standort (+1 pro Scan) |
 | Werkstatt | Ticket öffnen / Status (später) |

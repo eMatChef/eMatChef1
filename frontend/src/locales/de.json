@@ -267,12 +267,12 @@
     },
     "home": {
       "title": "Aktivität wählen",
-      "scanActivityHint": "Anlass-QR scannen (qr…/i/a/…) oder unten aus der Liste tippen.",
+      "scanActivityHint": "Anlass-QR scannen oder unten aus der Liste tippen. Ein freies Etikett öffnet das Erfassen von Material.",
       "packingListTitle": "Anlässe im Packen",
       "loading": "Laden …",
       "noPacking": "Keine Anlässe mit Status «Packen».",
       "pinDepartment": "Abteilung für dieses Gerät",
-      "scanExpectActivity": "Bitte einen Anlass-QR scannen (nicht Material).",
+      "scanExpectActivity": "Bitte einen Anlass-QR oder ein freies Etikett scannen (nicht Material).",
       "scanNotFound": "Anlass nicht gefunden oder nicht aktiv.",
       "scanWrongDepartment": "Dieser Anlass gehört zu einer anderen Abteilung."
     },
@@ -304,6 +304,7 @@
         "wrong_scan_type": "Bitte Material-QR scannen.",
         "not_editable": "Packliste ist nicht bearbeitbar.",
         "lookup_failed": "Material oder Charge nicht gefunden.",
+        "label_unassigned": "Dieses Etikett ist noch keinem Material zugeordnet. Es wurde nichts gebucht.",
         "wrong_department": "Material gehört zu einer anderen Abteilung.",
         "not_on_list": "Nicht auf der Packliste dieses Anlasses.",
         "hin_stage_blocked": "In dieser Phase ist nur Retour möglich (kommt in D4).",

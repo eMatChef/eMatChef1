@@ -18,6 +18,7 @@ export type DevicesHinErrorCode =
   | 'wrong_scan_type'
   | 'not_editable'
   | 'lookup_failed'
+  | 'label_unassigned'
   | 'wrong_department'
   | 'not_on_list'
   | 'hin_stage_blocked'
@@ -149,6 +150,9 @@ export async function executeDevicesHinMove(params: {
     target = await resolveScanTarget(params.scan.code, params.departmentId)
   } catch {
     return { ok: false, code: 'lookup_failed' }
+  }
+  if (target.kind === 'none' && target.reason === 'reserved') {
+    return { ok: false, code: 'label_unassigned' }
   }
   if (target.kind === 'none') {
     return { ok: false, code: target.reason === 'foreign' ? 'wrong_department' : 'lookup_failed' }
