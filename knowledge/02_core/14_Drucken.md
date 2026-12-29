@@ -50,7 +50,7 @@ Am Code geprüft, nicht an einem Gerät.
 
 - Pro Department ein Etikettendrucker und ein A4-Drucker als Standard. eMatChef wählt je nach Druckart den passenden vor; in Stufe 1 bestätigt man das Gerät im Druckdialog.
 - Beim Anlegen wählt man zuerst die Art: **Labelprinter** oder **Tinten-/Laserdrucker**. Beim Tinten-/Laserdrucker genügen ein Name und bei Bedarf der Etikettenbogen; A4-Blätter lassen sich auch ohne angelegten Drucker drucken.
-- Beim Labelprinter fragt eMatChef weiter, ob der Drucker an diesem Computer angeschlossen ist. Wenn ja, sucht es ihn über USB (nur Chrome und Edge); sonst wählt man das Modell aus der Liste. Vorschläge kommen aus dem eigenen Katalog, nicht aus dem Internet. Zuoberst stehen Brother QL-820NWB und TSC DA210.
+- Beim Labelprinter fragt eMatChef weiter, ob der Drucker an diesem Computer angeschlossen ist. Wenn ja, sucht es ihn über USB (nur Chrome und Edge); sonst wählt man das Modell aus der Liste. Vorschläge kommen aus dem eigenen Katalog, nicht aus dem Internet. Zuoberst stehen Brother QL-720NW und TSC DA210.
 - Mit dem Drucker entstehen Startlayouts, dazu gibt es einen Testdruck.
 
 ### Etiketten im Layouteditor
