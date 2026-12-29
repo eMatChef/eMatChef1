@@ -326,11 +326,11 @@ Plan ab Freigabe durch den PO; Wochen sind **grobe Entwicklungs-/Testfenster**, 
 
 | Reihenfolge | Issue | Hängt ab von |
 | --- | --- | --- |
-| 1 | Codes auf Vorrat für ein Department reservieren (P1) | – |
-| 2 | Vorgedrucktes Etikett scannen und Material erfassen (P2) | 1 |
-| 3 | Vorgedruckte Etiketten auf Lager-Geräten zuordnen (P2) | 2 |
-| 4 | Etiketten auf Vorrat als PDF drucken (P3) | 1 und Issue #568 (Druckweg) |
-| 5 | Etiketten im Shop bestellen und versenden (P4) | 1 und 4 |
+| 1 | #573 Codes auf Vorrat für ein Department reservieren (P1) | – |
+| 2 | #574 Vorgedrucktes Etikett scannen und Material erfassen (P2) | #573 |
+| 3 | #575 Vorgedruckte Etiketten auf Lager-Geräten zuordnen (P2) | #574 |
+| 4 | #576 Etiketten auf Vorrat als PDF drucken (P3) | #573 und #568 (Druckweg) |
+| 5 | #577 Etiketten im Shop bestellen und versenden (P4) | #573 und #576 |
 
 ## 10. Wirtschaftlichkeit
 
