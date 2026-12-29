@@ -7,7 +7,7 @@ namespace App\Service\Public;
 /**
  * Ergebnis der zentralen QR-Auflösung ({@see QrResolver}).
  *
- * state: ok | invalid (Format oder Prüfzeichen) | unknown | revoked («nicht mehr gültig») | inactive («nicht mehr aktiv»)
+ * state: ok | invalid (Format oder Prüfzeichen) | unknown | reserved (noch nicht zugeordnet) | revoked («nicht mehr gültig») | inactive («nicht mehr aktiv»)
  * view (nur bei ok): external | internal | login_required
  */
 final class QrResolution
@@ -15,6 +15,8 @@ final class QrResolution
     public const OK = 'ok';
     public const INVALID = 'invalid';
     public const UNKNOWN = 'unknown';
+    /** Etikett auf Vorrat, noch keinem Material zugeordnet; `department` nur für Personen, die es zuordnen dürfen. */
+    public const RESERVED = 'reserved';
     public const REVOKED = 'revoked';
     public const INACTIVE = 'inactive';
 
@@ -43,7 +45,7 @@ final class QrResolution
     public function httpStatus(): int
     {
         return match ($this->state) {
-            self::OK => 200,
+            self::OK, self::RESERVED => 200,
             self::INVALID => 422,
             self::UNKNOWN => 404,
             default => 410,
@@ -60,6 +62,7 @@ final class QrResolution
         $message = match ($this->state) {
             self::INVALID => 'Dieser Code ist nicht lesbar oder enthält einen Tippfehler.',
             self::UNKNOWN => 'Dieser Code ist nicht bekannt.',
+            self::RESERVED => 'Dieses Etikett ist noch keinem Material zugeordnet.',
             self::REVOKED => 'Dieser Code ist nicht mehr gültig.',
             self::INACTIVE => 'Dieser Code ist nicht mehr aktiv.',
             default => null,

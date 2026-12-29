@@ -156,6 +156,7 @@ use App\Entity\PrintMedia;
 use App\Entity\PrintTaskItem;
 use App\Entity\Profile;
 use App\Entity\PublicCode;
+use App\Entity\PublicCodeBlock;
 use App\Entity\PublicFoundItemMessage;
 use App\Entity\RefreshToken;
 use App\Entity\RepairTemplate;
@@ -331,6 +332,7 @@ final class IdRegistry
         PrintLayout::class => ['ply', self::NONE],
         PrintMedia::class => ['pme', self::NONE],
         PublicCode::class => ['ppc', self::NONE],
+        PublicCodeBlock::class => ['pcb', self::NONE],
         DisplayPairingRequest::class => ['ppq', self::NONE],
         DepartmentPrintPreset::class => ['ppr', self::NONE],
         WarehouseDevice::class => ['pwd', self::NONE],

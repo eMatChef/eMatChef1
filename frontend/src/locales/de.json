@@ -163,6 +163,7 @@
         "settingsDisplayScreens": "Einstellungen · Infoscreens · eMatChef",
         "settingsPrint": "Einstellungen · Drucker · eMatChef",
         "printCatalogAdmin": "Verwaltung · Drucker & Etiketten · eMatChef",
+        "publicCodeBlocks": "Verwaltung · Etikettencodes · eMatChef",
         "settingsStorageLocations": "Einstellungen · Standorte · eMatChef",
         "settingsBillingAddress": "Einstellungen · Rechnungsadresse · eMatChef",
         "settingsPublicMaterialPage": "Einstellungen · Öffentliche Material-Seite · eMatChef",
@@ -355,6 +356,9 @@
       "suggestionsTitle": "Meinten Sie …?",
       "unknownTitle": "Code unbekannt",
       "unknownText": "Zu diesem Code ist nichts hinterlegt.",
+      "reservedTitle": "Etikett noch nicht zugeordnet",
+      "reservedText": "Dieses Etikett ist noch keinem Material zugeordnet.",
+      "reservedAssignableText": "Dieses Etikett gehört zum Vorrat von {department} und ist noch keinem Material zugeordnet.",
       "revokedTitle": "Code nicht mehr gültig",
       "revokedText": "Dieses Etikett wurde ersetzt oder gesperrt. Bitte das neue Etikett verwenden.",
       "inactiveTitle": "Code nicht mehr aktiv",
@@ -2244,6 +2248,24 @@
     "alreadyWithFormat": "Schon im Druckkorb. {n} in der Warteschlange. Format: {format}",
     "alreadyWithFormatAndCell": "Schon im Druckkorb. {n} in der Warteschlange. Format: {format}. Nächste Zelle {cell}.",
     "addError": "Konnte nicht in den Druckkorb gelegt werden."
+  },
+  "publicCodeBlocks": {
+    "title": "Etikettencodes auf Vorrat",
+    "description": "Codes für vorgedruckte Etiketten reservieren. Das Department kann sie erst nach der Freigabe seinem Material zuordnen.",
+    "department": "Department",
+    "label": "Bezeichnung",
+    "quantity": "Anzahl (1 bis 1000)",
+    "reserve": "Codes reservieren",
+    "release": "Freigeben",
+    "loading": "Etikettencodes werden geladen…",
+    "empty": "Noch keine Codes reserviert.",
+    "counts": "{quantity} Codes: {free} frei, {assigned} zugeordnet, {blocked} gesperrt",
+    "createdAt": "Reserviert am {date}",
+    "releasedAt": "Freigegeben am {date}",
+    "reserved": "Codes reserviert",
+    "released": "Block freigegeben",
+    "loadError": "Etikettencodes konnten nicht geladen werden.",
+    "saveError": "Speichern fehlgeschlagen"
   },
   "printCatalogAdmin": {
     "title": "Drucker & Etiketten",
@@ -7898,7 +7920,8 @@
       "mail": "E-Mail",
       "permissions": "Berechtigungen",
       "materialTemplates": "Material-Vorlagen",
-      "printCatalog": "Drucker & Etiketten"
+      "printCatalog": "Drucker & Etiketten",
+      "publicCodeBlocks": "Etikettencodes"
     }
   },
   "jsLeihkatalog": {
@@ -9885,7 +9908,8 @@
           "moved": "Lagerort verschoben",
           "split": "Aufgeteilt",
           "qr_created": "QR-Code (Charge) erzeugt",
-          "qr_printed": "QR-Code (Charge) gedruckt"
+          "qr_printed": "QR-Code (Charge) gedruckt",
+          "qr_assigned": "Vorgedrucktes Etikett zugeordnet"
         },
         "movement": {
           "booked": "Bestand gebucht",

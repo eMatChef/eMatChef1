@@ -884,6 +884,15 @@ const routes: RouteRecordRaw[] = [
             }
           },
           {
+            path: 'public-code-blocks',
+            name: 'AdminPublicCodeBlocks',
+            component: () => import('@/views/PublicCodeBlocksAdminView.vue'),
+            meta: {
+              requiredRoles: ['superadmin'],
+              ...routeHead('publicCodeBlocks'),
+            }
+          },
+          {
             path: 'print-catalog',
             name: 'AdminPrintCatalog',
             component: () => import('@/views/PrintCatalogAdminView.vue'),

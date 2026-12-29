@@ -183,6 +183,12 @@ const visibleMenuItems = computed((): MenuItem[] => {
       mdiIcon: 'mdi-tent',
       to: '/admin-dashboard/verwaltung/js-leihkatalog',
     })
+    secondaryItems.push({
+      id: 'public-code-blocks',
+      label: t('verwaltung.nav.publicCodeBlocks'),
+      mdiIcon: 'mdi-qrcode',
+      to: '/admin-dashboard/verwaltung/public-code-blocks',
+    })
   }
   if (isAdminDashboardRoute.value && canManageOrganisations.value) {
     secondaryItems.push({
