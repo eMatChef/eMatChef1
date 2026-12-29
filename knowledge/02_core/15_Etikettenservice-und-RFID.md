@@ -55,6 +55,9 @@ Optional: Ein Systemadministrator kann einen Code-Block ohne Kundenbestellung f�
 
 Beispiel: 100 vorgedruckte Etiketten wurden geliefert; 12 neue Akkuschrauber werden erfasst.
 
+- `ENTSCHIEDEN` (Entscheid PO, 2026-12-29): Hat das Department Etiketten bestellt, zeigt «Material anlegen» ein Feld zum Scannen des QR-Codes.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-12-29): Lebensmittel sind ausgenommen. Dort dient der Barcode, der schon auf der Packung ist.
+- `GEPLANT`: Das Feld erscheint, solange freie, freigegebene Codes im Vorrat sind. Es darf leer bleiben, dann entsteht der Code wie bisher automatisch. Bei Lebensmitteln (`is_food`) steht an derselben Stelle das bestehende Feld EAN mit Scan-Knopf; heute lässt sich die EAN im Wizard nur eintippen. Wird nach dem Scan eines freien Etiketts «Lebensmittel» gewählt, bleibt das Etikett frei und der Wizard weist darauf hin.
 - Im Material-Erstellungswizard und bei «Charge erstellen» sind zwei Wege möglich: Code automatisch erzeugen (bisheriges Verhalten) oder «Vorgedrucktes Etikett scannen».
 - Der vorhandene ScanButton bzw. HID-Scanner oder die manuelle Eingabe liefert den Code. Die serverseitige Prüfung zeigt «Für dieses Department reserviert und verfügbar».
 - Der Benutzer wählt fachlich den Zieltyp bzw. die konkrete Charge; das Backend erzeugt das Zielobjekt und bindet den reservierten Code innerhalb derselben DB-Transaktion. Bei Abbruch werden keine Codes verbraucht.
