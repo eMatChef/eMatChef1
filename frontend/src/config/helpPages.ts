@@ -62,6 +62,7 @@ export const HELP_PAGES: Record<string, HelpPage> = {
   AdminJsLeihkatalog: { area: 'admin' },
   AdminPrintCatalog: { area: 'admin' },
   AdminPublicCodeBlocks: { area: 'admin' },
+  LabelService: { area: 'admin' },
   AdminDashboard: { area: 'admin' },
   AdminSupportRequests: { area: 'admin' },
   AdminJobs: { area: 'admin' },

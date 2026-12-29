@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service\Public;
 
 use App\Entity\Department;
+use App\Entity\LabelOrder;
 use App\Entity\LogDepMaterial;
 use App\Entity\MaterialBatch;
 use App\Entity\PublicCode;
@@ -75,6 +76,9 @@ final class PublicCodeBlockService
             throw new NotFoundHttpException('Code-Block nicht gefunden');
         }
         if ($block->getReleasedAt() === null) {
+            if ($this->entityManager->getRepository(LabelOrder::class)->findOneBy(['block' => $block, 'status' => LabelOrder::STATUS_ACCEPTED]) !== null) {
+                throw new ConflictHttpException('Diese Codes gehören zu einer Bestellung. Sie werden mit «Versendet» im Etikettenservice frei.');
+            }
             $block->release();
             $this->log($block, 'code_block.released', [], $actor);
             $this->entityManager->flush();
@@ -141,6 +145,11 @@ final class PublicCodeBlockService
 
             return $replacement;
         });
+    }
+
+    public function countUnprinted(string $blockId): int
+    {
+        return $this->entityManager->getRepository(PublicCode::class)->count(['block' => $blockId, 'status' => PublicCode::STATUS_RESERVED, 'printedAt' => null]);
     }
 
     private function lockBlock(string $blockId): PublicCodeBlock

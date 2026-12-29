@@ -65,6 +65,15 @@ Gedruckte URL für alle Typen: `{APP_PUBLIC_QR_URL}/{CODE}` (18 Zeichen, ohne Bi
 - Fehldruck: `POST …/{id}/misprint` sperrt den Code (`revoked`) und legt im selben Block einen Ersatz an (`code_block.misprint`).
 - Der Druck läuft am Druckkorb vorbei; dieser bleibt an Objekte gebunden. Direktdruck über eingerichtete Drucker folgt mit #568. Der Testdruck auf Polyester ist offen.
 
+`IMPLEMENTIERT` (2026-12-29, Migration `Version20261229233000`) Etiketten im Shop kaufen (Entscheid PO, 2026-12-29; `Service/Label/LabelOrderService.php`, Tabellen `label_product`, `label_order`):
+
+- **Department** (`supplier_shop.use`, also `mw` und `dc`; kein Grossanlass): Bereich «eMatChef» zuoberst im Shop (`components/supplier/LabelShopSection.vue`, `/api/departments/{id}/label-shop`). Produkt und Menge wählen, Preis, Versand und Lieferadresse sehen, bestellen; solange niemand angenommen hat, stornieren; Eingang bestätigen; Vorrat frei, zugeordnet, gesperrt (nur freigegebene Blöcke). Der Menüpunkt «Shop» erscheint auch, wenn nur eMatChef etwas anbietet (`has_labels` in `supplier-shop/availability`).
+- **Etikettenservice** (`/etikettenservice`, `views/LabelServiceView.vue`, `/api/label-service`): Superadmin und Personen mit der Profilrolle `ROLE_LABELSERVICE`, siehe [01](./01_Benutzer-Rollen-und-Zugriffspruefung.md). Produkte und Preise pflegen, annehmen, drucken, versenden, «bezahlt» von Hand. Sichtbar sind nur Department-Name, Lieferadresse, Produkt, Menge, Preis und die Codes des Auftrags. Neue Bestellungen zeigt eine Zahl am Menüpunkt; eine E-Mail gibt es nicht.
+- **Ablauf:** `submitted` → `accepted` → `shipped` → `received`, oder `cancelled` aus `submitted`. Annehmen reserviert den Block genau einmal (Zeilensperre, zweiter Klick ändert nichts). Versenden verlangt, dass alle freien Codes gedruckt sind, und gibt den Block frei; vorher lehnt auch die Freigabe unter Verwaltung → Etikettencodes ab.
+- **Festgehalten** in der Bestellung: Produktname, Grösse, Menge, Preis, Versand (Rappen) und Adresse. Der Client schickt den angezeigten Gesamtpreis mit; hat er sich geändert, antwortet der Server mit 409. Bezahlt wird ausserhalb der App.
+- **Hinweis «Etiketten kaufen»** im Material-Wizard (`components/material/LabelBuyHint.vue`): ohne freie Etiketten, nur mit Shop-Recht und aktivem Angebot, nicht bei Lebensmitteln; öffnet den Shop in einem neuen Tab und lässt sich ausblenden (je Browser).
+- **Protokoll** in `log_dep_material`: `label_order.submitted`, `.accepted`, `.shipped`, `.received`, `.cancelled`, `.paid`, `.unpaid`; die Freigabe steht im Audit der Benutzerverwaltung (`label_service`).
+
 `GEPLANT` Lager-Geräte.
 
 ### Auflösung (zentral)
@@ -141,6 +150,8 @@ Am 2026-10-26 ausgeführt, grün: `tests/Service/Public/PublicCodeFormatTest.php
 Am 2026-10-27 ausgeführt, grün: `tests/Integration/QrResolverIntegrationTest.php` (Format, Prüfzeichen, Vorschläge nur aus eigenen Departments, unbekannt, widerrufen, nicht mehr aktiv, Weiterleitung inkl. Schleife, extern/intern je Typ, Lager nur «bitte anmelden», GA-Ort/-Pack/-Karte ohne Personendaten, Scan-Zählung), `tests/Controller/QrResolveControllerTest.php` (Statuscodes, Ratenbegrenzung je IP, `Retry-After`), `tests/Service/Print/MaterialQrPdfServiceTest.php` (Stufe H, Code im Druckbild, Typ als Klartext, ein QR je Etikett), `tests/Wiring/ControllersAreRegisteredTest.php`; Frontend `utils/scanParser.spec.ts`, `utils/qrRoute.spec.ts`, `composables/qrScanTarget.spec.ts`. Zusätzlich von Hand gegen die Entwicklungsdatenbank `mvdb_neu`: anonym, angemeldet, Tippfehler mit Vorschlag.
 
 Am 2026-12-29 ausgeführt, grün: `tests/Integration/PublicCodeBlockIntegrationTest.php` (100 verschiedene Codes, fremdes Department, nicht freigegeben, 409, Zeilensperre über zweite Verbindung, Ersetzen mit Weiterleitung, DB-Checks), `tests/Integration/QrResolverIntegrationTest.php` (reservierte Codes je Sicht), `frontend/src/views/public/QrResolveView.spec.ts` (Hinweis mit und ohne Anmeldung).
+
+Am 2026-12-29 ausgeführt, grün: `tests/Integration/LabelOrderIntegrationTest.php` (Ablauf vom Shop bis zum freien Vorrat, doppeltes Annehmen, fremdes Department, Person ohne Freigabe, geänderter Preis), `LabelBuyHint.spec.ts`.
 
 Am 2026-12-29 ausgeführt, grün: `tests/Integration/MaterialLabelScanIntegrationTest.php` (12 Seriennummern verbrauchen 12 von 100 Etiketten, kein zweiter Code, bei Fehlern bleibt alles frei), `LabelScanField.spec.ts`, `useScanShowMaterial.spec.ts`, `QrResolveView.spec.ts`. Material-Wizard und Zuordnen-Dialog sind nicht automatisch getestet.
 

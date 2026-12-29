@@ -730,6 +730,19 @@ const routes: RouteRecordRaw[] = [
     },
   },
   {
+    path: '/etikettenservice',
+    component: () => import('@/components/layout/AppLayout.vue'),
+    meta: { requiresAuth: true, requiresLabelService: true },
+    children: [
+      {
+        path: '',
+        name: 'LabelService',
+        component: () => import('@/views/LabelServiceView.vue'),
+        meta: routeHead('labelService'),
+      },
+    ],
+  },
+  {
     path: '/site-inhalt',
     component: () => import('@/components/layout/AppLayout.vue'),
     meta: { requiresAuth: true, requiresSiteEditor: true },
@@ -2731,10 +2744,13 @@ router.beforeEach(async (to, from, nextRaw) => {
     return next({ path: '/login', query: loginAuthRedirectQuery(to.fullPath) })
   }
 
-  if (to.meta.requiresSiteEditor && !canEditPublicSite()) {
+  if ((to.meta.requiresSiteEditor && !canEditPublicSite()) || (to.meta.requiresLabelService && !authStore.canRunLabelService)) {
     const id = authStore.activeDepartmentId || authStore.departments[0]?.department_id
     return next(id ? `/${id}` : '/dashboard')
   }
+
+  /** Seiten, die ohne Abteilung funktionieren; das Recht ist oben geprüft. */
+  const withoutDepartment = !!(to.meta.requiresSiteEditor || to.meta.requiresLabelService)
 
   // Falsche URL: /{departmentId}/admin-dashboard/... → /admin-dashboard/...
   if (to.params.departmentId && to.path.includes('/admin-dashboard')) {
@@ -2797,15 +2813,13 @@ router.beforeEach(async (to, from, nextRaw) => {
       } else if (authStore.isSupplierOnly && authStore.hasSupplierAccess) {
         const supplierHome = defaultSupplierPath()
         if (supplierHome && to.path !== supplierHome && !to.path.startsWith('/supplier/')) {
-          const siteEditorRoute = to.matched.some((r) => r.meta.requiresSiteEditor)
-          if (!(siteEditorRoute && canEditPublicSite())) {
+          if (!withoutDepartment) {
             return next(supplierHome)
           }
         }
       } else if (to.path !== '/pending-assignment' && !to.meta.devToolsOnly) {
-        const siteEditorRoute = to.matched.some((r) => r.meta.requiresSiteEditor)
-        if (siteEditorRoute && canEditPublicSite()) {
-          /* Webseiten-Editor ohne Abteilung (z. B. Superadmin) */
+        if (withoutDepartment) {
+          /* Webseiten-Editor und Etikettenservice ohne Abteilung (z. B. Superadmin) */
         } else if (to.meta.requiresAuth || isAuthEntryPath(to.path)) {
           const inviteLanding = departmentInviteLandingPath(to)
           if (inviteLanding) return next(inviteLanding)
@@ -2819,7 +2833,7 @@ router.beforeEach(async (to, from, nextRaw) => {
     const isAdminPath = to.path.startsWith('/admin-dashboard')
     if (
       !isAdminPath &&
-      !to.path.startsWith('/site-inhalt') &&
+      !withoutDepartment &&
       !to.path.startsWith('/supplier/') &&
       !to.path.startsWith('/connect-display/') &&
       !to.path.startsWith('/connect-device/') &&

@@ -1,0 +1,102 @@
+import apiClient from './apiClient'
+import type { BlankLabelSize } from './publicCodeBlocks'
+
+/** Etiketten von eMatChef: Bestellung im Shop und Ausführung im Etikettenservice, siehe knowledge/02_core/02. Beträge in Rappen. */
+export interface LabelProduct {
+  id: string
+  name: string
+  size: BlankLabelSize
+  prices: { quantity: number; price_cents: number }[]
+  shipping_cents: number
+  active: boolean
+}
+
+export type LabelOrderStatus = 'submitted' | 'accepted' | 'shipped' | 'received' | 'cancelled'
+
+export interface LabelOrder {
+  id: string
+  product_name: string
+  size: BlankLabelSize
+  quantity: number
+  price_cents: number
+  shipping_cents: number
+  address: string
+  status: LabelOrderStatus
+  created_at: string
+  shipped_at: string | null
+  received_at: string | null
+  paid_at: string | null
+}
+
+export interface LabelServiceOrder extends LabelOrder {
+  department_name: string | null
+  /** Frei bzw. frei und noch nicht gedruckt; 0 vor dem Annehmen */
+  free: number
+  unprinted: number
+}
+
+export interface LabelShop {
+  products: LabelProduct[]
+  orders: LabelOrder[]
+  stock: { free: number; assigned: number; blocked: number }
+  /** Vorschlag für die Lieferadresse */
+  address: string
+}
+
+export function formatCents(cents: number): string {
+  return `CHF ${(cents / 100).toFixed(2)}`
+}
+
+const shopUrl = (departmentId: string) => `/api/departments/${encodeURIComponent(departmentId)}/label-shop`
+
+export async function getLabelShop(departmentId: string): Promise<LabelShop> {
+  const { data } = await apiClient.get<LabelShop>(shopUrl(departmentId))
+  return data
+}
+
+/** `total_cents` ist der angezeigte Gesamtpreis; hat er sich geändert, lehnt der Server ab. */
+export async function orderLabels(
+  departmentId: string,
+  payload: { product_id: string; quantity: number; address: string; total_cents: number },
+): Promise<void> {
+  await apiClient.post(`${shopUrl(departmentId)}/orders`, payload)
+}
+
+export async function updateLabelOrder(departmentId: string, orderId: string, action: 'received' | 'cancel'): Promise<void> {
+  await apiClient.post(`${shopUrl(departmentId)}/orders/${encodeURIComponent(orderId)}/${action}`)
+}
+
+const serviceUrl = '/api/label-service'
+const orderUrl = (id: string) => `${serviceUrl}/orders/${encodeURIComponent(id)}`
+
+export async function getLabelService(): Promise<{ orders: LabelServiceOrder[]; products: LabelProduct[] }> {
+  const { data } = await apiClient.get<{ orders: LabelServiceOrder[]; products: LabelProduct[] }>(serviceUrl)
+  return data
+}
+
+export async function countNewLabelOrders(): Promise<number> {
+  const { data } = await apiClient.get<{ submitted: number }>(`${serviceUrl}/count`)
+  return data.submitted
+}
+
+export async function saveLabelProduct(id: string | null, payload: Omit<LabelProduct, 'id'>): Promise<void> {
+  if (id) await apiClient.put(`${serviceUrl}/products/${encodeURIComponent(id)}`, payload)
+  else await apiClient.post(`${serviceUrl}/products`, payload)
+}
+
+export async function runLabelOrderAction(id: string, action: 'accept' | 'ship' | 'cancel'): Promise<void> {
+  await apiClient.post(`${orderUrl(id)}/${action}`)
+}
+
+export async function setLabelOrderPaid(id: string, paid: boolean): Promise<void> {
+  await apiClient.post(`${orderUrl(id)}/paid`, { paid })
+}
+
+export async function printLabelOrder(id: string, reprint: boolean): Promise<Blob> {
+  const { data } = await apiClient.post<Blob>(`${orderUrl(id)}/print`, { reprint }, { responseType: 'blob', timeout: 120_000 })
+  return data
+}
+
+export async function replaceMisprintedOrderCode(id: string, code: string): Promise<void> {
+  await apiClient.post(`${orderUrl(id)}/misprint`, { code })
+}

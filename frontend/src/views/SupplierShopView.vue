@@ -5,6 +5,8 @@
       <p class="hint">{{ t('supplierShop.subtitle') }}</p>
     </header>
 
+    <LabelShopSection :department-id="departmentId" />
+
     <nav class="tabs">
       <v-tabs v-model="activeTab" color="primary" class="shop-tabs">
         <v-tab value="catalog">{{ t('supplierShop.tabs.catalog') }}</v-tab>
@@ -251,6 +253,7 @@ import {
   type SupplierShopTemplate,
   type WatchlistItem,
 } from '@/api/supplierShop'
+import LabelShopSection from '@/components/supplier/LabelShopSection.vue'
 import ELoadingState from '@/components/layout/ELoadingState.vue'
 import { EButton, ESearchField, ESelect, ETextField } from '@/components/form/base'
 

@@ -46,7 +46,7 @@ final class AdminMfaPolicy
     private const RULES = [
         // Step-up: Admin-Rollen/-Scope, Konto-/Identitätsänderungen durch Admin (nur wenn sicherheitsrelevante Felder gesetzt)
         ['methods' => ['PATCH'], 'pattern' => '#^/api/users/[^/]+/admin$#', 'level' => self::LEVEL_STEP_UP,
-            'bodyKeys' => ['global_admin_role', 'admin_capabilities', 'email', 'state']],
+            'bodyKeys' => ['global_admin_role', 'admin_capabilities', 'label_service', 'email', 'state']],
         // Step-up: Security-Verwaltung (Absender-/Mail-Transport, Integrationen, reservierter Pfad für Admin-2FA-Reset)
         ['methods' => ['PATCH', 'PUT', 'POST'], 'pattern' => '#^/api/mail/settings$#', 'level' => self::LEVEL_STEP_UP],
         ['methods' => ['PUT', 'POST', 'PATCH', 'DELETE'], 'pattern' => '#^/api/admin/integrations/#', 'level' => self::LEVEL_STEP_UP],
@@ -71,6 +71,8 @@ final class AdminMfaPolicy
 
         // Adminfunktionen
         ['methods' => null, 'pattern' => '#^/api/admin/#', 'level' => self::LEVEL_ADMIN],
+        // Etikettenservice; die Zahl neuer Bestellungen lädt das Menü auf jeder Seite und fragt keinen Code ab.
+        ['methods' => null, 'pattern' => '#^/api/label-service(?!/count$)#', 'level' => self::LEVEL_ADMIN],
         ['methods' => null, 'pattern' => '#^/api/users/admin/#', 'level' => self::LEVEL_ADMIN],
         ['methods' => null, 'pattern' => '#^/api/users/[^/]+/admin(-detail)?$#', 'level' => self::LEVEL_ADMIN],
         ['methods' => ['POST', 'PATCH', 'PUT', 'DELETE'], 'pattern' => '#^/api/organisations(/|$)#', 'level' => self::LEVEL_ADMIN],
