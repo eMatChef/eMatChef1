@@ -560,6 +560,8 @@ final class PrintCatalogService
     /** @return array<string, mixed> */
     public function serializeMedia(PrintMedia $media): array
     {
+        $spec = PrintSheetGeometry::specFromMedia($media);
+
         return [
             'id' => $media->getId(),
             'catalog_key' => $media->getCatalogKey(),
@@ -586,6 +588,7 @@ final class PrintCatalogService
             'created_by_user_id' => $media->getCreatedByUserId(),
             'global_requested' => $media->isGlobalRequested(),
             'reviewed_at' => $media->getReviewedAt()?->format('c'),
+            'starter_fields' => PrintSheetGeometry::starterFields($spec['label_width_mm'], $spec['label_height_mm']),
         ];
     }
 

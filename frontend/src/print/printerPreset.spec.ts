@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import type { DepartmentPrintPreset, PrintDeviceModel, PrintMedia } from '@/api/printCatalog'
 import type { PrintLayout } from '@/api/printLayouts'
-import { defaultLabelPrinter, labelPrinterModels, layoutForPrinter, testPrintLayout } from './printerPreset'
+import { defaultLabelPrinter, labelPrinterModels, layoutForPrinter, layoutsForPrinter, testPrintLayout } from './printerPreset'
 import { modelFromUsbName } from './usbPrinter'
 
 const model = (catalog_key: string, family: string, name: string) => ({ id: catalog_key, catalog_key, family, name }) as PrintDeviceModel
@@ -46,4 +46,24 @@ it('recognises the model from the USB name', () => {
   expect(modelFromUsbName('TSC DA210', [ql820, tsc])).toBe(tsc)
   expect(modelFromUsbName('HL-L2350DW', [ql820, tsc])).toBeNull()
   expect(modelFromUsbName('', [ql820, tsc])).toBeNull()
+})
+
+it('offers A4 and all label sheets for an office printer without saved layouts', () => {
+  const paper = (id: string, cols: number, rows: number) =>
+    ({ id, family: 'office_a4', catalog_key: id, name: id, width_mm: 70, height_mm: 36, cols, rows, starter_fields: [{ id: 'qr' }] }) as PrintMedia
+  const a4 = paper('iso_a4', 1, 1)
+  const avery = paper('avery_6122', 3, 8)
+  const office = { ...preset('o', { ...laser, compatible_media_keys: [] }), media: a4, media_id: 'iso_a4', starter_fields: [] } as DepartmentPrintPreset
+  const all = layoutsForPrinter(office, [], [avery, a4, roll])
+  expect(all.map((item) => [item.media_id, item.cells.length])).toEqual([['iso_a4', 1], ['avery_6122', 24]])
+  expect(all[1]?.fields).toEqual([{ id: 'qr' }])
+
+  const saved = { id: 'l1', name: 'Mein Design', media: avery, media_id: 'avery_6122' } as PrintLayout
+  expect(layoutsForPrinter(office, [saved], [avery, a4]).map((item) => item.id)).toEqual(['media:iso_a4', 'l1'])
+})
+
+it('offers only the loaded roll for a label printer', () => {
+  const printer = { ...rollPrinter, device_model: { ...ql820, compatible_media_keys: [] } } as DepartmentPrintPreset
+  const all = layoutsForPrinter(printer, [], [roll, { ...roll, id: 'other' }])
+  expect(all.map((item) => [item.media_id, item.sheet.sheet_height_mm])).toEqual([['roll', 80]])
 })

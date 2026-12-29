@@ -49,6 +49,7 @@ export type PrintMedia = {
   created_by_user_id: string | null
   global_requested: boolean
   reviewed_at: string | null
+  starter_fields: PrintLayoutField[]
 }
 
 export type DepartmentPrintPreset = {

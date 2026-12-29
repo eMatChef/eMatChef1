@@ -1928,7 +1928,6 @@
     "noPrinters": "No printer in this department yet.",
     "addPrinter": "Add printer",
     "addPrinterLink": "Set up a printer in Settings",
-    "noLayouts": "No matching design for this printer. Create one under Layouts.",
     "officeHint": "Office printer: a PDF is created at the chosen label size — then you pick the physical printer.",
     "sheetHint": "Several cards fill the sheet from the start cell (one label per cell).",
     "continueHint": "The sheet continues at cell {start} of {total} — where the last print stopped. Next free: cell {next}.",

@@ -1,5 +1,6 @@
-import type { DepartmentPrintPreset, PrintDeviceModel } from '@/api/printCatalog'
+import type { DepartmentPrintPreset, PrintDeviceModel, PrintMedia } from '@/api/printCatalog'
 import type { PrintLayout } from '@/api/printLayouts'
+import { mediaCompatibleWithModel } from '@/print/mediaCompatibility'
 import { cellsFromSpec, specFromMedia } from '@/print/sheetGeometry'
 
 export type PrinterKind = 'label' | 'office'
@@ -33,16 +34,45 @@ export function layoutForPrinter(layout: PrintLayout, preset: DepartmentPrintPre
   return { ...layout, sheet, cells: cellsFromSpec(sheet) }
 }
 
-/** Layout nur für den Testdruck, damit er auch ohne gespeichertes Design geht. */
+/** Layout für den Testdruck, damit er auch ohne gespeichertes Design geht. */
 export function testPrintLayout(preset: DepartmentPrintPreset): PrintLayout {
-  const sheet = specFromMedia(preset.media, preset.cut_length_mm)
   return {
-    id: '',
-    name: preset.name,
-    media_id: preset.media_id,
-    department_id: preset.department_id,
-    organisation_id: null,
+    ...starterLayout(preset.media, preset.department_id, preset.cut_length_mm),
     fields: preset.starter_fields,
+  }
+}
+
+/**
+ * Alles, worauf dieser Drucker drucken kann: gespeicherte Designs und dazu jedes Papier, für das noch keines besteht.
+ * Tinten-/Laserdrucker nehmen alle Bögen, Etikettendrucker nur die eingelegte Rolle. Das Papier des Druckers steht zuoberst.
+ */
+export function layoutsForPrinter(preset: DepartmentPrintPreset, saved: PrintLayout[], media: PrintMedia[]): PrintLayout[] {
+  const model = preset.device_model
+  const own = saved
+    .filter((item) => mediaCompatibleWithModel(model, item.media))
+    .map((item) => layoutForPrinter(item, preset))
+  const loaded = printerKind(model.family) === 'office'
+    ? media.filter((item) => mediaCompatibleWithModel(model, item))
+    : [preset.media]
+  const starters = loaded
+    .filter((item) => !own.some((layout) => layout.media_id === item.id))
+    .map((item) => (item.id === preset.media_id
+      ? testPrintLayout(preset)
+      : starterLayout(item, preset.department_id)))
+  return [...own, ...starters]
+    .sort((a, b) => Number(b.media_id === preset.media_id) - Number(a.media_id === preset.media_id))
+}
+
+/** Nicht gespeichertes Layout mit den Startfeldern dieses Papiers. */
+function starterLayout(media: PrintMedia, departmentId: string, cutLengthMm?: number | null): PrintLayout {
+  const sheet = specFromMedia(media, cutLengthMm)
+  return {
+    id: `media:${media.id}`,
+    name: media.name,
+    media_id: media.id,
+    department_id: departmentId,
+    organisation_id: null,
+    fields: media.starter_fields,
     template_filename: null,
     template_sha256: null,
     has_template: false,
@@ -52,7 +82,7 @@ export function testPrintLayout(preset: DepartmentPrintPreset): PrintLayout {
     global_requested: false,
     created_by_user_id: null,
     reviewed_at: null,
-    media: preset.media,
+    media,
     sheet,
     cells: cellsFromSpec(sheet),
   }
