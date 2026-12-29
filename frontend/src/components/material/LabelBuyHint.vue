@@ -38,6 +38,12 @@ function dismiss(): void {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  margin-bottom: 16px;
+}
+
+.label-buy-hint a {
+  color: #047857;
+  text-decoration: underline;
 }
 
 .label-buy-hint__close {
