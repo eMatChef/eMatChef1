@@ -60,7 +60,7 @@ Beispiel: 100 vorgedruckte Etiketten wurden geliefert; 12 neue Akkuschrauber wer
 - Der Benutzer wählt fachlich den Zieltyp bzw. die konkrete Charge; das Backend erzeugt das Zielobjekt und bindet den reservierten Code innerhalb derselben DB-Transaktion. Bei Abbruch werden keine Codes verbraucht.
 - Bei serialisiertem Material werden zwölf einzelne Einheiten/Chargen gemäss bestehendem Seriennummernmodell erfasst und zwölf verschiedene Etiketten zugeordnet. Ein unserialisierter Mengenbestand bleibt eine Charge und erhält grundsätzlich einen Code, nicht automatisch einen pro Mengeneinheit.
 - Der Code wird aktiv, der Vorrat sinkt im Beispiel auf 88. QR und RFID führen künftig zum gleichen Ziel.
-- Bestehende Materialobjekte können ein vorgedrucktes Etikett zugeordnet bekommen, sofern sie noch keinen aktiven Code haben. Wenn ein aktiver Code existiert, keinen unbemerkten Austausch durchführen: bisherigen Code nachdrucken oder expliziten Widerruf/Ersatzprozess verwenden.
+- Bestehende Materialobjekte können ein vorgedrucktes Etikett zugeordnet bekommen. Wenn schon ein aktiver Code existiert, nie unbemerkt austauschen, sondern nachfragen (Abschnitt 3.3).
 
 ### 3.3 Etikett zuerst scannen
 
@@ -75,7 +75,7 @@ Beispiel: 100 vorgedruckte Etiketten wurden geliefert; 12 neue Akkuschrauber wer
 | Beim Packen, bei der Rücknahme oder in der Inventur | Nur Hinweis. Der laufende Ablauf wird nicht verlassen und nichts gebucht. |
 
 - Der Scan allein verändert nichts. Der Code wird erst beim Speichern des Materials verbraucht; bei Abbruch bleibt er frei.
-- «Zu bestehendem Material hinzufügen» heisst: eine neue Charge anlegen oder eine Charge wählen, die noch keinen Code hat. Hat die Charge schon einen Code, wird sie nicht umgehängt.
+- «Zu bestehendem Material hinzufügen» heisst: eine neue Charge anlegen oder eine bestehende Charge wählen. Bestehende Chargen haben fast immer schon einen automatisch erzeugten Code. eMatChef fragt dann «Neues Etikett verwenden?»; bei Ja gilt der gescannte Code, und der alte leitet auf ihn weiter (`redirect_to_code`). Schon aufgeklebte Etiketten funktionieren so weiter.
 - Ein fotografiertes Etikett reicht nie, um einen Code zu beanspruchen; das Backend prüft Department und Recht.
 - Bei serialisiertem Material braucht jede Einheit ihr eigenes Etikett: Im Wizard wird pro Seriennummer eines gescannt. Der zuerst gescannte Code gehört zur ersten Einheit.
 
@@ -86,7 +86,7 @@ Universell vorgedruckte Codes sind zunächst typneutral. Der Objekttyp steht ers
 ### 3.5 Bestellung im Shop
 
 - `ENTSCHIEDEN` (Entscheid PO, 2026-12-29): Etiketten werden im Shop bestellt.
-- `GEPLANT`: Gemeint ist der Shop in der App (`/{dept}/dep/supplier-shop`, `SupplierShopView.vue`, Recht `supplier_shop.use` für `mw` und `dc`), dort als eigener Tab «Etiketten». `shop.ematchef.ch` bleibt der öffentliche Weiterverkauf der Anlässe ([02](./02_Public-Codes-und-QR.md)); dort gibt es keine Rollen eines Departments.
+- `GEPLANT`: Gemeint ist der Shop in der App (`/{dept}/dep/supplier-shop`, `SupplierShopView.vue`, Recht `supplier_shop.use` für `mw` und `dc`), dort als eigener Bereich «eMatChef». `shop.ematchef.ch` bleibt der öffentliche Weiterverkauf der Anlässe ([02](./02_Public-Codes-und-QR.md)); dort gibt es keine Rollen eines Departments.
 - `ENTSCHIEDEN` (Entscheid PO, 2026-12-29): eMatChef hat im Shop einen eigenen Bereich. Er steht zuoberst, vor den Angeboten der Firmen.
 - `ENTSCHIEDEN` (Entscheid PO, 2026-12-29): Der Superadmin führt diesen Bereich und die Aufträge aus. Er kann einzelnen Benutzern, die Etiketten drucken können, dafür eine Freigabe geben.
 - `GEPLANT`: Die Freigabe hängt am Benutzer und gilt nur für den Etikettenservice: Produkte und Preise pflegen, Aufträge annehmen, drucken, versenden. Vorbild ist die Freigabe für die Bearbeitung der Hilfetexte (`HelpTextEditService::EDITOR_ROLE`). Sie gibt keinen Zugriff auf Material, Mitglieder oder andere Daten eines Departments. Wer druckt, sieht nur Department-Name, Lieferadresse, Produkt, Menge und die Codes des Auftrags. Vergeben und Entziehen wird protokolliert.
@@ -282,7 +282,7 @@ Die vorhandenen Namenskonventionen, DTOs, Fehlerformate und Permission-Checker z
 | GET /api/qr/{code} | Bestehende zentrale Auflösung, ergänzt um reserved und passende UI-Hinweise |
 | POST /api/departments/{deptId}/public-codes/{code}/validate | Nur Prüfung, keine Belegung |
 | POST bestehender Material-/Chargen-Erstellungsendpunkt | Optional reserved_public_code im DTO, atomare Aktivierung mit Anlage |
-| POST /api/departments/{deptId}/public-codes/{code}/assign | Berechtigte explizite Zuordnung vorhandenen Objekts (wenn noch kein aktiver Code) |
+| POST /api/departments/{deptId}/public-codes/{code}/assign | Berechtigte explizite Zuordnung vorhandenen Objekts (bei vorhandenem Code nur nach Rückfrage, siehe 3.3) |
 | GET /api/departments/{deptId}/label-orders | Eigene Bestellübersicht |
 | POST /api/departments/{deptId}/label-orders | Bestellung mit Menge/Profil/Versandadresse, Preis-Snapshot serverseitig |
 | POST /api/label-orders/{orderId}/confirm | Produktionsfreigabe durch zentrale Rolle, Reservierung/Jobs idempotent |
@@ -293,7 +293,7 @@ Die vorhandenen Namenskonventionen, DTOs, Fehlerformate und Permission-Checker z
 
 ### UI-Orte
 
-- Department: Tab «Etiketten» im Shop der App (Vorrat, Bestellen, Stand der Bestellung, verfügbare und gesperrte Etiketten), siehe 3.5.
+- Department: Bereich «eMatChef» im Shop der App (Vorrat, Bestellen, Stand der Bestellung, verfügbare und gesperrte Etiketten), siehe 3.5.
 - MaterialCreateWizard / BatchModal sowie relevanter GA-Wareneingang: QR scannen oder Code manuell eingeben, Verfügbarkeitsprüfung und Zuordnung mit expliziter Bestätigung. Bestehender Code-Generator bleibt Standard für Benutzer ohne vorgedruckte Etiketten; optional Department-Standard konfigurierbar.
 - Zentrale Administration: Bestellliste, Profilkatalog, Druckproduktion, Fehler-/Ausschussbearbeitung, Packliste, Versand und Kostenübersicht.
 - Bestehende Geräte-/Lager-Oberfläche: generisches RFID-Scannen mit vorhandenem Scan-Modul; später Inventur, Packen, Retour.
