@@ -71,6 +71,19 @@ export function navigateToAppWorkshopTicket(
   void router.push({ path, query: { ticket: ticketId } })
 }
 
+/** Material-Wizard mit gescanntem, noch freiem Etikett öffnen; der Code wird erst beim Speichern verbraucht. */
+export function navigateToAppNewMaterialWithLabel(router: Router, departmentId: string, code: string): void {
+  const path = `/${departmentId}/dep/materials`
+  const linkOrigin = resolvePublicLinkOrigin()
+
+  if (linkOrigin && isQrPublicHost()) {
+    window.location.assign(`${linkOrigin}${path}?new=1&label=${encodeURIComponent(code)}`)
+    return
+  }
+
+  void router.push({ path, query: { new: '1', label: code } })
+}
+
 export function navigateToAppGrossanlassCards(
   router: Router,
   departmentId: string,

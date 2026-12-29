@@ -182,7 +182,7 @@ export function useMaterialJourneyScan(options: {
 
       if (target?.kind === 'none') {
         atEventScanFilterRowIds.value = []
-        toast.error(t('activities.materialJourney.inventoryAtEvent.scanNotFound'))
+        toast.error(t(target.reason === 'reserved' ? 'public.qr.reservedText' : 'activities.materialJourney.inventoryAtEvent.scanNotFound'))
         return
       } else if (target?.kind === 'batch') {
         const lookup = target.lookup
@@ -273,7 +273,7 @@ export function useMaterialJourneyScan(options: {
           type: 'unknown',
           tone: 'error',
           title: trimmed.slice(0, 80),
-          detail: 'unknown',
+          detail: target.reason === 'reserved' ? 'label_unassigned' : 'unknown',
           canAct: false,
         }
         activeResult.value = fail

@@ -358,7 +358,6 @@
       "unknownText": "Zu diesem Code ist nichts hinterlegt.",
       "reservedTitle": "Etikett noch nicht zugeordnet",
       "reservedText": "Dieses Etikett ist noch keinem Material zugeordnet.",
-      "reservedAssignableText": "Dieses Etikett gehört zum Vorrat von {department} und ist noch keinem Material zugeordnet.",
       "revokedTitle": "Code nicht mehr gültig",
       "revokedText": "Dieses Etikett wurde ersetzt oder gesperrt. Bitte das neue Etikett verwenden.",
       "inactiveTitle": "Code nicht mehr aktiv",
@@ -5582,6 +5581,7 @@
           "storage_not_found": "Lagerstandort nicht gefunden.",
           "shelf_not_in_step": "Regal-Suche gibt es nur beim Packen und Einlagern.",
           "unknown": "Code nicht erkannt.",
+          "label_unassigned": "Dieses Etikett ist noch keinem Material zugeordnet.",
           "unsupported_scan": "Dieser Code-Typ wird hier nicht unterstützt."
         }
       },
@@ -8116,6 +8116,33 @@
       "openCamera": "Kamera zum Scannen öffnen",
       "cameraTitle": "Code scannen",
       "cameraHint": "QR- oder Barcode in den Rahmen halten"
+    },
+    "labelScan": {
+      "label": "Etikett scannen",
+      "placeholder": "Code des Etiketts",
+      "scan": "Etikett mit der Kamera scannen",
+      "hint": "Vorgedrucktes Etikett aus eurem Vorrat. Leer lassen: Der Code entsteht automatisch.",
+      "checking": "Etikett wird geprüft …",
+      "available": "Reserviert für euer Department und frei.",
+      "unavailable": "Dieses Etikett ist nicht frei oder gehört nicht zu eurem Vorrat.",
+      "scanned": "Etikett {code} ist gescannt. Es wird erst beim Speichern zugeordnet.",
+      "toExisting": "Zu bestehendem Material hinzufügen",
+      "food": "Lebensmittel nutzen den Barcode der Packung. Das Etikett bleibt frei.",
+      "combo": "Kombinationen erhalten hier kein vorgedrucktes Etikett. Das Etikett bleibt frei.",
+      "scanEan": "Barcode der Packung scannen"
+    },
+    "assignLabel": {
+      "title": "Etikett zu bestehendem Material",
+      "intro": "Etikett {code}: Material suchen, dann eine Charge wählen oder eine neue anlegen.",
+      "search": "Material suchen",
+      "newBatch": "Neue Charge mit diesem Etikett",
+      "newUnit": "Neue Einheit mit diesem Etikett",
+      "batch": "{qty} Stück, gekauft {date}",
+      "replaceTitle": "Neues Etikett verwenden?",
+      "replaceText": "Diese Charge hat schon einen Code. Künftig gilt das gescannte Etikett; der alte Code leitet darauf weiter.",
+      "replaceOk": "Neues Etikett verwenden",
+      "success": "Etikett zugeordnet",
+      "error": "Das Etikett konnte nicht zugeordnet werden."
     },
     "damageReportWizard": {
       "title": "Schaden melden",

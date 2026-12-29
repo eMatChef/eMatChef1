@@ -7,11 +7,12 @@ import de from '@/locales/de.json'
 const CODE = 'QYFF1VWRSD9NVEHYEC'
 const mocks = vi.hoisted(() => ({
   resolveQr: vi.fn(),
+  push: vi.fn(),
   auth: { isLoggedIn: false, loadUserSessionFromCookie: vi.fn() },
 }))
 vi.mock('@/api/qr', () => ({ resolveQr: mocks.resolveQr }))
 vi.mock('@/stores/auth', () => ({ useAuthStore: () => mocks.auth }))
-vi.mock('vue-router', () => ({ useRoute: () => ({ params: { code: CODE } }), useRouter: () => ({ push: vi.fn() }) }))
+vi.mock('vue-router', () => ({ useRoute: () => ({ params: { code: CODE } }), useRouter: () => ({ push: mocks.push }) }))
 vi.mock('@/utils/publicCodeFormat', async (original) => ({
   ...(await original<object>()),
   normalizePublicCode: (c: string) => c,
@@ -41,15 +42,16 @@ async function mount(isLoggedIn: boolean, department?: { id: string; name: strin
 }
 
 describe('Etikett auf Vorrat', () => {
-  it('offers the login to visitors', async () => {
+  it('offers the login to visitors and keeps the code', async () => {
     const el = await mount(false)
     expect(el.textContent).toContain('noch keinem Material zugeordnet')
     expect(el.querySelector('a.qr-button')?.textContent).toBe('Anmelden')
+    expect(el.querySelector('a.qr-button')?.getAttribute('href')).toContain(`/login?redirect=%2F${CODE}`)
+    expect(mocks.push).not.toHaveBeenCalled()
   })
 
-  it('names the department to people who may assign it', async () => {
-    const el = await mount(true, { id: 'odp1', name: 'Pfadi Nord' })
-    expect(el.textContent).toContain('Pfadi Nord')
-    expect(el.querySelector('a.qr-button')).toBeNull()
+  it('opens the material wizard for people who may assign it', async () => {
+    await mount(true, { id: 'odp1', name: 'Pfadi Nord' })
+    expect(mocks.push).toHaveBeenCalledWith({ path: '/odp1/dep/materials', query: { new: '1', label: CODE } })
   })
 })

@@ -262,7 +262,7 @@ async function onLocationScanSubmit(scannedText?: string): Promise<void> {
 
     const target = await resolveScanTarget(parsed.code, props.departmentId)
     if (target.kind === 'none') {
-      setLocationScanError(t('activities.materialJourney.storeSheet.scanNotFound'))
+      setLocationScanError(t(target.reason === 'reserved' ? 'public.qr.reservedText' : 'activities.materialJourney.storeSheet.scanNotFound'))
       return
     }
     if (target.kind !== 'storage') {

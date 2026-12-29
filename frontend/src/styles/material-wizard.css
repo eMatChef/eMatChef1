@@ -122,6 +122,24 @@ body.material-wizard-open .help-shortcut-btn {
 /* ============================================
    Batch Mode Banner
    ============================================ */
+.scanned-label-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.scanned-label-banner p {
+  margin: 0;
+}
+
+.ean-scan-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
 .selected-material-banner {
   background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
   border: 2px solid #16a34a;

@@ -50,7 +50,15 @@ Gedruckte URL für alle Typen: `{APP_PUBLIC_QR_URL}/{CODE}` (18 Zeichen, ohne Bi
 4. Hat die Charge schon einen Code: 409, ausser mit `replace_existing: true`. Dann wird der alte Code `inactive` und leitet mit `redirect_to_code` auf den neuen weiter; schon aufgeklebte Etiketten funktionieren weiter.
 5. DB-Checks: `reserved` nie mit Ziel, `active` immer mit Ziel. Protokoll in `log_dep_material`: `code_block.reserved`, `code_block.released`, `batch.qr_assigned`.
 
-`GEPLANT` Zuordnen im Material-Wizard und auf Lager-Geräten, Druck der Blöcke. Eine Oberfläche für das Zuordnen gibt es noch nicht.
+`IMPLEMENTIERT` (2026-12-29) Etikett scannen und Material erfassen:
+
+- **Anlegen:** `POST /api/materials` und `POST /api/materials/{id}/batches` nehmen `public_code` an, bei Seriennummern je Einheit (`serial_numbers[].public_code`, `serial_entries[].public_code`). Der Code wird gebunden, bevor `ensureBatchPublicCode()` einen neuen erzeugen würde. Beide Routen laufen ganz in einer Transaktion (`MaterialController::allOrNothing`): Bei jeder Fehlerantwort bleibt weder Material noch ein verbrauchtes Etikett zurück. Ohne `public_code` entsteht der Code wie bisher automatisch.
+- **Felder:** «Etikett scannen» (`components/material/LabelScanField.vue`; Kamera, Hand-Scanner oder Eingabe) steht im Material-Wizard und im Dialog für neue Chargen, solange das Department freie Etiketten aus freigegebenen Blöcken hat. Es darf leer bleiben.
+- **Lebensmittel** nutzen den Barcode der Packung (EAN mit Scan-Knopf) und nie ein Etikett; das Backend lehnt die Zuordnung mit 400 ab (Entscheid PO, 2026-12-29).
+- **Etikett zuerst:** Ein Scan in der Inventarübersicht, in der Kopfsuche oder unter `/{CODE}` öffnet mit `material.manage` den Wizard mit eingetragenem Code (`?new=1&label=…`). «Zu bestehendem Material hinzufügen» (`AssignLabelDialog.vue`) führt zu einer neuen oder einer bestehenden Charge; hat sie schon einen Code, fragt eMatChef «Neues Etikett verwenden?». Ohne Anmeldung führt «Anmelden» danach zum selben Code zurück, ohne das Recht erscheint nur der Hinweis.
+- **In laufenden Abläufen** (Packen, Rücknahme, Einlagern, Inventur) erscheint nur der Hinweis «noch keinem Material zugeordnet».
+
+`GEPLANT` Lager-Geräte und Druck der Blöcke.
 
 ### Auflösung (zentral)
 
@@ -61,7 +69,7 @@ Gedruckte URL für alle Typen: `{APP_PUBLIC_QR_URL}/{CODE}` (18 Zeichen, ohne Bi
 3. Eintrag suchen → unbekannt: `state: unknown` (404).
 4. Weiterleitung (`redirect_to_code`, höchstens 5 Schritte; Schleife = «nicht mehr aktiv») → die Antwort nennt den neuen Code und `redirected_from`.
 5. Lebenszyklus: `revoked` oder abgelaufen → «Dieser Code ist nicht mehr gültig.» (410); `inactive` oder Ziel gelöscht → «Dieser Code ist nicht mehr aktiv.» (410). Nie wird ein anderes Objekt gezeigt.
-   `reserved` → `state: reserved` (200), «noch keinem Material zugeordnet». `department` steht nur dabei, wenn der Block freigegeben ist und der Benutzer dort `material.manage` hat; alle anderen erhalten dieselbe neutrale Antwort. Zählt keinen Scan. Scan-Abläufe im Department behandeln den Code vorerst wie «nicht gefunden».
+   `reserved` → `state: reserved` (200), «noch keinem Material zugeordnet». `department` steht nur dabei, wenn der Block freigegeben ist und der Benutzer dort `material.manage` hat; alle anderen erhalten dieselbe neutrale Antwort. Zählt keinen Scan. Scan-Abläufe siehe [Codes auf Vorrat](#codes-auf-vorrat).
 6. Ansicht: Zugriff aufs Department (`DepartmentAccessGuard::canAccess`, also Mitglied oder zuständige Verwaltung) → `view: internal`; sonst je Typ `external` oder `login_required` (Tabelle oben).
 7. Scan zählen (`scan_count`, `last_scanned_at`) bei jeder erfolgreichen Auflösung.
 
@@ -126,6 +134,8 @@ Am 2026-10-26 ausgeführt, grün: `tests/Service/Public/PublicCodeFormatTest.php
 Am 2026-10-27 ausgeführt, grün: `tests/Integration/QrResolverIntegrationTest.php` (Format, Prüfzeichen, Vorschläge nur aus eigenen Departments, unbekannt, widerrufen, nicht mehr aktiv, Weiterleitung inkl. Schleife, extern/intern je Typ, Lager nur «bitte anmelden», GA-Ort/-Pack/-Karte ohne Personendaten, Scan-Zählung), `tests/Controller/QrResolveControllerTest.php` (Statuscodes, Ratenbegrenzung je IP, `Retry-After`), `tests/Service/Print/MaterialQrPdfServiceTest.php` (Stufe H, Code im Druckbild, Typ als Klartext, ein QR je Etikett), `tests/Wiring/ControllersAreRegisteredTest.php`; Frontend `utils/scanParser.spec.ts`, `utils/qrRoute.spec.ts`, `composables/qrScanTarget.spec.ts`. Zusätzlich von Hand gegen die Entwicklungsdatenbank `mvdb_neu`: anonym, angemeldet, Tippfehler mit Vorschlag.
 
 Am 2026-12-29 ausgeführt, grün: `tests/Integration/PublicCodeBlockIntegrationTest.php` (100 verschiedene Codes, fremdes Department, nicht freigegeben, 409, Zeilensperre über zweite Verbindung, Ersetzen mit Weiterleitung, DB-Checks), `tests/Integration/QrResolverIntegrationTest.php` (reservierte Codes je Sicht), `frontend/src/views/public/QrResolveView.spec.ts` (Hinweis mit und ohne Anmeldung).
+
+Am 2026-12-29 ausgeführt, grün: `tests/Integration/MaterialLabelScanIntegrationTest.php` (12 Seriennummern verbrauchen 12 von 100 Etiketten, kein zweiter Code, bei Fehlern bleibt alles frei), `LabelScanField.spec.ts`, `useScanShowMaterial.spec.ts`, `QrResolveView.spec.ts`. Material-Wizard und Zuordnen-Dialog sind nicht automatisch getestet.
 
 Lücken: Das Frontend-Rendering von `QrResolveView` ist ausser für reservierte Codes nicht automatisch getestet; die Ratenbegrenzung läuft ohne `symfony/lock` (`lock_factory: null`), bei Gleichzeitigkeit sind wenige Abfragen mehr möglich; keine Oberfläche für «Code widerrufen und neu vergeben» und kein Aufrufer für die Weiterleitung überführter Chargen.
 
