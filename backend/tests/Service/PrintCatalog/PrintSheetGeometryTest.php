@@ -68,4 +68,34 @@ class PrintSheetGeometryTest extends TestCase
         $this->assertSame(30.0, $spec['sheet_height_mm']);
         $this->assertCount(1, PrintSheetGeometry::cells($spec));
     }
+
+    public function testContinuousPageFollowsCutLengthNotCatalogSheet(): void
+    {
+        $media = new PrintMedia();
+        $media->setFamily(PrintDeviceModel::FAMILY_BROTHER_QL);
+        $media->setName('DK-22205');
+        $media->setWidthMm('62.00');
+        $media->setIsContinuous(true);
+        $media->setDefaultCutLengthMm(40);
+        $media->setSheetWidthMm('62.00');
+        $media->setSheetHeightMm('62.00');
+
+        $spec = PrintSheetGeometry::specFromMedia($media, 80);
+        $this->assertSame([62.0, 80.0, 80.0], [$spec['sheet_width_mm'], $spec['sheet_height_mm'], $spec['label_height_mm']]);
+    }
+
+    public function testStarterFieldsFitTheLabel(): void
+    {
+        foreach ([[62, 29, 3], [38, 90, 3], [62, 40, 3], [100, 150, 3], [30, 30, 3], [63.5, 38.1, 3], [12, 12, 1]] as [$w, $h, $count]) {
+            $fields = PrintSheetGeometry::starterFields((float) $w, (float) $h);
+            $this->assertCount($count, $fields, "{$w}×{$h}");
+            foreach ($fields as $field) {
+                $this->assertGreaterThanOrEqual(0, min($field['x'], $field['y']));
+                $this->assertLessThanOrEqual(100.1, $field['x'] + $field['w'], "{$w}×{$h} {$field['id']}");
+                $this->assertLessThanOrEqual(100.1, $field['y'] + $field['h'], "{$w}×{$h} {$field['id']}");
+            }
+            // QR ist quadratisch und nutzt die kleine Etikette aus
+            $this->assertEqualsWithDelta($fields[0]['w'] * $w, $fields[0]['h'] * $h, 1.0);
+        }
+    }
 }

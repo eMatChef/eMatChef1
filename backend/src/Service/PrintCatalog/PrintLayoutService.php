@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Service\PrintCatalog;
 
 use App\Entity\Department;
+use App\Entity\DepartmentPrintPreset;
+use App\Entity\PrintDeviceModel;
 use App\Entity\PrintLayout;
 use App\Entity\PrintMedia;
 use App\Entity\User;
@@ -93,6 +95,28 @@ final class PrintLayoutService
         $this->entityManager->flush();
 
         return $layout;
+    }
+
+    /** Damit ein neuer Drucker sofort druckt: Layout für sein Etikett, falls das Department dafür noch keines hat. */
+    public function ensureStarterLayout(User $user, DepartmentPrintPreset $preset): void
+    {
+        $media = $preset->getMedia();
+        // Ganzes Blatt (Tinten-/Laserdrucker ohne Etikettenbogen) braucht kein Etikettenlayout.
+        if ($media->getFamily() === PrintDeviceModel::FAMILY_OFFICE_A4 && $media->getCols() * $media->getRows() === 1) {
+            return;
+        }
+        $existing = $this->entityManager->getRepository(PrintLayout::class)->count([
+            'departmentId' => $preset->getDepartmentId(),
+            'mediaId' => $media->getId(),
+        ]);
+        if ($existing > 0) {
+            return;
+        }
+        $this->create($user, $preset->getDepartment(), [
+            'name' => mb_substr('Etikette ' . $media->getName(), 0, 120),
+            'media_id' => $media->getId(),
+            'fields' => $this->catalog->starterFields($preset),
+        ]);
     }
 
     /**
@@ -317,10 +341,10 @@ final class PrintLayoutService
     }
 
     /** @return array<string, mixed> */
-    public function serialize(PrintLayout $layout, ?float $cutLengthMm = null): array
+    public function serialize(PrintLayout $layout): array
     {
         $media = $layout->getMedia();
-        $spec = PrintSheetGeometry::specFromMedia($media, $cutLengthMm);
+        $spec = PrintSheetGeometry::specFromMedia($media);
 
         return [
             'id' => $layout->getId(),

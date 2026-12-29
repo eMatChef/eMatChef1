@@ -26,28 +26,26 @@
     </EEmptyState>
 
     <ul v-else class="preset-list">
-      <li v-for="printer in printerRows" :key="printer.device_model_id" class="preset-row">
+      <li v-for="preset in presets" :key="preset.id" class="preset-row">
         <span class="printer-icon" aria-hidden="true">
           <v-icon icon="mdi-printer-outline" size="28" />
         </span>
         <div class="preset-copy">
-          <strong>{{ printer.name }}</strong>
-          <span v-if="printer.is_default" class="chip">{{ t('printSettings.defaultChip') }}</span>
-          <p class="meta">{{ printer.device_model.brand }} {{ printer.device_model.name }}</p>
+          <strong>{{ preset.name }}</strong>
+          <span v-if="preset.is_default" class="chip">{{ defaultLabel(preset) }}</span>
+          <p class="meta">{{ preset.device_model.brand }} {{ preset.device_model.name }}{{ paperLabel(preset) }}</p>
         </div>
         <div v-if="catalog?.can_manage_presets" class="row-actions">
-          <EButton
-            v-if="!printer.is_default"
-            variant="text"
-            size="small"
-            @click="$emit('default', printer.preset)"
-          >
+          <EButton variant="secondary" size="small" @click="$emit('test', preset)">
+            {{ t('printSettings.testPrint') }}
+          </EButton>
+          <EButton v-if="!preset.is_default" variant="text" size="small" @click="$emit('default', preset)">
             {{ t('printSettings.setDefault') }}
           </EButton>
-          <EButton variant="text" size="small" @click="$emit('edit', printer.preset)">
+          <EButton variant="text" size="small" @click="$emit('edit', preset)">
             {{ t('common.edit') }}
           </EButton>
-          <EButton variant="danger" size="small" @click="$emit('remove', printer.preset)">
+          <EButton variant="danger" size="small" @click="$emit('remove', preset)">
             {{ t('common.remove') }}
           </EButton>
         </div>
@@ -91,6 +89,7 @@ import { useI18n } from 'vue-i18n'
 import EButton from '@/components/form/base/EButton.vue'
 import EEmptyState from '@/components/layout/EEmptyState.vue'
 import type { DepartmentPrintCatalog, DepartmentPrintPreset } from '@/api/printCatalog'
+import { printerKind } from '@/print/printerPreset'
 
 const props = defineProps<{
   catalog: DepartmentPrintCatalog | null
@@ -102,6 +101,7 @@ defineEmits<{
   edit: [preset: DepartmentPrintPreset]
   remove: [preset: DepartmentPrintPreset]
   default: [preset: DepartmentPrintPreset]
+  test: [preset: DepartmentPrintPreset]
   'propose-model': []
   'propose-media': []
   'request-global': [kind: 'model' | 'media', id: string]
@@ -109,24 +109,17 @@ defineEmits<{
 
 const { t } = useI18n()
 
-const printerRows = computed(() => {
-  const groups = new Map<string, DepartmentPrintPreset[]>()
-  for (const preset of props.presets) {
-    const list = groups.get(preset.device_model_id) || []
-    list.push(preset)
-    groups.set(preset.device_model_id, list)
-  }
-  return [...groups.values()].map((group) => {
-    const preset = group.find((item) => item.is_default) || group[0]
-    return {
-      device_model_id: preset.device_model_id,
-      name: preset.name,
-      is_default: group.some((item) => item.is_default),
-      device_model: preset.device_model,
-      preset,
-    }
-  })
-})
+function defaultLabel(preset: DepartmentPrintPreset) {
+  return printerKind(preset.device_model.family) === 'office'
+    ? t('printSettings.defaultOfficeChip')
+    : t('printSettings.defaultLabelChip')
+}
+
+function paperLabel(preset: DepartmentPrintPreset) {
+  if (preset.media.catalog_key === 'iso_a4') return ''
+  const cut = preset.cut_length_mm ? ` (${t('printSettings.cutLengthValue', { mm: preset.cut_length_mm })})` : ''
+  return ` · ${preset.media.name}${cut}`
+}
 
 const ownOrgItems = computed(() => {
   const models = (props.catalog?.models || [])
