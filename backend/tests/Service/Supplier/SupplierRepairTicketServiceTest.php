@@ -10,11 +10,13 @@ use App\Entity\User;
 use App\Entity\WorkshopTicket;
 use App\Repository\SupplierCompanyRepository;
 use App\Service\ActivityAccountingCostService;
+use App\Service\Log\LogService;
 use App\Service\Media\MediaPhotoNormalizer;
 use App\Service\Supplier\SupplierRepairTicketService;
 use App\Service\Workshop\WorkshopPhotoStorageService;
 use App\Service\Workshop\WorkshopTicketCompletionService;
 use Doctrine\ORM\AbstractQuery;
+use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
 use PHPUnit\Framework\TestCase;
@@ -100,6 +102,7 @@ class SupplierRepairTicketServiceTest extends TestCase
         $em->method('createQueryBuilder')->willReturnOnConsecutiveCalls($ticketQb, $serialQb);
         $em->expects($this->once())->method('flush');
         $em->expects($this->once())->method('persist');
+        $em->method('getConnection')->willReturn($this->createStub(Connection::class));
 
         $completionService = $this->createMock(WorkshopTicketCompletionService::class);
         $completionService->expects($this->once())
@@ -129,6 +132,7 @@ class SupplierRepairTicketServiceTest extends TestCase
             $this->createMock(MediaPhotoNormalizer::class),
             $completionService,
             $accounting,
+            new LogService($em),
         );
 
         $actor = $this->createMock(User::class);

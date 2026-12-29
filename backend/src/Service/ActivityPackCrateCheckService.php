@@ -11,6 +11,7 @@ use App\Entity\ActivityPackContainerItem;
 use App\Entity\ActivityPackItem;
 use App\Entity\MaterialItem;
 use App\Entity\User;
+use App\Service\Log\LogService;
 use App\Service\Material\MaterialCheckService;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -23,6 +24,7 @@ class ActivityPackCrateCheckService
         private EntityManagerInterface $entityManager,
         private BatchStorageMoveService $batchStorageMoveService,
         private InboxMessageService $inboxMessages,
+        private LogService $logService,
         private MaterialCheckService $materialChecks,
     ) {}
 
@@ -242,6 +244,7 @@ class ActivityPackCrateCheckService
                     if ($createInspection && $materialItem instanceof MaterialItem) {
                         $ticket = WorkshopController::autoCreateInspectionForCrateCheckSurplus(
                             $this->entityManager,
+                            $this->logService,
                             $activity,
                             $materialItem,
                             $returnQty,
@@ -396,6 +399,7 @@ class ActivityPackCrateCheckService
         ], true)) {
             $ticket = WorkshopController::autoCreateFromIssueReport(
                 $this->entityManager,
+                $this->logService,
                 $report,
                 $activity,
                 $user,
@@ -459,6 +463,7 @@ class ActivityPackCrateCheckService
         }
     }
 
+    /** Stand für die Packliste (activity_history, mit ihm rechnet die App) und zusätzlich ein Eintrag im Verlauf. */
     private function createActivityHistory(Activity $activity, string $action, array $changes, ?User $user): void
     {
         $history = new ActivityHistory();
@@ -470,5 +475,6 @@ class ActivityPackCrateCheckService
             $history->setUser($user);
         }
         $this->entityManager->persist($history);
+        $this->logService->activity($activity, 'activity.' . $action, $changes, null, $user);
     }
 }

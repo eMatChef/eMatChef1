@@ -122,7 +122,9 @@ use App\Entity\InboxMessage;
 use App\Entity\InventoryTask;
 use App\Entity\InventoryTaskLine;
 use App\Entity\JoinRequest;
+use App\Entity\LogDepActivity;
 use App\Entity\LogDepMaterial;
+use App\Entity\LogDepWorkshop;
 use App\Entity\LogSystemMail;
 use App\Entity\MaterialBatch;
 use App\Entity\MaterialCheck;
@@ -289,7 +291,9 @@ final class IdRegistry
         MaterialHistory::class => ['mhi', self::CREATED],
         InventoryTaskLine::class => ['mil', self::NONE],
         InventoryTask::class => ['min', self::CREATED],
+        LogDepActivity::class => ['alg', self::CREATED],
         LogDepMaterial::class => ['mlg', self::CREATED],
+        LogDepWorkshop::class => ['wlg', self::CREATED],
         MaterialItem::class => ['mit', self::NONE],
         MaterialMovement::class => ['mmv', self::CREATED],
         MaterialRelatedAccessory::class => ['mra', self::NONE],

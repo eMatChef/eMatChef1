@@ -6,7 +6,6 @@ namespace App\Service\Demo\Scenario\Action;
 
 use App\Controller\WorkshopController;
 use App\Entity\Activity;
-use App\Entity\ActivityHistory;
 use App\Entity\ActivityIssueReport;
 use App\Entity\ActivityItem;
 use App\Entity\ActivityPackItem;
@@ -19,6 +18,7 @@ use App\Service\Demo\Organisation\SyncReport;
 use App\Service\Demo\Scenario\DemoScenarioException;
 use App\Service\Demo\Scenario\DemoTimelineAction;
 use App\Service\Demo\Scenario\SeedContext;
+use App\Service\Log\LogService;
 use App\Service\PackPipelineService;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -71,6 +71,7 @@ final class DepartmentActivityMaterialAction implements DemoTimelineAction
         private ActivityItemPipelineStatusService $itemStatus,
         private DemoEnvironmentGuard $guard,
         private DemoActors $actors,
+        private LogService $logService,
         private DepartmentActivityPlanAction $plan,
         private DemoDepartmentInventorySeedService $inventory,
     ) {
@@ -144,11 +145,7 @@ final class DepartmentActivityMaterialAction implements DemoTimelineAction
             }
         }
         // Der Dienst stempelt mit der realen Zeit; der Verlauf der Demo soll die Zeit des Schritts zeigen.
-        foreach ($this->entityManager->getUnitOfWork()->getScheduledEntityInsertions() as $entity) {
-            if ($entity instanceof ActivityHistory && $entity->getAction() === 'pack_move') {
-                $entity->setCreatedAt(\DateTime::createFromImmutable($at));
-            }
-        }
+        $this->plan->stampLog($at);
         $this->entityManager->flush();
     }
 
@@ -166,7 +163,7 @@ final class DepartmentActivityMaterialAction implements DemoTimelineAction
         if ($type === ActivityIssueReport::TYPE_CONSUMPTION) {
             $packItem->setQuantityIssued($packItem->getQuantityIssued() - $quantity);
         } else {
-            WorkshopController::autoCreateFromIssueReport($this->entityManager, $issue, $activity, $user)?->setCreatedAt(\DateTime::createFromImmutable($at));
+            WorkshopController::autoCreateFromIssueReport($this->entityManager, $this->logService, $issue, $activity, $user)?->setCreatedAt(\DateTime::createFromImmutable($at));
         }
         $this->plan->log($activity, 'issue_reported', ['type' => $type, 'material_item_id' => $material->getId(), 'quantity' => $quantity, 'description' => $text], $user, $at);
         $this->entityManager->flush();

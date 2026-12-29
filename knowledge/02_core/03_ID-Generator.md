@@ -90,8 +90,8 @@ Lücken: keine Tests für `IdGenerator` (Formate, Längen, Kollisionswiederholun
 | Mit Jahr | Typen (heutige Entity) |
 | --- | --- |
 | Material & Lager | Chargen (`MaterialBatch`), Material-/Chargen-Verlauf (`LogDepMaterial`, früher `MaterialHistory`), Lagerzuordnung einer Charge (`BatchStorageAllocation`) |
-| Aktivitäten | Historie, Positionen, Pack-/Rückgabepositionen, Schadensmeldungen, Überschuss, Nachschubwunsch, Fahrzeug, Packbehälter, Transporttouren, J+S-Bestellung (`Activity*`) |
-| Werkstatt | Ticket und Historie (`WorkshopTicket`, `WorkshopTicketHistory`) |
+| Aktivitäten | Verlauf (`LogDepActivity`), Kistencheck-Stand (`ActivityHistory`), Positionen, Pack-/Rückgabepositionen, Schadensmeldungen, Überschuss, Nachschubwunsch, Fahrzeug, Packbehälter, Transporttouren, J+S-Bestellung (`Activity*`) |
+| Werkstatt | Ticket und Verlauf (`WorkshopTicket`, `LogDepWorkshop`, früher `WorkshopTicketHistory`) |
 | Buchhaltung | Buchungen, Budgetzeilen, Belege (`AccountingBooking`, `AccountingBudgetLine`) |
 | Lieferanten, Druck, Fundsachen | Lieferungen und Positionen (`SupplierDelivery*`), Druckaufträge (`PrintTaskItem`), Fundmeldungen (`PublicFoundItemMessage`) |
 | Sicherheit, Protokolle | `AuditEvent`, `SecurityAlertEvent`, `AdminJoinRequestEvent` |
@@ -123,6 +123,7 @@ Lücken: keine Tests für `IdGenerator` (Formate, Längen, Kollisionswiederholun
 | --- | --- | --- | --- |
 | `act` | activity | `Activity` | Aktivität |
 | `ahi` | activity history | `ActivityHistory` | Entstehung |
+| `alg` | activity log | `LogDepActivity` | Entstehung |
 | `aip` | activity item | `ActivityItem` | Aktivität |
 | `air` | issue report | `ActivityIssueReport` | Entstehung |
 | `aji` | J+S order item | `ActivityJsOrderItem` | Aktivität |
@@ -260,6 +261,7 @@ Lücken: keine Tests für `IdGenerator` (Formate, Längen, Kollisionswiederholun
 | `sto` | TOTP secret | `UserTotp` | nein |
 | `wdr` | department repair template | `DepartmentRepairTemplate` | nein |
 | `whi` | workshop ticket history | `WorkshopTicketHistory` | Entstehung |
+| `wlg` | workshop log | `LogDepWorkshop` | Entstehung |
 | `wro` | repair order | `RepairOrder` | Entstehung |
 | `wrt` | repair template | `RepairTemplate` | nein |
 | `wtk` | workshop ticket | `WorkshopTicket` | Entstehung |

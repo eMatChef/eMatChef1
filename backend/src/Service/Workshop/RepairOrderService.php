@@ -10,10 +10,10 @@ use App\Entity\RepairOrder;
 use App\Entity\SupplierCompany;
 use App\Entity\User;
 use App\Entity\WorkshopTicket;
-use App\Entity\WorkshopTicketHistory;
 use App\Security\Permission\DepartmentPermission;
 use App\Security\Permission\DepartmentPermissionMatrix;
 use App\Service\Admin\AdminCapabilityChecker;
+use App\Service\Log\LogService;
 use App\Service\Media\MediaStorageService;
 use App\Service\Supplier\SupplierFavoriteService;
 use Doctrine\ORM\EntityManagerInterface;
@@ -35,6 +35,7 @@ class RepairOrderService
         private SupplierFavoriteService $favorites,
         private WorkshopSendToSupplierService $sendToSupplier,
         private MediaStorageService $mediaStorage,
+        private LogService $log,
     ) {
     }
 
@@ -131,7 +132,7 @@ class RepairOrderService
                 // Tickets gehen zurück in die Werkstatt; bereits gesendete bleiben der Firma zugewiesen.
                 foreach ($order->getTickets()->toArray() as $ticket) {
                     $ticket->setRepairOrder(null);
-                    $this->history($ticket, $user, ['repair_order_id' => ['old' => $order->getId(), 'new' => null]]);
+                    $this->log->workshop($ticket, 'workshop.updated', ['repair_order_id' => ['old' => $order->getId(), 'new' => null]], null, $user);
                 }
             }
         }
@@ -275,7 +276,7 @@ class RepairOrderService
                 throw new \DomainException(sprintf('Ticket «%s»: %s', $ticket->getTitle(), $e->getMessage()));
             }
             $changes['repair_order_id'] = $order->getId();
-            $this->history($ticket, $user, array_filter($changes, static fn ($v) => $v !== null));
+            $this->log->workshop($ticket, 'workshop.updated', array_filter($changes, static fn ($v) => $v !== null), null, $user);
         }
     }
 
@@ -389,22 +390,5 @@ class RepairOrderService
         $name = trim((string) $profile?->getDisplayName());
 
         return $name !== '' ? $name : (string) $profile?->getEmail();
-    }
-
-    /** @param array<string, mixed> $changes */
-    private function history(WorkshopTicket $ticket, User $user, array $changes): void
-    {
-        $history = new WorkshopTicketHistory();
-        $history->setWorkshopTicket($ticket);
-        $history->setAction(WorkshopTicketHistory::ACTION_UPDATED);
-        $history->setSnapshot([
-            'status' => $ticket->getStatus(),
-            'phase' => $ticket->getPhase(),
-            'title' => $ticket->getTitle(),
-            'assigned_to_supplier_company_id' => $ticket->getAssignedToSupplierCompanyId(),
-        ]);
-        $history->setChanges($changes);
-        $history->setUser($user);
-        $this->entityManager->persist($history);
     }
 }

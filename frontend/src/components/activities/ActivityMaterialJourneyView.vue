@@ -85,7 +85,7 @@ import {
 import type { MaterialJourneyAccordionLine } from '@/components/activities/materialJourneyAccordionLines'
 import { activityStatusClass, activityStatusI18nKey } from '@/utils/activityStatus'
 import { useToast } from '@/composables/useToast'
-import { stockAdjustmentLine } from '@/components/activities/activityHistoryDisplay'
+import { stockAdjustmentLine } from '@/components/log/logEntryDisplay'
 import { useConfirm } from '@/composables/useConfirm'
 import { useBackgroundPoll } from '@/composables/useBackgroundPoll'
 import type { ActivityPackItem, PackMoveSource } from '@/api/activityPackItems'

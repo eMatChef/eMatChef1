@@ -5,12 +5,8 @@ namespace App\Entity;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * ActivityHistory - Speichert Snapshots bei jeder Änderung einer Aktivität
- * 
- * Jeder Eintrag enthält:
- * - Den vollständigen Zustand (snapshot) zum Zeitpunkt der Speicherung
- * - Die konkreten Änderungen (changes) als Diff zum vorherigen Zustand
- * - Wer die Änderung durchgeführt hat
+ * Stand der Kistenchecks (`pack_crate_check`), aus dem die Packliste rechnet und der mit der Position entfernt wird.
+ * Der Verlauf der Aktivität steht seit Version20261226180000 in {@see LogDepActivity}; ältere Zeilen anderer Aktionen bleiben unbenutzt liegen.
  */
 #[ORM\Entity]
 #[ORM\Table(name: 'activity_history')]

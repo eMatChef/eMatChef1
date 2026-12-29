@@ -215,7 +215,7 @@ Zusätzlich beim Abschluss (`WorkshopController::transition`):
 
 - Verknüpfter **IssueReport** wird als `resolved` markiert
 - Bei Aktivitätsbezug: **Buchhaltungs-Follow-up** wird enqueued (`ActivityAccountingCostService::enqueueFromWorkshopTicket`)
-- Eintrag in **WorkshopTicketHistory** und ggf. **LogDepMaterial**
+- **Ein** Eintrag im Verlauf (**LogDepWorkshop**, `workshop.completed`); über `related` erscheint er auch bei Material, Charge und verbrauchten Ersatzteilen
 
 Bei manueller Ticket-Erstellung vom Typ `repair`:
 - Serialisiert: Batch-Status → `defect`

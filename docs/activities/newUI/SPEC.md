@@ -1397,7 +1397,7 @@ Spiegelung der Hinfahrt empfohlen: gleiche Tour-Labels (Tour A zurück, Tour B z
 
 ### 20.2 History / Audit (Pack-Journey)
 
-**Priorität: hoch** — Phase 8. Erweitert bestehendes `activity_history` + Tab **Verlauf** (`ActivityHistoryTab`).
+**Umgesetzt.** Die Buchungen stehen im gemeinsamen Protokoll `log_dep_activity` ([knowledge/02_core/11](../../../knowledge/02_core/11_Protokoll-und-Verlauf.md)); eine eigene Tabelle `activity_pack_event` gibt es nicht. Anzeige im Tab **Verlauf** (`ActivityHistoryTab` mit der gemeinsamen Komponente `LogHistoryPanel`).
 
 #### Abgrenzung
 
@@ -1414,7 +1414,7 @@ Spiegelung der Hinfahrt empfohlen: gleiche Tour-Labels (Tour A zurück, Tour B z
 | `pack_move` | `POST …/move` — Pipeline vorwärts |
 | `pack_moveback` | `POST …/moveback` |
 | `pack_container_bulk` | Kiste komplett / Container-Controller Bulk |
-| `pack_crate_assign` | Material in Kiste / aus Kiste (`assign-up`) |
+| `pack_crate_assign` | Material in Kiste / aus Kiste (`assign-up`) — **offen**, wird noch nicht geschrieben |
 | `pack_crate_check` | **bestehend** — Kistencheck |
 | `pack_add` / `material_changed` | Nachbuchung, Planung |
 | `status_changed` | **bestehend** |
@@ -1422,12 +1422,13 @@ Spiegelung der Hinfahrt empfohlen: gleiche Tour-Labels (Tour A zurück, Tour B z
 
 **Nicht loggen:** Scan ohne erfolgreiche Buchung; fehlgeschlagene Scan-Auflösung.
 
-#### Felder pro Eintrag (Ziel)
+#### Felder pro Eintrag
 
 ```
-activity_pack_event  (oder activity_history.changes erweitert)
-  id, activity_id, user_id, created_at
-  action
+log_dep_activity
+  action = activity.<action>, subject = Aktivität, actor_user_id, occurred_at
+  related = betroffene Materialien und Chargen (Eintrag erscheint auch dort)
+  changes:
   pack_item_id?, pack_container_id?, material_item_id?, batch_id?
   stage_from, stage_to, quantity
   journey_step?
@@ -1455,7 +1456,7 @@ Rohdaten bleiben vollständig; UI **darf aggregieren**:
 | Journey Zeile ⋮ → «Verlauf» | nur diese `pack_item_id` / Kiste |
 | Filter | User, Step, Material, Kiste, Zeitraum |
 
-API (Ziel): `GET …/activities/{id}/pack-events` oder erweitertes `GET …/history` mit `action`-Filter.
+API: `GET /api/log?subject=activity:{id}&action=activity.pack_` (`action` filtert nach Anfang der Aktion). Umgesetzt ist der Filter «Packen & Buchungen»; der Verlauf je Journey-Zeile und die übrigen Filter sind offen.
 
 ### 20.3 Buchhaltung, Abschluss & `external`
 
@@ -1530,7 +1531,7 @@ Keine Pflicht-Parität mit devices-Flows (Hin/Retour-Umschalter, Offline-Queue).
 | **UI** | Department-Statistik / MW-Übersicht — **nicht** Aktivitäts-Tab «Verlauf» |
 | **Metriken** | Top-Material nach Ausgabe/Pack; Häufigkeit pro `material_item_id`; optional pro Gruppe/Aktivitätstyp |
 
-Aggregation: batch/nightly oder Materialized View aus `activity_pack_event` — kein separates Scan-Log nötig.
+Aggregation: batch/nightly oder Materialized View aus `log_dep_activity` — kein separates Scan-Log nötig.
 
 ### 20.11 Scan-History (abgegrenzung)
 

@@ -9,6 +9,7 @@ use App\Entity\Department;
 use App\Entity\DepartmentVehicle;
 use App\Entity\User;
 use App\Service\ActivityAccessService;
+use App\Service\Log\LogService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -22,6 +23,7 @@ class ActivityVehicleController extends AbstractController
     public function __construct(
         private EntityManagerInterface $entityManager,
         private ActivityAccessService $activityAccess,
+        private LogService $logService,
     ) {}
 
     #[Route('', name: 'list', methods: ['GET'])]
@@ -113,6 +115,7 @@ class ActivityVehicleController extends AbstractController
         }
 
         $this->entityManager->persist($assignment);
+        $this->logService->activity($activity, 'activity.vehicle_added', ['vehicle' => ['old' => null, 'new' => $this->vehicleLabel($vehicle)]], $assignment->getNotes());
         $this->entityManager->flush();
 
         return new JsonResponse($this->serializeAssignment($assignment), 201);
@@ -142,6 +145,7 @@ class ActivityVehicleController extends AbstractController
 
         $data = json_decode($request->getContent(), true) ?? [];
         $vehicle = $assignment->getVehicle();
+        $before = $this->logState($assignment);
 
         if (array_key_exists('notes', $data)) {
             $assignment->setNotes(trim((string) $data['notes']) ?: null);
@@ -164,6 +168,15 @@ class ActivityVehicleController extends AbstractController
         }
 
         $assignment->touch();
+        $changes = [];
+        foreach ($this->logState($assignment) as $field => $new) {
+            if ($before[$field] !== $new) {
+                $changes[$field] = ['old' => $before[$field], 'new' => $new];
+            }
+        }
+        if ($changes !== []) {
+            $this->logService->activity($activity, 'activity.vehicle_updated', ['vehicle' => $this->vehicleLabel($vehicle)] + $changes);
+        }
         $this->entityManager->flush();
 
         return new JsonResponse($this->serializeAssignment($assignment));
@@ -188,10 +201,34 @@ class ActivityVehicleController extends AbstractController
             return $assignment;
         }
 
+        $this->logService->activity($activity, 'activity.vehicle_removed', ['vehicle' => ['old' => $this->vehicleLabel($assignment->getVehicle()), 'new' => null]]);
         $this->entityManager->remove($assignment);
         $this->entityManager->flush();
 
         return new JsonResponse(['success' => true]);
+    }
+
+    private function vehicleLabel(DepartmentVehicle $vehicle): string
+    {
+        return $vehicle->getName() . ($vehicle->getPlate() !== null ? ' (' . $vehicle->getPlate() . ')' : '');
+    }
+
+    /** @return array<string, mixed> Felder, deren Änderung im Verlauf erscheint */
+    private function logState(ActivityVehicle $assignment): array
+    {
+        $row = $this->serializeAssignment($assignment);
+
+        return [
+            'name' => $row['vehicle']['name'],
+            'plate' => $row['vehicle']['plate'],
+            'length_m' => $row['vehicle']['length_m'],
+            'width_m' => $row['vehicle']['width_m'],
+            'height_m' => $row['vehicle']['height_m'],
+            'max_payload_kg' => $row['vehicle']['max_payload_kg'],
+            'max_volume_m3' => $row['vehicle']['max_volume_m3'],
+            'owner_address_id' => $row['vehicle']['owner_address_id'],
+            'notes' => $row['notes'] ?? $row['vehicle']['notes'],
+        ];
     }
 
     private function applyVehicleFields(DepartmentVehicle $vehicle, array $data, string $departmentId): void

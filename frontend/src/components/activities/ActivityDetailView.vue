@@ -742,9 +742,10 @@
             </div>
           </ActivityDetailTabPane>
 
-          <ActivityDetailTabPane tab-id="history" :active-tab="activeTab" eager>
+          <ActivityDetailTabPane tab-id="history" :active-tab="activeTab">
             <div class="activity-detail-tab-panel tab-content">
-              <ActivityHistoryTab :activity-id="activityId" />
+              <!-- v-if: beim Öffnen des Tabs neu laden, sonst fehlen die Buchungen seit dem letzten Besuch -->
+              <ActivityHistoryTab v-if="activeTab === 'history'" :activity-id="activityId" />
             </div>
           </ActivityDetailTabPane>
       </div>
@@ -917,7 +918,7 @@ import { usePageHeadStore } from '@/stores/pageHead'
 import { useDetailTabsStore } from '@/stores/detailTabs'
 import { useHeaderNotificationsStore } from '@/stores/headerNotifications'
 import { useToast } from '@/composables/useToast'
-import { stockAdjustmentLine } from '@/components/activities/activityHistoryDisplay'
+import { stockAdjustmentLine } from '@/components/log/logEntryDisplay'
 import { resolveQrUrl } from '@/utils/publicQrUrl'
 import { activityStatusClass, activityStatusI18nKey } from '@/utils/activityStatus'
 import {

@@ -21,13 +21,16 @@ export interface LogEntry {
 
 export interface LogPage {
   items: LogEntry[]
-  /** Namen von Regal, Fach und Kiste zu den IDs in `changes`; Gelöschtes fehlt */
+  /** Heutige Namen zu IDs in `changes` (Lagerort, Person, Gruppe, Adresse …) sowie der Aktivität bzw. des Tickets in `subject`; Gelöschtes fehlt */
   names: Record<string, string>
   next_cursor: string | null
 }
 
-/** Verlauf eines Objekts, neueste zuerst; `subject` als `<typ>:<id>`, z. B. `material:mit…` oder `batch:mba…`. */
-export async function getLog(subject: string, cursor?: string | null): Promise<LogPage> {
-  const response = await apiClient.get<LogPage>('/api/log', { params: { subject, cursor: cursor || undefined } })
+/**
+ * Verlauf eines Objekts, neueste zuerst; `subject` als `<typ>:<id>` (Typen `material`, `batch`, `activity`, `workshop_ticket`),
+ * `action` begrenzt auf Aktionen mit diesem Anfang, z. B. `activity.pack_`.
+ */
+export async function getLog(subject: string, cursor?: string | null, action?: string): Promise<LogPage> {
+  const response = await apiClient.get<LogPage>('/api/log', { params: { subject, cursor: cursor || undefined, action } })
   return response.data
 }

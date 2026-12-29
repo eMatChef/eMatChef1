@@ -24,11 +24,11 @@ class DepartmentMaterialUsageService
         $dateFilter = '';
 
         if ($from !== null) {
-            $dateFilter .= ' AND ah.created_at >= :fromDate';
+            $dateFilter .= ' AND ah.occurred_at >= :fromDate';
             $params['fromDate'] = $from->format('Y-m-d H:i:s');
         }
         if ($to !== null) {
-            $dateFilter .= ' AND ah.created_at <= :toDate';
+            $dateFilter .= ' AND ah.occurred_at <= :toDate';
             $params['toDate'] = $to->format('Y-m-d H:i:s');
         }
 
@@ -38,10 +38,10 @@ SELECT
     MAX(ah.changes->>'material_name') AS material_name,
     COUNT(*)::int AS move_count,
     COALESCE(SUM((ah.changes->>'quantity')::int), 0)::int AS total_quantity
-FROM activity_history ah
-INNER JOIN activity a ON a.id = ah.activity_id
+FROM log_dep_activity ah
+INNER JOIN activity a ON a.id = ah.subject_id
 WHERE a.department_id = :deptId
-  AND ah.action IN ('pack_move', 'pack_moveback')
+  AND ah.action IN ('activity.pack_move', 'activity.pack_moveback')
   AND ah.changes->>'material_item_id' IS NOT NULL
   {$dateFilter}
 GROUP BY ah.changes->>'material_item_id'

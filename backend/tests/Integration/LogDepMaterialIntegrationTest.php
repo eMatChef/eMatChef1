@@ -97,7 +97,7 @@ final class LogDepMaterialIntegrationTest extends TestCase
                 self::assertSame(200, $ok->getStatusCode(), (string) $ok->getContent());
                 self::assertCount(3, json_decode((string) $ok->getContent(), true)['items']);
                 self::assertSame(404, $get('material:mitunknown0000000000')->getStatusCode());
-                self::assertSame(400, $get('activity:x')->getStatusCode());
+                self::assertSame(400, $get('unknown:x')->getStatusCode());
 
                 $as('ouslogstranger00000a');
                 self::assertSame(403, $get('material:' . self::MAT)->getStatusCode());

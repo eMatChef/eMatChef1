@@ -60,6 +60,7 @@ class DepartmentResetService
                 'DELETE FROM workshop_ticket_history WHERE workshop_ticket_id IN (SELECT id FROM workshop_ticket WHERE department_id = ?)',
                 [$departmentId]
             );
+            $deleted['log_dep_workshop'] = $conn->executeStatement('DELETE FROM log_dep_workshop WHERE department_id = ?', [$departmentId]);
             $deleted['workshop_ticket'] = $conn->executeStatement('DELETE FROM workshop_ticket WHERE department_id = ?', [$departmentId]);
 
             // 4. BatchStorageAllocation (referenziert material_batch)
@@ -197,6 +198,7 @@ class DepartmentResetService
             [$departmentId]
         );
 
+        $deleted['log_dep_activity'] = $conn->executeStatement('DELETE FROM log_dep_activity WHERE department_id = ?', [$departmentId]);
         $deleted['activity'] = $conn->executeStatement('DELETE FROM activity WHERE department_id = ?', [$departmentId]);
 
         return $deleted;

@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace App\Service\Demo\Scenario\Action;
 
 use App\Entity\Activity;
-use App\Entity\ActivityHistory;
+use App\Entity\LogDepActivity;
+use App\Entity\LogDepWorkshop;
 use App\Entity\User;
 use App\Service\Bootstrap\DemoDepartmentInventorySeedService;
 use App\Service\Demo\DemoEnvironmentGuard;
@@ -14,6 +15,7 @@ use App\Service\Demo\Organisation\SyncReport;
 use App\Service\Demo\Scenario\DemoScenarioException;
 use App\Service\Demo\Scenario\DemoTimelineAction;
 use App\Service\Demo\Scenario\SeedContext;
+use App\Service\Log\LogService;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -31,6 +33,7 @@ final class DepartmentActivityPlanAction implements DemoTimelineAction
         private DemoOrganisationCatalog $catalog,
         private DemoEnvironmentGuard $guard,
         private DemoActors $actors,
+        private LogService $logService,
     ) {
     }
 
@@ -118,8 +121,18 @@ final class DepartmentActivityPlanAction implements DemoTimelineAction
     /** @param array<string, mixed> $changes */
     public function log(Activity $activity, string $action, array $changes, User $user, \DateTimeImmutable $at): void
     {
-        $this->entityManager->persist((new ActivityHistory())->setActivity($activity)->setAction($action)->setSnapshot([])
-            ->setChanges($changes)->setUser($user)->setCreatedAt(\DateTime::createFromImmutable($at)));
+        $this->logService->activity($activity, 'activity.' . $action, $changes, null, $user);
+        $this->stampLog($at);
+    }
+
+    /** Noch nicht gespeicherte Protokolleinträge (Aktivität, Werkstatt) auf die Zeit des Schritts setzen. */
+    public function stampLog(\DateTimeImmutable $at): void
+    {
+        foreach ($this->entityManager->getUnitOfWork()->getScheduledEntityInsertions() as $entity) {
+            if ($entity instanceof LogDepActivity || $entity instanceof LogDepWorkshop) {
+                $entity->setOccurredAt($at);
+            }
+        }
     }
 
     /**
@@ -144,6 +157,9 @@ final class DepartmentActivityPlanAction implements DemoTimelineAction
         }
         $id = (string) $activity->getId();
         $connection = $this->entityManager->getConnection();
+        // Das Protokoll hat keine Fremdschlüssel: Einträge der Aktivität und ihrer Tickets vor den Tickets löschen.
+        $connection->executeStatement("DELETE FROM log_dep_workshop WHERE subject_type = 'workshop_ticket' AND subject_id IN (SELECT id FROM workshop_ticket WHERE activity_id = ?)", [$id]);
+        $connection->executeStatement("DELETE FROM log_dep_activity WHERE subject_type = 'activity' AND subject_id = ?", [$id]);
         foreach (['workshop_ticket', 'inbox_message'] as $table) {
             $connection->executeStatement(sprintf('DELETE FROM %s WHERE activity_id = ?', $table), [$id]);
         }

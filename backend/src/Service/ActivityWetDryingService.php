@@ -8,7 +8,7 @@ use App\Entity\ActivityPackContainerItem;
 use App\Entity\ActivityPackItem;
 use App\Entity\User;
 use App\Entity\WorkshopTicket;
-use App\Entity\WorkshopTicketHistory;
+use App\Service\Log\LogService;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -20,6 +20,7 @@ class ActivityWetDryingService
         private readonly EntityManagerInterface $entityManager,
         private readonly InboxMessageService $inboxMessageService,
         private readonly PackPipelineService $packPipeline,
+        private readonly LogService $logService,
     ) {}
 
     /**
@@ -284,26 +285,14 @@ class ActivityWetDryingService
         }
         $this->entityManager->persist($ticket);
 
-        $history = new WorkshopTicketHistory();
-        $history->setWorkshopTicket($ticket);
-        $history->setAction(WorkshopTicketHistory::ACTION_AUTO_CREATED_ISSUE);
-        $history->setSnapshot([
-            'status' => $ticket->getStatus(),
-            'type' => $ticket->getType(),
-            'priority' => $ticket->getPriority(),
-        ]);
-        $history->setChanges([
+        $this->logService->workshop($ticket, 'workshop.auto_created_issue', [
             'source' => 'wet_drying',
             'activity_id' => $activity->getId(),
             'source_kind' => $sourceKind,
             'source_id' => $sourceId,
             'quantity_wet' => $qty,
             'wet_hung' => $hung,
-        ]);
-        if ($actor instanceof User) {
-            $history->setUser($actor);
-        }
-        $this->entityManager->persist($history);
+        ], null, $actor);
 
         return $ticket;
     }

@@ -10,6 +10,7 @@ Ein gemeinsames Protokoll für alle Bereiche: wer hat wann was gemacht, angezeig
   - Infoscreen-Versionen (`department_display_layout_revision`)
   - Angriffserkennung (`security_alert_event`, Zähler für das Monitoring)
   - Import-Abgleich (`department_grossanlass_ext_change`)
+  - Kistencheck-Stand (`activity_history`, nur noch Aktion `pack_crate_check`): die Packliste rechnet daraus, der Stand wird mit der Position entfernt; zusätzlich ein Eintrag `activity.pack_crate_check`
 - `GEPLANT` `department_grossanlass_order_event` trägt den Zustand eines Bauauftrags (letztes Ereignis je `seq`, `GrossanlassOrderAcceptanceService`). Es wird erst ins Protokoll übernommen, wenn der Zustand als Spalte am Bauauftrag steht; Entscheid in Phase 2.
 - `ENTSCHIEDEN` (Entscheid PO, 2026-12-18) Rückgängig machen aus dem Verlauf gibt es vorerst nicht (später).
 
@@ -24,8 +25,8 @@ Ein gemeinsames Protokoll für alle Bereiche: wer hat wann was gemacht, angezeig
 | Tabelle | Inhalt | ersetzt | Phase |
 | --- | --- | --- | --- |
 | `log_dep_material` | Artikel, Charge, Lagerort verschieben, Bestandskorrektur, Inventur, Kontrolle von Kisten und Kombos, Aufteilen, QR-Code erzeugt/gedruckt | `material_history`; geplantes `qr_url_history` (`docs/qr/scan-and-url-history.md`) | 1, `IMPLEMENTIERT` |
-| `log_dep_activity` | Aktivität, Status, Positionen, Packen/Ausgabe/Rücknahme (Pack-Moves, `docs/activities/newUI/SPEC.md` §20.2), Schadensmeldung, Fahrzeug | `activity_history`; geplantes `activity_pack_event` | 1 |
-| `log_dep_workshop` | Werkstatt-Ticket: Triage, Phasen, Kosten, Abschluss | `workshop_ticket_history` | 1 |
+| `log_dep_activity` | Aktivität, Status, Positionen, Packen/Ausgabe/Rücknahme (Pack-Moves, `docs/activities/newUI/SPEC.md` §20.2), Schadensmeldung, Fahrzeug | `activity_history` (ohne Kistencheck-Stand); geplantes `activity_pack_event` | 1, `IMPLEMENTIERT` |
+| `log_dep_workshop` | Werkstatt-Ticket: Triage, Phasen, Kosten, Abschluss | `workshop_ticket_history` | 1, `IMPLEMENTIERT` |
 | `log_dep_member` | Mitglieder (Eintritt, Austritt, Rolle), Beitrittsanfragen, Gruppen, Lagerorte, Department-Einstellungen, Kalender, Adressen | `admin_join_request_event`, fachliche Teile von `audit_event` | 1 |
 | `log_dep_scan` | Scans (viele Zeilen, Statistik) | geplantes `scan_history` | später |
 | `log_ga_task`, `log_ga_tour`, `log_ga_dispatch`, `log_ga_staffing`, `log_ga_order` | GA-Aufgaben, Touren, Disposition, Einsatzplanung, Bauauftrags-Archiv | `…_task_event`, `…_tour_event`, `…_dispatch_event`, `…_staffing_log`, `…_order_archive_log` | 2 |
@@ -48,18 +49,22 @@ Gemeinsame Spalten (`IMPLEMENTIERT`, `MappedSuperclass` `backend/src/Entity/Log/
 | `request_id` | gleiche ID für alle Einträge einer Anfrage |
 | `ip_address`, `user_agent` | nur `log_system_security` |
 
-Bereichsübergreifende Ansichten lesen über eine Datenbank-View `log_all` (`UNION ALL`).
+`GEPLANT` Bereichsübergreifende Ansichten lesen über eine Datenbank-View `log_all` (`UNION ALL`). `IMPLEMENTIERT` Der Verlauf eines Objekts verbindet nur die Tabellen, die es betreffen können (`LogService::SUBJECT_TABLES`).
 
 ## Services, API, Frontend
 
 - `IMPLEMENTIERT` Ein `LogService` (`backend/src/Service/Log/LogService.php`) für alle `log_*`-Tabellen; er setzt Actor, Department, Organisation, Zeit und Request-ID selbst und schwärzt wie `AuditLogger::redact`. Er persistiert nur, der Aufrufer flusht. `GEPLANT` `AuditLogger` schreibt danach über ihn.
-- `IMPLEMENTIERT` API `GET /api/log?subject=<typ>:<id>` (`LogController`, Typen `material` und `batch`, neueste zuerst, 50 je Seite, weiter mit `cursor`); ersetzt `GET /api/materials/{id}/history`. Zugriff wie auf das Material selbst: Mitglieder des Departments. `GEPLANT` Abfrage nach Department und eigenen Einträgen, Filter Zeitraum, Aktion, Person.
+- `IMPLEMENTIERT` API `GET /api/log?subject=<typ>:<id>` (`LogController`, Typen `material`, `batch`, `activity`, `workshop_ticket`, neueste zuerst, 50 je Seite, weiter mit `cursor`, `action` filtert nach Anfang der Aktion); ersetzt die `…/history`-Endpunkte von Material und Werkstatt-Ticket. `GET /api/activities/{id}/history` liefert nur noch Kistenchecks für die Packliste. Zugriff wie auf das Objekt selbst: Material, Charge und Ticket für Mitglieder des Departments, Aktivität nach `ActivityAccessService::canUserViewActivity`. `GEPLANT` Abfrage nach Department und eigenen Einträgen, Filter Zeitraum, Person.
 - `IMPLEMENTIERT` Verlauf einer Charge: Hauptobjekt der Einträge ist das Material, die Charge steht in `related`.
+- `IMPLEMENTIERT` Einträge aus Aktivität und Werkstatt erscheinen über `related` auch bei Material und Charge. `LogService` liest die IDs aus den Änderungen; bei einer Kisten-Buchung kommen Kiste und Inhalt dazu. Am Material sieht Einträge einer Aktivität nur, wer die Aktivität sehen darf.
+- `IMPLEMENTIERT` Kombos: Die Reparatur eines Teils erscheint auch bei der Kombo, die Reparatur der Kombo auch bei ihren Teilen. Massgebend ist die Stückliste beim Eintrag; ist eine bestimmte Charge verbaut, zählt nur diese. Teile aus Optionen und selbst mitgebrachte Teile zählen nicht.
+- `IMPLEMENTIERT` Ein Werkstatt-Abschluss schreibt genau einen Eintrag (`workshop.completed`) statt zusätzlicher Einträge am Hauptmaterial und an den Ersatzteilen.
+- `IMPLEMENTIERT` Pack-Buchungen derselben Person im selben Schritt innert 2 Minuten zeigt die Oberfläche als eine Zeile; gespeichert bleibt jede Buchung.
 - `IMPLEMENTIERT` Inventur (`material.inventory`, Soll → Gezählt): ein Eintrag je gezählter Position beim Abschluss der Inventur (`InventoryCountService::book`). Zurückgelegtes schreibt `material.misplaced`, Umgelagertes `batch.moved` mit Bezug zur Inventur.
 - `IMPLEMENTIERT` Kontrolle von Kisten und Kombos: `material.checked` mit Anlass und Ergebnis, `material.unchecked` bei Rückkehr ohne Kontrolle (`MaterialCheckService`).
 - `IMPLEMENTIERT` QR-Code: `material.`/`batch.qr_created` beim Erzeugen (`PublicCodeService`), `material.`/`batch.qr_printed`, wenn ein Eintrag im Druckkorb als gedruckt markiert wird (`PrintTaskController`). Der PDF-Export aller QR-Codes gilt nicht als Druck und schreibt keinen Eintrag.
-- `IMPLEMENTIERT` Regal, Fach und Kiste stehen als ID im Eintrag; die API liefert dazu die heutigen Namen (`names`), bei gelöschten Lagerorten bleibt die ID sichtbar.
-- `ENTSCHIEDEN` (Entscheid PO, 2026-12-18) Die Anzeige folgt dem Tab «History Log» im Material: Liste mit Zeit und Person, Details mit «Erstellt» und Änderungen alt → neu. `IMPLEMENTIERT` als gemeinsame Komponente `frontend/src/components/log/LogHistoryPanel.vue` (Daten über `frontend/src/api/log.ts`), genutzt im Material-Tab und im Dialog «Charge bearbeiten».
+- `IMPLEMENTIERT` Lagerort, Person, Gruppe, Adresse und Firma stehen als ID im Eintrag; die API liefert dazu die heutigen Namen (`names`), bei Gelöschtem bleibt die ID sichtbar.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-12-18) Die Anzeige folgt dem Tab «History Log» im Material: Liste mit Zeit und Person, Details mit «Erstellt» und Änderungen alt → neu. `IMPLEMENTIERT` als gemeinsame Komponente `frontend/src/components/log/LogHistoryPanel.vue` (Daten über `frontend/src/api/log.ts`), genutzt im Material-Tab, im Dialog «Charge bearbeiten» und in den Tabs «Verlauf» von Aktivität und Werkstatt-Ticket.
 - `GEPLANT` Anzeige-Orte: Tab «Verlauf» bei Material, Charge, Aktivität, Werkstatt-Ticket, Mitglied, Gruppe, Lagerort; Seite «Protokoll» im Department (Filter, CSV-Export); Profil «Meine Aktivitäten» (eigene Aktionen, Sicherheit, eigene Mails).
 
 ## Invarianten und Sicherheit
@@ -73,12 +78,12 @@ Bereichsübergreifende Ansichten lesen über eine Datenbank-View `log_all` (`UNI
 
 - `GEPLANT` **Phase 1 Department**, in dieser Reihenfolge:
   1. Grundlage (Schema, `LogService`, API, Komponente) mit `log_dep_material`: `IMPLEMENTIERT` (Issue #516)
-  2. Aktivität und Werkstatt
+  2. Aktivität und Werkstatt: `IMPLEMENTIERT` (Issue #517)
   3. Mitglieder, Department und Sicherheit
   4. Department-Protokoll und «Meine Aktivitäten»
   5. Doku
 - `GEPLANT` **Phase 2 Grossanlass**: `log_ga_*`.
-- `GEPLANT` Bestehende Daten werden per Migration übernommen; die alten Tabellen werden danach nicht mehr beschrieben und erst in einem späteren Schritt gelöscht. `IMPLEMENTIERT` für `material_history` (`Version20261226170000`, IDs mit Präfix `mhi` bleiben).
+- `GEPLANT` Bestehende Daten werden per Migration übernommen; die alten Tabellen werden danach nicht mehr beschrieben und erst in einem späteren Schritt gelöscht. `IMPLEMENTIERT` für `material_history` (`Version20261226170000`), `activity_history` und `workshop_ticket_history` (`Version20261226180000`); die IDs der alten Einträge bleiben.
 
 ## Offen
 

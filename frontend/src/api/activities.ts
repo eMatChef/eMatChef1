@@ -467,7 +467,7 @@ export async function getActivityIssues(activityId: string): Promise<ActivityIss
   return data ?? []
 }
 
-/** GET /api/activities/:id/history */
+/** GET /api/activities/:id/history — nur Kistenchecks für die Packliste; der Verlauf kommt aus `getLog('activity:…')` */
 export interface ActivityHistoryEntryRow {
   id: string
   action: string

@@ -7,6 +7,7 @@ use App\Entity\AccountingAcquisitionFollowUp;
 use App\Entity\Activity;
 use App\Entity\ActivityJsOrder;
 use App\Entity\ActivityHistory;
+use App\Entity\LogDepActivity;
 use App\Entity\ActivityItem;
 use App\Entity\ActivityPackContainer;
 use App\Entity\ActivityPackContainerItem;
@@ -42,6 +43,7 @@ use App\Service\InboxMessageService;
 use App\Service\ComboResolutionService;
 use App\Service\PackPipelineService;
 use App\Service\Public\PublicCodeService;
+use App\Service\Log\LogService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -81,6 +83,7 @@ class ActivityController extends AbstractController
         private OnboardingSandboxService $onboardingSandbox,
         private AdminCapabilityChecker $adminCapabilities,
         private ActivityReturnStockService $returnStock,
+        private LogService $logService,
     ) {}
 
     private function getActorUserId(): ?string
@@ -1696,10 +1699,7 @@ class ActivityController extends AbstractController
         $changes = [
             'status' => ['old' => $oldStatus, 'new' => $newStatus],
         ];
-        if ($comment) {
-            $changes['comment'] = $comment;
-        }
-        $this->createHistoryEntry($activity, 'status_changed', $changes);
+        $this->createHistoryEntry($activity, 'status_changed', $changes, $comment ?: null);
 
         if ($newStatus === Activity::STATUS_COMPLETED && $oldStatus !== Activity::STATUS_COMPLETED) {
             $userForWet = $this->getUser();
@@ -3121,7 +3121,8 @@ class ActivityController extends AbstractController
     }
 
     /**
-     * History Log für eine Aktivität abrufen
+     * Kistenchecks der Aktivität: Stand je Pack-Position, Etappe und Benutzer für die Packliste.
+     * Der Verlauf für die Anzeige kommt aus GET /api/log?subject=activity:<id>.
      */
     #[Route('/{id}/history', name: 'history', methods: ['GET'])]
     #[IsGranted('ROLE_USER')]
@@ -3147,6 +3148,7 @@ class ActivityController extends AbstractController
             ->leftJoin('u.profile', 'p')
             ->addSelect('u', 'p')
             ->where('h.activityId = :activityId')
+            ->andWhere("h.action = 'pack_crate_check'")
             ->setParameter('activityId', $id)
             ->orderBy('h.createdAt', 'DESC')
             ->getQuery()
@@ -3177,23 +3179,14 @@ class ActivityController extends AbstractController
     }
 
     /**
-     * Erstellt einen History-Eintrag für eine Aktivität
+     * Eintrag im Verlauf (log_dep_activity); «created» hält den Anfangszustand als Änderungen null → Wert fest.
      */
-    private function createHistoryEntry(Activity $activity, string $action, array $changes = []): void
+    private function createHistoryEntry(Activity $activity, string $action, array $changes = [], ?string $note = null): void
     {
-        $history = new ActivityHistory();
-        $history->setActivity($activity);
-        $history->setAction($action);
-        $history->setSnapshot($this->buildSnapshot($activity));
-        $history->setChanges($changes);
-
-        // User aus Security-Context
-        $user = $this->getUser();
-        if ($user instanceof User) {
-            $history->setUser($user);
+        if ($action === 'created') {
+            $changes = array_map(static fn (mixed $v): array => ['old' => null, 'new' => $v], array_filter($this->buildSnapshot($activity), static fn (mixed $v): bool => $v !== null));
         }
-
-        $this->entityManager->persist($history);
+        $this->logService->activity($activity, 'activity.' . $action, $changes, $note);
     }
 
     /**
@@ -3527,7 +3520,7 @@ class ActivityController extends AbstractController
     }
 
     /**
-     * Kistencheck-Einträge (activity_history) zur entfernten Pack-Position löschen.
+     * Kistencheck-Stände (activity_history, keine Protokolleinträge) zur entfernten Pack-Position löschen.
      *
      * @param list<string> $packItemIds Pack-Item-IDs vor resync (neu angelegte Position hat neue ID).
      */
@@ -5306,14 +5299,12 @@ class ActivityController extends AbstractController
             return $stored;
         }
 
-        $entries = $this->entityManager->getRepository(ActivityHistory::class)->findBy(
-            ['activityId' => $activity->getId(), 'action' => 'status_changed'],
-            ['createdAt' => 'ASC'],
+        $entries = $this->entityManager->getRepository(LogDepActivity::class)->findBy(
+            ['subjectType' => 'activity', 'subjectId' => $activity->getId(), 'action' => 'activity.status_changed'],
+            ['occurredAt' => 'ASC'],
         );
+        $actor = fn (LogDepActivity $entry): ?User => $entry->getActorUserId() !== null ? $this->entityManager->find(User::class, $entry->getActorUserId()) : null;
         foreach ($entries as $entry) {
-            if (!$entry instanceof ActivityHistory) {
-                continue;
-            }
             $status = $entry->getChanges()['status'] ?? null;
             if (!\is_array($status)) {
                 continue;
@@ -5321,14 +5312,14 @@ class ActivityController extends AbstractController
             $new = $status['new'] ?? null;
             $old = $status['old'] ?? null;
             if ($new === Activity::STATUS_SUBMITTED) {
-                return $entry->getUser();
+                return $actor($entry);
             }
             if (
                 $new === Activity::STATUS_APPROVED
                 && $old === Activity::STATUS_DRAFT
                 && $activity->getType() === 'activity'
             ) {
-                return $entry->getUser();
+                return $actor($entry);
             }
         }
 

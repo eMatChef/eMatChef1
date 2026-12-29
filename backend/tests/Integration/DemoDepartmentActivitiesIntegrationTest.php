@@ -167,7 +167,7 @@ final class DemoDepartmentActivitiesIntegrationTest extends TestCase
                 $sola = (string) $conn->fetchOne("SELECT id FROM activity WHERE department_id = ? AND name = 'Sommerlager 2027'", [$dept]);
                 self::assertSame(['consumption' => 5, 'damage' => 1], $conn->fetchAllKeyValue('SELECT type, count(*) FROM activity_issue_report WHERE activity_id = ? GROUP BY type ORDER BY type', [$sola]));
                 self::assertSame('2027-07-17 12:00:00', $conn->fetchOne('SELECT created_at FROM workshop_ticket WHERE activity_id = ?', [$sola]));
-                self::assertSame('2027-07-07 19:00:00', $conn->fetchOne("SELECT min(created_at) FROM activity_history WHERE activity_id = ? AND action = 'pack_move'", [$sola]));
+                self::assertSame('2027-07-07 19:00:00', $conn->fetchOne("SELECT min(occurred_at) FROM log_dep_activity WHERE subject_id = ? AND action = 'activity.pack_move'", [$sola]));
 
                 // Nach anderthalb Jahren ist alles abgeschlossen; Verbrauchtes wird nicht eingelagert
                 $to('2028-08-26 14:00:00');

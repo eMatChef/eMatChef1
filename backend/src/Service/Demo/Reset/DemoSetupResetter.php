@@ -59,6 +59,8 @@ class DemoSetupResetter
         'audit_event' => 'Audit-Protokoll',
         'log_system_mail' => 'Mail-Versandprotokoll',
         'log_dep_material' => 'Materialverlauf',
+        'log_dep_activity' => 'Verlauf der Aktivitäten',
+        'log_dep_workshop' => 'Verlauf der Werkstatt-Tickets',
         'supplier_favorite' => 'Favoriten Verein ↔ Firma (keine Einrichtungsdaten)',
     ];
 

@@ -3,7 +3,6 @@
 namespace App\Controller;
 
 use App\Entity\WorkshopTicket;
-use App\Entity\WorkshopTicketHistory;
 use App\Entity\MaterialItem;
 use App\Entity\MaterialBatch;
 use App\Entity\Activity;
@@ -29,6 +28,7 @@ use App\Service\Workshop\WorkshopExternalCleaningService;
 use App\Service\Workshop\WorkshopSendToSupplierService;
 use App\Service\Workshop\WorkshopTicketPhaseService;
 use App\Service\ActivityWetDryingService;
+use App\Service\Log\LogService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -61,6 +61,7 @@ class WorkshopController extends AbstractController
         private AdminCapabilityChecker $adminCapabilities,
         private SupplierFavoriteService $supplierFavorites,
         private WorkshopComboPartsService $comboParts,
+        private LogService $logService,
     ) {}
 
     // ═══════════════════════════════════════════════
@@ -358,8 +359,7 @@ class WorkshopController extends AbstractController
             }
             $this->createHistoryEntry(
                 $ticket,
-                WorkshopTicketHistory::ACTION_CREATED,
-                [],
+                'workshop.created',
                 $historyPayload
             );
 
@@ -526,12 +526,12 @@ class WorkshopController extends AbstractController
             // ── History-Eintrag: updated (nur wenn es Änderungen gab) ──
             if (!empty($changes)) {
                 // Spezifische Actions je nach Änderung
-                $action = WorkshopTicketHistory::ACTION_UPDATED;
+                $action = 'workshop.updated';
                 if (isset($changes['assigned_to_user_id'])) {
-                    $action = WorkshopTicketHistory::ACTION_ASSIGNED;
+                    $action = 'workshop.assigned';
                 }
 
-                $this->createHistoryEntry($ticket, $action, [], $changes);
+                $this->createHistoryEntry($ticket, $action, $changes);
             }
 
             $this->entityManager->flush();
@@ -586,7 +586,7 @@ class WorkshopController extends AbstractController
             $changes['started_at'] = ['new' => $ticket->getStartedAt()->format('c')];
         }
 
-        $this->createHistoryEntry($ticket, WorkshopTicketHistory::ACTION_STATUS_CHANGED, [], $changes);
+        $this->createHistoryEntry($ticket, 'workshop.status_changed', $changes);
         $this->entityManager->flush();
 
         return new JsonResponse($this->serializeTicket($ticket, true));
@@ -706,7 +706,7 @@ class WorkshopController extends AbstractController
 
             $ticket->updateTimestamps();
 
-            $this->createHistoryEntry($ticket, WorkshopTicketHistory::ACTION_UPDATED, [], $historyChanges);
+            $this->createHistoryEntry($ticket, 'workshop.triaged', $historyChanges);
             $this->entityManager->flush();
 
             return new JsonResponse($this->serializeTicket($ticket, true));
@@ -732,7 +732,7 @@ class WorkshopController extends AbstractController
         $ticket->setComboPartsReplacedAt(new \DateTimeImmutable());
         $ticket->getMaterialBatch()?->setStatus('active');
         $ticket->updateTimestamps();
-        $this->createHistoryEntry($ticket, WorkshopTicketHistory::ACTION_UPDATED, [], ['combo_parts_replaced' => ['old' => false, 'new' => true]]);
+        $this->createHistoryEntry($ticket, 'workshop.updated', ['combo_parts_replaced' => ['old' => false, 'new' => true]]);
         $this->entityManager->flush();
 
         return new JsonResponse($this->serializeTicket($ticket, true));
@@ -752,7 +752,7 @@ class WorkshopController extends AbstractController
         try {
             $changes = $this->sendToSupplierService->send($ticket, $data);
             $filtered = array_filter($changes, static fn ($v) => $v !== null);
-            $this->createHistoryEntry($ticket, WorkshopTicketHistory::ACTION_UPDATED, [], $filtered);
+            $this->createHistoryEntry($ticket, 'workshop.updated', $filtered);
             $this->entityManager->flush();
 
             return new JsonResponse($this->serializeTicket($ticket, true));
@@ -922,12 +922,13 @@ class WorkshopController extends AbstractController
                 $historyChanges['estimated_cost'] = $data['estimated_cost'];
             }
 
-            $historyAction = WorkshopTicketHistory::ACTION_STATUS_CHANGED;
+            $historyAction = 'workshop.status_changed';
+            $note = null;
 
             if ($newStatus === WorkshopTicket::STATUS_COMPLETED) {
                 $ticket->setCompletedAt($now);
                 $historyChanges['completed_at'] = ['new' => $now->format('c')];
-                $historyAction = WorkshopTicketHistory::ACTION_COMPLETED;
+                $historyAction = 'workshop.completed';
 
                 $resolutionAction = $data['resolution_action'] ?? 'repaired';
                 $ticket->setResolutionAction($resolutionAction);
@@ -935,7 +936,7 @@ class WorkshopController extends AbstractController
 
                 if (isset($data['resolution_notes'])) {
                     $ticket->setResolutionNotes($data['resolution_notes']);
-                    $historyChanges['resolution_notes'] = $data['resolution_notes'];
+                    $note = is_string($data['resolution_notes']) ? trim($data['resolution_notes']) ?: null : null;
                 }
                 if (isset($data['actual_cost'])) {
                     $ticket->setActualCost($data['actual_cost']);
@@ -972,13 +973,13 @@ class WorkshopController extends AbstractController
             }
 
             if ($newStatus === WorkshopTicket::STATUS_CANCELLED) {
-                $historyAction = WorkshopTicketHistory::ACTION_CANCELLED;
+                $historyAction = 'workshop.cancelled';
             }
 
             $ticket->updateTimestamps();
 
             // ── History-Eintrag ──
-            $this->createHistoryEntry($ticket, $historyAction, [], $historyChanges);
+            $this->createHistoryEntry($ticket, $historyAction, $historyChanges, $note);
 
             $this->entityManager->flush();
 
@@ -1018,60 +1019,11 @@ class WorkshopController extends AbstractController
             return new JsonResponse(['error' => 'Nur offene oder abgebrochene Tickets können gelöscht werden'], 400);
         }
 
+        $this->createHistoryEntry($ticket, 'workshop.deleted', ['title' => ['old' => $ticket->getTitle(), 'new' => null]]);
         $this->entityManager->remove($ticket);
         $this->entityManager->flush();
 
         return new JsonResponse(['success' => true]);
-    }
-
-    // ═══════════════════════════════════════════════
-    // HISTORY
-    // ═══════════════════════════════════════════════
-
-    /**
-     * History eines Tickets laden (chronologisch)
-     */
-    #[Route('/{id}/history', name: 'history', methods: ['GET'])]
-    #[IsGranted('ROLE_USER')]
-    public function history(string $id): JsonResponse
-    {
-        $ticket = $this->entityManager->getRepository(WorkshopTicket::class)->find($id);
-        if (!$ticket) {
-            return new JsonResponse(['error' => 'Ticket nicht gefunden'], 404);
-        }
-
-        if ($denied = $this->denyUnlessDepartmentMember($ticket->getDepartmentId())) {
-            return $denied;
-        }
-
-        $entries = $this->entityManager->getRepository(WorkshopTicketHistory::class)
-            ->createQueryBuilder('h')
-            ->leftJoin('h.user', 'u')
-            ->leftJoin('u.profile', 'p')
-            ->addSelect('u', 'p')
-            ->where('h.workshopTicketId = :ticketId')
-            ->setParameter('ticketId', $id)
-            ->orderBy('h.createdAt', 'ASC')
-            ->getQuery()
-            ->getResult();
-
-        $result = [];
-        foreach ($entries as $entry) {
-            $user = $entry->getUser();
-            $result[] = [
-                'id' => $entry->getId(),
-                'action' => $entry->getAction(),
-                'action_label' => $this->getActionLabel($entry->getAction()),
-                'changes' => $entry->getChanges(),
-                'user' => $user ? [
-                    'id' => $user->getId(),
-                    'name' => $this->getUserDisplayName($user),
-                ] : null,
-                'created_at' => $entry->getCreatedAt()->format('c'),
-            ];
-        }
-
-        return new JsonResponse($result);
     }
 
     // ═══════════════════════════════════════════════
@@ -1216,37 +1168,10 @@ class WorkshopController extends AbstractController
     // HELPER: History
     // ═══════════════════════════════════════════════
 
-    /**
-     * Erstellt einen History-Eintrag für ein Workshop-Ticket
-     */
-    private function createHistoryEntry(WorkshopTicket $ticket, string $action, array $snapshot = [], array $changes = []): void
+    /** Ein Eintrag im Verlauf (log_dep_workshop); über `related` erscheint er auch bei Material, Charge und Ersatzteilen. */
+    private function createHistoryEntry(WorkshopTicket $ticket, string $action, array $changes = [], ?string $note = null): void
     {
-        $history = new WorkshopTicketHistory();
-        $history->setWorkshopTicket($ticket);
-        $history->setAction($action);
-
-        // Snapshot: Aktueller Zustand des Tickets
-        if (empty($snapshot)) {
-            $snapshot = [
-                'status' => $ticket->getStatus(),
-                'type' => $ticket->getType(),
-                'priority' => $ticket->getPriority(),
-                'title' => $ticket->getTitle(),
-                'assigned_to_user_id' => $ticket->getAssignedToUserId(),
-                'estimated_cost' => $ticket->getEstimatedCost(),
-                'actual_cost' => $ticket->getActualCost(),
-                'resolution_action' => $ticket->getResolutionAction(),
-            ];
-        }
-        $history->setSnapshot($snapshot);
-        $history->setChanges($changes);
-
-        $user = $this->getUser();
-        if ($user instanceof User) {
-            $history->setUser($user);
-        }
-
-        $this->entityManager->persist($history);
+        $this->logService->workshop($ticket, $action, $changes, $note);
     }
 
     /**
@@ -1380,24 +1305,6 @@ class WorkshopController extends AbstractController
             'ean' => $batch->getEan(),
             'barcode_tag' => $batch->getBarcodeTag(),
         ];
-    }
-
-    /**
-     * Action-Label für die History-Anzeige
-     */
-    private function getActionLabel(string $action): string
-    {
-        return match ($action) {
-            WorkshopTicketHistory::ACTION_CREATED => 'Ticket erstellt',
-            WorkshopTicketHistory::ACTION_UPDATED => 'Ticket aktualisiert',
-            WorkshopTicketHistory::ACTION_STATUS_CHANGED => 'Status geändert',
-            WorkshopTicketHistory::ACTION_ASSIGNED => 'Zuweisung geändert',
-            WorkshopTicketHistory::ACTION_COMPLETED => 'Ticket abgeschlossen',
-            WorkshopTicketHistory::ACTION_CANCELLED => 'Ticket abgebrochen',
-            WorkshopTicketHistory::ACTION_AUTO_CREATED_ISSUE => 'Automatisch erstellt (Schadensmeldung)',
-            WorkshopTicketHistory::ACTION_AUTO_CREATED_RETURN => 'Automatisch erstellt (Rückgabe)',
-            default => $action,
-        };
     }
 
     // ═══════════════════════════════════════════════
@@ -1583,6 +1490,7 @@ class WorkshopController extends AbstractController
      */
     public static function autoCreateFromIssueReport(
         EntityManagerInterface $em,
+        LogService $log,
         ActivityIssueReport $issueReport,
         Activity $activity,
         ?User $currentUser
@@ -1660,15 +1568,7 @@ class WorkshopController extends AbstractController
         $em->persist($ticket);
 
         // History-Eintrag: auto_created_issue
-        $history = new WorkshopTicketHistory();
-        $history->setWorkshopTicket($ticket);
-        $history->setAction(WorkshopTicketHistory::ACTION_AUTO_CREATED_ISSUE);
-        $history->setSnapshot([
-            'status' => $ticket->getStatus(),
-            'type' => $ticket->getType(),
-            'priority' => $ticket->getPriority(),
-        ]);
-        $history->setChanges([
+        $log->workshop($ticket, 'workshop.auto_created_issue', [
             'source' => 'issue_report',
             'issue_report_id' => $issueReport->getId(),
             'issue_report_type' => $issueReport->getType(),
@@ -1678,11 +1578,7 @@ class WorkshopController extends AbstractController
             'material_name' => $materialItem->getName(),
             'reported_by_user_id' => $issueReport->getReportedByUserId(),
             'affected_quantity' => $affectedQty,
-        ]);
-        if ($currentUser instanceof User) {
-            $history->setUser($currentUser);
-        }
-        $em->persist($history);
+        ], null, $currentUser);
 
         return $ticket;
     }
@@ -1692,6 +1588,7 @@ class WorkshopController extends AbstractController
      */
     public static function autoCreateInspectionForCrateCheckSurplus(
         EntityManagerInterface $em,
+        LogService $log,
         Activity $activity,
         MaterialItem $materialItem,
         int $qty,
@@ -1716,15 +1613,7 @@ class WorkshopController extends AbstractController
         }
         $em->persist($ticket);
 
-        $history = new WorkshopTicketHistory();
-        $history->setWorkshopTicket($ticket);
-        $history->setAction(WorkshopTicketHistory::ACTION_AUTO_CREATED_ISSUE);
-        $history->setSnapshot([
-            'status' => $ticket->getStatus(),
-            'type' => $ticket->getType(),
-            'priority' => $ticket->getPriority(),
-        ]);
-        $history->setChanges([
+        $log->workshop($ticket, 'workshop.auto_created_issue', [
             'source' => 'pack_crate_check_surplus',
             'activity_id' => $activity->getId(),
             'activity_name' => $activity->getName(),
@@ -1732,11 +1621,7 @@ class WorkshopController extends AbstractController
             'material_name' => $materialItem->getName(),
             'surplus_qty' => max(1, $qty),
             'shell_label' => $shellLabel,
-        ]);
-        if ($currentUser instanceof User) {
-            $history->setUser($currentUser);
-        }
-        $em->persist($history);
+        ], null, $currentUser);
 
         return $ticket;
     }
@@ -1749,6 +1634,7 @@ class WorkshopController extends AbstractController
      */
     public static function autoCreateFromReturnItem(
         EntityManagerInterface $em,
+        LogService $log,
         \App\Entity\ActivityReturnItem $returnItem,
         Activity $activity,
         ?User $currentUser
@@ -1821,15 +1707,7 @@ class WorkshopController extends AbstractController
         $em->persist($ticket);
 
         // History-Eintrag: auto_created_return
-        $history = new WorkshopTicketHistory();
-        $history->setWorkshopTicket($ticket);
-        $history->setAction(WorkshopTicketHistory::ACTION_AUTO_CREATED_RETURN);
-        $history->setSnapshot([
-            'status' => $ticket->getStatus(),
-            'type' => $ticket->getType(),
-            'priority' => $ticket->getPriority(),
-        ]);
-        $history->setChanges([
+        $log->workshop($ticket, 'workshop.auto_created_return', [
             'source' => 'return_item',
             'return_item_id' => $returnItem->getId(),
             'condition_in' => $returnItem->getConditionIn(),
@@ -1839,11 +1717,7 @@ class WorkshopController extends AbstractController
             'material_id' => $materialItem->getId(),
             'material_name' => $materialItem->getName(),
             'returned_by_user_id' => $returnItem->getReturnedByUserId(),
-        ]);
-        if ($currentUser instanceof User) {
-            $history->setUser($currentUser);
-        }
-        $em->persist($history);
+        ], null, $currentUser);
 
         return $ticket;
     }
