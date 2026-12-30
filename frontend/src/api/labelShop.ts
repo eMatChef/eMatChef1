@@ -68,6 +68,16 @@ export interface LabelService {
   counts: Record<LabelServiceTab, number>
   more: boolean
   products: LabelProduct[]
+  service: LabelServiceState
+}
+
+export interface LabelServiceState {
+  enabled: boolean
+  note: string
+  /** Noch nicht abgeschlossene Bestellungen */
+  open_orders: number
+  /** Positionen in allen Warenkörben */
+  cart_items: number
 }
 
 export interface LabelShop {
@@ -78,6 +88,10 @@ export interface LabelShop {
   stock: { free: number; assigned: number; blocked: number }
   /** Vorschlag für die Lieferadresse */
   address: string
+  /** false = Etikettenservice ausgeschaltet; bestehende Bestellungen laufen weiter */
+  enabled: boolean
+  /** Hinweis des Etikettenservice, solange er ausgeschaltet ist */
+  note: string
 }
 
 export function formatCents(cents: number): string {
@@ -191,6 +205,7 @@ export interface LabelCart {
   price_cents: number
   shipping_cents: number
   address: string
+  enabled: boolean
 }
 
 /** Obergrenzen wie im Backend (LabelItemService) */
@@ -264,6 +279,12 @@ export const newLabelOrders = ref(0)
 export async function countNewLabelOrders(): Promise<number> {
   const { data } = await apiClient.get<{ submitted: number }>(`${serviceUrl}/count`)
   return data.submitted
+}
+
+/** Nur Superadmin: aus = keine neuen Bestellungen. */
+export async function setLabelServiceEnabled(enabled: boolean, note: string): Promise<LabelServiceState> {
+  const { data } = await apiClient.put<LabelServiceState>(`${serviceUrl}/settings`, { enabled, note })
+  return data
 }
 
 export async function saveLabelProduct(id: string | null, payload: Omit<LabelProduct, 'id' | 'size'> & { size?: string }): Promise<void> {

@@ -142,7 +142,7 @@ final class LabelItemService
         return $objects;
     }
 
-    /** @return array{items: list<array<string, mixed>>, blanks: list<array<string, mixed>>, products: list<array<string, mixed>>, labels: int, codes: int, price_cents: int, shipping_cents: int, address: string} beschriftete (`items`) und vorgedruckte (`blanks`) Etiketten; `labels` und `codes` zählen die beschrifteten */
+    /** @return array{items: list<array<string, mixed>>, blanks: list<array<string, mixed>>, products: list<array<string, mixed>>, labels: int, codes: int, price_cents: int, shipping_cents: int, address: string, enabled: bool} beschriftete (`items`) und vorgedruckte (`blanks`) Etiketten; `labels` und `codes` zählen die beschrifteten */
     public function cart(string $departmentId): array
     {
         $cart = $this->resolve($departmentId);
@@ -170,12 +170,14 @@ final class LabelItemService
             'price_cents' => $cart['price'],
             'shipping_cents' => $cart['shipping'],
             'address' => $this->orders->defaultAddress($departmentId),
+            'enabled' => $this->orders->isEnabled(),
         ];
     }
 
     /** @param array<array-key, mixed> $items je {entity_type, entity_id, product_id, copies}; dasselbe Etikett ein zweites Mal ändert nur die Anzahl */
     public function addToCart(string $departmentId, array $items): void
     {
+        $this->orders->assertEnabled();
         if (!$this->orders->canOrder($departmentId)) {
             throw new BadRequestHttpException('Etiketten gibt es nur für aktive, normale Departments');
         }
@@ -216,6 +218,7 @@ final class LabelItemService
     /** Vorgedruckte Etiketten; dieselbe Wahl ein zweites Mal ändert nur die Anzahl. */
     public function addBlank(string $departmentId, string $productId, int $quantity, int $copies): void
     {
+        $this->orders->assertEnabled();
         if (!$this->orders->canOrder($departmentId)) {
             throw new BadRequestHttpException('Etiketten gibt es nur für aktive, normale Departments');
         }
@@ -268,6 +271,7 @@ final class LabelItemService
             if ($done !== []) {
                 return $done;
             }
+            $this->orders->assertEnabled();
             $cart = $this->resolve($departmentId);
             $blanks = array_values(array_filter($cart['blanks'], static fn (array $row): bool => $row['price'] !== null));
             if ($cart['rows'] === [] && $blanks === []) {

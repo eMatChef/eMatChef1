@@ -579,6 +579,41 @@ final class LabelOrderIntegrationTest extends TestCase
         });
     }
 
+    /** Ausgeschaltet: keine neuen Bestellungen; Offenes läuft weiter, der Warenkorb bleibt liegen. Umschalten darf nur der Superadmin. */
+    public function testServiceCanBeSwitchedOff(): void
+    {
+        $this->withShop(function (): void {
+            $open = self::data($this->order(), 201)['id'];
+            self::data($this->cart->put(self::D1, self::json(['items' => [['kind' => 'label', 'ref_id' => $this->product, 'quantity' => 3, 'copies' => 1]]]), $this->users['mw']));
+            $switch = fn (bool $on, string $user): Response => $this->service->settings(self::json(['enabled' => $on, 'note' => 'Bis Montag']), $this->users[$user]);
+            self::data($switch(false, 'druck'), 403);
+            self::data($switch(false, 'mw'), 403);
+            $this->conn->executeStatement("INSERT INTO profile (id,email,first_name,last_name,roles,created_at,updated_at) VALUES ('oprloadmin','lo-admin@example.org','T','T','[\"ROLE_SUPERADMIN\"]',now(),now())");
+            $this->conn->executeStatement("INSERT INTO \"user\" (id,profile_id,state,password,email_verified,created_at,updated_at) VALUES ('ousloadmin','oprloadmin','active','pw',true,now(),now())");
+            $this->users['admin'] = $this->em->find(User::class, 'ousloadmin');
+            try {
+                $state = self::data($switch(false, 'admin'));
+                self::assertSame([false, 'Bis Montag', 1, 1], [$state['enabled'], $state['note'], $state['open_orders'], $state['cart_items']]);
+                $shop = self::data($this->shop->show(self::D1, $this->users['mw']));
+                self::assertSame([false, [], false, 1], [$shop['enabled'], $shop['products'], $shop['named'], \count($shop['orders'])]);
+                $cart = self::data($this->cart->show(self::D1, $this->users['mw']))['labels'];
+                self::assertSame([false, 1], [$cart['enabled'], \count($cart['blanks'])]);
+                self::data($this->cart->put(self::D1, self::json(['items' => [['kind' => 'label', 'ref_id' => $this->product, 'quantity' => 5, 'copies' => 1]]]), $this->users['mw']), 409);
+                self::data($this->checkout('Bern', 1300), 409);
+
+                self::data($this->service->accept(self::ids([$open]), $this->users['druck']));
+                self::data($this->service->print(self::ids([$open]), $this->users['druck']));
+                self::data($this->service->printed(self::ids([$open]), $this->users['druck']));
+                self::data($this->service->ship(self::ids([$open]), $this->users['druck']));
+                self::data($this->shop->received(self::D1, $open, $this->users['mw']));
+            } finally {
+                $this->orders->setEnabled(true, '', $this->users['mw']);
+            }
+            self::data($this->checkout('Bern', 1300), 201);
+            self::assertSame(['ousloadmin', 'ouslomw'], $this->conn->fetchFirstColumn("SELECT actor_user_id FROM log_dep_material WHERE action = 'label_service.changed' ORDER BY id"));
+        });
+    }
+
     private function druck(): User
     {
         return $this->em->find(User::class, 'ouslodruck');

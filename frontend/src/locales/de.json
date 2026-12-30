@@ -2401,6 +2401,7 @@
     "priceOpen": "Preis auf Anfrage",
     "openPrices": "Artikel ohne Preis fehlen im Total.",
     "supplierNote": "Die Firma bekommt eine Anfrage und bestätigt Preis und Lieferung. Bezahlt wird direkt bei ihr.",
+    "labelsOff": "Zurzeit nicht bestellbar. Die Etiketten bleiben im Warenkorb, alles andere kannst du bestellen.",
     "unreachable": "Diese Firma ist über eMatChef noch nicht erreichbar. Die Artikel werden nicht angefragt, bestelle sie direkt bei der Firma.",
     "note": "Bemerkung an die Lieferanten (freiwillig)",
     "error": "Das hat nicht geklappt. Versuche es noch einmal."
@@ -2462,6 +2463,7 @@
     "from": "{quantity} Stück {price}",
     "orders": "Eure Bestellungen",
     "orderTitle": "Etiketten bestellen",
+    "off": "Etiketten sind zurzeit nicht bestellbar. Eure Bestellungen laufen weiter.",
     "orderedAt": "Bestellt am {date}",
     "copies": "Kopien pro Code",
     "copiesOne": "1, jedes Etikett hat einen eigenen Code",
@@ -2505,6 +2507,16 @@
   "labelService": {
     "title": "Etikettenservice",
     "description": "Bestellungen der Departments annehmen, drucken und versenden. Mit «Versendet» kann das Department die Etiketten verwenden.",
+    "switch": {
+      "off": "Service ausschalten",
+      "on": "Service einschalten",
+      "isOff": "Der Etikettenservice ist ausgeschaltet. Offene Aufträge laufen weiter.",
+      "offText": "Danach kann niemand mehr Etiketten bei eMatChef bestellen. Offene Aufträge laufen weiter, gelieferte Etiketten bleiben gültig, selbst drucken geht wie bisher.",
+      "openOrders": "Keine offene Bestellung | {n} offene Bestellung | {n} offene Bestellungen",
+      "cartItems": "Keine Etiketten in Warenkörben | {n} Position in Warenkörben bleibt liegen, bis der Service wieder läuft | {n} Positionen in Warenkörben bleiben liegen, bis der Service wieder läuft",
+      "note": "Hinweis im Shop (freiwillig)",
+      "onText": "Departments können danach wieder Etiketten bestellen."
+    },
     "ordersEmpty": "Hier liegt gerade nichts.",
     "searchEmpty": "Keine Treffer in diesem Reiter. Die Zahlen oben zeigen, wo die Suche etwas findet.",
     "search": "Department oder Bestellnummer",

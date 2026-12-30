@@ -17,6 +17,7 @@
         <LabelObjectPicker filterable :department-id="departmentId" :objects="objects" :products="cart.products" @added="added" @changed="loadNamed" />
       </template>
     </template>
+    <p v-else-if="!shop.enabled" class="off" role="note" data-testid="label-shop-off">{{ t('labelShop.off') }} {{ shop.note }}</p>
     <p v-else-if="!shop.products.length" class="muted">{{ t('labelShop.empty') }}</p>
     <ul v-else class="products">
       <li v-for="product in shop.products" :key="product.id" class="product">
@@ -208,6 +209,7 @@ watch(() => props.departmentId, async () => {
 .label-shop h2 { margin: 0; font-size: 20px; }
 .label-shop h3 { margin: 16px 0 8px; font-size: 16px; }
 .muted { color: #6b7280; margin: 4px 0 0; }
+.off { margin: 12px 0 0; padding: 10px 12px; border-radius: 8px; background: #fef3c7; color: #92400e; }
 .meta { display: block; font-size: 13px; }
 .stock { margin: 8px 0 0; font-weight: 600; }
 .products, .orders { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }

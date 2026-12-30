@@ -249,7 +249,7 @@
                   <button type="button" class="btn-primary btn-sm" @click="handleQrPrintAllFromPanel">
                     {{ t('common.print') }}
                   </button>
-                  <button v-if="can(DepartmentPermission.SUPPLIER_SHOP_USE, departmentId)" type="button" class="btn-outline btn-sm" @click="labelOrderOpen = true">
+                  <button v-if="canOrderLabels" type="button" class="btn-outline btn-sm" @click="labelOrderOpen = true">
                     {{ t('namedLabels.order') }}
                   </button>
                 </div>
@@ -651,7 +651,7 @@
                   <button type="button" class="btn-primary btn-sm" @click="handleQrPrintAllFromPanel">
                     {{ t('common.print') }}
                   </button>
-                  <button v-if="can(DepartmentPermission.SUPPLIER_SHOP_USE, departmentId)" type="button" class="btn-outline btn-sm" @click="labelOrderOpen = true">
+                  <button v-if="canOrderLabels" type="button" class="btn-outline btn-sm" @click="labelOrderOpen = true">
                     {{ t('namedLabels.order') }}
                   </button>
                 </div>
@@ -2554,6 +2554,7 @@ import BatchLabelOrder from '@/components/material/BatchLabelOrder.vue'
 import BatchLabelPanel from '@/components/material/BatchLabelPanel.vue'
 import LabelOrderDialog from '@/components/labels/LabelOrderDialog.vue'
 import type { LabelObject } from '@/api/labelShop'
+import { useLabelOrdering } from '@/composables/useLabelOrdering'
 import { usePrintJob } from '@/composables/usePrintJob'
 import PrintCartQueueHint from '@/components/print/PrintCartQueueHint.vue'
 import type { PrintJobItem } from '@/print/printJob'
@@ -2683,6 +2684,7 @@ const canManageJsMaterial = computed(() => {
 const departmentRole = computed(() => String(authStore.currentDepartmentRole || 'u').toLowerCase())
 const isUserMaterialsBrowseOnly = computed(() => isDepartmentBasicMemberRole(departmentRole.value))
 const { can } = useDepartmentPermissions()
+const canOrderLabels = useLabelOrdering(() => props.departmentId)
 
 const canManageMaterials = computed(() =>
   ['mw', 'dc', 'matwart', 'depchef'].includes(departmentRole.value)

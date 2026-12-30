@@ -61,6 +61,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { getOpenShops, type OpenShop } from '@/api/grossanlassShop'
 import { listDepartmentSupplierDeliveries } from '@/api/supplierDeliveries'
+import { getSupplierShopAvailability } from '@/api/supplierShop'
 import { ESelect } from '@/components/form/base'
 import { useShopCart } from '@/composables/useShopCart'
 import { useAuthStore } from '@/stores/auth'
@@ -94,12 +95,14 @@ const area = computed(() => {
   return chosen.value
 })
 const openDeliveries = ref(0)
+/** Ist der Etikettenservice ausgeschaltet, bleibt die Kachel nur mit bestehenden Bestellungen. */
+const labelsShown = ref(true)
 const tiles = computed(() => [
   { value: 'labels', icon: 'mdi-qrcode', title: t('supplierShop.tiles.labels'), hint: t('supplierShop.tiles.labelsHint'), count: '' },
   { value: 'suppliers', icon: 'mdi-truck-delivery-outline', title: t('supplierShop.tiles.suppliers'), hint: t('supplierShop.tiles.suppliersHint'), count: openDeliveries.value ? t('supplierShop.tiles.deliveries', openDeliveries.value) : '' },
   { value: 'resale', icon: 'mdi-storefront-outline', title: t('supplierShop.tiles.resale'), hint: t('supplierShop.tiles.resaleHint'), count: shops.value.length ? t('supplierShop.tiles.shops', shops.value.length) : '' },
   { value: 'rentals', icon: 'mdi-calendar-clock-outline', title: t('supplierShop.tiles.rentals'), hint: t('supplierShop.tiles.rentalsHint'), count: t('supplierShop.tiles.soon') },
-].filter((tile) => eligible.value.length || ['resale', 'rentals'].includes(tile.value)))
+].filter((tile) => (eligible.value.length && (tile.value !== 'labels' || labelsShown.value)) || ['resale', 'rentals'].includes(tile.value)))
 
 const shops = ref<OpenShop[]>([])
 const loading = ref(true)
@@ -109,6 +112,11 @@ const formatDate = (iso: string) => new Date(iso).toLocaleString(locale.value, {
 watch([departmentId, area], async ([id]) => {
   const count = id ? await listDepartmentSupplierDeliveries(id, 'submitted').then((r) => r.deliveries.length, () => 0) : 0
   if (id === departmentId.value) openDeliveries.value = count
+}, { immediate: true })
+
+watch(departmentId, async (id) => {
+  const shown = id ? await getSupplierShopAvailability(id).then((r) => r.labels_enabled || r.has_label_orders, () => true) : true
+  if (id === departmentId.value) labelsShown.value = shown
 }, { immediate: true })
 
 onMounted(async () => {

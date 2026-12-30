@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace App\Service\Label;
 
 use App\Entity\Department;
+use App\Entity\LabelItem;
 use App\Entity\LabelOrder;
 use App\Entity\LabelProduct;
 use App\Entity\LogDepMaterial;
 use App\Entity\PublicCode;
+use App\Entity\ShopCartItem;
 use App\Entity\User;
+use App\Service\Integration\IntegrationSettingsStore;
 use App\Service\Log\LogService;
 use App\Service\Print\BlankLabelPdfService;
 use App\Service\Public\PublicCodeBlockService;
@@ -50,12 +53,57 @@ final class LabelOrderService
         private readonly LogService $logs,
         private readonly LabelOrderNotifier $notifier,
         private readonly LabelLog $labelLog,
+        private readonly IntegrationSettingsStore $settings,
     ) {
     }
 
     public static function canServe(User $user): bool
     {
         return array_intersect([self::SERVICE_ROLE, 'ROLE_SUPERADMIN'], $user->getRoles()) !== [];
+    }
+
+    public function isEnabled(): bool
+    {
+        return $this->settings->isLabelServiceEnabled();
+    }
+
+    public function assertEnabled(): void
+    {
+        if (!$this->isEnabled()) {
+            throw new ConflictHttpException('Etiketten von eMatChef sind zurzeit nicht bestellbar');
+        }
+    }
+
+    /** Aus = keine neuen Bestellungen; offene laufen weiter, gelieferte Etiketten bleiben gültig. Nur der Superadmin, prüft der Aufrufer. */
+    public function setEnabled(bool $enabled, string $note, User $actor): void
+    {
+        $note = trim($note);
+        if (mb_strlen($note) > 300) {
+            throw new BadRequestHttpException('Der Hinweis ist länger als 300 Zeichen');
+        }
+        $before = ['enabled' => $this->isEnabled(), 'note' => $this->settings->getLabelServiceNote()];
+        $this->settings->setLabelService($enabled, $note);
+        $changes = array_filter(['enabled' => ['old' => $before['enabled'], 'new' => $enabled], 'note' => ['old' => $before['note'], 'new' => $note]], static fn (array $change): bool => $change['old'] !== $change['new']);
+        if ($changes !== []) {
+            $this->logs->complete(new LogDepMaterial('label_service.changed', 'label_service', 'label_service', [], $changes, null), null, $actor);
+            $this->entityManager->flush();
+        }
+    }
+
+    /** @return array{enabled: bool, note: string, open_orders: int, cart_items: int} */
+    public function service(): array
+    {
+        return [
+            'enabled' => $this->isEnabled(),
+            'note' => $this->settings->getLabelServiceNote(),
+            'open_orders' => $this->entityManager->getRepository(LabelOrder::class)->count(['status' => [LabelOrder::STATUS_SUBMITTED, LabelOrder::STATUS_ACCEPTED, LabelOrder::STATUS_SHIPPED]]),
+            'cart_items' => $this->entityManager->getRepository(LabelItem::class)->count(['order' => null]) + $this->entityManager->getRepository(ShopCartItem::class)->count(['kind' => ShopCartItem::KIND_LABEL]),
+        ];
+    }
+
+    public function hasOrders(string $departmentId): bool
+    {
+        return $this->entityManager->getRepository(LabelOrder::class)->findOneBy(['departmentId' => $departmentId]) !== null;
     }
 
     public function hasOffers(string $departmentId): bool
@@ -80,6 +128,8 @@ final class LabelOrderService
         return [
             'products' => $this->canOrder($departmentId) ? $this->products(['active' => true, 'template' => null]) : [],
             'named' => $this->namedProducts($departmentId) !== [],
+            'enabled' => $this->isEnabled(),
+            'note' => $this->settings->getLabelServiceNote(),
             'orders' => array_map(static fn (LabelOrder $order): array => $order->toArray(), $orders),
             'stock' => $stock,
             'address' => $this->defaultAddress($departmentId),
@@ -300,6 +350,7 @@ final class LabelOrderService
                 'orders' => $rows[$department['id']],
             ], $departments),
             'products' => $this->products([]),
+            'service' => $this->service(),
         ];
     }
 
@@ -430,7 +481,7 @@ final class LabelOrderService
     {
         $department = $this->entityManager->find(Department::class, $departmentId);
 
-        return $department !== null && !$department->isGrossanlass() && !$department->isArchived();
+        return $this->isEnabled() && $department !== null && !$department->isGrossanlass() && !$department->isArchived();
     }
 
     /** @return list<array<string, mixed>> Vorlagen für beschriftete Etiketten */

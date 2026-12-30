@@ -14,6 +14,7 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Symfony\Component\Routing\Attribute\Route;
@@ -55,6 +56,24 @@ final class LabelServiceController extends AbstractController
             $query->getInt('offset'),
             $query->getInt('limit', 25),
         ));
+    }
+
+    /** Ein- oder ausschalten, nur Superadmin. Body: {"enabled": bool, "note"?: string} */
+    #[Route('/settings', name: 'settings', methods: ['PUT'])]
+    public function settings(Request $request, #[CurrentUser] User $user): Response
+    {
+        return $this->run($user, function () use ($request, $user): array {
+            if (!\in_array('ROLE_SUPERADMIN', $user->getRoles(), true)) {
+                throw new AccessDeniedHttpException('Nur der Superadmin schaltet den Etikettenservice ein oder aus');
+            }
+            $data = $this->body($request);
+            if (!\is_bool($data['enabled'] ?? null)) {
+                throw new BadRequestHttpException('enabled ist nötig');
+            }
+            $this->orders->setEnabled($data['enabled'], \is_string($data['note'] ?? null) ? $data['note'] : '', $user);
+
+            return $this->orders->service();
+        });
     }
 
     /** Body: {"name": string, "size": string, "template"?: string, "prices": [{"quantity": int, "price_cents": int}], "shipping_cents": int, "active": bool} */

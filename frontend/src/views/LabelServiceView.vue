@@ -3,7 +3,9 @@
     <header>
       <h1>{{ t('labelService.title') }}</h1>
       <p class="muted">{{ t('labelService.description') }}</p>
+      <EButton v-if="service && isSuperAdmin" variant="secondary" size="small" class="switch" data-testid="label-service-switch" @click="openSwitch">{{ t(service.enabled ? 'labelService.switch.off' : 'labelService.switch.on') }}</EButton>
     </header>
+    <p v-if="service && !service.enabled" class="off" role="status">{{ t('labelService.switch.isOff') }} {{ service.note }}</p>
 
     <ESubTabs :model-value="tab" :items="tabs" :aria-label="t('labelService.title')" @update:model-value="selectTab" />
 
@@ -107,6 +109,24 @@
       </section>
     </template>
 
+    <EDialog v-if="service" v-model="switchOpen" :title="t(service.enabled ? 'labelService.switch.off' : 'labelService.switch.on')" :max-width="520">
+      <div class="form">
+        <template v-if="service.enabled">
+          <p>{{ t('labelService.switch.offText') }}</p>
+          <ul class="counts">
+            <li>{{ t('labelService.switch.openOrders', service.open_orders) }}</li>
+            <li>{{ t('labelService.switch.cartItems', service.cart_items) }}</li>
+          </ul>
+          <ETextField v-model="switchNote" :label="t('labelService.switch.note')" maxlength="300" hide-details />
+        </template>
+        <p v-else>{{ t('labelService.switch.onText') }}</p>
+      </div>
+      <template #actions>
+        <EButton variant="secondary" @click="switchOpen = false">{{ t('common.cancel') }}</EButton>
+        <EButton variant="primary" :loading="busyId === SWITCH_BUSY" data-testid="label-service-switch-confirm" @click="toggleService">{{ t(service.enabled ? 'labelService.switch.off' : 'labelService.switch.on') }}</EButton>
+      </template>
+    </EDialog>
+
     <MisprintDialog v-model="misprintOpen" :loading="busyId === misprintId" :copies="misprintCopies" @submit="replaceMisprint" />
 
     <EDialog v-model="productOpen" :title="t('labelService.product')" :max-width="520">
@@ -149,9 +169,11 @@ import {
   runLabelOrderAction,
   saveLabelProduct,
   setLabelOrderPaid,
+  setLabelServiceEnabled,
   type LabelProduct,
   type LabelServiceGroup,
   type LabelServiceOrder,
+  type LabelServiceState,
   type LabelServiceTab,
 } from '@/api/labelShop'
 import { BLANK_LABEL_SIZES, LABEL_PRINT_BATCH, saveLabelPdf } from '@/api/publicCodeBlocks'
@@ -162,15 +184,18 @@ import LabelOrderHistory from '@/components/supplier/LabelOrderHistory.vue'
 import ELoadingState from '@/components/layout/ELoadingState.vue'
 import { useConfirm } from '@/composables/useConfirm'
 import { useToast } from '@/composables/useToast'
+import { useAuthStore } from '@/stores/auth'
 import { buildNamedLabelPdfs, LABEL_TEMPLATES, type LabelTemplate } from '@/print/labelTemplates'
 
 /** Etikettenservice: Aufträge je Arbeitsschritt in einem Reiter, nach Department gruppiert; Produkte und Preise. Zugang prüft der Router und das Backend. */
 const PRODUCT_BUSY = 'product'
+const SWITCH_BUSY = 'switch'
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const toast = useToast()
 const { confirm } = useConfirm()
+const authStore = useAuthStore()
 
 const loading = ref(true)
 const loadError = ref('')
@@ -185,6 +210,10 @@ const search = ref('')
 const unpaidOnly = ref(false)
 const openIds = ref(new Set<string>())
 const products = ref<LabelProduct[]>([])
+const service = ref<LabelServiceState | null>(null)
+const isSuperAdmin = computed(() => authStore.userRoles.includes('ROLE_SUPERADMIN'))
+const switchOpen = ref(false)
+const switchNote = ref('')
 const misprintOpen = ref(false)
 const misprintId = ref('')
 const misprintCopies = ref(1)
@@ -245,6 +274,7 @@ async function load(limit?: number): Promise<void> {
     more.value = data.more
     if (!search.value) newLabelOrders.value = data.counts.new
     products.value = data.products
+    service.value = data.service
     loadError.value = ''
   } catch (e) {
     if (current === request) loadError.value = errorText(e)
@@ -405,6 +435,17 @@ const replaceMisprint = (code: string) => run(misprintId.value, async () => {
   toast.success(t('publicCodeBlocks.misprintDone'))
 })
 
+function openSwitch(): void {
+  switchNote.value = service.value?.note ?? ''
+  switchOpen.value = true
+}
+
+const toggleService = () => run(SWITCH_BUSY, async () => {
+  const enabled = !service.value?.enabled
+  service.value = await setLabelServiceEnabled(enabled, enabled ? '' : switchNote.value)
+  switchOpen.value = false
+})
+
 function openProduct(product: LabelProduct | null): void {
   Object.assign(form, {
     id: product?.id ?? null,
@@ -445,6 +486,9 @@ onBeforeUnmount(() => clearTimeout(searchTimer))
 .label-service { display: flex; flex-direction: column; gap: 20px; max-width: 1100px; }
 .label-service h1 { margin: 0; font-size: 24px; }
 .label-service h2 { margin: 0 0 8px; font-size: 18px; }
+.switch { margin-top: 8px; }
+.off { margin: 0; padding: 10px 12px; border-radius: 8px; background: #fef3c7; color: #92400e; font-weight: 600; }
+.counts { margin: 0; padding-left: 20px; }
 .muted { color: #6b7280; margin: 4px 0 0; }
 .error { color: #b91c1c; }
 .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }

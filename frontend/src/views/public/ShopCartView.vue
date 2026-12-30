@@ -30,13 +30,14 @@
       <section v-if="hasLabels" class="provider" aria-labelledby="cart-labels" data-testid="shop-cart-labels">
         <h2 id="cart-labels">{{ t('supplierShop.tiles.labels') }}</h2>
         <p v-if="failed.labels" class="error" role="alert">{{ failed.labels }}</p>
+        <p v-if="labelsOff" class="problem" data-testid="shop-cart-labels-off">{{ t('shopCart.labelsOff') }}</p>
         <LabelCartPanel :cart="cart.labels!" :department-id="departmentId" @changed="load" />
-        <dl class="total">
+        <dl v-if="!labelsOff" class="total">
           <dt>{{ t('labelShop.price') }}</dt><dd>{{ formatCents(cart.labels!.price_cents) }}</dd>
           <dt>{{ t('labelShop.shipping') }}</dt><dd>{{ formatCents(cart.labels!.shipping_cents) }}</dd>
           <dt><strong>{{ t('shopCart.subtotal') }}</strong></dt><dd><strong>{{ formatCents(labelTotal) }}</strong></dd>
         </dl>
-        <p class="muted">{{ t('labelShop.paymentNote') }}</p>
+        <p v-if="!labelsOff" class="muted">{{ t('labelShop.paymentNote') }}</p>
       </section>
 
       <section v-for="shop in cart.shops" :key="shop.id" class="provider" :aria-label="shopName(shop)" :data-testid="`shop-cart-${shop.id}`">
@@ -112,7 +113,7 @@
           <ETextField v-model="contact.email" type="email" :label="t('grossanlass.shop.public.email')" autocomplete="email" maxlength="180" hide-details />
           <ETextField v-model="contact.phone" type="tel" :label="t('grossanlass.shop.public.phone')" autocomplete="tel" maxlength="64" hide-details />
         </template>
-        <ETextarea v-model="contact.address" :label="t(hasLabels ? 'labelShop.address' : 'grossanlass.shop.public.address')" rows="4" maxlength="500" hide-details />
+        <ETextarea v-model="contact.address" :label="t(hasLabels && !labelsOff ? 'labelShop.address' : 'grossanlass.shop.public.address')" rows="4" maxlength="500" hide-details />
         <ETextarea v-if="hasSuppliers" v-model="contact.note" :label="t('shopCart.note')" rows="2" maxlength="1000" hide-details />
         <dl class="total total--all"><dt>{{ t('labelShop.total') }}</dt><dd>{{ formatCents(total) }}</dd></dl>
         <p class="muted">{{ t('shopCart.sendNote', providers) }}</p>
@@ -153,15 +154,17 @@ const contact = reactive({ name: '', email: '', phone: '', address: '', note: ''
 const departmentItems = computed(() => eligible.value.map((d) => ({ title: d.department?.name || d.department_id, value: d.department_id })))
 const shopName = (shop: Pick<ShopCartShop, 'name'>) => shop.name || t('grossanlass.shop.public.title')
 const hasLabels = computed(() => !!cart.value?.labels && cart.value.labels.items.length + cart.value.labels.blanks.length > 0)
+/** Etikettenservice ausgeschaltet: Die Positionen bleiben liegen und halten andere Anbieter nicht auf. */
+const labelsOff = computed(() => cart.value?.labels?.enabled === false)
 const empty = computed(() => !hasLabels.value && !cart.value?.shops.length && !cart.value?.suppliers.length)
 const labelTotal = computed(() => (cart.value?.labels?.price_cents ?? 0) + (cart.value?.labels?.shipping_cents ?? 0))
-const tooMany = computed(() => (cart.value?.labels?.labels ?? 0) > MAX_NAMED_LABELS)
+const tooMany = computed(() => !labelsOff.value && (cart.value?.labels?.labels ?? 0) > MAX_NAMED_LABELS)
 
 /** Was gesendet wird: je Anbieter das angezeigte Total. Positionen, die es nicht mehr gibt, bleiben liegen. */
 const expected = computed(() => {
   const totals: Record<string, number> = {}
   const labels = cart.value?.labels
-  if (labels && (labels.items.length || labels.blanks.some((blank) => blank.price_cents !== null))) totals.labels = labelTotal.value
+  if (labels && !labelsOff.value && (labels.items.length || labels.blanks.some((blank) => blank.price_cents !== null))) totals.labels = labelTotal.value
   for (const shop of cart.value?.shops ?? []) {
     if (shop.items.some((item) => !item.problem)) totals[shop.id] = shop.total_cents
   }
