@@ -51,14 +51,15 @@ knowledge/             Wissensbasis (diese Struktur)
 | Service | Port | Rolle |
 | --- | --- | --- |
 | `db` | intern | PostgreSQL 16, DB `mvdb` |
-| `backend` | 8081 | `php -S` mit `public/router.php`; Entrypoint (`backend/docker-entrypoint.sh`): auf DB warten → `composer install` → `doctrine:migrations:migrate` → JWT-Keypair erzeugen |
+| `backend` | intern (9000) | PHP-FPM, mehrere Anfragen gleichzeitig (`backend/docker/fpm/zz-ematchef.conf`); Entrypoint (`backend/docker-entrypoint.sh`): auf DB warten → `composer install` → `doctrine:migrations:migrate` → JWT-Keypair erzeugen |
+| `backend-web` | 8081 | nginx vor PHP-FPM (`docker/nginx/backend.conf`): Dateien aus `backend/public` direkt, alles andere an `index.php` |
 | `frontend` | 5173 | `npm run dev` (Vite) |
-| `nginx` | 80 | `*.ematchef.test`: `/api` und `/media` → backend, alles andere → frontend |
+| `nginx` | 80 | `*.ematchef.test`: `/api` und `/media` → backend-web, alles andere → frontend |
 | `adminer` | 8082 | DB-Werkzeug |
 
 `ENTSCHIEDEN` (`AGENTS.md`): Befehle und Tests im vorhandenen Docker-Setup ausführen, kein paralleler lokaler PHP-/Node-/DB-Stack.
 
-`UNKLAR` Produktiver Betrieb (Webserver/Proxy, Prozessmodell): `deploy/` und `docs/APP-ON-DROPLET.md` verweisen auf Caddy vor dem Backend; nicht im Detail geprüft. Der lokale `php -S`-Betrieb gilt nur für Entwicklung.
+`IMPLEMENTIERT` Server (Dev, Staging, Prod): dieselben Dienste `db`, `backend`, `backend-web` aus `docker-compose.yml` plus serverlokaler Override (`deploy/docker-compose.override.*.example.yml`). Caddy auf dem Host → `127.0.0.1` → `backend-web` → `backend` (PHP-FPM). Deployment und Prüfung: `deploy/prod-update.sh`; einmalige Umstellung je Umgebung und Rückweg: `deploy/SERVER-UPDATE.md`. Der eingebaute PHP-Server (`php -S`, `public/router.php`) dient nur noch `scripts/e2e-ga-logistics.sh` und dem Rückweg.
 
 ## Hosts und Kommunikation
 
