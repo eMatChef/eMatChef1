@@ -91,7 +91,10 @@ Universell vorgedruckte Codes sind zunächst typneutral. Der Objekttyp steht ers
 ### 3.5 Bestellung im Shop
 
 - `ENTSCHIEDEN` (Entscheid PO, 2026-12-29): Etiketten werden im Shop bestellt.
-- `GEPLANT`: Gemeint ist der Shop in der App (`/{dept}/dep/supplier-shop`, `SupplierShopView.vue`, Recht `supplier_shop.use` für `mw` und `dc`), dort als eigener Bereich «eMatChef». `shop.ematchef.ch` bleibt der öffentliche Weiterverkauf der Anlässe ([02](./02_Public-Codes-und-QR.md)); dort gibt es keine Rollen eines Departments.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-12-30): Lieferantenshop und Etikettenshop kommen nach `shop.ematchef.ch`, sichtbar nur für angemeldete Benutzer. Der Menüpunkt «Lieferanten-Shop» in der App fällt weg. Das ersetzt den früheren Plan, die Etiketten im Shop der App zu verkaufen.
+- `GEPLANT`: Reihenfolge auf der Startseite des Shops: eMatChef mit den Etiketten, Lieferanten, offene Weiterverkäufe der Anlässe. Ohne Anmeldung bleiben nur die öffentlichen Weiterverkäufe sichtbar, wie bisher.
+- `GEPLANT`: Bestellen und Importieren dürfen weiterhin nur `mw` und `dc` (`supplier_shop.use`); das Backend prüft das. Wer in mehreren Departments bestellen darf, wählt zuerst, für welches.
+- `GEPLANT`: Katalog, Vorlagen, Lieferungen und Merkliste ziehen zusammen um. Alte Adressen (`/{dept}/dep/supplier-shop`) leiten in den Shop weiter. Das Ausführen der Aufträge (`/etikettenservice`) bleibt in der App.
 - `ENTSCHIEDEN` (Entscheid PO, 2026-12-29): eMatChef hat im Shop einen eigenen Bereich. Er steht zuoberst, vor den Angeboten der Firmen.
 - `ENTSCHIEDEN` (Entscheid PO, 2026-12-29): Der Superadmin führt diesen Bereich und die Aufträge aus. Er kann einzelnen Benutzern, die Etiketten drucken können, dafür eine Freigabe geben.
 - `GEPLANT`: Die Freigabe hängt am Benutzer und gilt nur für den Etikettenservice: Produkte und Preise pflegen, Aufträge annehmen, drucken, versenden. Vorbild ist die Freigabe für die Bearbeitung der Hilfetexte (`HelpTextEditService::EDITOR_ROLE`). Sie gibt keinen Zugriff auf Material, Mitglieder oder andere Daten eines Departments. Wer druckt, sieht nur Department-Name, Lieferadresse, Produkt, Menge und die Codes des Auftrags. Vergeben und Entziehen wird protokolliert.
@@ -298,7 +301,7 @@ Die vorhandenen Namenskonventionen, DTOs, Fehlerformate und Permission-Checker z
 
 ### UI-Orte
 
-- Department: Bereich «eMatChef» im Shop der App (Vorrat, Bestellen, Stand der Bestellung, verfügbare und gesperrte Etiketten), siehe 3.5.
+- Department: Bereich «eMatChef» auf `shop.ematchef.ch` (angemeldet) (Vorrat, Bestellen, Stand der Bestellung, verfügbare und gesperrte Etiketten), siehe 3.5.
 - MaterialCreateWizard / BatchModal sowie relevanter GA-Wareneingang: QR scannen oder Code manuell eingeben, Verfügbarkeitsprüfung und Zuordnung mit expliziter Bestätigung. Bestehender Code-Generator bleibt Standard für Benutzer ohne vorgedruckte Etiketten; optional Department-Standard konfigurierbar.
 - Zentrale Administration: Bestellliste, Profilkatalog, Druckproduktion, Fehler-/Ausschussbearbeitung, Packliste, Versand und Kostenübersicht.
 - Bestehende Geräte-/Lager-Oberfläche: generisches RFID-Scannen mit vorhandenem Scan-Modul; später Inventur, Packen, Retour.
