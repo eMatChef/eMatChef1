@@ -91,29 +91,40 @@ final class PublicCodeBlockService
      * Druckt die nächsten noch nicht gedruckten Codes des Blocks (höchstens PRINT_BATCH); mit `$reprint` beginnt der Druck bewusst
      * mit allen freien Codes von vorn. Als gedruckt gelten sie erst, wenn `$render` das PDF geliefert hat. Die Sperre auf dem Block verhindert, dass zwei Klicks dieselben Codes drucken.
      *
+     * @param list<string> $blockIds mehrere Blöcke kommen nacheinander ins selbe PDF
      * @param \Closure(list<string>): string $render
      */
-    public function print(string $blockId, bool $reprint, User $actor, \Closure $render): string
+    public function print(array $blockIds, bool $reprint, User $actor, \Closure $render): string
     {
-        return $this->entityManager->getConnection()->transactional(function () use ($blockId, $reprint, $actor, $render): string {
-            $block = $this->lockBlock($blockId);
-            if ($reprint) {
-                $this->entityManager->createQuery('UPDATE ' . PublicCode::class . ' c SET c.printedAt = NULL WHERE c.block = :block AND c.status = :status')
-                    ->execute(['block' => $block, 'status' => PublicCode::STATUS_RESERVED]);
+        return $this->entityManager->getConnection()->transactional(function () use ($blockIds, $reprint, $actor, $render): string {
+            // Immer in derselben Reihenfolge sperren, sonst blockieren sich zwei Sammeldrucke.
+            $locked = $blockIds;
+            sort($locked);
+            array_walk($locked, fn (string $id) => $this->lockBlock($id));
+            $entries = [];
+            foreach ($blockIds as $blockId) {
+                $block = $this->lockBlock($blockId);
+                if ($reprint) {
+                    $this->entityManager->createQuery('UPDATE ' . PublicCode::class . ' c SET c.printedAt = NULL WHERE c.block = :block AND c.status = :status')
+                        ->execute(['block' => $block, 'status' => PublicCode::STATUS_RESERVED]);
+                }
+                $next = \count($entries) >= self::PRINT_BATCH ? [] : $this->entityManager->getRepository(PublicCode::class)->findBy(
+                    ['block' => $block, 'status' => PublicCode::STATUS_RESERVED, 'printedAt' => null],
+                    ['publicCode' => 'ASC'],
+                    self::PRINT_BATCH - \count($entries),
+                );
+                if ($next !== []) {
+                    $this->log($block, $reprint ? 'code_block.reprinted' : 'code_block.printed', ['quantity' => \count($next)], $actor);
+                    $entries = [...$entries, ...$next];
+                }
             }
-            $entries = $this->entityManager->getRepository(PublicCode::class)->findBy(
-                ['block' => $block, 'status' => PublicCode::STATUS_RESERVED, 'printedAt' => null],
-                ['publicCode' => 'ASC'],
-                self::PRINT_BATCH,
-            );
             if ($entries === []) {
-                throw new ConflictHttpException($reprint ? 'Dieser Block hat keine freien Codes mehr' : 'Alle freien Codes dieses Blocks sind schon gedruckt');
+                throw new ConflictHttpException($reprint ? 'Dieser Block hat keine freien Codes mehr' : 'Alle freien Codes sind schon gedruckt');
             }
             $pdf = $render(array_map(static fn (PublicCode $entry): string => $entry->getPublicCode(), $entries));
             foreach ($entries as $entry) {
                 $entry->markPrinted();
             }
-            $this->log($block, $reprint ? 'code_block.reprinted' : 'code_block.printed', ['quantity' => \count($entries)], $actor);
             $this->entityManager->flush();
 
             return $pdf;

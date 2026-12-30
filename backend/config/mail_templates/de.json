@@ -112,7 +112,7 @@
     "label_order.notification": {
       "title": "Etikettenservice - Stand einer Bestellung",
       "description": "Eine Vorlage für alle Mails zu Etikettenbestellungen: an die bestellende Person bei bestellt, angenommen, versendet und storniert, an den Etikettenservice bei einer neuen Bestellung. Je Ereignis Titel und Text in event_<ereignis>_title/_text.",
-      "body_preview": "Hallo {{display_name}},\n\n{{event_text}}\n\nBestellnummer: AB12CD34\nMenge: 100 × Polyester-Etikett\n\n{{order_url}}"
+      "body_preview": "Hallo {{display_name}},\n\n{{event_text}}\n\nBestellnummer: ET-2026-3YECH032\nMenge: 100 × Polyester-Etikett\n\n{{order_url}}"
     },
     "security.notification": {
       "title": "Sicherheit - Sicherheitsmail",
@@ -256,6 +256,7 @@
     "html": {
       "eyebrow": "Etiketten",
       "greeting_word": "Hallo",
+      "more_orders": "und {{count}} weitere",
       "label_number": "Bestellnummer:",
       "label_department": "Department:",
       "label_product": "Menge:",

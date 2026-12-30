@@ -34,43 +34,53 @@ class LabelOrderNotifier
     ) {
     }
 
-    public function notify(LabelOrder $order, string $event): void
+    /** @param non-empty-list<LabelOrder> $orders Bestellungen eines Departments; je bestellende Person entsteht eine Meldung */
+    public function notify(array $orders, string $event): void
     {
         if (!\in_array($event, self::MAIL_EVENTS, true)) {
             return;
         }
-        $this->attempt($order, $event, function () use ($order, $event): void {
-            $department = $this->entityManager->find(Department::class, $order->getDepartmentId());
-            $buyer = $order->getCreatedByUserId() !== null ? $this->entityManager->find(User::class, $order->getCreatedByUserId()) : null;
+        $this->attempt($orders, $event, function () use ($orders, $event): void {
+            $department = $this->entityManager->find(Department::class, $orders[0]->getDepartmentId());
             if ($department === null) {
                 return;
             }
-            if ($buyer !== null && \in_array($event, self::INBOX_EVENTS, true)) {
-                $this->attempt($order, $event, fn () => $this->message($order, $event, $department, $buyer));
+            $byBuyer = [];
+            foreach ($orders as $order) {
+                $byBuyer[(string) $order->getCreatedByUserId()][] = $order;
             }
-            if ($buyer !== null) {
+            foreach ($byBuyer as $buyerId => $own) {
+                $buyer = $this->entityManager->find(User::class, (string) $buyerId);
+                if ($buyer === null) {
+                    continue;
+                }
+                if (\in_array($event, self::INBOX_EVENTS, true)) {
+                    $this->attempt($own, $event, fn () => $this->message($own, $event, $department, $buyer));
+                }
                 $membership = $this->entityManager->getRepository(Membership::class)->findOneBy(['userId' => $buyer->getId(), 'departmentId' => $department->getId()]);
                 $email = $membership !== null ? $this->notificationEmails->effectiveEmail($membership) : (string) $buyer->getProfile()?->getEmail();
-                $this->mail($order, $event, $department, $buyer, $email, '/' . $department->getId() . '/dep/supplier-shop');
+                $this->mail($own, $event, $department, $buyer, $email, '/' . $department->getId() . '/dep/supplier-shop');
             }
             if ($event === 'submitted') {
                 foreach ($this->servicePeople() as $user) {
-                    $this->mail($order, 'new', $department, $user, (string) $user->getProfile()?->getEmail(), '/etikettenservice?tab=new');
+                    $this->mail($orders, 'new', $department, $user, (string) $user->getProfile()?->getEmail(), '/etikettenservice?tab=new');
                 }
             }
         });
     }
 
-    private function mail(LabelOrder $order, string $event, Department $department, User $user, string $email, string $path): void
+    /** @param non-empty-list<LabelOrder> $orders */
+    private function mail(array $orders, string $event, Department $department, User $user, string $email, string $path): void
     {
         if ($email !== '') {
-            $this->attempt($order, $event, fn () => $this->mails->sendLabelOrderNotification($user, $email, $event, $order, $department->getName(), rtrim($this->frontendUrl, '/') . $path));
+            $this->attempt($orders, $event, fn () => $this->mails->sendLabelOrderNotification($user, $email, $event, $orders, $department->getName(), rtrim($this->frontendUrl, '/') . $path));
         }
     }
 
-    private function message(LabelOrder $order, string $event, Department $department, User $buyer): void
+    /** @param non-empty-list<LabelOrder> $orders */
+    private function message(array $orders, string $event, Department $department, User $buyer): void
     {
-        $texts = $this->mails->labelOrderTexts($buyer, $event, $order, $department->getName());
+        $texts = $this->mails->labelOrderTexts($buyer, $event, $orders, $department->getName());
         $row = new InboxMessage();
         $row->setDepartment($department);
         $row->setCategory(InboxMessage::CATEGORY_USER_MESSAGE);
@@ -78,8 +88,8 @@ class LabelOrderNotifier
         $row->setRecipientScope(InboxMessage::RECIPIENT_USER);
         $row->setRecipientUserId($buyer->getId());
         $row->setSubject($texts['title']);
-        $row->setBody($texts['text']);
-        $row->setSourceRefId($order->getId());
+        $row->setBody($texts['text'] . "\n\n" . implode("\n", array_map(static fn (LabelOrder $order): string => $order->getNumber() . ': ' . $order->getQuantity() . ' × ' . $order->getProductName(), $orders)));
+        $row->setSourceRefId($orders[0]->getId());
         $row->setPayload(['sender_name' => 'eMatChef Etikettenservice']);
         $this->entityManager->persist($row);
         $this->entityManager->flush();
@@ -101,12 +111,13 @@ class LabelOrderNotifier
         return [];
     }
 
-    private function attempt(LabelOrder $order, string $event, \Closure $action): void
+    /** @param non-empty-list<LabelOrder> $orders */
+    private function attempt(array $orders, string $event, \Closure $action): void
     {
         try {
             $action();
         } catch (\Throwable $e) {
-            $this->logger->warning('Meldung zur Etikettenbestellung nicht versendet', ['order_id' => $order->getId(), 'event' => $event, 'error' => $e->getMessage()]);
+            $this->logger->warning('Meldung zur Etikettenbestellung nicht versendet', ['order_ids' => array_map(static fn (LabelOrder $order): ?string => $order->getId(), $orders), 'event' => $event, 'error' => $e->getMessage()]);
         }
     }
 }

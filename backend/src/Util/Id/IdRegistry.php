@@ -331,7 +331,7 @@ final class IdRegistry
         DepartmentDisplayLayoutRevision::class => ['pdr', self::CREATED],
         DepartmentDisplayScreen::class => ['pds', self::NONE],
         PublicFoundItemMessage::class => ['pfm', self::CREATED],
-        LabelOrder::class => ['plo', self::NONE],
+        LabelOrder::class => ['plo', self::CREATED],
         LabelProduct::class => ['plp', self::NONE],
         PrintLayout::class => ['ply', self::NONE],
         PrintMedia::class => ['pme', self::NONE],
