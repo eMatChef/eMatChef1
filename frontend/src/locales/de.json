@@ -2414,7 +2414,12 @@
     "free": "frei",
     "assigned": "zugeordnet",
     "blocked": "gesperrt",
-    "replaced": "ersetzt durch"
+    "replaced": "ersetzt durch",
+    "counts": "{free} frei, {assigned} zugeordnet, {blocked} gesperrt",
+    "copies": "{count} Etiketten",
+    "unassigned": "noch keinem Material zugeordnet",
+    "create": "Material erstellen",
+    "assign": "Bestehendem Material zuordnen"
   },
   "labelBadge": {
     "self": "Selbst gedruckt",

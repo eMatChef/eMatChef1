@@ -36,10 +36,11 @@ final class LabelOverviewService
     }
 
     /**
-     * Codes einer Bestellung mit Stand. Ohne Department (Etikettenservice) ohne Verweise ins Material; bei vorgedruckten
-     * Etiketten dann auch ohne Namen.
+     * Codes einer Bestellung mit Stand; bei zugeordneten Material, heutige Menge und Lagerplatz. Menge nur bei Material in
+     * Chargen, nicht bei Einzelstücken und Kisten. Ohne Department (Etikettenservice) nichts zum Material; bei
+     * vorgedruckten Etiketten dann auch kein Name.
      *
-     * @return array{codes: list<array{code: string, status: string, replaced_by: string|null, title: string|null, detail: string|null, material_id: string|null}>, total: int}
+     * @return array{codes: list<array{code: string, status: string, replaced_by: string|null, copies: int, title: string|null, detail: string|null, material_id: string|null, qty: int|null, pack_unit: string|null, place: string|null}>, total: int, counts: array{free: int, assigned: int, blocked: int}, assignable: bool}
      */
     public function orderCodes(string $orderId, ?string $departmentId, string $search = '', int $offset = 0): array
     {
@@ -48,43 +49,73 @@ final class LabelOverviewService
             throw new NotFoundHttpException('Bestellung nicht gefunden');
         }
         if ($order->isNamed()) {
-            $id = $orderId;
-            $source = "SELECT DISTINCT ON (i.public_code) i.public_code AS code, c.status, NULL AS replaced_by, i.snapshot->>'title' AS title, i.snapshot->>'detail' AS detail, b.material_item_id AS material_id
-                FROM label_item i LEFT JOIN public_code c ON c.public_code = i.public_code LEFT JOIN material_batch b ON i.entity_type = 'batch' AND b.id = i.entity_id
+            $params = ['id' => $orderId];
+            $source = "SELECT DISTINCT ON (i.public_code) i.public_code AS code, c.status, NULL AS replaced_by, i.snapshot->>'title' AS title, i.snapshot->>'detail' AS detail, CASE WHEN i.entity_type = 'batch' THEN i.entity_id END AS batch_id, SUM(i.copies) OVER (PARTITION BY i.public_code) AS copies
+                FROM label_item i LEFT JOIN public_code c ON c.public_code = i.public_code
                 WHERE i.order_id = :id ORDER BY i.public_code, i.id";
         } else {
-            $id = $order->getBlock()?->getId();
-            $source = "SELECT c.public_code AS code, c.status, l.changes->'public_code'->>'new' AS replaced_by, m.name AS title, COALESCE(NULLIF(TRIM(b.serial_number), ''), b.label) AS detail, m.id AS material_id
+            $params = ['id' => $order->getBlock()?->getId(), 'copies' => $order->getCopies()];
+            $source = "SELECT c.public_code AS code, c.status, l.changes->'public_code'->>'new' AS replaced_by, m.name AS title, COALESCE(NULLIF(TRIM(b.serial_number), ''), b.label) AS detail, b.id AS batch_id, CAST(:copies AS INTEGER) AS copies
                 FROM public_code c
                 LEFT JOIN log_dep_material l ON l.action = 'code_block.misprint' AND l.subject_type = 'public_code_block' AND l.subject_id = c.block_id AND l.changes->'public_code'->>'old' = c.public_code
                 LEFT JOIN material_batch b ON c.entity_type = 'batch' AND b.id = c.entity_id LEFT JOIN material_item m ON m.id = b.material_item_id
                 WHERE c.block_id = :id";
         }
+        $connection = $this->entityManager->getConnection();
+        $counts = ['free' => 0, 'assigned' => 0, 'blocked' => 0];
+        foreach ($connection->fetchAllKeyValue("SELECT s.status, COUNT(*) FROM ($source) s GROUP BY s.status", $params) as $status => $count) {
+            $counts[self::codeStatus((string) $status)] += (int) $count;
+        }
         $names = $departmentId !== null || $order->isNamed();
         $like = static fn (string $text): string => '%' . addcslashes($text, '%_\\') . '%';
         $search = trim($search);
-        $code = strtoupper((string) preg_replace('/[\s-]+/', '', $search));
-        $where = $search === '' ? 'true' : 's.code LIKE :code' . ($names ? " OR CONCAT_WS(' ', s.title, s.detail) ILIKE :text" : '');
-        $rows = $this->entityManager->getConnection()->fetchAllAssociative(
-            "SELECT s.*, COUNT(*) OVER () AS total FROM ($source) s WHERE $where ORDER BY s.code LIMIT " . self::PAGE . ' OFFSET :offset',
-            ['id' => $id, 'offset' => max(0, $offset)] + ($search === '' ? [] : ['code' => $like($code)] + ($names ? ['text' => $like($search)] : [])),
+        $where = 'true';
+        if ($search !== '') {
+            $where = 's.code LIKE :code' . ($names ? " OR CONCAT_WS(' ', s.title, s.detail) ILIKE :text" : '');
+            $params += ['code' => $like(strtoupper((string) preg_replace('/[\s-]+/', '', $search)))] + ($names ? ['text' => $like($search)] : []);
+        }
+        $rows = $connection->fetchAllAssociative(
+            "SELECT s.*, m.id AS material_id, m.pack_unit, CONCAT_WS(' · ', COALESCE(ad.name, ad.street), r.name, sl.name) AS place,
+                CASE WHEN NOT b.is_container AND NOT m.is_container AND m.material_type <> 'physical_combo' AND TRIM(COALESCE(b.serial_number, '')) = '' THEN b.qty END AS qty
+             FROM (SELECT s.*, COUNT(*) OVER () AS total FROM ($source) s WHERE $where ORDER BY s.code LIMIT " . self::PAGE . " OFFSET :offset) s
+             LEFT JOIN material_batch b ON b.id = s.batch_id
+             LEFT JOIN material_item m ON m.id = b.material_item_id
+             LEFT JOIN LATERAL (SELECT a.rack_id, a.slot_id FROM batch_storage_allocation a WHERE a.batch_id = b.id AND a.rack_id IS NOT NULL ORDER BY a.qty DESC, a.id LIMIT 1) a ON true
+             LEFT JOIN storage_rack r ON r.id = COALESCE(a.rack_id, b.rack_id)
+             LEFT JOIN storage_slot sl ON sl.id = COALESCE(a.slot_id, b.slot_id)
+             LEFT JOIN address ad ON ad.id = COALESCE(r.storage_address_id, b.storage_address_id, m.storage_address_id)
+             ORDER BY s.code",
+            $params + ['offset' => max(0, $offset)],
         );
 
         return [
             'codes' => array_map(static fn (array $row): array => [
                 'code' => PublicCodeFormat::formatForPrint((string) $row['code']),
-                'status' => match ($row['status']) {
-                    PublicCode::STATUS_RESERVED => 'free',
-                    PublicCode::STATUS_ACTIVE => 'assigned',
-                    default => 'blocked',
-                },
+                'status' => self::codeStatus((string) $row['status']),
                 'replaced_by' => $row['replaced_by'] === null ? null : PublicCodeFormat::formatForPrint((string) $row['replaced_by']),
+                'copies' => (int) $row['copies'],
                 'title' => $names ? $row['title'] : null,
                 'detail' => $names ? $row['detail'] : null,
-                'material_id' => $departmentId !== null ? $row['material_id'] : null,
-            ], $rows),
+            ] + ($departmentId === null ? ['material_id' => null, 'qty' => null, 'pack_unit' => null, 'place' => null] : [
+                'material_id' => $row['material_id'],
+                'qty' => $row['qty'] === null ? null : (int) $row['qty'],
+                'pack_unit' => $row['pack_unit'],
+                'place' => $row['place'] ?: null,
+            ]), $rows),
             'total' => (int) ($rows[0]['total'] ?? 0),
+            'counts' => $counts,
+            // Vorgedruckte Codes lassen sich ab dem Versand zuordnen.
+            'assignable' => $order->getBlock()?->getReleasedAt() !== null,
         ];
+    }
+
+    private static function codeStatus(string $status): string
+    {
+        return match ($status) {
+            PublicCode::STATUS_RESERVED => 'free',
+            PublicCode::STATUS_ACTIVE => 'assigned',
+            default => 'blocked',
+        };
     }
 
     /**

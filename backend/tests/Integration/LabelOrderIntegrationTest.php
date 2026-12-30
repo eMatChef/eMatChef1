@@ -180,6 +180,7 @@ final class LabelOrderIntegrationTest extends TestCase
 
             // Codes der Bestellung: beide Seiten sehen die Namen auf den Etiketten, nur das Department den Verweis.
             $codes = self::data($this->shop->codes(self::D1, $order['id'], new Request(['q' => 'k-01']), $this->users['mw']));
+            self::assertSame([5, null], [$codes['codes'][0]['copies'], $codes['codes'][0]['qty']]);
             self::assertSame([1, 'Küchenkiste', 'K-01', 'assigned', 'mitlo000000000000001'], [$codes['total'], $codes['codes'][0]['title'], $codes['codes'][0]['detail'], $codes['codes'][0]['status'], $codes['codes'][0]['material_id']]);
             $codes = self::data($this->service->codes($order['id'], new Request(), $this->users['druck']));
             self::assertSame([10, 'Küchenkiste', null], [$codes['total'], $codes['codes'][0]['title'], $codes['codes'][0]['material_id']]);
@@ -308,7 +309,7 @@ final class LabelOrderIntegrationTest extends TestCase
             // Ein späterer Preis ändert die Bestellung nicht.
             $this->service->saveProduct(self::json(['name' => 'Neu', 'size' => '76x25', 'shipping_cents' => 0, 'active' => true, 'prices' => [['quantity' => 3, 'price_cents' => 9900]]]), $this->users['druck'], $this->product);
 
-            self::assertSame(['codes' => [], 'total' => 0], self::data($this->shop->codes(self::D1, $id, new Request(), $this->users['mw'])), 'Vor dem Annehmen gibt es keine Codes');
+            self::assertSame(['codes' => [], 'total' => 0, 'counts' => ['free' => 0, 'assigned' => 0, 'blocked' => 0], 'assignable' => false], self::data($this->shop->codes(self::D1, $id, new Request(), $this->users['mw'])), 'Vor dem Annehmen gibt es keine Codes');
 
             // Doppelter Klick auf «Annehmen»: ein Block.
             self::data($this->service->accept(self::ids([$id]), $this->users['druck']));
@@ -354,13 +355,15 @@ final class LabelOrderIntegrationTest extends TestCase
             $this->conn->executeStatement("INSERT INTO material_batch (id,material_item_id,qty,is_initial,batch_type,status,label,is_container,acquired_on,created_at,currency) VALUES ('mbalo000000000000001','mitlo000000000000001',1,true,'initial','active','Neu',false,now(),now(),'CHF')");
             $this->blocks->assignToBatch($codes[1], $this->em->find(MaterialBatch::class, 'mbalo000000000000001'), $this->users['mw']);
             $list = fn (string $q = ''): array => self::data($this->shop->codes(self::D1, $id, new Request(['q' => $q]), $this->users['mw']));
-            self::assertSame(4, $list()['total']);
+            self::assertSame([4, ['free' => 2, 'assigned' => 1, 'blocked' => 1], true], [$list()['total'], $list()['counts'], $list()['assignable']]);
+            // Die Menge ist die heutige, nicht die beim Zuordnen.
+            $this->conn->executeStatement("UPDATE material_batch SET qty = 4 WHERE id = 'mbalo000000000000001'");
             [$misprint] = $list(strtolower($codes[0]))['codes'];
             self::assertSame('blocked', $misprint['status']);
             self::assertSame('free', $list($misprint['replaced_by'])['codes'][0]['status']);
-            self::assertSame([['code' => substr($codes[1], 0, 9) . '-' . substr($codes[1], 9), 'status' => 'assigned', 'replaced_by' => null, 'title' => 'Beil', 'detail' => 'Neu', 'material_id' => 'mitlo000000000000001']], $list('beil')['codes']);
+            self::assertSame([['code' => substr($codes[1], 0, 9) . '-' . substr($codes[1], 9), 'status' => 'assigned', 'replaced_by' => null, 'copies' => 1, 'title' => 'Beil', 'detail' => 'Neu', 'material_id' => 'mitlo000000000000001', 'qty' => 4, 'pack_unit' => null, 'place' => null]], $list('beil')['codes']);
             self::assertSame([], self::data($this->service->codes($id, new Request(['q' => 'beil']), $this->users['druck']))['codes']);
-            self::assertSame([null, null, null], array_values(array_intersect_key(self::data($this->service->codes($id, new Request(['q' => $codes[1]]), $this->users['druck']))['codes'][0], ['title' => 1, 'detail' => 1, 'material_id' => 1])));
+            self::assertSame([null, null, null, null, null], array_values(array_intersect_key(self::data($this->service->codes($id, new Request(['q' => $codes[1]]), $this->users['druck']))['codes'][0], ['title' => 1, 'detail' => 1, 'material_id' => 1, 'qty' => 1, 'place' => 1])));
             $order = $shop['orders'][0];
             self::assertSame(['received', 'Polyester', '50x25', 600, 700, "Pfadi Test\nWeg 1\n3000 Bern"], [$order['status'], $order['product_name'], $order['size'], $order['price_cents'], $order['shipping_cents'], $order['address']]);
             self::assertNotNull($order['paid_at']);

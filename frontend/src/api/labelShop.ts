@@ -101,15 +101,30 @@ export interface LabelOrderCode {
   status: 'free' | 'assigned' | 'blocked'
   /** Neuer Code, wenn dieser ein Fehldruck war */
   replaced_by: string | null
+  /** Etiketten mit diesem Code */
+  copies: number
   title: string | null
   detail: string | null
   material_id: string | null
+  /** Heutige Menge der Charge; null bei Einzelstücken, Kisten und Lagerorten */
+  qty: number | null
+  pack_unit: string | null
+  place: string | null
+}
+
+export interface LabelOrderCodes {
+  codes: LabelOrderCode[]
+  /** Treffer der Suche */
+  total: number
+  counts: Record<LabelOrderCode['status'], number>
+  /** Freie Codes lassen sich zuordnen (ab dem Versand) */
+  assignable: boolean
 }
 
 /** Codes einer Bestellung, seitenweise; ohne Department über den Etikettenservice. */
-export async function getLabelOrderCodes(orderId: string, departmentId: string | undefined, q: string, offset: number): Promise<{ codes: LabelOrderCode[]; total: number }> {
+export async function getLabelOrderCodes(orderId: string, departmentId: string | undefined, q: string, offset: number): Promise<LabelOrderCodes> {
   const base = departmentId ? `${shopUrl(departmentId)}/orders/${encodeURIComponent(orderId)}` : orderUrl(orderId)
-  const { data } = await apiClient.get<{ codes: LabelOrderCode[]; total: number }>(`${base}/codes`, { params: { q: q.trim() || undefined, offset } })
+  const { data } = await apiClient.get<LabelOrderCodes>(`${base}/codes`, { params: { q: q.trim() || undefined, offset } })
   return data
 }
 
