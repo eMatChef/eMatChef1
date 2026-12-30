@@ -364,6 +364,9 @@ final class LabelOrderIntegrationTest extends TestCase
             self::assertSame([['code' => substr($codes[1], 0, 9) . '-' . substr($codes[1], 9), 'status' => 'assigned', 'replaced_by' => null, 'copies' => 1, 'title' => 'Beil', 'detail' => 'Neu', 'material_id' => 'mitlo000000000000001', 'qty' => 4, 'pack_unit' => null, 'place' => null]], $list('beil')['codes']);
             self::assertSame([], self::data($this->service->codes($id, new Request(['q' => 'beil']), $this->users['druck']))['codes']);
             self::assertSame([null, null, null, null, null], array_values(array_intersect_key(self::data($this->service->codes($id, new Request(['q' => $codes[1]]), $this->users['druck']))['codes'][0], ['title' => 1, 'detail' => 1, 'material_id' => 1, 'qty' => 1, 'place' => 1])));
+            // Klebt später ein anderes Etikett, zeigt der alte Code nur noch den neuen.
+            $this->blocks->assignToBatch($codes[2], $this->em->find(MaterialBatch::class, 'mbalo000000000000001'), $this->users['mw']);
+            self::assertSame(['blocked', substr($codes[2], 0, 9) . '-' . substr($codes[2], 9), null, null], array_values(array_intersect_key($list($codes[1])['codes'][0], ['status' => 1, 'replaced_by' => 1, 'material_id' => 1, 'qty' => 1])));
             $order = $shop['orders'][0];
             self::assertSame(['received', 'Polyester', '50x25', 600, 700, "Pfadi Test\nWeg 1\n3000 Bern"], [$order['status'], $order['product_name'], $order['size'], $order['price_cents'], $order['shipping_cents'], $order['address']]);
             self::assertNotNull($order['paid_at']);

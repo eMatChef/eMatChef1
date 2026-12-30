@@ -84,6 +84,12 @@ export function formatCents(cents: number): string {
   return `CHF ${(cents / 100).toFixed(2)}`
 }
 
+/** Preis beschrifteter Etiketten nach Staffel, wie LabelProduct::pricePerPiece im Backend. */
+export function pieceCents(product: LabelProduct, quantity: number): number {
+  const tier = product.prices.filter((price) => price.quantity <= quantity).pop() ?? product.prices[0]
+  return tier ? Math.round((quantity * tier.price_cents) / tier.quantity) : 0
+}
+
 const shopUrl = (departmentId: string) => `/api/departments/${encodeURIComponent(departmentId)}/label-shop`
 
 export async function getLabelShop(departmentId: string): Promise<LabelShop> {

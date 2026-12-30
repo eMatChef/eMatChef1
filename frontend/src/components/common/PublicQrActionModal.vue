@@ -38,7 +38,6 @@
         {{ t('components.publicQrAction.labelCode') }}: {{ formatForPrint(code) }}
       </p>
       <slot />
-      <PrintCartQueueHint />
     </div>
 
     <template #actions>
@@ -51,6 +50,8 @@
         >
           {{ printText || t('common.print') }}
         </EButton>
+        <PrintCartQueueHint class="public-qr-sheet-queue" />
+        <slot name="actions" />
         <EButton v-if="hasUrl" variant="secondary" block @click="onOpenLink">
           {{ t('components.publicQrAction.btnOpenQrPage') }}
         </EButton>
@@ -175,6 +176,11 @@ async function onCopyLink() {
   font-size: 12px;
   color: #6b7280;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.public-qr-sheet-queue {
+  margin-top: -4px;
+  text-align: center;
 }
 
 .public-qr-sheet-actions {

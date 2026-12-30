@@ -50,15 +50,15 @@ final class LabelOverviewService
         }
         if ($order->isNamed()) {
             $params = ['id' => $orderId];
-            $source = "SELECT DISTINCT ON (i.public_code) i.public_code AS code, c.status, NULL AS replaced_by, i.snapshot->>'title' AS title, i.snapshot->>'detail' AS detail, CASE WHEN i.entity_type = 'batch' THEN i.entity_id END AS batch_id, SUM(i.copies) OVER (PARTITION BY i.public_code) AS copies
+            $source = "SELECT DISTINCT ON (i.public_code) i.public_code AS code, c.status, c.redirect_to_code AS replaced_by, i.snapshot->>'title' AS title, i.snapshot->>'detail' AS detail, CASE WHEN i.entity_type = 'batch' AND c.status = 'active' THEN i.entity_id END AS batch_id, SUM(i.copies) OVER (PARTITION BY i.public_code) AS copies
                 FROM label_item i LEFT JOIN public_code c ON c.public_code = i.public_code
                 WHERE i.order_id = :id ORDER BY i.public_code, i.id";
         } else {
             $params = ['id' => $order->getBlock()?->getId(), 'copies' => $order->getCopies()];
-            $source = "SELECT c.public_code AS code, c.status, l.changes->'public_code'->>'new' AS replaced_by, m.name AS title, COALESCE(NULLIF(TRIM(b.serial_number), ''), b.label) AS detail, b.id AS batch_id, CAST(:copies AS INTEGER) AS copies
+            $source = "SELECT c.public_code AS code, c.status, COALESCE(l.changes->'public_code'->>'new', c.redirect_to_code) AS replaced_by, m.name AS title, COALESCE(NULLIF(TRIM(b.serial_number), ''), b.label) AS detail, b.id AS batch_id, CAST(:copies AS INTEGER) AS copies
                 FROM public_code c
                 LEFT JOIN log_dep_material l ON l.action = 'code_block.misprint' AND l.subject_type = 'public_code_block' AND l.subject_id = c.block_id AND l.changes->'public_code'->>'old' = c.public_code
-                LEFT JOIN material_batch b ON c.entity_type = 'batch' AND b.id = c.entity_id LEFT JOIN material_item m ON m.id = b.material_item_id
+                LEFT JOIN material_batch b ON c.entity_type = 'batch' AND c.status = 'active' AND b.id = c.entity_id LEFT JOIN material_item m ON m.id = b.material_item_id
                 WHERE c.block_id = :id";
         }
         $connection = $this->entityManager->getConnection();

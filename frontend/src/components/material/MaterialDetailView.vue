@@ -2418,10 +2418,12 @@
         :key="qrActionEntityId"
         :department-id="departmentId"
         :batch-id="qrActionEntityId"
-        :kind="isCrateBatch(qrActionEntityId) ? 'crate' : qrActionBatch?.serial_number ? 'device' : 'small'"
         :sticker="qrActionBatch?.sticker"
         @changed="loadMaterial({ preserveComboComponents: true, silent: true })"
       />
+      <template #actions>
+        <BatchLabelOrder :key="qrActionEntityId" :department-id="departmentId" :batch-id="qrActionEntityId" :order="qrActionBatch?.sticker?.order" />
+      </template>
     </PublicQrActionModal>
     <LabelOrderDialog v-if="labelOrderOpen" v-model="labelOrderOpen" :department-id="departmentId" :match="isLabelObject" />
 
@@ -2551,6 +2553,7 @@ import { createBasicMaterialLookupFetcher } from '@/composables/useMaterialLooku
 import LabelBadge from '@/components/labels/LabelBadge.vue'
 import PublicQrTag from '@/components/common/PublicQrTag.vue'
 import PublicQrActionModal from '@/components/common/PublicQrActionModal.vue'
+import BatchLabelOrder from '@/components/material/BatchLabelOrder.vue'
 import BatchLabelPanel from '@/components/material/BatchLabelPanel.vue'
 import LabelOrderDialog from '@/components/labels/LabelOrderDialog.vue'
 import type { LabelObject } from '@/api/labelShop'

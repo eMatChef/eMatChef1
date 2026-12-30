@@ -2432,7 +2432,9 @@
   },
   "batchLabel": {
     "print": "Selbst drucken",
-    "order": "Etikett bestellen",
+    "order": "Etiketten für diesen Artikel bestellen",
+    "orderTitle": "Etiketten bestellen",
+    "price": "{price}, dazu Versand {shipping} pro Bestellung",
     "until": "Bis zur Lieferung klebt: {label}",
     "openOrder": "Schon bestellt: {order}",
     "inCart": "Schon im Warenkorb: {count} Etiketten."
