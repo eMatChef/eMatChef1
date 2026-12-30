@@ -1,9 +1,21 @@
 export type PrintFaceDesign = 'label' | 'badge'
 
+/** Schrift für einen Auftrag; wird nicht gespeichert. */
+export type PrintTextStyle = {
+  bold: boolean
+  align: 'left' | 'center' | 'right'
+  size: 'auto' | 'medium' | 'small'
+  /** Text in der Höhe des Feldes mittig statt oben. */
+  middle: boolean
+  /** Lange Namen kürzen statt immer kleiner drucken. */
+  shorten?: boolean
+}
+
 export type PrintFace = {
   design: PrintFaceDesign
   color: boolean
   rounded: boolean
+  text?: PrintTextStyle
 }
 
 export const PRINT_FACE_ACCENT = '#166534'

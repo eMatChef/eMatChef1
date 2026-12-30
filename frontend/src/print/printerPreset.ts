@@ -5,7 +5,7 @@ import { cellsFromSpec, specFromMedia } from '@/print/sheetGeometry'
 
 export type PrinterKind = 'label' | 'office'
 
-const SUGGESTED_MODEL_KEYS = ['brother_ql_820nwb', 'tsc_da210']
+const SUGGESTED_MODEL_KEYS = ['brother_ql_720nw', 'tsc_da210']
 
 export function printerKind(family: string): PrinterKind {
   return family === 'office_a4' ? 'office' : 'label'
@@ -20,6 +20,19 @@ export function labelPrinterModels(models: PrintDeviceModel[]): PrintDeviceModel
   return models.filter((model) => printerKind(model.family) === 'label').sort((a, b) => rank(a) - rank(b))
 }
 
+export const MIN_CUT_LENGTH_MM = 15
+export const MAX_CUT_LENGTH_MM = 300
+
+export function clampCutLength(value: number): number {
+  return Math.min(MAX_CUT_LENGTH_MM, Math.max(MIN_CUT_LENGTH_MM, Math.round(value) || MIN_CUT_LENGTH_MM))
+}
+
+/** Schnittlänge für eine Endlosrolle: vom Drucker, wenn sie dort hinterlegt ist, sonst vom Medium. */
+export function cutLengthFor(preset: DepartmentPrintPreset, media: PrintMedia): number {
+  const own = media.id === preset.media_id ? preset.cut_length_mm : null
+  return clampCutLength(own || media.default_cut_length_mm || 55)
+}
+
 /** Vorauswahl für Etiketten: Etikettendrucker vor Tinten-/Laserdrucker, jeweils der Standard zuerst. */
 export function defaultLabelPrinter(presets: DepartmentPrintPreset[]): DepartmentPrintPreset | null {
   const labels = presets.filter((item) => printerKind(item.device_model.family) === 'label')
@@ -27,8 +40,11 @@ export function defaultLabelPrinter(presets: DepartmentPrintPreset[]): Departmen
   return pool.find((item) => item.is_default) || pool[0] || null
 }
 
-/** Layout in der Grösse, die dieser Drucker ausgibt: bei Endlosrollen gilt seine Schnittlänge. */
-export function layoutForPrinter(layout: PrintLayout, preset: DepartmentPrintPreset): PrintLayout {
+/** Layout in der Grösse, die gedruckt wird: bei Endlosrollen gilt die gewählte Schnittlänge. */
+export function layoutForPrinter(
+  layout: PrintLayout,
+  preset: Pick<DepartmentPrintPreset, 'media_id' | 'cut_length_mm'>,
+): PrintLayout {
   if (!layout.media.is_continuous || layout.media_id !== preset.media_id) return layout
   const sheet = specFromMedia(layout.media, preset.cut_length_mm)
   return { ...layout, sheet, cells: cellsFromSpec(sheet) }
@@ -44,17 +60,15 @@ export function testPrintLayout(preset: DepartmentPrintPreset): PrintLayout {
 
 /**
  * Alles, worauf dieser Drucker drucken kann: gespeicherte Designs und dazu jedes Papier, für das noch keines besteht.
- * Tinten-/Laserdrucker nehmen alle Bögen, Etikettendrucker nur die eingelegte Rolle. Das Papier des Druckers steht zuoberst.
+ * Das Papier oder Band des Druckers steht zuoberst.
  */
 export function layoutsForPrinter(preset: DepartmentPrintPreset, saved: PrintLayout[], media: PrintMedia[]): PrintLayout[] {
   const model = preset.device_model
   const own = saved
     .filter((item) => mediaCompatibleWithModel(model, item.media))
     .map((item) => layoutForPrinter(item, preset))
-  const loaded = printerKind(model.family) === 'office'
-    ? media.filter((item) => mediaCompatibleWithModel(model, item))
-    : [preset.media]
-  const starters = loaded
+  const starters = media
+    .filter((item) => mediaCompatibleWithModel(model, item))
     .filter((item) => !own.some((layout) => layout.media_id === item.id))
     .map((item) => (item.id === preset.media_id
       ? testPrintLayout(preset)

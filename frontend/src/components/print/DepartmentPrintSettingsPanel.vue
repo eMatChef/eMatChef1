@@ -416,11 +416,18 @@ async function load() {
     loadError.value = err.response?.data?.error || t('printSettings.loadError')
   } finally {
     loading.value = false
-    if (route.query.add === '1' && catalog.value?.can_manage_presets) {
+    const addMedia = route.query.add === 'media' && catalog.value?.can_propose
+    if (addMedia || (route.query.add === '1' && catalog.value?.can_manage_presets)) {
       openAccordion.value = 'printers'
-      openPresetDialog()
+      if (addMedia) {
+        proposeForm.family = String(route.query.family || proposeForm.family)
+        proposeKind.value = 'media'
+      } else {
+        openPresetDialog()
+      }
       const nextQuery = { ...route.query }
       delete nextQuery.add
+      delete nextQuery.family
       void router.replace({ query: nextQuery })
     }
   }

@@ -16,6 +16,7 @@ type LayoutPrintRow = {
   event?: string
   place?: string
   drive?: string
+  extra?: string
 }
 
 export async function downloadCartLayoutPdf(

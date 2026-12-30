@@ -167,6 +167,7 @@ function toPrintItem(item: PrintCartItem): PrintJobItem | null {
     label: item.label,
     public_code: item.public_code,
     public_url: url,
+    entity: item.entity_type.startsWith('storage_') ? 'storage' : undefined,
   }
 }
 
