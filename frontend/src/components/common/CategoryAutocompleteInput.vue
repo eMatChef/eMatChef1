@@ -13,27 +13,29 @@
         @blur="hideDropdownDelayed"
       />
       <button
-        v-if="allowCreate"
+        v-if="modelValue"
         type="button"
-        class="add-inline-btn"
+        class="clear-selection category-inline-btn"
+        :disabled="disabled"
+        :title="t('components.categoryAutocomplete.removeCategoryTitle')"
+        :aria-label="t('components.categoryAutocomplete.removeCategoryTitle')"
+        @mousedown.prevent
+        @click="clearCategory"
+      >
+        ×
+      </button>
+      <button
+        v-else-if="allowCreate"
+        type="button"
+        class="add-inline-btn category-inline-btn"
         :disabled="disabled"
         :title="t('components.categoryAutocomplete.addCategoryTitle')"
+        :aria-label="t('components.categoryAutocomplete.addCategoryTitle')"
         @click="openAddCategoryModal"
       >
         +
       </button>
     </div>
-    <p v-if="selectedCategory" class="selected-address category-autocomplete-selected">
-      ✓ {{ getCategoryPath(selectedCategory) }}
-      <button
-        type="button"
-        class="clear-selection"
-        :title="t('components.categoryAutocomplete.removeCategoryTitle')"
-        @click="clearCategory"
-      >
-        ×
-      </button>
-    </p>
 
     <Teleport to="body">
       <div
@@ -52,7 +54,7 @@
             v-for="cat in filteredCategories"
             :key="cat.id"
             class="autocomplete-item"
-            :class="{ 'is-child': !!cat.parent_id }"
+            :class="{ 'is-child': !!cat.parent_id, 'is-selected': cat.id === modelValue }"
             @mousedown.prevent="selectCategory(cat)"
           >
             <span class="item-name">
@@ -122,7 +124,6 @@ const emit = defineEmits<{
 
 const wrapperRef = ref<HTMLElement | null>(null)
 const categorySearch = ref('')
-const selectedCategory = ref<Category | null>(null)
 const filteredCategories = ref<Category[]>([])
 const showDropdown = ref(false)
 const showCategoryModal = ref(false)
@@ -154,15 +155,14 @@ function sortCategoriesHierarchical(all: Category[]): Category[] {
   return out
 }
 
-function searchCategories() {
-  const query = categorySearch.value.toLowerCase().trim()
-  if (!query) {
-    filteredCategories.value = sortCategoriesHierarchical(props.categories)
-    return
-  }
-  filteredCategories.value = props.categories
-    .filter((c) => c.name.toLowerCase().includes(query))
-    .sort((a, b) => a.name.localeCompare(b.name, 'de-CH'))
+/** Treffer bleiben im Baum: Hauptkategorie über dem Treffer, Unterkategorien unter einer getroffenen. */
+function searchCategories(search = categorySearch.value) {
+  const query = search.toLowerCase().trim()
+  const hits = new Set(props.categories.filter((c) => c.name.toLowerCase().includes(query)).map((c) => c.id))
+  const parentsOfHits = new Set(props.categories.filter((c) => hits.has(c.id)).map((c) => c.parent_id))
+  filteredCategories.value = sortCategoriesHierarchical(props.categories).filter(
+    (c) => hits.has(c.id) || parentsOfHits.has(c.id) || (!!c.parent_id && hits.has(c.parent_id)),
+  )
 }
 
 function getCategoryPath(cat: Category): string {
@@ -172,15 +172,8 @@ function getCategoryPath(cat: Category): string {
 }
 
 function syncFromModel() {
-  const id = props.modelValue
-  if (!id) {
-    selectedCategory.value = null
-    categorySearch.value = ''
-    return
-  }
-  const cat = props.categories.find((c) => c.id === id) ?? null
-  selectedCategory.value = cat
-  categorySearch.value = cat?.name ?? ''
+  const cat = props.categories.find((c) => c.id === props.modelValue)
+  categorySearch.value = cat ? getCategoryPath(cat) : ''
 }
 
 watch(
@@ -226,10 +219,12 @@ function unbindPositionListeners() {
   positionHandler = null
 }
 
-function onInputFocus() {
+function onInputFocus(event: FocusEvent) {
   emit('focus')
   showDropdown.value = true
-  searchCategories()
+  // Beim Öffnen den ganzen Baum zeigen; Tippen ersetzt den markierten Pfad durch die Suche.
+  searchCategories('')
+  ;(event.target as HTMLInputElement).select()
   void nextTick(() => {
     updateDropdownPosition(0)
     requestAnimationFrame(() => updateDropdownPosition(0))
@@ -246,13 +241,14 @@ function hideDropdownDelayed() {
   setTimeout(() => {
     showDropdown.value = false
     unbindPositionListeners()
+    // Suchtext ohne Auswahl ist kein Wert: wieder die gespeicherte Kategorie zeigen.
+    syncFromModel()
     emit('blur')
   }, 200)
 }
 
 function selectCategory(cat: Category) {
-  selectedCategory.value = cat
-  categorySearch.value = cat.name
+  categorySearch.value = getCategoryPath(cat)
   emit('update:modelValue', cat.id)
   emit('change')
   showDropdown.value = false
@@ -260,20 +256,22 @@ function selectCategory(cat: Category) {
 }
 
 function clearCategory() {
-  selectedCategory.value = null
   categorySearch.value = ''
+  searchCategories()
   emit('update:modelValue', '')
   emit('change')
 }
 
 function openAddCategoryModal() {
   categoryModalDefaultName.value = categorySearch.value.trim()
+  showDropdown.value = false
   showCategoryModal.value = true
 }
 
 function onCategoryModalSaved(cat: Category) {
   showCategoryModal.value = false
   categoryModalDefaultName.value = ''
+  emit('update:modelValue', cat.id)
   emit('reload-categories', cat)
   emit('change')
 }
@@ -292,8 +290,24 @@ onUnmounted(() => {
   width: 100%;
 }
 
-.category-autocomplete-selected {
-  margin-top: 6px;
+/* Plus bzw. × sitzen im Eingabefeld */
+.autocomplete-wrapper .form-input {
+  padding-right: 44px;
+}
+
+.category-inline-btn {
+  position: absolute;
+  right: 8px;
+  bottom: 9px;
+  width: 30px;
+  height: 30px;
+  min-height: 30px;
+  margin: 0;
+}
+
+.autocomplete-item.is-selected .item-name {
+  font-weight: 600;
+  color: var(--color-primary, #059669);
 }
 
 /* Teleport-Dropdown: gleiche Fixes wie Wizard-Portal */

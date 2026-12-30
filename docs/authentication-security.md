@@ -587,7 +587,7 @@ Der Admin-Endpoint `PATCH /api/users/{id}/admin` lehnt E-Mail-Änderungen für u
 
 ## Offene Folgeaufgaben (Profil)
 
-- **Server-Cron fehlt:** `app:security-activity:purge-context` (IP/User-Agent nach 90 Tagen leeren) ist dokumentiert (`deploy/SERVER-UPDATE.md`), aber auf Staging/Prod noch nicht eingerichtet.
+- **Server-Cron:** `app:security-activity:purge-context` (IP/User-Agent nach 90 Tagen leeren) wird mit `deploy/scheduled-jobs.sh cron` eingerichtet (`deploy/SERVER-UPDATE.md`).
 - **Google Link/Unlink:** umgesetzt (siehe `ARCHITECTURE.md`, «Verknüpfte Anmeldungen»); Praxistests gegen echtes Google/MiData stehen aus (mehrere Konten pro Anbieter, Abbruch, Konflikt, Rückkehr ins Profil).
 - **Microsoft:** erst nach Implementierung in `ExternalIdentityService::PROVIDERS` und den Link-Controllern aufnehmen; die Policy-Route `POST /api/auth/link/{provider}` ist dafür zu erweitern.
 - **`TRUSTED_PROXIES` einengen:** In den Server-Overrides steht `172.16.0.0/12`; nach dem Deploy auf das exakte Compose-Netz (`docker network inspect <projekt>_default`) reduzieren.
