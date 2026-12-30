@@ -2267,6 +2267,16 @@
     "price": "Preis",
     "shipping": "Versand",
     "total": "Total",
+    "history": "Verlauf",
+    "steps": {
+      "created": "Bestellt",
+      "accepted": "Angenommen",
+      "printed": "Gedruckt",
+      "shipped": "Versendet",
+      "received": "Erhalten",
+      "paid": "Bezahlt",
+      "cancelled": "Storniert"
+    },
     "paymentNote": "Ihr bezahlt auf Rechnung, nicht in der App.",
     "paid": "bezahlt",
     "unpaid": "nicht bezahlt",
@@ -2288,8 +2298,26 @@
   "labelService": {
     "title": "Etikettenservice",
     "description": "Bestellungen der Departments annehmen, drucken und versenden. Mit «Versendet» kann das Department die Etiketten verwenden.",
-    "orders": "Aufträge",
-    "ordersEmpty": "Noch keine Bestellungen.",
+    "ordersEmpty": "Hier liegt gerade nichts.",
+    "searchEmpty": "Keine Treffer in diesem Reiter. Die Zahlen oben zeigen, wo die Suche etwas findet.",
+    "search": "Department oder Bestellnummer",
+    "more": "Mehr laden",
+    "tabs": {
+      "new": "Neu ({count})",
+      "print": "Zu drucken ({count})",
+      "ship": "Zu versenden ({count})",
+      "shipped": "Versendet ({count})",
+      "done": "Abgeschlossen ({count})"
+    },
+    "print": "PDF drucken",
+    "printPart": "PDF drucken ({count} von {total})",
+    "markPrinted": "Als gedruckt markieren",
+    "done": {
+      "accept": "Angenommen, jetzt unter «Zu drucken»",
+      "printed": "Gedruckt, jetzt unter «Zu versenden»",
+      "ship": "Versendet, das Department ist informiert",
+      "cancel": "Storniert, das Department ist informiert"
+    },
     "accept": "Annehmen",
     "cancel": "Ablehnen",
     "cancelText": "Die Bestellung von {department} wird storniert.",
@@ -8193,6 +8221,7 @@
         "midataManagerJoined": "MiData-Materialwart beigetreten · Leitung",
         "midataDepartmentCreated": "Neue Abteilung aus MiData · Admins",
         "jsOrderCoach": "J+S · Coach-Bestellung",
+        "labelOrder": "Etiketten · Stand einer Bestellung",
         "publicFoundItem": "Öffentlich · Fund-Hinweis",
         "mailOutbound": "Systemmail",
         "mailTest": "Testmail (Einstellungen)"

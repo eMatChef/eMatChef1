@@ -48,6 +48,10 @@ class LabelOrder
     #[ORM\Column(name: 'accepted_at', type: 'datetime', nullable: true)]
     private ?\DateTime $acceptedAt = null;
 
+    /** Vom Etikettenservice bestätigt: Alle Etiketten sind brauchbar gedruckt. */
+    #[ORM\Column(name: 'printed_at', type: 'datetime', nullable: true)]
+    private ?\DateTime $printedAt = null;
+
     #[ORM\Column(name: 'shipped_at', type: 'datetime', nullable: true)]
     private ?\DateTime $shippedAt = null;
 
@@ -56,6 +60,9 @@ class LabelOrder
 
     #[ORM\Column(name: 'paid_at', type: 'datetime', nullable: true)]
     private ?\DateTime $paidAt = null;
+
+    #[ORM\Column(name: 'cancelled_at', type: 'datetime', nullable: true)]
+    private ?\DateTime $cancelledAt = null;
 
     public function __construct(
         #[ORM\Column(name: 'department_id', type: 'string', length: 25)]
@@ -88,6 +95,12 @@ class LabelOrder
         return $this;
     }
 
+    /** Bestellnummer für Menschen: das Ende der ID. */
+    public function getNumber(): string
+    {
+        return strtoupper(substr((string) $this->id, -8));
+    }
+
     public function getDepartmentId(): string
     {
         return $this->departmentId;
@@ -101,6 +114,16 @@ class LabelOrder
     public function getBlock(): ?PublicCodeBlock
     {
         return $this->block;
+    }
+
+    public function getProductName(): string
+    {
+        return $this->productName;
+    }
+
+    public function getTotalCents(): int
+    {
+        return $this->priceCents + $this->shippingCents;
     }
 
     public function getSize(): string
@@ -135,6 +158,16 @@ class LabelOrder
         $this->acceptedAt = new \DateTime();
     }
 
+    public function isPrinted(): bool
+    {
+        return $this->printedAt !== null;
+    }
+
+    public function setPrinted(bool $printed): void
+    {
+        $this->printedAt = $printed ? new \DateTime() : null;
+    }
+
     public function ship(): void
     {
         $this->status = self::STATUS_SHIPPED;
@@ -150,6 +183,7 @@ class LabelOrder
     public function cancel(): void
     {
         $this->status = self::STATUS_CANCELLED;
+        $this->cancelledAt = new \DateTime();
     }
 
     public function setPaid(bool $paid): void
@@ -164,6 +198,7 @@ class LabelOrder
 
         return [
             'id' => $this->id,
+            'number' => $this->getNumber(),
             'product_name' => $this->productName,
             'size' => $this->size,
             'quantity' => $this->quantity,
@@ -173,9 +208,11 @@ class LabelOrder
             'status' => $this->status,
             'created_at' => $date($this->createdAt),
             'accepted_at' => $date($this->acceptedAt),
+            'printed_at' => $date($this->printedAt),
             'shipped_at' => $date($this->shippedAt),
             'received_at' => $date($this->receivedAt),
             'paid_at' => $date($this->paidAt),
+            'cancelled_at' => $date($this->cancelledAt),
         ];
     }
 }

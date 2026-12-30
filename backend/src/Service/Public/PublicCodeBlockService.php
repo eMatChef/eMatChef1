@@ -220,11 +220,12 @@ final class PublicCodeBlockService
     }
 
     /**
-     * Blöcke mit Mengen aus dem Register, neueste zuerst; ohne Department alle.
+     * Blöcke mit Mengen aus dem Register, neueste zuerst; ohne Department und `$ids` alle.
      *
+     * @param list<string>|null $ids
      * @return list<array<string, mixed>>
      */
-    public function list(?string $departmentId = null): array
+    public function list(?string $departmentId = null, ?array $ids = null): array
     {
         $qb = $this->entityManager->createQueryBuilder()
             ->select('b.id, b.departmentId AS department_id, d.name AS department_name, b.label, b.quantity, b.createdAt AS created_at, b.releasedAt AS released_at')
@@ -243,6 +244,9 @@ final class PublicCodeBlockService
             ->setParameter('usable', [PublicCode::STATUS_RESERVED, PublicCode::STATUS_ACTIVE]);
         if ($departmentId !== null) {
             $qb->where('b.departmentId = :department')->setParameter('department', $departmentId);
+        }
+        if ($ids !== null) {
+            $qb->andWhere('b.id IN (:ids)')->setParameter('ids', $ids);
         }
 
         return array_map(static fn (array $row): array => [
