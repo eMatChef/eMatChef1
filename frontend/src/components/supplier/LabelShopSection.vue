@@ -1,5 +1,5 @@
 <template>
-  <section v-if="shop && (shop.products.length || shop.orders.length)" class="label-shop" aria-labelledby="label-shop-title">
+  <section v-if="shop" class="label-shop" aria-labelledby="label-shop-title">
     <header>
       <h2 id="label-shop-title">{{ t('labelShop.title') }}</h2>
       <p class="muted">{{ t('labelShop.subtitle') }}</p>
@@ -8,7 +8,8 @@
       </p>
     </header>
 
-    <ul class="products">
+    <p v-if="!shop.products.length" class="muted">{{ t('labelShop.empty') }}</p>
+    <ul v-else class="products">
       <li v-for="product in shop.products" :key="product.id" class="product">
         <strong>{{ product.name }}</strong>
         <span class="muted">{{ sizeText(product.size) }} · {{ t('labelShop.from', { quantity: product.prices[0].quantity, price: formatCents(product.prices[0].price_cents) }) }}</span>
@@ -72,7 +73,7 @@ import { EButton, EDialog, ESelect, ETextarea } from '@/components/form/base'
 import LabelOrderHistory from '@/components/supplier/LabelOrderHistory.vue'
 import { useToast } from '@/composables/useToast'
 
-/** Bereich «eMatChef» zuoberst im Shop: Etiketten bestellen, Stand und Vorrat sehen. */
+/** Kachel «eMatChef Etiketten» auf dem Shop-Host: Etiketten bestellen, Stand und Vorrat sehen. */
 const props = defineProps<{ departmentId: string }>()
 const { t } = useI18n()
 const toast = useToast()

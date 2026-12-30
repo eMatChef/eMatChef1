@@ -90,6 +90,17 @@ final class LabelOrderIntegrationTest extends TestCase
         return json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
     }
 
+    public function testShopApisNeedALogin(): void
+    {
+        FreshKernel::run(static function ($kernel): void {
+            foreach (['label-shop', 'supplier-shop/companies', 'supplier-shop/catalog', 'supplier-shop/templates', 'supplier-deliveries'] as $path) {
+                self::assertSame(401, $kernel->handle(Request::create('/api/departments/' . self::D1 . '/' . $path))->getStatusCode(), $path);
+            }
+            self::assertSame(401, $kernel->handle(Request::create('/api/label-service'))->getStatusCode());
+            self::assertSame(200, $kernel->handle(Request::create('/api/public/ga-shop'))->getStatusCode());
+        }, GrossanlassStaffingIntegrationTest::url(), []);
+    }
+
     public function testOrderRunsFromShopToFreeLabels(): void
     {
         $this->withShop(function (): void {

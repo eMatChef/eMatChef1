@@ -1,11 +1,14 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 function setLocation(hostname: string, port = '') {
   Object.defineProperty(window, 'location', { value: { hostname, port, protocol: 'https:' }, writable: true, configurable: true })
 }
 
+// Ableitung aus dem aktuellen Host prüfen, nicht die Umgebungsvariable des Containers.
+beforeEach(() => void vi.stubEnv('VITE_SHOP_HOST', ''))
 afterEach(() => {
+  vi.unstubAllEnvs()
   vi.resetModules()
 })
 
@@ -22,6 +25,10 @@ describe('Shop-Host', () => {
     const { getShopUrl } = await import('./shopHost')
     setLocation('app.ematchef.test', '5173')
     expect(getShopUrl('dep1234567890')).toBe('https://shop.ematchef.test:5173/shop/dep1234567890')
+    setLocation('ematchef.test')
+    expect(getShopUrl('dep1234567890')).toBe('https://shop.ematchef.test/shop/dep1234567890')
+    setLocation('localhost', '5173')
+    expect(getShopUrl('dep1234567890')).toBe('https://localhost:5173/shop/dep1234567890')
     setLocation('shop.ematchef.test')
     expect(getShopUrl('dep1234567890')).toBe('https://shop.ematchef.test/shop/dep1234567890')
   })

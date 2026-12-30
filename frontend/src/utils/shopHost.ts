@@ -1,6 +1,6 @@
 /**
- * Shop-Subdomain shop.ematchef.ch (lokal: shop.ematchef.test): dort erscheint ausschliesslich der öffentliche
- * Weiterverkaufs-Shop (`/shop/{Anlass}`).
+ * Shop-Subdomain shop.ematchef.ch (lokal: shop.ematchef.test): dort erscheint ausschliesslich der Shop: öffentliche
+ * Weiterverkäufe, angemeldet zusätzlich Etiketten und Lieferanten (`/shop`).
  */
 const shopHost = (import.meta.env.VITE_SHOP_HOST || '').trim().toLowerCase()
 
@@ -11,10 +11,21 @@ export function isShopHost(): boolean {
   return host.startsWith('shop.')
 }
 
-/** Öffentlicher Link auf den Shop eines Anlasses (auf der Shop-Subdomain, wenn ableitbar, sonst auf dem aktuellen Host). */
-export function getShopUrl(departmentId: string): string {
-  if (typeof window === 'undefined') return `/shop/${departmentId}`
+function deriveShopHost(hostname: string): string {
+  if (isShopHost() || !hostname.includes('.') || /^[\d.]+$/.test(hostname)) return hostname
+  // Hauptdomain (ematchef.ch) bekommt die Subdomain vorangestellt, sonst wird sie ersetzt.
+  return hostname.split('.').length === 2 ? `shop.${hostname}` : hostname.replace(/^[^.]+\./, 'shop.')
+}
+
+/** Adresse auf der Shop-Subdomain, wenn ableitbar, sonst auf dem aktuellen Host. */
+export function getShopHostUrl(path: string): string {
+  if (typeof window === 'undefined') return path
   const { protocol, port, hostname } = window.location
-  const host = shopHost || (isShopHost() ? hostname : hostname.replace(/^[^.]+\./, 'shop.'))
-  return `${protocol}//${host}${port ? `:${port}` : ''}/shop/${departmentId}`
+  const host = shopHost || deriveShopHost(hostname)
+  return `${protocol}//${host}${port ? `:${port}` : ''}${path}`
+}
+
+/** Öffentlicher Link auf den Shop eines Anlasses. */
+export function getShopUrl(departmentId: string): string {
+  return getShopHostUrl(`/shop/${departmentId}`)
 }

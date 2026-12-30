@@ -1,7 +1,7 @@
 <template>
   <p v-if="visible" class="label-buy-hint field-hint">
     <span>{{ t('labelShop.buyHint') }}</span>
-    <a :href="`/${departmentId}/dep/supplier-shop`" target="_blank" rel="noopener">{{ t('labelShop.buyLink') }}</a>
+    <a :href="getShopHostUrl(`/shop?department=${departmentId}`)" target="_blank" rel="noopener">{{ t('labelShop.buyLink') }}</a>
     <button type="button" class="label-buy-hint__close" :aria-label="t('labelShop.buyHide')" :title="t('labelShop.buyHide')" @click="dismiss">
       <v-icon icon="mdi-close" size="16" />
     </button>
@@ -12,6 +12,7 @@
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { getSupplierShopAvailability } from '@/api/supplierShop'
+import { getShopHostUrl } from '@/utils/shopHost'
 import { DepartmentPermission, useDepartmentPermissions } from '@/composables/useDepartmentPermissions'
 
 /** «Etiketten kaufen» beim Anlegen von Material: nur mit Shop-Recht, nur wenn Etiketten angeboten werden; ausgeblendet bleibt ausgeblendet. */

@@ -59,7 +59,7 @@ class LabelOrderNotifier
                 }
                 $membership = $this->entityManager->getRepository(Membership::class)->findOneBy(['userId' => $buyer->getId(), 'departmentId' => $department->getId()]);
                 $email = $membership !== null ? $this->notificationEmails->effectiveEmail($membership) : (string) $buyer->getProfile()?->getEmail();
-                $this->mail($own, $event, $department, $buyer, $email, '/' . $department->getId() . '/dep/supplier-shop');
+                $this->mail($own, $event, $department, $buyer, $email, '/shop?area=labels&department=' . $department->getId());
             }
             if ($event === 'submitted') {
                 foreach ($this->servicePeople() as $user) {

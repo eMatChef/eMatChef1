@@ -1,11 +1,14 @@
 <template>
-  <div class="shop-page">
+  <section class="supplier-shop" aria-labelledby="supplier-shop-title">
     <header class="shop-header">
-      <h1>{{ t('supplierShop.title') }}</h1>
+      <h2 id="supplier-shop-title">{{ t('supplierShop.title') }}</h2>
       <p class="hint">{{ t('supplierShop.subtitle') }}</p>
     </header>
 
-    <LabelShopSection :department-id="departmentId" />
+    <v-alert v-if="imported" type="success" variant="tonal" class="mb-3">
+      {{ t('supplierShop.importSuccess') }}
+      <a :href="materialsHref">{{ t('supplierShop.toMaterials') }}</a>
+    </v-alert>
 
     <nav class="tabs">
       <v-tabs v-model="activeTab" color="primary" class="shop-tabs">
@@ -228,7 +231,7 @@
         </table>
       </section>
     </template>
-  </div>
+  </section>
 </template>
 
 <script setup lang="ts">
@@ -253,16 +256,22 @@ import {
   type SupplierShopTemplate,
   type WatchlistItem,
 } from '@/api/supplierShop'
-import LabelShopSection from '@/components/supplier/LabelShopSection.vue'
 import ELoadingState from '@/components/layout/ELoadingState.vue'
 import { EButton, ESearchField, ESelect, ETextField } from '@/components/form/base'
+import { getAppEntryTarget } from '@/utils/appLoginUrl'
+
+/** Lieferanten im Shop: Katalog, Vorlagen, Übergaben und Merkliste eines Departments. */
+const props = defineProps<{ departmentId: string }>()
 
 const route = useRoute()
 const { t } = useI18n()
 const toast = useToast()
 const confirm = useConfirm()
 
-const departmentId = computed(() => route.params.departmentId as string)
+const departmentId = computed(() => props.departmentId)
+// Das Material liegt in der App, nicht auf dem Shop-Host.
+const materialsHref = computed(() => `${getAppEntryTarget()}${props.departmentId}/dep/materials`)
+const imported = ref(false)
 const loading = ref(true)
 const loadError = ref('')
 const activeTab = ref<'catalog' | 'templates' | 'deliveries' | 'watchlist'>('catalog')
@@ -477,6 +486,7 @@ async function importTemplate(tpl: SupplierShopTemplate) {
       name: tpl.name,
     })
     toast.success(result.message || t('supplierShop.importTemplateSuccess'))
+    imported.value = true
   } catch (err: any) {
     toast.error(err?.response?.data?.error || t('supplierShop.importError'))
   } finally {
@@ -497,6 +507,7 @@ async function importDelivery(delivery: SupplierDelivery) {
   try {
     const result = await importSupplierDelivery(departmentId.value, delivery.id)
     toast.success(result.message || t('supplierShop.importSuccess'))
+    imported.value = true
     await loadDeliveries()
     await loadOpenDeliveryCount()
   } catch (err: any) {
@@ -527,6 +538,7 @@ async function importWatchlistItem(item: WatchlistItem) {
       qty: item.qty,
     })
     toast.success(t('supplierShop.importSuccess'))
+    imported.value = true
     const idx = watchlist.value.findIndex((w) => w.catalog_item_id === item.catalog_item_id)
     if (idx >= 0) {
       watchlist.value.splice(idx, 1)
@@ -550,7 +562,10 @@ watch(activeTab, (tab) => {
 
 watch(() => route.query.tab, syncTabFromRoute)
 
-watch(departmentId, () => loadCompaniesAndDeliveries())
+watch(departmentId, () => {
+  imported.value = false
+  void loadCompaniesAndDeliveries()
+})
 onMounted(() => {
   syncTabFromRoute()
   loadCompaniesAndDeliveries()
@@ -558,12 +573,15 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.shop-page {
-  max-width: 1100px;
+.shop-header h2 {
+  margin: 0;
+  font-size: 20px;
 }
 
-.shop-header h1 {
-  margin: 0;
+.data-table,
+.lines-table {
+  display: block;
+  overflow-x: auto;
 }
 
 .hint {

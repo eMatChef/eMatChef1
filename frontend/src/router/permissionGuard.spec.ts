@@ -49,7 +49,6 @@ describe('route meta requirePermission', () => {
     expect(router.resolve('/ga1/dep/settings/my-department/fixed-dates').meta.requirePermission).toBe(DP.CALENDAR_MANAGE)
     expect(router.resolve('/ga1/ga/closure').meta.requirePermission).toBe(GP.CLOSURE_VIEW)
     expect(router.resolve('/ga1/ga/my-assignments').meta.requirePermission).toBe(GP.OWN_ASSIGNMENTS_VIEW)
-    expect(router.resolve('/d1/dep/supplier-shop').meta.requirePermission).toBe(DP.SUPPLIER_SHOP_USE)
     for (const path of ['', '/kostenstellen', '/buchungen', '/materialkosten', '/abschreibung', '/budget']) {
       expect(router.resolve(`/d1/dep/accounting${path}`).meta.requirePermission, path).toBe(DP.ACCOUNTING_MANAGE)
     }
