@@ -1,6 +1,7 @@
 <template>
   <EDialog v-model="open" :title="t('publicCodeBlocks.misprint')" :max-width="460">
     <p>{{ t('publicCodeBlocks.misprintText') }}</p>
+    <p v-if="copies && copies > 1"><strong>{{ t('publicCodeBlocks.misprintSet', { copies }) }}</strong></p>
     <form class="misprint" @submit.prevent="submit">
       <ETextField v-model="code" :label="t('publicCodeBlocks.misprintCode')" hide-details />
       <ScanButton mode="qr" @detected="code = $event" />
@@ -21,7 +22,7 @@ import ScanButton from '@/components/common/scan/ScanButton.vue'
 import { EButton, EDialog, ETextField } from '@/components/form/base'
 
 /** Code eines unbrauchbaren Etiketts erfassen; Sperren und Ersetzen übernimmt die Seite. */
-defineProps<{ loading: boolean }>()
+defineProps<{ loading: boolean; copies?: number }>()
 const emit = defineEmits<{ submit: [code: string] }>()
 const open = defineModel<boolean>({ required: true })
 const { t } = useI18n()

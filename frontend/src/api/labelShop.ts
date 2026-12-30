@@ -20,7 +20,10 @@ export interface LabelOrder {
   number: string
   product_name: string
   size: BlankLabelSize
+  /** Etiketten insgesamt; je `copies` tragen denselben Code */
   quantity: number
+  copies: number
+  codes: number
   price_cents: number
   shipping_cents: number
   address: string
@@ -34,9 +37,11 @@ export interface LabelOrder {
   cancelled_at: string | null
 }
 
+/** Obergrenze wie im Backend (LabelOrderService::MAX_COPIES) */
+export const MAX_LABEL_COPIES = 10
+
 export interface LabelServiceOrder extends LabelOrder {
-  department_name: string | null
-  /** Frei bzw. frei und noch nicht gedruckt; 0 vor dem Annehmen */
+  /** Codes: frei bzw. frei und noch nicht gedruckt; 0 vor dem Annehmen */
   free: number
   unprinted: number
 }
@@ -44,8 +49,16 @@ export interface LabelServiceOrder extends LabelOrder {
 export const LABEL_SERVICE_TABS = ['new', 'print', 'ship', 'shipped', 'done'] as const
 export type LabelServiceTab = (typeof LABEL_SERVICE_TABS)[number]
 
-export interface LabelService {
+export interface LabelServiceGroup {
+  department_id: string
+  department_name: string | null
+  /** Summe der Etiketten */
+  labels: number
   orders: LabelServiceOrder[]
+}
+
+export interface LabelService {
+  groups: LabelServiceGroup[]
   /** Anzahl je Reiter; mit Suche die Treffer */
   counts: Record<LabelServiceTab, number>
   more: boolean
@@ -74,7 +87,7 @@ export async function getLabelShop(departmentId: string): Promise<LabelShop> {
 /** `total_cents` ist der angezeigte Gesamtpreis; hat er sich geändert, lehnt der Server ab. */
 export async function orderLabels(
   departmentId: string,
-  payload: { product_id: string; quantity: number; address: string; total_cents: number },
+  payload: { product_id: string; quantity: number; copies: number; address: string; total_cents: number },
 ): Promise<void> {
   await apiClient.post(`${shopUrl(departmentId)}/orders`, payload)
 }
@@ -104,16 +117,21 @@ export async function saveLabelProduct(id: string | null, payload: Omit<LabelPro
   else await apiClient.post(`${serviceUrl}/products`, payload)
 }
 
-export async function runLabelOrderAction(id: string, action: 'accept' | 'printed' | 'ship' | 'cancel'): Promise<void> {
-  await apiClient.post(`${orderUrl(id)}/${action}`)
+/** Eine oder mehrere Bestellungen desselben Departments; alle oder keine. */
+export async function runLabelOrderAction(ids: string[], action: 'accept' | 'printed' | 'ship', mixedAddresses = false): Promise<void> {
+  await apiClient.post(`${serviceUrl}/orders/${action}`, { ids, mixed_addresses: mixedAddresses })
+}
+
+export async function cancelLabelOrder(id: string): Promise<void> {
+  await apiClient.post(`${orderUrl(id)}/cancel`)
 }
 
 export async function setLabelOrderPaid(id: string, paid: boolean): Promise<void> {
   await apiClient.post(`${orderUrl(id)}/paid`, { paid })
 }
 
-export async function printLabelOrder(id: string, reprint: boolean): Promise<Blob> {
-  const { data } = await apiClient.post<Blob>(`${orderUrl(id)}/print`, { reprint }, { responseType: 'blob', timeout: 120_000 })
+export async function printLabelOrders(ids: string[], reprint: boolean): Promise<Blob> {
+  const { data } = await apiClient.post<Blob>(`${serviceUrl}/orders/print`, { ids, reprint }, { responseType: 'blob', timeout: 120_000 })
   return data
 }
 

@@ -74,7 +74,7 @@ final class AdminPublicCodeBlockController extends AbstractController
             return new JsonResponse(['error' => 'Unbekannte Etikettengrösse'], 400);
         }
         try {
-            $pdf = $this->blocks->print($id, ($data['reprint'] ?? false) === true, $user, fn (array $codes): string => $this->labels->render($codes, $size));
+            $pdf = $this->blocks->print([$id => 1], ($data['reprint'] ?? false) === true, $user, fn (array $codes): string => $this->labels->render($codes, $size));
         } catch (HttpExceptionInterface $e) {
             return new JsonResponse(['error' => $e->getMessage()], $e->getStatusCode());
         }

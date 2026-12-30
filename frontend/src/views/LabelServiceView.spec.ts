@@ -4,12 +4,12 @@ import { createApp, reactive } from 'vue'
 import { createI18n } from 'vue-i18n'
 import de from '@/locales/de.json'
 
-const mocks = vi.hoisted(() => ({ get: vi.fn(), action: vi.fn(), print: vi.fn(), route: { query: {} as Record<string, string> } }))
-vi.mock('@/api/labelShop', async (original) => ({ ...(await original<object>()), getLabelService: mocks.get, runLabelOrderAction: mocks.action, printLabelOrder: mocks.print }))
+const mocks = vi.hoisted(() => ({ get: vi.fn(), action: vi.fn(), print: vi.fn(), confirm: vi.fn(() => Promise.resolve(true)), route: { query: {} as Record<string, string> } }))
+vi.mock('@/api/labelShop', async (original) => ({ ...(await original<object>()), getLabelService: mocks.get, runLabelOrderAction: mocks.action, printLabelOrders: mocks.print }))
 vi.mock('@/api/publicCodeBlocks', async (original) => ({ ...(await original<object>()), saveLabelPdf: vi.fn() }))
 vi.mock('vue-router', () => ({ useRoute: () => mocks.route, useRouter: () => ({ replace: ({ query }: { query: Record<string, string> }) => { mocks.route.query = query } }) }))
 vi.mock('vuetify/components/VIcon', () => ({ VIcon: { render: () => null } }))
-vi.mock('@/composables/useConfirm', () => ({ useConfirm: () => ({ confirm: () => Promise.resolve(true) }) }))
+vi.mock('@/composables/useConfirm', () => ({ useConfirm: () => ({ confirm: mocks.confirm }) }))
 vi.mock('@/composables/useToast', () => ({ useToast: () => ({ success: vi.fn(), error: vi.fn() }) }))
 vi.mock('@/components/labels/MisprintDialog.vue', () => ({ default: { render: () => null } }))
 vi.mock('@/components/layout/ELoadingState.vue', () => ({ default: { render: () => null } }))
@@ -25,13 +25,13 @@ vi.mock('@/components/form/base', async () => {
 
 import LabelServiceView from './LabelServiceView.vue'
 
-const order = (data: object) => ({ id: 'o1', number: 'AB12CD34', product_name: 'Polyester', size: '50x25', quantity: 100, price_cents: 1000, shipping_cents: 700, address: 'Weg 1', status: 'accepted', created_at: '2026-12-30T08:00:00+00:00', accepted_at: null, printed_at: null, shipped_at: null, received_at: null, paid_at: null, cancelled_at: null, department_name: 'Pfadi Test', free: 100, unprinted: 100, ...data })
-const answer = (row: object) => ({ orders: [order(row)], counts: { new: 3, print: 1, ship: 0, shipped: 12, done: 40 }, more: false, products: [] })
+const order = (data: object) => ({ id: 'o1', number: 'ET-2026-AB12CD34', product_name: 'Polyester', size: '50x25', quantity: 100, copies: 1, codes: 100, price_cents: 1000, shipping_cents: 700, address: 'Weg 1', status: 'accepted', created_at: '2026-12-30T08:00:00+00:00', accepted_at: null, printed_at: null, shipped_at: null, received_at: null, paid_at: null, cancelled_at: null, free: 100, unprinted: 100, ...data })
+const answer = (...rows: object[]) => ({ groups: [{ department_id: 'd1', department_name: 'Pfadi Test', labels: 100 * rows.length, orders: rows.map(order) }], counts: { new: 3, print: 1, ship: 0, shipped: 12, done: 40 }, more: false, products: [] })
 let app: ReturnType<typeof createApp> | undefined
 
-async function mount(row: object, tab = 'print') {
+async function mount(row: object | object[], tab = 'print') {
   mocks.route = reactive({ query: { tab } })
-  mocks.get.mockResolvedValue(answer(row))
+  mocks.get.mockResolvedValue(answer(...[row].flat()))
   const el = document.createElement('div')
   app = createApp(LabelServiceView).use(createI18n({ legacy: false, locale: 'de', messages: { de } as never }))
   app.mount(el)
@@ -56,10 +56,10 @@ describe('Etikettenservice', () => {
     mocks.get.mockResolvedValue(answer({ unprinted: 0 }))
     button(el, 'PDF drucken')?.click()
     await vi.waitFor(() => expect(button(el, 'Als gedruckt markieren')).toBeTruthy())
-    expect(mocks.print).toHaveBeenCalledWith('o1', false)
+    expect(mocks.print).toHaveBeenCalledWith(['o1'], false)
     expect(mocks.action).not.toHaveBeenCalled()
     button(el, 'Als gedruckt markieren')?.click()
-    await vi.waitFor(() => expect(mocks.action).toHaveBeenCalledWith('o1', 'printed'))
+    await vi.waitFor(() => expect(mocks.action).toHaveBeenCalledWith(['o1'], 'printed', false))
   })
 
   it('offers shipping only for printed orders and shows the history when opened', async () => {
@@ -69,5 +69,23 @@ describe('Etikettenservice', () => {
     el.querySelector<HTMLButtonElement>('[aria-expanded="false"]')?.click()
     await vi.waitFor(() => expect(button(el, 'Nochmals drucken')).toBeTruthy())
     expect(el.querySelector('ol')?.textContent).toContain('Gedruckt')
+  })
+
+  it('asks before orders with different addresses are shipped together', async () => {
+    const ready = { unprinted: 0, printed_at: '2026-12-30T09:00:00+00:00' }
+    const el = await mount([ready, { ...ready, id: 'o2', address: 'Weg 2' }], 'ship')
+    expect(el.textContent).toContain('2 Aufträge · 200 Etiketten')
+    expect(el.textContent).toContain('2 verschiedene Lieferadressen')
+    expect(button(el, 'Versendet')).toBeUndefined()
+    button(el, 'Alle versenden')?.click()
+    await vi.waitFor(() => expect(mocks.action).toHaveBeenCalledWith(['o1', 'o2'], 'ship', true))
+    expect(mocks.confirm).toHaveBeenCalled()
+  })
+
+  it('prints one PDF per label size', async () => {
+    const el = await mount([{ copies: 5, codes: 20, unprinted: 20 }, { id: 'o2', size: '76x25' }])
+    expect(button(el, 'Zusammen drucken (100 Etiketten, 76 × 25 mm)')).toBeTruthy()
+    button(el, 'Zusammen drucken (100 Etiketten, 50 × 25 mm)')?.click()
+    await vi.waitFor(() => expect(mocks.print).toHaveBeenCalledWith(['o1'], false))
   })
 })
