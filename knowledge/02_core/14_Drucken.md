@@ -1,6 +1,6 @@
 # 14 Drucken
 
-Etiketten und A4-Blätter für Material, Aktivitäten, Werkstatt und Lagerorte. Stand Code 2026-12-29. Die PDF-Erzeugung selbst steht in [10](./10_PDF-Erzeugung.md), Inhalt und Adresse der QR-Codes in [02](./02_Public-Codes-und-QR.md).
+Etiketten und A4-Blätter für Material, Aktivitäten, Werkstatt und Lagerorte. Stand Code 2026-12-30. Die PDF-Erzeugung selbst steht in [10](./10_PDF-Erzeugung.md), Inhalt und Adresse der QR-Codes in [02](./02_Public-Codes-und-QR.md).
 
 ## Verantwortung und Grenzen
 
@@ -13,32 +13,32 @@ Etiketten und A4-Blätter für Material, Aktivitäten, Werkstatt und Lagerorte. 
 | Art | Zweck | Inhalt | Stand |
 | --- | --- | --- | --- |
 | Etikette | aufkleben und scannen | QR, Bezeichnung, Code | `IMPLEMENTIERT` (Einschränkungen unten) |
-| Blatt A4 | mitnehmen, abhaken, ablegen | Inhalt des Eintrags und QR | `ENTSCHIEDEN`, nicht gebaut |
+| Blatt A4 | mitnehmen, abhaken, ablegen | Inhalt des Eintrags und QR | `IMPLEMENTIERT` für Aktivität und Werkstatt, Inhaltsliste der Kombo offen |
 
 ## Ist
 
-- `IMPLEMENTIERT` Druckerkatalog mit den Familien Brother QL, TSC und Büro A4 (`Entity/PrintDeviceModel.php`), Etikettenmedien (`PrintMedia`), Drucker des Departments (`DepartmentPrintPreset`) und Designs (`PrintLayout`). Verwaltung in den Einstellungen (`DepartmentPrintSettingsPanel.vue`) und auf der Druckseite (`TasksPrintView.vue`, Tab «Layouts»).
-- `IMPLEMENTIERT` Druckdialog `PrintJobDialog.vue` (`usePrintJob`): Drucker, Design, Felder, Startzelle auf dem Bogen, Vorschau.
+- `IMPLEMENTIERT` Druckerkatalog mit den Familien Brother QL, TSC und Büro A4 (`Entity/PrintDeviceModel.php`), Etikettenmedien (`PrintMedia`), Drucker des Departments (`DepartmentPrintPreset`) und Designs (`PrintLayout`). Verwaltung in den Einstellungen (`DepartmentPrintSettingsPanel.vue`) und auf der Druckseite (`TasksPrintView.vue`, Tab «Meine Drucker»).
+- `IMPLEMENTIERT` (2026-12-30) Drucker anlegen: zuerst die Art, beim Etikettendrucker danach Suche über USB (`usbPrinter.ts`, liest nur den Gerätenamen und druckt nie) oder Wahl aus der Liste. Neue Etikettendrucker bekommen ein Startlayout, jeder Drucker hat einen Testdruck, je Art gibt es einen Standard. Anlegen und Ändern prüft das Backend (`PrintCatalogService::canManageDepartment`). Test: `PrinterSetupIntegrationTest`.
+- `IMPLEMENTIERT` (2026-12-30) Ein Druckweg: Der Browser erzeugt ein PDF in Etiketten- bzw. Bogengrösse und öffnet den Druckdialog des Systems (`renderPrintLayout.ts`). Den USB-Direktdruck gibt es nicht mehr.
+- `IMPLEMENTIERT` (2026-12-30) Druckdialog `PrintJobDialog.vue`: Papier, Bogen oder Etikettenband als Karten, bei Endlosband die Länge, Startzelle auf dem Bogen, Vorschau wie im Druck. Ohne eigenes Design gilt ein Startlayout nur für den Auftrag.
+- `IMPLEMENTIERT` (2026-12-30) Stile Kiste, Regal/Gestell, Material gross und Material klein (`labelStyles.ts`), dazu die bisherige Darstellung. Bezeichnung, Zusatzzeile, Schriftgrösse, fett und Ausrichtung gelten je Auftrag und ändern den Eintrag nicht. Die Schrift füllt das Feld (`fitText.ts`), das gilt auch für früher gespeicherte Designs. QR mit Fehlerkorrektur H und Hinweis unter 20 mm.
+- `IMPLEMENTIERT` (2026-12-30) A4-Blätter Packliste (`ActivityPackListPdf`) und Auftragsblatt (`WorkshopTicketPdf`), siehe [10](./10_PDF-Erzeugung.md). Test: `PrintSheetsIntegrationTest`.
 - `IMPLEMENTIERT` QR-Etiketten für Chargen, physische Kombos (über die verknüpfte Kiste), Aktivitäten, Werkstatt-Tickets und Lagerorte. Aktivität und Werkstatt-Ticket werden einzeln aus der Detailansicht gedruckt.
-- `IMPLEMENTIERT` Der Druckkorb (`PrintTaskItem`, `PrintTaskController`) sammelt Etiketten aus allen Bereichen. Schreiben braucht `material.manage`.
-- `IMPLEMENTIERT` Büro- und TSC-Drucker: Der Browser erzeugt ein PDF in Etiketten- bzw. Bogengrösse und öffnet den Druckdialog des Systems (`frontend/src/print/renderPrintLayout.ts`).
+- `IMPLEMENTIERT` Der Druckkorb (`PrintTaskItem`, `PrintTaskController`) sammelt Etiketten aus allen Bereichen. Schreiben braucht `material.manage`. Nach dem Drucken fragt die App «Hat es geklappt?» und nimmt die Einträge erst bei Ja heraus.
 - `IMPLEMENTIERT` PDF-Export für Material- und Lager-QR in einem festen Raster 3 × 4 auf A4 (`MaterialQrPdfService`), unabhängig vom gewählten Drucker.
 
-### Bekannte Mängel
+### Bekannte Grenzen
 
-Am Code geprüft, nicht an einem Gerät.
-
-| Mangel | Stelle |
+| Grenze | Stelle |
 | --- | --- |
-| Der USB-Direktdruck auf Brother QL sendet die Rasterzeilen mit falscher Byte-Reihenfolge (`67 nn 00` statt `67 00 nn`) und nicht in der festen Zeilenbreite von 90 Bytes; Angaben zu Medium und Schnitt fehlen. | `frontend/src/print/brotherQlUsb.ts` |
-| Der USB-Direktdruck braucht einen Browser mit WebUSB und einen USB-Anschluss. Unter Windows kann der normale Druckertreiber den Zugriff sperren. | `frontend/src/print/printJob.ts` |
-| Die Schnittlänge des Druckers für Endlosrollen kommt beim Druck nicht an; es gilt die Standardlänge des Mediums. | `PrintLayoutService::serialize` (Parameter `cutLengthMm` wird nie übergeben) |
-| Ohne ein passendes Design lässt sich mit einem neuen Drucker nicht drucken. | `PrintJobDialog.vue` |
-| Nach dem Drucken bleiben die Einträge im Druckkorb, bis man sie von Hand als gedruckt markiert. | `TasksPrintView.vue` |
+| Für die Avery-Bogen im Katalog fehlen Ränder und Abstände. Es gilt Abstand 0, zentriert; Bogen mit Lücken drucken vermutlich verschoben. | `PrintSheetGeometry`, Tabelle `print_media` |
+| Im Druckkorb wird der Stil «Kiste» nicht vorgewählt, Kisten sind dort nicht erkennbar. | `PrintTaskItem` |
+| Das eingelegte Band erkennt eMatChef nicht. Es muss im Dialog und im Druckertreiber gleich eingestellt sein. | `PrintJobDialog.vue` |
+| Ab rund 500 Zeilen reicht der Speicher (128 MB) für die Packliste nicht. | `ActivityPackListPdf` |
 
 ## Entscheide zum Umbau
 
-`ENTSCHIEDEN` (Entscheid PO, 2026-12-29), umgesetzt ist davon noch nichts.
+`ENTSCHIEDEN` (Entscheid PO, 2026-12-29). Gebaut ist, was oben unter «Ist» steht. Offen sind Sammeldruck (#581), Inhaltsliste der Kombo (#582), restlicher Layouteditor (#583) und Druckprogramm (#584).
 
 ### Druckweg
 
@@ -84,6 +84,8 @@ Fest gestaltet, nicht im Layouteditor, ohne Preise, mit QR oben rechts, über de
 | Layouts gestalten | Ja | Nein | Nein |
 | Etiketten drucken, Druckkorb | Ja | Nur Etikette der eigenen Aktivität | Nein |
 | A4-Blätter drucken | Ja | Ja | Ja |
+
+Die Etikette der eigenen Aktivität für die verantwortliche Person gehört zu #581.
 
 ## Offen
 
