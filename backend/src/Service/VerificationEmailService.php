@@ -581,8 +581,10 @@ class VerificationEmailService
         $esc = static fn (string $v): string => nl2br(htmlspecialchars($v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));
         $detailsHtml = '';
         foreach ($rows as [$label, $value]) {
-            $detailsHtml .= '<tr><td style="padding:10px 16px;font-size:13px;color:#64748b;white-space:nowrap;vertical-align:top;">' . $esc($label)
-                . '</td><td style="padding:10px 16px;font-size:14px;font-weight:600;color:#0f172a;">' . $esc($value) . '</td></tr>';
+            // Trennlinie vor jeder Bestellung
+            $line = $label === $cfg('label_number') ? 'border-top:1px solid #e2e8f0;' : '';
+            $detailsHtml .= '<tr><td style="' . $line . 'padding:10px 8px 10px 16px;font-size:13px;color:#64748b;vertical-align:top;">' . $esc($label)
+                . '</td><td style="' . $line . 'padding:10px 16px 10px 8px;font-size:14px;font-weight:600;color:#0f172a;word-break:break-word;">' . $esc($value) . '</td></tr>';
         }
 
         $email = (new Email())
