@@ -5,7 +5,7 @@
     :selected-id="selectedId"
     :selected-extra-label="selectedId ? '' : modelValue"
     primary-type="supplier"
-    inline-create-label-key="components.materialCreateWizard.createManufacturerNamed"
+    inline-create-label-key="components.materialDetail.manufacturerCreateNamed"
     :input-id="inputId"
     :placeholder="t('components.materialDetail.manufacturerSearchPlaceholder')"
     :add-button-title="t('components.materialDetail.manufacturerAddTitle')"

@@ -298,10 +298,10 @@ onUnmounted(() => {
 .category-inline-btn {
   position: absolute;
   right: 8px;
-  bottom: 6px;
-  width: 30px;
-  height: 30px;
-  min-height: 30px;
+  bottom: 5px;
+  width: 26px;
+  height: 26px;
+  min-height: 26px;
   margin: 0;
 }
 
