@@ -34,6 +34,7 @@ final class MailTemplateContentStore
         'admin_join_request.midata_department_created',
         'public.found_item_contact',
         'security.notification',
+        'label_order.notification',
     ];
 
     public function __construct(

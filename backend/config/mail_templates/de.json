@@ -109,6 +109,11 @@
       "description": "Wird bei Kontakt ueber den oeffentlichen QR-/Material-Link versendet (an die Abteilungs-Kontaktadresse).",
       "body_preview": "Artikel, Abteilung, Public-Link, Nachricht des Absenders (Platzhalter: {{material_name}}, {{message}}, …)."
     },
+    "label_order.notification": {
+      "title": "Etikettenservice - Stand einer Bestellung",
+      "description": "Eine Vorlage für alle Mails zu Etikettenbestellungen: an die bestellende Person bei bestellt, angenommen, versendet und storniert, an den Etikettenservice bei einer neuen Bestellung. Je Ereignis Titel und Text in event_<ereignis>_title/_text.",
+      "body_preview": "Hallo {{display_name}},\n\n{{event_text}}\n\nBestellnummer: AB12CD34\nMenge: 100 × Polyester-Etikett\n\n{{order_url}}"
+    },
     "security.notification": {
       "title": "Sicherheit - Sicherheitsmail",
       "description": "Eine Vorlage für alle Sicherheitsmails (docs/authentication-security.md §19): Anmeldung auf neuem Gerät, Fehlversuche, Passwort, E-Mail-Adressen, Passkeys, TOTP, verbundene Anmeldungen, Wiederherstellungscodes. Je Ereignis Titel und Text in event_<ereignis>_title/_text; Knopf «Das war ich nicht» mit signiertem Link (7 Tage).",
@@ -244,6 +249,32 @@
     "subject": "[eMatChef] Hinweis: Artikel gefunden – {{material_name}}",
     "text_body": "Jemand hat ueber den oeffentlichen QR-Link einen Hinweis gesendet.\n\nArtikel: {{material_name}}\nAbteilung: {{department_name}}\n{{serial_block}}Public-Link: {{public_url}}\nPublic-Code: {{public_code}}\n\nNachricht:\n{{message}}\n\nAbsender:\n{{sender_lines}}",
     "html": {}
+  },
+  "label_order.notification": {
+    "subject": "{{event_title}} – eMatChef",
+    "text_body": "Hallo {{display_name}},\n\n{{event_text}}\n\n{{details}}\n\nBestellung ansehen:\n{{order_url}}\n\n{{footer_note}}",
+    "html": {
+      "eyebrow": "Etiketten",
+      "greeting_word": "Hallo",
+      "label_number": "Bestellnummer:",
+      "label_department": "Department:",
+      "label_product": "Menge:",
+      "label_total": "Total:",
+      "label_address": "Lieferadresse:",
+      "cta_label": "Bestellung ansehen",
+      "link_hint": "Falls der Button nicht funktioniert, nutze diesen Link:",
+      "footer_note": "Du erhältst diese Mail, weil du Etiketten bestellt hast oder Bestellungen bearbeitest.",
+      "event_submitted_title": "Etikettenbestellung {{number}} erhalten",
+      "event_submitted_text": "Danke, eure Bestellung ist bei uns angekommen. Du hörst von uns, sobald wir sie annehmen.",
+      "event_accepted_title": "Etikettenbestellung {{number}} angenommen",
+      "event_accepted_text": "Wir haben eure Bestellung angenommen und drucken jetzt eure Etiketten.",
+      "event_shipped_title": "Etikettenbestellung {{number}} versendet",
+      "event_shipped_text": "Eure Etiketten sind unterwegs. Bestätige den Eingang im Shop, sobald sie da sind.",
+      "event_cancelled_title": "Etikettenbestellung {{number}} storniert",
+      "event_cancelled_text": "Diese Bestellung wurde storniert. Es entstehen keine Kosten.",
+      "event_new_title": "Neue Etikettenbestellung {{number}}",
+      "event_new_text": "{{department_name}} hat Etiketten bestellt. Nimm die Bestellung im Etikettenservice an."
+    }
   },
   "security.notification": {
     "subject": "{{event_title}} – eMatChef",
