@@ -127,6 +127,22 @@
         <span class="nav-label" :class="{ visible: showNavLabels }">{{ t('sidebar.website') }}</span>
       </router-link>
 
+      <!-- Etikettenservice: Superadmin / Freigabe; Zahl = neue Bestellungen -->
+      <router-link
+        v-if="!isPendingAssignmentRoute && authStore.canRunLabelService"
+        to="/etikettenservice"
+        class="nav-item"
+        :class="{ active: $route.path.startsWith('/etikettenservice') }"
+        :title="labelServiceTitle"
+      >
+        <span class="nav-icon-wrap">
+          <v-icon icon="mdi-qrcode" class="nav-icon nav-icon--mdi" size="20" />
+          <span v-if="newLabelOrders > 0 && !showNavLabels" class="nav-badge nav-badge--rail">{{ newLabelOrders }}</span>
+        </span>
+        <span class="nav-label" :class="{ visible: showNavLabels }">{{ t('sidebar.labelService') }}</span>
+        <span v-if="newLabelOrders > 0 && showNavLabels" class="nav-badge">{{ newLabelOrders }}</span>
+      </router-link>
+
       <div
         v-if="!isPendingAssignmentRoute && hasGlobalAdminAccess && showStandardDeptSidebarLinks"
         class="nav-divider"
@@ -526,17 +542,6 @@
         <span class="nav-label" :class="{ visible: showNavLabels }">{{ t('sidebar.statistics') }}</span>
       </router-link>
 
-      <!-- Lieferanten-Shop (MW/DC, nur wenn Katalog-Artikel vorhanden) -->
-      <router-link
-        v-if="!isPendingAssignmentRoute && !isAdminDashboardRoute && showSupplierShopNav && hasDepartmentContext && !isGrossanlassDept"
-        :to="getLink('/dep/supplier-shop')"
-        class="nav-item"
-        :class="{ active: $route.path.includes('/supplier-shop') }"
-      >
-        <v-icon icon="mdi-store" class="nav-icon nav-icon--mdi" size="20" />
-        <span class="nav-label" :class="{ visible: showNavLabels }">{{ t('sidebar.supplierShop') }}</span>
-      </router-link>
-
       </div>
 
       <router-link
@@ -659,7 +664,7 @@ import {
 } from '@/utils/departmentOnboarding'
 import EmcLogoMark from '@/components/brand/EmcLogoMark.vue'
 import { isDevToolsEnvironment } from '@/utils/devEnvironmentBanner'
-import { getSupplierShopAvailability } from '@/api/supplierShop'
+import { countNewLabelOrders, newLabelOrders } from '@/api/labelShop'
 const route = useRoute()
 const { t } = useI18n()
 const authStore = useAuthStore()
@@ -1171,33 +1176,14 @@ const showGrossanlassWorkshopMenu = computed(() => {
   return can(GP.PROCUREMENT_MANAGE)
 })
 
-/** Lieferanten-Shop: Materialwart / Departmentchef */
-const showSupplierShopLink = computed(() => !isSuperAdmin.value && can(DP.SUPPLIER_SHOP_USE))
-
-const supplierShopHasArticles = ref(false)
-
-const showSupplierShopNav = computed(
-  () => showSupplierShopLink.value && supplierShopHasArticles.value,
+/** Neue Etikettenbestellungen: beim Laden, beim Öffnen und beim Verlassen des Etikettenservice. */
+const labelServiceTitle = computed(() =>
+  newLabelOrders.value > 0 ? t('sidebar.labelServiceNew', { count: newLabelOrders.value }) : t('sidebar.labelService'),
 )
-
-async function refreshSupplierShopAvailability() {
-  const depId = departmentId.value
-  if (!depId || !showSupplierShopLink.value || isGrossanlassDept.value) {
-    supplierShopHasArticles.value = false
-    return
-  }
-  try {
-    const result = await getSupplierShopAvailability(depId)
-    supplierShopHasArticles.value = !!result.has_articles
-  } catch {
-    supplierShopHasArticles.value = false
-  }
-}
-
 watch(
-  [departmentId, showSupplierShopLink, isGrossanlassDept],
-  () => {
-    void refreshSupplierShopAvailability()
+  [() => authStore.canRunLabelService, () => route.path.startsWith('/etikettenservice')],
+  async ([allowed]) => {
+    newLabelOrders.value = allowed ? await countNewLabelOrders().catch(() => 0) : 0
   },
   { immediate: true },
 )

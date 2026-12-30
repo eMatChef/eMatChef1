@@ -33,12 +33,15 @@ use App\Service\JsPdfCatalogSyncService;
 use App\Service\Material\MaterialBatchOwnershipService;
 use App\Service\Material\MaterialItemPhotoService;
 use App\Service\Media\MediaPhotoNormalizer;
+use App\Service\Public\PublicCodeBlockService;
 use App\Service\Public\PublicCodeService;
 use App\Service\Workshop\WorkshopComboPartsService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
@@ -59,6 +62,7 @@ class MaterialController extends AbstractController
         private WorkshopComboPartsService $workshopComboParts,
         private MaterialStockService $stock,
         private BatchStorageMoveService $batchStorageMove,
+        private PublicCodeBlockService $publicCodeBlocks,
     ) {}
 
     /**
@@ -477,6 +481,11 @@ class MaterialController extends AbstractController
     #[IsGranted('ROLE_USER')]
     public function create(Request $request): JsonResponse
     {
+        return $this->allOrNothing(fn (): JsonResponse => $this->createMaterial($request));
+    }
+
+    private function createMaterial(Request $request): JsonResponse
+    {
         $data = json_decode($request->getContent(), true);
 
         // Validierung
@@ -503,6 +512,9 @@ class MaterialController extends AbstractController
             ->find($data['department_id']);
         if (!$department) {
             return new JsonResponse(['error' => 'Department nicht gefunden'], 404);
+        }
+        if ($this->scannedLabel($data) !== null && (!empty($data['serial_numbers']) || (int) ($data['initial_qty'] ?? 0) <= 0)) {
+            return new JsonResponse(['error' => 'Ein Etikett gehört zu einem Anfangsbestand oder zu einer Seriennummer'], 400);
         }
 
         try {
@@ -667,7 +679,12 @@ class MaterialController extends AbstractController
                 }
                 
                 foreach ($data['serial_numbers'] as $index => $serialEntry) {
-                    if (empty($serialEntry['serial_number'])) continue;
+                    if (empty($serialEntry['serial_number'])) {
+                        if ($this->scannedLabel($serialEntry) !== null) {
+                            throw new BadRequestHttpException('Zum gescannten Etikett fehlt die Seriennummer');
+                        }
+                        continue;
+                    }
                     
                     $batch = new MaterialBatch();
                     $batch->setMaterialItem($material);
@@ -765,6 +782,7 @@ class MaterialController extends AbstractController
                     }
                     
                     $this->stock->receive($batch, 1);
+                    $this->assignScannedLabel($batch, $serialEntry);
                     $this->publicCodeService->ensureBatchPublicCode($batch, $this->getActorUserId());
                 }
                 $this->entityManager->flush();
@@ -857,6 +875,7 @@ class MaterialController extends AbstractController
                 $this->applyBatchPackAndLengthFromPayload($batch, $data, $material);
 
                 $this->stock->receive($batch, (int)$data['initial_qty']);
+                $this->assignScannedLabel($batch, $data);
                 if (!$this->shouldSkipBatchPublicCode($material, $batch)) {
                     $this->publicCodeService->ensureBatchPublicCode($batch, $this->getActorUserId());
                 }
@@ -868,6 +887,8 @@ class MaterialController extends AbstractController
 
             return new JsonResponse($this->serializeMaterial($material, true), 201);
 
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (\Exception $e) {
             return new JsonResponse([
                 'error' => 'Fehler beim Erstellen des Materials: ' . $e->getMessage()
@@ -2118,6 +2139,11 @@ class MaterialController extends AbstractController
     #[IsGranted('ROLE_USER')]
     public function addBatch(string $id, Request $request): JsonResponse
     {
+        return $this->allOrNothing(fn (): JsonResponse => $this->addBatchToMaterial($id, $request));
+    }
+
+    private function addBatchToMaterial(string $id, Request $request): JsonResponse
+    {
         $material = $this->entityManager->getRepository(MaterialItem::class)->find($id);
         
         if (!$material) {
@@ -2144,6 +2170,9 @@ class MaterialController extends AbstractController
         // Serialisiert + qty > 1: Mehrere Batches mit Seriennummern erstellen
         if ($material->getTrackingType() === 'serialized' && (int) $data['qty'] > 1) {
             $serialEntries = $this->buildSerialEntriesForAddBatch($data);
+            if ($this->scannedLabel($data) !== null) {
+                return new JsonResponse(['error' => 'Bei mehreren Seriennummern gehört das Etikett zu einer Seriennummer'], 400);
+            }
             if ($serialEntries !== null) {
                 return $this->addSerializedBatches($material, $data, $serialEntries);
             }
@@ -2248,6 +2277,7 @@ class MaterialController extends AbstractController
             }
 
             $this->stock->receive($batch, (int)$data['qty']);
+            $this->assignScannedLabel($batch, $data);
             if (!$this->shouldSkipBatchPublicCode($material, $batch)) {
                 $this->publicCodeService->ensureMaterialPublicCode($material, $this->getActorUserId());
                 $this->publicCodeService->ensureBatchPublicCode($batch, $this->getActorUserId());
@@ -2300,6 +2330,8 @@ class MaterialController extends AbstractController
             }
             return new JsonResponse($response, 201);
 
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (\Exception $e) {
             return new JsonResponse([
                 'error' => 'Fehler beim Hinzufügen des Batches: ' . $e->getMessage()
@@ -2309,7 +2341,7 @@ class MaterialController extends AbstractController
 
     /**
      * Baut serial_entries aus Request-Daten für addBatch (serialisiert, qty > 1).
-     * @return array<int, array{serial_number: string, label: ?string}>|null wenn nicht anwendbar
+     * @return array<int, array{serial_number: string, label: ?string, is_container?: bool, public_code?: string}>|null wenn nicht anwendbar
      */
     private function buildSerialEntriesForAddBatch(array $data): ?array
     {
@@ -2324,6 +2356,9 @@ class MaterialController extends AbstractController
                     $row = ['serial_number' => $sn, 'label' => $label !== '' ? $label : null];
                     if (array_key_exists('is_container', $entry)) {
                         $row['is_container'] = (bool) $entry['is_container'];
+                    }
+                    if (($code = $this->scannedLabel($entry)) !== null) {
+                        $row['public_code'] = $code;
                     }
                     $entries[] = $row;
                 }
@@ -2546,6 +2581,7 @@ class MaterialController extends AbstractController
                     'batch.barcode_tag' => ['old' => null, 'new' => $batch->getBarcodeTag()],
                 ], $batch->getId());
 
+                $this->assignScannedLabel($batch, $entry);
                 if (!$this->shouldSkipBatchPublicCode($material, $batch)) {
                     $this->publicCodeService->ensureMaterialPublicCode($material, $this->getActorUserId());
                     $this->publicCodeService->ensureBatchPublicCode($batch, $this->getActorUserId());
@@ -2581,6 +2617,9 @@ class MaterialController extends AbstractController
         } catch (\Throwable $e) {
             if ($connection->isTransactionActive()) {
                 $connection->rollBack();
+            }
+            if ($e instanceof HttpExceptionInterface) {
+                throw $e;
             }
             return new JsonResponse(['error' => 'Fehler beim Hinzufügen der Chargen: ' . $e->getMessage()], 500);
         }
@@ -5057,6 +5096,57 @@ class MaterialController extends AbstractController
         $user = $this->getUser();
 
         return $user instanceof User ? $user->getId() : null;
+    }
+
+    /**
+     * Alles in einer Transaktion: Bei jeder Fehlerantwort bleibt nichts zurück, auch kein verbrauchtes Etikett.
+     *
+     * @param \Closure(): JsonResponse $write
+     */
+    private function allOrNothing(\Closure $write): JsonResponse
+    {
+        $connection = $this->entityManager->getConnection();
+        $connection->beginTransaction();
+        try {
+            $response = $write();
+        } catch (HttpExceptionInterface $e) {
+            $response = new JsonResponse(['error' => $e->getMessage()], $e->getStatusCode());
+        } catch (\Throwable $e) {
+            $connection->rollBack();
+            throw $e;
+        }
+        if ($response->getStatusCode() >= 400) {
+            $connection->rollBack();
+        } else {
+            $connection->commit();
+        }
+
+        return $response;
+    }
+
+    /** @param array<string, mixed> $data */
+    private function scannedLabel(array $data): ?string
+    {
+        $code = $data['public_code'] ?? null;
+
+        return \is_string($code) && trim($code) !== '' ? $code : null;
+    }
+
+    /**
+     * Vorgedrucktes Etikett aus dem Vorrat binden, bevor `ensureBatchPublicCode()` sonst einen neuen Code erzeugt.
+     *
+     * @param array<string, mixed> $data
+     */
+    private function assignScannedLabel(MaterialBatch $batch, array $data): void
+    {
+        $code = $this->scannedLabel($data);
+        if ($code === null) {
+            return;
+        }
+        $user = $this->getUser();
+        \assert($user instanceof User);
+        $this->entityManager->flush();
+        $this->publicCodeBlocks->assignToBatch($code, $batch, $user);
     }
 
     /** Schreibende Material-Endpunkte: im Department nur MW/DC (Recht `material.manage`). */

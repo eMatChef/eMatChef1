@@ -77,6 +77,7 @@ const KIND_LABELS: Record<string, string> = {
   'admin_join_request.manager_notify': 'mail.log.kinds.adminJoinRequestManagerNotify',
   'admin_join_request.midata_department_created': 'mail.log.kinds.midataDepartmentCreated',
   'js_order.coach': 'mail.log.kinds.jsOrderCoach',
+  'label_order.notification': 'mail.log.kinds.labelOrder',
   'public.found_item_contact': 'mail.log.kinds.publicFoundItem',
   'mail.outbound': 'mail.log.kinds.mailOutbound',
   'mail.test': 'mail.log.kinds.mailTest',

@@ -9,7 +9,7 @@ Lieferfirmen, Lieferanten-Shop, Lieferungen, Nutzung von Material. Gilt, wie es 
 
 ## Fachlicher Ablauf
 
-1. **Lieferant finden:** Das Department sucht im Lieferanten-Shop Firmen, Kataloge, Reparaturfirmen, Vorlagen.
+1. **Lieferant finden:** Das Department sucht auf `shop.ematchef.ch` (angemeldet) Firmen, Kataloge, Reparaturfirmen, Vorlagen.
 2. **Übernehmen:** Katalog und Vorlagen werden importiert; Lieferungen (Entwurf, eingereicht, importiert, storniert) werden eingebucht.
 3. **Lieferfirma:** Eine Lieferfirma hat ein eigenes Portal mit Profil, Team, Katalog, Lieferungen, Vorlagen, Reparaturen und Reparaturvorlagen.
 
@@ -22,7 +22,7 @@ Lieferfirmen, Lieferanten-Shop, Lieferungen, Nutzung von Material. Gilt, wie es 
 ## Ist
 
 - `IMPLEMENTIERT` Backend: `DepartmentSupplierShopController`, `DepartmentSupplierDeliveryController`, `Supplier*Controller`, `SupplierCompany`, `SupplierCatalogItem`, `SupplierDelivery`.
-- `IMPLEMENTIERT` Frontend: `SupplierShopView`, `views/supplier/`.
+- `IMPLEMENTIERT` Frontend: `ShopHomeView` mit `SupplierShopPanel` (Shop-Host), `views/supplier/`.
 - `GEPLANT` Ausleihe zwischen Departments (Offenstellen im Department, Suche und Anfrage): im Code nicht vorhanden ([02_core/07](../02_core/07_Material-Bestand-und-Chargen.md)).
 - `GEPLANT` Favoriten Department ↔ Firma, Firmen-eigene Reparaturvorlagen, Reparaturauftrag mit mehreren Tickets und Kostendach, Firmen-API ([docs/supplier/reparaturen-firmen.md](../../docs/supplier/reparaturen-firmen.md)).
 

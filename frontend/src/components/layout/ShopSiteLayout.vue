@@ -29,8 +29,9 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted } from 'vue'
+import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute } from 'vue-router'
 import EmcLogoMark from '@/components/brand/EmcLogoMark.vue'
 import { EButton } from '@/components/form/base'
 import PublicSiteFooter from '@/components/public/PublicSiteFooter.vue'
@@ -38,14 +39,16 @@ import PublicUserIdentityChip from '@/components/public/PublicUserIdentityChip.v
 import { useAuthStore } from '@/stores/auth'
 import { getAppEntryTarget, getAppLoginTarget } from '@/utils/appLoginUrl'
 
-// Rahmen des Weiterverkaufs-Shops: derselbe schlanke Kopf wie die QR-Seiten (Logo, Login bzw. Benutzer-Chip).
+// Rahmen des Shops: derselbe schlanke Kopf wie die QR-Seiten (Logo, Login bzw. Benutzer-Chip).
 const { t } = useI18n()
 const authStore = useAuthStore()
-const loginHref = getAppLoginTarget()
+const route = useRoute()
+// Nach der Anmeldung zurück auf dieselbe Shop-Seite.
+const loginHref = computed(() => getAppLoginTarget(route.fullPath))
 const appEntryHref = getAppEntryTarget()
 
 onMounted(() => {
-  void authStore.loadUserSessionFromCookie(true)
+  void authStore.loadUserSessionFromCookie()
 })
 </script>
 

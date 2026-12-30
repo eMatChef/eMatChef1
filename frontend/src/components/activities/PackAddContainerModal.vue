@@ -160,7 +160,7 @@ async function applyScannedBatch(raw: string): Promise<void> {
     const resolved = await resolveQr(parsed.code)
     const target = toScanTarget(resolved, resolved.department?.id ?? '')
     if (target.kind !== 'batch') {
-      setScanError(t('activities.packList.modalScanInvalid'))
+      setScanError(t(resolved.state === 'reserved' ? 'public.qr.reservedText' : 'activities.packList.modalScanInvalid'))
       return
     }
     const lookup = target.lookup

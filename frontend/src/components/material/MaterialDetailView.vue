@@ -1882,6 +1882,7 @@
       :reference-purchase-unit-chf="material.reference_purchase_unit_chf"
       :unit-price-optional="isRepairPartMaterial"
       :is-food="!!(material.is_food || formData.is_food)"
+      :initial-label-code="newBatchLabelCode"
       :combo-storage-context="editingBatchComboContext"
       @close="closeBatchModal"
       @saved="handleBatchSaved"
@@ -6046,6 +6047,11 @@ function closeQrActionModal() {
   showQrActionModal.value = false
 }
 
+function isCrateBatch(batchId: string): boolean {
+  if (material.value?.material_type === 'physical_combo' || material.value?.is_container) return true
+  return printableQrRows.value.some((batch) => batch.id === batchId && batch.is_container)
+}
+
 function materialQrPrintItem(opts: {
   entityId: string
   label: string
@@ -6056,6 +6062,7 @@ function materialQrPrintItem(opts: {
     label: opts.label,
     public_code: opts.publicCode,
     public_url: opts.publicUrl,
+    entity: isCrateBatch(opts.entityId) ? 'crate' : undefined,
   }
   if (props.departmentId && opts.entityId) {
     item.cart = {
@@ -6286,7 +6293,23 @@ function navigateToCombo(comboId: string) {
   router.push(`/${props.departmentId}/dep/materials/${comboId}`)
 }
 
+/** Gescanntes, freies Etikett (`?new_batch_label=…`): Dialog für eine neue Charge mit diesem Code öffnen. */
+const newBatchLabelCode = ref('')
+watch(
+  () => (isLoading.value ? '' : normalizeQueryString(route.query.new_batch_label)),
+  (code) => {
+    if (!code || route.params.materialId !== props.materialId) return
+    const q = { ...route.query }
+    delete q.new_batch_label
+    void router.replace({ path: route.path, query: q })
+    openAddBatchModal()
+    newBatchLabelCode.value = code
+  },
+  { immediate: true },
+)
+
 function openAddBatchModal() {
+  newBatchLabelCode.value = ''
   editingBatch.value = null
   showBatchModal.value = true
 }

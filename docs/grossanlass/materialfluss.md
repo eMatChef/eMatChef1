@@ -354,7 +354,7 @@ Fälle mit dem bestehenden Modell:
 
 ### 8.2 Etikettendruck
 
-**IST (allgemeine Infrastruktur):** `usePrintJob` / `PrintJobDialog`, Brother QL über WebUSB, `PrintLayout` / `PrintDeviceModel`, Druckwarenkorb, `MaterialQrPdfService` (A4). Im Grossanlass heute für User-Karten genutzt.
+**IST (allgemeine Infrastruktur):** `usePrintJob` / `PrintJobDialog` (PDF in Etikettengrösse über den Druckertreiber), `PrintLayout` / `PrintDeviceModel`, Druckwarenkorb, `MaterialQrPdfService` (A4). Im Grossanlass heute für User-Karten genutzt.
 
 **SOLL (GA-Integration):** Charge / Wareneingang → Druckauftrag → Materialetikett, ebenso Pack-Etikett. Die vorhandene Druckinfrastruktur wird wiederverwendet; kein eigener Druckpfad.
 

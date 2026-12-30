@@ -1,6 +1,6 @@
 <template>
   <div class="print-settings-panel">
-    <div class="header">
+    <div v-if="useAccordions" class="header">
       <h1>{{ t('printSettings.title') }}</h1>
       <p class="description">{{ t('printSettings.description') }}</p>
     </div>
@@ -24,6 +24,7 @@
             @add="openPresetDialog()"
             @edit="openPresetDialog"
             @remove="removePreset"
+            @test="testPrint"
             @default="setDefault"
             @propose-model="proposeKind = 'model'"
             @propose-media="proposeKind = 'media'"
@@ -39,6 +40,7 @@
           @add="openPresetDialog()"
           @edit="openPresetDialog"
           @remove="removePreset"
+          @test="testPrint"
           @default="setDefault"
           @propose-model="proposeKind = 'model'"
           @propose-media="proposeKind = 'media'"
@@ -52,56 +54,89 @@
           <span class="print-accordion__chevron" aria-hidden="true">▾</span>
         </summary>
         <div class="print-accordion__body">
-          <PrintLayoutEditor :department-id="departmentId" embedded />
+          <PrintLayoutEditor :department-id="departmentId" embedded @add-printer="openPresetDialog()" />
         </div>
       </details>
       <PrintLayoutEditor
         v-else-if="showLayouts && departmentId"
         :department-id="departmentId"
+        @add-printer="openPresetDialog()"
       />
     </template>
 
     <EDialog v-model="presetDialogOpen" :title="presetEdit ? t('printSettings.editFavorite') : t('printSettings.addFavorite')" :max-width="680">
       <div class="dialog-grid">
-        <ETextField v-model="presetForm.name" :label="t('printSettings.favoriteName')" hide-details />
-        <ESelect
-          v-model="presetForm.family"
-          :label="t('printSettings.family')"
-          :items="familyItems"
-          hide-details
-          @update:model-value="onFamilyChange"
-        />
-        <ESelect
-          v-model="presetForm.device_model_id"
-          :label="t('printSettings.device')"
-          :items="modelItems"
-          :disabled="!presetForm.family"
-          hide-details
-          @update:model-value="onModelChange"
-        />
-        <p v-if="hideMediaPicker" class="muted">{{ t('printSettings.officePrinterHint') }}</p>
-        <template v-else>
-          <p class="muted">{{ t('printLayout.pickPaper') }}</p>
-          <div v-if="presetForm.device_model_id" class="media-grid">
-            <PrintMediaCard
-              v-for="item in mediaForModel"
-              :key="item.id"
-              :media="item"
-              :cut-length-mm="item.is_continuous ? Number(presetForm.cut_length_mm) : null"
-              :selected="presetForm.media_id === item.id"
-              @select="presetForm.media_id = item.id"
-            />
+        <template v-if="!presetEdit">
+          <span id="printer-kind-label" class="step-label">{{ t('printSettings.kindQuestion') }}</span>
+          <div class="kind-grid" role="group" aria-labelledby="printer-kind-label">
+            <button
+              v-for="kind in kindOptions"
+              :key="kind.value"
+              type="button"
+              class="kind-card"
+              :class="{ 'is-on': presetForm.kind === kind.value }"
+              :aria-pressed="presetForm.kind === kind.value"
+              @click="pickKind(kind.value)"
+            >
+              <PrintDeviceThumb class="kind-card__art" :family="kind.family" :label="kind.title" />
+              <strong>{{ kind.title }}</strong>
+              <span class="muted">{{ kind.hint }}</span>
+            </button>
           </div>
-          <p v-else class="muted">{{ t('printSettings.pickDeviceFirst') }}</p>
-          <ETextField
-            v-if="selectedMedia?.is_continuous"
-            v-model="presetForm.cut_length_mm"
-            type="number"
-            :label="t('printSettings.cutLength')"
+        </template>
+        <template v-if="presetForm.kind === 'label'">
+          <template v-if="!presetEdit">
+            <span class="step-label">{{ t('printSettings.connectedQuestion') }}</span>
+            <div v-if="usbSupported" class="usb-row">
+              <EButton variant="secondary" size="small" @click="detectUsb">{{ t('printSettings.usbSearch') }}</EButton>
+              <span class="muted" role="status">{{ usbMessage || t('printSettings.usbHint') }}</span>
+            </div>
+            <p v-else class="muted">{{ t('printSettings.usbUnsupported') }}</p>
+          </template>
+          <ESelect
+            v-model="presetForm.device_model_id"
+            :label="t('printSettings.device')"
+            :items="modelItems"
+            hide-details
+            @update:model-value="onModelChange"
+          />
+        </template>
+        <template v-if="presetForm.kind">
+          <ETextField v-model="presetForm.name" :label="t('printSettings.favoriteName')" hide-details />
+          <ESelect
+            v-if="presetForm.kind === 'office'"
+            v-model="presetForm.media_id"
+            :label="t('printSettings.labelSheet')"
+            :items="sheetItems"
+            :hint="t('printSettings.officePrinterHint')"
+            persistent-hint
+          />
+          <template v-else-if="selectedModel">
+            <span class="step-label">{{ t('printLayout.pickPaper') }}</span>
+            <div class="media-grid">
+              <PrintMediaCard
+                v-for="item in mediaForModel"
+                :key="item.id"
+                :media="item"
+                :cut-length-mm="item.is_continuous ? cutLengthFor(item) : null"
+                :selected="presetForm.media_id === item.id"
+                @select="pickMedia(item)"
+              />
+            </div>
+            <ETextField
+              v-if="selectedMedia?.is_continuous"
+              v-model="presetForm.cut_length_mm"
+              type="number"
+              :label="t('printSettings.cutLength')"
+              hide-details
+            />
+          </template>
+          <ECheckbox
+            v-model="presetForm.is_default"
+            :label="t(presetForm.kind === 'office' ? 'printSettings.markDefaultOffice' : 'printSettings.markDefaultLabel')"
             hide-details
           />
         </template>
-        <ECheckbox v-model="presetForm.is_default" :label="t('printSettings.markDefault')" hide-details />
       </div>
       <template #actions>
         <EButton variant="text" @click="presetDialogOpen = false">{{ t('common.cancel') }}</EButton>
@@ -164,6 +199,7 @@ import ESelect from '@/components/form/base/ESelect.vue'
 import ETextField from '@/components/form/base/ETextField.vue'
 import ELoadingState from '@/components/layout/ELoadingState.vue'
 import PrintLayoutEditor from '@/components/print/PrintLayoutEditor.vue'
+import PrintDeviceThumb from '@/components/print/PrintDeviceThumb.vue'
 import PrintMediaCard from '@/components/print/PrintMediaCard.vue'
 import PrinterFavoritesBlock from '@/components/print/PrinterFavoritesBlock.vue'
 import {
@@ -178,13 +214,20 @@ import {
   updateDepartmentPrintPreset,
   type DepartmentPrintCatalog,
   type DepartmentPrintPreset,
+  type PrintDeviceModel,
+  type PrintMedia,
 } from '@/api/printCatalog'
 import { defaultMediaForModel, mediaCompatibleWithModel } from '@/print/mediaCompatibility'
+import { labelPrinterModels, printerKind, testPrintLayout, type PrinterKind } from '@/print/printerPreset'
+import { buildLayoutPdf, printPdfBytes } from '@/print/renderPrintLayout'
+import { modelFromUsbName, pickUsbPrinterName, webUsbSupported } from '@/print/usbPrinter'
 
 const props = defineProps<{
   departmentId: string
   sections?: 'all' | 'devices' | 'layouts'
 }>()
+
+const emit = defineEmits<{ loaded: [needsPrinter: boolean] }>()
 
 const { t } = useI18n()
 const toast = useToast()
@@ -198,11 +241,13 @@ const catalog = ref<DepartmentPrintCatalog | null>(null)
 const presets = ref<DepartmentPrintPreset[]>([])
 const presetDialogOpen = ref(false)
 const presetEdit = ref<DepartmentPrintPreset | null>(null)
+const usbSupported = webUsbSupported()
+const usbMessage = ref('')
 const proposeKind = ref<'' | 'model' | 'media'>('')
 
 const presetForm = reactive({
   name: '',
-  family: '',
+  kind: '' as PrinterKind | '',
   device_model_id: '',
   media_id: '',
   cut_length_mm: '55',
@@ -242,16 +287,20 @@ const familyItems = computed(() =>
   (catalog.value?.families || []).map((item) => ({ title: item.label, value: item.id })),
 )
 
-const modelsForFamily = computed(() =>
-  (catalog.value?.published_models || []).filter((model) => !presetForm.family || model.family === presetForm.family),
-)
+const kindOptions = computed(() => [
+  { value: 'label' as const, family: 'brother_ql', title: t('printSettings.kindLabel'), hint: t('printSettings.kindLabelHint') },
+  { value: 'office' as const, family: 'office_a4', title: t('printSettings.kindOffice'), hint: t('printSettings.kindOfficeHint') },
+])
+
+const labelModels = computed(() => labelPrinterModels(catalog.value?.published_models || []))
 
 const modelItems = computed(() =>
-  modelsForFamily.value.map((model) => ({
-    title: `${model.brand} ${model.name}`,
-    value: model.id,
-  })),
+  labelModels.value.map((model) => ({ title: modelTitle(model), value: model.id })),
 )
+
+function modelTitle(model: PrintDeviceModel) {
+  return `${model.brand} ${model.name}`
+}
 
 const selectedModel = computed(() =>
   (catalog.value?.published_models || []).find((model) => model.id === presetForm.device_model_id) || null,
@@ -263,7 +312,12 @@ const mediaForModel = computed(() => {
   return (catalog.value?.published_media || []).filter((media) => mediaCompatibleWithModel(model, media))
 })
 
-const hideMediaPicker = computed(() => presetForm.family === 'office_a4')
+const sheetItems = computed(() =>
+  mediaForModel.value.map((item) => ({
+    title: item.catalog_key === 'iso_a4' ? t('printSettings.noLabelSheet') : item.name,
+    value: item.id,
+  })),
+)
 
 const selectedMedia = computed(() =>
   (catalog.value?.published_media || []).find((media) => media.id === presetForm.media_id) || null,
@@ -273,9 +327,14 @@ const canSavePreset = computed(() =>
   Boolean(presetForm.name.trim() && presetForm.device_model_id && presetForm.media_id),
 )
 
-function onFamilyChange() {
-  presetForm.device_model_id = ''
-  presetForm.media_id = ''
+function pickMedia(item: PrintMedia) {
+  if (item.is_continuous) presetForm.cut_length_mm = String(cutLengthFor(item))
+  presetForm.media_id = item.id
+}
+
+function cutLengthFor(item: PrintMedia): number {
+  if (item.id === presetForm.media_id) return Number(presetForm.cut_length_mm)
+  return item.default_cut_length_mm || 55
 }
 
 function onModelChange() {
@@ -283,26 +342,60 @@ function onModelChange() {
   const model = selectedModel.value
   if (!model) return
   const preferred = defaultMediaForModel(model, catalog.value?.published_media || [])
-  if (preferred) presetForm.media_id = preferred.id
+  if (preferred) pickMedia(preferred)
+  const otherNames = [...labelModels.value.map(modelTitle), '']
+  if (presetForm.kind === 'label' && otherNames.includes(presetForm.name)) presetForm.name = modelTitle(model)
+}
+
+function pickKind(kind: PrinterKind) {
+  presetForm.kind = kind
+  presetForm.name = ''
+  usbMessage.value = ''
+  presetForm.is_default = !presets.value.some((item) => printerKind(item.device_model.family) === kind)
+  const office = (catalog.value?.published_models || []).find((model) => printerKind(model.family) === 'office')
+  presetForm.device_model_id = kind === 'office' ? office?.id || '' : ''
+  onModelChange()
+}
+
+async function detectUsb() {
+  usbMessage.value = ''
+  try {
+    const name = await pickUsbPrinterName()
+    if (name === null) return
+    const model = modelFromUsbName(name, labelModels.value)
+    if (!model) {
+      usbMessage.value = t('printSettings.usbUnknown', { name: name || '–' })
+      return
+    }
+    presetForm.device_model_id = model.id
+    onModelChange()
+    usbMessage.value = t('printSettings.usbFound', { name: modelTitle(model) })
+  } catch {
+    usbMessage.value = t('printSettings.usbError')
+  }
+}
+
+async function testPrint(preset: DepartmentPrintPreset) {
+  try {
+    printPdfBytes(await buildLayoutPdf({
+      layout: testPrintLayout(preset),
+      startIndex: 0,
+      items: [{ label: t('printSettings.testLabel'), public_url: window.location.origin, public_code: 'TEST' }],
+    }))
+  } catch {
+    toast.error(t('printJob.printError'))
+  }
 }
 
 function openPresetDialog(preset?: DepartmentPrintPreset) {
   presetEdit.value = preset || null
-  if (preset) {
-    presetForm.name = preset.name
-    presetForm.family = preset.device_model.family
-    presetForm.device_model_id = preset.device_model_id
-    presetForm.media_id = preset.media_id
-    presetForm.cut_length_mm = String(preset.cut_length_mm || preset.media.default_cut_length_mm || 55)
-    presetForm.is_default = preset.is_default
-  } else {
-    presetForm.name = ''
-    presetForm.family = catalog.value?.families[0]?.id || ''
-    presetForm.device_model_id = ''
-    presetForm.media_id = ''
-    presetForm.cut_length_mm = '55'
-    presetForm.is_default = presets.value.length === 0
-  }
+  usbMessage.value = ''
+  presetForm.name = preset?.name || ''
+  presetForm.kind = preset ? printerKind(preset.device_model.family) : ''
+  presetForm.device_model_id = preset?.device_model_id || ''
+  presetForm.media_id = preset?.media_id || ''
+  presetForm.cut_length_mm = String(preset?.cut_length_mm || preset?.media.default_cut_length_mm || 55)
+  presetForm.is_default = preset?.is_default || false
   presetDialogOpen.value = true
 }
 
@@ -317,16 +410,24 @@ async function load() {
     ])
     catalog.value = nextCatalog
     presets.value = nextPresets
+    emit('loaded', nextCatalog.can_manage_presets && nextPresets.length === 0)
   } catch (e: unknown) {
     const err = e as { response?: { data?: { error?: string } } }
     loadError.value = err.response?.data?.error || t('printSettings.loadError')
   } finally {
     loading.value = false
-    if (route.query.add === '1' && catalog.value?.can_manage_presets) {
+    const addMedia = route.query.add === 'media' && catalog.value?.can_propose
+    if (addMedia || (route.query.add === '1' && catalog.value?.can_manage_presets)) {
       openAccordion.value = 'printers'
-      openPresetDialog()
+      if (addMedia) {
+        proposeForm.family = String(route.query.family || proposeForm.family)
+        proposeKind.value = 'media'
+      } else {
+        openPresetDialog()
+      }
       const nextQuery = { ...route.query }
       delete nextQuery.add
+      delete nextQuery.family
       void router.replace({ query: nextQuery })
     }
   }
@@ -474,5 +575,22 @@ onMounted(() => { void load() })
   max-height: 340px;
   overflow: auto;
 }
+.step-label { font-size: 14px; font-weight: 600; color: #334155; }
+.kind-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; }
+.kind-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+  border: 1px solid #d1d5db;
+  border-radius: 10px;
+  padding: 12px;
+  background: #fff;
+  cursor: pointer;
+}
+.kind-card.is-on { border-color: #16a34a; background: #ecfdf3; }
+.kind-card .muted, .usb-row .muted { margin: 0; }
+.kind-card__art { width: 72px; }
+.usb-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .dialog-grid { display: flex; flex-direction: column; gap: 12px; padding: 4px 0 8px; }
 </style>

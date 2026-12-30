@@ -8,18 +8,21 @@ const m = vi.hoisted(() => ({
   material: vi.fn(),
   activity: vi.fn(),
   workshop: vi.fn(),
+  newWithLabel: vi.fn(),
+  toastInfo: vi.fn(),
 }))
 const router = { push: vi.fn() }
 
 vi.mock('vue-router', () => ({ useRouter: () => router }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (k: string) => k }) }))
-vi.mock('@/composables/useToast', () => ({ useToast: () => ({ error: m.toastError }) }))
+vi.mock('@/composables/useToast', () => ({ useToast: () => ({ error: m.toastError, info: m.toastInfo }) }))
 vi.mock('@/composables/scan/useScanResolve', () => ({ resolveScanInput: m.resolveScanInput }))
 vi.mock('@/api/storageLocations', () => ({ getStorageOverview: m.getStorageOverview }))
 vi.mock('@/utils/qrAppNavigation', () => ({
   navigateToAppMaterialDetail: m.material,
   navigateToAppActivityDetail: m.activity,
   navigateToAppWorkshopTicket: m.workshop,
+  navigateToAppNewMaterialWithLabel: m.newWithLabel,
 }))
 
 import { useScanShowMaterial } from './useScanShowMaterial'
@@ -82,6 +85,24 @@ describe('useScanShowMaterial', () => {
     await s.handleScan('C')
     expect(s.setSearchText).toHaveBeenCalledWith('')
     expect(s.setStorageFilter).toHaveBeenCalledWith({ label: 'Lager / Regal A', materialIds: new Set(['m1', 'm2']) })
+  })
+
+  it('opens the wizard for a free label only for people who may assign it here', async () => {
+    const reserved = (department?: { id: string; name: string }): ScanResolveResult => {
+      const response = { state: 'reserved' as const, department }
+      return { kind: 'qr', code: 'C', target: { kind: 'none', reason: 'reserved', response }, response }
+    }
+    m.resolveScanInput.mockResolvedValue(reserved(dept))
+    await setup().handleScan('C')
+    expect(m.newWithLabel).toHaveBeenCalledWith(router, DEPT, 'C')
+    // Anderes Department oder ohne Recht: nur der Hinweis.
+    for (const other of [undefined, { id: 'other', name: 'X' }]) {
+      m.resolveScanInput.mockResolvedValue(reserved(other))
+      await setup().handleScan('C')
+    }
+    expect(m.newWithLabel).toHaveBeenCalledTimes(1)
+    expect(m.toastInfo).toHaveBeenCalledTimes(2)
+    expect(m.toastError).not.toHaveBeenCalled()
   })
 
   it('keeps an ambiguous code as search text', async () => {

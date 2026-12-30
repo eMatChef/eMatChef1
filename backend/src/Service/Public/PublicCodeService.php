@@ -384,7 +384,7 @@ class PublicCodeService
         ]);
         $codes = [];
         foreach ($rows as $row) {
-            $codes[$row->getEntityId()] = $row->getPublicCode();
+            $codes[(string) $row->getEntityId()] = $row->getPublicCode();
         }
 
         return $codes;
@@ -409,6 +409,9 @@ class PublicCodeService
             self::ENTITY_MATERIAL => 'material_item',
             self::ENTITY_BATCH => 'material_batch',
         ];
+        if ($code->getEntityType() === null) {
+            return false; // Code auf Vorrat: nie freigeben
+        }
         $connection = $this->entityManager->getConnection();
         if ($code->getEntityType() === PublicCode::TYPE_GA_USER_CARD) {
             return $connection->fetchOne('SELECT 1 FROM department_grossanlass_user_card WHERE department_id = ? AND user_id = ?', [$code->getDepartmentId(), $code->getEntityId()]) === false;
@@ -421,6 +424,12 @@ class PublicCodeService
     private function scopeFor(string $entityType, ?string $departmentId): ?string
     {
         return $entityType === PublicCode::TYPE_GA_USER_CARD ? $departmentId : null;
+    }
+
+    /** Serialisierte Charge ohne Seriennummer: kein Code, sonst gäbe es ein Etikett ohne Einheit. */
+    public static function batchCanHaveCode(MaterialBatch $batch): bool
+    {
+        return $batch->getMaterialItem()?->getTrackingType() !== 'serialized' || trim((string) $batch->getSerialNumber()) !== '';
     }
 
     /**
@@ -465,12 +474,7 @@ class PublicCodeService
             return $existing;
         }
 
-        $material = $batch->getMaterialItem();
-        if (
-            $material !== null
-            && $material->getTrackingType() === 'serialized'
-            && trim((string) $batch->getSerialNumber()) === ''
-        ) {
+        if (!self::batchCanHaveCode($batch)) {
             throw new \InvalidArgumentException(
                 'Bei serialisierten Artikeln gibt es einen öffentlichen QR-Code nur pro Seriennummer (Einheit), nicht für eine Charge ohne Seriennummer.'
             );
@@ -586,6 +590,9 @@ class PublicCodeService
     /** Etikett verloren oder missbraucht: alter Code ist «nicht mehr gültig», das Objekt erhält einen neuen Code. */
     public function revokeAndReissue(PublicCode $entry, ?string $createdByUserId = null): PublicCode
     {
+        if ($entry->getEntityType() === null || $entry->getEntityId() === null) {
+            throw new \InvalidArgumentException('Ein Code ohne Ziel hat kein Objekt für einen neuen Code.');
+        }
         $entry->setStatus(PublicCode::STATUS_REVOKED);
         $entry->setRevokedAt(new \DateTime());
 

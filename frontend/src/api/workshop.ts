@@ -285,6 +285,12 @@ export async function getWorkshopTicket(id: string): Promise<WorkshopTicket> {
   return response.data
 }
 
+/** Auftragsblatt als A4-PDF */
+export async function fetchWorkshopTicketSheetPdf(ticketId: string): Promise<Blob> {
+  const { data } = await apiClient.get<Blob>(`/api/workshop/${ticketId}/sheet-pdf`, { responseType: 'blob' })
+  return data
+}
+
 export async function ensureWorkshopPublicCode(ticketId: string): Promise<WorkshopTicket> {
   const { data } = await apiClient.post<WorkshopTicket>(`/api/workshop/${ticketId}/public-code`)
   return data

@@ -196,6 +196,7 @@
                         class="form-input notes-input"
                         :placeholder="t('components.batchModal.labelPlaceholder')"
                       />
+                      <LabelScanField v-if="showLabelField" v-model="entry.label_code" :department-id="departmentId" />
                     </div>
 
                     <div v-if="!serialLocationSameForAll" class="serial-block serial-block--art">
@@ -601,6 +602,12 @@
 
           <!-- EAN / Fremdbarcode an der Charge -->
           <div class="batch-form-stack">
+            <LabelScanField
+              v-if="showLabelField && !isSerializedAddMode"
+              v-model="labelCode"
+              :department-id="departmentId"
+              class="batch-form-group full-width"
+            />
             <div class="batch-form-group full-width">
               <label>
                 {{ t('components.materialDetail.labelCode') }}
@@ -1072,6 +1079,8 @@ import { useSerialEntries, type SerialEntry } from '@/composables/useSerialEntri
 import { useStoragePreviews } from '@/composables/useStoragePreviews'
 import { useSupplierPicker } from '@/composables/useSupplierPicker'
 import { useHeaderNotificationsStore } from '@/stores/headerNotifications'
+import { countFreeLabels } from '@/api/publicCodeBlocks'
+import LabelScanField from '@/components/material/LabelScanField.vue'
 import '@/styles/material-wizard.css'
 import type { ContainerBatch } from '@/api/storageLocations'
 import {
@@ -1110,6 +1119,8 @@ interface Props {
   isFood?: boolean
   /** Physische Kombi: Sack/Kiste + Gestell der Kombination als Standard-Lagerort */
   comboStorageContext?: BatchComboStorageContext | null
+  /** Gescanntes, freies Etikett für die neue Charge bzw. die erste Einheit */
+  initialLabelCode?: string
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -1127,6 +1138,7 @@ const props = withDefaults(defineProps<Props>(), {
   referencePurchaseUnitChf: null,
   unitPriceOptional: false,
   isFood: false,
+  initialLabelCode: '',
 })
 
 const emit = defineEmits<{
@@ -1179,6 +1191,9 @@ const isSerializedMaterial = computed(() => {
 
 /** Serialisiert + Charge hinzufügen: gleiches UI wie Material-Erstellwizard */
 const isSerializedAddMode = computed(() => isSerializedMaterial.value && !isEditMode.value)
+const labelCode = ref(props.initialLabelCode)
+const freeLabelCount = ref(0)
+const showLabelField = computed(() => !isEditMode.value && !props.isFood && (freeLabelCount.value > 0 || !!props.initialLabelCode))
 const isSaving = ref(false)
 const submitted = ref(false)
 const errorMsg = ref('')
@@ -1587,8 +1602,8 @@ const {
   toggleSerialScanner: toggleSerialScannerPanel,
   onSerialDetected,
   onSerialScannerError,
-} = useSerialEntries<SerialEntry>({
-  createEntry: (base) => base,
+} = useSerialEntries<SerialEntry & { label_code: string }>({
+  createEntry: (base) => ({ ...base, label_code: '' }),
   preferredStorageAddressId: getPreferredStorageAddressIdForBatch,
   defaultPrefix: () => suggestedSerialPrefix.value || t('components.batchModal.defaultSerialPrefix'),
 })
@@ -2035,6 +2050,7 @@ onMounted(async () => {
       }
     }
   } else {
+    void countFreeLabels(props.departmentId).then((count) => { freeLabelCount.value = count })
     form.acquired_on = getTodayIsoDate()
     form.expiry_date = ''
     form.serial_number = ''
@@ -2061,6 +2077,7 @@ onMounted(async () => {
 
   if (isSerializedAddMode.value) {
     addSerialNumber()
+    serialRows.value[0].label_code = props.initialLabelCode
     serialLocationSameForAll.value = true
     autoGenStart.value = suggestedStartNumber.value
   } else if (!isEditMode.value && !props.isSerialized && props.initialContainerBatchId) {
@@ -2409,6 +2426,7 @@ async function handleSubmit() {
         }
         const serial_entries = rows.map((e) => ({
           serial_number: e.serial_number.trim(),
+          public_code: e.label_code.trim() || undefined,
           label: (e.label || '').trim() || undefined,
         }))
 
@@ -2418,6 +2436,7 @@ async function handleSubmit() {
             qty: 1,
             ...base,
             serial_numbers: [r.serial_number.trim()],
+            public_code: r.label_code.trim() || undefined,
           }
           const lab = (r.label || '').trim()
           if (lab) payload.label = lab
@@ -2463,6 +2482,7 @@ async function handleSubmit() {
       } else {
         const payload: AddBatchRequest = {
           qty: form.qty,
+          public_code: showLabelField.value ? labelCode.value.trim() || undefined : undefined,
           ...batchOwnershipPayload(ownership.value),
           acquired_on: form.acquired_on,
           expiry_date: form.expiry_date || null,

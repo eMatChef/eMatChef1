@@ -9,6 +9,7 @@ use App\Entity\Profile;
 use App\Repository\UserRepository;
 use App\Service\Grossanlass\GrossanlassDepartmentSerializer;
 use App\Service\Help\HelpTextEditService;
+use App\Service\Label\LabelOrderService;
 use App\Service\Admin\AdminCapabilityChecker;
 use App\Service\Admin\AdminCapabilityRegistry;
 use App\Service\Admin\AdminUserEmailChangeRequester;
@@ -95,6 +96,7 @@ class UserController extends AbstractController
             'admin_capabilities' => $capData['admin_capabilities'],
             'admin_capabilities_stored' => $profile->getAdminCapabilities(),
             'help_editor' => \in_array(HelpTextEditService::EDITOR_ROLE, $profile->getRoles(), true),
+            'label_service' => \in_array(LabelOrderService::SERVICE_ROLE, $profile->getRoles(), true),
         ];
     }
 
@@ -386,6 +388,22 @@ class UserController extends AbstractController
                 }
                 $profile->setRoles($roles);
                 $profileChanges['help_editor'] = ['old' => $hadRole, 'new' => $wantRole];
+            }
+        }
+        // Freigabe «Etikettenservice» (Entscheid PO, 2026-12-29): vergibt und entzieht nur der Superadmin.
+        if (array_key_exists('label_service', $data)) {
+            if (!$this->adminCapabilityChecker->isSuperAdmin($currentUser)) {
+                return new JsonResponse(['error' => 'Nur der Superadmin gibt den Etikettenservice frei'], 403);
+            }
+            $hadRole = \in_array(LabelOrderService::SERVICE_ROLE, $profile->getRoles(), true);
+            $wantRole = $data['label_service'] === true;
+            if ($hadRole !== $wantRole) {
+                $roles = array_values(array_diff($profile->getRoles(), [LabelOrderService::SERVICE_ROLE]));
+                if ($wantRole) {
+                    $roles[] = LabelOrderService::SERVICE_ROLE;
+                }
+                $profile->setRoles($roles);
+                $profileChanges['label_service'] = ['old' => $hadRole, 'new' => $wantRole];
             }
         }
         $previousState = $user->getState();

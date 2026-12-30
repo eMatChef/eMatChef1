@@ -1,4 +1,4 @@
-import type { DepartmentPrintPreset, PrintDeviceModel, PrintMedia } from '@/api/printCatalog'
+import type { PrintDeviceModel, PrintMedia } from '@/api/printCatalog'
 
 export function mediaCompatibleWithModel(model: PrintDeviceModel, media: PrintMedia): boolean {
   if (model.family !== media.family) return false
@@ -9,17 +9,6 @@ export function mediaCompatibleWithModel(model: PrintDeviceModel, media: PrintMe
 
 export function mediaCompatibleWithAnyModel(models: PrintDeviceModel[], media: PrintMedia): boolean {
   return models.some((model) => mediaCompatibleWithModel(model, media))
-}
-
-export function uniquePresetsByDevice(presets: DepartmentPrintPreset[]): DepartmentPrintPreset[] {
-  const map = new Map<string, DepartmentPrintPreset>()
-  for (const preset of presets) {
-    const current = map.get(preset.device_model_id)
-    if (!current || (preset.is_default && !current.is_default)) {
-      map.set(preset.device_model_id, preset)
-    }
-  }
-  return [...map.values()]
 }
 
 export function uniqueModelsFromPresets(

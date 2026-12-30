@@ -58,6 +58,7 @@
       <template v-else>
         <h1 class="qr-title">{{ messageTitle }}</h1>
         <p class="qr-text">{{ messageText }}</p>
+        <a v-if="result?.state === 'reserved' && !authStore.isLoggedIn" class="qr-button" :href="loginHref">{{ t('public.qr.login') }}</a>
       </template>
     </section>
   </main>
@@ -79,6 +80,7 @@ import { getAppLoginTarget } from '@/utils/appLoginUrl'
 import {
   navigateToAppActivityDetail,
   navigateToAppMaterialDetail,
+  navigateToAppNewMaterialWithLabel,
   navigateToAppWorkshopTicket,
 } from '@/utils/qrAppNavigation'
 import { faultyBlock, formatForPrint, normalizePublicCode } from '@/utils/publicCodeFormat'
@@ -111,6 +113,7 @@ const shown = computed<Shown>(() => {
   const r = result.value
   if (loading.value || !r) return 'loading'
   if (r.state === 'invalid') return 'invalid'
+  if (r.state === 'reserved' && r.department) return 'opening'
   if (r.state !== 'ok') return 'message'
   if (r.view === 'login_required') return 'login_required'
   if (r.view === 'internal') return qrInternalTarget(r) ? 'opening' : 'info'
@@ -136,6 +139,8 @@ const invalidHint = computed(() => {
 
 const messageTitle = computed(() => {
   switch (result.value?.state) {
+    case 'reserved':
+      return t('public.qr.reservedTitle')
     case 'revoked':
       return t('public.qr.revokedTitle')
     case 'inactive':
@@ -148,6 +153,8 @@ const messageTitle = computed(() => {
 })
 const messageText = computed(() => {
   switch (result.value?.state) {
+    case 'reserved':
+      return t('public.qr.reservedText')
     case 'revoked':
       return t('public.qr.revokedText')
     case 'inactive':
@@ -199,7 +206,11 @@ const infoText = computed(() => {
 })
 
 const dashboardHref = computed(() => (result.value?.department ? `/${result.value.department.id}/dep/dashboard` : '/'))
-const loginHref = computed(() => getAppLoginTarget())
+/** Nach dem Anmelden geht es mit demselben Code weiter. */
+const loginHref = computed(() => {
+  const code = result.value?.code
+  return code ? `${getAppLoginTarget()}?redirect=${encodeURIComponent(`/${code}`)}` : getAppLoginTarget()
+})
 
 function openCode(code: string): void {
   void router.push(`/${code}`)
@@ -235,6 +246,8 @@ async function load(): Promise<void> {
   result.value = resolved
   loading.value = false
   if (resolved.state === 'ok' && resolved.view === 'internal') openInternal(resolved)
+  // Department nur für Personen mit `material.manage`: Etikett gleich erfassen.
+  if (resolved.state === 'reserved' && resolved.department) navigateToAppNewMaterialWithLabel(router, resolved.department.id, code)
 }
 
 onMounted(async () => {

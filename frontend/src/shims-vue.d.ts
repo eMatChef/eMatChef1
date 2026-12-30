@@ -21,6 +21,8 @@ declare module 'vue-router' {
     publicMarketing?: boolean
     /** Nur ROLE_SUPERADMIN / ROLE_WEBADMIN */
     requiresSiteEditor?: boolean
+    /** Nur Superadmin / Freigabe «Etikettenservice» */
+    requiresLabelService?: boolean
     /** @deprecated Nur für entfernte Dev-Routen; Meta kann in alten Branches noch vorkommen */
     devToolsOnly?: boolean
     requiredRoles?: string[]

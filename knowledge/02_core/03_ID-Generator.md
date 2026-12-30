@@ -236,9 +236,12 @@ Lücken: keine Tests für `IdGenerator` (Formate, Längen, Kollisionswiederholun
 | `pdb` | display block | `DepartmentDisplayBlock` | nein |
 | `pdd` | display device | `DepartmentDisplayDevice` | nein |
 | `pdm` | print device model | `PrintDeviceModel` | nein |
+| `pcb` | public code block | `PublicCodeBlock` | nein |
 | `pdr` | display layout revision | `DepartmentDisplayLayoutRevision` | Entstehung |
 | `pds` | display screen | `DepartmentDisplayScreen` | nein |
 | `pfm` | found item message | `PublicFoundItemMessage` | Entstehung |
+| `plo` | label order | `LabelOrder` | Entstehung |
+| `plp` | label product | `LabelProduct` | nein |
 | `ply` | print layout | `PrintLayout` | nein |
 | `pme` | print media | `PrintMedia` | nein |
 | `ppc` | public code entry | `PublicCode` | nein |

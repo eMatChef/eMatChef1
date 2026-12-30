@@ -28,7 +28,8 @@ Neuer Bildschirm mit Scan: Suchfeld mit Prop `scan` oder `ScanButton` einbinden,
 
 ## Lager-Geräte (`devices.ematchef.ch`)
 
-- `IMPLEMENTIERT` Phasen D1–D3 und D5 (Desktop-Layout) laut `docs/devices/rollout-plan.md`: `frontend/src/views/devices/DevicesHomeView.vue`, `DevicesPackSessionView.vue`; Packen nur Richtung «Hin», Home-Scan nur Aktivitäts-QR.
+- `IMPLEMENTIERT` Phasen D1–D3 und D5 (Desktop-Layout) laut `docs/devices/rollout-plan.md`: `frontend/src/views/devices/DevicesHomeView.vue`, `DevicesPackSessionView.vue`; Packen nur Richtung «Hin», Home-Scan nur Aktivitäts-QR und freie Etiketten.
+- `IMPLEMENTIERT` (2026-12-29) Freies Etikett ([02](./02_Public-Codes-und-QR.md#codes-auf-vorrat)) auf der Startseite: Hat die entsperrte Person `material.manage`, öffnet sich der Material-Wizard auf dem Gerät, auch mit «Zu bestehendem Material hinzufügen» (`AssignLabelDialog.vue` zeigt den Dialog für neue Chargen dort selbst, weil es auf `devices.` keine Materialseiten gibt). Danach bleibt das Gerät beim Scannen. Ohne das Recht und während des Packens erscheint nur ein Hinweis, gebucht wird nichts.
 - `IMPLEMENTIERT` Host-Weiche im Router: Route-Meta `devicesMode`, `devicesModeHostGuard` und Rollenprüfung `devicesWarehouseRoleOk` (`frontend/src/router/index.ts`, `utils/devicesHost.ts`); nur UX, das Backend autorisiert.
 - `IMPLEMENTIERT` Packen: Präsenz und Live-Stand über `ActivityPackSessionController` (`/api/activities/{activityId}/pack-session/presence`), Ablauf in `docs/devices/pack-workflow.md`.
 - `GEPLANT` (`docs/devices/`, nicht bestätigt) D4 Retour; Universal-Scan-Hub auf `devices.ematchef.ch/{dept}/`.
