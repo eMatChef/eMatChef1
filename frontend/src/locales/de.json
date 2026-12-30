@@ -3083,7 +3083,6 @@
       "deliveries": "{n} offene Lieferung | {n} offene Lieferungen",
       "shops": "{n} offener Shop | {n} offene Shops"
     },
-    "loginHint": "Angemeldet bestellen Materialchefs und Departmentchefs hier auch Etiketten und Artikel von Lieferanten.",
     "toMaterials": "Material in der App ansehen",
     "title": "Lieferanten",
     "subtitle": "Katalog durchsuchen, Budget kalkulieren und bewusst importieren.",

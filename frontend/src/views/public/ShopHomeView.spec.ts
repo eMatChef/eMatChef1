@@ -51,6 +51,8 @@ async function mount() {
   return el
 }
 
+const tileIds = (el: HTMLElement) => [...el.querySelectorAll('[data-testid^="shop-tile"]')].map((tile) => tile.getAttribute('data-testid'))
+
 function login(departments: unknown[], rights: string[]) {
   Object.assign(mocks.auth, { isLoggedIn: true, departments })
   mocks.rights = rights
@@ -63,8 +65,8 @@ describe('Startseite des Shop-Hosts', () => {
     const el = await mount()
     expect(el.querySelector('[data-testid="open-shop-dep1234567890"]')?.textContent).toContain('Pfingstlager-Shop')
     expect(el.querySelector('a')?.getAttribute('href')).toBe('/shop/dep1234567890')
-    expect(el.querySelector('[data-testid="shop-login-hint"]')).not.toBeNull()
-    expect(el.textContent).not.toContain('Etiketten:')
+    expect(tileIds(el)).toEqual(['shop-tile-resale'])
+    expect(el.textContent).not.toMatch(/Etiketten|Lieferanten/)
   })
 
   it('says that no shop is open when the list is empty', async () => {
@@ -99,15 +101,21 @@ describe('Startseite des Shop-Hosts', () => {
   it('shows members without the right only the resales', async () => {
     login([dept('d1')], [])
     const el = await mount()
-    expect(el.querySelector('[data-testid^="shop-tile"]')).toBeNull()
+    expect(tileIds(el)).toEqual(['shop-tile-resale'])
     expect(el.textContent).toContain('Zurzeit ist kein Shop geöffnet')
-    expect(el.querySelector('[data-testid="shop-login-hint"]')).toBeNull()
   })
 
-  it('sends a link with a department through the login and back', async () => {
+  it('sends direct links to labels and suppliers through the login and back, resale links not', async () => {
     Object.defineProperty(window, 'location', { value: { hostname: 'shop.ematchef.test', protocol: 'https:', assign: mocks.assign }, writable: true, configurable: true })
     Object.assign(mocks.route, { query: { department: 'd1' }, fullPath: '/shop?department=d1' })
     await mount()
-    expect(mocks.assign).toHaveBeenCalledWith(expect.stringContaining('/login?redirect=%2Fshop%3Fdepartment%3Dd1'))
+    expect(mocks.assign).toHaveBeenLastCalledWith(expect.stringContaining('/login?redirect=%2Fshop%3Fdepartment%3Dd1'))
+    Object.assign(mocks.route, { query: { area: 'suppliers' }, fullPath: '/shop?area=suppliers' })
+    await mount()
+    expect(mocks.assign).toHaveBeenLastCalledWith(expect.stringContaining('/login?redirect=%2Fshop%3Farea%3Dsuppliers'))
+    mocks.assign.mockClear()
+    mocks.route.query = { area: 'resale', department: 'd1' }
+    await mount()
+    expect(mocks.assign).not.toHaveBeenCalled()
   })
 })

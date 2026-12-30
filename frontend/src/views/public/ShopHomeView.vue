@@ -1,26 +1,27 @@
 <template>
   <div class="shop-home" :class="{ 'shop-home--wide': eligible.length }">
-    <template v-if="eligible.length">
-      <h1 class="public-title">{{ t('supplierShop.homeTitle') }}</h1>
-      <div class="shop-home__tiles" role="group" :aria-label="t('supplierShop.homeTitle')">
-        <button
-          v-for="tile in tiles"
-          :key="tile.value"
-          type="button"
-          class="shop-tile"
-          :class="{ 'shop-tile--active': tile.value === area }"
-          :aria-pressed="tile.value === area"
-          :data-testid="`shop-tile-${tile.value}`"
-          @click="setQuery({ area: tile.value })"
-        >
-          <v-icon :icon="tile.icon" size="28" aria-hidden="true" />
-          <strong>{{ tile.title }}</strong>
-          <span class="shop-tile__hint">{{ tile.hint }}</span>
-          <span v-if="tile.count" class="shop-tile__count">{{ tile.count }}</span>
-        </button>
-      </div>
+    <h1 class="public-title">{{ t('supplierShop.homeTitle') }}</h1>
+    <div class="shop-home__tiles" role="group" :aria-label="t('supplierShop.homeTitle')">
+      <button
+        v-for="tile in tiles"
+        :key="tile.value"
+        type="button"
+        class="shop-tile"
+        :class="{ 'shop-tile--active': tile.value === area }"
+        :aria-pressed="tile.value === area"
+        :data-testid="`shop-tile-${tile.value}`"
+        @click="setQuery({ area: tile.value })"
+      >
+        <v-icon :icon="tile.icon" size="28" aria-hidden="true" />
+        <strong>{{ tile.title }}</strong>
+        <span class="shop-tile__hint">{{ tile.hint }}</span>
+        <span v-if="tile.count" class="shop-tile__count">{{ tile.count }}</span>
+      </button>
+    </div>
+
+    <template v-if="area !== 'resale'">
       <ESelect
-        v-if="eligible.length > 1 && area !== 'resale'"
+        v-if="eligible.length > 1"
         :model-value="departmentId || null"
         :items="departmentItems"
         :label="t('supplierShop.department')"
@@ -29,15 +30,13 @@
         data-testid="shop-department"
         @update:model-value="(id: unknown) => setQuery({ department: String(id) })"
       />
-      <template v-if="area !== 'resale'">
-        <p v-if="!departmentId" class="muted">{{ t('supplierShop.departmentHint') }}</p>
-        <LabelShopSection v-else-if="area === 'labels'" :department-id="departmentId" />
-        <SupplierShopPanel v-else :department-id="departmentId" class="public-card" />
-      </template>
+      <p v-if="!departmentId" class="muted">{{ t('supplierShop.departmentHint') }}</p>
+      <LabelShopSection v-else-if="area === 'labels'" :department-id="departmentId" />
+      <SupplierShopPanel v-else :department-id="departmentId" class="public-card" />
     </template>
 
-    <section v-if="!eligible.length || area === 'resale'" class="public-card">
-      <component :is="eligible.length ? 'h2' : 'h1'" class="public-title">{{ t('grossanlass.shop.public.homeTitle') }}</component>
+    <section v-else class="public-card">
+      <h2 class="public-title">{{ t('grossanlass.shop.public.homeTitle') }}</h2>
       <p v-if="loading" role="status">{{ t('common.loading') }}</p>
       <p v-else-if="error" class="error" role="alert">{{ error }}</p>
       <p v-else-if="!shops.length" class="closed" data-testid="shop-none">{{ t('grossanlass.shop.public.homeNone') }}</p>
@@ -51,8 +50,6 @@
         </ul>
       </template>
     </section>
-
-    <p v-if="!authStore.isLoggedIn" class="muted" data-testid="shop-login-hint">{{ t('supplierShop.loginHint') }}</p>
   </div>
 </template>
 
@@ -69,7 +66,7 @@ import { getAppLoginTarget } from '@/utils/appLoginUrl'
 
 defineOptions({ name: 'ShopHomeView' })
 
-// Startseite des Shop-Hosts: offene Weiterverkäufe für alle, für mw/dc oben drei Kacheln und darunter das gewählte Angebot.
+// Startseite des Shop-Hosts: oben die Kacheln, darunter das gewählte Angebot. Ohne Anmeldung oder Recht nur der Weiterverkauf.
 // Etiketten und Lieferanten laden nur Angemeldete mit Recht.
 const LabelShopSection = defineAsyncComponent(() => import('@/components/supplier/LabelShopSection.vue'))
 const SupplierShopPanel = defineAsyncComponent(() => import('@/components/supplier/SupplierShopPanel.vue'))
@@ -93,13 +90,16 @@ function setQuery(query: Record<string, string>): void {
   void router.replace({ query: { ...route.query, ...query } })
 }
 
-const area = computed(() => (['suppliers', 'resale'].includes(String(route.query.area)) ? String(route.query.area) : 'labels'))
+const area = computed(() => {
+  if (!eligible.value.length) return 'resale'
+  return ['suppliers', 'resale'].includes(String(route.query.area)) ? String(route.query.area) : 'labels'
+})
 const openDeliveries = ref(0)
 const tiles = computed(() => [
   { value: 'labels', icon: 'mdi-qrcode', title: t('supplierShop.tiles.labels'), hint: t('supplierShop.tiles.labelsHint'), count: '' },
   { value: 'suppliers', icon: 'mdi-truck-delivery-outline', title: t('supplierShop.tiles.suppliers'), hint: t('supplierShop.tiles.suppliersHint'), count: openDeliveries.value ? t('supplierShop.tiles.deliveries', openDeliveries.value) : '' },
   { value: 'resale', icon: 'mdi-storefront-outline', title: t('supplierShop.tiles.resale'), hint: t('supplierShop.tiles.resaleHint'), count: shops.value.length ? t('supplierShop.tiles.shops', shops.value.length) : '' },
-])
+].filter((tile) => eligible.value.length || tile.value === 'resale'))
 
 const shops = ref<OpenShop[]>([])
 const loading = ref(true)
@@ -112,8 +112,9 @@ watch([departmentId, area], async ([id]) => {
 }, { immediate: true })
 
 onMounted(async () => {
-  // Link aus der App (mit Department) ohne Sitzung: anmelden und hierher zurück.
-  if (route.query.department && !(await authStore.loadUserSessionFromCookie())) {
+  // Direktlink auf Etiketten oder Lieferanten (auch aus der App, mit Department) ohne Sitzung: anmelden und hierher zurück.
+  const { area: linked, department } = route.query
+  if ((['labels', 'suppliers'].includes(String(linked)) || (department && linked !== 'resale')) && !(await authStore.loadUserSessionFromCookie())) {
     window.location.assign(getAppLoginTarget(route.fullPath))
     return
   }
@@ -132,7 +133,7 @@ onMounted(async () => {
 .shop-home--wide { width: min(1100px, 100%); }
 .shop-home > :deep(*) { min-width: 0; margin: 0; width: 100%; }
 .shop-home__department { max-width: 420px; }
-.shop-home__tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.shop-home__tiles { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; }
 .shop-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 16px; border: 2px solid #e2e8f0; border-radius: 12px; background: #fff; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .shop-tile:hover { border-color: #94a3b8; }
 .shop-tile:focus-visible { outline: 3px solid #047857; outline-offset: 2px; }
