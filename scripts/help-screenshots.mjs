@@ -33,6 +33,7 @@ const shots = {
   accounting: { path: 'dep/accounting/buchungen' },
   contacts: { path: 'dep/contacts' },
   tasks: { path: 'dep/tasks/inventory' },
+  print: { path: 'dep/tasks/druck' },
   notifications: { path: 'dep/notifications' },
   search: { path: 'dep/search?q=Zelt' },
   workshop: { path: 'dep/workshop' },

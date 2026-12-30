@@ -22,6 +22,7 @@ const DEPARTMENT_PAGES: Record<string, string> = {
   accounting: 'dep/accounting',
   contacts: 'dep/contacts',
   tasks: 'dep/tasks',
+  print: 'dep/tasks/druck',
   notifications: 'dep/notifications',
   search: 'dep/search',
   workshop: 'dep/workshop',
