@@ -1,5 +1,5 @@
 import apiClient from './apiClient'
-import type { PrintLayout } from './printLayouts'
+import type { PrintLayout, PrintLayoutField } from './printLayouts'
 
 export type PrintFamilyId = 'brother_ql' | 'office_a4' | 'tsc_desktop'
 
@@ -49,6 +49,7 @@ export type PrintMedia = {
   created_by_user_id: string | null
   global_requested: boolean
   reviewed_at: string | null
+  starter_fields: PrintLayoutField[]
 }
 
 export type DepartmentPrintPreset = {
@@ -61,6 +62,7 @@ export type DepartmentPrintPreset = {
   is_default: boolean
   device_model: PrintDeviceModel
   media: PrintMedia
+  starter_fields: PrintLayoutField[]
 }
 
 export type DepartmentPrintCatalog = {

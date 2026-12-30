@@ -462,9 +462,9 @@ final class PrintCatalogService
         $preset->setMedia($media);
         $preset->setCutLengthMm($cut);
         $preset->setCreatedByUserId($user->getId());
-        $makeDefault = (bool) ($data['is_default'] ?? false) || $this->listPresets($department->getId()) === [];
+        $makeDefault = (bool) ($data['is_default'] ?? false) || $this->presetsOfSameKind($department->getId(), $model) === [];
         if ($makeDefault) {
-            $this->clearDefaults($department->getId());
+            $this->clearDefaults($department->getId(), $model);
             $preset->setIsDefault(true);
         }
 
@@ -513,7 +513,7 @@ final class PrintCatalogService
             }
         }
         if (array_key_exists('is_default', $data) && $data['is_default']) {
-            $this->clearDefaults($preset->getDepartmentId());
+            $this->clearDefaults($preset->getDepartmentId(), $preset->getDeviceModel());
             $preset->setIsDefault(true);
         }
         $preset->touch();
@@ -529,7 +529,7 @@ final class PrintCatalogService
         $this->entityManager->remove($preset);
         $this->entityManager->flush();
         if ($wasDefault) {
-            $rest = $this->listPresets($deptId);
+            $rest = $this->presetsOfSameKind($deptId, $preset->getDeviceModel());
             if ($rest !== []) {
                 $rest[0]->setIsDefault(true);
                 $rest[0]->touch();
@@ -560,6 +560,8 @@ final class PrintCatalogService
     /** @return array<string, mixed> */
     public function serializeMedia(PrintMedia $media): array
     {
+        $spec = PrintSheetGeometry::specFromMedia($media);
+
         return [
             'id' => $media->getId(),
             'catalog_key' => $media->getCatalogKey(),
@@ -586,6 +588,7 @@ final class PrintCatalogService
             'created_by_user_id' => $media->getCreatedByUserId(),
             'global_requested' => $media->isGlobalRequested(),
             'reviewed_at' => $media->getReviewedAt()?->format('c'),
+            'starter_fields' => PrintSheetGeometry::starterFields($spec['label_width_mm'], $spec['label_height_mm']),
         ];
     }
 
@@ -602,12 +605,40 @@ final class PrintCatalogService
             'is_default' => $preset->isDefault(),
             'device_model' => $this->serializeModel($preset->getDeviceModel()),
             'media' => $this->serializeMedia($preset->getMedia()),
+            'starter_fields' => $this->starterFields($preset),
         ];
     }
 
-    private function clearDefaults(string $departmentId): void
+    /**
+     * Felder, mit denen Startlayout und Testdruck dieses Druckers gezeichnet werden.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function starterFields(DepartmentPrintPreset $preset): array
     {
-        foreach ($this->listPresets($departmentId) as $preset) {
+        $spec = PrintSheetGeometry::specFromMedia($preset->getMedia(), $preset->getCutLengthMm());
+
+        return PrintSheetGeometry::starterFields($spec['label_width_mm'], $spec['label_height_mm']);
+    }
+
+    /**
+     * Etikettendrucker und Tinten-/Laserdrucker haben je einen eigenen Standard.
+     *
+     * @return list<DepartmentPrintPreset>
+     */
+    private function presetsOfSameKind(string $departmentId, PrintDeviceModel $model): array
+    {
+        $isOffice = static fn (PrintDeviceModel $m): bool => $m->getFamily() === PrintDeviceModel::FAMILY_OFFICE_A4;
+
+        return array_values(array_filter(
+            $this->listPresets($departmentId),
+            static fn (DepartmentPrintPreset $p): bool => $isOffice($p->getDeviceModel()) === $isOffice($model),
+        ));
+    }
+
+    private function clearDefaults(string $departmentId, PrintDeviceModel $model): void
+    {
+        foreach ($this->presetsOfSameKind($departmentId, $model) as $preset) {
             if ($preset->isDefault()) {
                 $preset->setIsDefault(false);
                 $preset->touch();

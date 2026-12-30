@@ -22,7 +22,7 @@
       >
         {{ field.type === 'qr' ? 'QR' : field.key }}
       </text>
-      <template v-if="editable">
+      <template v-if="editable && (variant === 'editor' || field.id === selectedId)">
         <rect
           v-for="handle in handles"
           :key="field.id + handle"
