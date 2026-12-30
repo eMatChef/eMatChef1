@@ -1841,10 +1841,32 @@
                 <span>{{ t('components.materialDetail.sidebarLossReported') }}</span>
                 <span class="stock-val loss">{{ openLossLabel }}</span>
               </div>
+              <div v-if="material.combo_allocated > 0" class="stock-row">
+                <span>{{ t('components.materialDetail.stockLabelInCombos') }}</span>
+                <span class="stock-val">{{ material.combo_allocated }}</span>
+              </div>
               <div class="stock-row-separator"></div>
               <div class="stock-row stock-row-highlight">
                 <span>{{ t('components.materialDetail.stockLabelAvailable') }}</span>
                 <span class="stock-val available">{{ material.available ?? availableStock }}</span>
+              </div>
+              <div v-if="stockPlaces.length > 0" class="stock-places" data-testid="stock-places">
+                <p class="combo-allocation-breakdown-title">{{ t('components.materialDetail.stockPlacesTitle') }}</p>
+                <ul class="combo-allocation-breakdown-list">
+                  <li v-for="(place, index) in stockPlaces" :key="index">
+                    <span class="stock-place-text">
+                      <router-link
+                        v-if="place.combo"
+                        class="combo-allocation-link d-block"
+                        :to="`/${departmentId}/dep/materials/${place.combo.id}`"
+                      >
+                        {{ t('settings.storage.overviewPartOfCombo', { name: place.combo.name }) }}
+                      </router-link>
+                      {{ place.label }}
+                    </span>
+                    <span class="combo-allocation-qty">{{ t('settings.storage.overviewLineQty', { qty: place.qty }) }}</span>
+                  </li>
+                </ul>
               </div>
               </template>
             </div>
@@ -2499,6 +2521,7 @@ import { usePageHeadStore } from '@/stores/pageHead'
 import { useToast } from '@/composables/useToast'
 import { useConfirm } from '@/composables/useConfirm'
 import { comboPartsText } from '@/utils/workshopComboParts'
+import { materialStockPlaces } from '@/utils/materialStockPlaces'
 import { useI18n } from 'vue-i18n'
 import BatchModal from '@/components/material/BatchModal.vue'
 import MaterialDetailStockUnitField from '@/components/material/MaterialDetailStockUnitField.vue'
@@ -3238,6 +3261,7 @@ function onRentalCalculatorApply(p: { day: string; week: string; month: string }
 const containerBatches = ref<ContainerBatch[]>([])
 /** Für Lagerplatz-Spalte: direkte Zeilen + physische Kombi (Elternlager) */
 const materialStorageLocations = ref<MaterialStorageLocationsResponse | null>(null)
+const stockPlaces = computed(() => materialStockPlaces(materialStorageLocations.value))
 const categories = ref<Category[]>([])
 const isLoading = ref(true)
 const isSaving = ref(false)
@@ -5478,7 +5502,23 @@ const buildBatchLocationEntries = (batch: any): BatchLocationEntry[] => {
   const combo = materialStorageLocations.value?.via_physical_combo?.find(
     (block) => !!block.component_batch_id && String(block.component_batch_id) === String(batch?.id),
   )
-  if (!combo) return own
+  if (!combo) {
+    // Mengenartikel: Teile in Kombos stehen am Platz der Kombo, der Rest am eigenen
+    const places = stockPlaces.value.filter((place) => place.batchId === String(batch?.id))
+    if (!places.some((place) => place.combo)) return own
+    return places.map((place) => ({
+      ...(own.find((entry) => entry.containerBatchId && entry.containerBatchId === place.containerBatchId) ?? {
+        containerMaterialId: null,
+        containerBatchId: null,
+        containerSearchSeed: '',
+      }),
+      text: t('components.materialDetail.batchLocationQtyInPlace', { qty: place.qty, place: place.label }),
+      ...(place.combo && {
+        comboName: place.combo.name,
+        comboPath: `/${props.departmentId}/dep/materials/${place.combo.id}`,
+      }),
+    }))
+  }
 
   const link = {
     comboName: (combo.parent_name || '').trim() || t('components.materialDetail.fallbackParentComboName'),
@@ -6838,6 +6878,23 @@ onMounted(() => {
   margin: 8px 0 0;
   font-size: 12px;
   color: #6b7280;
+}
+
+.stock-places {
+  margin-top: 12px;
+}
+
+.stock-places li {
+  flex-wrap: nowrap;
+}
+
+.stock-place-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.stock-places .combo-allocation-qty {
+  white-space: nowrap;
 }
 
 .stock-stat.combo-alloc-stat .stock-number {

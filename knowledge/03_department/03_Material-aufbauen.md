@@ -27,6 +27,7 @@ Artikel, Chargen, Vorlagen, Import, Lagerorte, QR-Etiketten und Lieferungen im n
 
 - `IMPLEMENTIERT` Artikel `MaterialItem` mit Verfolgung (Serie, Menge), Mietfeldern (Umfang `department`, `organisation`, `public`), Mindestbestand und Kennzeichen für Verbrauch und Lebensmittel; Chargen `MaterialBatch` mit Lieferant, Erwerbsdatum, Stückpreis, Rechnung, Seriennummer, Ablaufdatum, Lagerort, Herkunftscharge, Umwandlungsgruppe; Verlauf `LogDepMaterial` (`MaterialController`, rund 40 Routen).
 - `IMPLEMENTIERT` Kombos: Stückliste, Optionen, Options-Gruppen, Zubehör, Fertigstellen.
+- `IMPLEMENTIERT` Bestand auf der Materialseite: «Im Lager» zählt Teile in Kombos mit, «Verfügbar» nicht (`MaterialController::serializeMaterial`). Die Datenseite zeigt «In Kombis» und alle Standorte, auch die der physischen Kombos (`materialStockPlaces.ts`).
 - `IMPLEMENTIERT` Lagerorte: Regale, Fächer, Kisten (Container-Chargen), Lagerübersicht (`StorageLocationController`); Etiketten (`StorageQrController`).
 - `IMPLEMENTIERT` Vorlagen (`TemplateController`, `MaterialTemplate*`), Material-Import (`MaterialImportController`), PDF-Einkaufsimport (`docs/material/pdf-purchase-import.md`).
 - `IMPLEMENTIERT` Lieferungen von Lieferanten (Status Entwurf, eingereicht, importiert, storniert) mit Lieferanten-Shop (`DepartmentSupplierDeliveryController`, `DepartmentSupplierShopController`); der Import bucht die Chargen ein, ohne Prüfung von Menge und Zustand beim Eingang.
