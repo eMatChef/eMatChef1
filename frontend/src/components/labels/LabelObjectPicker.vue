@@ -56,6 +56,7 @@
       <div class="actions">
         <EButton v-if="products.length" variant="primary" :loading="busy" :disabled="labels > MAX_NAMED_LABELS" @click="add">{{ t('namedLabels.addToCart') }}</EButton>
         <ESelect
+          v-if="unknown.length"
           :model-value="null"
           :items="settableOrigins"
           :label="t('namedLabels.setOrigin')"
@@ -122,7 +123,7 @@ const rackItems = computed(() => options('rack_id', 'rack', address.value ? prop
 const categoryItems = computed(() => options('category_id', 'category'))
 const kindItems = computed(() => [all.value, ...KINDS.map((value) => ({ value, title: t(`namedLabels.kinds.${value}`) }))])
 const originItems = computed(() => [all.value, { value: 'missing', title: t('namedLabels.missing') }, ...LABEL_ORIGINS.map((value) => ({ value, title: t(`namedLabels.origins.${value}`) }))])
-const settableOrigins = computed(() => (['none', 'self', 'delivered'] as const).map((value) => ({ value, title: t(`namedLabels.origins.${value}`) })))
+const settableOrigins = computed(() => (['self', 'none'] as const).map((value) => ({ value, title: t(`namedLabels.origins.${value}`) })))
 
 const filtered = computed(() => {
   const words = search.value.toLowerCase().split(/\s+/).filter(Boolean)
@@ -169,7 +170,8 @@ function setKind(value: LabelKind, choice: LabelChoice): void {
   for (const object of chosen.value) if (object.kind === value) delete own[labelObjectKey(object)]
 }
 
-const refs = () => chosen.value.map(({ entity_type, entity_id }) => ({ entity_type, entity_id }))
+/** Nur alter Bestand ohne Angabe lässt sich von Hand setzen, sonst folgt der Stand aus den Vorgängen. */
+const unknown = computed(() => chosen.value.filter((object) => object.origin === 'unknown'))
 
 async function run(action: () => Promise<void>): Promise<void> {
   if (busy.value) return
@@ -192,7 +194,7 @@ const add = () => run(async () => {
 })
 
 const setOrigin = (value: LabelOrigin) => run(async () => {
-  await setLabelOrigin(props.departmentId, refs(), value)
+  await setLabelOrigin(props.departmentId, unknown.value.map(({ entity_type, entity_id }) => ({ entity_type, entity_id })), value)
   toast.success(t('namedLabels.originSaved'))
   emit('changed')
 })

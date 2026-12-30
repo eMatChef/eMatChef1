@@ -30,6 +30,16 @@ export function getShopUrl(departmentId: string): string {
   return getShopHostUrl(`/shop/${departmentId}`)
 }
 
+/** Etiketten mit Namen im Shop eines Departments. */
+export function getNamedLabelsUrl(departmentId: string): string {
+  return getShopHostUrl(`/shop?area=labels&department=${departmentId}&view=named`)
+}
+
+/** Etikettenbestellung eines Departments im Shop. */
+export function getLabelOrderUrl(departmentId: string, orderId: string): string {
+  return getShopHostUrl(`/shop?area=labels&department=${departmentId}&order=${orderId}`)
+}
+
 /** Warenkorb eines Departments im Shop. */
 export function getShopCartUrl(departmentId: string): string {
   return getShopHostUrl(`/shop/cart?department=${departmentId}`)

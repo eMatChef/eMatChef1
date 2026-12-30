@@ -52,9 +52,6 @@
         </EButton>
         <PrintCartQueueHint class="public-qr-sheet-queue" />
         <slot name="actions" />
-        <EButton v-if="hasUrl" variant="secondary" block @click="onOpenLink">
-          {{ t('components.publicQrAction.btnOpenQrPage') }}
-        </EButton>
         <EButton v-if="hasUrl" variant="secondary" block @click="onCopyLink">
           {{ t('components.publicQrAction.btnCopyQrLink') }}
         </EButton>
@@ -110,15 +107,6 @@ const hasUrl = computed(() => String(props.url || '').trim() !== '')
 
 function onSheetOpenChange(value: boolean) {
   if (!value) emit('close')
-}
-
-function onOpenLink() {
-  const url = String(props.url || '').trim()
-  if (!url) {
-    toast.info(t('components.publicQrAction.toastNoPublicLink'))
-    return
-  }
-  window.open(url, '_blank', 'noopener,noreferrer')
 }
 
 async function onCopyLink() {

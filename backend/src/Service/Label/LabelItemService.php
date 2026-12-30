@@ -330,13 +330,13 @@ final class LabelItemService
     }
 
     /**
-     * Herkunft von Hand setzen, etwa für alten Bestand ohne Angabe. «Bestellt» entsteht nur durch eine Bestellung.
+     * Alter Bestand ohne Angabe («Unbekannt»): selbst gedruckt oder kein Etikett. Sonst folgt der Stand nur aus Vorgängen.
      *
      * @param array<array-key, mixed> $items je {entity_type, entity_id}
      */
     public function setOrigin(string $departmentId, array $items, string $origin, User $actor): void
     {
-        if (!\in_array($origin, [PublicCode::LABEL_NONE, PublicCode::LABEL_SELF, PublicCode::LABEL_DELIVERED], true)) {
+        if (!\in_array($origin, [PublicCode::LABEL_NONE, PublicCode::LABEL_SELF], true)) {
             throw new BadRequestHttpException('Unbekannte Herkunft');
         }
         $objects = $this->objectsByKey($departmentId);
@@ -348,9 +348,11 @@ final class LabelItemService
                     throw new NotFoundHttpException('Dieses Objekt kann kein Etikett tragen');
                 }
                 $code = $this->ensureCodeFor($type, $id, $actor);
-                $before = $code->getLabelOrigin();
-                if ($type === 'batch' && $before !== $origin) {
-                    $changed[] = ['batch_id' => $id, 'public_code' => $code->getPublicCode(), 'old' => $before ?? 'unknown', 'new' => $origin];
+                if ($code->getLabelOrigin() !== null) {
+                    throw new ConflictHttpException('Der Stand dieses Etiketts ist bekannt und lässt sich nicht von Hand ändern');
+                }
+                if ($type === 'batch') {
+                    $changed[] = ['batch_id' => $id, 'public_code' => $code->getPublicCode(), 'old' => 'unknown', 'new' => $origin];
                 }
                 $code->setLabelOrigin($origin);
             }

@@ -1,70 +1,48 @@
 <template>
   <div class="batch-label">
-    <ESelect
-      v-if="allowed"
-      :model-value="origin"
-      :items="items"
-      :label="t('namedLabels.setOrigin')"
-      :disabled="busy"
-      hide-details
-      @update:model-value="(value: unknown) => setOrigin(value as LabelOrigin)"
-    />
-    <p v-else>{{ t('namedLabels.origin') }}: {{ label(origin) }}</p>
-    <p v-if="note" class="muted" data-testid="batch-label-note">{{ note }}</p>
+    <p>
+      {{ t('namedLabels.origin') }}:
+      <span class="chip" :class="`chip--${origin}`">
+        <v-icon v-if="origin !== 'none' && origin !== 'unknown'" icon="mdi-barcode" size="16" aria-hidden="true" />
+        {{ text }}
+      </span>
+    </p>
+    <p v-if="origin === 'ordered' && sticker?.stuck" class="muted">{{ t('batchLabel.until', { label: stuckText }) }}</p>
+    <p v-if="origin === 'unknown'" class="muted">
+      {{ t('batchLabel.unknown') }}
+      <a v-if="can(DepartmentPermission.SUPPLIER_SHOP_USE, departmentId)" :href="getNamedLabelsUrl(departmentId)" target="_blank" rel="noopener">{{ t('batchLabel.unknownLink') }}</a>
+    </p>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { setLabelOrigin, type LabelOrigin } from '@/api/labelShop'
 import type { BatchSticker } from '@/api/materials'
-import { ESelect } from '@/components/form/base'
 import { DepartmentPermission, useDepartmentPermissions } from '@/composables/useDepartmentPermissions'
-import { useToast } from '@/composables/useToast'
-import { labelOrderText } from '@/utils/labelOrderText'
+import { getNamedLabelsUrl } from '@/utils/shopHost'
 
-/** Etikett einer Charge im QR-Dialog: was klebt, von Hand änderbar. */
-const props = defineProps<{ departmentId: string; batchId: string; sticker?: BatchSticker | null }>()
-const emit = defineEmits<{ changed: [] }>()
+/** Etikett einer Charge im QR-Dialog, reine Anzeige: Der Stand folgt aus Zuordnen, Drucken, Bestellen und Eingang. */
+const props = defineProps<{ departmentId: string; sticker?: BatchSticker | null }>()
 const { t } = useI18n()
-const toast = useToast()
 const { can } = useDepartmentPermissions()
 
-const SETTABLE: LabelOrigin[] = ['none', 'self', 'delivered']
-const allowed = computed(() => can(DepartmentPermission.SUPPLIER_SHOP_USE, props.departmentId))
-const busy = ref(false)
 const origin = computed(() => props.sticker?.origin ?? 'none')
-
-const label = (value: LabelOrigin) => {
-  const name = value === 'self' || value === 'delivered' ? t(`labelBadge.${value}`) : t(`namedLabels.origins.${value}`)
-  return value === origin.value && value === props.sticker?.stuck && props.sticker.since ? `${name}, ${new Date(props.sticker.since).toLocaleDateString('de-CH')}` : name
-}
-/** «Bestellt» und «Unbekannt» entstehen nur von selbst: sichtbar, aber nicht wählbar. */
-const items = computed(() => [...new Set([origin.value, ...SETTABLE])].map((value) => ({ value, title: label(value), props: { disabled: !SETTABLE.includes(value) } })))
-const note = computed(() => {
-  const { order, stuck } = props.sticker ?? {}
-  if (origin.value !== 'ordered' || !order) return ''
-  return [labelOrderText(order, t), stuck ? t('batchLabel.until', { label: label(stuck) }) : ''].filter(Boolean).join('. ')
+const stuckText = computed(() => {
+  const { stuck, since } = props.sticker ?? {}
+  return stuck ? [t(`labelBadge.${stuck}`), since ? new Date(since).toLocaleDateString('de-CH') : ''].filter(Boolean).join(', ') : ''
 })
-
-async function setOrigin(value: LabelOrigin): Promise<void> {
-  if (busy.value || value === origin.value) return
-  busy.value = true
-  try {
-    await setLabelOrigin(props.departmentId, [{ entity_type: 'batch', entity_id: props.batchId }], value)
-    toast.success(t('namedLabels.originSaved'))
-    emit('changed')
-  } catch (e) {
-    toast.error((e as { response?: { data?: { error?: string } } }).response?.data?.error || t('labelShop.error'))
-  } finally {
-    busy.value = false
-  }
-}
+const text = computed(() => (origin.value === 'self' || origin.value === 'delivered'
+  ? stuckText.value
+  : [t(`namedLabels.origins.${origin.value}`), origin.value === 'ordered' ? props.sticker?.order?.number : ''].filter(Boolean).join(', ')))
 </script>
 
 <style scoped>
-.batch-label { display: grid; gap: 6px; width: 100%; text-align: left; }
+.batch-label { display: grid; gap: 6px; }
 .batch-label p { margin: 0; }
 .muted { color: #6b7280; font-size: 14px; }
+.muted a { color: #047857; text-decoration: underline; }
+.chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; border-radius: 999px; background: #f1f5f9; color: #475569; font-size: 14px; font-weight: 600; }
+.chip--self, .chip--ordered { background: #dbeafe; color: #1d4ed8; }
+.chip--delivered { background: #dcfce7; color: #15803d; }
 </style>

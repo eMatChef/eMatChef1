@@ -29,7 +29,7 @@
     <template v-if="shop.orders.length">
       <h3>{{ t('labelShop.orders') }}</h3>
       <ul class="orders">
-        <li v-for="order in shop.orders" :key="order.id" class="order">
+        <li v-for="order in shop.orders" :id="`order-${order.id}`" :key="order.id" class="order">
           <div>
             <strong>{{ order.product_name }}</strong>
             <span class="status">{{ t(`labelShop.status.${order.status}`) }}</span>
@@ -71,7 +71,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { formatCents, getLabelCart, getLabelObjects, getLabelShop, MAX_LABEL_COPIES, updateLabelOrder, type LabelCart, type LabelObject, type LabelOrder, type LabelProduct, type LabelShop } from '@/api/labelShop'
@@ -91,7 +91,8 @@ const { load: loadCart, put } = useShopCart()
 
 const shop = ref<LabelShop | null>(null)
 /** Vorgedruckte Codes oder beschriftete Etiketten */
-const view = ref<string>(useRoute().query.view === 'named' ? 'named' : 'blank')
+const { query } = useRoute()
+const view = ref<string>(query.view === 'named' ? 'named' : 'blank')
 const cart = ref<LabelCart | null>(null)
 const objects = ref<LabelObject[]>([])
 const views = computed(() => [
@@ -194,6 +195,11 @@ watch(() => props.departmentId, async () => {
   cart.value = null
   await load()
   if (shop.value?.named) await loadNamed()
+  // Link aus dem QR-Dialog: zur Bestellung blättern.
+  if (query.order) {
+    await nextTick()
+    document.getElementById(`order-${String(query.order)}`)?.scrollIntoView({ block: 'center' })
+  }
 }, { immediate: true })
 </script>
 

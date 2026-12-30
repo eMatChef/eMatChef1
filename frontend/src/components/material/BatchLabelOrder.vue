@@ -5,7 +5,7 @@
       <ELoadingState v-if="!object" variant="inline" :message="t('common.loading')" />
       <div v-else class="order">
         <strong>{{ [object.title, object.line].filter(Boolean).join(' · ') }}</strong>
-        <p v-if="order" class="note" role="note">{{ t('batchLabel.openOrder', { order: labelOrderText(order, t) }) }}</p>
+        <p v-if="order" class="note" role="note">{{ t('batchLabel.openOrder', { order: order.number }) }}</p>
         <p v-if="added" class="note note--ok" role="status">{{ t('namedLabels.added') }}</p>
         <p v-else-if="inCart" class="note" role="note">{{ t('batchLabel.inCart', { count: inCart }) }}</p>
         <LabelPreview v-if="product?.template" :template="product.template" :label="object" />
@@ -21,6 +21,12 @@
       </template>
     </EDialog>
   </template>
+  <p v-if="latest" class="line">
+    <a v-if="allowed" :href="getLabelOrderUrl(departmentId, latest.id)" target="_blank" rel="noopener">{{ latestText }}</a>
+    <template v-else>{{ latestText }}</template>
+    <template v-if="sticker!.orders > 1"> {{ t('batchLabel.moreOrders', { count: sticker!.orders - 1 }) }}</template>
+  </p>
+  <p v-if="inCart" class="line"><a :href="getShopCartUrl(departmentId)" target="_blank" rel="noopener">{{ t('batchLabel.cartLine', inCart) }}</a></p>
 </template>
 
 <script setup lang="ts">
@@ -35,15 +41,22 @@ import ELoadingState from '@/components/layout/ELoadingState.vue'
 import { DepartmentPermission, useDepartmentPermissions } from '@/composables/useDepartmentPermissions'
 import { useToast } from '@/composables/useToast'
 import { suggestedLabel } from '@/print/labelTemplates'
-import { labelOrderText } from '@/utils/labelOrderText'
-import { getShopCartUrl } from '@/utils/shopHost'
+import { getLabelOrderUrl, getShopCartUrl } from '@/utils/shopHost'
 
 /** Knopf im QR-Dialog und eigenes Fenster: beschriftete Etiketten einer Charge in den Warenkorb legen (gleicher Code). */
-const props = defineProps<{ departmentId: string; batchId: string; order?: BatchSticker['order'] }>()
+const props = defineProps<{ departmentId: string; batchId: string; sticker?: BatchSticker | null }>()
 const { t } = useI18n()
 const toast = useToast()
 const { can } = useDepartmentPermissions()
 
+const allowed = computed(() => can(DepartmentPermission.SUPPLIER_SHOP_USE, props.departmentId))
+const order = computed(() => props.sticker?.order)
+const latest = computed(() => props.sticker?.latest)
+const latestText = computed(() => {
+  if (!latest.value) return ''
+  const { status, created_at, labels } = latest.value
+  return [t(status === 'received' ? 'batchLabel.lastOrdered' : 'labelShop.orderedAt', { date: new Date(created_at).toLocaleDateString('de-CH') }), t('batchLabel.labels', labels), t(`labelShop.status.${status}`)].join(' · ')
+})
 const cart = ref<LabelCart | null>(null)
 const object = ref<LabelObject | null>(null)
 const choice = ref({ product_id: '', copies: 1 })
@@ -82,11 +95,13 @@ async function add(): Promise<void> {
 
 onMounted(async () => {
   // Ohne Recht oder Angebot gibt es den Knopf nicht; der Dialog funktioniert weiter.
-  if (can(DepartmentPermission.SUPPLIER_SHOP_USE, props.departmentId)) cart.value = await getLabelCart(props.departmentId).catch(() => null)
+  if (allowed.value) cart.value = await getLabelCart(props.departmentId).catch(() => null)
 })
 </script>
 
 <style scoped>
+.line { margin: -4px 0 0; text-align: center; font-size: 13px; color: #4b5563; }
+.line a { color: #047857; text-decoration: underline; }
 .order { display: grid; gap: 12px; }
 .order p { margin: 0; }
 .note { padding: 8px 10px; border-radius: 8px; background: #fef3c7; color: #92400e; font-size: 14px; }

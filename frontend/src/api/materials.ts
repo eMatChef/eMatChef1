@@ -60,6 +60,10 @@ export interface BatchSticker {
   stuck: 'self' | 'delivered' | null
   since: string | null
   order: Pick<LabelOrder, 'number' | 'status' | 'created_at'> | null
+  /** Neueste nicht stornierte Bestellung mit den Etiketten dieser Charge */
+  latest: (Pick<LabelOrder, 'id' | 'number' | 'status' | 'created_at'> & { labels: number }) | null
+  /** Anzahl nicht stornierter Bestellungen */
+  orders: number
 }
 
 /** Eine Charge als Zählung für das Barcode-Zeichen */

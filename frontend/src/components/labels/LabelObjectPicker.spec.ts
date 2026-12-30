@@ -57,13 +57,13 @@ describe('LabelObjectPicker', () => {
     expect(items[0]).toEqual({ entity_type: 'batch', entity_id: 'k0', product_id: 'p-crate', copies: 5 })
   })
 
-  it('zeigt unter «Noch ohne Etikett» auch alten Bestand und setzt die Herkunft für mehrere', async () => {
+  it('zeigt unter «Noch ohne Etikett» auch alten Bestand und setzt die Angabe nur dort', async () => {
     const el = mount()
     await click(select(el, 'Etikett'), 'Noch ohne Etikett')
     expect(el.textContent).toContain('Bohrer')
     expect(el.textContent).not.toContain('Säge')
     await click(el, 'Alle 11 auswählen')
     await click(select(el, 'Etikett ist …'), 'Selbst gedruckt')
-    expect(mocks.origin).toHaveBeenCalledWith('d', expect.arrayContaining([{ entity_type: 'batch', entity_id: 'd2' }]), 'self')
+    expect(mocks.origin).toHaveBeenCalledWith('d', [{ entity_type: 'batch', entity_id: 'd2' }], 'self')
   })
 })

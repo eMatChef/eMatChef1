@@ -2415,14 +2415,11 @@
       @print="handleQrPrint"
     >
       <BatchLabelPanel
-        :key="qrActionEntityId"
         :department-id="departmentId"
-        :batch-id="qrActionEntityId"
         :sticker="qrActionBatch?.sticker"
-        @changed="loadMaterial({ preserveComboComponents: true, silent: true })"
       />
       <template #actions>
-        <BatchLabelOrder :key="qrActionEntityId" :department-id="departmentId" :batch-id="qrActionEntityId" :order="qrActionBatch?.sticker?.order" />
+        <BatchLabelOrder :key="qrActionEntityId" :department-id="departmentId" :batch-id="qrActionEntityId" :sticker="qrActionBatch?.sticker" />
       </template>
     </PublicQrActionModal>
     <LabelOrderDialog v-if="labelOrderOpen" v-model="labelOrderOpen" :department-id="departmentId" :match="isLabelObject" />

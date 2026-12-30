@@ -145,10 +145,11 @@ final class LabelOverviewService
     }
 
     /**
-     * Etikett je Charge: `origin` wie im Register, `stuck` was heute klebt, `since` soweit bekannt, `order` die offene Bestellung.
+     * Etikett je Charge: `origin` wie im Register, `stuck` was heute klebt, `since` soweit bekannt, `order` die offene Bestellung,
+     * `latest` die neueste nicht stornierte mit den Etiketten dieser Charge und `orders` ihre Anzahl.
      *
      * @param list<string> $batchIds
-     * @return array<string, array{origin: string, stuck: string|null, since: string|null, order: array{number: string, status: string, created_at: string}|null}>
+     * @return array<string, array{origin: string, stuck: string|null, since: string|null, order: array{number: string, status: string, created_at: string}|null, latest: array{id: string, number: string, status: string, created_at: string, labels: int}|null, orders: int}>
      */
     public function batchLabels(string $departmentId, array $batchIds): array
     {
@@ -164,17 +165,28 @@ final class LabelOverviewService
             ['department' => $departmentId, 'batches' => $batchIds],
             ['batches' => ArrayParameterType::STRING],
         );
+        $latest = $this->entityManager->getConnection()->fetchAllAssociativeIndexed(
+            "SELECT DISTINCT ON (s.entity_id) s.entity_id, s.id, s.labels, COUNT(*) OVER (PARTITION BY s.entity_id) AS orders
+             FROM (SELECT i.entity_id, o.id, o.created_at, SUM(i.copies) AS labels FROM label_item i JOIN label_order o ON o.id = i.order_id
+                WHERE o.department_id = :department AND o.status <> 'cancelled' AND i.entity_type = 'batch' AND i.entity_id IN (:batches) GROUP BY i.entity_id, o.id) s
+             ORDER BY s.entity_id, s.created_at DESC, s.id DESC",
+            ['department' => $departmentId, 'batches' => $batchIds],
+            ['batches' => ArrayParameterType::STRING],
+        );
         $orders = [];
-        foreach ($this->entityManager->getRepository(LabelOrder::class)->findBy(['id' => array_values(array_unique(array_filter(array_column($rows, 'order_id'))))]) as $order) {
+        foreach ($this->entityManager->getRepository(LabelOrder::class)->findBy(['id' => array_values(array_unique(array_filter([...array_column($rows, 'order_id'), ...array_column($latest, 'id')])))]) as $order) {
             $orders[(string) $order->getId()] = array_intersect_key($order->toArray(), ['number' => true, 'status' => true, 'created_at' => true]);
         }
         $labels = [];
         foreach ($rows as $row) {
+            $last = $latest[$row['entity_id']] ?? null;
             $labels[(string) $row['entity_id']] = [
                 'origin' => (string) $row['origin'],
                 'stuck' => \in_array($row['stuck'], [PublicCode::LABEL_SELF, PublicCode::LABEL_DELIVERED], true) ? $row['stuck'] : null,
                 'since' => $row['since'] === null ? null : substr((string) $row['since'], 0, 10),
                 'order' => $orders[$row['order_id'] ?? ''] ?? null,
+                'latest' => $last === null ? null : ['id' => (string) $last['id'], 'labels' => (int) $last['labels']] + $orders[$last['id']],
+                'orders' => (int) ($last['orders'] ?? 0),
             ];
         }
 

@@ -214,12 +214,15 @@ final class LabelOrderIntegrationTest extends TestCase
             self::assertSame(['mitlo000000000000001' => ['self' => 0, 'delivered' => 10, 'other' => 0]], $overview->materialLabels(self::D1));
             $label = $overview->batchLabels(self::D1, ['mbalo000000000000001'])['mbalo000000000000001'];
             self::assertSame(['delivered', 'delivered', null], [$label['origin'], $label['stuck'], $label['order']]);
+            self::assertSame([$order['number'], 'received', 5, 1], [$label['latest']['number'] ?? null, $label['latest']['status'] ?? null, $label['latest']['labels'] ?? null, $label['orders']]);
             self::assertNotNull($label['since']);
 
-            // Verlauf: ein Eintrag je Material und Vorgang; Storno durch den Etikettenservice ohne Person, nur Geändertes zählt.
-            $this->em->clear();
+            // Verlauf: ein Eintrag je Material und Vorgang; Storno durch den Etikettenservice ohne Person, nur alter Bestand ist von Hand setzbar.
             $crates = array_map(static fn (int $i): array => ['entity_type' => 'batch', 'entity_id' => sprintf('mbalo%015d', $i)], [1, 2]);
-            self::data($this->shop->origin(self::D1, self::json(['items' => $crates, 'origin' => 'delivered']), $this->users['mw']));
+            $this->em->clear();
+            self::data($this->shop->origin(self::D1, self::json(['items' => $crates, 'origin' => 'none']), $this->users['mw']), 409);
+            $this->setOrigin(null);
+            self::data($this->shop->origin(self::D1, self::json(['items' => $crates, 'origin' => 'delivered']), $this->users['mw']), 400);
             self::data($this->shop->origin(self::D1, self::json(['items' => $crates, 'origin' => 'none']), $this->users['mw']));
             self::data($this->shop->addToCart(self::D1, self::json(['items' => [$items[0]]]), $this->users['mw']));
             $second = self::data($checkout(1200), 201);
@@ -230,7 +233,7 @@ final class LabelOrderIntegrationTest extends TestCase
             self::assertSame([null, 'label_service'], [$entries['batch.label_cancelled']['actor_user_id'], $entries['batch.label_cancelled']['actor_kind']]);
             self::assertSame(['ouslomw', 'user'], [$entries['batch.label_origin']['actor_user_id'], $entries['batch.label_origin']['actor_kind']]);
             $changes = json_decode((string) $entries['batch.label_origin']['changes'], true);
-            self::assertSame([['delivered', 'none'], ['delivered', 'none']], array_map(static fn (array $l): array => [$l['old'], $l['new']], $changes['labels']));
+            self::assertSame([['unknown', 'none'], ['unknown', 'none']], array_map(static fn (array $l): array => [$l['old'], $l['new']], $changes['labels']));
             $changes = json_decode((string) $entries['batch.label_delivered']['changes'], true);
             self::assertSame([$order['number'], 10, 5, 'Kiste'], [$changes['order_number'], \count($changes['labels']), $changes['labels'][0]['copies'], $changes['labels'][0]['product']]);
             self::assertCount(10, json_decode((string) $entries['batch.label_delivered']['related'], true));
@@ -244,8 +247,6 @@ final class LabelOrderIntegrationTest extends TestCase
             $this->conn->executeStatement("INSERT INTO address (id,department_id,name,type,created_at,updated_at) VALUES ('oadlo000000000000001',?,'Hauptlager','storage',now(),now())", [self::D1]);
             $place = ['entity_type' => 'storage_address', 'entity_id' => 'oadlo000000000000001'];
             self::data($this->shop->origin(self::D1, self::json(['items' => [$place], 'origin' => 'ordered']), $this->users['mw']), 400);
-            self::data($this->shop->origin(self::D1, self::json(['items' => [$place], 'origin' => 'self']), $this->users['mw']));
-            self::assertSame(['self'], $this->origins());
             // Zwei Formate für dasselbe Objekt: zwei Positionen, ein Code.
             $items = array_map(fn (string $template): array => $place + ['copies' => 1, 'product_id' => self::data($this->service->saveProduct(self::json(['name' => $template, 'template' => $template, 'shipping_cents' => 0, 'active' => true, 'prices' => [['quantity' => 1, 'price_cents' => 100]]]), $this->users['druck']))['id']], ['standard', 'large']);
             $cart = self::data($this->shop->addToCart(self::D1, self::json(['items' => $items]), $this->users['mw']));
@@ -253,6 +254,12 @@ final class LabelOrderIntegrationTest extends TestCase
             $order = self::data($this->checkout('Bern', 200), 201);
             self::assertSame(['ordered'], $this->origins());
             self::data($this->shop->cancel(self::D1, $order['id'], $this->users['mw']));
+            self::assertSame(['none'], $this->origins());
+            // Von Hand nur bei altem Bestand ohne Angabe.
+            $this->em->clear();
+            self::data($this->shop->origin(self::D1, self::json(['items' => [$place], 'origin' => 'self']), $this->users['mw']), 409);
+            $this->setOrigin(null);
+            self::data($this->shop->origin(self::D1, self::json(['items' => [$place], 'origin' => 'self']), $this->users['mw']));
             self::assertSame(['self'], $this->origins());
             $cart = self::data($this->shop->addToCart(self::D1, self::json(['items' => $items]), $this->users['mw']));
             self::assertCount(1, self::data($this->shop->removeFromCart(self::D1, self::json(['ids' => [$cart['items'][0]['id']]]), $this->users['mw']))['items']);
@@ -268,7 +275,6 @@ final class LabelOrderIntegrationTest extends TestCase
             $place = ['entity_type' => 'storage_address', 'entity_id' => 'oadlo000000000000001'];
             $product = self::data($this->service->saveProduct(self::json(['name' => 'Standard', 'template' => 'standard', 'shipping_cents' => 0, 'active' => true, 'prices' => [['quantity' => 1, 'price_cents' => 100]]]), $this->users['druck']))['id'];
             $fill = fn () => self::data($this->shop->addToCart(self::D1, self::json(['items' => [$place + ['copies' => 1, 'product_id' => $product]]]), $this->users['mw']));
-            self::data($this->shop->origin(self::D1, self::json(['items' => [$place], 'origin' => 'none']), $this->users['mw']));
             $print = function () use ($place): void {
                 $this->conn->executeStatement("INSERT INTO print_task_item (id,department_id,entity_type,entity_id,label,public_url,status,created_at) VALUES ('pptlo',?,?,?,'Hauptlager','https://qr.example.org/x','pending',now()) ON CONFLICT (id) DO UPDATE SET status = 'pending'", [self::D1, ...array_values($place)]);
                 $this->em->clear();
@@ -284,14 +290,26 @@ final class LabelOrderIntegrationTest extends TestCase
             self::assertSame(['self'], $this->origins());
 
             // Nur im Warenkorb: Der Druck zählt, der Warenkorb bleibt.
-            self::data($this->shop->origin(self::D1, self::json(['items' => [$place], 'origin' => 'none']), $this->users['mw']));
+            $this->setOrigin('none');
             self::assertCount(1, $fill()['items']);
             $print();
             self::assertSame(['self'], $this->origins());
             self::data($this->checkout('Bern', 100), 201);
             self::assertSame(['ordered'], $this->origins());
             self::assertSame(1, (int) $this->conn->fetchOne('SELECT COUNT(DISTINCT public_code) FROM label_item'));
+
+            // Wer ein geliefertes Etikett selbst neu druckt, klebt das selbst gedruckte auf.
+            $this->setOrigin('delivered');
+            $print();
+            self::assertSame(['self'], $this->origins());
         });
+    }
+
+    /** Stand direkt im Register setzen; null = Bestand vor dieser Angabe. */
+    private function setOrigin(?string $origin): void
+    {
+        $this->conn->executeStatement('UPDATE public_code SET label_origin = ? WHERE department_id = ?', [$origin, self::D1]);
+        $this->em->clear();
     }
 
     /** @return list<string|null> */
