@@ -9,7 +9,7 @@ Lieferfirmen, Lieferanten-Shop, Lieferungen, Nutzung von Material. Gilt, wie es 
 
 ## Fachlicher Ablauf
 
-1. **Lieferant finden:** Das Department sucht im Lieferanten-Shop Firmen, Kataloge, Reparaturfirmen, Vorlagen.
+1. **Lieferant finden:** Das Department sucht auf `shop.ematchef.ch` (angemeldet) Firmen, Kataloge, Reparaturfirmen, Vorlagen.
 2. **Übernehmen:** Katalog und Vorlagen werden importiert; Lieferungen (Entwurf, eingereicht, importiert, storniert) werden eingebucht.
 3. **Lieferfirma:** Eine Lieferfirma hat ein eigenes Portal mit Profil, Team, Katalog, Lieferungen, Vorlagen, Reparaturen und Reparaturvorlagen.
 

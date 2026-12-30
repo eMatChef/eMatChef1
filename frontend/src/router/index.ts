@@ -14,7 +14,7 @@ import {
 } from '@/utils/appHomeRedirect'
 import { shouldProbeUserSession } from '@/api/unauthorizedRedirect'
 import { isDisplayHost } from '@/utils/displayHost'
-import { isShopHost } from '@/utils/shopHost'
+import { getShopHostUrl, isShopHost } from '@/utils/shopHost'
 import {
   applyDevicesHostRedirects,
   canAccessDevicesWarehouse,
@@ -410,14 +410,6 @@ function buildSettingsChildren(prefix: string): RouteRecordRaw[] {
         denyRedirectTo: { name: prefix + 'SettingsMyDepartment' },
       }
     },
-    {
-      path: 'supplier-deliveries',
-      redirect: (to) => ({
-        name: 'SupplierShop',
-        params: { departmentId: to.params.departmentId },
-        query: { tab: 'deliveries' },
-      }),
-    },
   ]
 }
 
@@ -433,7 +425,7 @@ const routes: RouteRecordRaw[] = [
     },
   },
   {
-    // Weiterverkaufs-Shop mit dem schlanken Kopf der QR-Seiten (Logo, Login bzw. Benutzer-Chip).
+    // Shop mit dem schlanken Kopf der QR-Seiten (Logo, Login bzw. Benutzer-Chip).
     path: '/shop',
     component: () => import('@/components/layout/ShopSiteLayout.vue'),
     meta: { requiresAuth: false },
@@ -449,13 +441,13 @@ const routes: RouteRecordRaw[] = [
         },
       },
       {
-        // Startseite des Shop-Hosts: die gerade offenen Shops zur Auswahl.
+        // Startseite des Shop-Hosts: offene Weiterverkäufe, angemeldet (mw/dc) auch Etiketten und Lieferanten.
         path: '',
         name: 'ShopHome',
         component: () => import('@/views/public/ShopHomeView.vue'),
         meta: {
           requiresAuth: false,
-          ...routeHead('shopPublic'),
+          ...routeHead('shopHome'),
         },
       },
       {
@@ -2227,15 +2219,6 @@ const routes: RouteRecordRaw[] = [
             ]
           },
           {
-            path: 'supplier-shop',
-            name: 'SupplierShop',
-            component: () => import('@/views/SupplierShopView.vue'),
-            meta: {
-              requirePermission: DP.SUPPLIER_SHOP_USE,
-              ...routeHead('supplierShop'),
-            },
-          },
-          {
             path: 'accounting',
             component: () => import('@/views/accounting/AccountingShellView.vue'),
             meta: {
@@ -2626,7 +2609,7 @@ async function handleAppOriginRouting(
 router.beforeEach(async (to, from, nextRaw) => {
   // Rückweg aus dem Identitäts-Verknüpfen übersteht Redirects dieser Navigation (siehe oauthReturnParams).
   const next = carryOAuthReturnParams(to, nextRaw)
-  // shop.-Host: ausschliesslich der öffentliche Shop (Startseite mit den offenen Shops, `/shop/{Anlass}`); alles andere führt zur Hauptseite.
+  // shop.-Host: ausschliesslich der Shop (Startseite, `/shop/{Anlass}`); alles andere führt zur Hauptseite.
   if (isShopHost()) {
     if (to.path === '/') {
       return next({ name: 'ShopHome', replace: true })
@@ -2648,6 +2631,14 @@ router.beforeEach(async (to, from, nextRaw) => {
       return next({ name: 'DisplayHome', replace: true })
     }
     return next()
+  }
+  // Der Shop erscheint nur auf seinem Host; ohne Subdomain (localhost) bleibt er hier.
+  if (to.path === '/shop' || to.path.startsWith('/shop/')) {
+    const shopUrl = getShopHostUrl(to.fullPath)
+    if (!shopUrl.startsWith(window.location.origin + '/')) {
+      window.location.replace(shopUrl)
+      return next(false)
+    }
   }
   if (applyQrHostRedirects(to)) {
     return next(false)

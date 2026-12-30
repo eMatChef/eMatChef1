@@ -1,7 +1,7 @@
 # Shop-Subdomain (shop.ematchef.ch)
 
-Der Weiterverkaufs-Shop liegt auf eigener Subdomain. Es ist dieselbe App; auf dem `shop.`-Host zeigt die Oberfläche **nur** den öffentlichen Shop
-(`/shop/{Anlass}` und `/shop/{shop-name}/{angebotsname}-{code}`), jede andere Adresse leitet auf `VITE_MAIN_SITE_ORIGIN` weiter
+Der Shop liegt auf eigener Subdomain. Es ist dieselbe App; auf dem `shop.`-Host zeigt die Oberfläche **nur** den Shop
+(`/shop`, angemeldet mit Etiketten und Lieferanten, `/shop/{Anlass}` und `/shop/{shop-name}/{angebotsname}-{code}`), jede andere Adresse leitet auf `VITE_MAIN_SITE_ORIGIN` weiter
 (`frontend/src/router/index.ts`, `isShopHost()`, Test `frontend/src/utils/shopHost.spec.ts`). Die API ist dieselbe; öffentlich sind nur
 `/api/public/ga-shop/…` (ratenbegrenzt, `ga_shop`). Entscheid PO 2026-10-30, Frage 36.
 
@@ -30,4 +30,5 @@ Der Weiterverkaufs-Shop liegt auf eigener Subdomain. Es ist dieselbe App; auf de
 - Backend: `CORS_ALLOW_ORIGIN` enthält jetzt den Shop-Host (Vorlagen in `deploy/`), weil die App produktiv die API auf `api.*` cross-origin aufruft;
   nach der Änderung Backend neu starten (Cache leeren).
 - Zertifikat: Caddy bezieht es pro Host selbst; DNS muss vorher stehen.
-- Der Shop braucht keine Anmeldung; die Cookie-Domain (`AUTH_COOKIE_DOMAIN`) ist ohne Bedeutung.
+- Die Weiterverkäufe brauchen keine Anmeldung. Etiketten und Lieferanten sehen nur Angemeldete: Dafür muss `AUTH_COOKIE_DOMAIN` den Shop-Host abdecken
+  (`.ematchef.ch`) und `CORS_ALLOW_ORIGIN` ihn enthalten. Beides steht so in den Vorlagen.

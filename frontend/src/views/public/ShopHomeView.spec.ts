@@ -5,38 +5,98 @@ import { createI18n } from 'vue-i18n'
 import de from '@/locales/de.json'
 import en from '@/locales/en.json'
 
-const api = vi.hoisted(() => ({ getOpenShops: vi.fn() }))
-vi.mock('@/api/grossanlassShop', () => api)
+const mocks = vi.hoisted(() => ({
+  getOpenShops: vi.fn(),
+  loadSession: vi.fn(),
+  replace: vi.fn(),
+  assign: vi.fn(),
+  auth: { isLoggedIn: false, departments: [] as unknown[] },
+  route: { query: {} as Record<string, string>, fullPath: '/shop' },
+  rights: [] as string[],
+}))
+vi.mock('@/api/grossanlassShop', () => ({ getOpenShops: mocks.getOpenShops }))
+vi.mock('vue-router', () => ({ useRoute: () => mocks.route, useRouter: () => ({ replace: mocks.replace }) }))
+vi.mock('@/stores/auth', () => ({ useAuthStore: () => ({ ...mocks.auth, loadUserSessionFromCookie: mocks.loadSession }) }))
+vi.mock('@/composables/useDepartmentPermissions', () => ({
+  DepartmentPermission: { SUPPLIER_SHOP_USE: 'supplier_shop.use' },
+  useDepartmentPermissions: () => ({ can: (_: string, id: string) => mocks.rights.includes(id) }),
+}))
+vi.mock('@/components/form/base', () => ({ ESelect: { props: ['items'], render(this: { items: { value: string }[] }) { return this.items.map((i) => i.value).join(',') } } }))
+vi.mock('@/components/supplier/LabelShopSection.vue', () => ({ __esModule: true, default: { props: ['departmentId'], render(this: { departmentId: string }) { return `Etiketten:${this.departmentId}` } } }))
+vi.mock('@/components/supplier/SupplierShopPanel.vue', () => ({ __esModule: true, default: { props: ['departmentId'], render(this: { departmentId: string }) { return `Lieferanten:${this.departmentId}` } } }))
 
 import ShopHomeView from './ShopHomeView.vue'
 
 const apps: ReturnType<typeof createApp>[] = []
+const dept = (id: string, ga = false) => ({ department_id: id, department: { name: id, is_grossanlass: ga } })
+
 afterEach(() => {
   apps.splice(0).forEach((a) => a.unmount())
   document.body.innerHTML = ''
+  Object.assign(mocks.auth, { isLoggedIn: false, departments: [] })
+  Object.assign(mocks.route, { query: {}, fullPath: '/shop' })
+  mocks.rights = []
 })
 
 async function mount() {
+  mocks.loadSession.mockResolvedValue(mocks.auth.isLoggedIn)
   const el = document.createElement('div')
   document.body.appendChild(el)
   const app = createApp(ShopHomeView).use(createI18n({ legacy: false, locale: 'de', messages: { de, en } as never }))
   apps.push(app)
   app.mount(el)
-  await new Promise((r) => setTimeout(r, 0))
+  await new Promise((r) => setTimeout(r, 20))
   return el
+}
+
+function login(departments: unknown[], rights: string[]) {
+  Object.assign(mocks.auth, { isLoggedIn: true, departments })
+  mocks.rights = rights
+  mocks.getOpenShops.mockResolvedValue([])
 }
 
 describe('Startseite des Shop-Hosts', () => {
   it('lists the open shops with their window and links to each shop', async () => {
-    api.getOpenShops.mockResolvedValue([{ id: 'dep1234567890', name: 'Pfingstlager-Shop', opens_at: '2027-06-01T08:00:00+00:00', closes_at: '2027-06-30T12:00:00+00:00' }])
+    mocks.getOpenShops.mockResolvedValue([{ id: 'dep1234567890', name: 'Pfingstlager-Shop', opens_at: '2027-06-01T08:00:00+00:00', closes_at: '2027-06-30T12:00:00+00:00' }])
     const el = await mount()
     expect(el.querySelector('[data-testid="open-shop-dep1234567890"]')?.textContent).toContain('Pfingstlager-Shop')
     expect(el.querySelector('a')?.getAttribute('href')).toBe('/shop/dep1234567890')
+    expect(el.querySelector('[data-testid="shop-login-hint"]')).not.toBeNull()
+    expect(el.textContent).not.toContain('Etiketten:')
   })
 
   it('says that no shop is open when the list is empty', async () => {
-    api.getOpenShops.mockResolvedValue([])
+    mocks.getOpenShops.mockResolvedValue([])
     const el = await mount()
     expect(el.querySelector('[data-testid="shop-none"]')?.textContent).toContain('Zurzeit ist kein Shop geöffnet')
+  })
+
+  it('shows labels, suppliers, then resales for the only department with the right', async () => {
+    login([dept('d1'), dept('d2'), dept('ga', true)], ['d1', 'ga'])
+    const text = (await mount()).textContent ?? ''
+    const order = ['Etiketten:d1', 'Lieferanten:d1', 'Weiterverkauf'].map((part) => text.indexOf(part))
+    expect(order.every((pos) => pos >= 0)).toBe(true)
+    expect([...order].sort((a, b) => a - b)).toEqual(order)
+  })
+
+  it('asks for the department first when there are several and takes it from the address', async () => {
+    login([dept('d1'), dept('d2')], ['d1', 'd2'])
+    expect((await mount()).textContent).not.toContain('Etiketten:')
+    mocks.route.query = { department: 'd2' }
+    expect((await mount()).textContent).toContain('Etiketten:d2')
+  })
+
+  it('shows members without the right only the resales', async () => {
+    login([dept('d1')], [])
+    const el = await mount()
+    expect(el.textContent).not.toContain('Etiketten:')
+    expect(el.querySelector('[data-testid="shop-login-hint"]')).toBeNull()
+  })
+
+  it('sends a link with a department through the login and back', async () => {
+    Object.defineProperty(window, 'location', { value: { hostname: 'shop.ematchef.test', protocol: 'https:', assign: mocks.assign }, writable: true, configurable: true })
+    Object.assign(mocks.route, { query: { department: 'd1' }, fullPath: '/shop?department=d1' })
+    await mount()
+    expect(mocks.assign).toHaveBeenCalledWith(expect.stringContaining('/login?redirect=%2Fshop%3Fdepartment%3Dd1'))
   })
 })

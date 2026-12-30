@@ -32,7 +32,8 @@ describe('Hinweis «Etiketten kaufen»', () => {
   it('links to the shop in a new tab and stays hidden once dismissed', async () => {
     const el = await mount()
     const link = el.querySelector('a')
-    expect([link?.getAttribute('href'), link?.target]).toEqual(['/odp1/dep/supplier-shop', '_blank'])
+    expect(link?.getAttribute('href')).toMatch(/^https?:\/\/[^/]+\/shop\?department=odp1$/)
+    expect(link?.target).toBe('_blank')
     el.querySelector('button')?.click()
     app?.unmount()
     expect((await mount()).querySelector('a')).toBeNull()

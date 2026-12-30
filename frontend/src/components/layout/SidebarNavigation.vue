@@ -542,17 +542,6 @@
         <span class="nav-label" :class="{ visible: showNavLabels }">{{ t('sidebar.statistics') }}</span>
       </router-link>
 
-      <!-- Shop (MW/DC, nur wenn Firmen Artikel oder eMatChef Etiketten anbieten) -->
-      <router-link
-        v-if="!isPendingAssignmentRoute && !isAdminDashboardRoute && showSupplierShopNav && hasDepartmentContext && !isGrossanlassDept"
-        :to="getLink('/dep/supplier-shop')"
-        class="nav-item"
-        :class="{ active: $route.path.includes('/supplier-shop') }"
-      >
-        <v-icon icon="mdi-store" class="nav-icon nav-icon--mdi" size="20" />
-        <span class="nav-label" :class="{ visible: showNavLabels }">{{ t('sidebar.supplierShop') }}</span>
-      </router-link>
-
       </div>
 
       <router-link
@@ -675,7 +664,6 @@ import {
 } from '@/utils/departmentOnboarding'
 import EmcLogoMark from '@/components/brand/EmcLogoMark.vue'
 import { isDevToolsEnvironment } from '@/utils/devEnvironmentBanner'
-import { getSupplierShopAvailability } from '@/api/supplierShop'
 import { countNewLabelOrders, newLabelOrders } from '@/api/labelShop'
 const route = useRoute()
 const { t } = useI18n()
@@ -1187,37 +1175,6 @@ const showGrossanlassWorkshopMenu = computed(() => {
   if (isSuperAdmin.value || !isGrossanlassDept.value) return false
   return can(GP.PROCUREMENT_MANAGE)
 })
-
-/** Lieferanten-Shop: Materialwart / Departmentchef */
-const showSupplierShopLink = computed(() => !isSuperAdmin.value && can(DP.SUPPLIER_SHOP_USE))
-
-const supplierShopHasArticles = ref(false)
-
-const showSupplierShopNav = computed(
-  () => showSupplierShopLink.value && supplierShopHasArticles.value,
-)
-
-async function refreshSupplierShopAvailability() {
-  const depId = departmentId.value
-  if (!depId || !showSupplierShopLink.value || isGrossanlassDept.value) {
-    supplierShopHasArticles.value = false
-    return
-  }
-  try {
-    const result = await getSupplierShopAvailability(depId)
-    supplierShopHasArticles.value = result.has_articles || result.has_labels
-  } catch {
-    supplierShopHasArticles.value = false
-  }
-}
-
-watch(
-  [departmentId, showSupplierShopLink, isGrossanlassDept],
-  () => {
-    void refreshSupplierShopAvailability()
-  },
-  { immediate: true },
-)
 
 /** Neue Etikettenbestellungen: beim Laden, beim Öffnen und beim Verlassen des Etikettenservice. */
 const labelServiceTitle = computed(() =>

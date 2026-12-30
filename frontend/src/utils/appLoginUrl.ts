@@ -78,17 +78,19 @@ export function resolvePublicLinkOrigin(): string {
   return resolveAppOrigin()
 }
 
-export function getAppLoginTarget(): string {
+/** `redirect`: interner Pfad, auf den die Anmeldung zurückführt. */
+export function getAppLoginTarget(redirect = ''): string {
+  const query = redirect ? `?redirect=${encodeURIComponent(redirect)}` : ''
   const origin = resolvePublicLinkOrigin()
   if (origin && typeof window !== 'undefined') {
     try {
       const u = new URL(origin)
-      return `${u.origin}/login`
+      return `${u.origin}/login${query}`
     } catch {
       /* ignore */
     }
   }
-  return '/login'
+  return `/login${query}`
 }
 
 export function getAppEntryTarget(): string {
