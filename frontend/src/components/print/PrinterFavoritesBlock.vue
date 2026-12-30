@@ -3,7 +3,7 @@
     <div class="card-head">
       <h2>{{ t('printSettings.favoritesTitle') }}</h2>
       <EButton
-        v-if="catalog?.can_manage_presets"
+        v-if="catalog?.can_manage_presets && presets.length > 0"
         variant="primary"
         size="small"
         @click="$emit('add')"
@@ -19,7 +19,11 @@
       :title="t('printSettings.favoritesEmptyTitle')"
       :description="t('printSettings.favoritesEmpty')"
       icon="mdi-printer-outline"
-    />
+    >
+      <template v-if="catalog?.can_manage_presets" #actions>
+        <EButton variant="primary" @click="$emit('add')">{{ t('printJob.addPrinter') }}</EButton>
+      </template>
+    </EEmptyState>
 
     <ul v-else class="preset-list">
       <li v-for="printer in printerRows" :key="printer.device_model_id" class="preset-row">

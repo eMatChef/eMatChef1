@@ -15,6 +15,9 @@ use App\Security\Permission\DepartmentPermissionMatrix;
 use App\Service\Admin\AdminCapabilityChecker;
 use App\Service\ActivityAccountingCostService;
 use App\Service\Media\MediaPhotoNormalizer;
+use App\Service\Pdf\PdfResponseFactory;
+use App\Service\Pdf\PdfTarget;
+use App\Service\Print\WorkshopTicketPdf;
 use App\Service\Public\PublicCodeService;
 use App\Service\Supplier\SupplierFavoriteService;
 use App\Service\Workshop\WorkshopOrderReminderService;
@@ -33,6 +36,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
@@ -62,6 +66,8 @@ class WorkshopController extends AbstractController
         private SupplierFavoriteService $supplierFavorites,
         private WorkshopComboPartsService $comboParts,
         private LogService $logService,
+        private WorkshopTicketPdf $ticketPdf,
+        private PdfResponseFactory $pdfResponses,
     ) {}
 
     // ═══════════════════════════════════════════════
@@ -187,6 +193,39 @@ class WorkshopController extends AbstractController
         }
 
         return new JsonResponse($this->serializeTicket($ticket, true));
+    }
+
+    /**
+     * Auftragsblatt als A4-PDF. Drucken darf, wer das Ticket sehen darf.
+     */
+    #[Route('/{id}/sheet-pdf', name: 'sheet_pdf', methods: ['GET'])]
+    #[IsGranted('ROLE_USER')]
+    public function sheetPdf(string $id): Response
+    {
+        $ticket = $this->entityManager->getRepository(WorkshopTicket::class)->find($id);
+
+        if (!$ticket) {
+            return new JsonResponse(['error' => 'Ticket nicht gefunden'], 404);
+        }
+
+        if ($denied = $this->denyUnlessDepartmentMember($ticket->getDepartmentId())) {
+            return $denied;
+        }
+
+        $currentUser = $this->getUser();
+        if (!$currentUser instanceof User) {
+            return new JsonResponse(['error' => 'Nicht authentifiziert'], 401);
+        }
+
+        // Fehlt der QR-Code noch, entsteht er nur mit demselben Recht wie bei ensurePublicCode; sonst bleibt das Blatt ohne QR.
+        if ($this->canUserManageWorkshopPublicCode($currentUser, $ticket)) {
+            $this->publicCodeService->ensureWorkshopPublicCode($ticket, $currentUser->getId());
+            $this->entityManager->flush();
+        }
+
+        $pdf = $this->ticketPdf->render($ticket, $currentUser);
+
+        return $this->pdfResponses->create($pdf->binary, $pdf->filename, PdfTarget::Print);
     }
 
     /**
