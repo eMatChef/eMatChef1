@@ -8,12 +8,21 @@
       </p>
     </header>
 
-    <p v-if="!shop.products.length" class="muted">{{ t('labelShop.empty') }}</p>
+    <ESubTabs v-if="shop.named" v-model="view" :items="views" :aria-label="t('labelShop.title')" class="views" />
+
+    <template v-if="shop.named && view !== 'blank'">
+      <ELoadingState v-if="!cart" variant="inline" :message="t('common.loading')" />
+      <template v-else>
+        <p class="muted">{{ t('namedLabels.intro') }}</p>
+        <LabelObjectPicker filterable :department-id="departmentId" :objects="objects" :products="cart.products" @added="added" @changed="loadNamed" />
+      </template>
+    </template>
+    <p v-else-if="!shop.products.length" class="muted">{{ t('labelShop.empty') }}</p>
     <ul v-else class="products">
       <li v-for="product in shop.products" :key="product.id" class="product">
         <strong>{{ product.name }}</strong>
         <span class="muted">{{ sizeText(product.size) }} · {{ t('labelShop.from', { quantity: product.prices[0].quantity, price: formatCents(product.prices[0].price_cents) }) }}</span>
-        <EButton variant="primary" size="small" @click="openOrder(product)">{{ t('labelShop.order') }}</EButton>
+        <EButton variant="primary" size="small" @click="openOrder(product)">{{ t('shopCart.add') }}</EButton>
       </li>
     </ul>
 
@@ -49,17 +58,12 @@
         <ESelect v-model="quantity" :items="quantityItems" :label="t('labelShop.quantity')" hide-details />
         <ESelect v-model="copies" :items="copyItems" :label="t('labelShop.copies')" hide-details />
         <p data-testid="label-amount"><strong>{{ amountText({ quantity, copies, codes: quantity / copies }) }}</strong></p>
-        <ETextarea v-model="address" :label="t('labelShop.address')" rows="4" maxlength="500" hide-details />
-        <dl class="total">
-          <dt>{{ t('labelShop.price') }}</dt><dd>{{ formatCents(priceCents) }}</dd>
-          <dt>{{ t('labelShop.shipping') }}</dt><dd>{{ formatCents(selected.shipping_cents) }}</dd>
-          <dt><strong>{{ t('labelShop.total') }}</strong></dt><dd><strong>{{ formatCents(totalCents) }}</strong></dd>
-        </dl>
-        <p class="muted">{{ t('labelShop.paymentNote') }}</p>
+        <p><strong>{{ t('labelShop.price') }}: {{ formatCents(priceCents) }}</strong></p>
+        <p class="muted">{{ t('shopCart.shippingOnce', { price: formatCents(selected.shipping_cents) }) }}</p>
       </div>
       <template #actions>
         <EButton variant="secondary" @click="orderOpen = false">{{ t('common.cancel') }}</EButton>
-        <EButton variant="primary" :loading="saving" :disabled="!address.trim()" @click="submit">{{ t('labelShop.orderSubmit') }}</EButton>
+        <EButton variant="primary" :loading="saving" @click="submit">{{ t('shopCart.add') }}</EButton>
       </template>
     </EDialog>
   </section>
@@ -68,27 +72,38 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { formatCents, getLabelShop, MAX_LABEL_COPIES, orderLabels, updateLabelOrder, type LabelOrder, type LabelProduct, type LabelShop } from '@/api/labelShop'
-import { EButton, EDialog, ESelect, ETextarea } from '@/components/form/base'
+import { useRoute } from 'vue-router'
+import { formatCents, getLabelCart, getLabelObjects, getLabelShop, MAX_LABEL_COPIES, updateLabelOrder, type LabelCart, type LabelObject, type LabelOrder, type LabelProduct, type LabelShop } from '@/api/labelShop'
+import { EButton, EDialog, ESelect, ESubTabs } from '@/components/form/base'
+import LabelObjectPicker from '@/components/labels/LabelObjectPicker.vue'
+import ELoadingState from '@/components/layout/ELoadingState.vue'
 import LabelOrderHistory from '@/components/supplier/LabelOrderHistory.vue'
+import { useShopCart } from '@/composables/useShopCart'
 import { useToast } from '@/composables/useToast'
 
 /** Kachel «eMatChef Etiketten» auf dem Shop-Host: Etiketten bestellen, Stand und Vorrat sehen. */
 const props = defineProps<{ departmentId: string }>()
 const { t } = useI18n()
 const toast = useToast()
+const { load: loadCart, put } = useShopCart()
 
 const shop = ref<LabelShop | null>(null)
+/** Vorgedruckte Codes oder beschriftete Etiketten */
+const view = ref<string>(useRoute().query.view === 'named' ? 'named' : 'blank')
+const cart = ref<LabelCart | null>(null)
+const objects = ref<LabelObject[]>([])
+const views = computed(() => [
+  { value: 'blank', label: t('namedLabels.tabs.blank') },
+  { value: 'named', label: t('namedLabels.tabs.named') },
+])
 const busyId = ref('')
 const saving = ref(false)
 const orderOpen = ref(false)
 const selected = ref<LabelProduct | null>(null)
 const quantity = ref(0)
 const copies = ref(1)
-const address = ref('')
 
 const priceCents = computed(() => selected.value?.prices.find((p) => p.quantity === quantity.value)?.price_cents ?? 0)
-const totalCents = computed(() => priceCents.value + (selected.value?.shipping_cents ?? 0))
 const quantityItems = computed(() => (selected.value?.prices ?? []).map((p) => ({
   value: p.quantity,
   title: t('labelShop.quantityOption', { quantity: p.quantity, price: formatCents(p.price_cents) }),
@@ -101,7 +116,7 @@ watch(copyItems, (items) => {
   if (!items.some((item) => item.value === copies.value)) copies.value = 1
 })
 
-const amountText = (order: Pick<LabelOrder, 'quantity' | 'copies' | 'codes'>) => t(order.copies > 1 ? 'labelShop.amountCopies' : 'labelShop.amount', { labels: order.quantity, copies: order.copies, codes: order.codes })
+const amountText = (order: Pick<LabelOrder, 'quantity' | 'copies' | 'codes'> & { named?: boolean }) => t(order.named ? 'namedLabels.sum' : order.copies > 1 ? 'labelShop.amountCopies' : 'labelShop.amount', { labels: order.quantity, copies: order.copies, codes: order.codes })
 const sizeText = (size: string) => `${size.replace('x', ' × ')} mm`
 const formatDate = (iso: string) => new Date(iso).toLocaleDateString('de-CH')
 
@@ -121,7 +136,6 @@ function openOrder(product: LabelProduct): void {
   selected.value = product
   quantity.value = product.prices[0].quantity
   copies.value = 1
-  address.value = shop.value?.address ?? ''
   orderOpen.value = true
 }
 
@@ -129,16 +143,16 @@ async function submit(): Promise<void> {
   if (!selected.value || saving.value) return
   saving.value = true
   try {
-    await orderLabels(props.departmentId, { product_id: selected.value.id, quantity: quantity.value, copies: copies.value, address: address.value, total_cents: totalCents.value })
+    await put([{ kind: 'label', ref_id: selected.value.id, quantity: quantity.value, copies: copies.value }])
     orderOpen.value = false
-    toast.success(t('labelShop.orderDone'))
+    toast.push(t('shopCart.added'), { type: 'success', link: { href: '/shop/cart', label: t('shopCart.toCart') } })
   } catch (e) {
     showError(e)
+    await load()
+    // Hat sich das Angebot geändert, zeigt der offene Dialog das neue.
+    selected.value = shop.value?.products.find((p) => p.id === selected.value?.id) ?? selected.value
   } finally {
     saving.value = false
-    await load()
-    // Hat sich der Preis geändert, zeigt der offene Dialog den neuen.
-    selected.value = shop.value?.products.find((p) => p.id === selected.value?.id) ?? selected.value
   }
 }
 
@@ -147,6 +161,7 @@ async function update(orderId: string, action: 'received' | 'cancel'): Promise<v
   busyId.value = orderId
   try {
     await updateLabelOrder(props.departmentId, orderId, action)
+    if (shop.value?.named) void loadNamed()
   } catch (e) {
     showError(e)
   } finally {
@@ -155,7 +170,29 @@ async function update(orderId: string, action: 'received' | 'cancel'): Promise<v
   }
 }
 
-watch(() => props.departmentId, load, { immediate: true })
+async function loadNamed(): Promise<void> {
+  const id = props.departmentId
+  try {
+    const [loaded, current] = await Promise.all([getLabelObjects(id), getLabelCart(id)])
+    if (id !== props.departmentId) return
+    objects.value = loaded
+    cart.value = current
+  } catch (e) {
+    showError(e)
+  }
+}
+
+function added(current: LabelCart): void {
+  cart.value = current
+  // Zahl im Kopf nachführen; ein Fehler zeigt sich im Warenkorb.
+  void loadCart().catch(() => undefined)
+}
+
+watch(() => props.departmentId, async () => {
+  cart.value = null
+  await load()
+  if (shop.value?.named) await loadNamed()
+}, { immediate: true })
 </script>
 
 <style scoped>
@@ -166,6 +203,7 @@ watch(() => props.departmentId, load, { immediate: true })
 .meta { display: block; font-size: 13px; }
 .stock { margin: 8px 0 0; font-weight: 600; }
 .products, .orders { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.views { margin: 12px 0; }
 .products { margin-top: 12px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
 .product { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 12px; border: 1px solid #e5e7eb; border-radius: 8px; }
 .order { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 0; border-top: 1px solid #e5e7eb; }
@@ -173,6 +211,4 @@ watch(() => props.departmentId, load, { immediate: true })
 .history summary { cursor: pointer; }
 .status { margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: #dbeafe; color: #1d4ed8; font-size: 12px; font-weight: 600; }
 .form { display: flex; flex-direction: column; gap: 12px; }
-.total { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; margin: 0; }
-.total dd { margin: 0; text-align: right; }
 </style>

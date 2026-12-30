@@ -58,7 +58,7 @@
                   <h3>{{ t('labelShop.address') }}</h3>
                   <p class="address">{{ order.address }}</p>
                   <h3>{{ t('labelService.product') }}</h3>
-                  <p>{{ order.product_name }}, {{ sizeText(order.size) }}</p>
+                  <p>{{ order.product_name }}<template v-if="order.size">, {{ sizeText(order.size) }}</template></p>
                   <p>{{ amountText(order) }}</p>
                   <p v-if="order.copies > 1"><strong>{{ t('labelService.packSets', { copies: order.copies }) }}</strong></p>
                   <p>{{ t('labelShop.price') }} {{ formatCents(order.price_cents) }}, {{ t('labelShop.shipping') }} {{ formatCents(order.shipping_cents) }}</p>
@@ -69,6 +69,8 @@
                 </div>
                 <div class="actions">
                   <EButton v-if="order.status === 'submitted'" variant="secondary" size="small" :loading="busyId === order.id" @click="cancel(order)">{{ t('labelService.cancel') }}</EButton>
+                  <EButton v-if="order.named && (order.status === 'shipped' || order.printed_at)" variant="secondary" size="small" :loading="busyId === order.id" @click="printNamed(order.id, [order])">{{ t('publicCodeBlocks.reprint') }}</EButton>
+                  <EButton v-if="needsNamedPrint(order)" variant="secondary" size="small" :loading="busyId === order.id" @click="act(order.id, [order.id], 'printed')">{{ t('labelService.markPrinted') }}</EButton>
                   <template v-if="['accepted', 'shipped'].includes(order.status) && order.free > order.unprinted">
                     <EButton variant="secondary" size="small" :loading="busyId === order.id" @click="print(order, true)">{{ t('publicCodeBlocks.reprint') }}</EButton>
                     <EButton v-if="order.status === 'accepted'" variant="secondary" size="small" @click="openMisprint(order)">{{ t('publicCodeBlocks.misprint') }}</EButton>
@@ -109,7 +111,8 @@
     <EDialog v-model="productOpen" :title="t('labelService.product')" :max-width="520">
       <div class="form">
         <ETextField v-model="form.name" :label="t('labelService.name')" maxlength="120" hide-details />
-        <ESelect v-model="form.size" :items="sizeItems" :label="t('publicCodeBlocks.size')" hide-details />
+        <ESelect v-model="form.design" :items="designItems" :label="t('labelService.design')" hide-details />
+        <p v-if="form.design in LABEL_TEMPLATES" class="muted">{{ t('labelService.namedPriceHint') }}</p>
         <div v-for="(price, index) in form.prices" :key="index" class="price-row">
           <ETextField v-model="price.quantity" type="number" min="1" max="1000" :label="t('labelShop.quantity')" hide-details />
           <ETextField v-model="price.francs" type="number" min="0" step="0.05" :label="t('labelService.priceFrancs')" hide-details />
@@ -137,6 +140,7 @@ import {
   cancelLabelOrder,
   formatCents,
   getLabelService,
+  getNamedLabels,
   LABEL_SERVICE_TABS,
   newLabelOrders,
   printLabelOrders,
@@ -149,13 +153,14 @@ import {
   type LabelServiceOrder,
   type LabelServiceTab,
 } from '@/api/labelShop'
-import { BLANK_LABEL_SIZES, LABEL_PRINT_BATCH, saveLabelPdf, type BlankLabelSize } from '@/api/publicCodeBlocks'
+import { BLANK_LABEL_SIZES, LABEL_PRINT_BATCH, saveLabelPdf } from '@/api/publicCodeBlocks'
 import { EButton, ECheckbox, EDialog, ESearchField, ESelect, ESubTabs, ETextField } from '@/components/form/base'
 import MisprintDialog from '@/components/labels/MisprintDialog.vue'
 import LabelOrderHistory from '@/components/supplier/LabelOrderHistory.vue'
 import ELoadingState from '@/components/layout/ELoadingState.vue'
 import { useConfirm } from '@/composables/useConfirm'
 import { useToast } from '@/composables/useToast'
+import { buildNamedLabelPdfs, LABEL_TEMPLATES, type LabelTemplate } from '@/print/labelTemplates'
 
 /** Etikettenservice: Aufträge je Arbeitsschritt in einem Reiter, nach Department gruppiert; Produkte und Preise. Zugang prüft der Router und das Backend. */
 const PRODUCT_BUSY = 'product'
@@ -185,7 +190,8 @@ const productOpen = ref(false)
 const form = reactive({
   id: null as string | null,
   name: '',
-  size: '50x25' as BlankLabelSize,
+  /** Vorlage oder, bei freien Codes, die Grösse */
+  design: '50x25',
   prices: [] as { quantity: string | number; francs: string | number }[],
   shipping: '' as string | number,
   active: false,
@@ -206,10 +212,13 @@ function toggle(id: string): void {
 
 const isOpen = (group: LabelServiceGroup) => openGroups[group.department_id] ?? group.orders.length === 1
 const addresses = (group: LabelServiceGroup) => [...new Set(group.orders.map((order) => order.address))]
-const amountText = (order: LabelServiceOrder) => t(order.copies > 1 ? 'labelShop.amountCopies' : 'labelShop.amount', { labels: order.quantity, copies: order.copies, codes: order.codes })
+const amountText = (order: LabelServiceOrder) => t(order.named ? 'namedLabels.sum' : order.copies > 1 ? 'labelShop.amountCopies' : 'labelShop.amount', { labels: order.quantity, copies: order.copies, codes: order.codes })
 
 const sizeText = (size: string) => `${size.replace('x', ' × ')} mm`
-const sizeItems = BLANK_LABEL_SIZES.map((value) => ({ value, title: sizeText(value) }))
+const designItems = [
+  ...BLANK_LABEL_SIZES.map((value) => ({ value: value as string, title: t('labelService.designBlank', { size: sizeText(value) }) })),
+  ...Object.entries(LABEL_TEMPLATES).map(([value, { size }]) => ({ value, title: t('labelService.designNamed', { name: t(`namedLabels.templates.${value}`), size: sizeText(size) }) })),
+]
 const formatDate = (iso: string) => new Date(iso).toLocaleDateString('de-CH')
 const toCents = (francs: string | number) => Math.round(Number(francs) * 100)
 const isAmount = (value: string | number) => String(value).trim() !== '' && Number(value) >= 0
@@ -288,12 +297,25 @@ const printLabel = (labels: number, total: number) => (labels > LABEL_PRINT_BATC
   ? t('labelService.printPart', { count: labels })
   : t('labelService.print'))
 
+/** Schon heruntergeladen: danach steht «Als gedruckt markieren» in der Zeile. */
+const downloaded = ref(new Set<string>())
+const needsNamedPrint = (order: LabelServiceOrder) => order.named && order.status === 'accepted' && !order.printed_at && !downloaded.value.has(order.id)
+
+/** Beschriftete Etiketten zeichnet der Browser wie die Vorschau im Shop; je Grösse entsteht ein PDF. */
+const printNamed = (busy: string, orders: LabelServiceOrder[]) => run(busy, async () => {
+  const pdfs = await buildNamedLabelPdfs(await getNamedLabels(orders.map((order) => order.id)))
+  const name = orders.map((order) => order.number).slice(0, 3).join('_')
+  for (const { size, bytes } of pdfs) saveLabelPdf(new Blob([bytes as BlobPart], { type: 'application/pdf' }), `${name}-${size}`)
+  for (const order of orders) downloaded.value.add(order.id)
+})
+
 /** Der nächste Arbeitsschritt steht direkt in der Zeile. */
 function mainAction(order: LabelServiceOrder): Action | null {
   const ids = [order.id]
   if (order.status === 'submitted') return { label: t('labelService.accept'), run: () => act(order.id, ids, 'accept') }
   if (order.unprinted > 0) return { label: printLabel(order.unprinted * order.copies, order.quantity), run: () => print(order, false) }
   if (order.status !== 'accepted') return null
+  if (needsNamedPrint(order)) return { label: t('labelService.print'), run: () => printNamed(order.id, [order]) }
   return order.printed_at
     ? { label: t('labelService.ship'), run: () => act(order.id, ids, 'ship') }
     : { label: t('labelService.markPrinted'), run: () => act(order.id, ids, 'printed') }
@@ -307,16 +329,20 @@ function groupActions(group: LabelServiceGroup): Action[] {
   if (tab.value === 'new') return [{ label: t('labelService.acceptAll'), run: () => act(busy, ids, 'accept') }]
   if (tab.value !== 'print' && tab.value !== 'ship') return []
   const open = group.orders.filter((order) => order.unprinted > 0)
-  if (open.length) {
+  const named = group.orders.filter(needsNamedPrint)
+  if (open.length || named.length) {
     const sizes = [...new Set(open.map((order) => order.size))]
-    return sizes.map((size) => {
+    const all: Action[] = named.length
+      ? [{ label: t('labelService.printNamed', { count: named.reduce((sum, order) => sum + order.quantity, 0) }), run: () => printNamed(busy, named) }]
+      : []
+    return all.concat(sizes.map((size) => {
       const same = open.filter((order) => order.size === size)
       const labels = same.reduce((sum, order) => sum + order.unprinted * order.copies, 0)
       return {
         label: t('labelService.printAll', { size: sizeText(size), count: labels }),
         run: () => run(busy, async () => saveLabelPdf(await printLabelOrders(same.map((order) => order.id), false), same.map((order) => order.number).slice(0, 3).join('_'))),
       }
-    })
+    }))
   }
   return tab.value === 'print'
     ? [{ label: t('labelService.markAllPrinted'), run: () => act(busy, ids, 'printed') }]
@@ -381,7 +407,7 @@ function openProduct(product: LabelProduct | null): void {
   Object.assign(form, {
     id: product?.id ?? null,
     name: product?.name ?? '',
-    size: product?.size ?? '50x25',
+    design: product?.template ?? product?.size ?? '50x25',
     prices: product?.prices.map((p) => ({ quantity: p.quantity, francs: (p.price_cents / 100).toFixed(2) })) ?? [{ quantity: 100, francs: '' }],
     shipping: product ? (product.shipping_cents / 100).toFixed(2) : '',
     active: product?.active ?? true,
@@ -392,7 +418,7 @@ function openProduct(product: LabelProduct | null): void {
 const saveProduct = () => run(PRODUCT_BUSY, async () => {
   await saveLabelProduct(form.id, {
     name: form.name.trim(),
-    size: form.size,
+    ...(form.design in LABEL_TEMPLATES ? { template: form.design as LabelTemplate } : { template: null, size: form.design }),
     prices: form.prices.map((p) => ({ quantity: Number(p.quantity), price_cents: toCents(p.francs) })),
     shipping_cents: toCents(form.shipping),
     active: form.active,

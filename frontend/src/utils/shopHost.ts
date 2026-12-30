@@ -29,3 +29,8 @@ export function getShopHostUrl(path: string): string {
 export function getShopUrl(departmentId: string): string {
   return getShopHostUrl(`/shop/${departmentId}`)
 }
+
+/** Warenkorb eines Departments im Shop. */
+export function getShopCartUrl(departmentId: string): string {
+  return getShopHostUrl(`/shop/cart?department=${departmentId}`)
+}

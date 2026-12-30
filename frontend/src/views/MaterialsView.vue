@@ -17,6 +17,7 @@
       <template #title>{{ t('materialsView.title') }}</template>
       <template v-if="!isUserMaterialsBrowseOnly" #subtitle>{{ t('materialsView.description') }}</template>
       <template v-if="canManageMaterials" #actions>
+        <LabelCartButton :department-id="currentDepartmentId" />
         <EButton variant="primary" data-onboarding="material-new" @click="openCreateWizard">
           <v-icon icon="mdi-plus" start size="20" />
           {{ t('materialsView.newMaterial') }}
@@ -391,6 +392,7 @@ import {
   type FoodSortKey,
 } from '@/utils/materialExpiry'
 import { getCategories, type Category } from '@/api/categories'
+import LabelCartButton from '@/components/labels/LabelCartButton.vue'
 import MaterialCreateWizard from '@/components/material/MaterialCreateWizard.vue'
 import MaterialDetailView from '@/components/material/MaterialDetailView.vue'
 import MaterialListDataTable from '@/components/material/MaterialListDataTable.vue'

@@ -247,6 +247,9 @@
                   <button type="button" class="btn-primary btn-sm" @click="handleQrPrintAllFromPanel">
                     {{ t('common.print') }}
                   </button>
+                  <button v-if="can(DepartmentPermission.SUPPLIER_SHOP_USE, departmentId)" type="button" class="btn-outline btn-sm" @click="labelOrderOpen = true">
+                    {{ t('namedLabels.order') }}
+                  </button>
                 </div>
                 <PrintCartQueueHint class="qr-panel-queue" />
                 <ul v-if="printableQrRows.length" class="stock-qr-batch-list">
@@ -269,8 +272,14 @@
               </div>
             </div>
 
-            <div class="section-card">
-              <h2 class="section-title">{{ t('common.material') }}</h2>
+            <AutoSaveInlineScope
+              class="section-card"
+              :label="t('common.material')"
+              :disabled="!canManageMaterials"
+            >
+              <template #header>
+                <h2 class="section-title">{{ t('common.material') }}</h2>
+              </template>
               
               <div class="form-grid">
                 <AutoSaveField
@@ -286,6 +295,7 @@
                     v-model="formData.category_id"
                     :baseline="savedFormBaselines.category_id"
                     :label="t('components.materialDetail.labelCategory')"
+                    :display-value="getCategoryPath()"
                     :save="(v) => saveMaterialField('category_id', v)"
                   >
                     <template #default="{ onFocus, onBlur, onChange }">
@@ -306,7 +316,16 @@
                     :baseline="savedFormBaselines.manufacturer"
                     :label="t('common.manufacturer')"
                     :save="(v) => saveMaterialField('manufacturer', v)"
-                  />
+                  >
+                    <template #default="{ inputId, onChange }">
+                      <MaterialManufacturerInput
+                        v-model="formData.manufacturer"
+                        :department-id="departmentId"
+                        :input-id="inputId"
+                        @change="onChange"
+                      />
+                    </template>
+                  </AutoSaveField>
                   
                   <AutoSaveField
                     v-if="!(formData.is_food || material.is_food)"
@@ -317,14 +336,18 @@
                   />
                 </template>
               </div>
-            </div>
+            </AutoSaveInlineScope>
 
-            <div class="section-card">
-              <div class="section-header-row">
+            <AutoSaveInlineScope
+              class="section-card"
+              :label="t('components.materialDetail.sectionProperties')"
+              :disabled="!canManageMaterials || isVirtualComboView"
+            >
+              <template #header>
                 <h2 class="section-title">{{ t('components.materialDetail.sectionProperties') }}</h2>
                 <span class="property-badge">{{ propertyBadgeText }}</span>
-              </div>
-              
+              </template>
+              <template #default="{ editing }">
               <div v-if="isVirtualComboView" class="properties-grid">
                 <div class="property-item">
                   <span class="property-label">{{ t('components.materialDetail.propPhysicalVirtual') }}</span>
@@ -351,6 +374,7 @@
                   </div>
                   <div
                     v-if="material.tracking_type === 'bulk' && !(formData.is_food || material.is_food)"
+                    v-show="editing || formData.is_container"
                     class="property-item property-item--checkbox"
                   >
                     <AutoSaveField
@@ -362,7 +386,7 @@
                       span-class="property-item property-item--checkbox autosave-checkbox-field"
                       :save="(v) => saveMaterialField('is_container', v)"
                     />
-                    <p class="form-hint text-muted mt-1">
+                    <p v-if="editing" class="form-hint text-muted mt-1">
                       {{ t('components.materialDetail.containerCheckboxHint') }}
                     </p>
                   </div>
@@ -372,8 +396,13 @@
                   </div>
                 </div>
 
+                <p v-if="!editing && (formData.is_consumable || formData.is_food)" class="autosave-display mt-4">
+                  ✓ {{ formData.is_food
+                    ? t('components.materialTypeToggles.foodTitle')
+                    : t('components.materialTypeToggles.consumableTitle') }}
+                </p>
                 <MaterialTypeToggles
-                  v-if="canManageMaterials && !isComboMaterialView"
+                  v-if="editing && !isComboMaterialView"
                   class="mt-4"
                   :is-consumable="formData.is_consumable"
                   :is-food="formData.is_food"
@@ -422,11 +451,21 @@
                   </router-link>
                 </div>
               </template>
-            </div>
+              </template>
+            </AutoSaveInlineScope>
 
-            <div v-if="!isVirtualComboView" class="section-card">
-              <h2 class="section-title">{{ t('components.materialDetail.sectionDetails') }}</h2>
-              <p v-if="isMeterStockMaterial" class="section-hint">
+            <AutoSaveInlineScope
+              v-if="!isVirtualComboView"
+              class="section-card"
+              :label="t('components.materialDetail.sectionDetails')"
+              :disabled="!canManageMaterials"
+              empty-hint
+            >
+              <template #header>
+                <h2 class="section-title">{{ t('components.materialDetail.sectionDetails') }}</h2>
+              </template>
+              <template #default="{ editing }">
+              <p v-if="editing && isMeterStockMaterial" class="section-hint">
                 {{ t('components.materialDetail.lengthRequiredForMeterHint') }}
               </p>
               
@@ -470,6 +509,7 @@
                   v-model="formData.warranty_until"
                   :baseline="savedFormBaselines.warranty_until"
                   :label="t('components.materialDetail.labelWarranty')"
+                  :display-value="formData.warranty_until ? formatDate(formData.warranty_until) : ''"
                   type="date"
                   :save="(v) => saveMaterialField('warranty_until', v)"
                 />
@@ -485,11 +525,24 @@
                 span-class="form-group span-full mt-4"
                 :save="(v) => saveMaterialField('description', v)"
               />
-            </div>
+              </template>
+            </AutoSaveInlineScope>
 
-            <div v-if="showDetailStockUnitSection && !isVirtualComboView" class="section-card section-card--stock-unit">
-              <h2 class="section-title">{{ t('components.materialDetail.sectionStockUnit') }}</h2>
+            <AutoSaveInlineScope
+              v-if="showDetailStockUnitSection && !isVirtualComboView"
+              class="section-card"
+              :label="t('components.materialDetail.sectionStockUnit')"
+              :disabled="!canManageMaterials"
+            >
+              <template #header>
+                <h2 class="section-title">{{ t('components.materialDetail.sectionStockUnit') }}</h2>
+              </template>
+              <template #default="{ editing }">
+              <p v-if="!editing" class="autosave-display">
+                {{ isMeterStockMaterial ? 'm' : t('workshop.repairPartsList.unitStkShort') }}
+              </p>
               <MaterialDetailStockUnitField
+                v-else
                 :show-label="false"
                 :material-id="props.materialId"
                 :material-name="formData.name"
@@ -501,15 +554,22 @@
                 :disabled="!canManageMaterials"
                 @saved="onDetailStockUnitSaved"
               />
-            </div>
+              </template>
+            </AutoSaveInlineScope>
 
             <!-- Verpackungseinheit (Stück oder Meter: m pro VE) — nicht bei Esswaren -->
-            <div
+            <AutoSaveInlineScope
               v-if="!isVirtualComboView && !(formData.is_food || material.is_food)"
               class="section-card"
+              :label="t('components.materialDetail.sectionPackaging')"
+              :disabled="!canManageMaterials"
+              empty-hint
             >
-              <h2 class="section-title">{{ t('components.materialDetail.sectionPackaging') }}</h2>
-              <p class="section-hint">{{
+              <template #header>
+                <h2 class="section-title">{{ t('components.materialDetail.sectionPackaging') }}</h2>
+              </template>
+              <template #default="{ editing }">
+              <p v-if="editing" class="section-hint">{{
                 isMeterStockMaterial
                   ? t('components.materialDetail.packagingHintMeter')
                   : t('components.materialDetail.packagingHint')
@@ -573,11 +633,21 @@
                   })
                 }}</span>
               </p>
-            </div>
+              </template>
+            </AutoSaveInlineScope>
 
-            <div v-if="!isVirtualComboView" class="section-card">
-              <h2 class="section-title">{{ t('components.materialDetail.sectionPackDimensions') }}</h2>
-              <p class="section-hint">{{ t('components.materialDetail.packDimensionsHint') }}</p>
+            <AutoSaveInlineScope
+              v-if="!isVirtualComboView"
+              class="section-card"
+              :label="t('components.materialDetail.sectionPackDimensions')"
+              :disabled="!canManageMaterials"
+              empty-hint
+            >
+              <template #header>
+                <h2 class="section-title">{{ t('components.materialDetail.sectionPackDimensions') }}</h2>
+              </template>
+              <template #default="{ editing }">
+              <p v-if="editing" class="section-hint">{{ t('components.materialDetail.packDimensionsHint') }}</p>
               <div class="form-grid">
                 <MaterialWeightAutoSaveField
                   v-model="formData.pack_weight"
@@ -607,8 +677,8 @@
                   :save="(v) => saveMaterialField('pack_size_height', v)"
                 />
               </div>
-            </div>
-
+              </template>
+            </AutoSaveInlineScope>
           </section>
           </v-tabs-window-item>
 
@@ -643,6 +713,9 @@
                 <div class="modal-actions stock-qr-panel-actions">
                   <button type="button" class="btn-primary btn-sm" @click="handleQrPrintAllFromPanel">
                     {{ t('common.print') }}
+                  </button>
+                  <button v-if="can(DepartmentPermission.SUPPLIER_SHOP_USE, departmentId)" type="button" class="btn-outline btn-sm" @click="labelOrderOpen = true">
+                    {{ t('namedLabels.order') }}
                   </button>
                 </div>
                 <PrintCartQueueHint class="qr-panel-queue" />
@@ -1507,6 +1580,15 @@
                 @apply="onRentalCalculatorApply"
               />
               
+              <AutoSaveInlineScope
+                class="section-card mt-4"
+                :label="t('components.materialDetail.sectionRentalTerms')"
+                :disabled="!canManageMaterials"
+                empty-hint
+              >
+              <template #header>
+                <h2 class="section-title">{{ t('components.materialDetail.sectionRentalTerms') }}</h2>
+              </template>
               <div class="form-grid">
                 <AutoSaveField
                   v-model="formData.rental_price_day"
@@ -1592,6 +1674,7 @@
                 span-class="form-group span-full mt-4"
                 :save="(v) => saveMaterialField('rental_notes', v)"
               />
+              </AutoSaveInlineScope>
                 </div>
               </div>
               </div>
@@ -1840,6 +1923,10 @@
               <div class="stock-row stock-row-loss" v-if="material.open_loss_reports > 0">
                 <span>{{ t('components.materialDetail.sidebarLossReported') }}</span>
                 <span class="stock-val loss">{{ openLossLabel }}</span>
+              </div>
+              <div v-if="material.combo_allocated > 0" class="stock-row">
+                <span>{{ t('components.materialDetail.stockLabelInCombos') }}</span>
+                <span class="stock-val">{{ material.combo_allocated }}</span>
               </div>
               <div class="stock-row-separator"></div>
               <div class="stock-row stock-row-highlight">
@@ -2401,13 +2488,14 @@
       @close="closeQrActionModal"
       @print="handleQrPrint"
     />
+    <LabelOrderDialog v-if="labelOrderOpen" v-model="labelOrderOpen" :department-id="departmentId" :match="isLabelObject" />
 
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onActivated, onMounted, onDeactivated, watch, nextTick } from 'vue'
-import { useRouter, useRoute } from 'vue-router'
+import { ref, reactive, computed, onActivated, onBeforeUnmount, onMounted, onDeactivated, watch, nextTick } from 'vue'
+import { onBeforeRouteLeave, onBeforeRouteUpdate, useRouter, useRoute } from 'vue-router'
 import {
   getMaterial,
   getMaterials,
@@ -2481,7 +2569,13 @@ import MaterialConsumablePricingPanel from '@/components/material/MaterialConsum
 import LogHistoryPanel from '@/components/log/LogHistoryPanel.vue'
 import MaterialMovementsPanel from '@/components/material/MaterialMovementsPanel.vue'
 import { DepartmentPermission, useDepartmentPermissions } from '@/composables/useDepartmentPermissions'
-import { AutoSaveField, useFormFieldBaselines } from '@/components/common/autoSave'
+import {
+  AutoSaveField,
+  AutoSaveInlineScope,
+  normalizeAutoSaveValue,
+  useFormFieldBaselines,
+  type AutoSaveFieldValue,
+} from '@/components/common/autoSave'
 import { normalizeMaterialMetricInput } from '@/utils/materialMetricUnits'
 import {
   applyMaterialUnitSuffixToName,
@@ -2500,9 +2594,11 @@ import { usePageHeadStore } from '@/stores/pageHead'
 import { useToast } from '@/composables/useToast'
 import { useConfirm } from '@/composables/useConfirm'
 import { comboPartsText } from '@/utils/workshopComboParts'
+import { materialStockPlaces } from '@/utils/materialStockPlaces'
 import { useI18n } from 'vue-i18n'
 import BatchModal from '@/components/material/BatchModal.vue'
 import MaterialDetailStockUnitField from '@/components/material/MaterialDetailStockUnitField.vue'
+import MaterialManufacturerInput from '@/components/material/MaterialManufacturerInput.vue'
 import MaterialWeightAutoSaveField from '@/components/material/MaterialWeightAutoSaveField.vue'
 import MaterialStockBatchesDataTable from '@/components/material/MaterialStockBatchesDataTable.vue'
 import MaterialSerialBatchesDataTable from '@/components/material/MaterialSerialBatchesDataTable.vue'
@@ -2526,6 +2622,8 @@ import CategoryAutocompleteInput from '@/components/common/CategoryAutocompleteI
 import { createBasicMaterialLookupFetcher } from '@/composables/useMaterialLookup'
 import PublicQrTag from '@/components/common/PublicQrTag.vue'
 import PublicQrActionModal from '@/components/common/PublicQrActionModal.vue'
+import LabelOrderDialog from '@/components/labels/LabelOrderDialog.vue'
+import type { LabelObject } from '@/api/labelShop'
 import { usePrintJob } from '@/composables/usePrintJob'
 import PrintCartQueueHint from '@/components/print/PrintCartQueueHint.vue'
 import type { PrintJobItem } from '@/print/printJob'
@@ -3239,6 +3337,7 @@ function onRentalCalculatorApply(p: { day: string; week: string; month: string }
 const containerBatches = ref<ContainerBatch[]>([])
 /** Für Lagerplatz-Spalte: direkte Zeilen + physische Kombi (Elternlager) */
 const materialStorageLocations = ref<MaterialStorageLocationsResponse | null>(null)
+const stockPlaces = computed(() => materialStockPlaces(materialStorageLocations.value))
 const categories = ref<Category[]>([])
 const isLoading = ref(true)
 const isSaving = ref(false)
@@ -3561,7 +3660,15 @@ async function persistConsumableFoodFlags(): Promise<void> {
   }
 }
 
-async function saveMaterialField(field: MaterialFormField, value: unknown): Promise<void> {
+const pendingFieldSaves = new Set<Promise<void>>()
+
+function saveMaterialField(field: MaterialFormField, value: unknown): Promise<void> {
+  const save = persistMaterialField(field, value).finally(() => pendingFieldSaves.delete(save))
+  pendingFieldSaves.add(save)
+  return save
+}
+
+async function persistMaterialField(field: MaterialFormField, value: unknown): Promise<void> {
   if (!canManageMaterials.value) return
   const m = material.value
   if (!m?.id) return
@@ -3609,15 +3716,58 @@ async function saveMaterialField(field: MaterialFormField, value: unknown): Prom
     if (newName !== formData.name.trim()) payload.name = newName
   }
 
+  const sentInput = formData[field]
   const updated = await updateMaterial(props.materialId, payload)
+  const currentInput = formData[field]
   applyMaterialSoftUpdate(updated, field)
   if (payload.name) {
     assignFormFieldFromMaterial('name', updated)
     syncSavedFormBaselineFor('name')
     patchOriginalFormField('name')
   }
+  // Während des Speicherns weitergetippt: neue Eingabe behalten, der nächste Autosave übernimmt sie.
+  if (currentInput !== sentInput) Object.assign(formData, { [field]: currentInput })
   emit('updated', updated)
   historyPanel.value?.reload()
+}
+
+function hasUnsavedInput(): boolean {
+  // Der Mietrechner (Objekt) speichert selbst und kann Vorgaben ohne Eingabe setzen.
+  const isObject = (v: unknown) => v != null && typeof v === 'object'
+  const differs = (form: Record<string, unknown>, saved: Record<string, unknown>) =>
+    Object.keys(form).some(
+      (key) =>
+        !isObject(form[key]) &&
+        !isObject(saved[key]) &&
+        normalizeAutoSaveValue(form[key] as AutoSaveFieldValue) !==
+          normalizeAutoSaveValue(saved[key] as AutoSaveFieldValue),
+    )
+  return differs(formData, savedFormBaselines) || differs(containerEditorForm, containerEditorBaselines)
+}
+
+/** Laufendes Speichern abwarten; nur was danach noch offen ist, braucht eine Rückfrage. */
+async function confirmLeave(): Promise<boolean> {
+  await Promise.allSettled([...pendingFieldSaves])
+  if (!hasUnsavedInput()) return true
+  const leave = await confirmDialog({
+    title: t('layout.confirm.unsavedTitle'),
+    message: t('components.materialDetail.leaveUnsavedMessage'),
+    confirmText: t('components.materialDetail.leaveUnsavedConfirm'),
+    cancelText: t('layout.confirm.back'),
+    variant: 'warning',
+  })
+  if (leave) {
+    Object.assign(formData, JSON.parse(JSON.stringify(savedFormBaselines)))
+    Object.assign(containerEditorForm, containerEditorBaselines)
+  }
+  return leave
+}
+
+onBeforeRouteLeave(confirmLeave)
+onBeforeRouteUpdate((to) => String(to.params.materialId ?? '') === props.materialId || confirmLeave())
+
+function onBeforeUnload(event: BeforeUnloadEvent) {
+  if (pendingFieldSaves.size > 0 || hasUnsavedInput()) event.preventDefault()
 }
 
 async function saveContainerEditorField(
@@ -5479,7 +5629,23 @@ const buildBatchLocationEntries = (batch: any): BatchLocationEntry[] => {
   const combo = materialStorageLocations.value?.via_physical_combo?.find(
     (block) => !!block.component_batch_id && String(block.component_batch_id) === String(batch?.id),
   )
-  if (!combo) return own
+  if (!combo) {
+    // Mengenartikel: Teile in Kombos stehen am Platz der Kombo, der Rest am eigenen
+    const places = stockPlaces.value.filter((place) => place.batchId === String(batch?.id))
+    if (!places.some((place) => place.combo)) return own
+    return places.map((place) => ({
+      ...(own.find((entry) => entry.containerBatchId && entry.containerBatchId === place.containerBatchId) ?? {
+        containerMaterialId: null,
+        containerBatchId: null,
+        containerSearchSeed: '',
+      }),
+      text: t('components.materialDetail.batchLocationQtyInPlace', { qty: place.qty, place: place.label }),
+      ...(place.combo && {
+        comboName: place.combo.name,
+        comboPath: `/${props.departmentId}/dep/materials/${place.combo.id}`,
+      }),
+    }))
+  }
 
   const link = {
     comboName: (combo.parent_name || '').trim() || t('components.materialDetail.fallbackParentComboName'),
@@ -6046,6 +6212,9 @@ async function handleQrPrintAllFromPanel() {
 function closeQrActionModal() {
   showQrActionModal.value = false
 }
+
+const labelOrderOpen = ref(false)
+const isLabelObject = (object: LabelObject) => object.entity_type === 'batch' && printableQrRows.value.some((batch) => batch.id === object.entity_id)
 
 function isCrateBatch(batchId: string): boolean {
   if (material.value?.material_type === 'physical_combo' || material.value?.is_container) return true
@@ -6688,7 +6857,10 @@ async function loadSparePartsCategoryId() {
   }
 }
 
+onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload))
+
 onMounted(() => {
+  window.addEventListener('beforeunload', onBeforeUnload)
   void Promise.all([loadMaterial(), loadCategories(), loadRentalDefaults(), loadSparePartsCategoryId()])
 })
 </script>

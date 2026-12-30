@@ -374,44 +374,59 @@ final class GrossanlassOfferService
     }
 
     /**
-     * Käufer reserviert über den Shop. Externe geben Name, E-Mail, Telefon und Adresse an.
+     * Pflichtangaben eines Käufers: Name, E-Mail, Telefon und Adresse.
      *
-     * @param array<string, mixed> $data
+     * @param array<array-key, mixed> $data
      *
-     * @return array<string, mixed>
+     * @return array{name: string, email: string, phone: string, address: string}
      */
-    public function reserve(string $departmentId, string $offerId, array $data, ?User $viewer = null): array
+    public static function contact(array $data): array
     {
-        $public = $this->publicOffers($departmentId, false, $viewer);
-        $match = array_values(array_filter($public['offers'], static fn (array $o): bool => $o['id'] === $offerId));
-        if (!$public['open'] || $match === []) {
-            throw new \InvalidArgumentException('Das Angebot ist nicht (mehr) verfügbar');
-        }
-        $name = trim((string) ($data['name'] ?? ''));
-        $email = trim((string) ($data['email'] ?? ''));
-        $phone = trim((string) ($data['phone'] ?? ''));
-        $address = trim((string) ($data['address'] ?? ''));
-        $quantity = (int) ($data['quantity'] ?? 0);
-        if ($name === '' || $phone === '' || $address === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        $text = static fn (string $key): string => \is_string($data[$key] ?? null) ? trim($data[$key]) : '';
+        $contact = ['name' => mb_substr($text('name'), 0, 255), 'email' => $text('email'), 'phone' => mb_substr($text('phone'), 0, 64), 'address' => mb_substr($text('address'), 0, 500)];
+        if ($contact['name'] === '' || $contact['phone'] === '' || $contact['address'] === '' || mb_strlen($contact['email']) > 180 || !filter_var($contact['email'], FILTER_VALIDATE_EMAIL)) {
             throw new \InvalidArgumentException('Bitte Name, Adresse, Telefon und eine gültige E-Mail angeben');
         }
-        if ($quantity < 1 || $quantity > $match[0]['available']) {
-            throw new \InvalidArgumentException('Die gewünschte Menge ist nicht verfügbar');
-        }
 
-        return $this->entityManager->wrapInTransaction(function () use ($departmentId, $offerId, $quantity, $name, $email, $phone, $address): array {
-            // Sperre auf das Angebot, damit zwei gleichzeitige Reservierungen die Menge nicht überbuchen.
-            $this->entityManager->getConnection()->executeStatement('SELECT id FROM department_grossanlass_offer WHERE id = ? FOR UPDATE', [$offerId]);
-            $offer = $this->entityManager->find(DepartmentGrossanlassOffer::class, $offerId);
-            if (!$offer instanceof DepartmentGrossanlassOffer || $quantity > $offer->getQuantity() - $this->reservedQuantity($offer)) {
-                throw new \InvalidArgumentException('Die gewünschte Menge ist nicht mehr verfügbar');
+        return $contact;
+    }
+
+    /**
+     * Käufer reserviert über den Shop: ein oder mehrere Angebote eines Anlasses, alle oder keines.
+     *
+     * @param array<string, int> $quantities Angebot => Menge
+     * @param array<array-key, mixed> $data Kontakt, siehe {@see contact()}
+     *
+     * @return array<string, array{id: string, expires_at: string}> je Angebot
+     */
+    public function reserve(string $departmentId, array $quantities, array $data, ?User $viewer = null, ?string $checkoutKey = null): array
+    {
+        $contact = self::contact($data);
+        $public = $this->publicOffers($departmentId, false, $viewer);
+        if (!$public['open'] || $quantities === [] || array_diff(array_keys($quantities), array_column($public['offers'], 'id')) !== []) {
+            throw new \InvalidArgumentException('Das Angebot ist nicht (mehr) verfügbar');
+        }
+        ksort($quantities);
+
+        // Kein wrapInTransaction: Es schliesst bei einer Absage den EntityManager, der Checkout macht aber mit dem nächsten Anbieter weiter.
+        return $this->entityManager->getConnection()->transactional(function () use ($departmentId, $quantities, $contact, $checkoutKey): array {
+            $rows = [];
+            foreach ($quantities as $offerId => $quantity) {
+                // Sperre auf das Angebot, damit zwei gleichzeitige Reservierungen die Menge nicht überbuchen.
+                $offer = $this->entityManager->find(DepartmentGrossanlassOffer::class, $offerId);
+                if ($offer instanceof DepartmentGrossanlassOffer) {
+                    $this->entityManager->refresh($offer, LockMode::PESSIMISTIC_WRITE);
+                }
+                if (!$offer instanceof DepartmentGrossanlassOffer || $quantity < 1 || $quantity > $offer->getQuantity() - $this->reservedQuantity($offer)) {
+                    throw new \InvalidArgumentException('Die gewünschte Menge ist nicht mehr verfügbar');
+                }
+                $rows[$offerId] = (new DepartmentGrossanlassOfferReservation($offerId, $departmentId, $quantity, $contact['name'], $contact['email'], $checkoutKey))->setContact($contact['phone'], $contact['address']);
             }
-            $row = new DepartmentGrossanlassOfferReservation($offerId, $departmentId, $quantity, mb_substr($name, 0, 255), mb_substr($email, 0, 180));
-            $row->setContact(mb_substr($phone, 0, 64), mb_substr($address, 0, 500));
-            $this->entityManager->persist($row);
+            // Erst wenn alles aufgeht, wird gespeichert.
+            array_walk($rows, $this->entityManager->persist(...));
             $this->entityManager->flush();
 
-            return ['id' => $row->getId(), 'expires_at' => $row->getExpiresAt()->format(\DateTimeInterface::ATOM)];
+            return array_map(static fn (DepartmentGrossanlassOfferReservation $row): array => ['id' => $row->getId(), 'expires_at' => $row->getExpiresAt()->format(\DateTimeInterface::ATOM)], $rows);
         });
     }
 

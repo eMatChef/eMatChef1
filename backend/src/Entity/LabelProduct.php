@@ -18,7 +18,11 @@ class LabelProduct
     #[ORM\Column(type: 'string', length: 120)]
     private string $name = '';
 
-    /** Schlüssel aus `BlankLabelPdfService::SIZES`. */
+    /** Vorlage aus `LabelItemService::TEMPLATES` für beschriftete Etiketten; null = Etiketten auf Vorrat. */
+    #[ORM\Column(type: 'string', length: 20, nullable: true)]
+    private ?string $template = null;
+
+    /** Schlüssel aus `BlankLabelPdfService::SIZES` bzw. Grösse der Vorlage. */
     #[ORM\Column(type: 'string', length: 10)]
     private string $size = '';
 
@@ -33,8 +37,9 @@ class LabelProduct
     private bool $active = false;
 
     /** @param list<array{quantity: int, price_cents: int}> $prices */
-    public function update(string $name, string $size, array $prices, int $shippingCents, bool $active): void
+    public function update(string $name, string $size, array $prices, int $shippingCents, bool $active, ?string $template = null): void
     {
+        $this->template = $template;
         $this->name = $name;
         $this->size = $size;
         $this->prices = $prices;
@@ -74,6 +79,24 @@ class LabelProduct
         return $this->shippingCents;
     }
 
+    public function getTemplate(): ?string
+    {
+        return $this->template;
+    }
+
+    /** Beliebige Anzahl zum Stückpreis der höchsten erreichten Menge; unter der kleinsten Menge gilt deren Stückpreis. */
+    public function pricePerPiece(int $quantity): int
+    {
+        $tier = $this->prices[0];
+        foreach ($this->prices as $price) {
+            if ($price['quantity'] <= $quantity) {
+                $tier = $price;
+            }
+        }
+
+        return (int) round($quantity * $tier['price_cents'] / $tier['quantity']);
+    }
+
     public function priceFor(int $quantity): ?int
     {
         foreach ($this->prices as $price) {
@@ -88,6 +111,6 @@ class LabelProduct
     /** @return array<string, mixed> */
     public function toArray(): array
     {
-        return ['id' => $this->id, 'name' => $this->name, 'size' => $this->size, 'prices' => $this->prices, 'shipping_cents' => $this->shippingCents, 'active' => $this->active];
+        return ['id' => $this->id, 'name' => $this->name, 'template' => $this->template, 'size' => $this->size, 'prices' => $this->prices, 'shipping_cents' => $this->shippingCents, 'active' => $this->active];
     }
 }

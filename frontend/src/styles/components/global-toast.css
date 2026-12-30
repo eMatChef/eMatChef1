@@ -24,6 +24,16 @@
   opacity: 1;
 }
 
+/* Eigene Zeile: gut antippbar, auch auf dem Handy */
+.global-toast-link {
+  display: block;
+  width: fit-content;
+  padding: 4px 0;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
 /* Undurchsichtig — tonal/underlay würde Header durchscheinen lassen */
 .global-toast-alert .v-alert__underlay,
 .global-toast-alert .v-alert__overlay {

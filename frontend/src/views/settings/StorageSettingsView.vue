@@ -84,6 +84,12 @@
               @click="queuePrintLocation(location.addressId!)"
             />
             <StorageActionButton
+              v-if="location.addressId && canOrderLabels"
+              :title="t('namedLabels.order')"
+              icon="cart"
+              @click="orderLabels((o) => o.kind === 'storage' && o.address_id === location.addressId)"
+            />
+            <StorageActionButton
               v-if="location.addressId"
               :title="t('settings.storage.editLocation')"
               icon="edit"
@@ -140,6 +146,12 @@
                   icon="qr"
                   @click="queuePrintRack(rack.id)"
                 />
+                <StorageActionButton
+                  v-if="canOrderLabels"
+                  :title="t('namedLabels.order')"
+                  icon="cart"
+                  @click="orderLabels((o) => o.kind === 'storage' && o.rack_id === rack.id)"
+                />
                 <StorageCrudActions
                   :show-edit="true"
                   :show-add="true"
@@ -173,6 +185,13 @@
                       :title="t('settings.storage.qrPrintSlot')"
                       icon="qr"
                       @click="queuePrintSlot(slot.id)"
+                    />
+                    <StorageActionButton
+                      v-if="canOrderLabels"
+                      size="sm"
+                      :title="t('namedLabels.order')"
+                      icon="cart"
+                      @click="orderLabels((o) => o.entity_type === 'storage_slot' && o.entity_id === slot.id)"
                     />
                     <StorageCrudActions
                       size="sm"
@@ -364,6 +383,7 @@
       :location-name="pdfDialogLocationName"
       :racks="pdfDialogRacks"
     />
+    <LabelOrderDialog v-if="labelOrderOpen" v-model="labelOrderOpen" :department-id="departmentId" :match="labelMatch" />
   </div>
 </template>
 
@@ -382,6 +402,9 @@ import StorageActionButton from '@/components/storage/StorageActionButton.vue'
 import StorageLocationQrPdfDialog from '@/components/storage/StorageLocationQrPdfDialog.vue'
 import type { StorageQrPdfRack } from '@/api/storageQr'
 import StorageCrudActions from '@/components/storage/StorageCrudActions.vue'
+import LabelOrderDialog from '@/components/labels/LabelOrderDialog.vue'
+import type { LabelObject } from '@/api/labelShop'
+import { DepartmentPermission, useDepartmentPermissions } from '@/composables/useDepartmentPermissions'
 import {
   getRackSuggestions,
   generateRackNames,
@@ -408,6 +431,14 @@ const route = useRoute()
 const toast = useToast()
 const { t } = useI18n()
 const departmentId = computed(() => route.params.departmentId as string)
+const { can } = useDepartmentPermissions()
+const canOrderLabels = computed(() => can(DepartmentPermission.SUPPLIER_SHOP_USE, departmentId.value))
+const labelOrderOpen = ref(false)
+const labelMatch = ref<(object: LabelObject) => boolean>(() => false)
+function orderLabels(match: (object: LabelObject) => boolean): void {
+  labelMatch.value = match
+  labelOrderOpen.value = true
+}
 
 const racks = ref<StorageRack[]>([])
 const slotsByRack = ref<Record<string, StorageSlot[]>>({})

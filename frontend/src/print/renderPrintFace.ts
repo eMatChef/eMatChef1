@@ -74,6 +74,7 @@ function drawFittedText(
   box: { x: number; y: number; w: number; h: number },
   style: PrintTextStyle,
   minSize: number,
+  maxSize = Infinity,
 ) {
   const font = (size: number, bold: boolean) => `${bold ? 700 : 400} ${size}px sans-serif`
   const measure = (text: string, bold: boolean) => {
@@ -81,7 +82,7 @@ function drawFittedText(
     return ctx.measureText(text).width / 100
   }
   const fitted = options
-    .map((parts) => fitText(measure, parts, box.w, box.h, minSize))
+    .map((parts) => fitText(measure, parts, box.w, box.h, minSize, maxSize))
     .reduce((best, next) => (next.size > best.size ? next : best))
   const size = fitted.size * SIZE_FACTOR[style.size]
   const total = fitted.lines.reduce((sum, line) => sum + line.scale * size * LINE_HEIGHT, 0)
@@ -124,7 +125,7 @@ export async function drawPrintFace(
   width: number,
   height: number,
   options: {
-    layout: PrintLayout
+    layout: Pick<PrintLayout, 'fields'>
     item: LayoutSample
     face: PrintFace
   },
@@ -208,6 +209,12 @@ export async function drawPrintFace(
       const one = [{ text: code }]
       const two = [{ text: code.slice(0, half) }, { text: code.slice(half) }]
       drawFittedText(ctx, code.length > 9 ? [one, two] : [one], { x, y, w, h }, text, 0)
+      continue
+    }
+    if (field.key === 'contents') {
+      // Eine Zeile je Gegenstand, oben beginnend; zu lange Listen enden mit «…».
+      const lines = (item.contents || []).map((line) => ({ text: line }))
+      if (lines.length) drawFittedText(ctx, [lines], { x, y, w, h }, { ...text, align: 'left', middle: false }, h * 0.024, h * 0.06)
       continue
     }
     const parts: TextPart[] = item.label.split('\n').map((line) => ({ text: line, bold: text.bold }))

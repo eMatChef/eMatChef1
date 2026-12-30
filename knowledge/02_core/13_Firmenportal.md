@@ -20,7 +20,8 @@ Firmen (Lieferanten, Reparaturbetriebe) arbeiten mit eigenem Firmenkonto in eMat
 | --- | --- | --- |
 | Katalog, Material-Vorlagen, globale Freigabe | `IMPLEMENTIERT` | `SupplierCatalogItemController`, `SupplierMaterialTemplateController`, `SupplierGlobalReviewController` (`/api/admin/supplier-global-review`) |
 | Lieferungen/Übergaben mit Seriennummern, Import durch den MW | `IMPLEMENTIERT` | `SupplierDeliveryController`, `DepartmentSupplierDeliveryController` (`/api/departments/{id}/supplier-deliveries/{deliveryId}/import`) |
-| Shop für `mw`/`dc` (Katalog, Vorlagen, Übergaben, Merkliste) auf `shop.ematchef.ch`, nur angemeldet (Entscheid PO, 2026-12-30); kein Menüpunkt in der App. Bei mehreren berechtigten Departments Auswahl; sie steht nur in der Adresse und ändert das gemerkte Department der App nicht | `IMPLEMENTIERT` | `ShopHomeView`, `components/supplier/SupplierShopPanel.vue`, `DepartmentSupplierShopController` (`/api/departments/{id}/supplier-shop`) |
+| Shop für `mw`/`dc` (Katalog, Vorlagen, Übergaben, Anfragen) auf `shop.ematchef.ch`, nur angemeldet (Entscheid PO, 2026-12-30); kein Menüpunkt in der App. Bei mehreren berechtigten Departments ist das Primärdepartment vorgewählt (Entscheid PO, 2026-12-30), ausser ein Link aus der App nennt eines oder im laufenden Besuch ist ein anderes gewählt; ohne Bestellrecht im Primärdepartment wählt man selbst. Die Auswahl gilt im ganzen Shop, auch für den Warenkorb, und ändert das gemerkte Department der App nicht | `IMPLEMENTIERT` | `ShopHomeView`, `components/supplier/SupplierShopPanel.vue`, `DepartmentSupplierShopController` (`/api/departments/{id}/supplier-shop`) |
+| Bestellanfragen aus dem Shop-Warenkorb, siehe [unten](#bestellanfragen) | `IMPLEMENTIERT` (#594) | `SupplierOrderController`, `Service/Supplier/SupplierOrderService.php` |
 | Hinweis an das Department, dass eine Übergabe wartet | fehlt: weder Nachricht noch E-Mail; offene Übergaben zeigt nur der Reiter im Shop | – |
 | Reparaturen: Werkstatt-Ticket an Firma, Datenminimierung | `IMPLEMENTIERT` | `SupplierRepairController`, `Service/Supplier/SupplierRepairTicketService` (Firma sieht Material, Schaden, Fotos, Kontakt; keine Aktivität, keine Teilnehmenden) |
 | Nur aktive Firmen mit `repairs` erhalten Aufträge | `IMPLEMENTIERT` (PR #441) | `DepartmentSupplierShopController` `/repair-companies`, `WorkshopController` |
@@ -30,11 +31,25 @@ Firmen (Lieferanten, Reparaturbetriebe) arbeiten mit eigenem Firmenkonto in eMat
 | Eigene Reparaturvorlagen der Firma (Zeltblatt kopieren und bearbeiten) | `IMPLEMENTIERT` (PR #444) | `SupplierRepairTemplateController`, `repair_template.owner_supplier_company_id` |
 | Operator (eigener Vermietungsbetrieb mit verknüpftem Department) | Capability und `linked_department_id` vorhanden (Paket 7); Vermietungsbetrieb als Ablauf nicht umgesetzt | `docs/supplier/plan.md` |
 
+## Bestellanfragen
+
+`IMPLEMENTIERT` (2026-12-30, Entscheid PO, #594, Migration `Version20261230180000`, Tabelle `supplier_order`): Der Checkout im Shop ([02](./02_Public-Codes-und-QR.md#ein-warenkorb-und-ein-checkout-für-den-ganzen-shop)) schickt je Firma eine Anfrage. Die Firma bestätigt Preis und Lieferung, bezahlt wird direkt bei ihr.
+
+- **Momentaufnahme:** Artikel, Menge, Preis, Kontakt, Adresse und Bemerkung sind kopiert; spätere Änderungen am Katalog wirken nicht. Die Nummer `BA-<Jahr>-<Zufall>` kommt aus der ID. Beträge nur in Franken: Ein Artikel in anderer Währung gilt als «Preis auf Anfrage».
+- **Stand:** `requested` → `confirmed`, `offered` oder `declined`. Bestätigt die Firma zu den angefragten Preisen, ist die Bestellung verbindlich. Ändert sie einen Preis, nennt sie den Preis zu «Preis auf Anfrage» oder verlangt sie Lieferkosten, wird daraus ein Angebot (`offered`), das das Department annehmen muss. Es nimmt genau das angezeigte Total an; rechnet die Firma gleichzeitig neu, gilt das alte Angebot nicht. Bis zur Bestätigung kann das Department stornieren (`cancelled`) und die Firma ablehnen.
+- **Lieferung:** Mit der Bestätigung entsteht eine Übergabe (`SupplierDelivery`) mit der Nummer der Anfrage als Referenz, als Entwurf: Die Firma ergänzt Seriennummern und übermittelt sie, das Department übernimmt sie wie bisher ins Material. Hat die Firma den Bereich `delivery` nicht, ist die Übergabe sofort übermittelt.
+- **Rechte:** Department `supplier_shop.use`, Firma Zugriff mit Bereich `catalog`; beide sehen nur eigene Anfragen (`/api/departments/{id}/supplier-orders`, `/api/supplier-companies/{id}/orders`, Oberfläche Reiter «Anfragen» im Shop und `SupplierOrdersView`).
+- **Meldungen** (`SupplierOrderNotifier`, Vorlage `supplier_order.notification`): An die Firma bei neuer Anfrage, angenommenem Angebot und Storno, an ihre hinterlegte Adresse, sonst an ihre Personen. An die bestellende Person beim Absenden und bei jeder Antwort, dann auch als Nachricht in der App.
+- **Nicht erreichbar:** Ohne Adresse mit E-Mail und ohne Person sagt der Warenkorb das vor dem Absenden, die Artikel werden nicht gesendet.
+- **Ohne Bestellung:** «Schon gekauft» im Katalog übernimmt einen Artikel wie früher aus der Merkliste direkt ins Material.
+
+Am 2026-12-30 ausgeführt, grün: `tests/Integration/SupplierOrderIntegrationTest.php`, `SupplierOrderAnswer.spec.ts`, `ShopCartView.spec.ts`.
+
 ## Geplant
 
 - `GEPLANT` (`docs/supplier/reparaturen-firmen.md`) Sammelauftrag über mehrere Tickets mit Kostendach; Bilder und Diagramm-Markierungen eigener Vorlagen im Portal bearbeiten; Übernahme in die Buchhaltung des Vereins.
 
 ## Invarianten
 
-- Die Firma sieht nur, was ihr zugewiesen ist; Department-Daten verlassen das Department nur über die dafür gebauten Endpunkte (Lieferung, Reparaturauftrag).
+- Die Firma sieht nur, was ihr zugewiesen ist; Department-Daten verlassen das Department nur über die dafür gebauten Endpunkte (Bestellanfrage, Lieferung, Reparaturauftrag).
 - Firmenrollen (`admin`/`member`) sind keine Department-Rollen und keine Adminrollen ([01](./01_Benutzer-Rollen-und-Zugriffspruefung.md#rollenkatalog-zielbild-entscheid-po-2026-10-25)).

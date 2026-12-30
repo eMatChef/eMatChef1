@@ -19,18 +19,6 @@ export interface SupplierShopTemplate {
   component_count: number
 }
 
-export interface WatchlistItem {
-  catalog_item_id: string
-  name: string
-  sku: string | null
-  qty: number
-  unit_price: number | null
-  currency: string
-  tracking_type: 'bulk' | 'serialized'
-  supplier_company_id: string
-  supplier_company_name: string
-}
-
 export interface CatalogImportPayload {
   catalog_item_id: string
   qty: number
@@ -169,25 +157,4 @@ export async function importSupplierDelivery(
     payload,
   )
   return data
-}
-
-const WATCHLIST_KEY = 'supplierShopWatchlist'
-
-export function loadWatchlist(departmentId: string): WatchlistItem[] {
-  try {
-    const raw = localStorage.getItem(`${WATCHLIST_KEY}:${departmentId}`)
-    if (!raw) return []
-    const parsed = JSON.parse(raw)
-    return Array.isArray(parsed) ? parsed : []
-  } catch {
-    return []
-  }
-}
-
-export function saveWatchlist(departmentId: string, items: WatchlistItem[]): void {
-  localStorage.setItem(`${WATCHLIST_KEY}:${departmentId}`, JSON.stringify(items))
-}
-
-export function watchlistBudgetTotal(items: WatchlistItem[]): number {
-  return items.reduce((sum, item) => sum + (item.unit_price ?? 0) * item.qty, 0)
 }

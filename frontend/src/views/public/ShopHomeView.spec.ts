@@ -33,6 +33,7 @@ const apps: ReturnType<typeof createApp>[] = []
 const dept = (id: string, ga = false) => ({ department_id: id, department: { name: id, is_grossanlass: ga } })
 
 afterEach(() => {
+  localStorage.clear()
   apps.splice(0).forEach((a) => a.unmount())
   document.body.innerHTML = ''
   Object.assign(mocks.auth, { isLoggedIn: false, departments: [] })

@@ -2,11 +2,18 @@ import { defineStore } from 'pinia'
 
 export type ToastType = 'success' | 'error' | 'info' | 'warning'
 
+/** Öffnet in einem neuen Tab */
+export interface ToastLink {
+  href: string
+  label: string
+}
+
 export interface ToastItem {
   id: number
   type: ToastType
   message: string
   duration: number
+  link?: ToastLink
 }
 
 interface ToastState {
@@ -24,7 +31,7 @@ export const useToastStore = defineStore('toast', {
   }),
 
   actions: {
-    push(message: string, options?: { type?: ToastType; duration?: number }) {
+    push(message: string, options?: { type?: ToastType; duration?: number; link?: ToastLink }) {
       const id = this.nextId++
       const type = options?.type ?? 'info'
       const duration = options?.duration ?? 3500
@@ -35,7 +42,7 @@ export const useToastStore = defineStore('toast', {
         if (oldest) this.remove(oldest.id)
       }
 
-      this.items.push({ id, type, message, duration })
+      this.items.push({ id, type, message, duration, link: options?.link })
 
       if (duration > 0) {
         const timer = setTimeout(() => {

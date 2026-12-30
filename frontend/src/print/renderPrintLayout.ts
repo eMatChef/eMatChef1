@@ -13,6 +13,8 @@ export type LayoutSample = {
   drive?: string
   /** Freie Zusatzzeile unter dem Namen. */
   extra?: string
+  /** Zeilen einer Inhaltsliste. */
+  contents?: string[]
 }
 
 export function sampleFromUnknown(item: {
@@ -94,7 +96,7 @@ export async function renderLayoutCellToCanvas(
   return canvas
 }
 
-function canvasPngBytes(canvas: HTMLCanvasElement): Uint8Array {
+export function canvasPngBytes(canvas: HTMLCanvasElement): Uint8Array {
   const dataUrl = canvas.toDataURL('image/png')
   const raw = atob(dataUrl.split(',')[1] || '')
   const bytes = new Uint8Array(raw.length)

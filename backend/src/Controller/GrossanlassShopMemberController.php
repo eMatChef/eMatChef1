@@ -6,9 +6,11 @@ namespace App\Controller;
 
 use App\Entity\User;
 use App\Service\Grossanlass\GrossanlassOfferService;
+use App\Service\Shop\ShopCartService;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Attribute\AsController;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
@@ -21,7 +23,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[Route('/api/ga-shop', name: 'api_ga_shop_member_')]
 final class GrossanlassShopMemberController
 {
-    public function __construct(private readonly GrossanlassOfferService $offers)
+    public function __construct(private readonly GrossanlassOfferService $offers, private readonly ShopCartService $cart)
     {
     }
 
@@ -32,19 +34,31 @@ final class GrossanlassShopMemberController
         return $this->run(fn (): array => $this->offers->publicOffers($departmentId, false, $user));
     }
 
-    #[Route('/{departmentId}/offers/{offerId}/reserve', name: 'reserve', requirements: ['departmentId' => '[A-Za-z0-9]{10,32}', 'offerId' => '[A-Za-z0-9]{10,32}'], methods: ['POST'])]
+    /** Warenkorb des Browsers für Angemeldete ohne Shop-Recht in einem Department, siehe {@see Public\PublicShopController::cart()}. */
+    #[Route('/cart', name: 'cart', methods: ['POST'])]
     #[IsGranted('ROLE_USER')]
-    public function reserve(Request $request, string $departmentId, string $offerId, #[CurrentUser] User $user): JsonResponse
+    public function cart(Request $request, #[CurrentUser] User $user): JsonResponse
     {
         $data = json_decode($request->getContent(), true);
 
-        return $this->run(fn (): array => $this->offers->reserve($departmentId, $offerId, is_array($data) ? $data : [], $user), 201);
+        return $this->run(fn (): array => ['shops' => $this->cart->shops(ShopCartService::browserLines($data['items'] ?? null), $user)]);
     }
 
-    private function run(callable $fn, int $okStatus = 200): JsonResponse
+    #[Route('/checkout', name: 'checkout', methods: ['POST'])]
+    #[IsGranted('ROLE_USER')]
+    public function checkout(Request $request, #[CurrentUser] User $user): JsonResponse
+    {
+        $data = json_decode($request->getContent(), true);
+
+        return $this->run(fn (): array => ['results' => $this->cart->checkout(\is_array($data) ? $data : [], null, $user, ShopCartService::browserLines($data['items'] ?? null))]);
+    }
+
+    private function run(callable $fn): JsonResponse
     {
         try {
-            return new JsonResponse($fn(), $okStatus, ['Cache-Control' => 'no-store']);
+            return new JsonResponse($fn(), 200, ['Cache-Control' => 'no-store']);
+        } catch (HttpExceptionInterface $e) {
+            return new JsonResponse(['error' => $e->getMessage()], $e->getStatusCode(), ['Cache-Control' => 'no-store']);
         } catch (\InvalidArgumentException $e) {
             return new JsonResponse(['error' => $e->getMessage()], 400, ['Cache-Control' => 'no-store']);
         }
