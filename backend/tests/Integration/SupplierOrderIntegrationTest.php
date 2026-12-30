@@ -92,10 +92,15 @@ final class SupplierOrderIntegrationTest extends TestCase
      */
     private function order(array $articles, int $cents): string
     {
+        $ids = fn (): array => array_column($this->orders->forCompany('xcozelte'), 'id');
+        $before = $ids();
         $this->put($articles);
         self::assertSame([true], array_column($this->cart->checkout(self::request(['supplier:xcozelte' => $cents]), self::D, $this->user()), 'ok'));
+        // Zwei Anfragen in derselben Sekunde haben keine feste Reihenfolge: die neue am Unterschied erkennen.
+        $new = array_values(array_diff($ids(), $before));
+        self::assertCount(1, $new);
 
-        return $this->orders->forCompany('xcozelte')[0]['id'];
+        return $new[0];
     }
 
     /** @return array<string, mixed> */
