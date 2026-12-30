@@ -135,6 +135,7 @@ import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useToast } from '@/composables/useToast'
 import { usePrintJob } from '@/composables/usePrintJob'
+import { useConfirm } from '@/composables/useConfirm'
 import { usePrintCart } from '@/composables/usePrintCart'
 import { clearPrintCart, deletePrintCartItem, getPrintCartItems, markPrintCartItemPrinted, type PrintCartItem } from '@/api/tasks'
 import StorageLocationQrPdfDialog from '@/components/storage/StorageLocationQrPdfDialog.vue'
@@ -148,6 +149,7 @@ import type { PrintJobItem } from '@/print/printJob'
 const route = useRoute()
 const toast = useToast()
 const { openPrint } = usePrintJob()
+const { confirm } = useConfirm()
 const { setCount: setPrintCartCount } = usePrintCart()
 const { t } = useI18n()
 const isLoading = ref(false)
@@ -214,7 +216,7 @@ function printOne(item: PrintCartItem) {
     toast.info(t('tasksPrint.noPublicUrl'))
     return
   }
-  openPrint({ departmentId: departmentId.value, items: [row], kind: 'label' })
+  openPrint({ departmentId: departmentId.value, items: [row], kind: 'label', onPrinted: () => askPrinted([item]) })
 }
 
 function printAll() {
@@ -224,7 +226,24 @@ function printAll() {
     toast.info(t('tasksPrint.noPublicUrl'))
     return
   }
-  openPrint({ departmentId: departmentId.value, items: rows, kind: 'label' })
+  const printed = items.value.filter((item) => toPrintItem(item))
+  openPrint({ departmentId: departmentId.value, items: rows, kind: 'label', onPrinted: () => askPrinted(printed) })
+}
+
+async function askPrinted(printed: PrintCartItem[]) {
+  const ok = await confirm({
+    title: t('tasksPrint.confirmPrintedTitle'),
+    message: t('tasksPrint.confirmPrintedMessage', printed.length),
+    confirmText: t('tasksPrint.confirmPrintedYes'),
+    cancelText: t('tasksPrint.confirmPrintedNo'),
+    persistent: true,
+  })
+  if (!ok) return
+  try {
+    for (const item of printed) await markPrinted(item.id)
+  } catch {
+    toast.error(t('tasksPrint.errors.markPrinted'))
+  }
 }
 
 function openStorageQrPdfDialog() {

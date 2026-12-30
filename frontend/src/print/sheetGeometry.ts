@@ -10,8 +10,9 @@ export function specFromMedia(media: PrintMedia, cutLengthMm?: number | null): P
   let rows = Math.max(1, media.rows || 1)
   let sheetW = media.sheet_width_mm ?? null
   let sheetH = media.sheet_height_mm ?? null
-  if (sheetW == null || sheetH == null) {
-    if (media.family === 'office_a4') {
+  // Endlosrolle: Die Seite ist genau so lang wie der Schnitt, egal was im Katalog als Bogen steht.
+  if (sheetW == null || sheetH == null || media.is_continuous) {
+    if (media.family === 'office_a4' && !media.is_continuous) {
       sheetW = sheetW ?? 210
       sheetH = sheetH ?? 297
     } else {

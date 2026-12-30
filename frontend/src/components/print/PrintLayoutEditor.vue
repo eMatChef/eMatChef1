@@ -215,19 +215,8 @@
         <p class="muted">{{ t('printLayout.startHint', { n: startIndex + 1, total: selected.cells.length }) }}</p>
         <p v-if="isTscDesktop" class="muted">{{ t('printLayout.tscHint') }}</p>
 
-        <div v-if="isBrotherQl" class="ql-row">
-          <EButton variant="secondary" size="small" :disabled="!usbOk" @click="connectQl">
-            {{ t('printLayout.connectQl') }}
-          </EButton>
-          <span v-if="qlStatus" class="meta">{{ t('printLayout.qlStatus', { width: qlStatus.mediaWidthMm ?? '–', type: qlStatus.mediaType }) }}</span>
-          <span v-else-if="!usbOk" class="meta">{{ t('printLayout.usbHint') }}</span>
-        </div>
-
         <div class="print-row">
           <EButton variant="primary" size="small" :loading="printing" @click="printSample">{{ t('printLayout.printSample') }}</EButton>
-          <EButton v-if="qlDevice && isBrotherQl" variant="secondary" size="small" :loading="printing" @click="printQlSample">
-            {{ t('printLayout.printQl') }}
-          </EButton>
         </div>
       </div>
     </div>
@@ -356,7 +345,6 @@ import {
   type PrintLayoutDuplicate,
   type PrintLayoutField,
 } from '@/api/printLayouts'
-import { printCanvasToBrotherQl, readBrotherQlStatus, requestBrotherQlDevice, webUsbSupported, type BrotherQlStatus } from '@/print/brotherQlUsb'
 import { defaultLayoutFields, fieldEnabled, LAYOUT_FIELD_PRESETS, toggleLayoutField, type LayoutFieldKey } from '@/print/layoutFields'
 import { scaleField } from '@/print/layoutFieldGeom'
 import { mediaCompatibleWithAnyModel, uniqueModelsFromPresets } from '@/print/mediaCompatibility'
@@ -383,9 +371,6 @@ const duplicateOpen = ref(false)
 const duplicates = ref<PrintLayoutDuplicate[]>([])
 const includeTemplate = ref(false)
 const underlayEl = ref<HTMLCanvasElement | null>(null)
-const usbOk = webUsbSupported()
-const qlDevice = ref<USBDevice | null>(null)
-const qlStatus = ref<BrotherQlStatus | null>(null)
 
 const createForm = reactive({
   name: '',
@@ -436,7 +421,6 @@ const sheetAspect = computed(() => {
 })
 const selectedFamily = computed(() => selected.value?.media.family || '')
 const isOfficeSheet = computed(() => selectedFamily.value === 'office_a4')
-const isBrotherQl = computed(() => selectedFamily.value === 'brother_ql')
 const isTscDesktop = computed(() => selectedFamily.value === 'tsc_desktop')
 
 function mediaBrand(item: PrintMedia) {
@@ -821,42 +805,6 @@ async function printSample() {
   }
 }
 
-async function connectQl() {
-  try {
-    const device = await requestBrotherQlDevice()
-    qlDevice.value = device
-    qlStatus.value = await readBrotherQlStatus(device)
-    toast.success(t('printLayout.qlConnected'))
-  } catch (e: unknown) {
-    toast.error((e as Error).message || t('printLayout.qlError'))
-  }
-}
-
-async function printQlSample() {
-  if (!qlDevice.value || !selected.value) return
-  printing.value = true
-  try {
-    const cell = previewCell.value
-    const canvas = document.createElement('canvas')
-    const dpi = 300
-    canvas.width = Math.max(32, Math.round((cell.w / 25.4) * dpi))
-    canvas.height = Math.max(32, Math.round((cell.h / 25.4) * dpi))
-    const ctx = canvas.getContext('2d')
-    if (!ctx) throw new Error('Canvas')
-    ctx.fillStyle = '#fff'
-    ctx.fillRect(0, 0, canvas.width, canvas.height)
-    ctx.fillStyle = '#111'
-    ctx.font = `${Math.round(canvas.height * 0.12)}px sans-serif`
-    ctx.fillText('eMatChef', 8, canvas.height / 2)
-    await printCanvasToBrotherQl(qlDevice.value, canvas)
-    toast.success(t('printLayout.qlSent'))
-  } catch (e: unknown) {
-    toast.error((e as Error).message || t('printLayout.qlError'))
-  } finally {
-    printing.value = false
-  }
-}
-
 watch(
   () => selected.value?.id,
   async () => {
@@ -935,7 +883,7 @@ defineExpose({ layouts, selected, startIndex, load })
 .chip { display: inline-block; margin-top: 4px; font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: #dbeafe; color: #1d4ed8; }
 .chip--org { background: #e0e7ff; color: #3730a3; }
 .chip--pending { background: #ffedd5; color: #c2410c; }
-.editor-toolbar, .ql-row, .print-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+.editor-toolbar, .print-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
 .sheet-wrap { position: relative; border: 1px solid #e5e7eb; border-radius: 8px; overflow: hidden; background: #f8fafc; }
 .underlay { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; opacity: 0.45; pointer-events: none; }
 .sheet { position: relative; width: 100%; height: auto; display: block; background: transparent; }

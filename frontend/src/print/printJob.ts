@@ -6,12 +6,7 @@ import {
   layoutWithEnabledFields,
   type PrintContentKey,
 } from '@/print/layoutFields'
-import { requestBrotherQlDevice } from '@/print/brotherQlUsb'
-import {
-  downloadCartLayoutPdf,
-  isBrotherQlLayout,
-  printCartLayoutToQl,
-} from '@/print/printCartLayout'
+import { downloadCartLayoutPdf } from '@/print/printCartLayout'
 import type { PrintFace } from '@/print/printFace'
 import type { LayoutSample } from '@/print/renderPrintLayout'
 
@@ -33,8 +28,6 @@ export type OpenPrintJobOptions = {
   kind?: string
   onPrinted?: () => void | Promise<void>
 }
-
-let cachedQlDevice: USBDevice | null = null
 
 export function defaultFieldsFor(available: PrintContentKey[]): PrintContentKey[] {
   const list = available.length ? available : DEFAULT_PRINT_CONTENT
@@ -77,17 +70,12 @@ export async function executePrintJob(options: {
   startIndex: number
   face?: PrintFace
   fields?: PrintLayoutField[]
-}): Promise<'ql' | 'pdf'> {
+}): Promise<void> {
   const enabledLayout = layoutWithEnabledFields(options.layout, layoutKeysFromContent(options.enabledFields))
   const jobLayout = options.fields?.length
     ? { ...enabledLayout, fields: options.fields }
     : enabledLayout
   const rows = options.items.map((item) => sampleForPrint(item, options.enabledFields))
-  if (isBrotherQlLayout(jobLayout)) {
-    if (!cachedQlDevice) cachedQlDevice = await requestBrotherQlDevice()
-    await printCartLayoutToQl(cachedQlDevice, jobLayout, rows, options.face)
-    return 'ql'
-  }
   await downloadCartLayoutPdf(
     options.departmentId,
     jobLayout,
@@ -96,5 +84,4 @@ export async function executePrintJob(options: {
     true,
     options.face,
   )
-  return 'pdf'
 }

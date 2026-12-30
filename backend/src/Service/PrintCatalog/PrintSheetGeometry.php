@@ -45,8 +45,9 @@ final class PrintSheetGeometry
 
         $sheetW = $media->getSheetWidthMm() !== null ? (float) $media->getSheetWidthMm() : null;
         $sheetH = $media->getSheetHeightMm() !== null ? (float) $media->getSheetHeightMm() : null;
-        if ($sheetW === null || $sheetH === null) {
-            if ($family === PrintDeviceModel::FAMILY_OFFICE_A4) {
+        // Endlosrolle: Die Seite ist genau so lang wie der Schnitt, egal was im Katalog als Bogen steht.
+        if ($sheetW === null || $sheetH === null || $media->isContinuous()) {
+            if ($family === PrintDeviceModel::FAMILY_OFFICE_A4 && !$media->isContinuous()) {
                 $sheetW = $sheetW ?? 210.0;
                 $sheetH = $sheetH ?? 297.0;
             } else {
@@ -124,6 +125,48 @@ final class PrintSheetGeometry
         return [
             'margin_left_mm' => round(max(0.0, ($sheetW - $gridW) / 2), 2),
             'margin_top_mm' => round(max(0.0, ($sheetH - $gridH) / 2), 2),
+        ];
+    }
+
+    /**
+     * Felder für ein Startlayout: QR so gross wie sinnvoll, Text daneben (quer) oder darunter (hoch).
+     * Unter 20 mm bleibt nur der QR-Code, Text wäre nicht lesbar.
+     *
+     * @return list<array{id: string, type: string, key: string, x: float, y: float, w: float, h: float}>
+     */
+    public static function starterFields(float $widthMm, float $heightMm): array
+    {
+        $field = static fn (string $id, string $type, string $key, float $x, float $y, float $w, float $h): array => [
+            'id' => $id, 'type' => $type, 'key' => $key,
+            'x' => round(100 * $x / $widthMm, 2), 'y' => round(100 * $y / $heightMm, 2),
+            'w' => round(100 * $w / $widthMm, 2), 'h' => round(100 * $h / $heightMm, 2),
+        ];
+        $short = min($widthMm, $heightMm);
+        $pad = $short * 0.06;
+        if ($short < 20) {
+            $qr = $short - 2 * $pad;
+
+            return [$field('qr', 'qr', 'public_url', ($widthMm - $qr) / 2, ($heightMm - $qr) / 2, $qr, $qr)];
+        }
+        if ($widthMm >= $heightMm) {
+            $qr = min($heightMm - 2 * $pad, $widthMm * 0.5 - $pad);
+            $textX = 2 * $pad + $qr;
+            $textW = $widthMm - $textX - $pad;
+
+            return [
+                $field('qr', 'qr', 'public_url', $pad, ($heightMm - $qr) / 2, $qr, $qr),
+                $field('title', 'text', 'label', $textX, $heightMm * 0.15, $textW, $heightMm * 0.4),
+                $field('code', 'text', 'public_code', $textX, $heightMm * 0.6, $textW, $heightMm * 0.25),
+            ];
+        }
+        $qr = min($widthMm - 2 * $pad, $heightMm * 0.6, 60.0);
+        $textY = 2 * $pad + $qr;
+        $rest = $heightMm - $textY - $pad;
+
+        return [
+            $field('qr', 'qr', 'public_url', ($widthMm - $qr) / 2, $pad, $qr, $qr),
+            $field('title', 'text', 'label', $pad, $textY, $widthMm - 2 * $pad, $rest * 0.6),
+            $field('code', 'text', 'public_code', $pad, $textY + $rest * 0.6, $widthMm - 2 * $pad, $rest * 0.4),
         ];
     }
 

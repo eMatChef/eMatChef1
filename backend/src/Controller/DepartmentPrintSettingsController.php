@@ -10,6 +10,7 @@ use App\Entity\PrintMedia;
 use App\Entity\User;
 use App\Service\PrintCatalog\PrintCatalogService;
 use App\Service\PrintCatalog\PrintCatalogVisibility;
+use App\Service\PrintCatalog\PrintLayoutService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -22,6 +23,7 @@ class DepartmentPrintSettingsController extends AbstractController
 {
     public function __construct(
         private readonly PrintCatalogService $catalog,
+        private readonly PrintLayoutService $layouts,
         private readonly EntityManagerInterface $entityManager,
     ) {
     }
@@ -160,6 +162,7 @@ class DepartmentPrintSettingsController extends AbstractController
         }
         try {
             $preset = $this->catalog->createPreset($user, $department, $data);
+            $this->layouts->ensureStarterLayout($user, $preset);
         } catch (\InvalidArgumentException $e) {
             return new JsonResponse(['error' => $e->getMessage()], 400);
         }
@@ -188,6 +191,9 @@ class DepartmentPrintSettingsController extends AbstractController
         }
         try {
             $preset = $this->catalog->updatePreset($preset, $data);
+            if (isset($data['media_id'])) {
+                $this->layouts->ensureStarterLayout($user, $preset);
+            }
         } catch (\InvalidArgumentException $e) {
             return new JsonResponse(['error' => $e->getMessage()], 400);
         }
