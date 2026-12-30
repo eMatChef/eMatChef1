@@ -14,7 +14,8 @@ Gemeinsames Kernmodul für normale Departments und Grossanlässe. Bezug: [02 Pub
 - `ENTSCHIEDEN` (Entscheid PO, 2026-12-29): Wer ein Etikett scannt, das noch mit keinem Material verknüpft ist, landet direkt im Material-Wizard (Abschnitt 3.3).
 - `ENTSCHIEDEN` (Entscheid PO, 2026-12-29): Zuerst kommen die Etappen P1 bis P4 ohne neue Hardware. Device Agent und Direktdruck (P5) sowie RFID (P6, P7) warten.
 - `GEPLANT`: QR-Etiketten aus Polyester bzw. geeigneten synthetischen Materialien im Thermotransferdruck mit Reinharzfarbband; Soft Tags, flexible On-Metal-Etiketten und separat codierte Hard Tags.
-- `GEPLANT`: Zentraler Zebra ZT411 RFID On-Metal, vorzugsweise 300 dpi; lokale Druckstation mit Device Agent; optional eigener Drucker eines Departments.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-12-30): Der zentrale Druck startet mit einem industriellen Thermotransferdrucker ohne RFID. Erst bei Bedarf kommt ein zweiter Drucker mit RFID dazu; der erste bleibt für QR-Etiketten in Betrieb.
+- `GEPLANT`: Lokale Druckstation mit Device Agent; optional eigener Drucker eines Departments.
 - `GEPLANT`: Ein bestehender Public Code bleibt die einzige fachliche öffentliche Identität. Kein zweiter QR-Generator und keine typabhängigen neuen QR-URLs. RFID ist ein weiterer physischer Träger derselben Identität.
 
 Das Ziel ist, mit der bestehenden QR-Infrastruktur bereits nutzbare Etiketten auf Vorrat anzubieten und die Hardware erst schrittweise zu automatisieren. Ein Materialwart kann zunächst allein mit Smartphone-Kamera arbeiten; RFID-Lesegeräte können später ergänzt werden.
@@ -100,6 +101,29 @@ Universell vorgedruckte Codes sind zunächst typneutral. Der Objekttyp steht ers
 - `GEPLANT`: Die Freigabe hängt am Benutzer und gilt nur für den Etikettenservice: Produkte und Preise pflegen, Aufträge annehmen, drucken, versenden. Vorbild ist die Freigabe für die Bearbeitung der Hilfetexte (`HelpTextEditService::EDITOR_ROLE`). Sie gibt keinen Zugriff auf Material, Mitglieder oder andere Daten eines Departments. Wer druckt, sieht nur Department-Name, Lieferadresse, Produkt, Menge und die Codes des Auftrags. Vergeben und Entziehen wird protokolliert.
 - `GEPLANT`: Heute erscheint der Menüpunkt «Shop» nur, wenn eine Firma Artikel anbietet (`SidebarNavigation.vue`, `supplierShopHasArticles`). Mit dem eMatChef-Bereich erscheint er auch bei aktiven Etikettenprodukten.
 - `GEPLANT`: Die Codes eines Blocks lassen sich zuordnen, sobald die Bestellung als versendet gilt. Vorher könnte ein Code auf einem Etikett verbraucht werden, das später Ausschuss ist.
+
+### 3.6 Druckarten, Beschriftung und Kopien
+
+Ergänzung des PO vom 2026-12-30. Sie ersetzt ältere Aussagen zu Hardware, Vorlagen und Druckmengen in diesem Dokument.
+
+| Druckart | Zeitpunkt | Inhalt | Code |
+| --- | --- | --- | --- |
+| Vorratsetikett | vor dem Erfassen | QR, Code als Klartext, eMatChef | ein reservierter Code je künftigem Objekt |
+| Objektetikett | beim oder nach dem Erfassen | QR, Code, Materialname, bei Bedarf Charge, Serien- oder Kistennummer | der bestehende Code des Objekts |
+| Beschriftung | bei bekannter Kiste, Lagerort oder Materialgruppe | grosser Name, Nummer, Inhalt, Menge, Zusatztext, QR des Ziels | der bestehende Code; reine Textschilder brauchen keinen |
+
+- `ENTSCHIEDEN` (Entscheid PO, 2026-12-30): Neben Vorratsetiketten lassen sich Etiketten mit lesbarem Namen und grössere Beschriftungen für Kisten bestellen.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-12-30): Pro Objekt ist die Anzahl der Etiketten wählbar. Alle Kopien tragen denselben Code. 10 Kisten zu je 5 Etiketten sind 50 Etiketten, 10 Codes, keine neue Kiste und keine Bestandsbewegung.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-12-30): Druck, Bestellung, Vorlagen und Geräte gehören zu einem gemeinsamen System, ohne eigenes Drucksystem für QR, Klartext oder RFID.
+- `GEPLANT`: Schnellwahl für Kisten: Vorderseite 1, Vorder- und Rückseite 2, vier Seiten 4, vier Seiten und Deckel 5, alle Flächen 6, sonst frei bis zu einer Obergrenze. Verschiedene Formate je Fläche sind eigene Positionen.
+- `GEPLANT`: Eine Vorratsbestellung sagt immer beides: Anzahl verschiedener Codes und Anzahl Etiketten. Standard ist eine Kopie pro Code. Mehrere Kopien eines Codes werden hintereinander gedruckt und als Satz verpackt.
+- `GEPLANT`: Vorlagen haben eine Version. Ein bestätigter Auftrag hält Vorlage, Feldwerte, Kopienzahl und Preis fest; spätere Namensänderungen ändern ihn nicht. Der Preis rechnet mit der Zahl der Etiketten, nicht der Codes.
+- `GEPLANT`: Erste Formate zum Testen: 50 × 25 mm klein, 60 × 30 mm Werkzeug, 76 × 25 mm Standard, 100 × 50 mm Kiste, 100 × 100 mm Grossbeschriftung, 100 × 150 mm Inhaltsliste. Lange Namen werden umbrochen und nie unbemerkt abgeschnitten.
+- `GEPLANT`: Die aufgedruckte Menge ist eine Momentaufnahme. Führend bleibt der Bestand in eMatChef.
+- `GEPLANT`: Gewollte Kopien sind erlaubt, ungewollte Doppel durch Doppelklick oder Wiederholung nicht. Wird ein Code widerrufen, müssen alle Kopien ersetzt werden.
+- `GEPLANT` (mit RFID): Höchstens ein RFID-Träger pro Objekt, weitere Etiketten sind reine QR-Etiketten.
+
+Die Stile und Kopien im eigenen Druckkorb eines Departments gehören zum Druckkonzept (Issues #581, #583). Der Etikettenservice nutzt dieselben Vorlagen.
 
 ## 4. Datenmodell: Public-Code-Speicher / Nummernvorrat
 
@@ -244,7 +268,8 @@ Der Browser erhält keinen direkten, privilegierten Zugriff auf den USB-/Netzwer
 
 | Hardware | Zweck / Kandidat |
 | --- | --- |
-| Zebra ZT411 RFID On-Metal, 300 dpi | Zentraler Industrie-Thermotransferdruck und UHF-Encoder; On-Metal-Ausführung für dickere passende Medien bis 1,5 mm laut Hersteller. Vor Kauf Medienprofile, tatsächliche SKU und Auflösung schriftlich bestätigen. |
+| Stufe 1: Zebra ZT411, 300 dpi, ohne RFID (Kandidat ZT41143-T0E0000Z) | QR-Etiketten und grosse Klartextbeschriftungen im Thermotransferdruck. Vor dem Kauf Druckkopf, Gewährleistung, Modellnummer und Anschlüsse prüfen. |
+| Stufe 2, nur bei Bedarf: Zebra ZT411 RFID On-Metal, 300 dpi (Kandidat ZT41143-T5E00C0Z) | Zentraler Industrie-Thermotransferdruck und UHF-Encoder; On-Metal-Ausführung für dickere passende Medien bis 1,5 mm laut Hersteller. Vor Kauf Medienprofile, tatsächliche SKU und Auflösung schriftlich bestätigen. |
 | Windows-PC oder Linux-Station | Vorhandene Hardware möglich; Agent als Dienst, lokale Warteschlange und Statusanzeige. |
 | USB oder LAN | LAN/RAW ZPL (typisch TCP 9100) nur im vertrauenswürdigen lokalen Netz; kein öffentlich erreichbarer Drucker. Statuskanal und Rücklesen vor Abnahme testen. |
 | Zebra 5095 Resin | Kandidat je konkreter Medien-/Bandkombination; geeignete Testrollen vor Serienproduktion. |
@@ -336,6 +361,7 @@ Plan ab Freigabe durch den PO; Wochen sind **grobe Entwicklungs-/Testfenster**, 
 | 3 | #575 Vorgedruckte Etiketten auf Lager-Geräten zuordnen (P2) | #574 |
 | 4 | #576 Etiketten auf Vorrat als PDF drucken (P3) | #573 und #568 (Druckweg) |
 | 5 | #577 Etiketten im Shop bestellen und versenden (P4) | #573 und #576 |
+| 6 | Etiketten mit Namen und Kistenbeschriftungen im Shop bestellen (3.6) | #577, #581 und PR #586 (Stile) |
 
 ## 10. Wirtschaftlichkeit
 
