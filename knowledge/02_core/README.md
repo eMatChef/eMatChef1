@@ -28,5 +28,6 @@ Verantwortung und Grenzen · Ablauf · Datenmodell, Services, API, Frontend · V
 | 12 | [Geräte und Scannen](./12_Geraete-und-Scannen.md) | erstellt |
 | 13 | [Firmenportal](./13_Firmenportal.md) | erstellt |
 | 14 | [Drucken](./14_Drucken.md) | Ist beschrieben, Umbau geplant |
+| 15 | [Etikettenservice und RFID](./15_Etikettenservice-und-RFID.md) | Konzept, geplant |
 
 Pfade sind relativ zum Repository-Root.

@@ -60,6 +60,7 @@ Antwort: `{state, code, message?, type?, view?, department?, data?, redirected_f
 - `IMPLEMENTIERT` Objekt gelöscht oder ausgemustert: `retireCodesForEntity()` setzt auf `inactive`; der Code bleibt reserviert und wird nie neu vergeben. Aufrufer heute: Löschen von Lagerorten; bei anderen Typen genügt, dass die Auflösung ein fehlendes Ziel als «nicht mehr aktiv» zeigt.
 - `IMPLEMENTIERT` Charge in andere Charge überführt: `redirectBatchCode(from, to)` setzt den alten Code auf `inactive` mit `redirect_to_code` auf den Code der neuen Charge. Aufrufer: noch keiner (die frühere Funktion `reassignBatchPublicCode` hatte auch keinen).
 - `IMPLEMENTIERT` Scan-Zählung: `scan_count`, `last_scanned_at`.
+- `GEPLANT` Status `reserved` für vorgedruckte Etiketten ohne Ziel; der Scan öffnet für Berechtigte den Material-Wizard: [15](./15_Etikettenservice-und-RFID.md).
 
 ## Shop für den Weiterverkauf (shop.ematchef.ch)
 
