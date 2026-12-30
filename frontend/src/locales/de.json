@@ -4766,6 +4766,17 @@
     "securityAlertHint": "Alle Sitzungen wurden beendet. Melde dich an und ändere danach dein Passwort."
   },
   "activities": {
+    "packListPrint": {
+      "action": "Packliste drucken",
+      "title": "Packliste drucken",
+      "sort": "Sortierung",
+      "sortLocation": "Nach Lagerort",
+      "sortCategory": "Nach Kategorie",
+      "parts": "Kisten und Kombos mit Teilen",
+      "partsHint": "Aus: jede Kiste und Kombo steht als eine Zeile auf der Liste.",
+      "signatures": "Unterschriften für Ausgabe und Rücknahme",
+      "error": "Die Packliste konnte nicht erstellt werden."
+    },
     "opening": "Aktivität wird geöffnet…",
     "title": "Aktivitäten",
     "subtitle": "Events, Vermietungen & Ausleihen verwalten",
@@ -11450,6 +11461,8 @@
     "dash": "—",
     "tagPrefix": "Tag:",
     "conditionPrefix": "Zustand:",
+    "printSheet": "Auftragsblatt drucken",
+    "printSheetError": "Das Auftragsblatt konnte nicht erstellt werden.",
     "sectionOrigin": "Herkunft",
     "originActivity": "Aktivität",
     "openDryingQueue": "Zur Trocknungs-Warteschlange",

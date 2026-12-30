@@ -2,7 +2,9 @@
 
 Was Besucher und Scanner **ohne App** sehen, wenn sie einen QR von `qr.ematchef.ch` öffnen. Alles auf dieser Subdomain ist **bewusst öffentlich** — schmal, ohne interne Bestände oder Workflows.
 
-**Stand:** Mai 2026 · **Status:** Umgesetzt (Material, Aktivität, Werkstatt); Display auf `app.`
+**Stand:** Dezember 2026 · **Status:** Umgesetzt (Material, Aktivität, Werkstatt); Display auf `display.`
+
+Alle QR-Codes haben dieselbe Adresse: `https://qr.ematchef.ch/{CODE}`. Welche Seite erscheint, entscheidet die Auflösung des Codes, siehe [link-schema.md](./link-schema.md).
 
 **Verwandt:** [link-schema.md](./link-schema.md) · [storage-location-qr.md](./storage-location-qr.md) · [scan-and-url-history.md](./scan-and-url-history.md) · Lager/Scanner: [../devices/README.md](../devices/README.md)
 
@@ -23,15 +25,9 @@ Interne Bearbeitung: `app.ematchef.ch`, Lager-Scan: `devices.ematchef.ch`.
 
 ---
 
-## 1. Material + Charge (`/i/m/{mat}/b/{batch}`)
+## 1. Material + Charge
 
-### URL
-
-- **Kanonisch (Etikett, PDF):** `https://qr.ematchef.ch/i/m/{materialCode}/b/{batchCode}`
-
-Es gibt **kein** gültiges Material-Etikett nur mit `/i/m/{materialCode}` ohne Batch und **keine** `/i/b/{batchCode}`-Only-URLs mehr.
-
-Auf `devices.ematchef.ch` (geplant) kann der Scanner später Rohcodes oder kanonische URLs verarbeiten — nicht über eine separate Kurz-Route auf `qr.`.
+Das Etikett trägt den Code der **Charge**. Ein eigenes Etikett für Material ohne Charge gibt es nicht.
 
 ### Öffentliche Anzeige (Ziel)
 
@@ -47,30 +43,17 @@ Nur das Nötige für Finder und Neugierige:
 
 ### Technik (Ist)
 
-- Route: `/i/m/:matCode/b/:batchCode`
-- View: `frontend/src/views/public/PublicMaterialView.vue`
-- API: `GET /api/public/lookup/m/{code}` und `…/b/{code}` (`PublicLookupController`, `PublicCodeService`)
+- Route: `/:code` (`QrResolveView.vue`), zeigt `PublicMaterialView.vue` mit der aufgelösten Antwort
+- API: `GET /api/qr/{code}` (`QrResolveController`)
 - Sichtbarkeit: `public_ui` aus Department-Settings (`show_contact_form`, `show_contact_email`, …)
-
-### Geplante Anpassungen
-
-- Eine Route/View für **lange URL** `/i/m/:mat/b/:batch` (Validierung: Batch gehört zu Material)
-- Einheitliche öffentliche Shell für Kurz- und Lang-URL
-- Batch-QR auch für **Massen-Einkäufe** (jeder Einkauf = eigener `{batchCode}`)
 
 ---
 
-## 2. Aktivität (`/i/a/{activityCode}`)
+## 2. Aktivität
 
-### URL
+Code der Aktivität (`entity_type = activity`), Ansicht `PublicActivityView.vue`.
 
-```text
-https://qr.ematchef.ch/i/a/{activityCode}
-```
-
-`{activityCode}` = `public_code` der Aktivität (neu, analog Material — **noch umzusetzen**).
-
-Verwendung: QR auf **Packplan-PDF**, auf dem **Abteilungs-Display** (`app.…/display/{publicId}`), nicht auf jedem Material-Stück.
+Verwendung: QR auf der Etikette und auf dem **Abteilungs-Display** (`app.…/display/{publicId}`), nicht auf jedem Material-Stück.
 
 ### Öffentliche Anzeige (Ziel)
 
@@ -90,17 +73,11 @@ Verwendung: QR auf **Packplan-PDF**, auf dem **Abteilungs-Display** (`app.…/di
 
 ---
 
-## 3. Werkstatt / Reparatur (`/i/w/{workshopCode}`)
+## 3. Werkstatt / Reparatur
 
-### URL
+Code des Werkstatt-Tickets (`entity_type = workshop`), Ansicht `PublicWorkshopView.vue`.
 
-```text
-https://qr.ematchef.ch/i/w/{workshopCode}
-```
-
-`{workshopCode}` = `public_code` des Workshop-Tickets (**noch umzusetzen**).
-
-Verwendung: Reparatur-PDF, Eintrag auf Abteilungs-Display.
+Verwendung: Etikette, Eintrag auf Abteilungs-Display.
 
 ### Öffentliche Anzeige (Ziel)
 
@@ -132,9 +109,9 @@ Screens verwalten MW/DC unter **Konfiguration → Infoscreens** (nach Join-Code)
 
 | Auf dem Display | QR-Ziel |
 |-----------------|---------|
-| Anlass «Sommerlager» | `qr…/i/a/{activityCode}` |
-| Reparatur «Zelt 6P» | `qr…/i/w/{workshopCode}` |
-| (optional) Material-Hinweis | `qr…/i/m/…/b/…` |
+| Anlass «Sommerlager» | `qr…/{CODE}` der Aktivität |
+| Reparatur «Zelt 6P» | `qr…/{CODE}` des Tickets |
+| (optional) Material-Hinweis | `qr…/{CODE}` der Charge |
 
 Nutzer scannt mit privatem Handy → **öffentliche** Kurzseite. MW mit App kann zusätzlich in `app.` wechseln.
 
@@ -161,7 +138,7 @@ Nutzer scannt mit privatem Handy → **öffentliche** Kurzseite. MW mit App kann
 |--------|----------------|----------|
 | Handy-Kamera | URL in Browser | Öffentliche Seite auf `qr.` |
 | Pistole/TC70 auf `devices.` | URL in Scan-Input | **Kein** Tab-Wechsel zu `qr.` — Auflösung im Lager-UI (Packen, …) |
-| Handy + eingeloggt in App | optional `OpenFromQrView` | Weiterleitung `app.…/materials/…` (Material), nicht Ersatz für öffentliche Finder-Seite |
+| Handy + angemeldet mit Zugriff aufs Department | `QrResolveView` | öffnet Material, Aktivität oder Ticket direkt |
 
 ---
 
@@ -169,31 +146,13 @@ Nutzer scannt mit privatem Handy → **öffentliche** Kurzseite. MW mit App kann
 
 Workflow heute: `PrintTaskItem` + `TasksPrintView` — Einträge mit `public_url` und `public_code`.
 
-**Regeln für `public_url` in Druckjobs:**
-
-| `entity_type` (Beispiel) | `public_url` |
-|--------------------------|--------------|
-| `material` / `batch` | `…/i/m/{mat}/b/{batch}` |
-| `activity` | `…/i/a/{activityCode}` |
-| `workshop` | `…/i/w/{workshopCode}` |
-
-Nach Druck: QR auf PDF/Display entspricht exakt dem Linkschema.
-
----
-
-## Implementierungs-Backlog (öffentliche Schicht)
-
-1. Route `PublicMaterialBatchView` oder erweiterte `PublicMaterialView` für `/i/m/:mat/b/:batch`
-2. `PublicActivityView` + `public_code` auf `Activity`
-3. `PublicWorkshopView` + `public_code` auf `WorkshopTicket`
-4. Einheitliches Layout: Header (Name), Kontaktblock, optional «In App» nur bei Session-Cookie
-5. `DepartmentDisplayView` auf `app.…/display/{publicId}` mit QR-Generierung aus denselben URL-Buildern
+`public_url` ist für alle Typen `{QR-Host}/{CODE}`; `PrintTaskController` prüft Typ, Form und Prüfzeichen. Druck und Drucker: [knowledge/02_core/14](../../knowledge/02_core/14_Drucken.md).
 
 ---
 
 ## Siehe auch
 
-- [link-schema.md](./link-schema.md) — vollständige URL-Tabelle und Resolver
+- [link-schema.md](./link-schema.md) — Adresse, Code-Typen und Auflösung
 - [../devices/README.md](../devices/README.md) — Zebra TC70, Datalogic, `devices.ematchef.ch`
 - `deploy/CROSS-SUBDOMAIN-LOGIN.md` — Cookies über `*.ematchef.ch`
 - `docs/wiederverwendbare-komponenten.md` — `PublicQrTag`, UI-Bausteine

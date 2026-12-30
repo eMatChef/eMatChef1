@@ -1,8 +1,8 @@
 # Lager-QR (Standort, Regal, Fach)
 
-Interne QR-Etiketten für Lagerstandorte, Regale und Fächer — **nicht** auf `qr.ematchef.ch`. Scan-Auflösung nur für eingeloggte Nutzer (App / später `devices.`).
+QR-Etiketten für Lagerstandorte, Regale und Fächer. Die Adresse ist wie bei allen Codes `https://qr.ematchef.ch/{CODE}`; ohne Anmeldung erscheint nur «bitte anmelden», Angaben sehen nur Berechtigte des Departments.
 
-**Stand:** Juni 2026 · **Status:** Umgesetzt (Schema, Druckkorb, Settings-Druck); Packflow/Inventur/Suche separat
+**Stand:** Dezember 2026 · **Status:** Umgesetzt (Schema, Druckkorb, Settings-Druck); Packflow/Inventur/Suche separat
 
 Verwandt: [link-schema.md](./link-schema.md) · [qr-public-pages.md](./qr-public-pages.md) · [scan-and-url-history.md](./scan-and-url-history.md)
 
@@ -23,31 +23,23 @@ Verwandt: [link-schema.md](./link-schema.md) · [qr-public-pages.md](./qr-public
 
 | Regel | Bedeutung |
 |-------|-----------|
-| **Basis-URL: `app.ematchef.ch`** | Login-Pflicht; Pistole parsed URL im Hintergrund |
+| **Basis-URL: `qr.ematchef.ch`** | Wie alle Codes; Angaben erst nach Anmeldung mit Zugriff aufs Department |
 | **`public_code` in Tabelle `public_code`** | Wie Material/Aktivität |
-| **`is_public = false`** | Kein öffentlicher Finder auf `qr.` |
+| **`is_public = false`** | Keine öffentlichen Angaben auf `qr.` |
 | **Code bleibt bei Umbenennung** | Etikett am Regal bleibt gültig; nur `label` im Druckjob neu |
 | **Code wird bei Löschung revoked** | `is_active = false`, `revoked_at` |
 
 ---
 
-## URL-Schema (intern)
+## Code-Typen
 
-Parallele Pfade zu `/i/m/`, `/i/a/`, `/i/w/`:
+| `entity_type` in `public_code` | Entity |
+|---|---|
+| `storage_address` | `Address` (type `storage`) |
+| `storage_rack` | `StorageRack` |
+| `storage_slot` | `StorageSlot` |
 
-```text
-https://app.ematchef.ch/i/l/{locationCode}     Lagerstandort (Address type=storage)
-https://app.ematchef.ch/i/r/{rackCode}         Regal (StorageRack)
-https://app.ematchef.ch/i/s/{slotCode}         Fach (StorageSlot)
-```
-
-| Segment | `entity_type` in `public_code` | Entity |
-|---------|----------------------------------|--------|
-| `{locationCode}` | `storage_address` | `Address` (type `storage`) |
-| `{rackCode}` | `storage_rack` | `StorageRack` |
-| `{slotCode}` | `storage_slot` | `StorageSlot` |
-
-`public_code` ist global eindeutig — flache URLs, kein verschachteltes `/i/l/…/r/…`.
+Der Typ steht nur in der Tabelle, nicht in der Adresse.
 
 ### Etikett-Text (`label` im Druckkorb)
 
@@ -126,25 +118,13 @@ Gleicher Dialog unter **Aufgaben → Drucken** → «PDF: Lager-QR…» (dort mi
 
 ---
 
-```text
-GET /api/storage-qr/lookup/l/{code}
-GET /api/storage-qr/lookup/r/{code}
-GET /api/storage-qr/lookup/s/{code}
-```
-
-Nur für eingeloggte Department-Mitglieder. Packflow/Inventur/Suche nutzen diese API später.
+Auflösung nach dem Scan: `GET /api/qr/{code}` wie bei allen Codes, siehe [link-schema.md](./link-schema.md).
 
 ---
 
 ## Druckkorb (`PrintTaskItem`)
 
-Neue `entity_type`-Werte:
-
-| `entity_type` | `public_url`-Pattern |
-|---------------|---------------------|
-| `storage_address` | `^/i/l/[^/]+/?$` |
-| `storage_rack` | `^/i/r/[^/]+/?$` |
-| `storage_slot` | `^/i/s/[^/]+/?$` |
+`entity_type`: `storage_address`, `storage_rack`, `storage_slot`. `public_url` ist `{QR-Host}/{CODE}`.
 
 ---
 
@@ -162,13 +142,9 @@ Nach Umbenennung: manuell erneut drucken (gleicher Code, neues Label).
 
 ---
 
-## Scan-Parser (`scanParser.ts`)
+## Scannen
 
-Zusätzliche Typen:
-
-- `storage_address` — Pfad `/i/l/{code}`
-- `storage_rack` — `/i/r/{code}`
-- `storage_slot` — `/i/s/{code}`
+`scanParser.ts` erkennt den Code, `qrScanTarget.ts` löst ihn auf und liefert Typ und Objekt.
 
 ---
 
@@ -180,7 +156,7 @@ Zusätzliche Typen:
 | **LQ2** | `PrintTaskController`, `TasksPrintView`, i18n | ✓ |
 | **LQ3** | StorageSettings: Bulk-Druck + Checkbox bei Anlage | ✓ |
 | **LQ4** | Onboarding-Wizard Auto-Druckjob | offen |
-| **LQ5** | Lookup-API + Parser (ohne Pack-UI) | ✓ |
+| **LQ5** | Auflösung + Parser (ohne Pack-UI) | ✓ |
 | **LQ6** | PDF-Export «Lager-Etiketten» pro Standort mit Auswahl | ✓ |
 
 ---
@@ -191,9 +167,9 @@ Zusätzliche Typen:
 |---------|--------|
 | Service | `backend/src/Service/Storage/StorageQrService.php` |
 | Controller | `backend/src/Controller/StorageQrController.php` |
-| URL-Builder | `PublicCodeService.php` (interne Lager-URLs) |
+| URL-Builder | `PublicCodeService.php` (`buildQrUrl`) |
 | Druck-Validierung | `PrintTaskController.php` |
 | Frontend API | `frontend/src/api/storageQr.ts` |
-| URL-Hilfen | `frontend/src/utils/internalStorageQrUrl.ts` |
+| URL-Hilfen | `frontend/src/utils/publicQrUrl.ts` |
 | Parser | `frontend/src/utils/scanParser.ts` |
 | Settings-UI | `StorageSettingsView.vue` |
