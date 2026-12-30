@@ -32,7 +32,8 @@ function stored(): BrowserCartItem[] {
 }
 
 const browserItems = ref<BrowserCartItem[]>(stored())
-const chosen = ref(localStorage.getItem(DEPARTMENT_KEY) ?? '')
+/** Link aus der App, sonst die Wahl dieses Besuchs. Ein neuer Besuch beginnt mit dem Primärdepartment. */
+const chosen = ref(new URLSearchParams(window.location.search).get('department') ?? sessionStorage.getItem(DEPARTMENT_KEY) ?? '')
 /** null = noch nicht geladen */
 const cart = ref<ShopCart | null>(null)
 let loading: { id: string; done: Promise<void> } | null = null
@@ -66,7 +67,11 @@ export function useShopCart() {
   const eligible = computed(() => auth.departments.filter(
     (d) => !d.department?.is_grossanlass && can(DepartmentPermission.SUPPLIER_SHOP_USE, d.department_id),
   ))
-  const departmentId = computed(() => (eligible.value.length === 1 ? eligible.value[0] : eligible.value.find((d) => d.department_id === chosen.value))?.department_id ?? '')
+  const departmentId = computed(() => (
+    eligible.value.find((d) => d.department_id === chosen.value)
+    ?? eligible.value.find((d) => d.is_primary)
+    ?? (eligible.value.length === 1 ? eligible.value[0] : undefined)
+  )?.department_id ?? '')
   const count = computed(() => {
     if (!departmentId.value) return browserItems.value.length
     const labels = cart.value?.labels
@@ -75,7 +80,7 @@ export function useShopCart() {
 
   function choose(id: string): void {
     chosen.value = id
-    localStorage.setItem(DEPARTMENT_KEY, id)
+    sessionStorage.setItem(DEPARTMENT_KEY, id)
   }
 
   async function read(id: string): Promise<void> {
