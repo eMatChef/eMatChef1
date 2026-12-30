@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | Dump vor dem Deployment | Datenbank, auf dem Server | schnelles Zurücksetzen |
 | Hetzner-Server-Backup | ganzer Server, täglich, 7 Stände | ganzen Server zurückholen; nur über die Hetzner-Konsole löschbar, nicht vom Server aus |
-| `deploy/backup.sh` | Datenbank, `.env`, `docker-compose.override.yml`, `backend/config/jwt`, `backend/.env.local`, `backend/var/app`, `backend/var/uploads`, Caddyfile | unabhängige Kopie bei einem anderen Anbieter |
+| `deploy/backup.sh` | Datenbank, `.env`, `docker-compose.override.yml`, `backend/config/jwt`, `backend/.env.local`, `backend/var/app`, `backend/var/uploads`, `/etc/caddy` | unabhängige Kopie bei einem anderen Anbieter |
 
 - **Verschlüsselung:** restic verschlüsselt auf dem Server. Der Schlüssel liegt in `/etc/ematchef/backup.key` und zusätzlich im Passwortmanager. Ohne ihn ist kein Backup lesbar.
 - **Aufbewahrung:** 14 Tage täglich, 8 Wochen wöchentlich, 12 Monate monatlich.
@@ -121,4 +121,4 @@ docker compose -p ematchef-prod exec -T backend php bin/console app:integrity:ch
 rm -rf /root/restore
 ```
 
-Danach Caddyfile, App-Dateien (Workflow «Deploy Frontend Prod»), DNS und die Cron-Einträge (`backup.sh cron`, `scheduled-jobs.sh cron`) einrichten. Der Code muss mindestens so neu sein wie der Dump, ältere Migrationen kann er nicht rückgängig machen.
+Danach Caddy-Konfiguration (`/root/restore/etc/caddy`, vor dem Löschen kopieren), App-Dateien (Workflow «Deploy Frontend Prod»), DNS und die Cron-Einträge (`backup.sh cron`, `scheduled-jobs.sh cron`) einrichten. Der Code muss mindestens so neu sein wie der Dump, ältere Migrationen kann er nicht rückgängig machen.
