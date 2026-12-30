@@ -262,7 +262,7 @@
       "label_product": "Produkt:",
       "label_amount": "Menge:",
       "amount": "{{codes}} verschiedene Codes, {{labels}} Etiketten",
-      "amount_copies": "{{codes}} Codes × {{copies}} = {{labels}} Etiketten",
+      "amount_copies": "{{labels}} Etiketten, je {{copies}} mit demselben Code ({{codes}} × {{copies}})",
       "label_total": "Total:",
       "label_address": "Lieferadresse:",
       "cta_label": "Bestellung ansehen",
