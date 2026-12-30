@@ -8,8 +8,10 @@ use App\Controller\DepartmentLabelShopController;
 use App\Controller\DepartmentShopCartController;
 use App\Controller\LabelServiceController;
 use App\Controller\PrintTaskController;
+use App\Entity\MaterialBatch;
 use App\Entity\User;
 use App\Service\Label\LabelOrderService;
+use App\Service\Label\LabelOverviewService;
 use App\Service\Public\PublicCodeBlockService;
 use App\Tests\Wiring\FreshKernel;
 use Doctrine\DBAL\Connection;
@@ -176,6 +178,20 @@ final class LabelOrderIntegrationTest extends TestCase
             self::data($checkout(3200), 409);
             self::assertSame(['ordered'], $this->origins());
 
+            // Codes der Bestellung: beide Seiten sehen die Namen auf den Etiketten, nur das Department den Verweis.
+            $codes = self::data($this->shop->codes(self::D1, $order['id'], new Request(['q' => 'k-01']), $this->users['mw']));
+            self::assertSame([1, 'Küchenkiste', 'K-01', 'assigned', 'mitlo000000000000001'], [$codes['total'], $codes['codes'][0]['title'], $codes['codes'][0]['detail'], $codes['codes'][0]['status'], $codes['codes'][0]['material_id']]);
+            $codes = self::data($this->service->codes($order['id'], new Request(), $this->users['druck']));
+            self::assertSame([10, 'Küchenkiste', null], [$codes['total'], $codes['codes'][0]['title'], $codes['codes'][0]['material_id']]);
+
+            // Bestellt, aber noch nicht da: Es zählt, was heute klebt.
+            $overview = new LabelOverviewService($this->em);
+            self::assertSame([], $overview->materialLabels(self::D1));
+            $this->conn->executeStatement("UPDATE label_item SET previous_origin = 'self' WHERE entity_id = 'mbalo000000000000001'");
+            self::assertSame(['mitlo000000000000001' => ['self' => 1, 'delivered' => 0, 'other' => 9]], $overview->materialLabels(self::D1));
+            $label = $overview->batchLabels(self::D1, ['mbalo000000000000001'])['mbalo000000000000001'];
+            self::assertSame(['ordered', 'self', null, $order['number'], 'submitted'], [$label['origin'], $label['stuck'], $label['since'], $label['order']['number'] ?? null, $label['order']['status'] ?? null]);
+
             // Spätere Namen ändern den Auftrag nicht; gedruckt wird erst nach dem Annehmen.
             $this->conn->executeStatement("UPDATE material_item SET name = 'Anders' WHERE id = 'mitlo000000000000001'");
             $ids = self::ids([$order['id']]);
@@ -194,6 +210,29 @@ final class LabelOrderIntegrationTest extends TestCase
             self::data($this->service->ship($ids, $this->users['druck']));
             self::data($this->shop->received(self::D1, $order['id'], $this->users['mw']));
             self::assertSame(['delivered'], $this->origins());
+            self::assertSame(['mitlo000000000000001' => ['self' => 0, 'delivered' => 10, 'other' => 0]], $overview->materialLabels(self::D1));
+            $label = $overview->batchLabels(self::D1, ['mbalo000000000000001'])['mbalo000000000000001'];
+            self::assertSame(['delivered', 'delivered', null], [$label['origin'], $label['stuck'], $label['order']]);
+            self::assertNotNull($label['since']);
+
+            // Verlauf: ein Eintrag je Material und Vorgang; Storno durch den Etikettenservice ohne Person, nur Geändertes zählt.
+            $this->em->clear();
+            $crates = array_map(static fn (int $i): array => ['entity_type' => 'batch', 'entity_id' => sprintf('mbalo%015d', $i)], [1, 2]);
+            self::data($this->shop->origin(self::D1, self::json(['items' => $crates, 'origin' => 'delivered']), $this->users['mw']));
+            self::data($this->shop->origin(self::D1, self::json(['items' => $crates, 'origin' => 'none']), $this->users['mw']));
+            self::data($this->shop->addToCart(self::D1, self::json(['items' => [$items[0]]]), $this->users['mw']));
+            $second = self::data($checkout(1200), 201);
+            self::data($this->service->cancel($second['id'], $this->users['druck']));
+            $log = $this->conn->fetchAllAssociative("SELECT action, actor_user_id, actor_kind, changes, related FROM log_dep_material WHERE subject_id = 'mitlo000000000000001' AND action LIKE 'batch.label%' ORDER BY id");
+            self::assertEqualsCanonicalizing(['batch.label_ordered', 'batch.label_delivered', 'batch.label_origin', 'batch.label_ordered', 'batch.label_cancelled'], array_column($log, 'action'));
+            $entries = array_column($log, null, 'action');
+            self::assertSame([null, 'label_service'], [$entries['batch.label_cancelled']['actor_user_id'], $entries['batch.label_cancelled']['actor_kind']]);
+            self::assertSame(['ouslomw', 'user'], [$entries['batch.label_origin']['actor_user_id'], $entries['batch.label_origin']['actor_kind']]);
+            $changes = json_decode((string) $entries['batch.label_origin']['changes'], true);
+            self::assertSame([['delivered', 'none'], ['delivered', 'none']], array_map(static fn (array $l): array => [$l['old'], $l['new']], $changes['labels']));
+            $changes = json_decode((string) $entries['batch.label_delivered']['changes'], true);
+            self::assertSame([$order['number'], 10, 5, 'Kiste'], [$changes['order_number'], \count($changes['labels']), $changes['labels'][0]['copies'], $changes['labels'][0]['product']]);
+            self::assertCount(10, json_decode((string) $entries['batch.label_delivered']['related'], true));
             self::assertSame($before, $this->conn->fetchAssociative('SELECT (SELECT COUNT(*) FROM material_batch) AS batches, (SELECT SUM(qty) FROM material_batch) AS qty, (SELECT COUNT(*) FROM public_code_block) AS blocks'));
         });
     }
@@ -269,6 +308,8 @@ final class LabelOrderIntegrationTest extends TestCase
             // Ein späterer Preis ändert die Bestellung nicht.
             $this->service->saveProduct(self::json(['name' => 'Neu', 'size' => '76x25', 'shipping_cents' => 0, 'active' => true, 'prices' => [['quantity' => 3, 'price_cents' => 9900]]]), $this->users['druck'], $this->product);
 
+            self::assertSame(['codes' => [], 'total' => 0], self::data($this->shop->codes(self::D1, $id, new Request(), $this->users['mw'])), 'Vor dem Annehmen gibt es keine Codes');
+
             // Doppelter Klick auf «Annehmen»: ein Block.
             self::data($this->service->accept(self::ids([$id]), $this->users['druck']));
             self::data($this->service->accept(self::ids([$id]), $this->users['druck']));
@@ -307,6 +348,19 @@ final class LabelOrderIntegrationTest extends TestCase
             self::data($this->service->print(self::ids([$id], ['reprint' => true]), $this->users['druck']), 409);
             $shop = self::data($this->shop->show(self::D1, $this->users['mw']));
             self::assertSame(['free' => 3, 'assigned' => 0, 'blocked' => 1], $shop['stock']);
+
+            // Der Fehldruck zeigt seinen Ersatz; zugeordnetes Material sieht nur das Department.
+            $this->conn->executeStatement("INSERT INTO material_item (id,department_id,name,material_type,tracking_type,is_container,is_rentable,rental_external_allowed,rental_requires_approval,is_js_material,is_consumable,is_food,onboarding_sandbox,created_at,updated_at) VALUES ('mitlo000000000000001',?,'Beil','physical','bulk',false,false,false,false,false,false,false,false,now(),now())", [self::D1]);
+            $this->conn->executeStatement("INSERT INTO material_batch (id,material_item_id,qty,is_initial,batch_type,status,label,is_container,acquired_on,created_at,currency) VALUES ('mbalo000000000000001','mitlo000000000000001',1,true,'initial','active','Neu',false,now(),now(),'CHF')");
+            $this->blocks->assignToBatch($codes[1], $this->em->find(MaterialBatch::class, 'mbalo000000000000001'), $this->users['mw']);
+            $list = fn (string $q = ''): array => self::data($this->shop->codes(self::D1, $id, new Request(['q' => $q]), $this->users['mw']));
+            self::assertSame(4, $list()['total']);
+            [$misprint] = $list(strtolower($codes[0]))['codes'];
+            self::assertSame('blocked', $misprint['status']);
+            self::assertSame('free', $list($misprint['replaced_by'])['codes'][0]['status']);
+            self::assertSame([['code' => substr($codes[1], 0, 9) . '-' . substr($codes[1], 9), 'status' => 'assigned', 'replaced_by' => null, 'title' => 'Beil', 'detail' => 'Neu', 'material_id' => 'mitlo000000000000001']], $list('beil')['codes']);
+            self::assertSame([], self::data($this->service->codes($id, new Request(['q' => 'beil']), $this->users['druck']))['codes']);
+            self::assertSame([null, null, null], array_values(array_intersect_key(self::data($this->service->codes($id, new Request(['q' => $codes[1]]), $this->users['druck']))['codes'][0], ['title' => 1, 'detail' => 1, 'material_id' => 1])));
             $order = $shop['orders'][0];
             self::assertSame(['received', 'Polyester', '50x25', 600, 700, "Pfadi Test\nWeg 1\n3000 Bern"], [$order['status'], $order['product_name'], $order['size'], $order['price_cents'], $order['shipping_cents'], $order['address']]);
             self::assertNotNull($order['paid_at']);
@@ -515,6 +569,7 @@ final class LabelOrderIntegrationTest extends TestCase
             foreach (['mw', 'fremd'] as $user) {
                 self::data($this->service->overview(new Request(), $this->users[$user]), 403);
                 self::data($this->service->count($this->users[$user]), 403);
+                self::data($this->service->codes($id, new Request(), $this->users[$user]), 403);
                 self::data($this->service->accept(self::ids([$id]), $this->users[$user]), 403);
                 self::data($this->service->saveProduct(self::json([]), $this->users[$user]), 403);
             }
@@ -524,9 +579,11 @@ final class LabelOrderIntegrationTest extends TestCase
                 self::data($this->order(user: $user), 403);
                 self::data($this->checkout('Bern', 1300, $user), 403);
                 self::data($this->shop->cancel(self::D1, $id, $this->users[$user]), 403);
+                self::data($this->shop->codes(self::D1, $id, new Request(), $this->users[$user]), 403);
             }
             // Fremde Bestellung über das eigene Department: nicht auffindbar.
             self::data($this->shop->cancel(self::D2, $id, $this->users['fremd']), 404);
+            self::data($this->shop->codes(self::D2, $id, new Request(), $this->users['fremd']), 404);
             self::assertSame([], self::data($this->shop->show(self::D2, $this->users['fremd']))['orders']);
 
             // Die Freigabe sieht nur, was sie zum Drucken und Versenden braucht.

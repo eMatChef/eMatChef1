@@ -66,6 +66,7 @@
                 <div>
                   <h3>{{ t('labelShop.history') }}</h3>
                   <LabelOrderHistory :order="order" />
+                  <LabelOrderCodes :order="order" />
                 </div>
                 <div class="actions">
                   <EButton v-if="order.status === 'submitted'" variant="secondary" size="small" :loading="busyId === order.id" @click="cancel(order)">{{ t('labelService.cancel') }}</EButton>
@@ -156,6 +157,7 @@ import {
 import { BLANK_LABEL_SIZES, LABEL_PRINT_BATCH, saveLabelPdf } from '@/api/publicCodeBlocks'
 import { EButton, ECheckbox, EDialog, ESearchField, ESelect, ESubTabs, ETextField } from '@/components/form/base'
 import MisprintDialog from '@/components/labels/MisprintDialog.vue'
+import LabelOrderCodes from '@/components/supplier/LabelOrderCodes.vue'
 import LabelOrderHistory from '@/components/supplier/LabelOrderHistory.vue'
 import ELoadingState from '@/components/layout/ELoadingState.vue'
 import { useConfirm } from '@/composables/useConfirm'

@@ -49,6 +49,7 @@ final class LabelOrderService
         private readonly BlankLabelPdfService $labels,
         private readonly LogService $logs,
         private readonly LabelOrderNotifier $notifier,
+        private readonly LabelLog $labelLog,
     ) {
     }
 
@@ -87,8 +88,9 @@ final class LabelOrderService
 
     public function receive(string $orderId, string $departmentId, User $actor): LabelOrder
     {
-        return $this->change([$orderId], [LabelOrder::STATUS_SHIPPED], 'label_order.received', $actor, function (LabelOrder $order): void {
+        return $this->change([$orderId], [LabelOrder::STATUS_SHIPPED], 'label_order.received', $actor, function (LabelOrder $order) use ($actor): void {
             $order->receive();
+            $this->labelLog->order($order, 'batch.label_delivered', $actor);
             $this->entityManager->getConnection()->executeStatement('UPDATE public_code SET label_origin = ? WHERE public_code IN (SELECT public_code FROM label_item WHERE order_id = ?)', [PublicCode::LABEL_DELIVERED, $order->getId()]);
         }, $departmentId, LabelOrder::STATUS_RECEIVED)[0];
     }
@@ -96,8 +98,9 @@ final class LabelOrderService
     /** Nur solange niemand angenommen hat; durch das Department oder den Etikettenservice. */
     public function cancel(string $orderId, ?string $departmentId, User $actor): LabelOrder
     {
-        return $this->change([$orderId], [LabelOrder::STATUS_SUBMITTED], 'label_order.cancelled', $actor, function (LabelOrder $order): void {
+        return $this->change([$orderId], [LabelOrder::STATUS_SUBMITTED], 'label_order.cancelled', $actor, function (LabelOrder $order) use ($actor, $departmentId): void {
             $order->cancel();
+            $this->labelLog->order($order, 'batch.label_cancelled', $actor, $departmentId === null);
             $this->moveShipping($order);
             $this->entityManager->getConnection()->executeStatement('UPDATE public_code c SET label_origin = i.previous_origin FROM label_item i WHERE i.order_id = ? AND c.public_code = i.public_code AND c.label_origin = ?', [$order->getId(), PublicCode::LABEL_ORDERED]);
         }, $departmentId, LabelOrder::STATUS_CANCELLED)[0];

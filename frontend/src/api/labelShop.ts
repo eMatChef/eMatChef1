@@ -95,6 +95,24 @@ export async function updateLabelOrder(departmentId: string, orderId: string, ac
   await apiClient.post(`${shopUrl(departmentId)}/orders/${encodeURIComponent(orderId)}/${action}`)
 }
 
+export interface LabelOrderCode {
+  /** Druckbild `XXXXXXXXX-XXXXXXXXX` */
+  code: string
+  status: 'free' | 'assigned' | 'blocked'
+  /** Neuer Code, wenn dieser ein Fehldruck war */
+  replaced_by: string | null
+  title: string | null
+  detail: string | null
+  material_id: string | null
+}
+
+/** Codes einer Bestellung, seitenweise; ohne Department über den Etikettenservice. */
+export async function getLabelOrderCodes(orderId: string, departmentId: string | undefined, q: string, offset: number): Promise<{ codes: LabelOrderCode[]; total: number }> {
+  const base = departmentId ? `${shopUrl(departmentId)}/orders/${encodeURIComponent(orderId)}` : orderUrl(orderId)
+  const { data } = await apiClient.get<{ codes: LabelOrderCode[]; total: number }>(`${base}/codes`, { params: { q: q.trim() || undefined, offset } })
+  return data
+}
+
 export type LabelKind = 'crate' | 'device' | 'small' | 'storage'
 /** Herkunft des aufgeklebten Etiketts; `unknown` ist Bestand von früher. */
 export const LABEL_ORIGINS = ['none', 'unknown', 'self', 'ordered', 'delivered'] as const

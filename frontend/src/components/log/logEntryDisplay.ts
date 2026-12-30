@@ -1,6 +1,7 @@
 import type { Composer } from 'vue-i18n'
 import type { ActivityStockAdjustment } from '@/api/activities'
 import type { LogChange, LogEntry } from '@/api/log'
+import { formatForPrint } from '@/utils/publicCodeFormat'
 
 type T = Composer['t']
 type Row = Record<string, unknown>
@@ -46,8 +47,8 @@ export function groupTitle(group: LogEntry[], t: T): string {
     : t('activities.history.packAggregateTitleNoStep', { count: group.length })
 }
 
-/** Ganze Zeilen statt Feld alt → neu, wo Felder allein nicht lesbar sind (Packen, Positionen, Kistencheck); sonst `null`. */
-export function logEntryLines(e: LogEntry, t: T): string[] | null {
+/** Ganze Zeilen statt Feld alt → neu, wo Felder allein nicht lesbar sind (Packen, Positionen, Kistencheck, Etiketten); sonst `null`. */
+export function logEntryLines(e: LogEntry, t: T, names: Names = {}): string[] | null {
   const ch = e.changes as Row
   const name = (row: Row) => String(row.material_name ?? '').trim() || t('common.material')
   switch (e.action) {
@@ -92,10 +93,25 @@ export function logEntryLines(e: LogEntry, t: T): string[] | null {
       const result = { ok: 'crateCheckResultOk', incomplete: 'crateCheckResultIncomplete' }[String(ch.result)]
       return [...(result ? [t(`activities.history.${result}`)] : []), ...rows(ch.lines).map((r) => crateCheckLine(r, name(r), t))]
     }
+    case 'batch.label_ordered':
+    case 'batch.label_delivered':
+    case 'batch.label_cancelled':
+    case 'batch.label_origin':
+      return [
+        ...(ch.order_number ? [t('components.logHistoryPanel.labelOrder', { number: String(ch.order_number) })] : []),
+        ...rows(ch.labels).map((r) => [
+          names[`batch:${r.batch_id}`],
+          formatForPrint(String(r.public_code)),
+          r.product ? t('namedLabels.choice', { copies: num(r.copies), name: String(r.product) }) : '',
+          r.new ? `${originLabel(r.old, t)} → ${originLabel(r.new, t)}` : '',
+        ].filter(Boolean).join(' · ')),
+      ]
     default:
       return null
   }
 }
+
+const originLabel = (value: unknown, t: T) => label(t, `labelBadge.${value}`, label(t, `namedLabels.origins.${value}`, String(value)))
 
 export function stockAdjustmentLine(a: ActivityStockAdjustment, t: T): string {
   const values = { kind: t(`components.materialMovements.kinds.${a.kind}`), name: a.material_name, reported: a.reported, booked: a.booked }

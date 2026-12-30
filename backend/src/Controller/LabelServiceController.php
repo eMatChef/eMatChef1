@@ -8,6 +8,7 @@ use App\Entity\LabelOrder;
 use App\Entity\User;
 use App\Service\Label\LabelItemService;
 use App\Service\Label\LabelOrderService;
+use App\Service\Label\LabelOverviewService;
 use App\Service\Pdf\PdfResponseFactory;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -29,6 +30,7 @@ final class LabelServiceController extends AbstractController
     public function __construct(
         private readonly LabelOrderService $orders,
         private readonly LabelItemService $items,
+        private readonly LabelOverviewService $overview,
         private readonly PdfResponseFactory $pdfResponses,
     ) {
     }
@@ -112,6 +114,13 @@ final class LabelServiceController extends AbstractController
     public function labels(Request $request, #[CurrentUser] User $user): Response
     {
         return $this->run($user, fn (): array => ['labels' => $this->items->printData($this->ids($request))]);
+    }
+
+    /** Codes und Stand, ohne Angaben zum Material des Departments. Query: q, offset */
+    #[Route('/orders/{id}/codes', name: 'codes', methods: ['GET'])]
+    public function codes(string $id, Request $request, #[CurrentUser] User $user): Response
+    {
+        return $this->run($user, fn (): array => $this->overview->orderCodes($id, null, $request->query->getString('q'), $request->query->getInt('offset')));
     }
 
     /** Body: {"code": string} */

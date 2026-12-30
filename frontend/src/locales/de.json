@@ -2405,6 +2405,33 @@
     "note": "Bemerkung an die Lieferanten (freiwillig)",
     "error": "Das hat nicht geklappt. Versuche es noch einmal."
   },
+  "labelCodes": {
+    "title": "{n} Code ansehen | {n} Codes ansehen",
+    "later": "Die Codes entstehen, sobald eMatChef die Bestellung annimmt.",
+    "search": "Code oder Name",
+    "searchCode": "Code",
+    "nothing": "Kein passender Code.",
+    "free": "frei",
+    "assigned": "zugeordnet",
+    "blocked": "gesperrt",
+    "replaced": "ersetzt durch"
+  },
+  "labelBadge": {
+    "self": "Selbst gedruckt",
+    "delivered": "Vom Etikettenservice",
+    "count": {
+      "delivered": "{count} vom Etikettenservice",
+      "self": "{count} selbst gedruckt",
+      "other": "{count} ohne bekanntes Etikett"
+    }
+  },
+  "batchLabel": {
+    "print": "Selbst drucken",
+    "order": "Etikett bestellen",
+    "until": "Bis zur Lieferung klebt: {label}",
+    "openOrder": "Schon bestellt: {order}",
+    "inCart": "Schon im Warenkorb: {count} Etiketten."
+  },
   "labelWish": {
     "title": "Welches Etikett?",
     "scan": "Vorgedrucktes scannen",
@@ -10063,6 +10090,8 @@
       "loadFailed": "Verlauf konnte nicht geladen werden.",
       "valueUpdated": "geändert",
       "stockChange": "Bestand {old} → {new}",
+      "labelOrder": "Bestellung {number}",
+      "batch": "Charge",
       "origin": {
         "activity": "Aktivität",
         "workshop_ticket": "Werkstatt-Ticket"
@@ -10280,7 +10309,11 @@
           "split": "Aufgeteilt",
           "qr_created": "QR-Code (Charge) erzeugt",
           "qr_printed": "QR-Code (Charge) gedruckt",
-          "qr_assigned": "Vorgedrucktes Etikett zugeordnet"
+          "qr_assigned": "Vorgedrucktes Etikett zugeordnet",
+          "label_ordered": "Etikett bestellt",
+          "label_delivered": "Bestelltes Etikett erhalten",
+          "label_cancelled": "Etikettenbestellung storniert",
+          "label_origin": "Angabe zum Etikett geändert"
         },
         "movement": {
           "booked": "Bestand gebucht",

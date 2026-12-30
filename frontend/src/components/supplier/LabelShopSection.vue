@@ -37,6 +37,7 @@
               {{ order.number }} · {{ amountText(order) }} · {{ t('labelShop.orderedAt', { date: formatDate(order.created_at) }) }} · {{ formatCents(order.price_cents + order.shipping_cents) }}
               <template v-if="order.status !== 'cancelled'"> · {{ t(order.paid_at ? 'labelShop.paid' : 'labelShop.unpaid') }}</template>
             </span>
+            <LabelOrderCodes :order="order" :department-id="departmentId" />
             <details class="history">
               <summary>{{ t('labelShop.history') }}</summary>
               <LabelOrderHistory :order="order" />
@@ -77,6 +78,7 @@ import { formatCents, getLabelCart, getLabelObjects, getLabelShop, MAX_LABEL_COP
 import { EButton, EDialog, ESelect, ESubTabs } from '@/components/form/base'
 import LabelObjectPicker from '@/components/labels/LabelObjectPicker.vue'
 import ELoadingState from '@/components/layout/ELoadingState.vue'
+import LabelOrderCodes from '@/components/supplier/LabelOrderCodes.vue'
 import LabelOrderHistory from '@/components/supplier/LabelOrderHistory.vue'
 import { useShopCart } from '@/composables/useShopCart'
 import { useToast } from '@/composables/useToast'

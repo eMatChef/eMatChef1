@@ -55,6 +55,7 @@ final class LabelItemService
         private readonly PublicCodeService $publicCodes,
         private readonly LogService $logs,
         private readonly LabelOrderNotifier $notifier,
+        private readonly LabelLog $labelLog,
     ) {
     }
 
@@ -313,6 +314,10 @@ final class LabelItemService
                 $this->logs->complete(new LogDepMaterial('label_order.submitted', 'label_order', (string) $order->getId(), [], $order->toArray(), null), $departmentId, $actor);
             }
             $this->entityManager->flush();
+            if ($named !== null) {
+                $this->labelLog->order($named, 'batch.label_ordered', $actor);
+                $this->entityManager->flush();
+            }
 
             return $orders;
         });
@@ -336,13 +341,20 @@ final class LabelItemService
         }
         $objects = $this->objectsByKey($departmentId);
         $this->locked($departmentId, function () use ($items, $origin, $objects, $actor): void {
+            $changed = [];
             foreach ($items as $data) {
                 [$type, $id] = \is_array($data) ? [$data['entity_type'] ?? null, $data['entity_id'] ?? null] : [null, null];
                 if (!\is_string($type) || !\is_string($id) || !isset($objects["$type:$id"])) {
                     throw new NotFoundHttpException('Dieses Objekt kann kein Etikett tragen');
                 }
-                $this->ensureCodeFor($type, $id, $actor)->setLabelOrigin($origin);
+                $code = $this->ensureCodeFor($type, $id, $actor);
+                $before = $code->getLabelOrigin();
+                if ($type === 'batch' && $before !== $origin) {
+                    $changed[] = ['batch_id' => $id, 'public_code' => $code->getPublicCode(), 'old' => $before ?? 'unknown', 'new' => $origin];
+                }
+                $code->setLabelOrigin($origin);
             }
+            $this->labelLog->write('batch.label_origin', $changed, [], $actor);
             $this->entityManager->flush();
         });
     }
