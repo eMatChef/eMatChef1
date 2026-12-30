@@ -127,6 +127,8 @@ Ergänzung des PO vom 2026-12-30. Sie ersetzt ältere Aussagen zu Hardware, Vorl
 - `GEPLANT`: Auswahl nach Lagerort, Regal, Kategorie oder einzeln, mit Filter «noch ohne Etikett». eMatChef schlägt je Art eine Vorlage und Anzahl vor (Kiste, Regal, Gerät, Kleinmaterial), änderbar für alle oder einzeln. Vor dem Bestellen stehen Anzahl Etiketten, Preis und Vorschau.
 - `ENTSCHIEDEN` (Entscheid PO, 2026-12-30): Beim Erstellen von Material fragt eMatChef, welches Etikett man möchte.
 - `GEPLANT`: Zur Wahl stehen «Vorgedrucktes Etikett scannen», «Selbst drucken» (Druckkorb), «Beschriftet bestellen» (Etiketten-Warenkorb) und «Kein Etikett», dazu Vorlage und Anzahl. Die letzte Wahl ist vorausgefüllt. Bei Lebensmitteln ist «Kein Etikett» vorgewählt.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-12-30): Selbst gedruckte Etiketten lassen sich durch bestellte ersetzen.
+- `GEPLANT`: Beschriftete Ersatzetiketten tragen denselben Code wie das selbst gedruckte: überkleben genügt, beide funktionieren. Mit einem Vorratsetikett leitet der alte Code auf den neuen weiter (3.3). eMatChef merkt sich pro Objekt die Herkunft des Etiketts (keines, selbst gedruckt, bestellt, geliefert); danach lässt sich filtern, zum Beispiel «selbst gedruckt».
 - `GEPLANT`: Der Etiketten-Warenkorb sammelt pro Department. So wird erst bestellt, wenn man alles beisammen hat, und der Versand fällt einmal an.
 
 Die Stile und Kopien im eigenen Druckkorb eines Departments gehören zum Druckkonzept (Issues #581, #583). Der Etikettenservice nutzt dieselben Vorlagen.
