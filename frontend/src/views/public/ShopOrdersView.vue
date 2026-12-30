@@ -5,7 +5,7 @@
       v-if="eligible.length > 1"
       :model-value="departmentId || null"
       :items="departmentItems"
-      :label="t('supplierShop.department')"
+      :label="t('shopOrders.department')"
       hide-details
       data-testid="shop-orders-department"
       @update:model-value="(id: unknown) => choose(String(id))"
@@ -149,7 +149,7 @@ onMounted(async () => {
 .shop-orders { width: min(860px, 100%); display: grid; gap: 16px; }
 .shop-orders > * { min-width: 0; }
 .shop-orders p { margin: 0; }
-.filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+.filters { display: grid; align-items: start; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
 .row { min-width: 0; border-radius: 8px; }
 .row--linked { outline: 3px solid #047857; outline-offset: 4px; }
 .row :deep(article) { margin-bottom: 0; }

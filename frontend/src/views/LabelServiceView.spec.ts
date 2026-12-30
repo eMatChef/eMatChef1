@@ -9,7 +9,7 @@ vi.mock('@/api/labelShop', async (original) => ({ ...(await original<object>()),
 vi.mock('@/api/publicCodeBlocks', async (original) => ({ ...(await original<object>()), saveLabelPdf: vi.fn() }))
 vi.mock('vue-router', () => ({ useRoute: () => mocks.route, useRouter: () => ({ replace: ({ query }: { query: Record<string, string> }) => { mocks.route.query = query } }) }))
 vi.mock('vuetify/components/VIcon', () => ({ VIcon: { render: () => null } }))
-vi.mock('@/stores/auth', () => ({ useAuthStore: () => ({ activeDepartmentId: null, canManageLabelService: true, permissions: [] }) }))
+vi.mock('@/stores/auth', () => ({ useAuthStore: () => ({ activeDepartmentId: null, canManageLabelService: true, permissions: [], userRoles: [] }) }))
 vi.mock('@/composables/useConfirm', () => ({ useConfirm: () => ({ confirm: mocks.confirm }) }))
 vi.mock('@/composables/useToast', () => ({ useToast: () => ({ success: vi.fn(), error: vi.fn() }) }))
 vi.mock('@/components/labels/MisprintDialog.vue', () => ({ default: { render: () => null } }))

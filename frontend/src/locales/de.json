@@ -2372,6 +2372,7 @@
   },
   "shopOrders": {
     "title": "Bestellungen",
+    "department": "Department",
     "link": "Bestellungen | Bestellungen, {n} braucht deine Aktion | Bestellungen, {n} brauchen deine Aktion",
     "toOrders": "Zu euren Bestellungen",
     "state": "Stand",
