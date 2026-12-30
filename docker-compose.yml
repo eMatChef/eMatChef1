@@ -6,9 +6,16 @@
 # `git reset --hard` würde sie sonst bei jedem Deploy überschreiben. Stattdessen im
 # Repo-Root eine .env anlegen (gitignored) oder docker-compose.override.yml nutzen
 # (siehe deploy/SERVER-UPDATE.md und deploy/develop-droplet.env.example).
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
 services:
   db:
     image: postgres:16-alpine
+    logging: *logging
     environment:
       POSTGRES_DB: mvdb
       POSTGRES_USER: mvuser
@@ -28,6 +35,7 @@ services:
 
   adminer:
     image: adminer:latest
+    logging: *logging
     ports:
       - "8082:8080"
     depends_on:
@@ -40,8 +48,8 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    ports:
-      - "8081:8081"
+    logging: *logging
+    # Kein Host-Port: FPM (9000) ist nur im Compose-Netz erreichbar, HTTP liefert backend-web.
     environment:
       DATABASE_URL: "postgresql://mvuser:mvpass@db:5432/mvdb?serverVersion=16&charset=utf8"
       # Gleiche Passphrase wie bei lexik:jwt-Keys; auf dem Droplet per Root-.env setzen
@@ -63,9 +71,11 @@ services:
       # OAuth-Clientdaten in backend/.env.local (nicht hier, sonst leere Compose-Env überschreibt).
       # E-Mail: MAILER_DSN in backend/.env.local (siehe backend/.env.local.example).
       # MAILER_DSN/MAILER_FROM nicht in environment setzen — sonst überschreibt Container-Env die .env.local.
-      PHP_OPCACHE_ENABLE: "1"
-      PHP_OPCACHE_MEMORY_CONSUMPTION: "256"
-      # Default PHP-Upload ist 2M; Nginx erlaubt 32m (Anlass-PDFs).
+      # PHP-FPM (backend/docker/fpm/zz-ematchef.conf): Prozesse, Anfragen je Prozess bis zum Neustart, Zeitlimit in Sekunden
+      EMATCHEF_FPM_MAX_CHILDREN: ${EMATCHEF_FPM_MAX_CHILDREN:-8}
+      EMATCHEF_FPM_MAX_REQUESTS: ${EMATCHEF_FPM_MAX_REQUESTS:-500}
+      EMATCHEF_FPM_REQUEST_TIMEOUT: ${EMATCHEF_FPM_REQUEST_TIMEOUT:-300}
+      # OPcache und Upload-Grenzen: backend/docker/php/*.ini (PHP-Standard für Uploads wäre 2M; Nginx erlaubt 32m).
       PHP_INI_SCAN_DIR: "/usr/local/etc/php/conf.d:/var/www/html/docker/php"
     volumes:
       - ./backend:/var/www/html
@@ -75,7 +85,32 @@ services:
         condition: service_healthy
     # Entrypoint: Migrationen + JWT-Keys (siehe backend/docker-entrypoint.sh)
     entrypoint: ["/var/www/html/docker-entrypoint.sh"]
-    command: ["php", "-S", "0.0.0.0:8081", "-t", "public", "public/router.php"]
+    command: ["php-fpm"]
+    healthcheck:
+      test: ["CMD-SHELL", "SCRIPT_NAME=/fpm-ping SCRIPT_FILENAME=/fpm-ping REQUEST_METHOD=GET cgi-fcgi -bind -connect 127.0.0.1:9001 | grep -q pong"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      # Composer und Migrationen laufen vor php-fpm
+      start_period: 300s
+
+  # HTTP vor PHP-FPM; Host-Port und Reverse-Proxy zeigen hierher, nicht auf backend.
+  backend-web:
+    image: nginx:alpine
+    logging: *logging
+    ports:
+      - "8081:8081"
+    volumes:
+      - ./docker/nginx/backend.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./backend/public:/var/www/html/public:ro
+    depends_on:
+      - backend
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8081/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 300s
 
   frontend:
     # Root nur für Entrypoint (chown node_modules-Volume), danach su-exec auf HOST_UID
@@ -83,6 +118,7 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+    logging: *logging
     ports:
       - "5173:5173"
     volumes:
@@ -94,7 +130,7 @@ services:
       # Gleiche Origin wie aktueller Host (app.ematchef.test / qr.ematchef.test) → /api über Nginx
       VITE_RELATIVE_API: "true"
       # Vite-Proxy im Container: localhost:8081 zeigt auf den Container selbst → Backend per Service-Name
-      VITE_API_PROXY_TARGET: "http://backend:8081"
+      VITE_API_PROXY_TARGET: "http://backend-web:8081"
       VITE_QR_PUBLIC_HOST: qr.ematchef.test
       VITE_APP_ORIGIN: http://app.ematchef.test
       VITE_MAIN_SITE_ORIGIN: http://ematchef.test
@@ -106,12 +142,13 @@ services:
 
   nginx:
     image: nginx:alpine
+    logging: *logging
     ports:
       - "80:80"
     volumes:
       - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
     depends_on:
-      - backend
+      - backend-web
       - frontend
 
 volumes:

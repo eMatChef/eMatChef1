@@ -23,6 +23,8 @@ jobs:
           key: ${{ secrets.PROD_SSH_KEY }}
           port: ${{ secrets.PROD_SSH_PORT }}
           script_stop: true
+          # Standard wären 10 Minuten; der Image-Bau in prod-update.sh kann länger dauern.
+          command_timeout: 40m
           script: |
             set -euo pipefail
             # Droplet → GitHub Deploy-Key (nicht PROD_SSH_KEY). non-login-SSH: kein $HOME verlassen.

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Ein Befehl auf dem API-Server: Code aktualisieren + db/backend starten (Rebuild nur mit EMATCHEF_COMPOSE_BUILD=1).
+# Ein Befehl auf dem API-Server: Code aktualisieren, Backend-Image bauen, db/backend/backend-web starten und prüfen.
+# Override-Prüfung, Image-Bau und DB-Backup laufen vor dem Stopp: Schlägt etwas davon fehl, läuft der alte Stand weiter.
 #
 # Nutzung (z. B. /opt/ematchef/prod):
 #   chmod +x deploy/prod-update.sh
@@ -14,7 +15,8 @@
 #   EMATCHEF_PROD_ROOT   Standard: /opt/ematchef/prod
 #   EMATCHEF_GIT_BRANCH  Standard: prod
 #   COMPOSE_PROJECT_NAME Standard: ematchef-prod
-#   EMATCHEF_COMPOSE_BUILD=1  — docker compose … --build (langsam; nur bei Dockerfile/PHP-Base-Änderung)
+#   EMATCHEF_BACKEND_READY_TIMEOUT Standard: 300 (Sekunden für Composer/Migrationen im Entrypoint)
+#   EMATCHEF_HEALTH_TIMEOUT        Standard: 60 (Sekunden, bis /api/health über backend-web antworten muss)
 #   EMATCHEF_GIT_SSH_IDENTITY — privater Deploy-Key für git@github.com (Pfad, ~ erlaubt). Z. B. für GitHub
 #     Actions (non-interactive SSH): sonst „Permission denied (publickey)“ bei git fetch.
 #   EMATCHEF_BACKUP_DIR  Standard: ~/ematchef-backups (DB-Dump vor jedem Deploy, siehe SERVER-UPDATE.md)
@@ -250,33 +252,91 @@ backup_database() {
   fi
 }
 
+# Der Host-Port gehört an backend-web, nur an 127.0.0.1. Ein Override aus der Zeit vor PHP-FPM veröffentlicht ihn am
+# Dienst backend (Portkonflikt) oder lässt "8081:8081" an allen Adressen offen.
+check_compose_override() {
+  local problems
+  if ! problems="$(docker compose -p "$PROJECT" config --format json | python3 -c '
+import json, sys
+services = json.load(sys.stdin)["services"]
+if services["backend"].get("ports"):
+    print("- Dienst backend veröffentlicht noch einen Host-Port (ports entfernen).")
+ports = services["backend-web"].get("ports") or []
+if not ports or any(p.get("host_ip") != "127.0.0.1" for p in ports):
+    print("- Dienst backend-web muss genau an 127.0.0.1 veröffentlicht sein.")
+')"; then
+    echo "Fehler: Compose-Konfiguration nicht prüfbar (docker compose config / python3). Nichts gestoppt." >&2
+    return 1
+  fi
+  [[ -z "$problems" ]] && return 0
+  cat >&2 <<EOF
+Fehler: ${ROOT}/docker-compose.override.yml passt nicht zu PHP-FPM. Nichts gestoppt, der bisherige Stand läuft weiter.
+${problems}
+So anpassen (Vorlage: deploy/docker-compose.override.{develop,staging,prod}.example.yml):
+  1. Beim Dienst backend den Block «ports: !override» samt Portzeile löschen.
+  2. Unter services: ergänzen (Port wie bisher: develop/prod 8081, staging 8082):
+       backend-web:
+         ports: !override
+           - "127.0.0.1:8081:8081"
+         restart: unless-stopped
+         security_opt:
+           - no-new-privileges:true
+  3. Deployment erneut starten: $0 up  (mit denselben EMATCHEF_*-/COMPOSE_PROJECT_NAME-Variablen)
+Details: deploy/SERVER-UPDATE.md, Abschnitt «Umstellung auf PHP-FPM».
+EOF
+  return 1
+}
+
+# Prüft den ganzen Weg nginx → FPM → Symfony → DB.
+wait_for_api_health() {
+  local waited=0
+  local max_wait="${EMATCHEF_HEALTH_TIMEOUT:-60}"
+  echo "==> Prüfen: /api/health über backend-web …"
+  while (( waited < max_wait )); do
+    if docker compose -p "$PROJECT" exec -T backend-web wget -q -T 5 -O /dev/null http://127.0.0.1:8081/api/health 2>/dev/null; then
+      echo "==> API gesund (${waited}s)."
+      return 0
+    fi
+    sleep 2
+    waited=$((waited + 2))
+  done
+  echo "Fehler: /api/health nach ${max_wait}s nicht gesund. Rückweg: deploy/SERVER-UPDATE.md, «Umstellung auf PHP-FPM»." >&2
+  docker compose -p "$PROJECT" ps -a >&2 || true
+  docker compose -p "$PROJECT" logs backend backend-web --tail 80 >&2 || true
+  return 1
+}
+
+check_compose_override
+
+echo "==> Backend-Image bauen (der bisherige Stand läuft weiter) …"
+if ! docker compose -p "$PROJECT" build backend || ! docker compose -p "$PROJECT" pull --policy missing backend-web; then
+  echo "Fehler: Image nicht verfügbar — Deployment abgebrochen, nichts gestoppt." >&2
+  exit 1
+fi
+
 backup_database
 
 fix_backend_var_permissions
 fix_backend_vendor_volume_permissions
 
-docker compose -p "$PROJECT" stop backend 2>/dev/null || true
-docker compose -p "$PROJECT" rm -f backend 2>/dev/null || true
+docker compose -p "$PROJECT" stop backend backend-web 2>/dev/null || true
+docker compose -p "$PROJECT" rm -f backend backend-web 2>/dev/null || true
 
-compose_up=(docker compose -p "$PROJECT" up -d)
-if [[ "${EMATCHEF_COMPOSE_BUILD:-}" == "1" ]]; then
-  compose_up+=(--build)
-fi
-"${compose_up[@]}" db backend
+docker compose -p "$PROJECT" up -d db backend backend-web
 
 fix_backend_var_permissions
 
 # Nach git reset: Entrypoint (Composer + Migrationen) abwarten, dann Prod-Cache
-if wait_for_backend_ready; then
-  reset_symfony_prod_cache
-else
-  exit 1
-fi
+wait_for_backend_ready
+reset_symfony_prod_cache
+wait_for_api_health
+
+# Ersetzte Backend-Images dieses Projekts entfernen (nur ungetaggte mit genau diesen Compose-Labels).
+docker image prune -f \
+  --filter "label=com.docker.compose.project=${PROJECT}" \
+  --filter "label=com.docker.compose.service=backend" || true
 
 echo ""
-echo "OK: ${PROJECT} db + backend gestartet."
-if [[ "${EMATCHEF_COMPOSE_BUILD:-}" != "1" ]]; then
-  echo "(Ohne Image-Rebuild. Bei Dockerfile-/Base-Image-Änderung: EMATCHEF_COMPOSE_BUILD=1 $0 ${MODE})"
-fi
+echo "OK: ${PROJECT} db + backend + backend-web gestartet."
 echo "Logs:"
-echo "  docker compose -p ${PROJECT} logs backend --tail 60"
+echo "  docker compose -p ${PROJECT} logs backend backend-web --tail 60"

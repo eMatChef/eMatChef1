@@ -2,7 +2,7 @@
 #
 # 1. ./scripts/generate-local-https-certs.sh
 # 2. cp docker-compose.override.https.example.yml docker-compose.override.yml
-# 3. docker compose up -d nginx frontend backend
+# 3. docker compose up -d
 # 4. Browser: https://app.ematchef.test (mkcert-CA einmalig vertrauen)
 #
 # Optional in Repo-Root-.env:

@@ -10,10 +10,8 @@
 # Erster Start mit neuem DB-Passwort: Volume ggf. leeren, sonst Passwort zur bestehenden DB passend wählen:
 #   docker compose -p ematchef-prod down -v   # löscht postgres_data – nur wenn Daten weg dürfen!
 #
-# Dann (ohne --build = schnell; Code per Volume):
-#   export HOST_UID=$(id -u) HOST_GID=$(id -g)
-#   docker compose -p ematchef-prod up -d db backend
-# Bei Dockerfile-Änderung: EMATCHEF_COMPOSE_BUILD=1 docker compose -p ematchef-prod up -d --build db backend
+# Dann (baut das Image, startet und prüft; ohne Skript: HOST_UID/HOST_GID setzen und `up -d --build`):
+#   EMATCHEF_PROD_ROOT=/opt/ematchef/prod ./deploy/prod-update.sh up
 
 services:
   db:
@@ -23,12 +21,7 @@ services:
     restart: unless-stopped
 
   backend:
-    # API-Port nur lokal am Droplet binden; externen Zugriff nur über Host-Nginx/443.
-    # So ist :8081 nicht direkt aus dem Internet erreichbar.
-    # !override: docker-compose.yml hat bereits 8081:8081 — ohne override doppeltes Host-Mapping → „address already in use“
-    # (!reset würde ports leeren; die Liste darunter wird bei !reset ignoriert)
-    ports: !override
-      - "127.0.0.1:8081:8081"
+    # Kein ports-Eintrag: den Host-Port veröffentlicht backend-web (unten).
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
@@ -70,3 +63,14 @@ services:
       MIDATA_OAUTH_CLIENT_ID: "${MIDATA_OAUTH_CLIENT_ID:-}"
       MIDATA_OAUTH_CLIENT_SECRET: "${MIDATA_OAUTH_CLIENT_SECRET:-}"
       MIDATA_OAUTH_REDIRECT_URI: "${MIDATA_OAUTH_REDIRECT_URI:-}"
+
+  # HTTP vor PHP-FPM. Nur an 127.0.0.1 binden: Zugriff von aussen ausschliesslich über den Reverse-Proxy des Hosts,
+  # sonst wäre TRUSTED_PROXIES oben unsicher.
+  # !override ersetzt "8081:8081" aus docker-compose.yml (sonst doppeltes Host-Mapping → „address already in use“;
+  # !reset würde ports leeren).
+  backend-web:
+    ports: !override
+      - "127.0.0.1:8081:8081"
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true

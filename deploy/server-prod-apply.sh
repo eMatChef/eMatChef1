@@ -2,7 +2,7 @@
 # Auf dem API-Server im Repo-Root ausführen (nach git clone):
 #   bash deploy/server-prod-apply.sh
 #
-# Reihenfolge: git pull → Prod-Override → .env (nur wenn fehlend) → docker compose db+backend
+# Reihenfolge: git pull → Prod-Override → .env (nur wenn fehlend) → docker compose db+backend+backend-web
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -27,9 +27,9 @@ else
   bash deploy/init-prod-env.sh
 fi
 
-echo "==> 4/5 docker compose (db + backend)"
+echo "==> 4/5 docker compose (db + backend + backend-web)"
 export HOST_UID="$(id -u)" HOST_GID="$(id -g)"
-docker compose -p ematchef-prod up -d --build db backend
+docker compose -p ematchef-prod up -d --build db backend backend-web
 
 echo "==> 5/5 Status"
 docker compose -p ematchef-prod ps -a
