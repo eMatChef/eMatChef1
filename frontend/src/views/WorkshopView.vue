@@ -352,8 +352,12 @@
         </v-tabs>
 
         <div v-show="detailTab === 'meldung'" class="workshop-detail-tab-panel">
-          <div v-if="canManageWorkshopQr && workshopPublicUrl" class="workshop-qr-header-actions">
+          <div class="workshop-qr-header-actions">
+            <EButton variant="secondary" size="small" :loading="isPrintingSheet" :disabled="isPrintingSheet" @click="printTicketSheet">
+              {{ t('workshop.printSheet') }}
+            </EButton>
             <PublicQrTag
+              v-if="canManageWorkshopQr && workshopPublicUrl"
               :url="workshopPublicUrl"
               :code="selectedTicket.public_code"
               :size="56"
@@ -992,6 +996,7 @@ import { useConfirm } from '@/composables/useConfirm'
 import {
   getWorkshopTickets,
   getWorkshopTicket,
+  fetchWorkshopTicketSheetPdf,
   createWorkshopTicket,
   updateWorkshopTicket,
   transitionWorkshopTicket,
@@ -1015,6 +1020,7 @@ import { parseSearchQuery, type SearchSuggestion } from '@/composables/useSearch
 import PublicQrTag from '@/components/common/PublicQrTag.vue'
 import PublicQrActionModal from '@/components/common/PublicQrActionModal.vue'
 import { usePrintJob } from '@/composables/usePrintJob'
+import { openPdfBlob } from '@/utils/openPdfBlob'
 import { resolveQrUrl } from '@/utils/publicQrUrl'
 import {
   getTicketDisplayPhase,
@@ -1574,6 +1580,21 @@ function openWorkshopQrActionModal() {
 
 function closeWorkshopQrActionModal() {
   showWorkshopQrActionModal.value = false
+}
+
+const isPrintingSheet = ref(false)
+
+async function printTicketSheet() {
+  const ticket = selectedTicket.value
+  if (!ticket) return
+  isPrintingSheet.value = true
+  try {
+    openPdfBlob(await fetchWorkshopTicketSheetPdf(ticket.id), 'werkstattauftrag.pdf')
+  } catch {
+    toast.error(t('workshop.printSheetError'))
+  } finally {
+    isPrintingSheet.value = false
+  }
 }
 
 async function handleWorkshopQrPrint() {
