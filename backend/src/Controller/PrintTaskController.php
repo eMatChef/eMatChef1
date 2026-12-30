@@ -8,6 +8,7 @@ use App\Entity\Department;
 use App\Entity\Membership;
 use App\Entity\MaterialBatch;
 use App\Entity\MaterialItem;
+use App\Entity\LabelItem;
 use App\Entity\PrintTaskItem;
 use App\Entity\PublicCode;
 use App\Entity\User;
@@ -191,6 +192,10 @@ class PrintTaskController extends AbstractController
             $code = $this->entityManager->getRepository(PublicCode::class)->findOneBy(['departmentId' => $item->getDepartmentId(), 'entityType' => $item->getEntityType(), 'entityId' => $item->getEntityId(), 'status' => PublicCode::STATUS_ACTIVE]);
             if ($code !== null && !\in_array($code->getLabelOrigin(), [PublicCode::LABEL_ORDERED, PublicCode::LABEL_DELIVERED], true)) {
                 $code->setLabelOrigin(PublicCode::LABEL_SELF);
+            } elseif ($code?->getLabelOrigin() === PublicCode::LABEL_ORDERED) {
+                // Wird die Bestellung storniert, gilt das eben selbst gedruckte Etikett.
+                $this->entityManager->createQuery('UPDATE ' . LabelItem::class . ' i SET i.previousOrigin = :self WHERE i.publicCode = :code AND i.order IS NOT NULL AND (i.previousOrigin IS NULL OR i.previousOrigin = :none)')
+                    ->execute(['self' => PublicCode::LABEL_SELF, 'code' => $code->getPublicCode(), 'none' => PublicCode::LABEL_NONE]);
             }
         }
         $item->setStatus('printed');

@@ -7,6 +7,7 @@ namespace App\Tests\Integration;
 use App\Controller\DepartmentLabelShopController;
 use App\Controller\DepartmentShopCartController;
 use App\Controller\LabelServiceController;
+use App\Controller\PrintTaskController;
 use App\Entity\User;
 use App\Service\Label\LabelOrderService;
 use App\Service\Public\PublicCodeBlockService;
@@ -14,6 +15,9 @@ use App\Tests\Wiring\FreshKernel;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\DependencyInjection\Container;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
+use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -32,6 +36,7 @@ final class LabelOrderIntegrationTest extends TestCase
     private DepartmentLabelShopController $shop;
     private DepartmentShopCartController $cart;
     private LabelServiceController $service;
+    private PrintTaskController $print;
     /** @var array<string, User> */
     private array $users;
     private string $product;
@@ -64,6 +69,12 @@ final class LabelOrderIntegrationTest extends TestCase
                 $this->shop = $container->get(DepartmentLabelShopController::class);
                 $this->cart = $container->get(DepartmentShopCartController::class);
                 $this->service = $container->get(LabelServiceController::class);
+                $this->print = $container->get(PrintTaskController::class);
+                $tokens = new TokenStorage();
+                $tokens->setToken(new UsernamePasswordToken($this->users['mw'], 'main', ['ROLE_USER']));
+                $locator = new Container();
+                $locator->set('security.token_storage', $tokens);
+                $this->print->setContainer($locator);
                 $this->product = (string) $this->orders->saveProduct(null, [
                     'name' => 'Polyester', 'size' => '50x25', 'shipping_cents' => 700, 'active' => true,
                     'prices' => [['quantity' => 5, 'price_cents' => 1000], ['quantity' => 3, 'price_cents' => 600]],
@@ -72,7 +83,7 @@ final class LabelOrderIntegrationTest extends TestCase
             } finally {
                 $this->conn->rollBack();
             }
-        }, GrossanlassStaffingIntegrationTest::url(), [LabelOrderService::class, PublicCodeBlockService::class, DepartmentLabelShopController::class, DepartmentShopCartController::class, LabelServiceController::class]);
+        }, GrossanlassStaffingIntegrationTest::url(), [LabelOrderService::class, PublicCodeBlockService::class, DepartmentLabelShopController::class, DepartmentShopCartController::class, LabelServiceController::class, PrintTaskController::class]);
     }
 
     /**
@@ -206,6 +217,40 @@ final class LabelOrderIntegrationTest extends TestCase
             $cart = self::data($this->shop->addToCart(self::D1, self::json(['items' => $items]), $this->users['mw']));
             self::assertCount(1, self::data($this->shop->removeFromCart(self::D1, self::json(['ids' => [$cart['items'][0]['id']]]), $this->users['mw']))['items']);
             self::assertSame([], self::data($this->shop->removeFromCart(self::D1, self::json([]), $this->users['mw']))['items']);
+        });
+    }
+
+    /** «Selbst drucken und später bestellen»: Druckkorb und Warenkorb tragen denselben Code, in jeder Reihenfolge. */
+    public function testPrintedAndOrderedLabelKeepsTheRightOrigin(): void
+    {
+        $this->withShop(function (): void {
+            $this->conn->executeStatement("INSERT INTO address (id,department_id,name,type,created_at,updated_at) VALUES ('oadlo000000000000001',?,'Hauptlager','storage',now(),now())", [self::D1]);
+            $place = ['entity_type' => 'storage_address', 'entity_id' => 'oadlo000000000000001'];
+            $product = self::data($this->service->saveProduct(self::json(['name' => 'Standard', 'template' => 'standard', 'shipping_cents' => 0, 'active' => true, 'prices' => [['quantity' => 1, 'price_cents' => 100]]]), $this->users['druck']))['id'];
+            $fill = fn () => self::data($this->shop->addToCart(self::D1, self::json(['items' => [$place + ['copies' => 1, 'product_id' => $product]]]), $this->users['mw']));
+            self::data($this->shop->origin(self::D1, self::json(['items' => [$place], 'origin' => 'none']), $this->users['mw']));
+            $print = function () use ($place): void {
+                $this->conn->executeStatement("INSERT INTO print_task_item (id,department_id,entity_type,entity_id,label,public_url,status,created_at) VALUES ('pptlo',?,?,?,'Hauptlager','https://qr.example.org/x','pending',now()) ON CONFLICT (id) DO UPDATE SET status = 'pending'", [self::D1, ...array_values($place)]);
+                $this->em->clear();
+                self::data($this->print->markPrinted('pptlo'));
+            };
+
+            // Zuerst bestellt, dann gedruckt: «Bestellt» bleibt; nach einem Storno gilt das selbst gedruckte.
+            $fill();
+            $order = self::data($this->checkout('Bern', 100), 201);
+            $print();
+            self::assertSame(['ordered'], $this->origins());
+            self::data($this->shop->cancel(self::D1, $order['id'], $this->users['mw']));
+            self::assertSame(['self'], $this->origins());
+
+            // Nur im Warenkorb: Der Druck zählt, der Warenkorb bleibt.
+            self::data($this->shop->origin(self::D1, self::json(['items' => [$place], 'origin' => 'none']), $this->users['mw']));
+            self::assertCount(1, $fill()['items']);
+            $print();
+            self::assertSame(['self'], $this->origins());
+            self::data($this->checkout('Bern', 100), 201);
+            self::assertSame(['ordered'], $this->origins());
+            self::assertSame(1, (int) $this->conn->fetchOne('SELECT COUNT(DISTINCT public_code) FROM label_item'));
         });
     }
 

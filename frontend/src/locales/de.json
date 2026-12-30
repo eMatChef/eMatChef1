@@ -2410,6 +2410,7 @@
     "scan": "Vorgedrucktes scannen",
     "self": "Selbst drucken (Druckkorb)",
     "order": "Beschriftet bestellen (Warenkorb)",
+    "both": "Selbst drucken und später bestellen",
     "none": "Kein Etikett",
     "noCode": "Das Material ist gespeichert. Ein Etikett ist erst möglich, wenn es eine Seriennummer hat.",
     "error": "Das Material ist gespeichert, das Etikett konnte nicht vorgemerkt werden."
