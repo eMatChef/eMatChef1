@@ -65,7 +65,7 @@ describe('Startseite des Shop-Hosts', () => {
     const el = await mount()
     expect(el.querySelector('[data-testid="open-shop-dep1234567890"]')?.textContent).toContain('Pfingstlager-Shop')
     expect(el.querySelector('a')?.getAttribute('href')).toBe('/shop/dep1234567890')
-    expect(tileIds(el)).toEqual(['shop-tile-resale'])
+    expect(tileIds(el)).toEqual(['shop-tile-resale', 'shop-tile-rentals'])
     expect(el.textContent).not.toMatch(/Etiketten|Lieferanten/)
   })
 
@@ -75,12 +75,22 @@ describe('Startseite des Shop-Hosts', () => {
     expect(el.querySelector('[data-testid="shop-none"]')?.textContent).toContain('Zurzeit ist kein Shop geöffnet')
   })
 
-  it('offers three tiles and shows only the chosen area, labels first', async () => {
+  it('shows the rentals to everybody as in development', async () => {
+    mocks.getOpenShops.mockResolvedValue([])
+    mocks.route.query = { area: 'rentals' }
+    const el = await mount()
+    expect(el.querySelector('[data-testid="shop-tile-rentals"]')?.textContent).toContain('In Entwicklung')
+    expect(el.querySelector('[data-testid="shop-rentals"]')).not.toBeNull()
+    expect(el.querySelector('[data-testid="shop-none"]')).toBeNull()
+  })
+
+  it('offers all tiles and shows only the chosen area, labels first', async () => {
     login([dept('d1'), dept('d2'), dept('ga', true)], ['d1', 'ga'])
     const shown = (el: HTMLElement) => ['Etiketten:d1', 'Lieferanten:d1', 'Zurzeit ist kein Shop geöffnet'].filter((part) => el.textContent?.includes(part))
     const el = await mount()
     expect(shown(el)).toEqual(['Etiketten:d1'])
     expect(el.querySelector('[data-testid="shop-tile-labels"]')?.getAttribute('aria-pressed')).toBe('true')
+    expect(tileIds(el)).toEqual(['shop-tile-labels', 'shop-tile-suppliers', 'shop-tile-resale', 'shop-tile-rentals'])
     const suppliers = el.querySelector<HTMLButtonElement>('[data-testid="shop-tile-suppliers"]')
     expect(suppliers?.textContent).toContain('2 offene Lieferungen')
     suppliers?.click()
@@ -101,7 +111,7 @@ describe('Startseite des Shop-Hosts', () => {
   it('shows members without the right only the resales', async () => {
     login([dept('d1')], [])
     const el = await mount()
-    expect(tileIds(el)).toEqual(['shop-tile-resale'])
+    expect(tileIds(el)).toEqual(['shop-tile-resale', 'shop-tile-rentals'])
     expect(el.textContent).toContain('Zurzeit ist kein Shop geöffnet')
   })
 

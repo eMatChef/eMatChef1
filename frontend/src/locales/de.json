@@ -3080,9 +3080,13 @@
       "suppliersHint": "Katalog, Vorlagen und Lieferungen",
       "resale": "Weiterverkauf",
       "resaleHint": "Material aus Grossanlässen",
+      "rentals": "Öffentliche Vermietungen",
+      "rentalsHint": "Material zum Mieten",
+      "soon": "In Entwicklung",
       "deliveries": "{n} offene Lieferung | {n} offene Lieferungen",
       "shops": "{n} offener Shop | {n} offene Shops"
     },
+    "rentalsSoon": "Öffentliche Vermietungen sind in Entwicklung.",
     "toMaterials": "Material in der App ansehen",
     "title": "Lieferanten",
     "subtitle": "Katalog durchsuchen, Budget kalkulieren und bewusst importieren.",

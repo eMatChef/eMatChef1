@@ -19,7 +19,7 @@
       </button>
     </div>
 
-    <template v-if="area !== 'resale'">
+    <template v-if="area === 'labels' || area === 'suppliers'">
       <ESelect
         v-if="eligible.length > 1"
         :model-value="departmentId || null"
@@ -34,6 +34,8 @@
       <LabelShopSection v-else-if="area === 'labels'" :department-id="departmentId" />
       <SupplierShopPanel v-else :department-id="departmentId" class="public-card" />
     </template>
+
+    <p v-else-if="area === 'rentals'" class="public-card" data-testid="shop-rentals">{{ t('supplierShop.rentalsSoon') }}</p>
 
     <section v-else class="public-card">
       <h2 class="public-title">{{ t('grossanlass.shop.public.homeTitle') }}</h2>
@@ -66,7 +68,7 @@ import { getAppLoginTarget } from '@/utils/appLoginUrl'
 
 defineOptions({ name: 'ShopHomeView' })
 
-// Startseite des Shop-Hosts: oben die Kacheln, darunter das gewählte Angebot. Ohne Anmeldung oder Recht nur der Weiterverkauf.
+// Startseite des Shop-Hosts: oben die Kacheln, darunter das gewählte Angebot. Ohne Anmeldung oder Recht nur Weiterverkauf und Vermietungen.
 // Etiketten und Lieferanten laden nur Angemeldete mit Recht.
 const LabelShopSection = defineAsyncComponent(() => import('@/components/supplier/LabelShopSection.vue'))
 const SupplierShopPanel = defineAsyncComponent(() => import('@/components/supplier/SupplierShopPanel.vue'))
@@ -91,15 +93,16 @@ function setQuery(query: Record<string, string>): void {
 }
 
 const area = computed(() => {
-  if (!eligible.value.length) return 'resale'
-  return ['suppliers', 'resale'].includes(String(route.query.area)) ? String(route.query.area) : 'labels'
+  const chosen = tiles.value.find((tile) => tile.value === route.query.area) ?? tiles.value[0]
+  return chosen.value
 })
 const openDeliveries = ref(0)
 const tiles = computed(() => [
   { value: 'labels', icon: 'mdi-qrcode', title: t('supplierShop.tiles.labels'), hint: t('supplierShop.tiles.labelsHint'), count: '' },
   { value: 'suppliers', icon: 'mdi-truck-delivery-outline', title: t('supplierShop.tiles.suppliers'), hint: t('supplierShop.tiles.suppliersHint'), count: openDeliveries.value ? t('supplierShop.tiles.deliveries', openDeliveries.value) : '' },
   { value: 'resale', icon: 'mdi-storefront-outline', title: t('supplierShop.tiles.resale'), hint: t('supplierShop.tiles.resaleHint'), count: shops.value.length ? t('supplierShop.tiles.shops', shops.value.length) : '' },
-].filter((tile) => eligible.value.length || tile.value === 'resale'))
+  { value: 'rentals', icon: 'mdi-calendar-clock-outline', title: t('supplierShop.tiles.rentals'), hint: t('supplierShop.tiles.rentalsHint'), count: t('supplierShop.tiles.soon') },
+].filter((tile) => eligible.value.length || ['resale', 'rentals'].includes(tile.value)))
 
 const shops = ref<OpenShop[]>([])
 const loading = ref(true)
@@ -114,7 +117,7 @@ watch([departmentId, area], async ([id]) => {
 onMounted(async () => {
   // Direktlink auf Etiketten oder Lieferanten (auch aus der App, mit Department) ohne Sitzung: anmelden und hierher zurück.
   const { area: linked, department } = route.query
-  if ((['labels', 'suppliers'].includes(String(linked)) || (department && linked !== 'resale')) && !(await authStore.loadUserSessionFromCookie())) {
+  if ((['labels', 'suppliers'].includes(String(linked)) || (department && !['resale', 'rentals'].includes(String(linked)))) && !(await authStore.loadUserSessionFromCookie())) {
     window.location.assign(getAppLoginTarget(route.fullPath))
     return
   }
@@ -141,7 +144,7 @@ onMounted(async () => {
 .shop-tile__hint { color: #475569; font-size: 0.88rem; }
 .shop-tile__count { padding: 2px 8px; border-radius: 999px; background: #dbeafe; color: #1d4ed8; font-size: 0.75rem; font-weight: 600; }
 @media (max-width: 600px) {
-  .shop-home__tiles { gap: 8px; }
+  .shop-home__tiles { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .shop-tile { align-items: center; padding: 10px 6px; text-align: center; font-size: 0.85rem; overflow-wrap: anywhere; hyphens: auto; }
   .shop-tile__hint { display: none; }
 }
