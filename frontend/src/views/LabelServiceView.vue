@@ -5,47 +5,60 @@
       <p class="muted">{{ t('labelService.description') }}</p>
     </header>
 
+    <ESubTabs :model-value="tab" :items="tabs" :aria-label="t('labelService.title')" @update:model-value="selectTab" />
+
     <ELoadingState v-if="loading" variant="inline" :message="t('common.loading')" />
     <p v-else-if="loadError" class="error" role="alert">{{ loadError }}</p>
     <template v-else>
-      <section>
-        <h2>{{ t('labelService.orders') }}</h2>
-        <p v-if="orders.length === 0" class="muted">{{ t('labelService.ordersEmpty') }}</p>
+      <section v-if="tab !== 'products'" class="orders">
+        <div class="filters">
+          <ESearchField v-model="search" :label="t('labelService.search')" class="filters__search" />
+          <ECheckbox v-if="tab === 'shipped'" v-model="unpaidOnly" :label="t('labelShop.unpaid')" hide-details />
+        </div>
+        <p v-if="orders.length === 0" class="muted">{{ t(search ? 'labelService.searchEmpty' : 'labelService.ordersEmpty') }}</p>
         <ul class="list">
-          <li v-for="order in orders" :key="order.id" class="card row">
-            <div>
-              <strong>{{ order.department_name }}</strong> · {{ order.quantity }} × {{ order.product_name }} ({{ sizeText(order.size) }})
-              <span class="status">{{ t(`labelShop.status.${order.status}`) }}</span>
-              <span class="muted meta">
-                {{ t('labelShop.orderedAt', { date: formatDate(order.created_at) }) }} · {{ formatCents(order.price_cents + order.shipping_cents) }}
-                <template v-if="order.status !== 'cancelled'"> · {{ t(order.paid_at ? 'labelShop.paid' : 'labelShop.unpaid') }}</template>
-              </span>
-              <span class="address">{{ order.address }}</span>
+          <li v-for="order in orders" :key="order.id" class="card" :data-testid="`label-order-${order.id}`">
+            <div class="summary">
+              <button type="button" class="toggle" :aria-expanded="openIds.has(order.id)" @click="toggle(order.id)">
+                <v-icon :icon="openIds.has(order.id) ? 'mdi-chevron-down' : 'mdi-chevron-right'" size="20" aria-hidden="true" />
+                <span class="toggle__main">
+                  <strong>{{ order.department_name }}</strong>
+                  <span class="muted">{{ order.number }} · {{ order.quantity }} × {{ order.product_name }} · {{ formatDate(order.created_at) }}</span>
+                </span>
+                <span class="status">{{ t(`labelShop.status.${order.status}`) }}</span>
+                <span v-if="order.status !== 'cancelled'" class="status" :class="order.paid_at ? 'status--paid' : 'status--unpaid'">{{ t(order.paid_at ? 'labelShop.paid' : 'labelShop.unpaid') }}</span>
+              </button>
+              <EButton v-if="mainAction(order)" variant="primary" size="small" :loading="busyId === order.id" @click="mainAction(order)?.run()">{{ mainAction(order)?.label }}</EButton>
             </div>
-            <div class="actions">
-              <template v-if="order.status === 'submitted'">
-                <EButton variant="primary" size="small" :loading="busyId === order.id" @click="act(order.id, 'accept')">{{ t('labelService.accept') }}</EButton>
-                <EButton variant="secondary" size="small" :loading="busyId === order.id" @click="cancel(order)">{{ t('labelService.cancel') }}</EButton>
-              </template>
-              <template v-if="order.status === 'accepted'">
-                <EButton v-if="order.unprinted" variant="primary" size="small" :loading="busyId === order.id" @click="print(order, false)">
-                  {{ t('publicCodeBlocks.print', { count: Math.min(order.unprinted, LABEL_PRINT_BATCH) }) }}
-                </EButton>
-                <EButton v-else variant="primary" size="small" :loading="busyId === order.id" @click="act(order.id, 'ship')">{{ t('labelService.ship') }}</EButton>
-                <template v-if="order.free > order.unprinted">
+            <div v-if="openIds.has(order.id)" class="details">
+              <div>
+                <h3>{{ t('labelShop.address') }}</h3>
+                <p class="address">{{ order.address }}</p>
+                <h3>{{ t('labelService.product') }}</h3>
+                <p>{{ order.quantity }} × {{ order.product_name }}, {{ sizeText(order.size) }}</p>
+                <p>{{ t('labelShop.price') }} {{ formatCents(order.price_cents) }}, {{ t('labelShop.shipping') }} {{ formatCents(order.shipping_cents) }}</p>
+              </div>
+              <div>
+                <h3>{{ t('labelShop.history') }}</h3>
+                <LabelOrderHistory :order="order" />
+              </div>
+              <div class="actions">
+                <EButton v-if="order.status === 'submitted'" variant="secondary" size="small" :loading="busyId === order.id" @click="cancel(order)">{{ t('labelService.cancel') }}</EButton>
+                <template v-if="['accepted', 'shipped'].includes(order.status) && order.free > order.unprinted">
                   <EButton variant="secondary" size="small" :loading="busyId === order.id" @click="print(order, true)">{{ t('publicCodeBlocks.reprint') }}</EButton>
-                  <EButton variant="secondary" size="small" @click="openMisprint(order.id)">{{ t('publicCodeBlocks.misprint') }}</EButton>
+                  <EButton v-if="order.status === 'accepted'" variant="secondary" size="small" @click="openMisprint(order.id)">{{ t('publicCodeBlocks.misprint') }}</EButton>
                 </template>
-              </template>
-              <EButton v-if="order.status !== 'cancelled'" variant="secondary" size="small" :loading="busyId === order.id" @click="togglePaid(order)">
-                {{ t(order.paid_at ? 'labelService.markUnpaid' : 'labelService.markPaid') }}
-              </EButton>
+                <EButton v-if="order.status !== 'cancelled'" variant="secondary" size="small" :loading="busyId === order.id" @click="togglePaid(order)">
+                  {{ t(order.paid_at ? 'labelService.markUnpaid' : 'labelService.markPaid') }}
+                </EButton>
+              </div>
             </div>
           </li>
         </ul>
+        <EButton v-if="more" variant="secondary" :loading="loadingMore" @click="loadMore">{{ t('labelService.more') }}</EButton>
       </section>
 
-      <section>
+      <section v-else>
         <div class="row">
           <h2>{{ t('labelService.products') }}</h2>
           <EButton variant="secondary" size="small" @click="openProduct(null)">{{ t('labelService.productAdd') }}</EButton>
@@ -91,11 +104,13 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute, useRouter } from 'vue-router'
 import {
   formatCents,
   getLabelService,
+  LABEL_SERVICE_TABS,
   newLabelOrders,
   printLabelOrder,
   replaceMisprintedOrderCode,
@@ -104,17 +119,21 @@ import {
   setLabelOrderPaid,
   type LabelProduct,
   type LabelServiceOrder,
+  type LabelServiceTab,
 } from '@/api/labelShop'
 import { BLANK_LABEL_SIZES, LABEL_PRINT_BATCH, saveLabelPdf, type BlankLabelSize } from '@/api/publicCodeBlocks'
-import { EButton, ECheckbox, EDialog, ESelect, ETextField } from '@/components/form/base'
+import { EButton, ECheckbox, EDialog, ESearchField, ESelect, ESubTabs, ETextField } from '@/components/form/base'
 import MisprintDialog from '@/components/labels/MisprintDialog.vue'
+import LabelOrderHistory from '@/components/supplier/LabelOrderHistory.vue'
 import ELoadingState from '@/components/layout/ELoadingState.vue'
 import { useConfirm } from '@/composables/useConfirm'
 import { useToast } from '@/composables/useToast'
 
-/** Etikettenservice: Aufträge annehmen, drucken, versenden; Produkte und Preise. Zugang prüft der Router und das Backend. */
+/** Etikettenservice: Aufträge je Arbeitsschritt in einem Reiter; Produkte und Preise. Zugang prüft der Router und das Backend. */
 const PRODUCT_BUSY = 'product'
 const { t } = useI18n()
+const route = useRoute()
+const router = useRouter()
 const toast = useToast()
 const { confirm } = useConfirm()
 
@@ -122,6 +141,12 @@ const loading = ref(true)
 const loadError = ref('')
 const busyId = ref('')
 const orders = ref<LabelServiceOrder[]>([])
+const counts = ref<Record<LabelServiceTab, number> | null>(null)
+const more = ref(false)
+const loadingMore = ref(false)
+const search = ref('')
+const unpaidOnly = ref(false)
+const openIds = ref(new Set<string>())
 const products = ref<LabelProduct[]>([])
 const misprintOpen = ref(false)
 const misprintId = ref('')
@@ -134,6 +159,19 @@ const form = reactive({
   shipping: '' as string | number,
   active: false,
 })
+
+const tab = computed<LabelServiceTab | 'products'>(() => (
+  [...LABEL_SERVICE_TABS, 'products' as const].find((value) => value === route.query.tab) ?? 'new'
+))
+const tabs = computed(() => [
+  ...LABEL_SERVICE_TABS.map((value) => ({ value, label: t(`labelService.tabs.${value}`, { count: counts.value?.[value] ?? 0 }), testid: `label-tab-${value}` })),
+  { value: 'products', label: t('labelService.products'), testid: 'label-tab-products' },
+])
+const selectTab = (value: string) => router.replace({ query: { ...route.query, tab: value } })
+
+function toggle(id: string): void {
+  if (!openIds.value.delete(id)) openIds.value.add(id)
+}
 
 const sizeText = (size: string) => `${size.replace('x', ' × ')} mm`
 const sizeItems = BLANK_LABEL_SIZES.map((value) => ({ value, title: sizeText(value) }))
@@ -149,17 +187,45 @@ function errorText(e: unknown): string {
   return (e as { response?: { data?: { error?: string } } }).response?.data?.error || t('labelShop.error')
 }
 
-async function load(): Promise<void> {
+let request = 0
+/** Lädt den Reiter neu; `limit` hält nach einer Aktion die schon geladenen Zeilen. */
+async function load(limit?: number): Promise<void> {
+  const current = ++request
   try {
-    const data = await getLabelService()
+    const data = await getLabelService(params({ limit }))
+    if (current !== request) return
     orders.value = data.orders
-    newLabelOrders.value = data.orders.filter((order) => order.status === 'submitted').length
+    counts.value = data.counts
+    more.value = data.more
+    if (!search.value) newLabelOrders.value = data.counts.new
     products.value = data.products
     loadError.value = ''
   } catch (e) {
-    loadError.value = errorText(e)
+    if (current === request) loadError.value = errorText(e)
   } finally {
-    loading.value = false
+    if (current === request) loading.value = false
+  }
+}
+
+const params = (page: { offset?: number; limit?: number }) => ({
+  tab: tab.value === 'products' ? 'new' as const : tab.value,
+  q: search.value || undefined,
+  unpaid: tab.value === 'shipped' && unpaidOnly.value ? 1 as const : undefined,
+  ...page,
+})
+
+async function loadMore(): Promise<void> {
+  const current = request
+  loadingMore.value = true
+  try {
+    const data = await getLabelService(params({ offset: orders.value.length }))
+    if (current !== request) return
+    orders.value.push(...data.orders.filter((order) => !orders.value.some((known) => known.id === order.id)))
+    more.value = data.more
+  } catch (e) {
+    toast.error(errorText(e))
+  } finally {
+    loadingMore.value = false
   }
 }
 
@@ -168,7 +234,7 @@ async function run(id: string, action: () => Promise<void>): Promise<void> {
   busyId.value = id
   try {
     await action()
-    await load()
+    await load(Math.max(25, orders.value.length))
   } catch (e) {
     toast.error(errorText(e))
   } finally {
@@ -176,7 +242,25 @@ async function run(id: string, action: () => Promise<void>): Promise<void> {
   }
 }
 
-const act = (id: string, action: 'accept' | 'ship' | 'cancel') => run(id, () => runLabelOrderAction(id, action))
+const act = (id: string, action: 'accept' | 'printed' | 'ship' | 'cancel') => run(id, async () => {
+  await runLabelOrderAction(id, action)
+  toast.success(t(`labelService.done.${action}`))
+})
+
+/** Der nächste Arbeitsschritt steht direkt in der Zeile. */
+function mainAction(order: LabelServiceOrder): { label: string; run: () => unknown } | null {
+  if (order.status === 'submitted') return { label: t('labelService.accept'), run: () => act(order.id, 'accept') }
+  if (order.unprinted > 0) {
+    const label = order.unprinted > LABEL_PRINT_BATCH || order.unprinted < order.quantity
+      ? t('labelService.printPart', { count: Math.min(order.unprinted, LABEL_PRINT_BATCH), total: order.quantity })
+      : t('labelService.print')
+    return { label, run: () => print(order, false) }
+  }
+  if (order.status !== 'accepted') return null
+  return order.printed_at
+    ? { label: t('labelService.ship'), run: () => act(order.id, 'ship') }
+    : { label: t('labelService.markPrinted'), run: () => act(order.id, 'printed') }
+}
 const togglePaid = (order: LabelServiceOrder) => run(order.id, () => setLabelOrderPaid(order.id, !order.paid_at))
 
 async function cancel(order: LabelServiceOrder): Promise<void> {
@@ -236,7 +320,17 @@ const saveProduct = () => run(PRODUCT_BUSY, async () => {
   productOpen.value = false
 })
 
-onMounted(load)
+watch([tab, unpaidOnly], () => {
+  if (tab.value === 'products' && counts.value) return
+  loading.value = true
+  void load()
+}, { immediate: true })
+let searchTimer: ReturnType<typeof setTimeout> | undefined
+watch(search, () => {
+  clearTimeout(searchTimer)
+  searchTimer = setTimeout(() => void load(), 300)
+})
+onBeforeUnmount(() => clearTimeout(searchTimer))
 </script>
 
 <style scoped>
@@ -246,12 +340,25 @@ onMounted(load)
 .muted { color: #6b7280; margin: 4px 0 0; }
 .error { color: #b91c1c; }
 .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-.card { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px; }
+.card { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 10px 14px; }
 .row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.filters { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+.filters__search { flex: 1 1 260px; max-width: 420px; }
+.orders { display: flex; flex-direction: column; align-items: stretch; gap: 14px; }
+.summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.toggle { flex: 1 1 280px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; padding: 4px; border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.toggle:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.toggle__main { flex: 1 1 200px; display: flex; flex-direction: column; min-width: 0; }
+.toggle__main .muted { margin: 0; font-size: 13px; }
+.status--paid { background: #dcfce7; color: #15803d; }
+.status--unpaid { background: #fef3c7; color: #92400e; }
+.details { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-top: 12px; padding-top: 12px; border-top: 1px solid #e5e7eb; }
+.details h3 { margin: 0 0 4px; font-size: 14px; }
+.details p { margin: 0 0 8px; }
 .meta { display: block; font-size: 13px; }
-.address { display: block; margin-top: 8px; white-space: pre-line; }
-.status { margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: #dbeafe; color: #1d4ed8; font-size: 12px; font-weight: 600; }
-.actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.address { white-space: pre-line; }
+.status { padding: 2px 8px; border-radius: 999px; background: #dbeafe; color: #1d4ed8; font-size: 12px; font-weight: 600; }
+.actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
 .form { display: flex; flex-direction: column; gap: 12px; }
 .price-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: center; }
 </style>

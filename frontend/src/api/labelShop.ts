@@ -16,6 +16,8 @@ export type LabelOrderStatus = 'submitted' | 'accepted' | 'shipped' | 'received'
 
 export interface LabelOrder {
   id: string
+  /** Bestellnummer, auch in den Mails */
+  number: string
   product_name: string
   size: BlankLabelSize
   quantity: number
@@ -24,9 +26,12 @@ export interface LabelOrder {
   address: string
   status: LabelOrderStatus
   created_at: string
+  accepted_at: string | null
+  printed_at: string | null
   shipped_at: string | null
   received_at: string | null
   paid_at: string | null
+  cancelled_at: string | null
 }
 
 export interface LabelServiceOrder extends LabelOrder {
@@ -34,6 +39,17 @@ export interface LabelServiceOrder extends LabelOrder {
   /** Frei bzw. frei und noch nicht gedruckt; 0 vor dem Annehmen */
   free: number
   unprinted: number
+}
+
+export const LABEL_SERVICE_TABS = ['new', 'print', 'ship', 'shipped', 'done'] as const
+export type LabelServiceTab = (typeof LABEL_SERVICE_TABS)[number]
+
+export interface LabelService {
+  orders: LabelServiceOrder[]
+  /** Anzahl je Reiter; mit Suche die Treffer */
+  counts: Record<LabelServiceTab, number>
+  more: boolean
+  products: LabelProduct[]
 }
 
 export interface LabelShop {
@@ -70,8 +86,8 @@ export async function updateLabelOrder(departmentId: string, orderId: string, ac
 const serviceUrl = '/api/label-service'
 const orderUrl = (id: string) => `${serviceUrl}/orders/${encodeURIComponent(id)}`
 
-export async function getLabelService(): Promise<{ orders: LabelServiceOrder[]; products: LabelProduct[] }> {
-  const { data } = await apiClient.get<{ orders: LabelServiceOrder[]; products: LabelProduct[] }>(serviceUrl)
+export async function getLabelService(params: { tab: LabelServiceTab; q?: string; unpaid?: 1; offset?: number; limit?: number }): Promise<LabelService> {
+  const { data } = await apiClient.get<LabelService>(serviceUrl, { params })
   return data
 }
 
@@ -88,7 +104,7 @@ export async function saveLabelProduct(id: string | null, payload: Omit<LabelPro
   else await apiClient.post(`${serviceUrl}/products`, payload)
 }
 
-export async function runLabelOrderAction(id: string, action: 'accept' | 'ship' | 'cancel'): Promise<void> {
+export async function runLabelOrderAction(id: string, action: 'accept' | 'printed' | 'ship' | 'cancel'): Promise<void> {
   await apiClient.post(`${orderUrl(id)}/${action}`)
 }
 

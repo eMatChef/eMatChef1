@@ -34,10 +34,19 @@ final class LabelServiceController extends AbstractController
         return $this->run($user, fn (): array => ['submitted' => $this->orders->countSubmitted()]);
     }
 
+    /** Query: tab = new|print|ship|shipped|done, q = Department oder Bestellnummer, unpaid = 1, offset, limit */
     #[Route('', name: 'overview', methods: ['GET'])]
-    public function overview(#[CurrentUser] User $user): Response
+    public function overview(Request $request, #[CurrentUser] User $user): Response
     {
-        return $this->run($user, fn (): array => $this->orders->overview());
+        $query = $request->query;
+
+        return $this->run($user, fn (): array => $this->orders->overview(
+            $query->getString('tab', 'new'),
+            $query->getString('q'),
+            $query->getBoolean('unpaid'),
+            $query->getInt('offset'),
+            $query->getInt('limit', 25),
+        ));
     }
 
     /** Body: {"name": string, "size": string, "prices": [{"quantity": int, "price_cents": int}], "shipping_cents": int, "active": bool} */
@@ -52,6 +61,12 @@ final class LabelServiceController extends AbstractController
     public function accept(string $id, #[CurrentUser] User $user): Response
     {
         return $this->run($user, fn (): array => $this->orders->accept($id, $user)->toArray());
+    }
+
+    #[Route('/orders/{id}/printed', name: 'printed', methods: ['POST'])]
+    public function printed(string $id, #[CurrentUser] User $user): Response
+    {
+        return $this->run($user, fn (): array => $this->orders->markPrinted($id, $user)->toArray());
     }
 
     #[Route('/orders/{id}/ship', name: 'ship', methods: ['POST'])]

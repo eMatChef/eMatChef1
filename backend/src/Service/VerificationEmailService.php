@@ -3,6 +3,7 @@
 namespace App\Service;
 
 use App\Entity\Department;
+use App\Entity\LabelOrder;
 use App\Entity\User;
 use App\Service\Mail\AppMailer;
 use App\Service\Mail\MailOutboundSettingsStore;
@@ -543,6 +544,66 @@ class VerificationEmailService
         $email->getHeaders()->addTextHeader(MailLogKind::MAIL_ID_HEADER, $mailId);
 
         $this->mailer->send(MailLogKind::context(MailLogKind::stamp($email, 'security.' . $event), $user->getId()));
+    }
+
+    /**
+     * Mail zu einer Etikettenbestellung (Vorlage `label_order.notification`, Ereignis in event_<ereignis>_title/_text).
+     * Codes der Etiketten stehen nie in einer Mail.
+     */
+    public function sendLabelOrderNotification(User $user, string $to, string $event, LabelOrder $order, string $departmentName, string $url): void
+    {
+        $locale = $this->mailTemplateContent->resolveMailLocale($user->getProfile()?->getLanguage());
+        $tpl = $this->mailTemplateContent->getTemplate('label_order.notification', $locale) ?? throw new \RuntimeException('Mail-Vorlage label_order.notification fehlt');
+        $htmlCfg = is_array($tpl['html'] ?? null) ? $tpl['html'] : [];
+        $cfg = static fn (string $key): string => (string) ($htmlCfg[$key] ?? '');
+        ['title' => $title, 'text' => $text] = $this->labelOrderTexts($user, $event, $order, $departmentName);
+        $rows = [
+            [$cfg('label_number'), $order->getNumber()],
+            [$cfg('label_department'), $departmentName],
+            [$cfg('label_product'), $order->getQuantity() . ' × ' . $order->getProductName()],
+            [$cfg('label_total'), sprintf('CHF %.2F', $order->getTotalCents() / 100)],
+            [$cfg('label_address'), $order->getAddress()],
+        ];
+        $vars = [
+            'display_name' => (string) $user->getProfile()?->getDisplayName(),
+            'event_title' => $title,
+            'event_text' => $text,
+            'details' => implode("\n", array_map(static fn (array $r): string => $r[0] . ' ' . str_replace("\n", ', ', $r[1]), $rows)),
+            'order_url' => $url,
+            'footer_note' => $cfg('footer_note'),
+        ];
+        $esc = static fn (string $v): string => nl2br(htmlspecialchars($v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));
+        $detailsHtml = '';
+        foreach ($rows as [$label, $value]) {
+            $detailsHtml .= '<tr><td style="padding:10px 16px;font-size:13px;color:#64748b;white-space:nowrap;vertical-align:top;">' . $esc($label)
+                . '</td><td style="padding:10px 16px;font-size:14px;font-weight:600;color:#0f172a;">' . $esc($value) . '</td></tr>';
+        }
+
+        $email = (new Email())
+            ->from($this->mailOutboundSettings->getFromAddressObject())
+            ->to($to)
+            ->subject($this->mailTemplateContent->interpolate((string) ($tpl['subject'] ?? ''), $vars))
+            ->text($this->mailTemplateContent->interpolate((string) ($tpl['text_body'] ?? ''), $vars))
+            ->html($this->renderFramedMail('label_order.html', [
+                'preheader' => $title,
+                'eyebrow' => $cfg('eyebrow'),
+                'greeting_word' => $cfg('greeting_word'),
+                'cta_label' => $cfg('cta_label'),
+                'link_hint' => $cfg('link_hint'),
+                'details_html' => $detailsHtml,
+            ] + $vars, ['details_html'], $locale));
+
+        $this->mailer->send(MailLogKind::context(MailLogKind::stamp($email, 'label_order.notification'), $user->getId(), $order->getDepartmentId()));
+    }
+
+    /** @return array{title: string, text: string} Texte in der Sprache des Empfängers, für Mail und Nachricht in der App */
+    public function labelOrderTexts(User $user, string $event, LabelOrder $order, string $departmentName): array
+    {
+        $tpl = $this->mailTemplateContent->getTemplate('label_order.notification', $this->mailTemplateContent->resolveMailLocale($user->getProfile()?->getLanguage()));
+        $vars = ['number' => $order->getNumber(), 'department_name' => $departmentName];
+        $text = fn (string $part): string => $this->mailTemplateContent->interpolate((string) ($tpl['html']['event_' . $event . '_' . $part] ?? ''), $vars);
+
+        return ['title' => $text('title'), 'text' => $text('text')];
     }
 
     private function vex(string $key, string $locale): \RuntimeException
