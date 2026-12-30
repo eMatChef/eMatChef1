@@ -9197,7 +9197,6 @@
       "stockLabelDefect": "Defekt",
       "stockLabelAvailable": "Verfügbar",
       "stockLabelInCombos": "In Kombis",
-      "stockPlacesTitle": "Standorte",
       "stockComboBreakdownTitle": "Zugeordnet zu Kombos",
       "stockComboBreakdownExplain": "Menge laut Zusammensetzung (Stückliste) pro physischem Kombi-Artikel. Wo die Teile physisch liegen, steht unter „Gelagert in“ und in der Spalte Lagerplatz.",
       "stockComboBreakdownFree": "{n} Stk. nicht über eine Kombo-Zuordnung gebunden",

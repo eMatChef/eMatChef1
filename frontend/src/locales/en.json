@@ -7307,7 +7307,6 @@
       "stockLabelDefect": "Defective",
       "stockLabelAvailable": "Available",
       "stockLabelInCombos": "In combos",
-      "stockPlacesTitle": "Locations",
       "stockComboBreakdownTitle": "Allocated to combos",
       "stockComboBreakdownExplain": "Quantity per physical combo from the BOM. Physical locations are under “Stored in” and in the storage location column.",
       "stockComboBreakdownFree": "{n} pcs. not bound via a combo allocation",
