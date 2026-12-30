@@ -1,12 +1,14 @@
 import { ref } from 'vue'
 import apiClient from './apiClient'
-import type { BlankLabelSize } from './publicCodeBlocks'
+import type { LabelTemplate } from '@/print/labelTemplates'
 
 /** Etiketten von eMatChef: Bestellung im Shop und Ausführung im Etikettenservice, siehe knowledge/02_core/02. Beträge in Rappen. */
 export interface LabelProduct {
   id: string
   name: string
-  size: BlankLabelSize
+  /** Vorlage beschrifteter Etiketten; null = vorgedruckt mit freien Codes */
+  template: LabelTemplate | null
+  size: string
   prices: { quantity: number; price_cents: number }[]
   shipping_cents: number
   active: boolean
@@ -19,7 +21,10 @@ export interface LabelOrder {
   /** Bestellnummer, auch in den Mails */
   number: string
   product_name: string
-  size: BlankLabelSize
+  /** Leer bei beschrifteten Bestellungen mit mehreren Grössen */
+  size: string
+  /** Beschriftete Etiketten für bestehende Objekte */
+  named: boolean
   /** Etiketten insgesamt; je `copies` tragen denselben Code */
   quantity: number
   copies: number
@@ -67,6 +72,8 @@ export interface LabelService {
 
 export interface LabelShop {
   products: LabelProduct[]
+  /** Gibt es beschriftete Etiketten im Angebot? */
+  named: boolean
   orders: LabelOrder[]
   stock: { free: number; assigned: number; blocked: number }
   /** Vorschlag für die Lieferadresse */
@@ -96,6 +103,105 @@ export async function updateLabelOrder(departmentId: string, orderId: string, ac
   await apiClient.post(`${shopUrl(departmentId)}/orders/${encodeURIComponent(orderId)}/${action}`)
 }
 
+export type LabelKind = 'crate' | 'device' | 'small' | 'storage'
+/** Herkunft des aufgeklebten Etiketts; `unknown` ist Bestand von früher. */
+export const LABEL_ORIGINS = ['none', 'unknown', 'self', 'ordered', 'delivered'] as const
+export type LabelOrigin = (typeof LABEL_ORIGINS)[number]
+
+export interface LabelObjectRef {
+  entity_type: string
+  entity_id: string
+}
+
+export interface LabelObject extends LabelObjectRef {
+  kind: LabelKind
+  title: string
+  detail: string
+  contents: string[]
+  /** Bezeichnung der Charge oder Seriennummer, nur für die Auswahl */
+  line: string
+  category_id: string | null
+  category: string | null
+  address_id: string | null
+  address: string | null
+  rack_id: string | null
+  rack: string | null
+  slot: string | null
+  origin: LabelOrigin
+  public_code: string | null
+  public_url: string | null
+}
+
+export interface LabelCartItem extends LabelObject {
+  id: string
+  product_id: string
+  copies: number
+}
+
+export interface LabelCart {
+  items: LabelCartItem[]
+  /** Angebotene Vorlagen */
+  products: LabelProduct[]
+  labels: number
+  codes: number
+  price_cents: number
+  shipping_cents: number
+  address: string
+}
+
+/** Obergrenzen wie im Backend (LabelItemService) */
+export const MAX_NAMED_COPIES = 20
+export const MAX_NAMED_LABELS = 2000
+
+export const labelObjectKey = (object: LabelObjectRef) => `${object.entity_type}:${object.entity_id}`
+
+export async function getLabelObjects(departmentId: string): Promise<LabelObject[]> {
+  const { data } = await apiClient.get<{ objects: LabelObject[] }>(`${shopUrl(departmentId)}/objects`)
+  return data.objects
+}
+
+export async function setLabelOrigin(departmentId: string, items: LabelObjectRef[], origin: LabelOrigin): Promise<void> {
+  await apiClient.post(`${shopUrl(departmentId)}/objects/origin`, { items, origin })
+}
+
+export async function getLabelCart(departmentId: string): Promise<LabelCart> {
+  const { data } = await apiClient.get<LabelCart>(`${shopUrl(departmentId)}/cart`)
+  return data
+}
+
+export async function addToLabelCart(departmentId: string, items: (LabelObjectRef & { product_id: string; copies: number })[]): Promise<LabelCart> {
+  const { data } = await apiClient.post<LabelCart>(`${shopUrl(departmentId)}/cart`, { items })
+  return data
+}
+
+export async function removeFromLabelCart(departmentId: string, ids?: string[]): Promise<LabelCart> {
+  const { data } = await apiClient.delete<LabelCart>(`${shopUrl(departmentId)}/cart`, { data: { ids } })
+  return data
+}
+
+export async function orderLabelCart(departmentId: string, payload: { address: string; total_cents: number }): Promise<void> {
+  await apiClient.post(`${shopUrl(departmentId)}/cart/order`, payload)
+}
+
+/** Druckdaten beschrifteter Bestellungen: nur Texte, Code und Anzahl. */
+export interface NamedLabel {
+  number: string
+  copies: number
+  public_code: string
+  public_url: string
+  template: LabelTemplate
+  version: number
+  size: string
+  title: string
+  detail: string
+  contents: string[]
+}
+
+export async function getNamedLabels(ids: string[]): Promise<NamedLabel[]> {
+  const { data } = await apiClient.post<{ labels: NamedLabel[] }>(`${serviceUrl}/orders/labels`, { ids })
+  return data.labels
+}
+
 const serviceUrl = '/api/label-service'
 const orderUrl = (id: string) => `${serviceUrl}/orders/${encodeURIComponent(id)}`
 
@@ -112,7 +218,7 @@ export async function countNewLabelOrders(): Promise<number> {
   return data.submitted
 }
 
-export async function saveLabelProduct(id: string | null, payload: Omit<LabelProduct, 'id'>): Promise<void> {
+export async function saveLabelProduct(id: string | null, payload: Omit<LabelProduct, 'id' | 'size'> & { size?: string }): Promise<void> {
   if (id) await apiClient.put(`${serviceUrl}/products/${encodeURIComponent(id)}`, payload)
   else await apiClient.post(`${serviceUrl}/products`, payload)
 }

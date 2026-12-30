@@ -61,15 +61,16 @@ final class LabelItemService
      * Alles, was ein Etikett tragen kann: aktive Chargen und Einzelstücke (eine Kiste einer Kombo unter dem Namen der Kombo),
      * Lagerorte, Regale und Fächer.
      *
-     * @return list<array{entity_type: string, entity_id: string, kind: string, title: string, detail: string, contents: list<string>, line: string, category_id: string|null, category: string|null, address_id: string|null, address: string|null, rack_id: string|null, rack: string|null, slot: string|null, origin: string}>
+     * @return list<array{entity_type: string, entity_id: string, kind: string, title: string, detail: string, contents: list<string>, line: string, category_id: string|null, category: string|null, address_id: string|null, address: string|null, rack_id: string|null, rack: string|null, slot: string|null, origin: string, public_code: string|null, public_url: string|null}>
      */
     public function objects(string $departmentId): array
     {
         $connection = $this->entityManager->getConnection();
-        $origins = [];
-        foreach ($connection->iterateAssociative('SELECT entity_type, entity_id, label_origin FROM public_code WHERE department_id = ? AND status = ? AND entity_type IN (?)', [$departmentId, PublicCode::STATUS_ACTIVE, array_keys(self::ENTITY_CLASSES)], [2 => ArrayParameterType::STRING]) as $code) {
-            $origins[$code['entity_type'] . ':' . $code['entity_id']] = $code['label_origin'] ?? 'unknown';
+        $codes = [];
+        foreach ($connection->iterateAssociative('SELECT entity_type, entity_id, public_code, label_origin FROM public_code WHERE department_id = ? AND status = ? AND entity_type IN (?)', [$departmentId, PublicCode::STATUS_ACTIVE, array_keys(self::ENTITY_CLASSES)], [2 => ArrayParameterType::STRING]) as $code) {
+            $codes[$code['entity_type'] . ':' . $code['entity_id']] = ['origin' => $code['label_origin'] ?? 'unknown', 'public_code' => $code['public_code'], 'public_url' => $this->publicCodes->buildQrUrl((string) $code['public_code'])];
         }
+        $noCode = ['origin' => PublicCode::LABEL_NONE, 'public_code' => null, 'public_url' => null];
         $contents = [];
         // Inhalt einer Kiste: was darin eingelagert ist, bei einer Kombo die Stückliste.
         foreach ($connection->iterateAssociative(
@@ -113,7 +114,7 @@ final class LabelItemService
                 'detail' => $row['serial'] !== '' ? $row['serial'] : ($row['batches'] > 1 ? $row['label'] : ''),
                 'contents' => $contents[$row['id']] ?? [],
                 'line' => $row['serial'] !== '' ? $row['serial'] : $row['label'],
-            ] + $this->place($row) + ['origin' => $origins['batch:' . $row['id']] ?? PublicCode::LABEL_NONE];
+            ] + $this->place($row) + ($codes['batch:' . $row['id']] ?? $noCode);
         }
         $storage = $connection->fetchAllAssociative(
             "SELECT 'storage_address' AS type, ad.id, COALESCE(ad.name, ad.street) AS title, '' AS detail, ad.id AS address_id, COALESCE(ad.name, ad.street) AS address, NULL AS rack_id, NULL AS rack, NULL AS slot, 0 AS level FROM address ad WHERE ad.department_id = :department AND ad.type = 'storage' AND ad.deleted_at IS NULL
@@ -133,7 +134,7 @@ final class LabelItemService
                 'detail' => (string) $row['detail'],
                 'contents' => [],
                 'line' => '',
-            ] + $this->place($row) + ['origin' => $origins[$row['type'] . ':' . $row['id']] ?? PublicCode::LABEL_NONE];
+            ] + $this->place($row) + ($codes[$row['type'] . ':' . $row['id']] ?? $noCode);
         }
 
         return $objects;

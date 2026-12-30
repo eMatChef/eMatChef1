@@ -10,7 +10,7 @@ type Measure = (text: string, bold: boolean) => number
  * Grösste Schrift, mit der alle Teile umbrochen ins Feld passen; Wörter werden nicht getrennt.
  * Unter `minSize` werden stattdessen lange Wörter getrennt und der Rest mit «…» gekürzt.
  */
-export function fitText(measure: Measure, parts: TextPart[], width: number, height: number, minSize = 0): FittedText {
+export function fitText(measure: Measure, parts: TextPart[], width: number, height: number, minSize = 0, maxSize = Infinity): FittedText {
   const full = parts
     .filter((part) => part.text.trim())
     .map((part) => ({ text: part.text.trim(), bold: !!part.bold, scale: part.scale ?? 1 }))
@@ -40,7 +40,7 @@ export function fitText(measure: Measure, parts: TextPart[], width: number, heig
     lines.reduce((sum, line) => sum + line.scale * size * LINE_HEIGHT, 0)
 
   let low = 0
-  let high = height / LINE_HEIGHT
+  let high = Math.min(height / LINE_HEIGHT, maxSize)
   for (let i = 0; i < 24; i += 1) {
     const size = (low + high) / 2
     const lines = wrap(size)

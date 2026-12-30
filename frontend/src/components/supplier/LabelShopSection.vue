@@ -8,7 +8,17 @@
       </p>
     </header>
 
-    <p v-if="!shop.products.length" class="muted">{{ t('labelShop.empty') }}</p>
+    <ESubTabs v-if="shop.named" v-model="view" :items="views" :aria-label="t('labelShop.title')" class="views" />
+
+    <template v-if="shop.named && view !== 'blank'">
+      <ELoadingState v-if="!cart" variant="inline" :message="t('common.loading')" />
+      <template v-else-if="view === 'named'">
+        <p class="muted">{{ t('namedLabels.intro') }}</p>
+        <LabelObjectPicker filterable :department-id="departmentId" :objects="objects" :products="cart.products" @added="cart = $event" @changed="loadNamed" />
+      </template>
+      <LabelCartPanel v-else v-model:cart="cart" :department-id="departmentId" @ordered="ordered" />
+    </template>
+    <p v-else-if="!shop.products.length" class="muted">{{ t('labelShop.empty') }}</p>
     <ul v-else class="products">
       <li v-for="product in shop.products" :key="product.id" class="product">
         <strong>{{ product.name }}</strong>
@@ -68,8 +78,12 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { formatCents, getLabelShop, MAX_LABEL_COPIES, orderLabels, updateLabelOrder, type LabelOrder, type LabelProduct, type LabelShop } from '@/api/labelShop'
-import { EButton, EDialog, ESelect, ETextarea } from '@/components/form/base'
+import { useRoute } from 'vue-router'
+import { formatCents, getLabelCart, getLabelObjects, getLabelShop, MAX_LABEL_COPIES, orderLabels, updateLabelOrder, type LabelCart, type LabelObject, type LabelOrder, type LabelProduct, type LabelShop } from '@/api/labelShop'
+import { EButton, EDialog, ESelect, ESubTabs, ETextarea } from '@/components/form/base'
+import LabelCartPanel from '@/components/labels/LabelCartPanel.vue'
+import LabelObjectPicker from '@/components/labels/LabelObjectPicker.vue'
+import ELoadingState from '@/components/layout/ELoadingState.vue'
 import LabelOrderHistory from '@/components/supplier/LabelOrderHistory.vue'
 import { useToast } from '@/composables/useToast'
 
@@ -79,6 +93,15 @@ const { t } = useI18n()
 const toast = useToast()
 
 const shop = ref<LabelShop | null>(null)
+/** Vorgedruckte Codes, beschriftete Etiketten oder deren Warenkorb; die App verlinkt mit `view=cart`. */
+const view = ref<string>(['named', 'cart'].find((value) => value === useRoute().query.view) ?? 'blank')
+const cart = ref<LabelCart | null>(null)
+const objects = ref<LabelObject[]>([])
+const views = computed(() => [
+  { value: 'blank', label: t('namedLabels.tabs.blank') },
+  { value: 'named', label: t('namedLabels.tabs.named') },
+  { value: 'cart', label: t('namedLabels.tabs.cart', { count: cart.value?.labels ?? 0 }) },
+])
 const busyId = ref('')
 const saving = ref(false)
 const orderOpen = ref(false)
@@ -147,6 +170,7 @@ async function update(orderId: string, action: 'received' | 'cancel'): Promise<v
   busyId.value = orderId
   try {
     await updateLabelOrder(props.departmentId, orderId, action)
+    if (shop.value?.named) void loadNamed()
   } catch (e) {
     showError(e)
   } finally {
@@ -155,7 +179,28 @@ async function update(orderId: string, action: 'received' | 'cancel'): Promise<v
   }
 }
 
-watch(() => props.departmentId, load, { immediate: true })
+async function loadNamed(): Promise<void> {
+  const id = props.departmentId
+  try {
+    const [loaded, current] = await Promise.all([getLabelObjects(id), getLabelCart(id)])
+    if (id !== props.departmentId) return
+    objects.value = loaded
+    cart.value = current
+  } catch (e) {
+    showError(e)
+  }
+}
+
+async function ordered(): Promise<void> {
+  view.value = 'named'
+  await Promise.all([load(), loadNamed()])
+}
+
+watch(() => props.departmentId, async () => {
+  cart.value = null
+  await load()
+  if (shop.value?.named) await loadNamed()
+}, { immediate: true })
 </script>
 
 <style scoped>
@@ -166,6 +211,7 @@ watch(() => props.departmentId, load, { immediate: true })
 .meta { display: block; font-size: 13px; }
 .stock { margin: 8px 0 0; font-weight: 600; }
 .products, .orders { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.views { margin: 12px 0; }
 .products { margin-top: 12px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
 .product { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 12px; border: 1px solid #e5e7eb; border-radius: 8px; }
 .order { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 0; border-top: 1px solid #e5e7eb; }
