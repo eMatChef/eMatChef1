@@ -37,11 +37,19 @@
         </option>
       </select>
     </section>
+
+    <MaterialCreateWizard
+      v-if="labelCode"
+      :model-value="true"
+      :department-id="departmentId"
+      :initial-label-code="labelCode"
+      @update:model-value="closeWizard"
+    />
   </DevicesLayout>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import apiClient from '@/api/apiClient'
@@ -59,6 +67,8 @@ interface ActivityRow {
   status: string
 }
 
+const MaterialCreateWizard = defineAsyncComponent(() => import('@/components/material/MaterialCreateWizard.vue'))
+
 const route = useRoute()
 const router = useRouter()
 const { t } = useI18n()
@@ -75,6 +85,8 @@ const departmentLabel = computed(() => {
 const loadingActivities = ref(false)
 const packingActivities = ref<ActivityRow[]>([])
 const scanError = ref('')
+/** Gescanntes, freies Etikett: öffnet den Material-Wizard; verbraucht wird es erst beim Speichern. */
+const labelCode = ref('')
 const scanRef = ref<InstanceType<typeof DevicesScanCapture> | null>(null)
 const pinSelect = ref(departmentId.value)
 
@@ -142,6 +154,12 @@ async function onScan(result: ScanParseResult) {
   }
   try {
     const target = await resolveScanTarget(result.code, departmentId.value)
+    if (target.kind === 'none' && target.reason === 'reserved') {
+      // Das Department steht nur in der Antwort, wenn die entsperrte Person den Code zuordnen darf.
+      if (target.response.department?.id === departmentId.value) labelCode.value = result.code
+      else scanError.value = t('public.qr.reservedText')
+      return
+    }
     if (target.kind === 'none') {
       scanError.value = target.reason === 'foreign' ? t('devices.home.scanWrongDepartment') : t('devices.home.scanNotFound')
       return
@@ -159,6 +177,11 @@ async function onScan(result: ScanParseResult) {
   } catch {
     scanError.value = t('devices.home.scanNotFound')
   }
+}
+
+function closeWizard() {
+  labelCode.value = ''
+  scanRef.value?.focusInput()
 }
 
 function onPinChange() {

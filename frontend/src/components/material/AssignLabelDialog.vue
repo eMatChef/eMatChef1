@@ -26,6 +26,23 @@
         </ul>
       </template>
     </template>
+    <BatchModal
+      v-if="batchOpen && material"
+      :material-id="material.id"
+      :department-id="departmentId"
+      :tracking-type="material.tracking_type ?? null"
+      :is-serialized="material.tracking_type === 'serialized'"
+      :material-name="material.name"
+      :existing-batches="batches"
+      :pack-unit="material.pack_unit"
+      :pack-size="material.pack_size"
+      :packaging-unit="material.packaging_unit"
+      :size-length-cm="material.size_length"
+      :reference-purchase-unit-chf="material.reference_purchase_unit_chf"
+      :initial-label-code="code"
+      @close="batchOpen = false"
+      @saved="onBatchSaved"
+    />
     <template #actions>
       <EButton variant="secondary" @click="open = false">{{ t('common.cancel') }}</EButton>
     </template>
@@ -33,7 +50,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { defineAsyncComponent, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { getMaterial, type Material, type MaterialBatch } from '@/api/materials'
@@ -46,9 +63,11 @@ import { useConfirm } from '@/composables/useConfirm'
 import type { SearchSuggestion } from '@/composables/useSearchNavigation'
 import { useToast } from '@/composables/useToast'
 import { apiErrorMessage } from '@/utils/apiErrorMessage'
+import { isDevicesHost } from '@/utils/devicesHost'
 import { formatForPrint } from '@/utils/publicCodeFormat'
 
 /** Gescanntes, freies Etikett einer bestehenden Charge geben oder damit eine neue Charge anlegen. */
+const BatchModal = defineAsyncComponent(() => import('@/components/material/BatchModal.vue'))
 const props = defineProps<{ departmentId: string; code: string }>()
 const emit = defineEmits<{ done: [] }>()
 const open = defineModel<boolean>({ required: true })
@@ -60,6 +79,7 @@ const { confirm } = useConfirm()
 const query = ref('')
 const loading = ref(false)
 const saving = ref(false)
+const batchOpen = ref(false)
 const material = ref<Material | null>(null)
 const batches = ref<MaterialBatch[]>([])
 
@@ -90,11 +110,22 @@ function finish(query: Record<string, string>): void {
   const path = `/${props.departmentId}/dep/materials/${material.value?.id}`
   open.value = false
   emit('done')
-  void router.push({ path, query })
+  // Lager-Geräte haben keine Materialseiten: dort bleibt die Person beim Scannen.
+  if (!isDevicesHost()) void router.push({ path, query })
 }
 
 function newBatch(): void {
+  if (isDevicesHost()) {
+    batchOpen.value = true
+    return
+  }
   finish({ new_batch_label: props.code })
+}
+
+function onBatchSaved(): void {
+  batchOpen.value = false
+  toast.success(t('components.assignLabel.success'))
+  finish({})
 }
 
 async function assign(batch: MaterialBatch): Promise<void> {
