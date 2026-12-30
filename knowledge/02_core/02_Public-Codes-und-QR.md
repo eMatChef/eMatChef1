@@ -79,6 +79,18 @@ Gedruckte URL für alle Typen: `{APP_PUBLIC_QR_URL}/{CODE}` (18 Zeichen, ohne Bi
 - **Hinweis «Etiketten kaufen»** im Material-Wizard (`components/material/LabelBuyHint.vue`): ohne freie Etiketten, nur mit Shop-Recht und aktivem Angebot, nicht bei Lebensmitteln; öffnet den Shop in einem neuen Tab und lässt sich ausblenden (je Browser).
 - **Protokoll** in `log_dep_material`: `label_order.submitted`, `.accepted`, `.printed`, `.shipped`, `.received`, `.cancelled`, `.paid`, `.unpaid`; den Zeitpunkt je Schritt sehen Department und Etikettenservice an der Bestellung (`components/supplier/LabelOrderHistory.vue`); die Freigabe steht im Audit der Benutzerverwaltung (`label_service`).
 
+`IMPLEMENTIERT` (2026-12-30, Entscheid PO, #590, Migration `Version20261230110000`) Beschriftete Etiketten für bestehende Objekte (`Service/Label/LabelItemService.php`, Tabelle `label_item`; Oberfläche `components/labels/`):
+
+- **Objekte:** aktive Chargen und Einzelstücke, Lagerorte, Regale und Fächer. Eine Kiste, die zu einer physischen Kombo gehört, trägt deren Namen. Virtuelle Kombos haben kein Etikett. Es entstehen weder Material noch Bestand; das Objekt behält seinen Code, ein fehlender wird mit der Bestellung angelegt.
+- **Vorlagen** (Schlüssel, Version und Grösse in `LabelItemService::TEMPLATES`, Aussehen in `frontend/src/print/labelTemplates.ts`): Klein 50 × 25, Werkzeug 60 × 30, Standard 76 × 25, Kiste 100 × 50, Grossbeschriftung 100 × 100, Inhaltsliste 100 × 150. Sie nutzen die Stile des eigenen Druckers (`print/labelStyles.ts`). Ein Produkt mit `template` ist beschriftet, eines ohne ist vorgedruckt; die Grösse folgt aus der Vorlage.
+- **Auswahl** im Shop («Mit Namen», Filter Lagerort, Regal, Kategorie, Art, Herkunft) oder über «Etiketten bestellen» am Material und in den Lagerorten. Vorschlag je Art: Kiste 2 × Kiste, Gerät 1 × Werkzeug, Material 1 × Klein, Lagerort 1 × Standard; änderbar für alle einer Art oder einzeln. Verschiedene Formate für dasselbe Objekt sind eigene Positionen, 1 bis 20 Etiketten je Position.
+- **Warenkorb** je Department auf dem Server (`label_item` ohne `order_id`), mit heutigen Texten und Preisen. Höchstens 2000 Etiketten je Bestellung. Preis: Stückpreis der höchsten erreichten Menge je Produkt, Versand einmal (der höchste).
+- **Bestellung** friert Vorlage mit Version, Texte, Anzahl, Code und Preis ein. Danach gilt der Ablauf oben, ohne Block: Der Etikettenservice bekommt nur Texte, Codes und Anzahl (`POST /api/label-service/orders/labels`). Der Browser zeichnet daraus ein PDF je Grösse, gleiche Etiketten hintereinander.
+- **Herkunft** (`public_code.label_origin`): `none`, `self`, `ordered`, `delivered`; leer = unbekannt (Bestand vor der Migration). «Selbst gedruckt» entsteht erst, wenn der Druckkorb als gedruckt bestätigt ist, «Geliefert» mit dem Eingang. Eine Stornierung stellt den früheren Wert wieder her. Von Hand setzbar, auch für mehrere; «Bestellt» nur durch eine Bestellung.
+- **«Welches Etikett?»** im Material-Wizard (`components/material/LabelWishField.vue`): vorgedrucktes scannen, Druckkorb, Etiketten-Warenkorb oder keines. Die letzte Wahl je Art bleibt im Browser, Lebensmittel beginnen mit «Kein Etikett». Das Material wird zuerst gespeichert; ein Fehler beim Etikett wird nur gemeldet.
+- Rechte: `supplier_shop.use` für Auswahl, Herkunft, Warenkorb und Bestellung.
+- `NICHT GEBAUT`: Kopien im eigenen Druckkorb (#581), ZPL, Direktdruck, RFID.
+
 `IMPLEMENTIERT` (2026-12-29) Lager-Geräte: Ein freies Etikett auf der Startseite öffnet dort den Material-Wizard; siehe [12](./12_Geraete-und-Scannen.md#lager-geräte-devicesematchefch).
 
 ### Auflösung (zentral)
