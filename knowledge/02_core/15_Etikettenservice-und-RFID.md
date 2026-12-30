@@ -374,6 +374,7 @@ Plan ab Freigabe durch den PO; Wochen sind **grobe Entwicklungs-/Testfenster**, 
 | 4 | #576 Etiketten auf Vorrat als PDF drucken (P3) | #573 und #568 (Druckweg) |
 | 5 | #577 Etiketten im Shop bestellen und versenden (P4) | #573 und #576 |
 | 6 | #590 Etiketten mit Namen und Kistenbeschriftungen im Shop bestellen (3.6) | #577, #581 und PR #586 (Stile) |
+| 7 | #594 Ein Warenkorb und ein Checkout für den ganzen Shop (3.5) | #590 |
 
 ## 10. Wirtschaftlichkeit
 
