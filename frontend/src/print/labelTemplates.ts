@@ -82,23 +82,30 @@ export async function renderNamedLabel(template: LabelTemplate, label: LabelText
 /** Unter dieser Schriftgrösse (mm) ist der Name kaum mehr lesbar. */
 const MIN_TITLE_MM = 2.5
 
-const measureWithCanvas = () => {
-  const ctx = document.createElement('canvas').getContext('2d')
-  return (text: string, bold: boolean) => {
-    if (!ctx) return 0
-    ctx.font = `${bold ? 700 : 400} 100px sans-serif`
-    return ctx.measureText(text).width / 100
-  }
+let context: CanvasRenderingContext2D | null | undefined
+function measureWithCanvas(text: string, bold: boolean): number {
+  context ??= document.createElement('canvas').getContext('2d')
+  if (!context) return 0
+  context.font = `${bold ? 700 : 400} 100px sans-serif`
+  return context.measureText(text).width / 100
 }
 
+/** Je Text nur einmal gemessen: Die Auswahl fragt bei jedem Klick für alle gewählten Objekte. */
+const tooSmall = new Map<string, boolean>()
+
 /** Lange Namen brechen um und werden kleiner; `true` heisst: besser ein grösseres Format. */
-export function titleTooSmall(template: LabelTemplate, label: Pick<LabelObject, 'title' | 'detail'>, measure = measureWithCanvas()): boolean {
+export function titleTooSmall(template: LabelTemplate, label: Pick<LabelObject, 'title' | 'detail'>, measure = measureWithCanvas): boolean {
+  const key = JSON.stringify([template, label.title, label.detail])
+  const known = tooSmall.get(key)
+  if (known !== undefined) return known
   const field = templateFields(template).find((f) => f.id === 'title')
   if (!field) return false
   const [w, h] = sizeMm(LABEL_TEMPLATES[template].size)
   const parts: TextPart[] = [{ text: label.title, bold: true }]
   if (label.detail) parts.push({ text: label.detail, scale: 0.55 })
-  return fitText(measure, parts, (field.w / 100) * w, (field.h / 100) * h).size < MIN_TITLE_MM
+  const result = fitText(measure, parts, (field.w / 100) * w, (field.h / 100) * h).size < MIN_TITLE_MM
+  tooSmall.set(key, result)
+  return result
 }
 
 /** Ein PDF je Grösse, eine Etikette pro Seite; Kopien desselben Etiketts folgen direkt aufeinander und teilen sich das Bild. */
