@@ -247,6 +247,9 @@
                   <button type="button" class="btn-primary btn-sm" @click="handleQrPrintAllFromPanel">
                     {{ t('common.print') }}
                   </button>
+                  <button v-if="can(DepartmentPermission.SUPPLIER_SHOP_USE, departmentId)" type="button" class="btn-outline btn-sm" @click="labelOrderOpen = true">
+                    {{ t('namedLabels.order') }}
+                  </button>
                 </div>
                 <PrintCartQueueHint class="qr-panel-queue" />
                 <ul v-if="printableQrRows.length" class="stock-qr-batch-list">
@@ -643,6 +646,9 @@
                 <div class="modal-actions stock-qr-panel-actions">
                   <button type="button" class="btn-primary btn-sm" @click="handleQrPrintAllFromPanel">
                     {{ t('common.print') }}
+                  </button>
+                  <button v-if="can(DepartmentPermission.SUPPLIER_SHOP_USE, departmentId)" type="button" class="btn-outline btn-sm" @click="labelOrderOpen = true">
+                    {{ t('namedLabels.order') }}
                   </button>
                 </div>
                 <PrintCartQueueHint class="qr-panel-queue" />
@@ -2401,6 +2407,7 @@
       @close="closeQrActionModal"
       @print="handleQrPrint"
     />
+    <LabelOrderDialog v-if="labelOrderOpen" v-model="labelOrderOpen" :department-id="departmentId" :match="isLabelObject" />
 
   </div>
 </template>
@@ -2526,6 +2533,8 @@ import CategoryAutocompleteInput from '@/components/common/CategoryAutocompleteI
 import { createBasicMaterialLookupFetcher } from '@/composables/useMaterialLookup'
 import PublicQrTag from '@/components/common/PublicQrTag.vue'
 import PublicQrActionModal from '@/components/common/PublicQrActionModal.vue'
+import LabelOrderDialog from '@/components/labels/LabelOrderDialog.vue'
+import type { LabelObject } from '@/api/labelShop'
 import { usePrintJob } from '@/composables/usePrintJob'
 import PrintCartQueueHint from '@/components/print/PrintCartQueueHint.vue'
 import type { PrintJobItem } from '@/print/printJob'
@@ -6046,6 +6055,9 @@ async function handleQrPrintAllFromPanel() {
 function closeQrActionModal() {
   showQrActionModal.value = false
 }
+
+const labelOrderOpen = ref(false)
+const isLabelObject = (object: LabelObject) => object.entity_type === 'batch' && printableQrRows.value.some((batch) => batch.id === object.entity_id)
 
 function isCrateBatch(batchId: string): boolean {
   if (material.value?.material_type === 'physical_combo' || material.value?.is_container) return true

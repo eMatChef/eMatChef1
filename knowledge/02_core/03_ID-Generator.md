@@ -240,6 +240,7 @@ Lücken: keine Tests für `IdGenerator` (Formate, Längen, Kollisionswiederholun
 | `pdr` | display layout revision | `DepartmentDisplayLayoutRevision` | Entstehung |
 | `pds` | display screen | `DepartmentDisplayScreen` | nein |
 | `pfm` | found item message | `PublicFoundItemMessage` | Entstehung |
+| `pli` | label item | `LabelItem` | Entstehung |
 | `plo` | label order | `LabelOrder` | Entstehung |
 | `plp` | label product | `LabelProduct` | nein |
 | `ply` | print layout | `PrintLayout` | nein |

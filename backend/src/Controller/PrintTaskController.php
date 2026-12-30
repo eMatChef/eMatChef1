@@ -9,6 +9,7 @@ use App\Entity\Membership;
 use App\Entity\MaterialBatch;
 use App\Entity\MaterialItem;
 use App\Entity\PrintTaskItem;
+use App\Entity\PublicCode;
 use App\Entity\User;
 use App\Service\Log\LogService;
 use App\Service\Print\MaterialQrExportCollector;
@@ -186,6 +187,11 @@ class PrintTaskController extends AbstractController
 
         if ($item->getStatus() !== 'printed') {
             $this->logPrinted($item);
+            // Selbst gedruckt gilt erst mit dieser Bestätigung; ein bestelltes oder geliefertes Etikett bleibt als solches vermerkt.
+            $code = $this->entityManager->getRepository(PublicCode::class)->findOneBy(['departmentId' => $item->getDepartmentId(), 'entityType' => $item->getEntityType(), 'entityId' => $item->getEntityId(), 'status' => PublicCode::STATUS_ACTIVE]);
+            if ($code !== null && !\in_array($code->getLabelOrigin(), [PublicCode::LABEL_ORDERED, PublicCode::LABEL_DELIVERED], true)) {
+                $code->setLabelOrigin(PublicCode::LABEL_SELF);
+            }
         }
         $item->setStatus('printed');
         $item->setPrintedAt(new \DateTime());

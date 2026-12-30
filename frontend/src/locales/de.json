@@ -2300,6 +2300,84 @@
     "alreadyWithFormatAndCell": "Schon im Druckkorb. {n} in der Warteschlange. Format: {format}. Nächste Zelle {cell}.",
     "addError": "Konnte nicht in den Druckkorb gelegt werden."
   },
+  "namedLabels": {
+    "order": "Etiketten bestellen",
+    "intro": "Etiketten mit Namen und Code für Kisten, Material und Lagerorte, die schon erfasst sind. Der Code bleibt derselbe, ein selbst gedrucktes Etikett lässt sich ersetzen.",
+    "tabs": {
+      "blank": "Vorgedruckt",
+      "named": "Mit Namen",
+      "cart": "Warenkorb ({count})"
+    },
+    "search": "Name, Seriennummer oder Code",
+    "address": "Lagerort",
+    "rack": "Regal",
+    "category": "Kategorie",
+    "kind": "Art",
+    "origin": "Etikett",
+    "all": "Alle",
+    "missing": "Noch ohne Etikett",
+    "origins": {
+      "none": "Kein Etikett",
+      "unknown": "Unbekannt",
+      "self": "Selbst gedruckt",
+      "ordered": "Bestellt",
+      "delivered": "Geliefert"
+    },
+    "kinds": {
+      "crate": "Kisten",
+      "device": "Geräte und Einzelstücke",
+      "small": "Material",
+      "storage": "Lagerorte, Regale, Fächer"
+    },
+    "templates": {
+      "small": "Klein",
+      "tool": "Werkzeug",
+      "standard": "Standard",
+      "crate": "Kiste",
+      "large": "Grossbeschriftung",
+      "contents": "Inhaltsliste"
+    },
+    "crate": {
+      "front": "Vorderseite",
+      "frontBack": "vorne und hinten",
+      "sides": "vier Seiten",
+      "lid": "vier Seiten und Deckel",
+      "all": "alle Flächen"
+    },
+    "nothing": "Dazu gibt es nichts, was ein Etikett tragen kann.",
+    "selectAll": "Den einen Eintrag auswählen | Alle {n} auswählen",
+    "more": "Mehr anzeigen (noch {count})",
+    "template": "Vorlage",
+    "copies": "Anzahl pro Objekt",
+    "choice": "{copies} × {name}",
+    "sum": "Etiketten: {labels}, verschiedene Codes: {codes}",
+    "tooMany": "Eine Bestellung kann höchstens {max} Etiketten enthalten. Teile sie auf.",
+    "tooSmall": "Der Name wird sehr klein. Nimm ein grösseres Format.",
+    "tooSmallCount": "Bei einem Etikett wird der Name sehr klein. Nimm dort ein grösseres Format. | Bei {n} Etiketten wird der Name sehr klein. Nimm dort ein grösseres Format.",
+    "codeLater": "Der Code entsteht mit der Bestellung",
+    "noProducts": "Zurzeit gibt es keine beschrifteten Etiketten im Angebot.",
+    "addToCart": "In den Warenkorb",
+    "added": "Im Etiketten-Warenkorb. Bestellt wird im Shop.",
+    "cartButton": "Etiketten-Warenkorb ({count})",
+    "toCart": "Zum Warenkorb im Shop ({count})",
+    "setOrigin": "Etikett ist …",
+    "originSaved": "Gespeichert",
+    "cartEmpty": "Der Warenkorb ist leer. Wähle unter «Mit Namen» aus, was ein Etikett braucht.",
+    "preview": "Vorschau",
+    "remove": "{name} aus dem Warenkorb nehmen",
+    "clear": "Warenkorb leeren",
+    "clearText": "Alle Positionen im Warenkorb des Departments werden entfernt.",
+    "frozen": "Mit der Bestellung stehen Texte und Anzahl fest."
+  },
+  "labelWish": {
+    "title": "Welches Etikett?",
+    "scan": "Vorgedrucktes scannen",
+    "self": "Selbst drucken (Druckkorb)",
+    "order": "Beschriftet bestellen (Warenkorb)",
+    "none": "Kein Etikett",
+    "noCode": "Das Material ist gespeichert. Ein Etikett ist erst möglich, wenn es eine Seriennummer hat.",
+    "error": "Das Material ist gespeichert, das Etikett konnte nicht vorgemerkt werden."
+  },
   "labelShop": {
     "title": "eMatChef: Etiketten",
     "subtitle": "Fertig gedruckte Etiketten mit QR-Code. Scannen, aufkleben, Material erfassen.",
@@ -2365,6 +2443,11 @@
       "done": "Abgeschlossen ({count})"
     },
     "print": "PDF drucken",
+    "printNamed": "Beschriftete zusammen drucken ({count} Etiketten)",
+    "design": "Art und Grösse",
+    "designBlank": "Vorgedruckt, {size}",
+    "designNamed": "Beschriftet: {name}, {size}",
+    "namedPriceHint": "Bestellt werden kann jede Anzahl. Es gilt der Stückpreis der höchsten erreichten Menge.",
     "printPart": "PDF drucken (noch {count} Etiketten)",
     "markPrinted": "Als gedruckt markieren",
     "groupOrders": "{n} Auftrag | {n} Aufträge",

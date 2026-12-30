@@ -1742,6 +1742,14 @@
                   </div>
                   </div>
 
+                  <LabelWishField
+                    v-model="labelWish"
+                    :department-id="departmentId"
+                    :object-kind="labelObjectKind"
+                    :can-scan="canScanLabel"
+                    :scanned="!!scannedLabelCode"
+                    :food="formData.is_food"
+                  />
                   <LabelBuyHint v-if="freeLabelCount === 0 && !showLabelField && !formData.is_food" :department-id="departmentId" />
                   <div v-if="showLabelField && formData.tracking_type !== 'serialized'" class="form-row">
                     <LabelScanField v-model="formData.label_code" :department-id="departmentId" class="form-group span-full" />
@@ -3084,6 +3092,14 @@
               </div>
             </div>
 
+            <LabelWishField
+              v-if="!isAddBatchMode && creationMode === 'physical_combo' && formData.name"
+              v-model="labelWish"
+              :department-id="departmentId"
+              object-kind="crate"
+              :can-scan="false"
+            />
+
           </div>
         </div>
 
@@ -3349,6 +3365,11 @@ import ScanButton from '@/components/common/scan/ScanButton.vue'
 import AssignLabelDialog from '@/components/material/AssignLabelDialog.vue'
 import LabelBuyHint from '@/components/material/LabelBuyHint.vue'
 import LabelScanField from '@/components/material/LabelScanField.vue'
+import LabelWishField, { emptyLabelWish, rememberLabelWish } from '@/components/material/LabelWishField.vue'
+import { addToLabelCart, type LabelKind } from '@/api/labelShop'
+import { usePrintCart } from '@/composables/usePrintCart'
+import { isDevicesHost } from '@/utils/devicesHost'
+import { getLabelCartUrl } from '@/utils/shopHost'
 import { formatForPrint } from '@/utils/publicCodeFormat'
 import '@/styles/material-wizard.css'
 
@@ -4389,7 +4410,14 @@ const freeLabelCount = ref<number | null>(null)
 /** Etikett, das den Wizard geöffnet hat; leer, sobald es verbraucht ist. */
 const scannedLabelCode = ref(props.initialLabelCode)
 const showAssignLabel = ref(false)
-const showLabelField = computed(() => !formData.is_food && (!!freeLabelCount.value || !!scannedLabelCode.value))
+const canScanLabel = computed(() => !!freeLabelCount.value || !!scannedLabelCode.value)
+const labelWish = ref(emptyLabelWish())
+const showLabelField = computed(() => !formData.is_food && canScanLabel.value && labelWish.value.kind === 'scan')
+const labelObjectKind = computed<LabelKind>(() => {
+  if (creationMode.value === 'physical_combo' && !isAddBatchMode.value) return 'crate'
+  if (formData.tracking_type === 'serialized') return serialNumbers.value.length > 0 && serialNumbers.value.every((s) => s.is_container) ? 'crate' : 'device'
+  return formData.is_container ? 'crate' : 'small'
+})
 const labelBannerText = computed(() => {
   if (formData.is_food) return t('components.labelScan.food')
   if (!isAddBatchMode.value && creationMode.value && creationMode.value !== 'individual') return t('components.labelScan.combo')
@@ -5480,6 +5508,7 @@ function resetForm(options: { restoreStockPrefs?: boolean } = {}) {
   formData.notes = ''
   formData.barcode_tag = ''
   formData.label_code = ''
+  labelWish.value = emptyLabelWish()
   formData.description = ''
   formData.model = ''
   formData.ean = ''
@@ -7191,6 +7220,40 @@ function batchIdFromAddBatchResult(r: MaterialBatch | AddBatchMultiResponse): st
   return undefined
 }
 
+const printCart = usePrintCart()
+
+/** «Welches Etikett?» für das eben Erfasste. Das Material ist schon gespeichert: Ein Fehler hier wird nur gemeldet. `batchIds` null = alle Chargen; eine Kombo mit Kiste trägt das Etikett auf der Kiste. */
+async function applyLabelWish(materialId: string, batchIds: string[] | null): Promise<void> {
+  const wish = { ...labelWish.value }
+  if (!formData.is_food) rememberLabelWish(labelObjectKind.value, wish)
+  if (wish.kind !== 'self' && wish.kind !== 'order') return
+  try {
+    const material = await getMaterial(materialId)
+    const linked = material.linked_container_batch
+    const batches = (batchIds ? material.batches?.filter((batch) => batchIds.includes(batch.id)) : linked ? [linked] : material.batches)
+      ?.filter((batch) => batch.public_url) ?? []
+    if (!batches.length) {
+      toast.info(t('labelWish.noCode'))
+      return
+    }
+    if (wish.kind === 'order') {
+      const cart = await addToLabelCart(props.departmentId, batches.map((batch) => ({ entity_type: 'batch', entity_id: batch.id, product_id: wish.product_id, copies: wish.copies })))
+      toast.push(t('namedLabels.added'), { type: 'success', duration: 10_000, link: isDevicesHost() ? undefined : { href: getLabelCartUrl(props.departmentId), label: t('namedLabels.toCart', { count: cart.labels }) } })
+      return
+    }
+    await printCart.addItems(batches.map((batch) => ({
+      department_id: props.departmentId,
+      entity_type: 'batch',
+      entity_id: batch.id,
+      label: [material.name, batch.serial_number].filter(Boolean).join(' · '),
+      public_code: batch.public_code,
+      public_url: batch.public_url as string,
+    })))
+  } catch (e) {
+    toast.error((e as { response?: { data?: { error?: string } } }).response?.data?.error || t('labelWish.error'))
+  }
+}
+
 async function handleSubmit() {
   if (!canSubmit.value || isSubmitting.value) return
 
@@ -7216,6 +7279,8 @@ async function handleSubmit() {
 
     let successMessage = t('components.materialCreateWizard.successMaterialCreated')
     let followUpBatchId: string | undefined
+    let createdBatchIds: string[] | undefined
+    let labelMaterialId: string | undefined
     let followUpMaterialItemId: string | undefined
     const combinedLocation = buildCombinedLocation()
     const includeExpiryDate = formData.tracking_type !== 'serialized' && (formData.is_food || showExpiryDateForNonFood.value)
@@ -7253,6 +7318,7 @@ async function handleSubmit() {
       
       const batchRes = await addBatch(selectedExistingMaterial.value.id, batchPayload)
       followUpBatchId = batchIdFromAddBatchResult(batchRes)
+      if ('created_batches' in batchRes) createdBatchIds = batchRes.created_batches?.map((batch) => batch.id)
       followUpMaterialItemId = selectedExistingMaterial.value.id
 
       // Material mit neuen Daten emittieren
@@ -7284,6 +7350,7 @@ async function handleSubmit() {
         }
       }
       const result = await createComboFromContainerBatch(comboFromKistePayload)
+      labelMaterialId = result.id
       emit('created', result)
       successMessage = t('components.materialCreateWizard.successComboFromBox')
     } else if (
@@ -7557,10 +7624,10 @@ async function handleSubmit() {
       if (formData.tracking_type === 'serialized' && serialNumbers.value.length > 0) {
         payload.serial_numbers = serialNumbers.value
           // Etikett ohne Seriennummer mitsenden: das Backend meldet den Fehler, statt es still wegzulassen.
-          .filter(s => s.serial_number.trim() || s.label_code.trim())
+          .filter(s => s.serial_number.trim() || (showLabelField.value && s.label_code.trim()))
           .map(s => ({
             serial_number: s.serial_number.trim(),
-            public_code: s.label_code.trim() || undefined,
+            public_code: showLabelField.value ? s.label_code.trim() || undefined : undefined,
             label: s.label?.trim() || '',
             notes: s.notes || '',
             barcode_tag: s.barcode_tag?.trim() || null,
@@ -7616,6 +7683,10 @@ async function handleSubmit() {
 
     toast.success(successMessage)
     scannedLabelCode.value = ''
+    labelMaterialId ??= followUpMaterialItemId
+    if (labelMaterialId && (isAddBatchMode.value || creationMode.value !== 'virtual_combo')) {
+      await applyLabelWish(labelMaterialId, isAddBatchMode.value ? createdBatchIds ?? [followUpBatchId ?? ''] : null)
+    }
 
     // Esswaren: bereits über Aktivität/Camp/Event bezahlt — keine Buchhaltungs-Kostenbuchung
     if (

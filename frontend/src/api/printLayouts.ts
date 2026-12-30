@@ -5,7 +5,7 @@ import type { PrintCatalogScope, PrintCatalogStatus, PrintMedia } from './printC
 export type PrintLayoutField = {
   id: string
   type: 'qr' | 'text'
-  key: 'label' | 'public_url' | 'public_code'
+  key: 'label' | 'public_url' | 'public_code' | 'contents'
   x: number
   y: number
   w: number
