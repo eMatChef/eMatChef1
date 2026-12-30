@@ -269,6 +269,7 @@
               </div>
             </div>
 
+            <AutoSaveInlineScope :disabled="!canManageMaterials">
             <div class="section-card">
               <h2 class="section-title">{{ t('common.material') }}</h2>
               
@@ -286,6 +287,7 @@
                     v-model="formData.category_id"
                     :baseline="savedFormBaselines.category_id"
                     :label="t('components.materialDetail.labelCategory')"
+                    :display-value="getCategoryPath()"
                     :save="(v) => saveMaterialField('category_id', v)"
                   >
                     <template #default="{ onFocus, onBlur, onChange }">
@@ -306,7 +308,16 @@
                     :baseline="savedFormBaselines.manufacturer"
                     :label="t('common.manufacturer')"
                     :save="(v) => saveMaterialField('manufacturer', v)"
-                  />
+                  >
+                    <template #default="{ inputId, onChange }">
+                      <MaterialManufacturerInput
+                        v-model="formData.manufacturer"
+                        :department-id="departmentId"
+                        :input-id="inputId"
+                        @change="onChange"
+                      />
+                    </template>
+                  </AutoSaveField>
                   
                   <AutoSaveField
                     v-if="!(formData.is_food || material.is_food)"
@@ -424,7 +435,7 @@
               </template>
             </div>
 
-            <div v-if="!isVirtualComboView" class="section-card">
+            <div v-if="!isVirtualComboView" class="section-card autosave-inline-section">
               <h2 class="section-title">{{ t('components.materialDetail.sectionDetails') }}</h2>
               <p v-if="isMeterStockMaterial" class="section-hint">
                 {{ t('components.materialDetail.lengthRequiredForMeterHint') }}
@@ -470,6 +481,7 @@
                   v-model="formData.warranty_until"
                   :baseline="savedFormBaselines.warranty_until"
                   :label="t('components.materialDetail.labelWarranty')"
+                  :display-value="formData.warranty_until ? formatDate(formData.warranty_until) : ''"
                   type="date"
                   :save="(v) => saveMaterialField('warranty_until', v)"
                 />
@@ -506,7 +518,7 @@
             <!-- Verpackungseinheit (Stück oder Meter: m pro VE) — nicht bei Esswaren -->
             <div
               v-if="!isVirtualComboView && !(formData.is_food || material.is_food)"
-              class="section-card"
+              class="section-card autosave-inline-section"
             >
               <h2 class="section-title">{{ t('components.materialDetail.sectionPackaging') }}</h2>
               <p class="section-hint">{{
@@ -575,7 +587,7 @@
               </p>
             </div>
 
-            <div v-if="!isVirtualComboView" class="section-card">
+            <div v-if="!isVirtualComboView" class="section-card autosave-inline-section">
               <h2 class="section-title">{{ t('components.materialDetail.sectionPackDimensions') }}</h2>
               <p class="section-hint">{{ t('components.materialDetail.packDimensionsHint') }}</p>
               <div class="form-grid">
@@ -609,6 +621,7 @@
               </div>
             </div>
 
+            </AutoSaveInlineScope>
           </section>
           </v-tabs-window-item>
 
@@ -1507,6 +1520,7 @@
                 @apply="onRentalCalculatorApply"
               />
               
+              <AutoSaveInlineScope :disabled="!canManageMaterials">
               <div class="form-grid">
                 <AutoSaveField
                   v-model="formData.rental_price_day"
@@ -1592,6 +1606,7 @@
                 span-class="form-group span-full mt-4"
                 :save="(v) => saveMaterialField('rental_notes', v)"
               />
+              </AutoSaveInlineScope>
                 </div>
               </div>
               </div>
@@ -2405,8 +2420,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onActivated, onMounted, onDeactivated, watch, nextTick } from 'vue'
-import { useRouter, useRoute } from 'vue-router'
+import { ref, reactive, computed, onActivated, onBeforeUnmount, onMounted, onDeactivated, watch, nextTick } from 'vue'
+import { onBeforeRouteLeave, onBeforeRouteUpdate, useRouter, useRoute } from 'vue-router'
 import {
   getMaterial,
   getMaterials,
@@ -2480,7 +2495,13 @@ import MaterialConsumablePricingPanel from '@/components/material/MaterialConsum
 import LogHistoryPanel from '@/components/log/LogHistoryPanel.vue'
 import MaterialMovementsPanel from '@/components/material/MaterialMovementsPanel.vue'
 import { DepartmentPermission, useDepartmentPermissions } from '@/composables/useDepartmentPermissions'
-import { AutoSaveField, useFormFieldBaselines } from '@/components/common/autoSave'
+import {
+  AutoSaveField,
+  AutoSaveInlineScope,
+  normalizeAutoSaveValue,
+  useFormFieldBaselines,
+  type AutoSaveFieldValue,
+} from '@/components/common/autoSave'
 import { normalizeMaterialMetricInput } from '@/utils/materialMetricUnits'
 import {
   applyMaterialUnitSuffixToName,
@@ -2502,6 +2523,7 @@ import { comboPartsText } from '@/utils/workshopComboParts'
 import { useI18n } from 'vue-i18n'
 import BatchModal from '@/components/material/BatchModal.vue'
 import MaterialDetailStockUnitField from '@/components/material/MaterialDetailStockUnitField.vue'
+import MaterialManufacturerInput from '@/components/material/MaterialManufacturerInput.vue'
 import MaterialWeightAutoSaveField from '@/components/material/MaterialWeightAutoSaveField.vue'
 import MaterialStockBatchesDataTable from '@/components/material/MaterialStockBatchesDataTable.vue'
 import MaterialSerialBatchesDataTable from '@/components/material/MaterialSerialBatchesDataTable.vue'
@@ -3560,7 +3582,15 @@ async function persistConsumableFoodFlags(): Promise<void> {
   }
 }
 
-async function saveMaterialField(field: MaterialFormField, value: unknown): Promise<void> {
+const pendingFieldSaves = new Set<Promise<void>>()
+
+function saveMaterialField(field: MaterialFormField, value: unknown): Promise<void> {
+  const save = persistMaterialField(field, value).finally(() => pendingFieldSaves.delete(save))
+  pendingFieldSaves.add(save)
+  return save
+}
+
+async function persistMaterialField(field: MaterialFormField, value: unknown): Promise<void> {
   if (!canManageMaterials.value) return
   const m = material.value
   if (!m?.id) return
@@ -3608,15 +3638,58 @@ async function saveMaterialField(field: MaterialFormField, value: unknown): Prom
     if (newName !== formData.name.trim()) payload.name = newName
   }
 
+  const sentInput = formData[field]
   const updated = await updateMaterial(props.materialId, payload)
+  const currentInput = formData[field]
   applyMaterialSoftUpdate(updated, field)
   if (payload.name) {
     assignFormFieldFromMaterial('name', updated)
     syncSavedFormBaselineFor('name')
     patchOriginalFormField('name')
   }
+  // Während des Speicherns weitergetippt: neue Eingabe behalten, der nächste Autosave übernimmt sie.
+  if (currentInput !== sentInput) Object.assign(formData, { [field]: currentInput })
   emit('updated', updated)
   historyPanel.value?.reload()
+}
+
+function hasUnsavedInput(): boolean {
+  // Der Mietrechner (Objekt) speichert selbst und kann Vorgaben ohne Eingabe setzen.
+  const isObject = (v: unknown) => v != null && typeof v === 'object'
+  const differs = (form: Record<string, unknown>, saved: Record<string, unknown>) =>
+    Object.keys(form).some(
+      (key) =>
+        !isObject(form[key]) &&
+        !isObject(saved[key]) &&
+        normalizeAutoSaveValue(form[key] as AutoSaveFieldValue) !==
+          normalizeAutoSaveValue(saved[key] as AutoSaveFieldValue),
+    )
+  return differs(formData, savedFormBaselines) || differs(containerEditorForm, containerEditorBaselines)
+}
+
+/** Laufendes Speichern abwarten; nur was danach noch offen ist, braucht eine Rückfrage. */
+async function confirmLeave(): Promise<boolean> {
+  await Promise.allSettled([...pendingFieldSaves])
+  if (!hasUnsavedInput()) return true
+  const leave = await confirmDialog({
+    title: t('layout.confirm.unsavedTitle'),
+    message: t('components.materialDetail.leaveUnsavedMessage'),
+    confirmText: t('components.materialDetail.leaveUnsavedConfirm'),
+    cancelText: t('layout.confirm.back'),
+    variant: 'warning',
+  })
+  if (leave) {
+    Object.assign(formData, JSON.parse(JSON.stringify(savedFormBaselines)))
+    Object.assign(containerEditorForm, containerEditorBaselines)
+  }
+  return leave
+}
+
+onBeforeRouteLeave(confirmLeave)
+onBeforeRouteUpdate((to) => String(to.params.materialId ?? '') === props.materialId || confirmLeave())
+
+function onBeforeUnload(event: BeforeUnloadEvent) {
+  if (pendingFieldSaves.size > 0 || hasUnsavedInput()) event.preventDefault()
 }
 
 async function saveContainerEditorField(
@@ -6665,7 +6738,10 @@ async function loadSparePartsCategoryId() {
   }
 }
 
+onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload))
+
 onMounted(() => {
+  window.addEventListener('beforeunload', onBeforeUnload)
   void Promise.all([loadMaterial(), loadCategories(), loadRentalDefaults(), loadSparePartsCategoryId()])
 })
 </script>

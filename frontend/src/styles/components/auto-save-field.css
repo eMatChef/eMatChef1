@@ -360,3 +360,85 @@
 .autosave-field:not(.autosave-checkbox-field) {
   margin-bottom: 6px;
 }
+
+/* AutoSaveInlineScope: Anzeige zuerst, Knopf oben rechts auf dem Rahmen */
+.autosave-inline-toggle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 0 12px auto;
+  padding: 4px 8px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-primary, #059669);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.autosave-inline-toggle:hover {
+  background: var(--color-surface-muted, #f3f4f6);
+}
+
+/* Karten, in denen gerade kein Feld sichtbar ist */
+.autosave-inline-section:not(:has(.autosave-field)) {
+  display: none;
+}
+
+.autosave-display {
+  min-height: 48px;
+  padding: 14px 12px 10px;
+  border: 1px solid var(--color-border, #d1d5db);
+  border-radius: 8px;
+  box-sizing: border-box;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--color-text, #111827);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.autosave-display.is-empty {
+  color: var(--color-text-muted, #6b7280);
+}
+
+.autosave-field.is-inline .autosave-append {
+  top: 0;
+  bottom: auto;
+  transform: translateY(-50%);
+}
+
+.autosave-action--inline {
+  background: #fff;
+  color: var(--color-text-muted, #6b7280);
+  border: 1px solid var(--color-border, #d1d5db);
+}
+
+.autosave-action--inline.is-save {
+  color: var(--color-primary, #059669);
+  border-color: var(--color-primary-light, #10b981);
+}
+
+.autosave-action--inline:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+/* Plus im Feld statt daneben (Hersteller aus dem Kontaktbuch) */
+.autosave-field.is-inline .department-address-autocomplete {
+  position: relative;
+}
+
+.autosave-field.is-inline .department-address-autocomplete .form-input {
+  padding-right: 44px;
+}
+
+.autosave-field.is-inline .department-address-autocomplete .add-inline-btn {
+  position: absolute;
+  right: 8px;
+  bottom: 6px;
+  width: 30px;
+  height: 30px;
+  min-height: 30px;
+}

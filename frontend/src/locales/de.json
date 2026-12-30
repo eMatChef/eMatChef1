@@ -1793,7 +1793,9 @@
       "saved": "Gespeichert",
       "error": "Speichern fehlgeschlagen",
       "retry": "Erneut speichern",
-      "cancel": "Änderung verwerfen"
+      "cancel": "Änderung verwerfen",
+      "showEmpty": "Weitere Felder anzeigen",
+      "hideEmpty": "Leere Felder ausblenden"
     },
     "retry": "Erneut versuchen",
     "closeAria": "Schließen",
@@ -9038,6 +9040,11 @@
       "enterKg": "kg eingeben"
     },
     "materialDetail": {
+      "manufacturerSearchPlaceholder": "Im Kontaktbuch suchen …",
+      "manufacturerAddTitle": "Neuen Hersteller im Kontaktbuch anlegen",
+      "errLoadManufacturers": "Hersteller aus dem Kontaktbuch konnten nicht geladen werden.",
+      "leaveUnsavedMessage": "Mindestens eine Eingabe ist noch nicht gespeichert. Seite trotzdem verlassen und die Eingabe verwerfen?",
+      "leaveUnsavedConfirm": "Verlassen",
       "backToList": "Zurück zur Liste",
       "userReadOnlyNoFields": "Keine weiteren Angaben hinterlegt.",
       "refKisteLoanHint": "Diese Kiste bzw. dieser Container gehört fix dazu und geht beim Ausleihen mit.",

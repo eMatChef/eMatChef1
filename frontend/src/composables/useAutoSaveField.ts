@@ -207,6 +207,7 @@ export function useAutoSaveField(options: UseAutoSaveFieldOptions) {
   }
 
   async function trySave(explicitValue?: AutoSaveFieldValue) {
+    clearDebounce()
     if (isDisabled.value) {
       isPreSaving.value = false
       return

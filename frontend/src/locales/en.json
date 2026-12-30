@@ -1541,7 +1541,9 @@
       "saved": "Saved",
       "error": "Save failed",
       "retry": "Try again",
-      "cancel": "Discard change"
+      "cancel": "Discard change",
+      "showEmpty": "Show more fields",
+      "hideEmpty": "Hide empty fields"
     },
     "retry": "Try again",
     "closeAria": "Close",
@@ -7155,6 +7157,11 @@
       "enterKg": "Enter kg"
     },
     "materialDetail": {
+      "manufacturerSearchPlaceholder": "Search contacts …",
+      "manufacturerAddTitle": "Add new manufacturer to contacts",
+      "errLoadManufacturers": "Could not load manufacturers from the contacts.",
+      "leaveUnsavedMessage": "At least one entry has not been saved yet. Leave the page anyway and discard it?",
+      "leaveUnsavedConfirm": "Leave",
       "backToList": "Back to list",
       "userReadOnlyNoFields": "No further details on file.",
       "refKisteLoanHint": "This box or container is always included and goes with the item when it is borrowed.",
