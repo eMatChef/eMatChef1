@@ -104,6 +104,14 @@
             variant="secondary"
             size="small"
             class="activity-header-action-btn"
+            @click="showPackListPrintDialog = true"
+          >
+            {{ t('activities.packListPrint.action') }}
+          </EButton>
+          <EButton
+            variant="secondary"
+            size="small"
+            class="activity-header-action-btn"
             @click="handleClose"
           >
             {{ t('activities.detail.close') }}
@@ -831,6 +839,7 @@
       @close="closeActivityQrActionModal"
       @print="handleActivityQrPrint"
     />
+    <ActivityPackListPrintDialog v-model="showPackListPrintDialog" :activity-id="activityId" />
   </div>
 </template>
 
@@ -940,6 +949,7 @@ import {
 import type { PackStage } from '@/components/activities/packStageQuantities'
 import { resolveActivityPrimaryChargeTarget } from '@/utils/activityChargeTarget'
 import { EButton, EDialog } from '@/components/form/base'
+import ActivityPackListPrintDialog from '@/components/activities/ActivityPackListPrintDialog.vue'
 import ELoadingState from '@/components/layout/ELoadingState.vue'
 
 defineOptions({ name: 'ActivityDetailView' })
@@ -987,6 +997,7 @@ function mergeActivityQuery(updates: Record<string, string | undefined>) {
 const toast = useToast()
 const { confirm: confirmDialog } = useConfirm()
 const { openPrint } = usePrintJob()
+const showPackListPrintDialog = ref(false)
 const smAndUp = useSmAndUp()
 const detailDisplayClasses = useDisplayHostClasses('activity-detail-view')
 const pageHeadStore = usePageHeadStore()

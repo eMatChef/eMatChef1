@@ -296,6 +296,18 @@ export async function getActivity(activityId: string, departmentId?: string | nu
   return data
 }
 
+/** Packliste als A4-PDF */
+export async function fetchActivityPackListPdf(
+  activityId: string,
+  options: { sort: 'location' | 'category'; parts: boolean; signatures: boolean },
+): Promise<Blob> {
+  const { data } = await apiClient.get<Blob>(`/api/activities/${activityId}/pack-list-pdf`, {
+    params: { sort: options.sort, parts: options.parts ? 1 : 0, signatures: options.signatures ? 1 : 0 },
+    responseType: 'blob',
+  })
+  return data
+}
+
 export async function ensureActivityPublicCode(activityId: string): Promise<ActivityDetail> {
   const { data } = await apiClient.post<ActivityDetail>(`/api/activities/${activityId}/public-code`)
   return data
