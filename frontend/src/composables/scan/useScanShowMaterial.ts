@@ -3,6 +3,7 @@ import { useRouter } from 'vue-router'
 import { getStorageOverview, type StorageOverviewRack } from '@/api/storageLocations'
 import { useToast } from '@/composables/useToast'
 import { resolveScanInput } from '@/composables/scan/useScanResolve'
+import { useUnassignedLabelScan } from '@/composables/scan/useUnassignedLabelScan'
 import {
   navigateToAppActivityDetail,
   navigateToAppMaterialDetail,
@@ -38,6 +39,7 @@ export function useScanShowMaterial(deps: {
   const router = useRouter()
   const toast = useToast()
   const { t } = useI18n()
+  const handleUnassignedLabel = useUnassignedLabelScan()
 
   function noMatch(): void {
     toast.error(t('materialsView.scan.noMatch'))
@@ -53,6 +55,8 @@ export function useScanShowMaterial(deps: {
       noMatch()
       return
     }
+
+    if (handleUnassignedLabel(result, departmentId)) return
 
     switch (result.kind) {
       case 'empty':

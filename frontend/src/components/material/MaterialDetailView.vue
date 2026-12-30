@@ -1882,6 +1882,7 @@
       :reference-purchase-unit-chf="material.reference_purchase_unit_chf"
       :unit-price-optional="isRepairPartMaterial"
       :is-food="!!(material.is_food || formData.is_food)"
+      :initial-label-code="newBatchLabelCode"
       :combo-storage-context="editingBatchComboContext"
       @close="closeBatchModal"
       @saved="handleBatchSaved"
@@ -6286,7 +6287,23 @@ function navigateToCombo(comboId: string) {
   router.push(`/${props.departmentId}/dep/materials/${comboId}`)
 }
 
+/** Gescanntes, freies Etikett (`?new_batch_label=…`): Dialog für eine neue Charge mit diesem Code öffnen. */
+const newBatchLabelCode = ref('')
+watch(
+  () => (isLoading.value ? '' : normalizeQueryString(route.query.new_batch_label)),
+  (code) => {
+    if (!code || route.params.materialId !== props.materialId) return
+    const q = { ...route.query }
+    delete q.new_batch_label
+    void router.replace({ path: route.path, query: q })
+    openAddBatchModal()
+    newBatchLabelCode.value = code
+  },
+  { immediate: true },
+)
+
 function openAddBatchModal() {
+  newBatchLabelCode.value = ''
   editingBatch.value = null
   showBatchModal.value = true
 }

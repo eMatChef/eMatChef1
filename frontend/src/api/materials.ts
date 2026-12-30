@@ -316,6 +316,8 @@ export interface Material {
 // Seriennummer-Eintrag für serialisierte Materialien
 export interface SerialNumberEntry {
   serial_number: string
+  /** Vorgedrucktes Etikett aus dem Vorrat */
+  public_code?: string
   label?: string
   notes?: string
   ean?: string | null
@@ -339,6 +341,8 @@ export interface CreateMaterialRequest {
   tracking_type?: 'serialized' | 'bulk' | null
   
   // Initialer Batch (für Massenartikel)
+  /** Vorgedrucktes Etikett aus dem Vorrat; leer = Code entsteht automatisch */
+  public_code?: string
   initial_qty?: number
   initial_acquired_on?: string
   initial_expiry_date?: string
@@ -674,6 +678,8 @@ export async function lookupMaterialByScanCode(
 
 export interface AddBatchRequest {
   qty: number
+  /** Vorgedrucktes Etikett aus dem Vorrat; leer = Code entsteht automatisch */
+  public_code?: string
   acquired_on?: string
   expiry_date?: string | null
   unit_price?: string | null
@@ -695,7 +701,7 @@ export interface AddBatchRequest {
   allocations?: { rack_id?: string; slot_id?: string; container_batch_id?: string; qty: number }[]
   // Serialisiert + qty > 1:
   serial_numbers?: string[]
-  serial_entries?: { serial_number: string; label?: string; ean?: string; barcode_tag?: string; is_container?: boolean }[]
+  serial_entries?: { serial_number: string; public_code?: string; label?: string; ean?: string; barcode_tag?: string; is_container?: boolean }[]
   serial_prefix?: string
   start_number?: number
   pad_length?: number

@@ -12,7 +12,7 @@ export type ScanTarget =
   | { kind: 'ga_pack'; packId: string }
   | { kind: 'ga_place'; placeId: string }
   | { kind: 'other'; type: QrType }
-  | { kind: 'none'; reason: 'invalid' | 'unknown' | 'revoked' | 'inactive' | 'rate_limited' | 'foreign'; response: QrResolveResponse }
+  | { kind: 'none'; reason: 'invalid' | 'unknown' | 'revoked' | 'inactive' | 'reserved' | 'rate_limited' | 'foreign'; response: QrResolveResponse }
 
 const STORAGE_LEVEL: Partial<Record<QrType, 'l' | 'r' | 's'>> = {
   storage_address: 'l',
@@ -32,8 +32,7 @@ function legacyShape(response: QrResolveResponse): Record<string, unknown> {
 
 export function toScanTarget(response: QrResolveResponse, departmentId: string): ScanTarget {
   if (response.state !== 'ok') {
-    const reason = response.state === 'invalid' || response.state === 'unknown' || response.state === 'revoked' || response.state === 'inactive' || response.state === 'rate_limited' ? response.state : 'unknown'
-    return { kind: 'none', reason, response }
+    return { kind: 'none', reason: response.state, response }
   }
   if (response.view !== 'internal' || response.department?.id !== departmentId || !response.type) {
     return { kind: 'none', reason: 'foreign', response }

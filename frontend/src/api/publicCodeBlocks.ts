@@ -26,3 +26,20 @@ export async function reservePublicCodeBlock(payload: { department_id: string; l
 export async function releasePublicCodeBlock(id: string): Promise<void> {
   await apiClient.post(`/api/admin/public-code-blocks/${encodeURIComponent(id)}/release`)
 }
+
+/** Freie Etiketten, die sich sofort zuordnen lassen (nur freigegebene Blöcke). Ohne Recht oder bei Fehlern 0. */
+export async function countFreeLabels(departmentId: string): Promise<number> {
+  try {
+    const { data } = await apiClient.get<PublicCodeBlock[]>(`/api/departments/${encodeURIComponent(departmentId)}/public-code-blocks`)
+    return data.reduce((sum, block) => sum + (block.released_at ? block.free : 0), 0)
+  } catch {
+    return 0
+  }
+}
+
+export async function assignLabelToBatch(
+  departmentId: string,
+  payload: { code: string; batch_id: string; replace_existing?: boolean },
+): Promise<void> {
+  await apiClient.post(`/api/departments/${encodeURIComponent(departmentId)}/public-code-blocks/assign`, payload)
+}

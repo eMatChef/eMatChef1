@@ -70,6 +70,13 @@
               </div>
             </div>
 
+            <div v-if="scannedLabelCode" class="selected-material-banner scanned-label-banner">
+              <p>{{ labelBannerText }}</p>
+              <button v-if="!isAddBatchMode" type="button" class="btn-secondary btn-sm" @click="showAssignLabel = true">
+                {{ t('components.labelScan.toExisting') }}
+              </button>
+            </div>
+
             <!-- SCHRITT 0: Erstellmodus wählen (inline für zuverlässige Anzeige) -->
             <div v-if="shouldRenderCreationMode" class="wizard-start-block" data-step="creation_mode">
               <div class="step-header">
@@ -1735,6 +1742,9 @@
                   </div>
                   </div>
 
+                  <div v-if="showLabelField && formData.tracking_type !== 'serialized'" class="form-row">
+                    <LabelScanField v-model="formData.label_code" :department-id="departmentId" class="form-group span-full" />
+                  </div>
                   <div
                     v-if="formData.tracking_type !== 'serialized'"
                     class="form-row"
@@ -1757,7 +1767,10 @@
                         {{ t('components.materialDetail.labelEan') }}
                         <span class="optional">{{ t('components.materialDetail.optionalShort') }}</span>
                       </label>
-                      <input v-model="formData.ean" type="text" class="form-input" :placeholder="t('components.batchModal.eanPlaceholder')" />
+                      <div class="ean-scan-row">
+                        <input v-model="formData.ean" type="text" class="form-input" :placeholder="t('components.batchModal.eanPlaceholder')" />
+                        <ScanButton mode="1d" :aria-label="t('components.labelScan.scanEan')" @detected="formData.ean = $event" />
+                      </div>
                     </div>
                   </div>
 
@@ -1921,6 +1934,12 @@
                               :placeholder="t('components.materialCreateWizard.phInstanceLabelExample')"
                             />
                           </div>
+                          <LabelScanField
+                            v-if="showLabelField"
+                            v-model="entry.label_code"
+                            :department-id="departmentId"
+                            class="form-group serial-card__field"
+                          />
                           <div class="form-group serial-card__field">
                             <label>{{ t('components.materialDetail.labelCode') }}</label>
                             <input
@@ -3184,6 +3203,14 @@
     </div>
   </Teleport>
 
+  <AssignLabelDialog
+    v-if="scannedLabelCode"
+    v-model="showAssignLabel"
+    :department-id="departmentId"
+    :code="scannedLabelCode"
+    @done="handleClose"
+  />
+
   <EDialog
     v-model="stockLengthDialogOpen"
     :max-width="400"
@@ -3316,6 +3343,11 @@ import { useSupplierPicker } from '@/composables/useSupplierPicker'
 import { unitPriceFromPackSaleChf } from '@/utils/packPricing'
 import { buildMaterialWizardPrefillFromMaterial } from '@/utils/materialWizardPrefill'
 import { ONBOARDING_TOUR_QUERY, ONBOARDING_TOUR_STEP_QUERY } from '@/config/onboardingTours'
+import { countFreeLabels } from '@/api/publicCodeBlocks'
+import ScanButton from '@/components/common/scan/ScanButton.vue'
+import AssignLabelDialog from '@/components/material/AssignLabelDialog.vue'
+import LabelScanField from '@/components/material/LabelScanField.vue'
+import { formatForPrint } from '@/utils/publicCodeFormat'
 import '@/styles/material-wizard.css'
 
 const route = useRoute()
@@ -3330,12 +3362,15 @@ const props = withDefaults(
     prefillFromMaterialId?: string | null
     prefillForceTrackingType?: 'bulk' | 'serialized'
     prefillSourceNote?: string
+    /** Gescanntes, freies Etikett: wird der ersten Charge bzw. Einheit zugeordnet */
+    initialLabelCode?: string
   }>(),
   {
     excludeRepairPartsCategory: false,
     prefillFromMaterialId: null,
     prefillForceTrackingType: undefined,
     prefillSourceNote: '',
+    initialLabelCode: '',
   },
 )
 
@@ -4240,6 +4275,8 @@ const formData = reactive({
   notes: '',
   // Details (wie in MaterialDetailView)
   barcode_tag: '' as string,
+  /** Vorgedrucktes Etikett aus dem Vorrat */
+  label_code: '' as string,
   description: '' as string,
   model: '' as string,
   ean: '' as string,
@@ -4312,6 +4349,8 @@ interface SerialNumberEntry extends SerialEntry {
   barcode_tag: string
   /** Hersteller-/Fremdcode / EAN (scanbar) */
   ean: string
+  /** Vorgedrucktes Etikett aus dem Vorrat */
+  label_code: string
   /** Diese Instanz ist ein Behälter (erscheint in Container-Listen) */
   is_container: boolean
 }
@@ -4337,10 +4376,33 @@ const {
   onSerialScannerError,
   resetSerialEntries,
 } = useSerialEntries<SerialNumberEntry>({
-  createEntry: (base) => ({ ...base, barcode_tag: '', ean: '', is_container: serialAllAsContainers.value }),
+  createEntry: (base) => ({ ...base, barcode_tag: '', ean: '', label_code: '', is_container: serialAllAsContainers.value }),
   preferredStorageAddressId: getPreferredStorageAddressId,
   defaultPrefix: () => suggestedSerialPrefix.value,
   appendRowAfterScan: true,
+})
+
+const freeLabelCount = ref(0)
+/** Etikett, das den Wizard geöffnet hat; leer, sobald es verbraucht ist. */
+const scannedLabelCode = ref(props.initialLabelCode)
+const showAssignLabel = ref(false)
+const showLabelField = computed(() => !formData.is_food && (freeLabelCount.value > 0 || !!scannedLabelCode.value))
+const labelBannerText = computed(() => {
+  if (formData.is_food) return t('components.labelScan.food')
+  if (!isAddBatchMode.value && creationMode.value && creationMode.value !== 'individual') return t('components.labelScan.combo')
+  return t('components.labelScan.scanned', { code: formatForPrint(scannedLabelCode.value) })
+})
+// Serialisiert gehört das Etikett zur ersten Einheit, sonst zur Charge.
+watch([() => formData.tracking_type, () => serialNumbers.value.length], ([tracking]) => {
+  const first = serialNumbers.value[0]
+  if (!first) return
+  if (tracking === 'serialized' && formData.label_code && !first.label_code) {
+    first.label_code = formData.label_code
+    formData.label_code = ''
+  } else if (tracking === 'bulk' && first.label_code && !formData.label_code) {
+    formData.label_code = first.label_code
+    first.label_code = ''
+  }
 })
 const showExpiryDateForNonFood = ref(false)
 const serialAllAsContainers = ref(false)
@@ -5414,6 +5476,7 @@ function resetForm(options: { restoreStockPrefs?: boolean } = {}) {
   formData.invoice_number = ''
   formData.notes = ''
   formData.barcode_tag = ''
+  formData.label_code = ''
   formData.description = ''
   formData.model = ''
   formData.ean = ''
@@ -7166,6 +7229,7 @@ async function handleSubmit() {
         expiry_date: expiryDatePayload || null,
         unit_price: resolveWizardStoredUnitPrice(),
         supplier_id: formData.supplier_id || null,
+        public_code: showLabelField.value ? formData.label_code || undefined : undefined,
         ean: formData.ean || null,
         barcode_tag: formData.barcode_tag || null,
         ...(formData.split_allocations && hasRelevantAllocationRows.value && allocationSumValid.value && !hasInvalidAllocationRows.value
@@ -7489,9 +7553,11 @@ async function handleSubmit() {
       // Bei serialisierten Artikeln: Seriennummern mitsenden
       if (formData.tracking_type === 'serialized' && serialNumbers.value.length > 0) {
         payload.serial_numbers = serialNumbers.value
-          .filter(s => s.serial_number.trim())
+          // Etikett ohne Seriennummer mitsenden: das Backend meldet den Fehler, statt es still wegzulassen.
+          .filter(s => s.serial_number.trim() || s.label_code.trim())
           .map(s => ({
             serial_number: s.serial_number.trim(),
+            public_code: s.label_code.trim() || undefined,
             label: s.label?.trim() || '',
             notes: s.notes || '',
             barcode_tag: s.barcode_tag?.trim() || null,
@@ -7506,6 +7572,7 @@ async function handleSubmit() {
       } else {
         // Bei Massenartikeln: normale Menge
         payload.initial_qty = formData.initial_qty > 0 ? formData.initial_qty : undefined
+        payload.public_code = showLabelField.value ? formData.label_code || undefined : undefined
       }
       
       const material = await createMaterial(payload)
@@ -7545,6 +7612,7 @@ async function handleSubmit() {
     }
 
     toast.success(successMessage)
+    scannedLabelCode.value = ''
 
     // Esswaren: bereits über Aktivität/Camp/Event bezahlt — keine Buchhaltungs-Kostenbuchung
     if (
@@ -7587,6 +7655,7 @@ async function handleSubmit() {
 
 watch(() => props.modelValue, (val) => {
   if (!val) return
+  scannedLabelCode.value = props.initialLabelCode
   void initializeOnOpen()
 })
 
@@ -7668,6 +7737,8 @@ async function initializeOnOpen(): Promise<void> {
   await nextTick()
   if (runId !== openInitRunId) return
   scrollCreationModeIntoView()
+  formData.label_code = scannedLabelCode.value
+  void countFreeLabels(props.departmentId).then((count) => { freeLabelCount.value = count })
 
   await loadData()
   if (runId !== openInitRunId) return

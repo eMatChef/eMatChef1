@@ -110,6 +110,10 @@ final class PublicCodeBlockService
                 throw new BadRequestHttpException('Diese Charge kann keinen Code erhalten (gelöscht oder ohne Seriennummer)');
             }
 
+            if ($material->getIsFood()) {
+                throw new BadRequestHttpException('Lebensmittel nutzen den Barcode der Packung, kein Etikett');
+            }
+
             $previous = $this->entityManager->getRepository(PublicCode::class)->findOneBy([
                 'entityType' => PublicCodeService::ENTITY_BATCH,
                 'entityId' => $batch->getId(),

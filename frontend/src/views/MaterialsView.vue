@@ -362,6 +362,7 @@
       :key="wizardOpenKey"
       v-model="showCreateWizard"
       :department-id="currentDepartmentId"
+      :initial-label-code="wizardLabelCode"
       @created="handleMaterialCreated"
     />
   </div>
@@ -535,6 +536,8 @@ const foodSoonDayOptions = FOOD_SOON_DAY_OPTIONS
 
 // Wizard State
 const showCreateWizard = ref(false)
+/** Gescanntes, freies Etikett (`?new=1&label=…`), das der Wizard zuordnet. */
+const wizardLabelCode = ref('')
 const wizardOpenNonce = ref(0)
 const wizardOpenKey = computed(() => `${currentDepartmentId.value}-${wizardOpenNonce.value}`)
 const materialJustCreated = ref(false)
@@ -986,7 +989,8 @@ function enforceUserMaterialsListRoute(): void {
   })
 }
 
-function openCreateWizard(opts?: { linkAsComboComponentTo?: string }) {
+function openCreateWizard(opts?: { linkAsComboComponentTo?: string; labelCode?: string }) {
+  wizardLabelCode.value = opts?.labelCode ?? ''
   wizardOpenNonce.value += 1
   pendingCompositionParentId.value = opts?.linkAsComboComponentTo ?? null
   showCreateWizard.value = true
@@ -1179,10 +1183,12 @@ watch(
   (val) => {
     if (val === '1') {
       const q = { ...route.query }
+      const labelCode = typeof q.label === 'string' ? q.label : ''
       delete q.new
+      delete q.label
       router.replace({ path: route.path, query: q })
       if (canManageMaterials.value && !showCreateWizard.value) {
-        openCreateWizard()
+        openCreateWizard({ labelCode })
       }
     }
   },
