@@ -2276,6 +2276,7 @@
     "buyHint": "Mit fertig gedruckten Etiketten erfasst du Material per Scan.",
     "buyLink": "Etiketten kaufen",
     "buyHide": "Hinweis ausblenden",
+    "empty": "Zurzeit sind keine Etiketten im Angebot.",
     "status": {
       "submitted": "Bestellt",
       "accepted": "In Arbeit",
@@ -3029,6 +3030,16 @@
     "homeTitle": "Shop",
     "department": "Bestellen für",
     "departmentHint": "Wähle, für welches Department du bestellst.",
+    "tiles": {
+      "labels": "eMatChef Etiketten",
+      "labelsHint": "Fertig gedruckte Etiketten mit QR-Code",
+      "suppliers": "Lieferanten",
+      "suppliersHint": "Katalog, Vorlagen und Lieferungen",
+      "resale": "Weiterverkauf",
+      "resaleHint": "Material aus Grossanlässen",
+      "deliveries": "{n} offene Lieferung | {n} offene Lieferungen",
+      "shops": "{n} offener Shop | {n} offene Shops"
+    },
     "loginHint": "Angemeldet bestellen Materialchefs und Departmentchefs hier auch Etiketten und Artikel von Lieferanten.",
     "toMaterials": "Material in der App ansehen",
     "title": "Lieferanten",

@@ -2,24 +2,41 @@
   <div class="shop-home" :class="{ 'shop-home--wide': eligible.length }">
     <template v-if="eligible.length">
       <h1 class="public-title">{{ t('supplierShop.homeTitle') }}</h1>
+      <div class="shop-home__tiles" role="group" :aria-label="t('supplierShop.homeTitle')">
+        <button
+          v-for="tile in tiles"
+          :key="tile.value"
+          type="button"
+          class="shop-tile"
+          :class="{ 'shop-tile--active': tile.value === area }"
+          :aria-pressed="tile.value === area"
+          :data-testid="`shop-tile-${tile.value}`"
+          @click="setQuery({ area: tile.value })"
+        >
+          <v-icon :icon="tile.icon" size="28" aria-hidden="true" />
+          <strong>{{ tile.title }}</strong>
+          <span class="shop-tile__hint">{{ tile.hint }}</span>
+          <span v-if="tile.count" class="shop-tile__count">{{ tile.count }}</span>
+        </button>
+      </div>
       <ESelect
-        v-if="eligible.length > 1"
+        v-if="eligible.length > 1 && area !== 'resale'"
         :model-value="departmentId || null"
         :items="departmentItems"
         :label="t('supplierShop.department')"
         hide-details
         class="shop-home__department"
         data-testid="shop-department"
-        @update:model-value="selectDepartment"
+        @update:model-value="(id: unknown) => setQuery({ department: String(id) })"
       />
-      <p v-if="!departmentId" class="muted">{{ t('supplierShop.departmentHint') }}</p>
-      <template v-else>
-        <LabelShopSection :department-id="departmentId" />
-        <SupplierShopPanel :department-id="departmentId" class="public-card" />
+      <template v-if="area !== 'resale'">
+        <p v-if="!departmentId" class="muted">{{ t('supplierShop.departmentHint') }}</p>
+        <LabelShopSection v-else-if="area === 'labels'" :department-id="departmentId" />
+        <SupplierShopPanel v-else :department-id="departmentId" class="public-card" />
       </template>
     </template>
 
-    <section class="public-card">
+    <section v-if="!eligible.length || area === 'resale'" class="public-card">
       <component :is="eligible.length ? 'h2' : 'h1'" class="public-title">{{ t('grossanlass.shop.public.homeTitle') }}</component>
       <p v-if="loading" role="status">{{ t('common.loading') }}</p>
       <p v-else-if="error" class="error" role="alert">{{ error }}</p>
@@ -40,10 +57,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onMounted, ref } from 'vue'
+import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { getOpenShops, type OpenShop } from '@/api/grossanlassShop'
+import { listDepartmentSupplierDeliveries } from '@/api/supplierDeliveries'
 import { ESelect } from '@/components/form/base'
 import { DepartmentPermission, useDepartmentPermissions } from '@/composables/useDepartmentPermissions'
 import { useAuthStore } from '@/stores/auth'
@@ -51,8 +69,8 @@ import { getAppLoginTarget } from '@/utils/appLoginUrl'
 
 defineOptions({ name: 'ShopHomeView' })
 
-// Startseite des Shop-Hosts: offene Weiterverkäufe für alle, für mw/dc zuerst Etiketten und Lieferanten.
-// Nur Angemeldete mit Recht laden diese beiden Bereiche.
+// Startseite des Shop-Hosts: offene Weiterverkäufe für alle, für mw/dc oben drei Kacheln und darunter das gewählte Angebot.
+// Etiketten und Lieferanten laden nur Angemeldete mit Recht.
 const LabelShopSection = defineAsyncComponent(() => import('@/components/supplier/LabelShopSection.vue'))
 const SupplierShopPanel = defineAsyncComponent(() => import('@/components/supplier/SupplierShopPanel.vue'))
 
@@ -71,14 +89,27 @@ const departmentId = computed(() => {
   if (eligible.value.length === 1) return eligible.value[0].department_id
   return eligible.value.find((d) => d.department_id === route.query.department)?.department_id ?? ''
 })
-function selectDepartment(id: unknown): void {
-  void router.replace({ query: { ...route.query, department: String(id) } })
+function setQuery(query: Record<string, string>): void {
+  void router.replace({ query: { ...route.query, ...query } })
 }
+
+const area = computed(() => (['suppliers', 'resale'].includes(String(route.query.area)) ? String(route.query.area) : 'labels'))
+const openDeliveries = ref(0)
+const tiles = computed(() => [
+  { value: 'labels', icon: 'mdi-qrcode', title: t('supplierShop.tiles.labels'), hint: t('supplierShop.tiles.labelsHint'), count: '' },
+  { value: 'suppliers', icon: 'mdi-truck-delivery-outline', title: t('supplierShop.tiles.suppliers'), hint: t('supplierShop.tiles.suppliersHint'), count: openDeliveries.value ? t('supplierShop.tiles.deliveries', openDeliveries.value) : '' },
+  { value: 'resale', icon: 'mdi-storefront-outline', title: t('supplierShop.tiles.resale'), hint: t('supplierShop.tiles.resaleHint'), count: shops.value.length ? t('supplierShop.tiles.shops', shops.value.length) : '' },
+])
 
 const shops = ref<OpenShop[]>([])
 const loading = ref(true)
 const error = ref('')
 const formatDate = (iso: string) => new Date(iso).toLocaleString(locale.value, { dateStyle: 'medium', timeStyle: 'short' })
+
+watch([departmentId, area], async ([id]) => {
+  const count = id ? await listDepartmentSupplierDeliveries(id, 'submitted').then((r) => r.deliveries.length, () => 0) : 0
+  if (id === departmentId.value) openDeliveries.value = count
+}, { immediate: true })
 
 onMounted(async () => {
   // Link aus der App (mit Department) ohne Sitzung: anmelden und hierher zurück.
@@ -101,6 +132,18 @@ onMounted(async () => {
 .shop-home--wide { width: min(1100px, 100%); }
 .shop-home > :deep(*) { min-width: 0; margin: 0; width: 100%; }
 .shop-home__department { max-width: 420px; }
+.shop-home__tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.shop-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 16px; border: 2px solid #e2e8f0; border-radius: 12px; background: #fff; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.shop-tile:hover { border-color: #94a3b8; }
+.shop-tile:focus-visible { outline: 3px solid #047857; outline-offset: 2px; }
+.shop-tile--active { border-color: #047857; background: #ecfdf5; }
+.shop-tile__hint { color: #475569; font-size: 0.88rem; }
+.shop-tile__count { padding: 2px 8px; border-radius: 999px; background: #dbeafe; color: #1d4ed8; font-size: 0.75rem; font-weight: 600; }
+@media (max-width: 600px) {
+  .shop-home__tiles { gap: 8px; }
+  .shop-tile { align-items: center; padding: 10px 6px; text-align: center; font-size: 0.85rem; overflow-wrap: anywhere; hyphens: auto; }
+  .shop-tile__hint { display: none; }
+}
 .shop__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 .card { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px 16px; }
 .title-link { color: inherit; text-decoration: underline; }

@@ -15,6 +15,8 @@ const mocks = vi.hoisted(() => ({
   rights: [] as string[],
 }))
 vi.mock('@/api/grossanlassShop', () => ({ getOpenShops: mocks.getOpenShops }))
+vi.mock('@/api/supplierDeliveries', () => ({ listDepartmentSupplierDeliveries: () => Promise.resolve({ deliveries: [{}, {}] }) }))
+vi.mock('vuetify/components/VIcon', () => ({ VIcon: { render: () => null } }))
 vi.mock('vue-router', () => ({ useRoute: () => mocks.route, useRouter: () => ({ replace: mocks.replace }) }))
 vi.mock('@/stores/auth', () => ({ useAuthStore: () => ({ ...mocks.auth, loadUserSessionFromCookie: mocks.loadSession }) }))
 vi.mock('@/composables/useDepartmentPermissions', () => ({
@@ -71,12 +73,20 @@ describe('Startseite des Shop-Hosts', () => {
     expect(el.querySelector('[data-testid="shop-none"]')?.textContent).toContain('Zurzeit ist kein Shop geöffnet')
   })
 
-  it('shows labels, suppliers, then resales for the only department with the right', async () => {
+  it('offers three tiles and shows only the chosen area, labels first', async () => {
     login([dept('d1'), dept('d2'), dept('ga', true)], ['d1', 'ga'])
-    const text = (await mount()).textContent ?? ''
-    const order = ['Etiketten:d1', 'Lieferanten:d1', 'Weiterverkauf'].map((part) => text.indexOf(part))
-    expect(order.every((pos) => pos >= 0)).toBe(true)
-    expect([...order].sort((a, b) => a - b)).toEqual(order)
+    const shown = (el: HTMLElement) => ['Etiketten:d1', 'Lieferanten:d1', 'Zurzeit ist kein Shop geöffnet'].filter((part) => el.textContent?.includes(part))
+    const el = await mount()
+    expect(shown(el)).toEqual(['Etiketten:d1'])
+    expect(el.querySelector('[data-testid="shop-tile-labels"]')?.getAttribute('aria-pressed')).toBe('true')
+    const suppliers = el.querySelector<HTMLButtonElement>('[data-testid="shop-tile-suppliers"]')
+    expect(suppliers?.textContent).toContain('2 offene Lieferungen')
+    suppliers?.click()
+    expect(mocks.replace).toHaveBeenCalledWith({ query: { area: 'suppliers' } })
+    mocks.route.query = { area: 'suppliers' }
+    expect(shown(await mount())).toEqual(['Lieferanten:d1'])
+    mocks.route.query = { area: 'resale' }
+    expect(shown(await mount())).toEqual(['Zurzeit ist kein Shop geöffnet'])
   })
 
   it('asks for the department first when there are several and takes it from the address', async () => {
@@ -89,7 +99,8 @@ describe('Startseite des Shop-Hosts', () => {
   it('shows members without the right only the resales', async () => {
     login([dept('d1')], [])
     const el = await mount()
-    expect(el.textContent).not.toContain('Etiketten:')
+    expect(el.querySelector('[data-testid^="shop-tile"]')).toBeNull()
+    expect(el.textContent).toContain('Zurzeit ist kein Shop geöffnet')
     expect(el.querySelector('[data-testid="shop-login-hint"]')).toBeNull()
   })
 
