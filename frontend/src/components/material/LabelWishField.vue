@@ -6,7 +6,7 @@
       <span>{{ t(`labelWish.${option}`) }}</span>
     </label>
     <LabelChoiceFields
-      v-if="wish.kind === 'order'"
+      v-if="wish.kind === 'order' || wish.kind === 'both'"
       :model-value="wish"
       :kind="objectKind"
       :products="products"
@@ -19,8 +19,8 @@
 import type { LabelKind, LabelProduct } from '@/api/labelShop'
 import type { LabelChoice } from '@/print/labelTemplates'
 
-/** `scan` = vorgedrucktes Etikett, `self` = Druckkorb, `order` = Etiketten-Warenkorb */
-export type LabelWishKind = 'scan' | 'self' | 'order' | 'none'
+/** `scan` = vorgedrucktes Etikett, `self` = Druckkorb, `order` = Etiketten-Warenkorb, `both` = Druckkorb und Warenkorb, gleicher Code */
+export type LabelWishKind = 'scan' | 'self' | 'order' | 'both' | 'none'
 export interface LabelWish extends LabelChoice {
   kind: LabelWishKind
   /** Von Hand gewählt: Vorschläge überschreiben das nicht mehr. */
@@ -67,8 +67,8 @@ const { can } = useDepartmentPermissions()
 const name = useId()
 const products = ref<LabelProduct[]>([])
 
-const options = computed(() => (['scan', 'self', 'order', 'none'] as const).filter((option) => (
-  (option !== 'scan' || (props.canScan && !props.food)) && (option !== 'order' || products.value.length > 0)
+const options = computed(() => (['scan', 'self', 'order', 'both', 'none'] as const).filter((option) => (
+  (option !== 'scan' || (props.canScan && !props.food)) && (!['order', 'both'].includes(option) || products.value.length > 0)
 )))
 
 const set = (value: Partial<LabelWish>) => { wish.value = { ...wish.value, ...value, touched: true } }

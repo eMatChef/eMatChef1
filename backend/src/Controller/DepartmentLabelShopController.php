@@ -17,7 +17,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
-/** Bereich «eMatChef» im Shop: Etiketten bestellen, Stand und Vorrat sehen, Eingang bestätigen (Recht `supplier_shop.use`). */
+/** Bereich «eMatChef» im Shop: Angebot, Stand und Vorrat, Etiketten mit Namen auswählen, Eingang bestätigen (Recht `supplier_shop.use`). Bestellt wird im Checkout ({@see DepartmentShopCartController}). */
 #[Route('/api/departments/{departmentId}/label-shop', name: 'api_department_label_shop_')]
 #[IsGranted('ROLE_USER')]
 final class DepartmentLabelShopController extends AbstractController
@@ -34,18 +34,6 @@ final class DepartmentLabelShopController extends AbstractController
     {
         return $this->permissions->deny($user, $departmentId, DepartmentPermission::SUPPLIER_SHOP_USE)
             ?? new JsonResponse($this->orders->shop($departmentId));
-    }
-
-    /** Body: {"product_id": string, "quantity": int, "address": string, "total_cents": int, "copies"?: int} */
-    #[Route('/orders', name: 'order', methods: ['POST'])]
-    public function order(string $departmentId, Request $request, #[CurrentUser] User $user): JsonResponse
-    {
-        $data = json_decode($request->getContent(), true);
-        if (!\is_array($data) || !\is_string($data['product_id'] ?? null) || !\is_int($data['quantity'] ?? null) || !\is_string($data['address'] ?? null) || !\is_int($data['total_cents'] ?? null) || !\is_int($data['copies'] ?? 1)) {
-            return new JsonResponse(['error' => 'product_id, quantity, address und total_cents sind nötig'], 400);
-        }
-
-        return $this->run($user, $departmentId, fn (): array => $this->orders->order($departmentId, $data['product_id'], $data['quantity'], $data['address'], $data['total_cents'], $user, $data['copies'] ?? 1)->toArray(), 201);
     }
 
     #[Route('/orders/{id}/received', name: 'received', methods: ['POST'])]
@@ -113,18 +101,6 @@ final class DepartmentLabelShopController extends AbstractController
 
             return $this->items->cart($departmentId);
         });
-    }
-
-    /** Body: {"address": string, "total_cents": int} */
-    #[Route('/cart/order', name: 'cart_order', methods: ['POST'])]
-    public function orderCart(string $departmentId, Request $request, #[CurrentUser] User $user): JsonResponse
-    {
-        $data = json_decode($request->getContent(), true);
-        if (!\is_array($data) || !\is_string($data['address'] ?? null) || !\is_int($data['total_cents'] ?? null)) {
-            return new JsonResponse(['error' => 'address und total_cents sind nötig'], 400);
-        }
-
-        return $this->run($user, $departmentId, fn (): array => $this->items->order($departmentId, $data['address'], $data['total_cents'], $user)->toArray(), 201);
     }
 
     /** @param \Closure(): array<string, mixed> $action */

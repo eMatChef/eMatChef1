@@ -1,5 +1,5 @@
 <template>
-  <EButton v-if="labels" variant="secondary" :href="getLabelCartUrl(departmentId)" target="_blank" rel="noopener">
+  <EButton v-if="labels" variant="secondary" :href="getShopCartUrl(departmentId)" target="_blank" rel="noopener">
     <v-icon icon="mdi-cart-outline" start size="20" />
     {{ t('namedLabels.cartButton', { count: labels }) }}
   </EButton>
@@ -11,7 +11,7 @@ import { useI18n } from 'vue-i18n'
 import { getLabelCart, labelCartCount } from '@/api/labelShop'
 import { EButton } from '@/components/form/base'
 import { DepartmentPermission, useDepartmentPermissions } from '@/composables/useDepartmentPermissions'
-import { getLabelCartUrl } from '@/utils/shopHost'
+import { getShopCartUrl } from '@/utils/shopHost'
 
 /** «Etiketten-Warenkorb (n)»: nur mit Shop-Recht und Inhalt; öffnet den Warenkorb im Shop. */
 const props = defineProps<{ departmentId: string }>()

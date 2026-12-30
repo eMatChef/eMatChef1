@@ -11,6 +11,7 @@ use App\Entity\LabelProduct;
 use App\Entity\LogDepMaterial;
 use App\Entity\MaterialBatch;
 use App\Entity\PublicCode;
+use App\Entity\ShopCartItem;
 use App\Entity\StorageRack;
 use App\Entity\StorageSlot;
 use App\Entity\User;
@@ -140,7 +141,7 @@ final class LabelItemService
         return $objects;
     }
 
-    /** @return array{items: list<array<string, mixed>>, products: list<array<string, mixed>>, labels: int, codes: int, price_cents: int, shipping_cents: int, address: string} */
+    /** @return array{items: list<array<string, mixed>>, blanks: list<array<string, mixed>>, products: list<array<string, mixed>>, labels: int, codes: int, price_cents: int, shipping_cents: int, address: string} beschriftete (`items`) und vorgedruckte (`blanks`) Etiketten; `labels` und `codes` zählen die beschrifteten */
     public function cart(string $departmentId): array
     {
         $cart = $this->resolve($departmentId);
@@ -151,6 +152,17 @@ final class LabelItemService
                 'product_id' => $row['item']->getProduct()->getId(),
                 'copies' => $row['item']->getCopies(),
             ] + $row['object'], $cart['rows']),
+            'blanks' => array_map(static fn (array $row): array => [
+                'id' => $row['item']->getId(),
+                'product_id' => $row['item']->getRefId(),
+                'name' => $row['product']?->getName(),
+                'size' => $row['product']?->getSize(),
+                'quantity' => $row['item']->getQuantity(),
+                'copies' => $row['item']->getCopies(),
+                'prices' => $row['price'] === null ? [] : $row['product']?->toArray()['prices'],
+                // null = nicht mehr im Angebot: bleibt sichtbar, wird aber nicht bestellt.
+                'price_cents' => $row['price'],
+            ], $cart['blanks']),
             'products' => $this->orders->namedProducts($departmentId),
             'labels' => $cart['labels'],
             'codes' => $cart['codes'],
@@ -200,6 +212,32 @@ final class LabelItemService
         });
     }
 
+    /** Vorgedruckte Etiketten; dieselbe Wahl ein zweites Mal ändert nur die Anzahl. */
+    public function addBlank(string $departmentId, string $productId, int $quantity, int $copies): void
+    {
+        if (!$this->orders->canOrder($departmentId)) {
+            throw new BadRequestHttpException('Etiketten gibt es nur für aktive, normale Departments');
+        }
+        if ($copies < 1 || $copies > LabelOrderService::MAX_COPIES || $quantity % $copies !== 0) {
+            throw new BadRequestHttpException(sprintf('Kopien pro Code: 1 bis %d, und die Anzahl Etiketten muss aufgehen', LabelOrderService::MAX_COPIES));
+        }
+        if ($this->blankPrice($this->entityManager->find(LabelProduct::class, $productId), $quantity) === null) {
+            throw new ConflictHttpException('Dieses Angebot gibt es nicht mehr');
+        }
+        $this->locked($departmentId, function () use ($departmentId, $productId, $quantity, $copies): void {
+            $key = ['departmentId' => $departmentId, 'kind' => ShopCartItem::KIND_LABEL, 'refId' => $productId, 'copies' => $copies];
+            $item = $this->entityManager->getRepository(ShopCartItem::class)->findOneBy($key) ?? new ShopCartItem($departmentId, ShopCartItem::KIND_LABEL, $productId, $quantity, $copies);
+            $item->setQuantity($quantity);
+            $this->entityManager->persist($item);
+            $this->entityManager->flush();
+        });
+    }
+
+    private function blankPrice(?LabelProduct $product, int $quantity): ?int
+    {
+        return $product?->isActive() && $product->getTemplate() === null ? $product->priceFor($quantity) : null;
+    }
+
     /** @param list<string>|null $ids null = Warenkorb leeren */
     public function removeFromCart(string $departmentId, ?array $ids): void
     {
@@ -213,14 +251,26 @@ final class LabelItemService
         });
     }
 
-    /** Eine Bestellung aus dem ganzen Warenkorb; der Versand fällt einmal an. `$expectedCents` ist der angezeigte Gesamtpreis. */
-    public function order(string $departmentId, string $address, int $expectedCents, User $actor): LabelOrder
+    /**
+     * Bestellt alle Etiketten im Warenkorb: je vorgedruckte Position eine Bestellung (eigener Code-Block, eigenes PDF), die
+     * beschrifteten zusammen eine. Der Versand fällt einmal an und steht bei der ersten. `$expectedCents` ist der angezeigte
+     * Gesamtpreis; `$checkoutKey` verhindert, dass erneutes Senden zweimal bestellt.
+     *
+     * @return non-empty-list<LabelOrder>
+     */
+    public function order(string $departmentId, string $address, int $expectedCents, string $checkoutKey, User $actor): array
     {
         $address = $this->orders->deliveryAddress($address);
-        $order = $this->locked($departmentId, function () use ($departmentId, $address, $expectedCents, $actor): LabelOrder {
+        $new = false;
+        $orders = $this->locked($departmentId, function () use ($departmentId, $address, $expectedCents, $checkoutKey, $actor, &$new): array {
+            $done = $this->entityManager->getRepository(LabelOrder::class)->findBy(['departmentId' => $departmentId, 'checkoutKey' => $checkoutKey], ['id' => 'ASC']);
+            if ($done !== []) {
+                return $done;
+            }
             $cart = $this->resolve($departmentId);
-            if ($cart['rows'] === []) {
-                throw new ConflictHttpException('Der Warenkorb ist leer');
+            $blanks = array_values(array_filter($cart['blanks'], static fn (array $row): bool => $row['price'] !== null));
+            if ($cart['rows'] === [] && $blanks === []) {
+                throw new ConflictHttpException('Im Warenkorb sind keine Etiketten mehr');
             }
             if ($cart['labels'] > self::MAX_LABELS) {
                 throw new BadRequestHttpException(sprintf('Eine Bestellung kann höchstens %d Etiketten enthalten', self::MAX_LABELS));
@@ -228,15 +278,26 @@ final class LabelItemService
             if ($cart['price'] + $cart['shipping'] !== $expectedCents) {
                 throw new ConflictHttpException('Warenkorb oder Preis haben sich geändert. Bitte prüfe die Bestellung noch einmal.');
             }
+            $new = true;
+            $orders = [];
+            foreach ($blanks as ['item' => $item, 'product' => $product, 'price' => $price]) {
+                \assert($product !== null && $price !== null);
+                $orders[] = new LabelOrder($departmentId, $product, $item->getQuantity(), $price, $address, $actor->getId(), $item->getCopies());
+                $this->entityManager->remove($item);
+            }
             $products = array_values($cart['products']);
-            \assert($products !== []);
-            $order = LabelOrder::named($departmentId, $products, $cart['labels'], $cart['codes'], $cart['price'], $cart['shipping'], $address, $actor->getId());
-            $this->entityManager->persist($order);
+            $named = $products === [] ? null : LabelOrder::named($departmentId, $products, $cart['labels'], $cart['codes'], $cart['namedPrice'], 0, $address, $actor->getId());
+            if ($named !== null) {
+                $orders[] = $named;
+            }
+            foreach ($orders as $i => $order) {
+                $this->entityManager->persist($order->inCheckout($checkoutKey, $i === 0 ? $cart['shipping'] : 0));
+            }
             $codes = [];
-            foreach ($cart['rows'] as ['item' => $item, 'object' => $object]) {
+            foreach ($named === null ? [] : $cart['rows'] as ['item' => $item, 'object' => $object]) {
                 $code = $codes[$this->key($item)] ??= $this->ensureCode($item, $actor);
                 $template = (string) $item->getProduct()->getTemplate();
-                $item->putInOrder($order, [
+                $item->putInOrder($named, [
                     'template' => $template,
                     'version' => self::TEMPLATES[$template][0],
                     'size' => $item->getProduct()->getSize(),
@@ -248,14 +309,19 @@ final class LabelItemService
             foreach ($codes as $code) {
                 $code->setLabelOrigin(PublicCode::LABEL_ORDERED);
             }
-            $this->logs->complete(new LogDepMaterial('label_order.submitted', 'label_order', (string) $order->getId(), [], $order->toArray(), null), $departmentId, $actor);
+            foreach ($orders as $order) {
+                $this->logs->complete(new LogDepMaterial('label_order.submitted', 'label_order', (string) $order->getId(), [], $order->toArray(), null), $departmentId, $actor);
+            }
             $this->entityManager->flush();
 
-            return $order;
+            return $orders;
         });
-        $this->notifier->notify([$order], 'submitted');
+        \assert($orders !== []);
+        if ($new) {
+            $this->notifier->notify($orders, 'submitted');
+        }
 
-        return $order;
+        return $orders;
     }
 
     /**
@@ -306,7 +372,9 @@ final class LabelItemService
     /**
      * Warenkorb mit heutigen Texten und Preisen. Gelöschte Objekte und eingestellte Vorlagen zählen nicht mehr.
      *
-     * @return array{rows: list<array{item: LabelItem, object: array<string, mixed>}>, products: array<string, LabelProduct>, labels: int, codes: int, price: int, shipping: int}
+     * Vorgedruckte Positionen bleiben mit Preis null sichtbar, wenn es das Angebot nicht mehr gibt.
+     *
+     * @return array{rows: list<array{item: LabelItem, object: array<string, mixed>}>, blanks: list<array{item: ShopCartItem, product: LabelProduct|null, price: int|null}>, products: array<string, LabelProduct>, labels: int, codes: int, namedPrice: int, price: int, shipping: int}
      */
     private function resolve(string $departmentId): array
     {
@@ -329,8 +397,19 @@ final class LabelItemService
             $price += $product->pricePerPiece($quantities[$id]);
             $shipping = max($shipping, $product->getShippingCents());
         }
+        $namedPrice = $price;
+        $blanks = [];
+        foreach ($this->entityManager->getRepository(ShopCartItem::class)->findBy(['departmentId' => $departmentId, 'kind' => ShopCartItem::KIND_LABEL], ['createdAt' => 'ASC', 'id' => 'ASC']) as $item) {
+            $product = $this->entityManager->find(LabelProduct::class, $item->getRefId());
+            $blank = $this->blankPrice($product, $item->getQuantity());
+            $blanks[] = ['item' => $item, 'product' => $product, 'price' => $blank];
+            if ($blank !== null) {
+                $price += $blank;
+                $shipping = max($shipping, (int) $product?->getShippingCents());
+            }
+        }
 
-        return ['rows' => $rows, 'products' => $products, 'labels' => array_sum($quantities), 'codes' => \count($keys), 'price' => $price, 'shipping' => $shipping];
+        return ['rows' => $rows, 'blanks' => $blanks, 'products' => $products, 'labels' => array_sum($quantities), 'codes' => \count($keys), 'namedPrice' => $namedPrice, 'price' => $price, 'shipping' => $shipping];
     }
 
     /** @return list<LabelItem> */

@@ -91,14 +91,6 @@ export async function getLabelShop(departmentId: string): Promise<LabelShop> {
   return data
 }
 
-/** `total_cents` ist der angezeigte Gesamtpreis; hat er sich geändert, lehnt der Server ab. */
-export async function orderLabels(
-  departmentId: string,
-  payload: { product_id: string; quantity: number; copies: number; address: string; total_cents: number },
-): Promise<void> {
-  await apiClient.post(`${shopUrl(departmentId)}/orders`, payload)
-}
-
 export async function updateLabelOrder(departmentId: string, orderId: string, action: 'received' | 'cancel'): Promise<void> {
   await apiClient.post(`${shopUrl(departmentId)}/orders/${encodeURIComponent(orderId)}/${action}`)
 }
@@ -138,8 +130,21 @@ export interface LabelCartItem extends LabelObject {
   copies: number
 }
 
+/** Vorgedruckte Etiketten im Warenkorb; ohne Preis gibt es das Angebot nicht mehr, dann wird es nicht bestellt. */
+export interface LabelCartBlank {
+  id: string
+  product_id: string
+  name: string | null
+  size: string | null
+  quantity: number
+  copies: number
+  prices: { quantity: number; price_cents: number }[]
+  price_cents: number | null
+}
+
 export interface LabelCart {
   items: LabelCartItem[]
+  blanks: LabelCartBlank[]
   /** Angebotene Vorlagen */
   products: LabelProduct[]
   labels: number
@@ -159,7 +164,7 @@ export const labelObjectKey = (object: LabelObjectRef) => `${object.entity_type}
 export const labelCartCount = ref({ departmentId: '', labels: 0 })
 
 function counted(departmentId: string, cart: LabelCart): LabelCart {
-  labelCartCount.value = { departmentId, labels: cart.labels }
+  labelCartCount.value = { departmentId, labels: cart.labels + cart.blanks.reduce((sum, blank) => sum + blank.quantity, 0) }
   return cart
 }
 
@@ -185,10 +190,6 @@ export async function addToLabelCart(departmentId: string, items: (LabelObjectRe
 export async function removeFromLabelCart(departmentId: string, ids?: string[]): Promise<LabelCart> {
   const { data } = await apiClient.delete<LabelCart>(`${shopUrl(departmentId)}/cart`, { data: { ids } })
   return counted(departmentId, data)
-}
-
-export async function orderLabelCart(departmentId: string, payload: { address: string; total_cents: number }): Promise<void> {
-  await apiClient.post(`${shopUrl(departmentId)}/cart/order`, payload)
 }
 
 /** Druckdaten beschrifteter Bestellungen: nur Texte, Code und Anzahl. */

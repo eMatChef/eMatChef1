@@ -5,17 +5,13 @@ import { createI18n } from 'vue-i18n'
 import de from '@/locales/de.json'
 import en from '@/locales/en.json'
 
-const api = vi.hoisted(() => ({ getPublicShop: vi.fn(), reserveInPublicShop: vi.fn() }))
+const api = vi.hoisted(() => ({ getPublicShop: vi.fn() }))
 vi.mock('@/api/grossanlassShop', () => api)
 const auth = vi.hoisted(() => ({ state: null as null | { isLoggedIn: boolean } }))
 vi.mock('@/stores/auth', () => ({ useAuthStore: () => auth.state }))
 vi.mock('vue-router', () => ({ useRoute: () => ({ params: { departmentId: 'dep1234567890' } }) }))
 
-vi.mock('@/components/form/base', () => ({
-  EButton: { inheritAttrs: false, props: ['loading', 'disabled', 'variant', 'size', 'type'], template: '<button v-bind="$attrs" :disabled="disabled || undefined"><slot /></button>' },
-  ETextField: { inheritAttrs: false, props: ['modelValue', 'label', 'type'], emits: ['update:modelValue'], template: '<input v-bind="$attrs" :aria-label="label" :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)" />' },
-  EDialog: { props: ['modelValue', 'title'], template: '<div v-if="modelValue" class="dialog"><slot /><slot name="actions" /></div>' },
-}))
+vi.mock('@/components/shop/ShopAddOffer.vue', () => ({ __esModule: true, default: { render: () => null } }))
 
 import ShopView from './ShopView.vue'
 

@@ -3369,7 +3369,7 @@ import LabelWishField, { emptyLabelWish, rememberLabelWish } from '@/components/
 import { addToLabelCart, type LabelKind } from '@/api/labelShop'
 import { usePrintCart } from '@/composables/usePrintCart'
 import { isDevicesHost } from '@/utils/devicesHost'
-import { getLabelCartUrl } from '@/utils/shopHost'
+import { getShopCartUrl } from '@/utils/shopHost'
 import { formatForPrint } from '@/utils/publicCodeFormat'
 import '@/styles/material-wizard.css'
 
@@ -7226,7 +7226,7 @@ const printCart = usePrintCart()
 async function applyLabelWish(materialId: string, batchIds: string[] | null): Promise<void> {
   const wish = { ...labelWish.value }
   if (!formData.is_food) rememberLabelWish(labelObjectKind.value, wish)
-  if (wish.kind !== 'self' && wish.kind !== 'order') return
+  if (!['self', 'order', 'both'].includes(wish.kind)) return
   try {
     const material = await getMaterial(materialId)
     const linked = material.linked_container_batch
@@ -7236,19 +7236,21 @@ async function applyLabelWish(materialId: string, batchIds: string[] | null): Pr
       toast.info(t('labelWish.noCode'))
       return
     }
-    if (wish.kind === 'order') {
-      const cart = await addToLabelCart(props.departmentId, batches.map((batch) => ({ entity_type: 'batch', entity_id: batch.id, product_id: wish.product_id, copies: wish.copies })))
-      toast.push(t('namedLabels.added'), { type: 'success', duration: 10_000, link: isDevicesHost() ? undefined : { href: getLabelCartUrl(props.departmentId), label: t('namedLabels.toCart', { count: cart.labels }) } })
-      return
+    if (wish.kind !== 'order') {
+      // Meldet eigene Fehler selbst: Der Warenkorb folgt trotzdem.
+      await printCart.addItems(batches.map((batch) => ({
+        department_id: props.departmentId,
+        entity_type: 'batch',
+        entity_id: batch.id,
+        label: [material.name, batch.serial_number].filter(Boolean).join(' · '),
+        public_code: batch.public_code,
+        public_url: batch.public_url as string,
+      })))
     }
-    await printCart.addItems(batches.map((batch) => ({
-      department_id: props.departmentId,
-      entity_type: 'batch',
-      entity_id: batch.id,
-      label: [material.name, batch.serial_number].filter(Boolean).join(' · '),
-      public_code: batch.public_code,
-      public_url: batch.public_url as string,
-    })))
+    if (wish.kind !== 'self') {
+      const cart = await addToLabelCart(props.departmentId, batches.map((batch) => ({ entity_type: 'batch', entity_id: batch.id, product_id: wish.product_id, copies: wish.copies })))
+      toast.push(t('namedLabels.added'), { type: 'success', duration: 10_000, link: isDevicesHost() ? undefined : { href: getShopCartUrl(props.departmentId), label: t('namedLabels.toCart', { count: cart.labels }) } })
+    }
   } catch (e) {
     toast.error((e as { response?: { data?: { error?: string } } }).response?.data?.error || t('labelWish.error'))
   }

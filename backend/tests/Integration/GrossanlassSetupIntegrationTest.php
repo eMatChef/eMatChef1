@@ -709,15 +709,15 @@ final class GrossanlassSetupIntegrationTest extends TestCase
             self::assertArrayNotHasKey('quantity', $public['offers'][0]);
 
             $buyer = ['name' => 'Eva Käuferin', 'email' => 'eva@example.org', 'phone' => '079 000 00 00', 'address' => 'Dorfstrasse 1, 3000 Bern'];
-            $first = $c->offers->reserve(self::GA, $offer['id'], $buyer + ['quantity' => 3]);
+            $first = $c->offers->reserve(self::GA, [$offer['id'] => 3], $buyer)[$offer['id']];
             self::assertSame(2, $c->offers->publicOffers(self::GA)['offers'][0]['available']);
             try {
-                $c->offers->reserve(self::GA, $offer['id'], $buyer + ['quantity' => 3]);
+                $c->offers->reserve(self::GA, [$offer['id'] => 3], $buyer);
                 self::fail('mehr als verfügbar');
             } catch (\InvalidArgumentException) {
             }
             try {
-                $c->offers->reserve(self::GA, $offer['id'], ['name' => 'X', 'quantity' => 1]);
+                $c->offers->reserve(self::GA, [$offer['id'] => 1], ['name' => 'X']);
                 self::fail('Pflichtangaben');
             } catch (\InvalidArgumentException) {
             }
@@ -725,10 +725,10 @@ final class GrossanlassSetupIntegrationTest extends TestCase
             // Ablehnen gibt die Menge frei, Bestätigen hält sie; verfallene Reservierungen zählen nicht mehr.
             $c->offers->decide($c->dept(), $mw(), $first['id'], false);
             self::assertSame(5, $c->offers->publicOffers(self::GA)['offers'][0]['available']);
-            $second = $c->offers->reserve(self::GA, $offer['id'], $buyer + ['quantity' => 4]);
+            $second = $c->offers->reserve(self::GA, [$offer['id'] => 4], $buyer)[$offer['id']];
             $c->offers->decide($c->dept(), $mw(), $second['id'], true);
             self::assertSame(1, $c->offers->publicOffers(self::GA)['offers'][0]['available']);
-            $third = $c->offers->reserve(self::GA, $offer['id'], $buyer + ['quantity' => 1]);
+            $third = $c->offers->reserve(self::GA, [$offer['id'] => 1], $buyer)[$offer['id']];
             $c->conn->executeStatement("UPDATE department_grossanlass_offer_reservation SET expires_at = now() - interval '1 minute' WHERE id = ?", [$third['id']]);
             $c->em->clear();
             self::assertSame(1, $c->offers->publicOffers(self::GA)['offers'][0]['available']);
@@ -766,13 +766,13 @@ final class GrossanlassSetupIntegrationTest extends TestCase
             $c->offers->setStatus($c->dept(), $mw(), $internal['id'], 'published');
             self::assertNotContains($internal['id'], array_column($c->offers->publicOffers(self::GA)['offers'], 'id'));
             try {
-                $c->offers->reserve(self::GA, $internal['id'], $buyer + ['quantity' => 1]);
+                $c->offers->reserve(self::GA, [$internal['id'] => 1], $buyer);
                 self::fail('internes Angebot ohne Anmeldung');
             } catch (\InvalidArgumentException) {
             }
             $member = array_column($c->offers->publicOffers(self::GA, false, $mw())['offers'], 'visibility', 'id');
             self::assertSame('organisation', $member[$internal['id']] ?? null);
-            $c->offers->reserve(self::GA, $internal['id'], $buyer + ['quantity' => 1], $mw());
+            $c->offers->reserve(self::GA, [$internal['id'] => 1], $buyer, $mw());
 
             // Ausserhalb des Fensters bleibt der Shop leer.
             $c->conn->executeStatement("UPDATE department_grossanlass_config SET shop_closes_at = now() - interval '1 hour' WHERE department_id = ?", [self::GA]);

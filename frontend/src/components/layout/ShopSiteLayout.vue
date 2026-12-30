@@ -6,6 +6,7 @@
         <span class="public-brand-text">eMatChef</span>
       </RouterLink>
       <div class="public-header-actions">
+        <ShopCartLink />
         <a v-if="authStore.isLoggedIn" :href="appEntryHref" class="public-user-link" :title="t('public.lookup.toApp')">
           <PublicUserIdentityChip
             :display-name="authStore.userDisplayName || t('public.lookup.userFallback')"
@@ -36,6 +37,7 @@ import EmcLogoMark from '@/components/brand/EmcLogoMark.vue'
 import { EButton } from '@/components/form/base'
 import PublicSiteFooter from '@/components/public/PublicSiteFooter.vue'
 import PublicUserIdentityChip from '@/components/public/PublicUserIdentityChip.vue'
+import ShopCartLink from '@/components/shop/ShopCartLink.vue'
 import { useAuthStore } from '@/stores/auth'
 import { getAppEntryTarget, getAppLoginTarget } from '@/utils/appLoginUrl'
 

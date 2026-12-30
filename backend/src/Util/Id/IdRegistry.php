@@ -166,6 +166,7 @@ use App\Entity\RepairTemplate;
 use App\Entity\SecurityAlertEvent;
 use App\Entity\SitePage;
 use App\Entity\StorageRack;
+use App\Entity\ShopCartItem;
 use App\Entity\StorageSlot;
 use App\Entity\SupplierApiKey;
 use App\Entity\SupplierCatalogItem;
@@ -179,6 +180,7 @@ use App\Entity\SupplierMaterialTemplateOptionDelta;
 use App\Entity\SupplierMaterialTemplateOptionGroup;
 use App\Entity\SupplierFavorite;
 use App\Entity\SupplierMembership;
+use App\Entity\SupplierOrder;
 use App\Entity\SupplierRepairTemplate;
 use App\Entity\TrustedDevice;
 use App\Entity\User;
@@ -335,6 +337,7 @@ final class IdRegistry
         LabelItem::class => ['pli', self::CREATED],
         LabelOrder::class => ['plo', self::CREATED],
         LabelProduct::class => ['plp', self::NONE],
+        ShopCartItem::class => ['psc', self::CREATED],
         PrintLayout::class => ['ply', self::NONE],
         PrintMedia::class => ['pme', self::NONE],
         PublicCode::class => ['ppc', self::NONE],
@@ -366,6 +369,7 @@ final class IdRegistry
         SupplierCompany::class => ['xco', self::NONE],
         SupplierDeliveryLine::class => ['xdi', self::CREATED],
         SupplierDelivery::class => ['xdl', self::CREATED],
+        SupplierOrder::class => ['xor', self::CREATED],
         SupplierMaterialTemplateComponent::class => ['xmc', self::NONE],
         SupplierMaterialTemplateOptionDelta::class => ['xmd', self::NONE],
         SupplierMaterialTemplateOptionGroup::class => ['xmg', self::NONE],

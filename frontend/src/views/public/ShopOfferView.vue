@@ -14,11 +14,9 @@
       <div class="card__side">
         <strong>{{ chf(result.offer.price_chf) }}</strong>
         <span class="muted">{{ t('grossanlass.shop.public.available', { count: result.offer.available }) }}</span>
-        <EButton variant="primary" size="small" :disabled="result.offer.available < 1" data-testid="shop-offer-reserve" @click="dialogOpen = true">{{ t('grossanlass.shop.public.reserve') }}</EButton>
+        <ShopAddOffer v-if="result.department_id" :shop-id="result.department_id" :shop-name="result.shop_name || ''" :offer="result.offer" />
       </div>
     </article>
-
-    <ShopReserveDialog v-if="result?.offer && result.department_id" v-model="dialogOpen" :department-id="result.department_id" :offer-id="result.offer.id" @reserved="load" />
   </section>
 </template>
 
@@ -26,9 +24,8 @@
 import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { EButton } from '@/components/form/base'
-import ShopReserveDialog from './ShopReserveDialog.vue'
 import { getPublicShopOffer, type PublicShopOfferResult } from '@/api/grossanlassShop'
+import ShopAddOffer from '@/components/shop/ShopAddOffer.vue'
 
 defineOptions({ name: 'ShopOfferView' })
 
@@ -39,7 +36,6 @@ const router = useRouter()
 const result = ref<PublicShopOfferResult | null>(null)
 const loading = ref(true)
 const error = ref('')
-const dialogOpen = ref(false)
 
 const chf = (value: number) => new Intl.NumberFormat(locale.value, { style: 'currency', currency: 'CHF' }).format(value)
 

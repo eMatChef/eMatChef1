@@ -13,6 +13,7 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Entity]
 #[ORM\Table(name: 'department_grossanlass_offer_reservation')]
 #[ORM\Index(name: 'idx_ga_offer_res_offer', columns: ['offer_id', 'status'])]
+#[ORM\UniqueConstraint(name: 'uq_ga_offer_reservation_checkout', columns: ['checkout_key', 'offer_id'])]
 class DepartmentGrossanlassOfferReservation
 {
     public const STATUS_RESERVED = 'reserved';
@@ -59,8 +60,13 @@ class DepartmentGrossanlassOfferReservation
     #[ORM\Column(name: 'created_at', type: 'datetime')]
     private \DateTime $createdAt;
 
-    public function __construct(string $offerId, string $departmentId, int $quantity, string $buyerName, string $buyerEmail)
+    /** Vom Browser vergeben: Derselbe Checkout reserviert auch beim erneuten Senden nur einmal. */
+    #[ORM\Column(name: 'checkout_key', type: 'string', length: 36, nullable: true)]
+    private ?string $checkoutKey;
+
+    public function __construct(string $offerId, string $departmentId, int $quantity, string $buyerName, string $buyerEmail, ?string $checkoutKey = null)
     {
+        $this->checkoutKey = $checkoutKey;
         $this->offerId = $offerId;
         $this->departmentId = $departmentId;
         $this->quantity = $quantity;
@@ -72,6 +78,7 @@ class DepartmentGrossanlassOfferReservation
 
     public function getId(): string { return $this->id; }
     public function setId(string $id): self { $this->id = $id; return $this; }
+    public function getCheckoutKey(): ?string { return $this->checkoutKey; }
     public function getOfferId(): string { return $this->offerId; }
     public function getDepartmentId(): string { return $this->departmentId; }
     public function getQuantity(): int { return $this->quantity; }

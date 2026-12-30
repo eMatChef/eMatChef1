@@ -24,7 +24,7 @@ const settle = () => new Promise((resolve) => setTimeout(resolve))
 
 async function mount(labels: number, can = true, departmentId = 'odp1') {
   mocks.can.mockReturnValue(can)
-  mocks.get.mockResolvedValue({ data: { labels } })
+  mocks.get.mockResolvedValue({ data: { labels, blanks: [] } })
   const el = document.createElement('div')
   app = createApp(LabelCartButton, { departmentId }).use(createI18n({ legacy: false, locale: 'de', messages: { de } as never }))
   app.mount(el)
@@ -36,8 +36,8 @@ describe('Knopf «Etiketten-Warenkorb»', () => {
   it('führt mit Inhalt in den Warenkorb und verschwindet nach der Bestellung in einem anderen Tab', async () => {
     const el = await mount(3)
     expect(el.textContent).toContain('Etiketten-Warenkorb (3)')
-    expect(el.querySelector('a')?.getAttribute('href')).toContain('/shop?area=labels&department=odp1&view=cart')
-    mocks.get.mockResolvedValue({ data: { labels: 0 } })
+    expect(el.querySelector('a')?.getAttribute('href')).toContain('/shop/cart?department=odp1')
+    mocks.get.mockResolvedValue({ data: { labels: 0, blanks: [] } })
     document.dispatchEvent(new Event('visibilitychange'))
     await settle()
     expect(el.querySelector('a')).toBeNull()
