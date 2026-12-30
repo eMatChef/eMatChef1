@@ -74,7 +74,7 @@ Browser (SPA, Origin app.*) ──HTTPS/JSON, Cookies──► /api/* (Symfony) 
 - `IMPLEMENTIERT` Eine einzige SPA bedient alle Hosts; der Router verzweigt per Host (`isDisplayHost()`, `applyQrHostRedirects`, `applyDevicesHostRouting` am Anfang von `router.beforeEach`, `frontend/src/router/index.ts`).
 - `IMPLEMENTIERT` Cookies (`BEARER`, Refresh) gelten über `AUTH_COOKIE_DOMAIN` (lokal `.ematchef.test`) für alle Subdomains (`backend/config/packages/lexik_jwt_authentication.yaml`).
 - `IMPLEMENTIERT` CORS per Regex aus `CORS_ALLOW_ORIGIN` für `^/api` und `^/media` (`backend/config/packages/nelmio_cors.yaml`).
-- `IMPLEMENTIERT` Kein Message-Bus/Queue: keine `symfony/messenger`-Abhängigkeit; periodische Aufgaben sind Konsolen-Commands (`backend/src/Command/`, z. B. `MediaRetentionCommand`, `DisplayDeviceExpiryRemindersCommand`), laut `docs/authentication-security.md` per Host-Cron eingeplant (`UNKLAR`, ob produktiv eingerichtet).
+- `IMPLEMENTIERT` Kein Message-Bus/Queue: keine `symfony/messenger`-Abhängigkeit; periodische Aufgaben sind Konsolen-Commands (`backend/src/Command/`, z. B. `MediaRetentionCommand`, `DisplayDeviceExpiryRemindersCommand`), per Host-Cron eingeplant mit `deploy/scheduled-jobs.sh` (Einrichtung auf Prod: [08](./08_Datenhaltung.md)).
 
 ## URL-Schema der App
 

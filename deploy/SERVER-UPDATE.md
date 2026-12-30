@@ -64,7 +64,7 @@ COMPOSE_PROJECT_NAME=ematchef-staging \
 - **Log:** Pfad und Grösse stehen im Deployment-Log (`==> DB-Backup OK: …`).
 - **Aufbewahrung:** pro Umgebung die letzten 10 automatischen Dumps (`EMATCHEF_BACKUP_KEEP`, Ordner per `EMATCHEF_BACKUP_DIR`). Gelöscht werden nur Dateien mit genau diesem Namensmuster; manuelle Backups mit anderem Namen bleiben.
 - **Erstinstallation:** Gibt es noch kein Volume `<COMPOSE_PROJECT_NAME>_postgres_data`, wird die Sicherung mit Hinweis übersprungen. Ist das Volume da, die DB aber gestoppt, startet das Skript die DB und sichert trotzdem.
-- **Grenzen:** Die Dumps liegen auf demselben Server (keine Offsite-Kopie) und es gibt keine Platzprüfung; Uploads unter `backend/var/uploads` sind nicht enthalten.
+- **Grenzen:** Diese Dumps enthalten nur die Datenbank und liegen auf demselben Server; es gibt keine Platzprüfung. Das tägliche Backup an externe Orte samt Uploads und Schlüsseln beschreibt [BACKUP.md](BACKUP.md).
 
 **Wiederherstellen** (Beispiel develop; zuerst in eine Hilfs-DB, dann prüfen):
 
@@ -680,6 +680,28 @@ Health-Endpoint für Monitore: `GET /api/health` (ohne Auth, DB-Ping).
 
 ---
 
+## Geplante Jobs einrichten (`deploy/scheduled-jobs.sh`)
+
+eMatChef hat keinen internen Scheduler. Das Skript legt alle Jobs in `/etc/cron.d/ematchef-jobs` an (Log: `/var/log/ematchef-jobs.log`, mit Rotation). Auf Prod liegt es in `/opt/ematchef/betrieb`, unabhängig vom App-Stand ([BACKUP.md](BACKUP.md#1-skripte-holen-auch-für-spätere-updates)).
+
+```bash
+cd /opt/ematchef/betrieb
+./scheduled-jobs.sh list      # Jobs und ob der Command auf diesem Server vorhanden ist
+./scheduled-jobs.sh dry-run   # Aufräumjobs nur ankündigen
+./scheduled-jobs.sh cron      # einrichten bzw. aktualisieren
+```
+
+| Job | Command | Wann (Serverzeit) |
+| --- | --- | --- |
+| `security-context` | `app:security-activity:purge-context` | täglich 03:10 |
+| `mail-log` | `app:mail-log:purge` | täglich 03:20 |
+| `media-retention` | `app:media:retention` | am 1. des Monats 03:30 |
+| `display-reminders` | `app:display:expiry-reminders` | täglich 06:20 |
+
+Fehlt ein Command im Stand des Servers, überspringt ihn das Skript mit einem Hinweis im Log. Nach dem passenden Release läuft er ohne weitere Einrichtung. Die Abschnitte unten beschreiben, was die Jobs tun.
+
+---
+
 ## Cron: Medien-Retention (Werkstatt-Fotos)
 
 Abgeschlossene Werkstatt-Tickets: Fotos werden **X Jahre nach `completed_at`** gelöscht (Default: **10**, konfigurierbar in `backend/var/app/media_settings.json` → `retention_years`).
@@ -707,23 +729,13 @@ docker compose -p ematchef-prod exec backend php bin/console app:media:compress-
 
 Log: `backend/var/log/media_retention.log` (im Container, persistent über Volume `./backend`).
 
-**Crontab-Beispiel** (Host, 1× monatlich, 03:30):
-
-```cron
-30 3 1 * * cd /opt/ematchef/prod && docker compose -p ematchef-prod exec -T backend php bin/console app:media:retention --env=prod >> /var/log/ematchef-media-retention.log 2>&1
-```
+Einrichtung: `deploy/scheduled-jobs.sh cron` (siehe oben).
 
 ---
 
 ## Cron: Infoscreen-Freigabe-Erinnerungen
 
-`app:display:expiry-reminders` erinnert Verantwortliche 14 und 3 Tage vor Ablauf der 90-Tage-Freigabe eines Anzeigegeräts (Inbox und E-Mail, keine Duplikate). Täglich ausführen (es gibt keinen internen Scheduler):
-
-```cron
-20 6 * * * cd /opt/ematchef/prod && docker compose exec -T backend php bin/console app:display:expiry-reminders >> /var/log/ematchef-display-reminders.log 2>&1
-```
-
-Pfad und Compose-Aufruf wie beim Medien-Retention-Cron an die jeweilige Umgebung anpassen.
+`app:display:expiry-reminders` erinnert Verantwortliche 14 und 3 Tage vor Ablauf der 90-Tage-Freigabe eines Anzeigegeräts (Inbox und E-Mail, keine Duplikate). Läuft täglich, Einrichtung mit `deploy/scheduled-jobs.sh cron` (siehe oben).
 
 ## Cron: Demo-Zeitleiste abspielen (nur Develop und lokale Demo)
 
@@ -761,11 +773,7 @@ docker compose -p ematchef-prod exec backend php bin/console app:security-activi
 docker compose -p ematchef-prod exec backend php bin/console app:security-activity:purge-context --env=prod
 ```
 
-**Crontab-Beispiel** (Host, täglich 03:10; derselbe Mechanismus wie bei der Medien-Retention, es gibt keinen internen Scheduler):
-
-```cron
-10 3 * * * cd /opt/ematchef/prod && docker compose -p ematchef-prod exec -T backend php bin/console app:security-activity:purge-context --env=prod >> /var/log/ematchef-security-purge.log 2>&1
-```
+Einrichtung: `deploy/scheduled-jobs.sh cron` (siehe oben).
 
 ## Cron: Mail-Versandprotokoll (Einträge nach 180 Tagen löschen)
 
@@ -775,9 +783,7 @@ docker compose -p ematchef-prod exec backend php bin/console app:security-activi
 docker compose -p ematchef-prod exec backend php bin/console app:mail-log:purge --dry-run --env=prod
 ```
 
-```cron
-20 3 * * * cd /opt/ematchef/prod && docker compose -p ematchef-prod exec -T backend php bin/console app:mail-log:purge --env=prod >> /var/log/ematchef-mail-log-purge.log 2>&1
-```
+Einrichtung: `deploy/scheduled-jobs.sh cron` (siehe oben).
 
 ## Client-IP und `TRUSTED_PROXIES`
 

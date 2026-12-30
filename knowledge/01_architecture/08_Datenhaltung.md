@@ -42,7 +42,9 @@ Spalte `department_id` an fachlichen Tabellen, `organisation_id` am Department; 
 | Demo-Zustand | `DemoSeedRecord`, Seeds unter `backend/data/seeds/` | `Entity/DemoSeedRecord.php` |
 
 - `IMPLEMENTIERT` DB-Backup vor jedem Deployment: `deploy/prod-update.sh` schreibt vor dem Backend-Neustart (Migrationen) einen `pg_dump -Fc` nach `~/ematchef-backups/<COMPOSE_PROJECT_NAME>-<UTC-Zeitstempel>-<Commit>.dump` auf dem jeweiligen Server, prüft ihn mit `pg_restore --list` und bricht das Deployment bei Fehler ab. Aufbewahrung: letzte 10 automatische Dumps pro Umgebung (`EMATCHEF_BACKUP_KEEP`). Wiederherstellung: `deploy/SERVER-UPDATE.md`, Abschnitt «DB-Backup vor jedem Deployment».
-- `GEPLANT` Offsite-Kopie (prod), zeitgesteuerte Backups unabhängig vom Deployment, Backup der Uploads und periodische Wiederherstellungsprobe.
+- `IMPLEMENTIERT` (Issue #597) Tägliches Backup als Skript `deploy/backup.sh`: Datenbank, `.env`, Compose-Override, JWT-Schlüssel, `var/app` und `var/uploads`, auf dem Server mit restic verschlüsselt, an ein oder mehrere frei konfigurierbare Ziele; Aufbewahrung 14 Tage, 8 Wochen, 12 Monate; Meldung über einen Heartbeat, wenn es länger als 26 Stunden ausbleibt; monatliche Rückspielprobe in einen Wegwerf-Container. Ablauf und Wiederherstellung: `deploy/BACKUP.md`.
+- `GEPLANT` Einrichtung auf Prod: Hetzner-Server-Backup und als zweiter Ort Hostpoint (nur nach schriftlicher Zusage), sonst eine Hetzner Storage Box. Offen ist auch die Wiederherstellungsprobe auf einem leeren Server.
+- `IMPLEMENTIERT` (Issue #597) Geplante Jobs (Sicherheitsprotokoll, Mail-Protokoll, Medien-Aufbewahrung, Infoscreen-Erinnerungen) richtet `deploy/scheduled-jobs.sh cron` ein. `GEPLANT`: Einrichtung auf Prod.
 - Audit-Daten: Löschung nur über `DepartmentResetService`; IP/User-Agent der Sicherheitsereignisse werden per `app:security-activity:purge-context` nach 90 Tagen geleert (Beleg: `Command/PurgeSecurityActivityContextCommand.php`, `docs/authentication-security.md`).
 
 ## Tests mit Datenbank
