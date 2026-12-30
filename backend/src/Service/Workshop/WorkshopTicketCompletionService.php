@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\Workshop;
 
+use App\Doctrine\Transactional;
 use App\Entity\MaterialBatch;
 use App\Entity\MaterialItem;
 use App\Entity\MaterialMovement;
@@ -12,6 +13,7 @@ use App\Entity\User;
 use App\Entity\WorkshopTicket;
 use App\Service\Material\InsufficientStockException;
 use App\Service\Material\MaterialStockService;
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -19,12 +21,34 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 final class WorkshopTicketCompletionService
 {
+    use Transactional;
+
     public function __construct(
         private EntityManagerInterface $entityManager,
         private WorkshopWriteoffRepurposeService $writeoffRepurposeService,
         private MaterialStockService $stock,
         private ActivityReturnStockService $returnStock,
     ) {
+    }
+
+    /**
+     * Führt `$fn` in einer Transaktion aus, mit gesperrter Aktivität (deren Abschluss bucht Verluste ebenfalls) und
+     * gesperrtem, frisch gelesenem Ticket. Ungespeicherte Änderungen am Ticket gehen dabei verloren.
+     *
+     * @template T
+     * @param callable(): T $fn
+     * @return T
+     */
+    public function locked(WorkshopTicket $ticket, callable $fn): mixed
+    {
+        return $this->transactional(function () use ($ticket, $fn): mixed {
+            if ($ticket->getActivity() !== null) {
+                $this->entityManager->refresh($ticket->getActivity(), LockMode::PESSIMISTIC_WRITE);
+            }
+            $this->entityManager->refresh($ticket, LockMode::PESSIMISTIC_WRITE);
+
+            return $fn();
+        });
     }
 
     public function validateBeforeComplete(WorkshopTicket $ticket, string $resolutionAction): ?string
@@ -106,6 +130,8 @@ final class WorkshopTicketCompletionService
      * @param array<string, mixed> $data Transition-Payload (resolution_notes, writeoff_qty, …)
      *
      * @return array<string, mixed> History-Änderungen
+     *
+     * Nur innerhalb von {@see locked()}.
      */
     public function applyCompletion(
         WorkshopTicket $ticket,
@@ -116,6 +142,11 @@ final class WorkshopTicketCompletionService
     ): array {
         $historyChanges = [];
         $material = $ticket->getMaterialItem();
+        $this->stock->lockItems([
+            $material->getId(),
+            ...array_column($ticket->getPartsUsed() ?? [], 'material_item_id'),
+            ...array_column($ticket->getComboParts() ?? [], 'material_item_id'),
+        ]);
 
         if ($resolutionAction === 'repaired' || $resolutionAction === 'ok') {
             $found = $this->returnStock->bookFound($ticket, $actor);

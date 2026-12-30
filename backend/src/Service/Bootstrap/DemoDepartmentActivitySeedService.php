@@ -7,6 +7,7 @@ namespace App\Service\Bootstrap;
 use App\Entity\Activity;
 use App\Entity\Profile;
 use App\Entity\User;
+use App\Service\Activity\ActivityNumberService;
 use App\Service\Demo\DemoStableCodes;
 use App\Service\Demo\Organisation\ManagedSeedApplier;
 use App\Service\Demo\Organisation\ManagedSpec;
@@ -50,6 +51,7 @@ class DemoDepartmentActivitySeedService
         private EntityManagerInterface $entityManager,
         private ManagedSeedApplier $applier,
         private PublicCodeService $publicCodes,
+        private ActivityNumberService $numbers,
     ) {
     }
 
@@ -107,7 +109,7 @@ class DemoDepartmentActivitySeedService
                 create: function () use ($department, $example, $owner): Activity {
                     $a = new Activity();
                     $a->setDepartment($department);
-                    $a->setNo($example['no']);
+                    $this->numbers->assign($a, $example['no']);
                     if ($owner instanceof User) {
                         $a->setCreatedByUser($owner);
                         $a->setResponsibleUser($owner);

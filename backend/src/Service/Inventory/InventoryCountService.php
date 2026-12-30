@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\Inventory;
 
+use App\Doctrine\Transactional;
 use App\Entity\Address;
 use App\Entity\BatchStorageAllocation;
 use App\Entity\InventoryTask;
@@ -35,6 +36,8 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 class InventoryCountService
 {
+    use Transactional;
+
     public function __construct(
         private EntityManagerInterface $entityManager,
         private WarehouseStockReader $reader,
@@ -153,6 +156,7 @@ class InventoryCountService
             throw new \InvalidArgumentException('Ungültige Aktion');
         }
         $this->locked($task, function () use ($task, $action, $materialId, $batchId, $from, $found, $qty, $user): void {
+            $this->stock->lockItems([$materialId]);
             $stock = $this->reader->read($task->getDepartmentId());
             [$material, $batch] = $this->material($task, $materialId, $batchId);
             if ($from === $found || !isset($stock->places[$from], $stock->places[$found])) {
@@ -254,6 +258,7 @@ class InventoryCountService
             throw new \InvalidArgumentException($missing === 1 ? 'Bei einer Abweichung fehlt der Grund' : 'Bei ' . $missing . ' Abweichungen fehlt der Grund');
         }
 
+        $this->stock->lockItems(array_values(array_map(static fn (InventoryTaskLine $l): ?string => $l->getMaterialItem()?->getId(), $task->getLines()->toArray())));
         $stock = $this->reader->read($task->getDepartmentId());
         $this->recordCrates($task, $stock);
         foreach ($task->getLines() as $line) {
@@ -471,9 +476,7 @@ class InventoryCountService
      */
     private function locked(InventoryTask $task, callable $change): mixed
     {
-        $conn = $this->entityManager->getConnection();
-        $conn->beginTransaction();
-        try {
+        return $this->transactional(function () use ($task, $change): mixed {
             $this->entityManager->refresh($task, LockMode::PESSIMISTIC_WRITE);
             if (!$task->isEditable()) {
                 throw new \DomainException('Diese Inventur ist abgeschlossen oder abgebrochen');
@@ -481,12 +484,8 @@ class InventoryCountService
             $result = $change();
             $task->updateTimestamps();
             $this->entityManager->flush();
-            $conn->commit();
 
             return $result;
-        } catch (\Throwable $e) {
-            $conn->rollBack();
-            throw $e;
-        }
+        });
     }
 }

@@ -13,6 +13,7 @@ use App\Entity\MaterialItem;
 use App\Entity\User;
 use App\Service\Log\LogService;
 use App\Service\Material\MaterialCheckService;
+use App\Service\Material\MaterialStockService;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -26,6 +27,7 @@ class ActivityPackCrateCheckService
         private InboxMessageService $inboxMessages,
         private LogService $logService,
         private MaterialCheckService $materialChecks,
+        private MaterialStockService $stock,
     ) {}
 
     /** Kistencheck: Phys.-Kombi oder physische Kiste mit Pack-Behälter. */
@@ -94,6 +96,7 @@ class ActivityPackCrateCheckService
         }
 
         $lines = $payload['lines'] ?? [];
+        $this->stock->lockItems(array_values(array_column($lines, 'material_item_id')));
         $result = (string) ($payload['result'] ?? 'incomplete');
         $lightweight = !empty($payload['lightweight']);
         $actionsApplied = [];

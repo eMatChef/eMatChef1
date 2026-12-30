@@ -248,6 +248,12 @@ final class GrossanlassOfferService
         $this->entityManager->wrapInTransaction(function () use ($row, $offer, $user, $revenue, $commitment): void {
             if ($commitment instanceof DepartmentGrossanlassCommitment) {
                 $this->entityManager->lock($commitment, LockMode::PESSIMISTIC_WRITE);
+            }
+            $this->entityManager->refresh($row, LockMode::PESSIMISTIC_WRITE);
+            if ($row->getStatus() !== DepartmentGrossanlassOfferReservation::STATUS_CONFIRMED) {
+                throw new \InvalidArgumentException('Nur bestätigte Reservierungen lassen sich übergeben');
+            }
+            if ($commitment instanceof DepartmentGrossanlassCommitment) {
                 $movement = new DepartmentGrossanlassChargeMovement();
                 $movement->setCommitment($commitment);
                 $movement->setKind(DepartmentGrossanlassChargeMovement::KIND_SOLD_HANDOVER);

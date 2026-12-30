@@ -1555,6 +1555,7 @@ class MaterialController extends AbstractController
             }
 
             if ($isPhysicalCombo && $effectiveLinkedContainerBatch) {
+                $this->stock->lockItems(array_map(static fn (array $p): ?string => $p['componentMaterial']->getId(), $pendingLinkedContainerAllocations));
                 foreach ($pendingLinkedContainerAllocations as $pending) {
                     $componentBatch = $pending['componentBatch'];
                     $componentMaterial = $pending['componentMaterial'];
@@ -2604,6 +2605,14 @@ class MaterialController extends AbstractController
         if ($accessCheck instanceof JsonResponse) {
             return $accessCheck;
         }
+
+        return $this->stock->transactional(fn (): JsonResponse => $this->updateBatchLocked($batch, $request));
+    }
+
+    private function updateBatchLocked(MaterialBatch $batch, Request $request): JsonResponse
+    {
+        $this->stock->lockBatches([$batch->getId()]);
+        $material = $batch->getMaterialItem();
         $data = json_decode($request->getContent(), true);
 
         try {
@@ -2801,6 +2810,8 @@ class MaterialController extends AbstractController
             ]);
 
         } catch (\Exception $e) {
+            $this->entityManager->getConnection()->setRollbackOnly();
+
             return new JsonResponse([
                 'error' => 'Fehler beim Aktualisieren des Batches: ' . $e->getMessage()
             ], 500);
@@ -2826,6 +2837,14 @@ class MaterialController extends AbstractController
             return $accessCheck;
         }
 
+        return $this->stock->transactional(fn (): JsonResponse => $this->moveBatchLocked($batch, $request));
+    }
+
+    private function moveBatchLocked(MaterialBatch $batch, Request $request): JsonResponse
+    {
+        $this->stock->lockBatches([$batch->getId()]);
+        $batchId = (string) $batch->getId();
+        $material = $batch->getMaterialItem();
         if ($batch->getStatus() !== 'active') {
             return new JsonResponse(['error' => 'Nur aktive Batches können verschoben werden'], 400);
         }
@@ -2950,6 +2969,11 @@ class MaterialController extends AbstractController
             return $accessCheck;
         }
 
+        return $this->stock->transactional(fn (): JsonResponse => $this->splitToSerializedLocked($material, $request));
+    }
+
+    private function splitToSerializedLocked(MaterialItem $material, Request $request): JsonResponse
+    {
         $data = json_decode($request->getContent(), true) ?? [];
         $quantity = max(0, (int) ($data['quantity'] ?? 0));
         if ($quantity < 1) {
@@ -2957,6 +2981,7 @@ class MaterialController extends AbstractController
         }
 
         // Quelle bestimmen
+        $this->stock->lockItems([$material->getId()]);
         $sourceBatch = null;
         if (!empty($data['source_batch_id'])) {
             $sourceBatch = $this->entityManager->getRepository(MaterialBatch::class)->find((string) $data['source_batch_id']);
@@ -5224,6 +5249,7 @@ class MaterialController extends AbstractController
             throw new \RuntimeException('Die verknüpfte Kiste hat keinen Lagerplatz – zuerst Kiste einlagern');
         }
 
+        $this->stock->lockItems([$componentMaterial->getId()]);
         $containerId = $containerBatch->getId();
         $alreadyInContainer = $this->getQtyInContainer($componentMaterial->getId(), $containerId);
         $remaining = max(0, $qtyNeeded - $alreadyInContainer);
@@ -5413,6 +5439,7 @@ class MaterialController extends AbstractController
             return;
         }
 
+        $this->stock->lockItems([$componentMaterial->getId()]);
         $containerId = $sourceContainerBatch->getId();
         $remaining = $qtyLimit;
         $material = $componentMaterial;

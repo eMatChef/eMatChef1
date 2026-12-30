@@ -132,18 +132,20 @@ class MaterialMovementController extends AbstractController
         }
 
         try {
-            $this->stock->remove(
-                $material,
-                \is_string($data['kind'] ?? null) ? $data['kind'] : '',
-                $parts,
-                \is_string($data['reason'] ?? null) ? (trim($data['reason']) ?: null) : null,
-                $price !== null ? number_format((float) $price, 2, '.', '') : null,
-                $buyer,
-            );
+            $this->stock->transactional(function () use ($material, $data, $parts, $price, $buyer): void {
+                $this->stock->remove(
+                    $material,
+                    \is_string($data['kind'] ?? null) ? $data['kind'] : '',
+                    $parts,
+                    \is_string($data['reason'] ?? null) ? (trim($data['reason']) ?: null) : null,
+                    $price !== null ? number_format((float) $price, 2, '.', '') : null,
+                    $buyer,
+                );
+                $this->entityManager->flush();
+            });
         } catch (\InvalidArgumentException|InsufficientStockException $e) {
             return new JsonResponse(['error' => $e->getMessage()], $e instanceof \InvalidArgumentException ? 400 : 409);
         }
-        $this->entityManager->flush();
 
         return new JsonResponse(['ok' => true], 201);
     }
@@ -193,11 +195,15 @@ class MaterialMovementController extends AbstractController
 
         try {
             $reason = json_decode($request->getContent(), true)['reason'] ?? '';
-            $reversal = $this->stock->reverse($movement, \is_string($reason) ? $reason : '');
+            $reversal = $this->stock->transactional(function () use ($movement, $reason): MaterialMovement {
+                $reversal = $this->stock->reverse($movement, \is_string($reason) ? $reason : '');
+                $this->entityManager->flush();
+
+                return $reversal;
+            });
         } catch (\InvalidArgumentException|\DomainException $e) {
             return new JsonResponse(['error' => $e->getMessage()], $e instanceof \InvalidArgumentException ? 400 : 409);
         }
-        $this->entityManager->flush();
 
         return new JsonResponse(['id' => $reversal->getId(), 'batch_qty' => $movement->getBatch()->getQty()], 201);
     }

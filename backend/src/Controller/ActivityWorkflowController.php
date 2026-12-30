@@ -12,6 +12,7 @@ use App\Entity\MaterialBatch;
 use App\Entity\MaterialItem;
 use App\Entity\User;
 use App\Controller\WorkshopController;
+use App\Service\Activity\ActivityPackLocks;
 use App\Service\ActivityAccessService;
 use App\Service\ActivityAccountingCostService;
 use App\Service\ActivityItemPipelineStatusService;
@@ -55,6 +56,7 @@ class ActivityWorkflowController extends AbstractController
         private ActivityPackEventHistoryService $packEventHistory,
         private ActivityWetDryingService $wetDrying,
         private LogService $logService,
+        private ActivityPackLocks $packLocks,
     ) {}
 
     // ═══════════════════════════════════════════════
@@ -73,16 +75,18 @@ class ActivityWorkflowController extends AbstractController
             return $activity;
         }
 
-        $this->kisteMaterialLinker->reconcileOrphanPackItemsWithoutMaterialLine($activity);
+        $this->packLocks->locked($activity, function () use ($activity): void {
+            $this->kisteMaterialLinker->reconcileOrphanPackItemsWithoutMaterialLine($activity);
 
-        $user = $this->getUser();
-        if ($this->kisteMaterialLinker->reconcileShellPackItemsPackedFromContainers(
-            $activity,
-            $user instanceof User ? $user : null,
-        )) {
-            $this->activityItemPipelineStatus->syncForActivity($activity);
-            $this->entityManager->flush();
-        }
+            $user = $this->getUser();
+            if ($this->kisteMaterialLinker->reconcileShellPackItemsPackedFromContainers(
+                $activity,
+                $user instanceof User ? $user : null,
+            )) {
+                $this->activityItemPipelineStatus->syncForActivity($activity);
+                $this->entityManager->flush();
+            }
+        });
 
         $items = $this->entityManager->getRepository(ActivityPackItem::class)
             ->createQueryBuilder('pi')
@@ -137,6 +141,11 @@ class ActivityWorkflowController extends AbstractController
             return $activity;
         }
 
+        return $this->packLocks->locked($activity, fn (): JsonResponse => $this->initPackItemsLocked($activity, $activityId));
+    }
+
+    private function initPackItemsLocked(Activity $activity, string $activityId): JsonResponse
+    {
         // Nur wenn noch keine Packliste existiert
         $existingCount = $this->entityManager->getRepository(ActivityPackItem::class)
             ->count(['activityId' => $activityId]);
@@ -187,6 +196,11 @@ class ActivityWorkflowController extends AbstractController
             return $activity;
         }
 
+        return $this->packLocks->locked($activity, fn (): JsonResponse => $this->updatePackItemLocked($activity, $activityId, $packItemId, $request));
+    }
+
+    private function updatePackItemLocked(Activity $activity, string $activityId, string $packItemId, Request $request): JsonResponse
+    {
         if (!$activity->isPackListEditable()) {
             return new JsonResponse(['error' => 'Packliste kann in Status "' . $activity->getStatus() . '" nicht bearbeitet werden'], 422);
         }
@@ -246,6 +260,11 @@ class ActivityWorkflowController extends AbstractController
             return $activity;
         }
 
+        return $this->packLocks->locked($activity, fn (): JsonResponse => $this->batchUpdatePackItemsLocked($activity, $activityId, $request));
+    }
+
+    private function batchUpdatePackItemsLocked(Activity $activity, string $activityId, Request $request): JsonResponse
+    {
         if (!$activity->isPackListEditable()) {
             return new JsonResponse(['error' => 'Packliste kann in Status "' . $activity->getStatus() . '" nicht bearbeitet werden'], 422);
         }
@@ -341,6 +360,11 @@ class ActivityWorkflowController extends AbstractController
             return $activity;
         }
 
+        return $this->packLocks->locked($activity, fn (): JsonResponse => $this->movePackItemLocked($activity, $activityId, $packItemId, $request));
+    }
+
+    private function movePackItemLocked(Activity $activity, string $activityId, string $packItemId, Request $request): JsonResponse
+    {
         $packItem = $this->entityManager->getRepository(ActivityPackItem::class)
             ->createQueryBuilder('pi')
             ->leftJoin('pi.materialItem', 'mi')
@@ -425,7 +449,7 @@ class ActivityWorkflowController extends AbstractController
         if ($stage === PackPipelineService::STAGE_STORED) {
             $material = $packItem->getMaterialItem();
             if ($material !== null) {
-                $this->activityAccountingCost->enqueueAccountingForMaterialOnStore($activity, $material->getId());
+                $this->packLocks->afterCommit(fn () => $this->activityAccountingCost->enqueueAccountingForMaterialOnStore($activity, $material->getId()));
             }
         }
 
@@ -447,6 +471,11 @@ class ActivityWorkflowController extends AbstractController
             return $activity;
         }
 
+        return $this->packLocks->locked($activity, fn (): JsonResponse => $this->setPackItemWetLocked($activity, $activityId, $packItemId, $request));
+    }
+
+    private function setPackItemWetLocked(Activity $activity, string $activityId, string $packItemId, Request $request): JsonResponse
+    {
         $packItem = $this->entityManager->getRepository(ActivityPackItem::class)->find($packItemId);
         if (!$packItem || $packItem->getActivityId() !== $activityId) {
             return new JsonResponse(['error' => 'Pack-Position nicht gefunden'], 404);
@@ -489,6 +518,11 @@ class ActivityWorkflowController extends AbstractController
             return $activity;
         }
 
+        return $this->packLocks->locked($activity, fn (): JsonResponse => $this->moveBackPackItemLocked($activity, $activityId, $packItemId, $request));
+    }
+
+    private function moveBackPackItemLocked(Activity $activity, string $activityId, string $packItemId, Request $request): JsonResponse
+    {
         $packItem = $this->entityManager->getRepository(ActivityPackItem::class)->find($packItemId);
         if (!$packItem || $packItem->getActivityId() !== $activityId) {
             return new JsonResponse(['error' => 'Pack-Position nicht gefunden'], 404);
@@ -572,6 +606,11 @@ class ActivityWorkflowController extends AbstractController
             return $activity;
         }
 
+        return $this->packLocks->locked($activity, fn (): JsonResponse => $this->packItemCrateCheckLocked($activity, $activityId, $packItemId, $request));
+    }
+
+    private function packItemCrateCheckLocked(Activity $activity, string $activityId, string $packItemId, Request $request): JsonResponse
+    {
         if (!$activity->isPackListEditable()) {
             return new JsonResponse(['error' => 'Packliste kann in Status "' . $activity->getStatus() . '" nicht bearbeitet werden'], 422);
         }
@@ -614,6 +653,11 @@ class ActivityWorkflowController extends AbstractController
             return $activity;
         }
 
+        return $this->packLocks->locked($activity, fn (): JsonResponse => $this->moveAllPackItemsLocked($activity, $activityId, $request));
+    }
+
+    private function moveAllPackItemsLocked(Activity $activity, string $activityId, Request $request): JsonResponse
+    {
         $data = json_decode($request->getContent(), true);
         $stage = $this->packPipeline->normalizeStage((string) ($data['stage'] ?? ''));
         $profile = $this->packPipeline->profileForActivityType($activity->getType());
@@ -680,7 +724,7 @@ class ActivityWorkflowController extends AbstractController
                     continue;
                 }
                 $seenMaterialIds[$mid] = true;
-                $this->activityAccountingCost->enqueueAccountingForMaterialOnStore($activity, $mid);
+                $this->packLocks->afterCommit(fn () => $this->activityAccountingCost->enqueueAccountingForMaterialOnStore($activity, $mid));
             }
         }
 
@@ -736,6 +780,11 @@ class ActivityWorkflowController extends AbstractController
             return $activity;
         }
 
+        return $this->packLocks->locked($activity, fn (): JsonResponse => $this->createIssueLocked($activity, $activityId, $request));
+    }
+
+    private function createIssueLocked(Activity $activity, string $activityId, Request $request): JsonResponse
+    {
         if (!$activity->canReportIssues()) {
             return new JsonResponse(['error' => 'Meldungen sind in diesem Aktivitätsstatus nicht möglich'], 422);
         }
@@ -862,11 +911,11 @@ class ActivityWorkflowController extends AbstractController
             $this->entityManager->flush();
 
             if ($user instanceof User) {
-                $this->inboxMessageService->notifyActivityIssueReported($activity, $user, $report);
+                $this->packLocks->afterCommit(fn () => $this->inboxMessageService->notifyActivityIssueReported($activity, $user, $report));
             }
 
             if ($type === ActivityIssueReport::TYPE_LOSS) {
-                $this->activityAccountingCost->syncActivityAccountingFollowUps($activity);
+                $this->packLocks->afterCommit(fn () => $this->activityAccountingCost->syncActivityAccountingFollowUps($activity));
             }
 
             $response = $this->issueReportPhotoService->serializeIssueReport($report);
@@ -877,6 +926,8 @@ class ActivityWorkflowController extends AbstractController
 
             return new JsonResponse($response, 201);
         } catch (\Exception $e) {
+            $this->entityManager->getConnection()->setRollbackOnly();
+
             return new JsonResponse(['error' => 'Fehler: ' . $e->getMessage()], 500);
         }
     }
@@ -955,6 +1006,11 @@ class ActivityWorkflowController extends AbstractController
             return $activity;
         }
 
+        return $this->packLocks->locked($activity, fn (): JsonResponse => $this->updateConsumptionIssueLocked($activity, $activityId, $issueId, $request));
+    }
+
+    private function updateConsumptionIssueLocked(Activity $activity, string $activityId, string $issueId, Request $request): JsonResponse
+    {
         $report = $this->entityManager->getRepository(ActivityIssueReport::class)->find($issueId);
         if (!$report || $report->getActivityId() !== $activityId) {
             return new JsonResponse(['error' => 'Meldung nicht gefunden'], 404);
@@ -1032,6 +1088,11 @@ class ActivityWorkflowController extends AbstractController
             return $activity;
         }
 
+        return $this->packLocks->locked($activity, fn (): JsonResponse => $this->deleteConsumptionIssueLocked($activity, $activityId, $issueId));
+    }
+
+    private function deleteConsumptionIssueLocked(Activity $activity, string $activityId, string $issueId): JsonResponse
+    {
         $report = $this->entityManager->getRepository(ActivityIssueReport::class)->find($issueId);
         if (!$report || $report->getActivityId() !== $activityId) {
             return new JsonResponse(['error' => 'Meldung nicht gefunden'], 404);
@@ -1078,7 +1139,7 @@ class ActivityWorkflowController extends AbstractController
             return;
         }
 
-        $this->activityAccountingCost->syncActivityAccountingFollowUps($activity);
+        $this->packLocks->afterCommit(fn () => $this->activityAccountingCost->syncActivityAccountingFollowUps($activity));
     }
 
     // ═══════════════════════════════════════════════

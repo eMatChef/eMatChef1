@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\Grossanlass;
 
+use App\Doctrine\Transactional;
 use App\Entity\Department;
 use App\Entity\DepartmentGrossanlassApiKey;
 use App\Entity\DepartmentGrossanlassChargeMovement;
@@ -22,6 +23,8 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 final class GrossanlassClosureService
 {
+    use Transactional;
+
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
         private readonly GrossanlassAccessService $access,
@@ -188,6 +191,14 @@ final class GrossanlassClosureService
         if ($this->approvalRole($user, $department) === null) {
             throw new \RuntimeException('Den Restbestand übergeben ga-mw, ga-dc und der Rollenchef von ga-lw');
         }
+
+        return $this->transactional(fn (): array => $this->handOverLocked($department, $user));
+    }
+
+    /** @return array{handed_over: int, units: int} */
+    private function handOverLocked(Department $department, User $user): array
+    {
+        $this->stock->lock(array_column($this->onHand($department), 'id'));
         $handed = 0;
         $units = 0;
         foreach ($this->onHand($department) as $row) {

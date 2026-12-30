@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\Grossanlass;
 
+use App\Doctrine\Transactional;
 use App\Entity\DepartmentGrossanlassCommitment;
 use App\Entity\DepartmentGrossanlassEinsatz;
 use Doctrine\ORM\EntityManagerInterface;
@@ -23,6 +24,8 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 final class GrossanlassAvailabilityService
 {
+    use Transactional;
+
     private const RESERVING = [
         DepartmentGrossanlassEinsatz::STATUS_PLANNED,
         DepartmentGrossanlassEinsatz::STATUS_PENDING,
@@ -33,30 +36,6 @@ final class GrossanlassAvailabilityService
         private readonly EntityManagerInterface $entityManager,
         private readonly GrossanlassChargeMovementService $movements,
     ) {
-    }
-
-    /**
-     * Führt $fn in einer Transaktion aus. Anders als `wrapInTransaction` schliesst ein fachlicher Konflikt den EntityManager nicht.
-     *
-     * @template T
-     * @param callable(): T $fn
-     * @return T
-     */
-    public function transactional(callable $fn): mixed
-    {
-        $connection = $this->entityManager->getConnection();
-        $connection->beginTransaction();
-        try {
-            $result = $fn();
-            $connection->commit();
-
-            return $result;
-        } catch (\Throwable $e) {
-            if ($connection->isTransactionActive()) {
-                $connection->rollBack();
-            }
-            throw $e;
-        }
     }
 
     /**

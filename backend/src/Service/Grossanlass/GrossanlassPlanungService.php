@@ -16,6 +16,7 @@ use App\Entity\DepartmentGrossanlassUnterlager;
 use App\Entity\Group;
 use App\Entity\Membership;
 use App\Entity\User;
+use App\Service\Activity\ActivityNumberService;
 use App\Service\InboxMessageService;
 use App\Service\Public\PublicCodeService;
 use Doctrine\ORM\EntityManagerInterface;
@@ -37,6 +38,7 @@ final class GrossanlassPlanungService
         private GrossanlassCostService $costs,
         private PublicCodeService $publicCodes,
         private InboxMessageService $inbox,
+        private ActivityNumberService $activityNumbers,
     ) {}
 
     /**
@@ -354,14 +356,6 @@ final class GrossanlassPlanungService
             throw new \InvalidArgumentException('Zeitraum bis muss am oder nach von liegen');
         }
 
-        $maxNo = (int) $this->entityManager->createQueryBuilder()
-            ->select('MAX(a.no)')
-            ->from(Activity::class, 'a')
-            ->where('a.departmentId = :id')
-            ->setParameter('id', $department->getId())
-            ->getQuery()
-            ->getSingleScalarResult();
-
         $activity = new Activity();
         $activity->setDepartment($department);
         $activity->setName($name);
@@ -371,15 +365,15 @@ final class GrossanlassPlanungService
         $activity->setUsageEnd($end);
         $activity->setCreatedByUser($user);
         $activity->setResponsibleUser($user);
-        $activity->setNo($maxNo + 1);
         $activity->setCreateWizardCompleted(true);
-        $this->entityManager->persist($activity);
-
-        $roleCfg = new ActivityGrossanlassConfig();
-        $roleCfg->setActivity($activity);
-        $roleCfg->setGrossanlassRole($role);
-        $this->entityManager->persist($roleCfg);
-        $this->entityManager->flush();
+        $this->activityNumbers->transactional(function () use ($activity, $role): void {
+            $this->activityNumbers->persist($activity);
+            $roleCfg = new ActivityGrossanlassConfig();
+            $roleCfg->setActivity($activity);
+            $roleCfg->setGrossanlassRole($role);
+            $this->entityManager->persist($roleCfg);
+            $this->entityManager->flush();
+        });
         $this->publicCodes->ensureActivityPublicCode($activity, $user->getId());
         $this->entityManager->flush();
 
@@ -669,14 +663,16 @@ final class GrossanlassPlanungService
         $row->setDecidedByUserId($user->getId());
         $row->setGuestGroup($group);
 
-        $activityId = null;
-        if ($decision === DepartmentGrossanlassParticipant::STATUS_ACCEPTED) {
-            $activity = $this->createGuestActivity($guestDepartment, $user, $host, $config, $group);
-            $row->setGuestActivity($activity);
-            $activityId = $activity->getId();
-        }
+        $activityId = $this->activityNumbers->transactional(function () use ($decision, $guestDepartment, $user, $host, $config, $group, $row): ?string {
+            $activity = null;
+            if ($decision === DepartmentGrossanlassParticipant::STATUS_ACCEPTED) {
+                $activity = $this->createGuestActivity($guestDepartment, $user, $host, $config, $group);
+                $row->setGuestActivity($activity);
+            }
+            $this->entityManager->flush();
 
-        $this->entityManager->flush();
+            return $activity?->getId();
+        });
         $this->inbox->removeGrossanlassParticipantInvite($row);
         if ($activityId !== null && $row->getGuestActivity() instanceof Activity) {
             $this->publicCodes->ensureActivityPublicCode($row->getGuestActivity(), $user->getId());
@@ -751,13 +747,6 @@ final class GrossanlassPlanungService
             : 'camp';
         $start = $config->getPlannedEventStart();
         $end = $config->getPlannedEventEnd() ?? (clone $start)->setTime(23, 59, 59);
-        $maxNo = (int) $this->entityManager->createQueryBuilder()
-            ->select('MAX(a.no)')
-            ->from(Activity::class, 'a')
-            ->where('a.departmentId = :id')
-            ->setParameter('id', $guest->getId())
-            ->getQuery()
-            ->getSingleScalarResult();
 
         $activity = new Activity();
         $activity->setDepartment($guest);
@@ -769,9 +758,8 @@ final class GrossanlassPlanungService
         $activity->setGroup($group);
         $activity->setCreatedByUser($user);
         $activity->setResponsibleUser($user);
-        $activity->setNo($maxNo + 1);
         $activity->setCreateWizardCompleted(true);
-        $this->entityManager->persist($activity);
+        $this->activityNumbers->persist($activity);
 
         return $activity;
     }

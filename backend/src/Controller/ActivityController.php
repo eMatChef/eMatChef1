@@ -27,6 +27,8 @@ use App\Security\Permission\DepartmentPermission;
 use App\Security\Permission\DepartmentPermissionMatrix;
 use App\Service\Admin\AdminCapabilityChecker;
 use App\Service\Activity\ActivityReturnStockService;
+use App\Service\Activity\ActivityNumberService;
+use App\Service\Activity\ActivityPackLocks;
 use App\Service\ActivityAccessService;
 use App\Service\Onboarding\OnboardingSandboxService;
 use App\Service\Onboarding\OnboardingSandboxVisibility;
@@ -84,6 +86,8 @@ class ActivityController extends AbstractController
         private AdminCapabilityChecker $adminCapabilities,
         private ActivityReturnStockService $returnStock,
         private LogService $logService,
+        private ActivityPackLocks $packLocks,
+        private ActivityNumberService $activityNumbers,
     ) {}
 
     private function getActorUserId(): ?string
@@ -1034,18 +1038,7 @@ class ActivityController extends AbstractController
                 }
             }
 
-            // Laufende Nummer generieren
-            $maxNo = $this->entityManager->createQueryBuilder()
-                ->select('MAX(a.no)')
-                ->from(Activity::class, 'a')
-                ->where('a.departmentId = :departmentId')
-                ->setParameter('departmentId', $data['department_id'])
-                ->getQuery()
-                ->getSingleScalarResult();
-            $activity->setNo(($maxNo ?? 0) + 1);
-
-            $this->entityManager->persist($activity);
-            $this->entityManager->flush();
+            $this->activityNumbers->persist($activity);
 
             if ($activity->isOnboardingSandbox() && $currentUser instanceof User) {
                 $this->onboardingSandbox->registerActivity($activity, $currentUser);
@@ -1577,6 +1570,15 @@ class ActivityController extends AbstractController
             return new JsonResponse(['error' => 'Aktivität nicht gefunden'], 404);
         }
 
+        // Benachrichtigungen und Buchhaltung laufen erst nach dem Speichern und ohne Sperre
+        $result = $this->packLocks->locked($activity, fn (): JsonResponse|\Closure => $this->changeStatusLocked($activity, $request));
+
+        return $result instanceof \Closure ? $result() : $result;
+    }
+
+    /** @return JsonResponse|\Closure(): JsonResponse Fehlerantwort oder was nach dem Speichern folgt */
+    private function changeStatusLocked(Activity $activity, Request $request): JsonResponse|\Closure
+    {
         $data = json_decode($request->getContent(), true);
         $newStatus = $data['status'] ?? null;
         $comment = $data['comment'] ?? null;
@@ -1711,6 +1713,12 @@ class ActivityController extends AbstractController
 
         $this->entityManager->flush();
 
+        return fn (): JsonResponse => $this->finishStatusChange($activity, $user, $oldStatus, $newStatus, $isQuickAutoApprove, $stockAdjustments);
+    }
+
+    /** @param list<array{material_item_id: string, material_name: string, kind: string, reported: int, booked: int}> $stockAdjustments */
+    private function finishStatusChange(Activity $activity, User $user, string $oldStatus, string $newStatus, bool $isQuickAutoApprove, array $stockAdjustments): JsonResponse
+    {
         if ($newStatus === Activity::STATUS_COMPLETED && $oldStatus !== Activity::STATUS_COMPLETED) {
             $this->activityAccountingCost->syncActivityAccountingFollowUps($activity);
         }
@@ -2450,8 +2458,10 @@ class ActivityController extends AbstractController
 
         if ($this->activityAccess->canHostMwOrDcEditActivityMaterialAfterDraft($currentUser, $activity)) {
             try {
-                $this->kisteMaterialLinker->syncMissingActivityLinesFromPackContainers($activity, $currentUser);
-                $this->kisteMaterialLinker->removeRedundantShellContainerActivityLines($activity);
+                $this->packLocks->locked($activity, function () use ($activity, $currentUser): void {
+                    $this->kisteMaterialLinker->syncMissingActivityLinesFromPackContainers($activity, $currentUser);
+                    $this->kisteMaterialLinker->removeRedundantShellContainerActivityLines($activity);
+                });
             } catch (\Throwable $e) {
                 // GET darf nicht abbrechen (z. B. parallele Pack-Sync-Kanten)
             }
@@ -2577,6 +2587,11 @@ class ActivityController extends AbstractController
             return new JsonResponse(['error' => 'Aktivität nicht gefunden'], 404);
         }
 
+        return $this->packLocks->locked($activity, fn (): JsonResponse => $this->syncItemsLocked($activity, $id, $request));
+    }
+
+    private function syncItemsLocked(Activity $activity, string $id, Request $request): JsonResponse
+    {
         $currentUser = $this->getUser();
         if (!$currentUser instanceof User) {
             return new JsonResponse(['error' => 'Nicht authentifiziert'], 401);
@@ -2692,6 +2707,8 @@ class ActivityController extends AbstractController
                 'total_price' => $activity->getTotalPrice(),
             ]);
         } catch (\Exception $e) {
+            $this->entityManager->getConnection()->setRollbackOnly();
+
             return new JsonResponse(['error' => 'Fehler: ' . $e->getMessage()], 500);
         }
     }
@@ -2711,6 +2728,11 @@ class ActivityController extends AbstractController
             return new JsonResponse(['error' => 'Aktivität nicht gefunden'], 404);
         }
 
+        return $this->packLocks->locked($activity, fn (): JsonResponse => $this->addItemLocked($activity, $id, $request));
+    }
+
+    private function addItemLocked(Activity $activity, string $id, Request $request): JsonResponse
+    {
         $currentUser = $this->getUser();
         if (!$currentUser instanceof User) {
             return new JsonResponse(['error' => 'Nicht authentifiziert'], 401);
@@ -2868,15 +2890,19 @@ class ActivityController extends AbstractController
             $this->recordMaterialItemsHistory($activity, $materialBefore);
 
             if ($replenishmentItem !== null || filter_var($data['replenishment'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
-                try {
-                    $this->activityAccountingCost->syncActivityAccountingFollowUps($activity);
-                } catch (\Throwable) {
-                    // Nachlieferung bleibt gespeichert; Buchhaltungs-Sync kann nachgezogen werden
-                }
+                $this->packLocks->afterCommit(function () use ($activity): void {
+                    try {
+                        $this->activityAccountingCost->syncActivityAccountingFollowUps($activity);
+                    } catch (\Throwable) {
+                        // Nachlieferung bleibt gespeichert; Buchhaltungs-Sync kann nachgezogen werden
+                    }
+                });
             }
 
             return new JsonResponse(['message' => 'Material hinzugefügt', 'total_price' => $activity->getTotalPrice()], 201);
         } catch (\Exception $e) {
+            $this->entityManager->getConnection()->setRollbackOnly();
+
             return new JsonResponse(['error' => 'Fehler: ' . $e->getMessage()], 500);
         }
     }
@@ -2894,6 +2920,11 @@ class ActivityController extends AbstractController
             return new JsonResponse(['error' => 'Aktivität nicht gefunden'], 404);
         }
 
+        return $this->packLocks->locked($activity, fn (): JsonResponse => $this->releaseConsumableSurplusLocked($activity, $id, $request));
+    }
+
+    private function releaseConsumableSurplusLocked(Activity $activity, string $id, Request $request): JsonResponse
+    {
         $currentUser = $this->getUser();
         if (!$currentUser instanceof User) {
             return new JsonResponse(['error' => 'Nicht authentifiziert'], 401);
@@ -3045,12 +3076,21 @@ class ActivityController extends AbstractController
     #[IsGranted('ROLE_USER')]
     public function removeItem(string $id, string $itemId): JsonResponse
     {
+        $activity = $this->entityManager->getRepository(Activity::class)->find($id);
+        if ($activity === null) {
+            return new JsonResponse(['error' => 'Item nicht gefunden'], 404);
+        }
+
+        return $this->packLocks->locked($activity, fn (): JsonResponse => $this->removeItemLocked($activity, $id, $itemId));
+    }
+
+    private function removeItemLocked(Activity $activity, string $id, string $itemId): JsonResponse
+    {
         $item = $this->entityManager->getRepository(ActivityItem::class)->find($itemId);
         if (!$item || $item->getActivityId() !== $id) {
             return new JsonResponse(['error' => 'Item nicht gefunden'], 404);
         }
 
-        $activity = $item->getActivity();
         $currentUser = $this->getUser();
         if (!$currentUser instanceof User) {
             return new JsonResponse(['error' => 'Nicht authentifiziert'], 401);
