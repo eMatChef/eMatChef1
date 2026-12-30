@@ -2265,7 +2265,7 @@
     "copiesOne": "1, jedes Etikett hat einen eigenen Code",
     "copiesMany": "{copies} Etiketten mit demselben Code",
     "amount": "{codes} verschiedene Codes, {labels} Etiketten",
-    "amountCopies": "{codes} Codes × {copies} = {labels} Etiketten",
+    "amountCopies": "{labels} Etiketten, je {copies} mit demselben Code ({codes} × {copies})",
     "quantity": "Anzahl Etiketten",
     "quantityOption": "{quantity} Stück, {price}",
     "address": "Lieferadresse",
