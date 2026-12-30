@@ -28,7 +28,7 @@ final class LabelOrderService
     /** Freigabe am Benutzer, vergibt nur der Superadmin; öffnet ausschliesslich den Etikettenservice. */
     public const SERVICE_ROLE = 'ROLE_LABELSERVICE';
 
-    private const MAX_COPIES = 10;
+    public const MAX_COPIES = 10;
     private const PAGE_SIZE = 25;
     private const MAX_PAGE_SIZE = 200;
 
@@ -85,36 +85,6 @@ final class LabelOrderService
         ];
     }
 
-    /**
-     * `$expectedCents` ist der angezeigte Gesamtpreis: Hat er sich seither geändert, wird nicht bestellt.
-     * `$quantity` zählt Etiketten und bestimmt den Preis; `$copies` Etiketten tragen je denselben Code.
-     */
-    public function order(string $departmentId, string $productId, int $quantity, string $address, int $expectedCents, User $actor, int $copies = 1): LabelOrder
-    {
-        if (!$this->canOrder($departmentId)) {
-            throw new BadRequestHttpException('Etiketten gibt es nur für aktive, normale Departments');
-        }
-        $address = $this->deliveryAddress($address);
-        if ($copies < 1 || $copies > self::MAX_COPIES || $quantity % $copies !== 0) {
-            throw new BadRequestHttpException(sprintf('Kopien pro Code: 1 bis %d, und die Anzahl Etiketten muss aufgehen', self::MAX_COPIES));
-        }
-        $product = $this->entityManager->find(LabelProduct::class, $productId);
-        $price = $product?->isActive() && $product->getTemplate() === null ? $product->priceFor($quantity) : null;
-        if ($product === null || $price === null) {
-            throw new ConflictHttpException('Dieses Angebot gibt es nicht mehr');
-        }
-        if ($price + $product->getShippingCents() !== $expectedCents) {
-            throw new ConflictHttpException('Der Preis hat sich geändert. Bitte prüfe die Bestellung noch einmal.');
-        }
-        $order = new LabelOrder($departmentId, $product, $quantity, $price, $address, $actor->getId(), $copies);
-        $this->entityManager->persist($order);
-        $this->log($order, 'label_order.submitted', $order->toArray(), $actor);
-        $this->entityManager->flush();
-        $this->notifier->notify([$order], 'submitted');
-
-        return $order;
-    }
-
     public function receive(string $orderId, string $departmentId, User $actor): LabelOrder
     {
         return $this->change([$orderId], [LabelOrder::STATUS_SHIPPED], 'label_order.received', $actor, function (LabelOrder $order): void {
@@ -128,8 +98,28 @@ final class LabelOrderService
     {
         return $this->change([$orderId], [LabelOrder::STATUS_SUBMITTED], 'label_order.cancelled', $actor, function (LabelOrder $order): void {
             $order->cancel();
+            $this->moveShipping($order);
             $this->entityManager->getConnection()->executeStatement('UPDATE public_code c SET label_origin = i.previous_origin FROM label_item i WHERE i.order_id = ? AND c.public_code = i.public_code AND c.label_origin = ?', [$order->getId(), PublicCode::LABEL_ORDERED]);
         }, $departmentId, LabelOrder::STATUS_CANCELLED)[0];
+    }
+
+    /** Der Versand eines Checkouts steht nur bei einer Bestellung; wird sie storniert, trägt ihn eine andere. */
+    private function moveShipping(LabelOrder $order): void
+    {
+        if ($order->getCheckoutKey() === null || $order->getShippingCents() === 0) {
+            return;
+        }
+        foreach ($this->entityManager->getRepository(LabelOrder::class)->findBy(['checkoutKey' => $order->getCheckoutKey(), 'departmentId' => $order->getDepartmentId()], ['id' => 'ASC']) as $other) {
+            if ($other === $order) {
+                continue;
+            }
+            $this->entityManager->refresh($other, LockMode::PESSIMISTIC_WRITE);
+            if ($other->getStatus() !== LabelOrder::STATUS_CANCELLED) {
+                $order->moveShippingTo($other);
+
+                return;
+            }
+        }
     }
 
     /**

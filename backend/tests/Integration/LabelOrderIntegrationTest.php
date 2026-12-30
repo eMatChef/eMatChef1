@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Integration;
 
 use App\Controller\DepartmentLabelShopController;
+use App\Controller\DepartmentShopCartController;
 use App\Controller\LabelServiceController;
 use App\Entity\User;
 use App\Service\Label\LabelOrderService;
@@ -13,8 +14,10 @@ use App\Tests\Wiring\FreshKernel;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Uid\Uuid;
 
 /** Etiketten im Shop (knowledge/02_core/02): bestellen, annehmen, drucken, versenden; Rechte an beiden Enden. Endet mit Rollback. */
 final class LabelOrderIntegrationTest extends TestCase
@@ -27,6 +30,7 @@ final class LabelOrderIntegrationTest extends TestCase
     private LabelOrderService $orders;
     private PublicCodeBlockService $blocks;
     private DepartmentLabelShopController $shop;
+    private DepartmentShopCartController $cart;
     private LabelServiceController $service;
     /** @var array<string, User> */
     private array $users;
@@ -58,6 +62,7 @@ final class LabelOrderIntegrationTest extends TestCase
                 $this->orders = $container->get(LabelOrderService::class);
                 $this->blocks = $container->get(PublicCodeBlockService::class);
                 $this->shop = $container->get(DepartmentLabelShopController::class);
+                $this->cart = $container->get(DepartmentShopCartController::class);
                 $this->service = $container->get(LabelServiceController::class);
                 $this->product = (string) $this->orders->saveProduct(null, [
                     'name' => 'Polyester', 'size' => '50x25', 'shipping_cents' => 700, 'active' => true,
@@ -67,13 +72,36 @@ final class LabelOrderIntegrationTest extends TestCase
             } finally {
                 $this->conn->rollBack();
             }
-        }, GrossanlassStaffingIntegrationTest::url(), [LabelOrderService::class, PublicCodeBlockService::class, DepartmentLabelShopController::class, LabelServiceController::class]);
+        }, GrossanlassStaffingIntegrationTest::url(), [LabelOrderService::class, PublicCodeBlockService::class, DepartmentLabelShopController::class, DepartmentShopCartController::class, LabelServiceController::class]);
     }
 
-    /** @param array<string, mixed> $data */
+    /**
+     * Vorgedruckte Etiketten in den Warenkorb und absenden.
+     *
+     * @param array<string, mixed> $data
+     */
     private function order(array $data = [], string $user = 'mw', string $department = self::D1): Response
     {
-        return $this->shop->order($department, self::json($data + ['product_id' => $this->product, 'quantity' => 3, 'address' => "Pfadi Test\nWeg 1\n3000 Bern", 'total_cents' => 1300]), $this->users[$user]);
+        $data += ['product_id' => $this->product, 'quantity' => 3, 'copies' => 1, 'address' => "Pfadi Test\nWeg 1\n3000 Bern", 'total_cents' => 1300];
+        $put = $this->cart->put($department, self::json(['items' => [['kind' => 'label', 'ref_id' => $data['product_id'], 'quantity' => $data['quantity'], 'copies' => $data['copies']]]]), $this->users[$user]);
+
+        return $put->getStatusCode() === 200 ? $this->checkout($data['address'], $data['total_cents'], $user, $department) : $put;
+    }
+
+    /** Checkout nur mit Etiketten: 201 mit der Bestellung, sonst der Fehler. */
+    private function checkout(string $address, int $cents, string $user = 'mw', string $department = self::D1): Response
+    {
+        $response = $this->cart->checkout($department, self::json(['key' => Uuid::v4()->toRfc4122(), 'contact' => ['address' => $address], 'expected' => ['labels' => $cents]]), $this->users[$user]);
+        if ($response->getStatusCode() !== 200) {
+            return $response;
+        }
+        $result = self::data($response)['results'][0];
+        if (!$result['ok']) {
+            return new JsonResponse(['error' => $result['message']], 409);
+        }
+        self::assertCount(1, $result['numbers']);
+
+        return new JsonResponse(array_column(self::data($this->shop->show($department, $this->users[$user]))['orders'], null, 'number')[$result['numbers'][0]], 201);
     }
 
     /** @param array<string, mixed> $data */
@@ -93,7 +121,7 @@ final class LabelOrderIntegrationTest extends TestCase
     public function testShopApisNeedALogin(): void
     {
         FreshKernel::run(static function ($kernel): void {
-            foreach (['label-shop', 'label-shop/objects', 'label-shop/cart', 'supplier-shop/companies', 'supplier-shop/catalog', 'supplier-shop/templates', 'supplier-deliveries'] as $path) {
+            foreach (['label-shop', 'label-shop/objects', 'label-shop/cart', 'shop-cart', 'supplier-shop/companies', 'supplier-shop/catalog', 'supplier-shop/templates', 'supplier-deliveries'] as $path) {
                 self::assertSame(401, $kernel->handle(Request::create('/api/departments/' . self::D1 . '/' . $path))->getStatusCode(), $path);
             }
             self::assertSame(401, $kernel->handle(Request::create('/api/label-service'))->getStatusCode());
@@ -130,11 +158,11 @@ final class LabelOrderIntegrationTest extends TestCase
             self::data($this->shop->addToCart(self::D2, self::json(['items' => $items]), $this->users['fremd']), 404);
 
             $before = $this->conn->fetchAssociative('SELECT (SELECT COUNT(*) FROM material_batch) AS batches, (SELECT SUM(qty) FROM material_batch) AS qty, (SELECT COUNT(*) FROM public_code_block) AS blocks');
-            $checkout = ['address' => "Pfadi Test\n3000 Bern", 'total_cents' => 3200];
-            self::data($this->shop->orderCart(self::D1, self::json(['total_cents' => 1] + $checkout), $this->users['mw']), 409);
-            $order = self::data($this->shop->orderCart(self::D1, self::json($checkout), $this->users['mw']), 201);
+            $checkout = fn (int $cents): Response => $this->checkout("Pfadi Test\n3000 Bern", $cents);
+            self::data($checkout(1), 409);
+            $order = self::data($checkout(3200), 201);
             self::assertSame([50, 10, true], [$order['quantity'], $order['codes'], $order['named']]);
-            self::data($this->shop->orderCart(self::D1, self::json($checkout), $this->users['mw']), 409);
+            self::data($checkout(3200), 409);
             self::assertSame(['ordered'], $this->origins());
 
             // Spätere Namen ändern den Auftrag nicht; gedruckt wird erst nach dem Annehmen.
@@ -171,7 +199,7 @@ final class LabelOrderIntegrationTest extends TestCase
             $items = array_map(fn (string $template): array => $place + ['copies' => 1, 'product_id' => self::data($this->service->saveProduct(self::json(['name' => $template, 'template' => $template, 'shipping_cents' => 0, 'active' => true, 'prices' => [['quantity' => 1, 'price_cents' => 100]]]), $this->users['druck']))['id']], ['standard', 'large']);
             $cart = self::data($this->shop->addToCart(self::D1, self::json(['items' => $items]), $this->users['mw']));
             self::assertSame([2, 1, 200], [$cart['labels'], $cart['codes'], $cart['price_cents']]);
-            $order = self::data($this->shop->orderCart(self::D1, self::json(['address' => 'Bern', 'total_cents' => 200]), $this->users['mw']), 201);
+            $order = self::data($this->checkout('Bern', 200), 201);
             self::assertSame(['ordered'], $this->origins());
             self::data($this->shop->cancel(self::D1, $order['id'], $this->users['mw']));
             self::assertSame(['self'], $this->origins());
@@ -391,6 +419,43 @@ final class LabelOrderIntegrationTest extends TestCase
         });
     }
 
+    /** Vorgedruckte und beschriftete Etiketten zusammen: je Druckweg eine Bestellung, der Versand einmal; storniert wandert er weiter. */
+    public function testOneCheckoutPaysShippingOnce(): void
+    {
+        $this->withShop(function (): void {
+            $this->conn->executeStatement("INSERT INTO address (id,department_id,name,type,created_at,updated_at) VALUES ('oadlo000000000000001',?,'Hauptlager','storage',now(),now())", [self::D1]);
+            $named = self::data($this->service->saveProduct(self::json(['name' => 'Standard', 'template' => 'standard', 'shipping_cents' => 900, 'active' => true, 'prices' => [['quantity' => 1, 'price_cents' => 100]]]), $this->users['druck']))['id'];
+            self::data($this->shop->addToCart(self::D1, self::json(['items' => [['entity_type' => 'storage_address', 'entity_id' => 'oadlo000000000000001', 'product_id' => $named, 'copies' => 2]]]), $this->users['mw']));
+            $put = fn (int $quantity, int $copies = 1): array => self::data($this->cart->put(self::D1, self::json(['items' => [['kind' => 'label', 'ref_id' => $this->product, 'quantity' => $quantity, 'copies' => $copies]]]), $this->users['mw']))['labels'];
+            $put(3);
+            self::assertCount(1, $put(5)['blanks'], 'Dieselbe Wahl ändert nur die Anzahl');
+            $cart = $put(3, 3);
+            self::assertSame([1000, 600], array_column($cart['blanks'], 'price_cents'));
+            self::assertSame([1800, 900], [$cart['price_cents'], $cart['shipping_cents']]);
+
+            // Doppelter Klick: dieselben Bestellungen, eine Meldung.
+            $request = self::json(['key' => Uuid::v4()->toRfc4122(), 'contact' => ['address' => 'Bern'], 'expected' => ['labels' => 2700]]);
+            $first = self::data($this->cart->checkout(self::D1, $request, $this->users['mw']));
+            self::assertSame([[], []], [$first['labels']['blanks'], $first['labels']['items']]);
+            self::assertEqualsCanonicalizing($first['results'][0]['numbers'], self::data($this->cart->checkout(self::D1, $request, $this->users['mw']))['results'][0]['numbers']);
+            self::assertSame(2, (int) $this->conn->fetchOne("SELECT COUNT(*) FROM log_system_mail WHERE kind = 'label_order.notification'"));
+
+            $orders = fn (): array => array_column(self::data($this->shop->show(self::D1, $this->users['mw']))['orders'], 'shipping_cents', 'id');
+            self::assertCount(3, $orders());
+            self::assertSame(900, array_sum($orders()));
+            $carrier = (string) array_search(900, $orders(), true);
+            self::data($this->shop->cancel(self::D1, $carrier, $this->users['mw']));
+            self::assertSame([0, 900], [$orders()[$carrier], array_sum($orders())]);
+
+            // Eingestelltes Angebot: bleibt sichtbar, zählt nicht zum Total.
+            $put(3);
+            $this->conn->executeStatement('UPDATE label_product SET active = false WHERE id = ?', [$this->product]);
+            $this->em->clear();
+            $cart = self::data($this->cart->show(self::D1, $this->users['mw']))['labels'];
+            self::assertSame([null, 0], [$cart['blanks'][0]['price_cents'], $cart['price_cents']]);
+        });
+    }
+
     private function druck(): User
     {
         return $this->em->find(User::class, 'ouslodruck');
@@ -412,6 +477,7 @@ final class LabelOrderIntegrationTest extends TestCase
             foreach (['fremd', 'l1', 'druck'] as $user) {
                 self::data($this->shop->show(self::D1, $this->users[$user]), 403);
                 self::data($this->order(user: $user), 403);
+                self::data($this->checkout('Bern', 1300, $user), 403);
                 self::data($this->shop->cancel(self::D1, $id, $this->users[$user]), 403);
             }
             // Fremde Bestellung über das eigene Department: nicht auffindbar.

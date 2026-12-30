@@ -5,18 +5,14 @@ import { createI18n } from 'vue-i18n'
 import de from '@/locales/de.json'
 import en from '@/locales/en.json'
 
-const api = vi.hoisted(() => ({ getPublicShopOffer: vi.fn(), reserveInPublicShop: vi.fn() }))
+const api = vi.hoisted(() => ({ getPublicShopOffer: vi.fn() }))
 const replace = vi.hoisted(() => vi.fn())
 vi.mock('@/api/grossanlassShop', () => api)
 vi.mock('vue-router', () => ({
   useRoute: () => ({ path: '/shop/alt/name-3EK9DWB65NNA0QJM9R', params: { shopName: 'alt', offerSlug: 'name-3EK9DWB65NNA0QJM9R' } }),
   useRouter: () => ({ replace }),
 }))
-vi.mock('@/components/form/base', () => ({
-  EButton: { inheritAttrs: false, props: ['loading', 'disabled', 'variant', 'size', 'type'], template: '<button v-bind="$attrs" :disabled="disabled || undefined"><slot /></button>' },
-  ETextField: { props: ['modelValue'], template: '<input />' },
-  EDialog: { props: ['modelValue'], template: '<div v-if="modelValue"><slot /></div>' },
-}))
+vi.mock('@/components/shop/ShopAddOffer.vue', () => ({ __esModule: true, default: { render: () => null } }))
 
 import ShopOfferView from './ShopOfferView.vue'
 

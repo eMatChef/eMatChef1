@@ -19,13 +19,11 @@
           <div class="card__side">
             <strong>{{ chf(offer.price_chf) }}</strong>
             <span class="muted">{{ t('grossanlass.shop.public.available', { count: offer.available }) }}</span>
-            <EButton variant="primary" size="small" :disabled="offer.available < 1" @click="start(offer.id)">{{ t('grossanlass.shop.public.reserve') }}</EButton>
+            <ShopAddOffer :shop-id="departmentId" :shop-name="shop.shop_name || ''" :offer="offer" />
           </div>
         </li>
       </ul>
     </template>
-
-    <ShopReserveDialog v-model="dialogOpen" :department-id="departmentId" :offer-id="offerId" :member="member" @reserved="reload" />
   </section>
 </template>
 
@@ -33,9 +31,8 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { EButton } from '@/components/form/base'
-import ShopReserveDialog from './ShopReserveDialog.vue'
 import { getPublicShop, type PublicShop } from '@/api/grossanlassShop'
+import ShopAddOffer from '@/components/shop/ShopAddOffer.vue'
 import { useAuthStore } from '@/stores/auth'
 
 defineOptions({ name: 'ShopView' })
@@ -47,19 +44,12 @@ const departmentId = String(route.params.departmentId || '')
 const shop = ref<PublicShop | null>(null)
 const loading = ref(true)
 const error = ref('')
-const dialogOpen = ref(false)
-const offerId = ref('')
 // Angemeldet zeigt der Server zusätzlich die internen Angebote, die der Benutzer sehen darf.
 const authStore = useAuthStore()
 const member = computed(() => authStore.isLoggedIn)
 
 const chf = (value: number) => new Intl.NumberFormat(locale.value, { style: 'currency', currency: 'CHF' }).format(value)
 const formatDate = (iso: string) => new Date(iso).toLocaleString(locale.value, { dateStyle: 'medium', timeStyle: 'short' })
-
-function start(id: string) {
-  offerId.value = id
-  dialogOpen.value = true
-}
 
 async function reload() {
   shop.value = await getPublicShop(departmentId, member.value)

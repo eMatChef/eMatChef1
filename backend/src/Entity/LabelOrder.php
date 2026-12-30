@@ -14,6 +14,7 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Table(name: 'label_order')]
 #[ORM\Index(name: 'idx_label_order_department', columns: ['department_id'])]
 #[ORM\Index(name: 'idx_label_order_status', columns: ['status'])]
+#[ORM\Index(name: 'idx_label_order_checkout', columns: ['checkout_key'])]
 class LabelOrder
 {
     public const STATUS_SUBMITTED = 'submitted';
@@ -45,6 +46,10 @@ class LabelOrder
     /** Beschriftete Etiketten ({@see LabelItem}): Anzahl verschiedener Codes. null = Etiketten auf Vorrat mit Code-Block. */
     #[ORM\Column(name: 'named_codes', type: 'integer', nullable: true)]
     private ?int $namedCodes = null;
+
+    /** Bestellungen desselben Checkouts: Der Versand steht nur bei einer davon. */
+    #[ORM\Column(name: 'checkout_key', type: 'string', length: 36, nullable: true)]
+    private ?string $checkoutKey = null;
 
     #[ORM\Column(name: 'created_at', type: 'datetime')]
     private \DateTime $createdAt;
@@ -104,6 +109,31 @@ class LabelOrder
         $order->namedCodes = $codes;
 
         return $order;
+    }
+
+    public function inCheckout(string $key, int $shippingCents): self
+    {
+        $this->checkoutKey = $key;
+        $this->shippingCents = $shippingCents;
+
+        return $this;
+    }
+
+    public function getCheckoutKey(): ?string
+    {
+        return $this->checkoutKey;
+    }
+
+    public function getShippingCents(): int
+    {
+        return $this->shippingCents;
+    }
+
+    /** Eine stornierte Bestellung gibt den Versand an eine andere desselben Checkouts weiter. */
+    public function moveShippingTo(self $other): void
+    {
+        $other->shippingCents += $this->shippingCents;
+        $this->shippingCents = 0;
     }
 
     public function isNamed(): bool

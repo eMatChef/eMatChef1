@@ -28,7 +28,7 @@
         hide-details
         class="shop-home__department"
         data-testid="shop-department"
-        @update:model-value="(id: unknown) => setQuery({ department: String(id) })"
+        @update:model-value="(id: unknown) => pick(String(id))"
       />
       <p v-if="!departmentId" class="muted">{{ t('supplierShop.departmentHint') }}</p>
       <LabelShopSection v-else-if="area === 'labels'" :department-id="departmentId" />
@@ -62,7 +62,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { getOpenShops, type OpenShop } from '@/api/grossanlassShop'
 import { listDepartmentSupplierDeliveries } from '@/api/supplierDeliveries'
 import { ESelect } from '@/components/form/base'
-import { DepartmentPermission, useDepartmentPermissions } from '@/composables/useDepartmentPermissions'
+import { useShopCart } from '@/composables/useShopCart'
 import { useAuthStore } from '@/stores/auth'
 import { getAppLoginTarget } from '@/utils/appLoginUrl'
 
@@ -77,17 +77,14 @@ const { t, locale } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const authStore = useAuthStore()
-const { can } = useDepartmentPermissions()
-
-const eligible = computed(() => authStore.departments.filter(
-  (d) => !d.department?.is_grossanlass && can(DepartmentPermission.SUPPLIER_SHOP_USE, d.department_id),
-))
+// Das gewählte Department gilt im ganzen Shop, auch für den Warenkorb; das gemerkte Department der App bleibt, wie es ist.
+const { eligible, departmentId, choose } = useShopCart()
 const departmentItems = computed(() => eligible.value.map((d) => ({ title: d.department?.name || d.department_id, value: d.department_id })))
-/** Steht nur in der Adresse: Das gemerkte Department der App bleibt, wie es ist. */
-const departmentId = computed(() => {
-  if (eligible.value.length === 1) return eligible.value[0].department_id
-  return eligible.value.find((d) => d.department_id === route.query.department)?.department_id ?? ''
-})
+watch(() => route.query.department, (id) => { if (id) choose(String(id)) }, { immediate: true })
+function pick(department: string): void {
+  choose(department)
+  setQuery({ department })
+}
 function setQuery(query: Record<string, string>): void {
   void router.replace({ query: { ...route.query, ...query } })
 }

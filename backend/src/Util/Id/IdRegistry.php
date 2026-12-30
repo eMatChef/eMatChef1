@@ -166,6 +166,7 @@ use App\Entity\RepairTemplate;
 use App\Entity\SecurityAlertEvent;
 use App\Entity\SitePage;
 use App\Entity\StorageRack;
+use App\Entity\ShopCartItem;
 use App\Entity\StorageSlot;
 use App\Entity\SupplierApiKey;
 use App\Entity\SupplierCatalogItem;
@@ -335,6 +336,7 @@ final class IdRegistry
         LabelItem::class => ['pli', self::CREATED],
         LabelOrder::class => ['plo', self::CREATED],
         LabelProduct::class => ['plp', self::NONE],
+        ShopCartItem::class => ['psc', self::CREATED],
         PrintLayout::class => ['ply', self::NONE],
         PrintMedia::class => ['pme', self::NONE],
         PublicCode::class => ['ppc', self::NONE],

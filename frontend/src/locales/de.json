@@ -137,6 +137,7 @@
         "grossanlassMaterialShop": "Shop · eMatChef",
         "shopPublic": "Weiterverkauf · eMatChef",
         "shopHome": "Shop · eMatChef",
+        "shopCart": "Warenkorb · eMatChef",
         "helperAccess": "Helferzugang · eMatChef",
         "grossanlassGastVorschau": "Gast-Sicht · Grossanlass · eMatChef",
         "grossanlassHilfe": "Grossanlass-Hilfe · eMatChef",
@@ -2305,8 +2306,7 @@
     "intro": "Etiketten mit Namen und Code für Kisten, Material und Lagerorte, die schon erfasst sind. Der Code bleibt derselbe, ein selbst gedrucktes Etikett lässt sich ersetzen.",
     "tabs": {
       "blank": "Vorgedruckt",
-      "named": "Mit Namen",
-      "cart": "Warenkorb ({count})"
+      "named": "Mit Namen"
     },
     "search": "Name, Seriennummer oder Code",
     "address": "Lagerort",
@@ -2357,17 +2357,45 @@
     "codeLater": "Der Code entsteht mit der Bestellung",
     "noProducts": "Zurzeit gibt es keine beschrifteten Etiketten im Angebot.",
     "addToCart": "In den Warenkorb",
-    "added": "Im Etiketten-Warenkorb. Bestellt wird im Shop.",
+    "added": "Im Warenkorb. Bestellt wird im Shop.",
     "cartButton": "Etiketten-Warenkorb ({count})",
     "toCart": "Zum Warenkorb im Shop ({count})",
     "setOrigin": "Etikett ist …",
     "originSaved": "Gespeichert",
-    "cartEmpty": "Der Warenkorb ist leer. Wähle unter «Mit Namen» aus, was ein Etikett braucht.",
     "preview": "Vorschau",
     "remove": "{name} aus dem Warenkorb nehmen",
-    "clear": "Warenkorb leeren",
-    "clearText": "Alle Positionen im Warenkorb des Departments werden entfernt.",
+    "clear": "Alle mit Namen entfernen",
+    "clearText": "Alle Etiketten mit Namen im Warenkorb des Departments werden entfernt.",
     "frozen": "Mit der Bestellung stehen Texte und Anzahl fest."
+  },
+  "shopCart": {
+    "title": "Warenkorb",
+    "link": "Warenkorb, leer | Warenkorb, {n} Position | Warenkorb, {n} Positionen",
+    "for": "Bestellung für {name}",
+    "empty": "Der Warenkorb ist leer.",
+    "toShop": "Zum Shop",
+    "add": "In den Warenkorb",
+    "update": "Menge ändern",
+    "added": "Im Warenkorb. Bestellt ist noch nichts.",
+    "toCart": "Zum Warenkorb",
+    "inCart": "Im Warenkorb: {count}",
+    "full": "Mehr als {max} Positionen passen nicht in den Warenkorb. Schliesse zuerst diese Bestellung ab.",
+    "quantity": "Menge",
+    "each": "{price} pro Stück",
+    "unknown": "Angebot",
+    "problem": {
+      "gone": "Nicht mehr verfügbar. Wird nicht bestellt.",
+      "less": "Nur noch {count} verfügbar. Ändere die Menge, sonst wird es nicht bestellt."
+    },
+    "subtotal": "Zwischentotal",
+    "shippingOnce": "Dazu kommt der Versand ({price}), für alle Etiketten zusammen einmal.",
+    "resaleNote": "Im Warenkorb ist noch nichts reserviert. Nach dem Absenden ist die Menge 7 Tage für dich gesperrt, der Anlass meldet sich per E-Mail. Du bezahlst beim Anlass, nicht im Shop.",
+    "contact": "Angaben zur Bestellung",
+    "sendNote": "Es gibt nichts zu bestellen. | Deine Bestellung geht an einen Anbieter. | Deine Bestellung geht an {n} Anbieter, jeder bearbeitet seinen Teil.",
+    "send": "Verbindlich bestellen",
+    "ordered": "Bestellt: {numbers}. Den Stand siehst du bei den Etiketten.",
+    "reserved": "Reserviert für {days} Tage. Der Anlass meldet sich per E-Mail.",
+    "error": "Das hat nicht geklappt. Versuche es noch einmal."
   },
   "labelWish": {
     "title": "Welches Etikett?",
@@ -2383,11 +2411,8 @@
     "subtitle": "Fertig gedruckte Etiketten mit QR-Code. Scannen, aufkleben, Material erfassen.",
     "stock": "Euer Vorrat: {free} frei, {assigned} zugeordnet, {blocked} gesperrt",
     "from": "{quantity} Stück {price}",
-    "order": "Bestellen",
     "orders": "Eure Bestellungen",
     "orderTitle": "Etiketten bestellen",
-    "orderSubmit": "Verbindlich bestellen",
-    "orderDone": "Bestellt. Den Stand siehst du hier im Shop.",
     "orderedAt": "Bestellt am {date}",
     "copies": "Kopien pro Code",
     "copiesOne": "1, jedes Etikett hat einen eigenen Code",
@@ -12700,7 +12725,7 @@
     }
   },
   "grossanlass": {
-    "shop": {"public": {"title": "Weiterverkauf", "homeTitle": "Weiterverkauf", "homeIntro": "Diese Shops sind zurzeit geöffnet:", "homeNone": "Zurzeit ist kein Shop geöffnet.", "homeUntil": "geöffnet bis {when}", "openUntil": "Offen bis {when}", "closed": "Das Angebotsfenster ist geschlossen.", "empty": "Zurzeit sind keine Angebote online.", "available": "{count} verfügbar", "reserve": "Reservieren", "name": "Name", "email": "E-Mail", "phone": "Telefon", "address": "Adresse", "quantity": "Menge", "send": "Verbindlich reservieren", "reserved": "Danke! Deine Reservierung ist eingegangen und für {days} Tage gesperrt. Wir melden uns per E-Mail.", "error": "Das hat nicht geklappt."}, "admin": {"intro": "Angebote für den Weiterverkauf: Menge, Preis und Zustand festlegen, das Shop-Fenster bestimmen und Reservierungen bestätigen. Ein Angebot endet nicht später als das Fenster.", "window": "Shop-Fenster", "name": "Name des Shops", "opens": "Offen ab", "closes": "Offen bis", "publicLink": "Öffentlicher Shop", "preview": "Vorschau", "code": "Code", "printCode": "QR drucken", "printQueued": "QR liegt im Druckkorb.", "printAlready": "QR liegt schon im Druckkorb.", "previewHide": "Vorschau schliessen", "previewNote": "So sieht der öffentliche Shop aus, auch vor dem Fenster und mit Entwürfen. Online ist er nur im Fenster und mit veröffentlichten Angeboten.", "previewLive": "Der Shop ist jetzt offen.", "previewNotLive": "Der Shop ist jetzt nicht offen.", "offers": "Angebote", "newOffer": "Neues Angebot", "editOffer": "Angebot bearbeiten", "handOver": "Übergeben", "commitment": "Charge (Bestand)", "commitmentHint": "Mit Charge bucht die Übergabe die Bewegung und den Erlös in die Kosten des Anlasses.", "handedOver": "Übergeben (CHF {amount}); ohne Charge wurde nichts gebucht.", "handedOverBooked": "Übergeben und gebucht: CHF {amount} Erlös.", "noOffers": "Noch keine Angebote.", "free": "frei", "publish": "Veröffentlichen", "close": "Beenden", "reservations": "Reservierungen", "noReservations": "Noch keine Reservierungen.", "confirm": "Bestätigen", "reject": "Ablehnen", "title": "Titel", "description": "Beschreibung", "price": "Preis (CHF)", "quantity": "Menge", "condition": "Zustand", "pickup": "Abholort", "visibility": "Sichtbarkeit", "until": "Verfügbar bis", "error": "Das hat nicht geklappt."}, "status": {"draft": "Entwurf", "published": "Online", "closed": "Beendet"}, "condition": {"new": "Neu", "good": "Gut", "used": "Gebrauchsspuren"}, "visibility": {"public": "Öffentlich", "ematchef": "eMatChef-weit", "organisation": "Organisationsweit"}, "reservation": {"reserved": "Reserviert", "confirmed": "Bestätigt", "rejected": "Abgelehnt", "handed_over": "Übergeben", "expired": "Verfallen"}},
+    "shop": {"public": {"title": "Weiterverkauf", "homeTitle": "Weiterverkauf", "homeIntro": "Diese Shops sind zurzeit geöffnet:", "homeNone": "Zurzeit ist kein Shop geöffnet.", "homeUntil": "geöffnet bis {when}", "openUntil": "Offen bis {when}", "closed": "Das Angebotsfenster ist geschlossen.", "empty": "Zurzeit sind keine Angebote online.", "available": "{count} verfügbar", "name": "Name", "email": "E-Mail", "phone": "Telefon", "address": "Adresse", "error": "Das hat nicht geklappt."}, "admin": {"intro": "Angebote für den Weiterverkauf: Menge, Preis und Zustand festlegen, das Shop-Fenster bestimmen und Reservierungen bestätigen. Ein Angebot endet nicht später als das Fenster.", "window": "Shop-Fenster", "name": "Name des Shops", "opens": "Offen ab", "closes": "Offen bis", "publicLink": "Öffentlicher Shop", "preview": "Vorschau", "code": "Code", "printCode": "QR drucken", "printQueued": "QR liegt im Druckkorb.", "printAlready": "QR liegt schon im Druckkorb.", "previewHide": "Vorschau schliessen", "previewNote": "So sieht der öffentliche Shop aus, auch vor dem Fenster und mit Entwürfen. Online ist er nur im Fenster und mit veröffentlichten Angeboten.", "previewLive": "Der Shop ist jetzt offen.", "previewNotLive": "Der Shop ist jetzt nicht offen.", "offers": "Angebote", "newOffer": "Neues Angebot", "editOffer": "Angebot bearbeiten", "handOver": "Übergeben", "commitment": "Charge (Bestand)", "commitmentHint": "Mit Charge bucht die Übergabe die Bewegung und den Erlös in die Kosten des Anlasses.", "handedOver": "Übergeben (CHF {amount}); ohne Charge wurde nichts gebucht.", "handedOverBooked": "Übergeben und gebucht: CHF {amount} Erlös.", "noOffers": "Noch keine Angebote.", "free": "frei", "publish": "Veröffentlichen", "close": "Beenden", "reservations": "Reservierungen", "noReservations": "Noch keine Reservierungen.", "confirm": "Bestätigen", "reject": "Ablehnen", "title": "Titel", "description": "Beschreibung", "price": "Preis (CHF)", "quantity": "Menge", "condition": "Zustand", "pickup": "Abholort", "visibility": "Sichtbarkeit", "until": "Verfügbar bis", "error": "Das hat nicht geklappt."}, "status": {"draft": "Entwurf", "published": "Online", "closed": "Beendet"}, "condition": {"new": "Neu", "good": "Gut", "used": "Gebrauchsspuren"}, "visibility": {"public": "Öffentlich", "ematchef": "eMatChef-weit", "organisation": "Organisationsweit"}, "reservation": {"reserved": "Reserviert", "confirmed": "Bestätigt", "rejected": "Abgelehnt", "handed_over": "Übergeben", "expired": "Verfallen"}},
     "closure": {"title": "Abschluss", "subtitle": "Prüfen, freigeben und archivieren. Ein abgeschlossener Anlass wird nicht wieder geöffnet.", "checklist": "Prüfliste", "report": "PDF-Bericht", "storedReports": "Abgelegte Berichte", "storedReportsHint": "Jede Erzeugung wird als neue Version abgelegt. Alte Versionen bleiben bis zur Archivierung; löschen dürfen nur die Freigabestellen.", "scope": {"abschluss": "Abschluss", "zwischenstand": "Zwischenstand", "auftraege": "Auftrag"}, "version": "Version {n}", "download": "Herunterladen", "watermark": "Wasserzeichen «Zwischenstand» auf jeder Seite", "reportHint": "Mit Kosten. Der Zwischenstand gilt, bis der Anlass archiviert ist; danach gibt es den Abschlussbericht. Nur für die Freigabestellen.", "reportInterim": {"short": "Zwischenstand (Kurzform)", "full": "Zwischenstand (Vollform)"}, "reportFinal": {"short": "Abschlussbericht (Kurzform)", "full": "Abschlussbericht (Vollform)"}, "notChecked": "Noch nicht geprüft: Zahlungen. Bitte von Hand kontrollieren.", "handOver": "Restbestand an die Organisation übergeben", "approvals": "Freigaben", "approve": "Abschluss freigeben", "withdraw": "Freigabe zurückziehen", "archive": "Archivieren", "archiveHint": "Alle drei Stellen müssen freigeben. Danach ist der Anlass schreibgeschützt; lesen dürfen die Leitung und Archiv-Leser. Helferlinks, Fremdtool-Schlüssel, Shop-Angebote und Postfächer werden beendet.", "reason": "Begründung für die offenen Punkte", "archiveAction": "Anlass abschliessen und archivieren", "archivedInfo": "Der Anlass ist abgeschlossen und nur noch lesbar.", "archivedReason": "Begründung: {reason}", "error": "Das hat nicht geklappt.", "export": "Export", "exportHint": "Der aktuelle Stand als CSV (Excel). Der PDF-Abschlussbericht mit Kosten folgt, sobald der Umfang festgelegt ist.", "exportModules": {"material": "Material", "tasks": "Aufgaben", "procurement": "Beschaffung", "helpers": "Helfer", "wishes": "Wünsche", "costs": "Kosten", "movements": "Materialbewegungen", "places": "Orte", "tours": "Touren", "inquiries": "Firmenkontakte"}, "items": {"material_on_hand": "Material des Anlasses vorhanden: {count} Chargen, {units} Stück (geht an die Organisation)", "loan_on_hand": "Leihmaterial noch vor Ort: {count} Chargen, {units} Stück (zurückgeben)", "open_orders": "Offene Bestellungen oder Bestellungen ohne vollen Wareneingang: {count}", "open_sales": "Shop-Reservierungen, die noch nicht übergeben sind: {count}", "open_einsaetze": "Offene Einsätze (geplant, ausstehend, ausgegeben): {count}"}, "roles": {"mw": "Materialchef (ga-mw)", "dc": "OK-Leitung (ga-dc)", "lw": "Rollenchef Logistik (ga-lw)"}},
     "helperAccess": {"title": "Dein Zugang", "lead": "Hallo {name}, hier siehst du deine Einsätze für «{event}».", "assignments": "Meine Einsätze", "noAssignments": "Noch keine Einsätze zugeteilt.", "task": "Einsatz", "validUntil": "Dieser Link gilt bis {when}.", "invalid": "Der Link ist ungültig oder abgelaufen."},
     "helperNeed": {

@@ -103,12 +103,3 @@ export async function getOpenShops(): Promise<OpenShop[]> {
 export async function getPublicShopOffer(code: string): Promise<PublicShopOfferResult> {
   return (await apiClient.get<PublicShopOfferResult>(`/api/public/ga-shop/offer/${code}`)).data
 }
-
-export async function reserveInPublicShop(
-  departmentId: string,
-  offerId: string,
-  data: { name: string; email: string; phone: string; address: string; quantity: number },
-  member = false,
-): Promise<{ id: string; expires_at: string }> {
-  return (await apiClient.post<{ id: string; expires_at: string }>(`${shopBase(member)}/${departmentId}/offers/${offerId}/reserve`, data)).data
-}

@@ -243,6 +243,7 @@ Lücken: keine Tests für `IdGenerator` (Formate, Längen, Kollisionswiederholun
 | `pli` | label item | `LabelItem` | Entstehung |
 | `plo` | label order | `LabelOrder` | Entstehung |
 | `plp` | label product | `LabelProduct` | nein |
+| `psc` | shop cart item | `ShopCartItem` | Entstehung |
 | `ply` | print layout | `PrintLayout` | nein |
 | `pme` | print media | `PrintMedia` | nein |
 | `ppc` | public code entry | `PublicCode` | nein |

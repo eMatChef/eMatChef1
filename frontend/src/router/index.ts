@@ -431,6 +431,16 @@ const routes: RouteRecordRaw[] = [
     meta: { requiresAuth: false },
     children: [
       {
+        // Warenkorb und Checkout für alle Anbieter; `?department=` wählt das Department (Links aus der App).
+        path: 'cart',
+        name: 'ShopCart',
+        component: () => import('@/views/public/ShopCartView.vue'),
+        meta: {
+          requiresAuth: false,
+          ...routeHead('shopCart'),
+        },
+      },
+      {
         // Öffentlicher Weiterverkaufs-Shop eines Anlasses (shop.ematchef.ch/shop/{Anlass}).
         path: ':departmentId',
         name: 'ShopPublic',
