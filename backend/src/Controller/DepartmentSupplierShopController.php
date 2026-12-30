@@ -8,6 +8,7 @@ use App\Entity\Membership;
 use App\Entity\User;
 use App\Security\Permission\DepartmentPermission;
 use App\Security\Permission\DepartmentPermissionMatrix;
+use App\Service\Label\LabelOrderService;
 use App\Service\Supplier\SupplierFavoriteService;
 use App\Service\Supplier\SupplierImportService;
 use App\Service\Supplier\SupplierRepairTemplateService;
@@ -31,6 +32,7 @@ class DepartmentSupplierShopController extends AbstractController
         private SupplierRepairTemplateService $repairTemplateService,
         private SupplierFavoriteService $favoriteService,
         private EntityManagerInterface $entityManager,
+        private LabelOrderService $labelOrders,
     ) {
     }
 
@@ -57,6 +59,7 @@ class DepartmentSupplierShopController extends AbstractController
 
         return new JsonResponse([
             'has_articles' => $this->shopService->hasShopArticles($departmentId),
+            'has_labels' => $this->labelOrders->hasOffers($departmentId),
         ]);
     }
 

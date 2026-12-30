@@ -1742,6 +1742,7 @@
                   </div>
                   </div>
 
+                  <LabelBuyHint v-if="freeLabelCount === 0 && !showLabelField && !formData.is_food" :department-id="departmentId" />
                   <div v-if="showLabelField && formData.tracking_type !== 'serialized'" class="form-row">
                     <LabelScanField v-model="formData.label_code" :department-id="departmentId" class="form-group span-full" />
                   </div>
@@ -3346,6 +3347,7 @@ import { ONBOARDING_TOUR_QUERY, ONBOARDING_TOUR_STEP_QUERY } from '@/config/onbo
 import { countFreeLabels } from '@/api/publicCodeBlocks'
 import ScanButton from '@/components/common/scan/ScanButton.vue'
 import AssignLabelDialog from '@/components/material/AssignLabelDialog.vue'
+import LabelBuyHint from '@/components/material/LabelBuyHint.vue'
 import LabelScanField from '@/components/material/LabelScanField.vue'
 import { formatForPrint } from '@/utils/publicCodeFormat'
 import '@/styles/material-wizard.css'
@@ -4382,11 +4384,12 @@ const {
   appendRowAfterScan: true,
 })
 
-const freeLabelCount = ref(0)
+/** `null`, bis der Vorrat geladen ist */
+const freeLabelCount = ref<number | null>(null)
 /** Etikett, das den Wizard geöffnet hat; leer, sobald es verbraucht ist. */
 const scannedLabelCode = ref(props.initialLabelCode)
 const showAssignLabel = ref(false)
-const showLabelField = computed(() => !formData.is_food && (freeLabelCount.value > 0 || !!scannedLabelCode.value))
+const showLabelField = computed(() => !formData.is_food && (!!freeLabelCount.value || !!scannedLabelCode.value))
 const labelBannerText = computed(() => {
   if (formData.is_food) return t('components.labelScan.food')
   if (!isAddBatchMode.value && creationMode.value && creationMode.value !== 'individual') return t('components.labelScan.combo')

@@ -26,12 +26,23 @@ export async function reservePublicCodeBlock(payload: { department_id: string; l
 }
 
 export const BLANK_LABEL_SIZES = ['50x25', '76x25'] as const
+/** Etiketten je PDF, wie im Backend; der nächste Klick druckt die folgenden. */
+export const LABEL_PRINT_BATCH = 250
 export type BlankLabelSize = (typeof BLANK_LABEL_SIZES)[number]
 
 /** PDF mit einer Etikette pro Seite; die Codes gelten danach als gedruckt. `reprint` beginnt bewusst wieder mit allen freien. */
 export async function printPublicCodeBlock(id: string, payload: { size: BlankLabelSize; reprint: boolean }): Promise<Blob> {
   const { data } = await apiClient.post<Blob>(`/api/admin/public-code-blocks/${encodeURIComponent(id)}/print`, payload, { responseType: 'blob', timeout: 120_000 })
   return data
+}
+
+export function saveLabelPdf(pdf: Blob, id: string): void {
+  const url = URL.createObjectURL(pdf)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `etiketten-${id}.pdf`
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(url), 60_000)
 }
 
 /** Fehldruck sperren; der Block erhält dafür einen neuen, noch nicht gedruckten Code. */

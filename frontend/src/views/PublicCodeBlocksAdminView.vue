@@ -39,7 +39,7 @@
         </div>
         <div class="actions">
           <EButton v-if="block.unprinted" variant="primary" size="small" :loading="busyId === block.id" @click="print(block, false)">
-            {{ t('publicCodeBlocks.print', { count: Math.min(block.unprinted, PRINT_BATCH) }) }}
+            {{ t('publicCodeBlocks.print', { count: Math.min(block.unprinted, LABEL_PRINT_BATCH) }) }}
           </EButton>
           <EButton v-if="block.free > block.unprinted" variant="secondary" size="small" :loading="busyId === block.id" @click="print(block, true)">
             {{ t('publicCodeBlocks.reprint') }}
@@ -55,19 +55,7 @@
     </ul>
     </template>
 
-    <EDialog v-model="misprintOpen" :title="t('publicCodeBlocks.misprint')" :max-width="460">
-      <p>{{ t('publicCodeBlocks.misprintText') }}</p>
-      <form class="misprint" @submit.prevent="replaceMisprint">
-        <ETextField v-model="misprintCode" :label="t('publicCodeBlocks.misprintCode')" hide-details />
-        <ScanButton mode="qr" @detected="misprintCode = $event" />
-      </form>
-      <template #actions>
-        <EButton variant="secondary" @click="misprintOpen = false">{{ t('common.cancel') }}</EButton>
-        <EButton variant="primary" :disabled="!misprintCode.trim()" :loading="busyId === misprintBlockId" @click="replaceMisprint">
-          {{ t('publicCodeBlocks.misprintOk') }}
-        </EButton>
-      </template>
-    </EDialog>
+    <MisprintDialog v-model="misprintOpen" :loading="busyId === misprintBlockId" @submit="replaceMisprint" />
   </div>
 </template>
 
@@ -77,16 +65,18 @@ import { useI18n } from 'vue-i18n'
 import { getDepartments, type Department } from '@/api/departments'
 import {
   BLANK_LABEL_SIZES,
+  LABEL_PRINT_BATCH,
   getPublicCodeBlocks,
   printPublicCodeBlock,
   releasePublicCodeBlock,
   replaceMisprintedCode,
   reservePublicCodeBlock,
+  saveLabelPdf,
   type BlankLabelSize,
   type PublicCodeBlock,
 } from '@/api/publicCodeBlocks'
-import ScanButton from '@/components/common/scan/ScanButton.vue'
-import { EAutocomplete, EButton, EDialog, ESelect, ETextField } from '@/components/form/base'
+import { EAutocomplete, EButton, ESelect, ETextField } from '@/components/form/base'
+import MisprintDialog from '@/components/labels/MisprintDialog.vue'
 import ELoadingState from '@/components/layout/ELoadingState.vue'
 import { useConfirm } from '@/composables/useConfirm'
 import { useToast } from '@/composables/useToast'
@@ -98,14 +88,11 @@ const { confirm } = useConfirm()
 const loading = ref(true)
 const loadError = ref('')
 const saving = ref(false)
-/** Etiketten je PDF, wie im Backend; der nächste Klick druckt die folgenden. */
-const PRINT_BATCH = 250
 const busyId = ref('')
 const size = ref<BlankLabelSize>('50x25')
 const sizeItems = BLANK_LABEL_SIZES.map((value) => ({ value, title: `${value.replace('x', ' × ')} mm` }))
 const misprintOpen = ref(false)
 const misprintBlockId = ref('')
-const misprintCode = ref('')
 const blocks = ref<PublicCodeBlock[]>([])
 const departments = ref<Department[]>([])
 const form = reactive({ departmentId: null as string | null, label: '', quantity: '100' })
@@ -177,24 +164,16 @@ async function print(block: PublicCodeBlock, reprint: boolean): Promise<void> {
     })
     if (!ok) return
   }
-  await run(block.id, async () => {
-    const url = URL.createObjectURL(await printPublicCodeBlock(block.id, { size: size.value, reprint }))
-    const link = document.createElement('a')
-    link.href = url
-    link.download = `etiketten-${block.id}.pdf`
-    link.click()
-    setTimeout(() => URL.revokeObjectURL(url), 60_000)
-  })
+  await run(block.id, async () => saveLabelPdf(await printPublicCodeBlock(block.id, { size: size.value, reprint }), block.id))
 }
 
 function openMisprint(id: string): void {
   misprintBlockId.value = id
-  misprintCode.value = ''
   misprintOpen.value = true
 }
 
-const replaceMisprint = () => run(misprintBlockId.value, async () => {
-  await replaceMisprintedCode(misprintBlockId.value, misprintCode.value)
+const replaceMisprint = (code: string) => run(misprintBlockId.value, async () => {
+  await replaceMisprintedCode(misprintBlockId.value, code)
   misprintOpen.value = false
   toast.success(t('publicCodeBlocks.misprintDone'))
 })
@@ -221,5 +200,4 @@ onMounted(async () => {
 .meta { display: block; font-size: 13px; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
 .size { max-width: 220px; }
-.misprint { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
 </style>

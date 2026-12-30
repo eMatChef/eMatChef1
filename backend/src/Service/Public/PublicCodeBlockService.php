@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service\Public;
 
 use App\Entity\Department;
+use App\Entity\LabelOrder;
 use App\Entity\LogDepMaterial;
 use App\Entity\MaterialBatch;
 use App\Entity\PublicCode;
@@ -75,6 +76,9 @@ final class PublicCodeBlockService
             throw new NotFoundHttpException('Code-Block nicht gefunden');
         }
         if ($block->getReleasedAt() === null) {
+            if ($this->entityManager->getRepository(LabelOrder::class)->findOneBy(['block' => $block, 'status' => LabelOrder::STATUS_ACCEPTED]) !== null) {
+                throw new ConflictHttpException('Diese Codes gehören zu einer Bestellung. Sie werden mit «Versendet» im Etikettenservice frei.');
+            }
             $block->release();
             $this->log($block, 'code_block.released', [], $actor);
             $this->entityManager->flush();
@@ -87,29 +91,46 @@ final class PublicCodeBlockService
      * Druckt die nächsten noch nicht gedruckten Codes des Blocks (höchstens PRINT_BATCH); mit `$reprint` beginnt der Druck bewusst
      * mit allen freien Codes von vorn. Als gedruckt gelten sie erst, wenn `$render` das PDF geliefert hat. Die Sperre auf dem Block verhindert, dass zwei Klicks dieselben Codes drucken.
      *
-     * @param \Closure(list<string>): string $render
+     * @param array<string, int> $blocks Block-ID => Etiketten je Code; mehrere Blöcke kommen nacheinander ins selbe PDF
+     * @param \Closure(list<string>): string $render erhält jeden Code so oft, wie er gedruckt wird, Kopien hintereinander
      */
-    public function print(string $blockId, bool $reprint, User $actor, \Closure $render): string
+    public function print(array $blocks, bool $reprint, User $actor, \Closure $render): string
     {
-        return $this->entityManager->getConnection()->transactional(function () use ($blockId, $reprint, $actor, $render): string {
-            $block = $this->lockBlock($blockId);
-            if ($reprint) {
-                $this->entityManager->createQuery('UPDATE ' . PublicCode::class . ' c SET c.printedAt = NULL WHERE c.block = :block AND c.status = :status')
-                    ->execute(['block' => $block, 'status' => PublicCode::STATUS_RESERVED]);
+        return $this->entityManager->getConnection()->transactional(function () use ($blocks, $reprint, $actor, $render): string {
+            // Immer in derselben Reihenfolge sperren, sonst blockieren sich zwei Sammeldrucke.
+            $locked = array_map(strval(...), array_keys($blocks));
+            sort($locked);
+            array_walk($locked, fn (string $id) => $this->lockBlock($id));
+            $entries = [];
+            $labels = [];
+            foreach ($blocks as $blockId => $copies) {
+                $block = $this->lockBlock((string) $blockId);
+                if ($reprint) {
+                    $this->entityManager->createQuery('UPDATE ' . PublicCode::class . ' c SET c.printedAt = NULL WHERE c.block = :block AND c.status = :status')
+                        ->execute(['block' => $block, 'status' => PublicCode::STATUS_RESERVED]);
+                }
+                // Ein Satz Kopien wird nie auf zwei PDF verteilt.
+                $limit = intdiv(self::PRINT_BATCH - \count($labels), $copies);
+                $next = $limit < 1 ? [] : $this->entityManager->getRepository(PublicCode::class)->findBy(
+                    ['block' => $block, 'status' => PublicCode::STATUS_RESERVED, 'printedAt' => null],
+                    ['publicCode' => 'ASC'],
+                    $limit,
+                );
+                if ($next !== []) {
+                    $this->log($block, $reprint ? 'code_block.reprinted' : 'code_block.printed', ['quantity' => \count($next)], $actor);
+                    $entries = [...$entries, ...$next];
+                    foreach ($next as $entry) {
+                        array_push($labels, ...array_fill(0, $copies, $entry->getPublicCode()));
+                    }
+                }
             }
-            $entries = $this->entityManager->getRepository(PublicCode::class)->findBy(
-                ['block' => $block, 'status' => PublicCode::STATUS_RESERVED, 'printedAt' => null],
-                ['publicCode' => 'ASC'],
-                self::PRINT_BATCH,
-            );
             if ($entries === []) {
-                throw new ConflictHttpException($reprint ? 'Dieser Block hat keine freien Codes mehr' : 'Alle freien Codes dieses Blocks sind schon gedruckt');
+                throw new ConflictHttpException($reprint ? 'Dieser Block hat keine freien Codes mehr' : 'Alle freien Codes sind schon gedruckt');
             }
-            $pdf = $render(array_map(static fn (PublicCode $entry): string => $entry->getPublicCode(), $entries));
+            $pdf = $render($labels);
             foreach ($entries as $entry) {
                 $entry->markPrinted();
             }
-            $this->log($block, $reprint ? 'code_block.reprinted' : 'code_block.printed', ['quantity' => \count($entries)], $actor);
             $this->entityManager->flush();
 
             return $pdf;
@@ -141,6 +162,11 @@ final class PublicCodeBlockService
 
             return $replacement;
         });
+    }
+
+    public function countUnprinted(string $blockId): int
+    {
+        return $this->entityManager->getRepository(PublicCode::class)->count(['block' => $blockId, 'status' => PublicCode::STATUS_RESERVED, 'printedAt' => null]);
     }
 
     private function lockBlock(string $blockId): PublicCodeBlock
@@ -211,11 +237,12 @@ final class PublicCodeBlockService
     }
 
     /**
-     * Blöcke mit Mengen aus dem Register, neueste zuerst; ohne Department alle.
+     * Blöcke mit Mengen aus dem Register, neueste zuerst; ohne Department und `$ids` alle.
      *
+     * @param list<string>|null $ids
      * @return list<array<string, mixed>>
      */
-    public function list(?string $departmentId = null): array
+    public function list(?string $departmentId = null, ?array $ids = null): array
     {
         $qb = $this->entityManager->createQueryBuilder()
             ->select('b.id, b.departmentId AS department_id, d.name AS department_name, b.label, b.quantity, b.createdAt AS created_at, b.releasedAt AS released_at')
@@ -234,6 +261,9 @@ final class PublicCodeBlockService
             ->setParameter('usable', [PublicCode::STATUS_RESERVED, PublicCode::STATUS_ACTIVE]);
         if ($departmentId !== null) {
             $qb->where('b.departmentId = :department')->setParameter('department', $departmentId);
+        }
+        if ($ids !== null) {
+            $qb->andWhere('b.id IN (:ids)')->setParameter('ids', $ids);
         }
 
         return array_map(static fn (array $row): array => [

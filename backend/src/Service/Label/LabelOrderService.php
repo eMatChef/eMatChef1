@@ -1,0 +1,451 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Service\Label;
+
+use App\Entity\Department;
+use App\Entity\LabelOrder;
+use App\Entity\LabelProduct;
+use App\Entity\LogDepMaterial;
+use App\Entity\User;
+use App\Service\Log\LogService;
+use App\Service\Print\BlankLabelPdfService;
+use App\Service\Public\PublicCodeBlockService;
+use Doctrine\DBAL\LockMode;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
+use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+
+/**
+ * Etikettenservice (knowledge/02_core/02_Public-Codes-und-QR.md): Departments bestellen im Shop, Personen mit der Freigabe
+ * nehmen an, drucken und versenden. Rechte des Departments prüft der Aufrufer.
+ */
+final class LabelOrderService
+{
+    /** Freigabe am Benutzer, vergibt nur der Superadmin; öffnet ausschliesslich den Etikettenservice. */
+    public const SERVICE_ROLE = 'ROLE_LABELSERVICE';
+
+    private const MAX_COPIES = 10;
+    private const PAGE_SIZE = 25;
+    private const MAX_PAGE_SIZE = 200;
+
+    /** Reiter des Etikettenservice; jede Bestellung steht in genau einem. Versendet und unbezahlt bleibt unter «Versendet». */
+    private const TABS = [
+        'new' => "o.status = 'submitted'",
+        'print' => "o.status = 'accepted' AND o.printedAt IS NULL",
+        'ship' => "o.status = 'accepted' AND o.printedAt IS NOT NULL",
+        'shipped' => "(o.status = 'shipped' OR (o.status = 'received' AND o.paidAt IS NULL))",
+        'done' => "(o.status = 'cancelled' OR (o.status = 'received' AND o.paidAt IS NOT NULL))",
+    ];
+
+    private const MAX_CENTS = 1_000_000;
+
+    public function __construct(
+        private readonly EntityManagerInterface $entityManager,
+        private readonly PublicCodeBlockService $blocks,
+        private readonly BlankLabelPdfService $labels,
+        private readonly LogService $logs,
+        private readonly LabelOrderNotifier $notifier,
+    ) {
+    }
+
+    public static function canServe(User $user): bool
+    {
+        return array_intersect([self::SERVICE_ROLE, 'ROLE_SUPERADMIN'], $user->getRoles()) !== [];
+    }
+
+    public function hasOffers(string $departmentId): bool
+    {
+        return $this->canOrder($departmentId) && $this->entityManager->getRepository(LabelProduct::class)->findOneBy(['active' => true]) !== null;
+    }
+
+    /** @return array<string, mixed> Angebot, Bestellungen und Vorrat eines Departments */
+    public function shop(string $departmentId): array
+    {
+        $orders = $this->entityManager->getRepository(LabelOrder::class)->findBy(['departmentId' => $departmentId], ['createdAt' => 'DESC', 'id' => 'DESC']);
+        $stock = ['free' => 0, 'assigned' => 0, 'blocked' => 0];
+        foreach ($this->blocks->list($departmentId) as $block) {
+            // Erst mit der Freigabe gehören die Etiketten zum Vorrat; Ausschuss der Produktion zählt vorher nicht.
+            if ($block['released_at'] !== null) {
+                foreach (array_keys($stock) as $key) {
+                    $stock[$key] += $block[$key];
+                }
+            }
+        }
+
+        return [
+            'products' => $this->canOrder($departmentId) ? $this->products(['active' => true]) : [],
+            'orders' => array_map(static fn (LabelOrder $order): array => $order->toArray(), $orders),
+            'stock' => $stock,
+            'address' => ($orders[0] ?? null)?->getAddress() ?? $this->billingAddress($departmentId),
+        ];
+    }
+
+    /**
+     * `$expectedCents` ist der angezeigte Gesamtpreis: Hat er sich seither geändert, wird nicht bestellt.
+     * `$quantity` zählt Etiketten und bestimmt den Preis; `$copies` Etiketten tragen je denselben Code.
+     */
+    public function order(string $departmentId, string $productId, int $quantity, string $address, int $expectedCents, User $actor, int $copies = 1): LabelOrder
+    {
+        if (!$this->canOrder($departmentId)) {
+            throw new BadRequestHttpException('Etiketten gibt es nur für aktive, normale Departments');
+        }
+        $address = trim(str_replace("\r\n", "\n", $address));
+        if ($address === '' || mb_strlen($address) > 500) {
+            throw new BadRequestHttpException('Lieferadresse fehlt oder ist länger als 500 Zeichen');
+        }
+        if ($copies < 1 || $copies > self::MAX_COPIES || $quantity % $copies !== 0) {
+            throw new BadRequestHttpException(sprintf('Kopien pro Code: 1 bis %d, und die Anzahl Etiketten muss aufgehen', self::MAX_COPIES));
+        }
+        $product = $this->entityManager->find(LabelProduct::class, $productId);
+        $price = $product?->isActive() ? $product->priceFor($quantity) : null;
+        if ($product === null || $price === null) {
+            throw new ConflictHttpException('Dieses Angebot gibt es nicht mehr');
+        }
+        if ($price + $product->getShippingCents() !== $expectedCents) {
+            throw new ConflictHttpException('Der Preis hat sich geändert. Bitte prüfe die Bestellung noch einmal.');
+        }
+        $order = new LabelOrder($departmentId, $product, $quantity, $price, $address, $actor->getId(), $copies);
+        $this->entityManager->persist($order);
+        $this->log($order, 'label_order.submitted', $order->toArray(), $actor);
+        $this->entityManager->flush();
+        $this->notifier->notify([$order], 'submitted');
+
+        return $order;
+    }
+
+    public function receive(string $orderId, string $departmentId, User $actor): LabelOrder
+    {
+        return $this->change([$orderId], [LabelOrder::STATUS_SHIPPED], 'label_order.received', $actor, static fn (LabelOrder $order) => $order->receive(), $departmentId, LabelOrder::STATUS_RECEIVED)[0];
+    }
+
+    /** Nur solange niemand angenommen hat; durch das Department oder den Etikettenservice. */
+    public function cancel(string $orderId, ?string $departmentId, User $actor): LabelOrder
+    {
+        return $this->change([$orderId], [LabelOrder::STATUS_SUBMITTED], 'label_order.cancelled', $actor, static fn (LabelOrder $order) => $order->cancel(), $departmentId, LabelOrder::STATUS_CANCELLED)[0];
+    }
+
+    /**
+     * Annehmen reserviert die Codes; ein zweiter Klick ändert nichts.
+     *
+     * @param list<string> $orderIds
+     * @return list<LabelOrder>
+     */
+    public function accept(array $orderIds, User $actor): array
+    {
+        return $this->change($orderIds, [LabelOrder::STATUS_SUBMITTED], 'label_order.accepted', $actor, function (LabelOrder $order) use ($actor): void {
+            $order->accept($this->blocks->reserve($order->getDepartmentId(), 'Bestellung ' . $order->getNumber(), $order->getCodes(), $actor));
+        }, null, LabelOrder::STATUS_ACCEPTED);
+    }
+
+    /**
+     * Bestätigt den gelungenen Druck; das PDF allein sagt nicht, ob die Etiketten brauchbar sind.
+     *
+     * @param list<string> $orderIds
+     * @return list<LabelOrder>
+     */
+    public function markPrinted(array $orderIds, User $actor): array
+    {
+        return $this->change($orderIds, [LabelOrder::STATUS_ACCEPTED], 'label_order.printed', $actor, function (LabelOrder $order): ?bool {
+            if ($order->isPrinted()) {
+                return false;
+            }
+            if ($this->blocks->countUnprinted($this->blockId($order)) > 0) {
+                throw new ConflictHttpException($order->getNumber() . ': Es sind noch nicht alle Etiketten im PDF');
+            }
+            $order->setPrinted(true);
+
+            return null;
+        });
+    }
+
+    /**
+     * Versenden gibt die Codes frei; vorher müssen alle Etiketten gedruckt sein, auch der Ersatz für Fehldrucke.
+     *
+     * @param list<string> $orderIds
+     * @param bool $mixedAddresses bestätigt, dass Bestellungen mit verschiedenen Lieferadressen zusammen als versendet gelten
+     * @return list<LabelOrder>
+     */
+    public function ship(array $orderIds, bool $mixedAddresses, User $actor): array
+    {
+        if (!$mixedAddresses && \count(array_unique(array_map(fn (string $id): ?string => $this->entityManager->find(LabelOrder::class, $id)?->getAddress(), $orderIds))) > 1) {
+            throw new ConflictHttpException('Die Bestellungen haben verschiedene Lieferadressen');
+        }
+
+        return $this->change($orderIds, [LabelOrder::STATUS_ACCEPTED], 'label_order.shipped', $actor, function (LabelOrder $order) use ($actor): void {
+            $blockId = $this->blockId($order);
+            if (!$order->isPrinted() || $this->blocks->countUnprinted($blockId) > 0) {
+                throw new ConflictHttpException($order->getNumber() . ': Es sind noch nicht alle Etiketten gedruckt');
+            }
+            $order->ship();
+            $this->entityManager->flush();
+            $this->blocks->release($blockId, $actor);
+        }, null, LabelOrder::STATUS_SHIPPED);
+    }
+
+    public function setPaid(string $orderId, bool $paid, User $actor): LabelOrder
+    {
+        return $this->change(
+            [$orderId],
+            [LabelOrder::STATUS_SUBMITTED, LabelOrder::STATUS_ACCEPTED, LabelOrder::STATUS_SHIPPED, LabelOrder::STATUS_RECEIVED],
+            $paid ? 'label_order.paid' : 'label_order.unpaid',
+            $actor,
+            static fn (LabelOrder $order) => $order->isPaid() === $paid ? false : $order->setPaid($paid),
+        )[0];
+    }
+
+    /**
+     * Ein PDF, mehrere Bestellungen eines Departments nacheinander; ein PDF hat genau eine Etikettengrösse.
+     * Nach dem Versand nur noch als Ersatz: Gedruckt werden dann die freien, noch keinem Material zugeordneten Codes.
+     *
+     * @param list<string> $orderIds
+     */
+    public function print(array $orderIds, bool $reprint, User $actor): string
+    {
+        $orders = array_map(fn (string $id): LabelOrder => $this->withStatus($id, [LabelOrder::STATUS_ACCEPTED, LabelOrder::STATUS_SHIPPED]), $orderIds);
+        $this->assertOneDepartment($orders);
+        $sizes = array_values(array_unique(array_map(static fn (LabelOrder $order): string => $order->getSize(), $orders)));
+        if (\count($sizes) !== 1) {
+            throw new BadRequestHttpException('Ein PDF kann nur eine Etikettengrösse enthalten');
+        }
+
+        return $this->blocks->print(array_combine(array_map($this->blockId(...), $orders), array_map(static fn (LabelOrder $order): int => $order->getCopies(), $orders)), $reprint, $actor, fn (array $codes): string => $this->labels->render($codes, $sizes[0]));
+    }
+
+    public function replaceMisprint(string $orderId, string $code, User $actor): void
+    {
+        $order = $this->withStatus($orderId, [LabelOrder::STATUS_ACCEPTED]);
+        $this->blocks->replaceMisprint($this->blockId($order), $code, $actor);
+        // Der Ersatz ist noch nicht gedruckt.
+        $order->setPrinted(false);
+        $this->entityManager->flush();
+    }
+
+    public function countSubmitted(): int
+    {
+        return $this->entityManager->getRepository(LabelOrder::class)->count(['status' => LabelOrder::STATUS_SUBMITTED]);
+    }
+
+    /**
+     * Alles, was die Freigabe zeigt: Aufträge eines Reiters je Department, Anzahl je Reiter und Produkte, sonst keine Daten der
+     * Departments. Geblättert wird nach Departments. Die Suche (Department oder Bestellnummer) gilt auch für die Anzahl; so zeigt
+     * sich, in welchem Reiter die Treffer stehen.
+     *
+     * @return array<string, mixed>
+     */
+    public function overview(string $tab = 'new', string $search = '', bool $unpaid = false, int $offset = 0, int $limit = self::PAGE_SIZE): array
+    {
+        $query = $this->entityManager->createQueryBuilder()
+            ->from(LabelOrder::class, 'o')
+            ->leftJoin(Department::class, 'd', 'WITH', 'd.id = o.departmentId');
+        $like = static fn (string $text): string => addcslashes(mb_strtolower($text), '%_\\');
+        $search = trim($search);
+        if (preg_match('/^(?:ET-)?(\d{4})-(.*)$/i', $search, $number) === 1) {
+            $query->where('o.id LIKE :search')->setParameter('search', 'plo' . $number[1] . '%' . $like($number[2]) . '%');
+        } elseif ($search !== '') {
+            $query->where('LOWER(d.name) LIKE :search OR o.id LIKE :search')->setParameter('search', '%' . $like($search) . '%');
+        }
+        $counts = clone $query;
+        foreach (self::TABS as $key => $condition) {
+            $counts->addSelect("SUM(CASE WHEN $condition THEN 1 ELSE 0 END) AS tab_$key");
+        }
+        $counts = $counts->getQuery()->getSingleResult();
+
+        $query->andWhere(self::TABS[$tab] ?? self::TABS['new']);
+        if ($unpaid) {
+            $query->andWhere('o.paidAt IS NULL');
+        }
+        $limit = max(1, min(self::MAX_PAGE_SIZE, $limit));
+        $departments = (clone $query)
+            ->select('o.departmentId AS id', 'd.name AS name', 'MAX(o.createdAt) AS HIDDEN latest')
+            ->groupBy('o.departmentId, d.name')
+            ->orderBy('latest', 'DESC')
+            ->addOrderBy('o.departmentId')
+            ->setFirstResult(max(0, $offset))
+            ->setMaxResults($limit + 1)
+            ->getQuery()->getArrayResult();
+        $more = \count($departments) > $limit;
+        $departments = \array_slice($departments, 0, $limit);
+        // shortcut: ein Department kommt immer ganz, auch unter «Abgeschlossen»; ab einigen hundert Aufträgen je Department dort nach Jahr trennen
+        /** @var list<LabelOrder> $orders */
+        $orders = $departments === [] ? [] : $query
+            ->select('o')
+            ->andWhere('o.departmentId IN (:departments)')
+            ->setParameter('departments', array_column($departments, 'id'))
+            ->orderBy('o.createdAt', 'DESC')
+            ->addOrderBy('o.id', 'DESC')
+            ->getQuery()->getResult();
+        $blocks = array_column($this->blocks->list(null, array_values(array_filter(array_map(static fn (LabelOrder $order): ?string => $order->getBlock()?->getId(), $orders)))), null, 'id');
+        $rows = [];
+        foreach ($orders as $order) {
+            $block = $blocks[$order->getBlock()?->getId() ?? ''] ?? null;
+            $rows[$order->getDepartmentId()][] = $order->toArray() + ['free' => $block['free'] ?? 0, 'unprinted' => $block['unprinted'] ?? 0];
+        }
+
+        return [
+            'counts' => array_combine(array_keys(self::TABS), array_map(static fn (string $key): int => (int) $counts['tab_' . $key], array_keys(self::TABS))),
+            'more' => $more,
+            'groups' => array_map(static fn (array $department): array => [
+                'department_id' => $department['id'],
+                'department_name' => $department['name'],
+                'labels' => array_sum(array_column($rows[$department['id']], 'quantity')),
+                'orders' => $rows[$department['id']],
+            ], $departments),
+            'products' => $this->products([]),
+        ];
+    }
+
+    /** @param array<array-key, mixed> $data */
+    public function saveProduct(?string $id, array $data): LabelProduct
+    {
+        $product = $id === null ? new LabelProduct() : $this->entityManager->find(LabelProduct::class, $id);
+        if ($product === null) {
+            throw new NotFoundHttpException('Produkt nicht gefunden');
+        }
+        $name = \is_string($data['name'] ?? null) ? trim($data['name']) : '';
+        if ($name === '' || mb_strlen($name) > 120) {
+            throw new BadRequestHttpException('Name fehlt oder ist länger als 120 Zeichen');
+        }
+        $size = $data['size'] ?? null;
+        if (!\is_string($size) || !isset(BlankLabelPdfService::SIZES[$size])) {
+            throw new BadRequestHttpException('Unbekannte Etikettengrösse');
+        }
+        $prices = [];
+        foreach (\is_array($data['prices'] ?? null) ? $data['prices'] : [] as $row) {
+            $quantity = \is_array($row) ? ($row['quantity'] ?? null) : null;
+            if (!\is_int($quantity) || $quantity < 1 || $quantity > PublicCodeBlockService::MAX_QUANTITY || isset($prices[$quantity])) {
+                throw new BadRequestHttpException(sprintf('Jede Menge nur einmal, zwischen 1 und %d', PublicCodeBlockService::MAX_QUANTITY));
+            }
+            $prices[$quantity] = ['quantity' => $quantity, 'price_cents' => $this->cents($row['price_cents'] ?? null)];
+        }
+        if ($prices === []) {
+            throw new BadRequestHttpException('Mindestens eine Menge mit Preis ist nötig');
+        }
+        ksort($prices);
+        $product->update($name, $size, array_values($prices), $this->cents($data['shipping_cents'] ?? null), ($data['active'] ?? false) === true);
+        $this->entityManager->persist($product);
+        $this->entityManager->flush();
+
+        return $product;
+    }
+
+    private function cents(mixed $value): int
+    {
+        if (!\is_int($value) || $value < 0 || $value > self::MAX_CENTS) {
+            throw new BadRequestHttpException('Preis und Versandkosten müssen zwischen 0 und 10’000 Franken liegen');
+        }
+
+        return $value;
+    }
+
+    /**
+     * Statuswechsel unter Zeilensperre, bei mehreren Bestellungen alle oder keine. Ist `$target` schon erreicht (doppelter Klick),
+     * bleibt alles, wie es ist.
+     *
+     * @param list<string> $orderIds
+     * @param list<string> $from
+     * @param \Closure(LabelOrder): mixed $apply `false` = nichts zu ändern
+     * @return list<LabelOrder>
+     */
+    private function change(array $orderIds, array $from, string $action, User $actor, \Closure $apply, ?string $departmentId = null, ?string $target = null): array
+    {
+        sort($orderIds);
+        $changed = [];
+        $orders = $this->entityManager->getConnection()->transactional(function () use ($orderIds, $from, $action, $actor, $apply, $departmentId, $target, &$changed): array {
+            $orders = [];
+            foreach ($orderIds as $orderId) {
+                $order = $this->entityManager->find(LabelOrder::class, $orderId);
+                if ($order !== null) {
+                    $this->entityManager->refresh($order, LockMode::PESSIMISTIC_WRITE);
+                }
+                if ($order === null || ($departmentId !== null && $order->getDepartmentId() !== $departmentId)) {
+                    throw new NotFoundHttpException('Bestellung nicht gefunden');
+                }
+                $orders[] = $order;
+            }
+            $this->assertOneDepartment($orders);
+            foreach ($orders as $order) {
+                $before = $order->getStatus();
+                if ($before === $target) {
+                    continue;
+                }
+                if (!\in_array($before, $from, true)) {
+                    throw new ConflictHttpException($order->getNumber() . ': Die Bestellung hat inzwischen einen anderen Stand');
+                }
+                if ($apply($order) === false) {
+                    continue;
+                }
+                $this->log($order, $action, ['number' => $order->getNumber(), 'status' => ['old' => $before, 'new' => $order->getStatus()]], $actor);
+                $this->entityManager->flush();
+                $changed[] = $order;
+            }
+
+            return $orders;
+        });
+        // Erst nach dem Speichern und nur, was sich geändert hat: ein doppelter Klick meldet nichts zweimal.
+        if ($changed !== []) {
+            $this->notifier->notify($changed, substr($action, \strlen('label_order.')));
+        }
+
+        return $orders;
+    }
+
+    /** @param list<LabelOrder> $orders */
+    private function assertOneDepartment(array $orders): void
+    {
+        if (\count(array_unique(array_map(static fn (LabelOrder $order): string => $order->getDepartmentId(), $orders))) !== 1) {
+            throw new BadRequestHttpException('Zusammen geht es nur für Bestellungen eines Departments');
+        }
+    }
+
+    /** @param list<string> $statuses */
+    private function withStatus(string $orderId, array $statuses): LabelOrder
+    {
+        $order = $this->entityManager->find(LabelOrder::class, $orderId) ?? throw new NotFoundHttpException('Bestellung nicht gefunden');
+        if (!\in_array($order->getStatus(), $statuses, true)) {
+            throw new ConflictHttpException('Das geht beim jetzigen Stand der Bestellung nicht');
+        }
+
+        return $order;
+    }
+
+    private function blockId(LabelOrder $order): string
+    {
+        return $order->getBlock()?->getId() ?? throw new \LogicException('Angenommene Bestellung ohne Code-Block');
+    }
+
+    private function canOrder(string $departmentId): bool
+    {
+        $department = $this->entityManager->find(Department::class, $departmentId);
+
+        return $department !== null && !$department->isGrossanlass() && !$department->isArchived();
+    }
+
+    /**
+     * @param array<string, mixed> $criteria
+     * @return list<array<string, mixed>>
+     */
+    private function products(array $criteria): array
+    {
+        return array_map(static fn (LabelProduct $product): array => $product->toArray(), $this->entityManager->getRepository(LabelProduct::class)->findBy($criteria, ['name' => 'ASC', 'id' => 'ASC']));
+    }
+
+    private function billingAddress(string $departmentId): string
+    {
+        $department = $this->entityManager->find(Department::class, $departmentId);
+        $address = $department?->getBillingAddress();
+        if ($department === null || $address === null) {
+            return '';
+        }
+
+        return implode("\n", array_filter([$address->getCompany() ?: $department->getName(), $address->getContactFullName(), $address->getAddressLine2(), $address->getStreetLine(), $address->getCityLine()]));
+    }
+
+    /** @param array<string, mixed> $changes */
+    private function log(LabelOrder $order, string $action, array $changes, User $actor): void
+    {
+        $this->logs->complete(new LogDepMaterial($action, 'label_order', (string) $order->getId(), [], $changes, null), $order->getDepartmentId(), $actor);
+    }
+}

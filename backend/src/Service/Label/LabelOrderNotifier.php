@@ -1,0 +1,123 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Service\Label;
+
+use App\Entity\Department;
+use App\Entity\InboxMessage;
+use App\Entity\LabelOrder;
+use App\Entity\Membership;
+use App\Entity\User;
+use App\Service\MembershipNotificationEmailResolver;
+use App\Service\VerificationEmailService;
+use Doctrine\ORM\EntityManagerInterface;
+use Psr\Log\LoggerInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+
+/**
+ * Mails und Nachrichten zu Etikettenbestellungen: an die bestellende Person und bei neuen Bestellungen an den Etikettenservice.
+ * Läuft nach dem Speichern; ein Fehler ändert am Stand der Bestellung nichts.
+ */
+class LabelOrderNotifier
+{
+    private const MAIL_EVENTS = ['submitted', 'accepted', 'shipped', 'cancelled'];
+    private const INBOX_EVENTS = ['accepted', 'shipped'];
+
+    public function __construct(
+        private readonly EntityManagerInterface $entityManager,
+        private readonly VerificationEmailService $mails,
+        private readonly MembershipNotificationEmailResolver $notificationEmails,
+        private readonly LoggerInterface $logger,
+        #[Autowire('%env(APP_FRONTEND_URL)%')]
+        private readonly string $frontendUrl,
+    ) {
+    }
+
+    /** @param non-empty-list<LabelOrder> $orders Bestellungen eines Departments; je bestellende Person entsteht eine Meldung */
+    public function notify(array $orders, string $event): void
+    {
+        if (!\in_array($event, self::MAIL_EVENTS, true)) {
+            return;
+        }
+        $this->attempt($orders, $event, function () use ($orders, $event): void {
+            $department = $this->entityManager->find(Department::class, $orders[0]->getDepartmentId());
+            if ($department === null) {
+                return;
+            }
+            $byBuyer = [];
+            foreach ($orders as $order) {
+                $byBuyer[(string) $order->getCreatedByUserId()][] = $order;
+            }
+            foreach ($byBuyer as $buyerId => $own) {
+                $buyer = $this->entityManager->find(User::class, (string) $buyerId);
+                if ($buyer === null) {
+                    continue;
+                }
+                if (\in_array($event, self::INBOX_EVENTS, true)) {
+                    $this->attempt($own, $event, fn () => $this->message($own, $event, $department, $buyer));
+                }
+                $membership = $this->entityManager->getRepository(Membership::class)->findOneBy(['userId' => $buyer->getId(), 'departmentId' => $department->getId()]);
+                $email = $membership !== null ? $this->notificationEmails->effectiveEmail($membership) : (string) $buyer->getProfile()?->getEmail();
+                $this->mail($own, $event, $department, $buyer, $email, '/' . $department->getId() . '/dep/supplier-shop');
+            }
+            if ($event === 'submitted') {
+                foreach ($this->servicePeople() as $user) {
+                    $this->mail($orders, 'new', $department, $user, (string) $user->getProfile()?->getEmail(), '/etikettenservice?tab=new');
+                }
+            }
+        });
+    }
+
+    /** @param non-empty-list<LabelOrder> $orders */
+    private function mail(array $orders, string $event, Department $department, User $user, string $email, string $path): void
+    {
+        if ($email !== '') {
+            $this->attempt($orders, $event, fn () => $this->mails->sendLabelOrderNotification($user, $email, $event, $orders, $department->getName(), rtrim($this->frontendUrl, '/') . $path));
+        }
+    }
+
+    /** @param non-empty-list<LabelOrder> $orders */
+    private function message(array $orders, string $event, Department $department, User $buyer): void
+    {
+        $texts = $this->mails->labelOrderTexts($buyer, $event, $orders, $department->getName());
+        $row = new InboxMessage();
+        $row->setDepartment($department);
+        $row->setCategory(InboxMessage::CATEGORY_USER_MESSAGE);
+        $row->setType('label_order');
+        $row->setRecipientScope(InboxMessage::RECIPIENT_USER);
+        $row->setRecipientUserId($buyer->getId());
+        $row->setSubject($texts['title']);
+        $row->setBody($texts['text'] . "\n\n" . $texts['orders']);
+        $row->setSourceRefId($orders[0]->getId());
+        $row->setPayload(['sender_name' => 'eMatChef Etikettenservice']);
+        $this->entityManager->persist($row);
+        $this->entityManager->flush();
+    }
+
+    /** @return list<User> Personen mit der Freigabe, sonst die Superadmins */
+    private function servicePeople(): array
+    {
+        foreach ([LabelOrderService::SERVICE_ROLE, 'ROLE_SUPERADMIN'] as $role) {
+            $ids = $this->entityManager->getConnection()->fetchFirstColumn(
+                "SELECT u.id FROM \"user\" u JOIN profile p ON p.id = u.profile_id WHERE u.state = 'active' AND CAST(p.roles AS jsonb) @> CAST(? AS jsonb) ORDER BY u.id",
+                [json_encode([$role], JSON_THROW_ON_ERROR)],
+            );
+            if ($ids !== []) {
+                return $this->entityManager->getRepository(User::class)->findBy(['id' => $ids]);
+            }
+        }
+
+        return [];
+    }
+
+    /** @param non-empty-list<LabelOrder> $orders */
+    private function attempt(array $orders, string $event, \Closure $action): void
+    {
+        try {
+            $action();
+        } catch (\Throwable $e) {
+            $this->logger->warning('Meldung zur Etikettenbestellung nicht versendet', ['order_ids' => array_map(static fn (LabelOrder $order): ?string => $order->getId(), $orders), 'event' => $event, 'error' => $e->getMessage()]);
+        }
+    }
+}
