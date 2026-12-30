@@ -92,7 +92,7 @@ Universell vorgedruckte Codes sind zunächst typneutral. Der Objekttyp steht ers
 
 - `ENTSCHIEDEN` (Entscheid PO, 2026-12-29): Etiketten werden im Shop bestellt.
 - `ENTSCHIEDEN` (Entscheid PO, 2026-12-30): Lieferantenshop und Etikettenshop kommen nach `shop.ematchef.ch`, sichtbar nur für angemeldete Benutzer. Der Menüpunkt «Lieferanten-Shop» in der App fällt weg. Das ersetzt den früheren Plan, die Etiketten im Shop der App zu verkaufen.
-- `GEPLANT`: Reihenfolge auf der Startseite des Shops: eMatChef mit den Etiketten, Lieferanten, offene Weiterverkäufe der Anlässe. Ohne Anmeldung bleiben nur die öffentlichen Weiterverkäufe sichtbar, wie bisher.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-12-30): Angemeldet zeigt der Shop oben drei Kacheln: eMatChef mit den Etiketten, Lieferanten, Weiterverkauf der Anlässe. Darunter steht das Angebot der gewählten Kachel. `GEPLANT`: Etiketten sind vorgewählt. Ohne Anmeldung bleibt nur der öffentliche Weiterverkauf sichtbar, ohne Kacheln.
 - `GEPLANT`: Bestellen und Importieren dürfen weiterhin nur `mw` und `dc` (`supplier_shop.use`); das Backend prüft das. Wer in mehreren Departments bestellen darf, wählt zuerst, für welches.
 - `GEPLANT`: Katalog, Vorlagen, Lieferungen und Merkliste ziehen zusammen um. Die alte Adresse in der App entfällt ohne Weiterleitung (Entscheid PO, 2026-12-30). Das Ausführen der Aufträge (`/etikettenservice`) bleibt in der App.
 - `ENTSCHIEDEN` (Entscheid PO, 2026-12-29): eMatChef hat im Shop einen eigenen Bereich. Er steht zuoberst, vor den Angeboten der Firmen.
