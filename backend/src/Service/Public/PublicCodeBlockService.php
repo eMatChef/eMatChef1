@@ -1,0 +1,183 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Service\Public;
+
+use App\Entity\Department;
+use App\Entity\LogDepMaterial;
+use App\Entity\MaterialBatch;
+use App\Entity\PublicCode;
+use App\Entity\PublicCodeBlock;
+use App\Entity\User;
+use App\Service\Log\LogService;
+use Doctrine\DBAL\LockMode;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
+use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+
+/**
+ * Etiketten auf Vorrat (knowledge/02_core/02_Public-Codes-und-QR.md): Codes in Blöcken reservieren, freigeben und einer
+ * Charge zuordnen. Rechte prüft der Aufrufer; Department, Freigabe und Zustand des Codes prüft dieser Service.
+ */
+final class PublicCodeBlockService
+{
+    public const MAX_QUANTITY = 1000;
+
+    public function __construct(
+        private readonly EntityManagerInterface $entityManager,
+        private readonly PublicCodeService $publicCodes,
+        private readonly LogService $logs,
+    ) {
+    }
+
+    public function reserve(string $departmentId, string $label, int $quantity, User $actor): PublicCodeBlock
+    {
+        $department = $this->entityManager->find(Department::class, $departmentId);
+        if (!$department instanceof Department) {
+            throw new NotFoundHttpException('Department nicht gefunden');
+        }
+        if ($department->isGrossanlass() || $department->isArchived()) {
+            throw new BadRequestHttpException('Codes auf Vorrat gibt es nur für aktive, normale Departments');
+        }
+        $label = trim($label);
+        if ($label === '' || mb_strlen($label) > 120) {
+            throw new BadRequestHttpException('Bezeichnung fehlt oder ist länger als 120 Zeichen');
+        }
+        if ($quantity < 1 || $quantity > self::MAX_QUANTITY) {
+            throw new BadRequestHttpException(sprintf('Anzahl muss zwischen 1 und %d liegen', self::MAX_QUANTITY));
+        }
+
+        // Eindeutigkeit gegenüber bestehenden Codes sichert der Unique-Index; ein Treffer verwirft den ganzen Block.
+        $codes = [];
+        while (count($codes) < $quantity) {
+            $codes[PublicCodeFormat::generate()] = true;
+        }
+        $block = new PublicCodeBlock($departmentId, $label, $quantity, $actor->getId());
+        $this->entityManager->persist($block);
+        foreach (array_keys($codes) as $code) {
+            $this->entityManager->persist(PublicCode::reserve($block, (string) $code));
+        }
+        $this->log($block, 'code_block.reserved', ['label' => $label, 'quantity' => $quantity], $actor);
+        $this->entityManager->flush();
+
+        return $block;
+    }
+
+    /** Wiederholte Freigabe ändert nichts. */
+    public function release(string $blockId, User $actor): PublicCodeBlock
+    {
+        $block = $this->entityManager->find(PublicCodeBlock::class, $blockId);
+        if (!$block instanceof PublicCodeBlock) {
+            throw new NotFoundHttpException('Code-Block nicht gefunden');
+        }
+        if ($block->getReleasedAt() === null) {
+            $block->release();
+            $this->log($block, 'code_block.released', [], $actor);
+            $this->entityManager->flush();
+        }
+
+        return $block;
+    }
+
+    /**
+     * Ordnet einen reservierten Code einer Charge zu. Zeilensperren auf Charge und Code: Bei gleichzeitigen Versuchen
+     * gewinnt einer, der andere erhält 409. Hat die Charge schon einen Code, nur mit `$replaceExisting`; der alte leitet dann weiter.
+     */
+    public function assignToBatch(string $input, MaterialBatch $batch, User $actor, bool $replaceExisting = false): PublicCode
+    {
+        $code = PublicCodeFormat::normalize($input);
+
+        return $this->entityManager->getConnection()->transactional(function () use ($code, $batch, $actor, $replaceExisting): PublicCode {
+            $this->entityManager->lock($batch, LockMode::PESSIMISTIC_WRITE);
+            $entry = $code !== null ? $this->publicCodes->findEntryByCode($code) : null;
+            if ($entry !== null) {
+                $this->entityManager->refresh($entry, LockMode::PESSIMISTIC_WRITE);
+            }
+            $material = $batch->getMaterialItem();
+            // Fremde und unbekannte Codes gleich beantworten: kein Hinweis auf die Existenz.
+            if ($entry === null || $entry->getDepartmentId() !== $material->getDepartmentId()) {
+                throw new NotFoundHttpException('Dieser Code gehört nicht zum Vorrat dieses Departments');
+            }
+            if ($entry->getStatus() !== PublicCode::STATUS_RESERVED) {
+                throw new ConflictHttpException('Dieser Code ist bereits vergeben oder gesperrt');
+            }
+            if ($entry->getBlock()?->getReleasedAt() === null) {
+                throw new ConflictHttpException('Dieser Code ist noch nicht freigegeben');
+            }
+            if ($material->getDeletedAt() !== null || !PublicCodeService::batchCanHaveCode($batch)) {
+                throw new BadRequestHttpException('Diese Charge kann keinen Code erhalten (gelöscht oder ohne Seriennummer)');
+            }
+
+            $previous = $this->entityManager->getRepository(PublicCode::class)->findOneBy([
+                'entityType' => PublicCodeService::ENTITY_BATCH,
+                'entityId' => $batch->getId(),
+                'status' => PublicCode::STATUS_ACTIVE,
+            ]);
+            if ($previous !== null) {
+                if (!$replaceExisting) {
+                    throw new ConflictHttpException('Diese Charge hat schon einen Code');
+                }
+                $previous->setStatus(PublicCode::STATUS_INACTIVE);
+                $previous->setRedirectToCode($entry->getPublicCode());
+                // Zuerst speichern: je Charge darf nur ein Code aktiv sein (Unique-Index).
+                $this->entityManager->flush();
+            }
+            $entry->assignTo(PublicCodeService::ENTITY_BATCH, (string) $batch->getId(), $actor->getId());
+            $this->logs->material(
+                $material,
+                'batch.qr_assigned',
+                ['public_code' => ['old' => $previous?->getPublicCode(), 'new' => $entry->getPublicCode()]],
+                [['type' => 'batch', 'id' => (string) $batch->getId()]],
+                actor: $actor,
+            );
+            $this->entityManager->flush();
+
+            return $entry;
+        });
+    }
+
+    /**
+     * Blöcke mit Mengen aus dem Register, neueste zuerst; ohne Department alle.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function list(?string $departmentId = null): array
+    {
+        $qb = $this->entityManager->createQueryBuilder()
+            ->select('b.id, b.departmentId AS department_id, d.name AS department_name, b.label, b.quantity, b.createdAt AS created_at, b.releasedAt AS released_at')
+            ->addSelect('SUM(CASE WHEN c.status = :reserved THEN 1 ELSE 0 END) AS free')
+            ->addSelect('SUM(CASE WHEN c.status = :active THEN 1 ELSE 0 END) AS assigned')
+            ->addSelect('SUM(CASE WHEN c.status NOT IN (:usable) THEN 1 ELSE 0 END) AS blocked')
+            ->from(PublicCodeBlock::class, 'b')
+            ->leftJoin(Department::class, 'd', 'WITH', 'd.id = b.departmentId')
+            ->leftJoin(PublicCode::class, 'c', 'WITH', 'c.block = b')
+            ->groupBy('b.id, d.name')
+            ->orderBy('b.createdAt', 'DESC')
+            ->addOrderBy('b.id')
+            ->setParameter('reserved', PublicCode::STATUS_RESERVED)
+            ->setParameter('active', PublicCode::STATUS_ACTIVE)
+            ->setParameter('usable', [PublicCode::STATUS_RESERVED, PublicCode::STATUS_ACTIVE]);
+        if ($departmentId !== null) {
+            $qb->where('b.departmentId = :department')->setParameter('department', $departmentId);
+        }
+
+        return array_map(static fn (array $row): array => [
+            'created_at' => $row['created_at']->format(\DateTimeInterface::ATOM),
+            'released_at' => $row['released_at']?->format(\DateTimeInterface::ATOM),
+            'free' => (int) $row['free'],
+            'assigned' => (int) $row['assigned'],
+            'blocked' => (int) $row['blocked'],
+        ] + $row, $qb->getQuery()->getArrayResult());
+    }
+
+    /** @param array<string, mixed> $changes */
+    private function log(PublicCodeBlock $block, string $action, array $changes, User $actor): void
+    {
+        if ($block->getId() === null) {
+            throw new \LogicException('Der Block braucht vor dem Protokoll eine ID.');
+        }
+        $this->logs->complete(new LogDepMaterial($action, 'public_code_block', $block->getId(), [], $changes, null), $block->getDepartmentId(), $actor);
+    }
+}

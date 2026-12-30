@@ -8,6 +8,7 @@
 - `IMPLEMENTIERT` (Neuaufbau Task 4) GA-Orte, GA-Packs und GA-Benutzerkarten tragen keine eigene Codespalte mehr; ihre Codes liegen in `public_code` (Typen `ga_place`, `ga_pack`, `ga_user_card`, `PublicCode::TYPE_GA_*`). Die GA-Services holen Codes über `PublicCodeService::ensureCode/codeFor/activeEntryForCode`. Die Benutzerkarte hat einen zusammengesetzten Schlüssel (Department + Benutzer): `entity_id` ist die Benutzer-ID, das Department gehört zur Suche. Die GA-Lookup-Routen bleiben bis Task 7 bestehen.
 - `IMPLEMENTIERT` (Neuaufbau Task 4) Tabelle `public_code`: `public_code` 18 Zeichen; `status` (`active`, `revoked`, `inactive`) ersetzt `is_active`; `redirect_to_code` für die Weiterleitung einer überführten Charge; Teil-Unique `uq_public_code_active_per_entity` über (`entity_type`, `entity_id`, `department_id`) für aktive Einträge. `PublicCodeService::createEntry` erzeugt Codes nur noch mit `PublicCodeFormat::generate()`; `IdGenerator::generatePublicCode` entfällt. Demo-Codes: `DemoStableCodes::code()` (reproduzierbar, gültiges Format; Seeds geben sie über `PublicCodeService::assignStableCode` und räumen dabei den Code gelöschter Seed-Objekte frei). Lebenszyklus und Auflösung folgen in Task 7.
 - `IMPLEMENTIERT` (Neuaufbau Task 2) Neues Code-Format: `Service/Public/PublicCodeFormat.php` (Erzeugung, Normalisierung, Prüfzeichen, fehlerhafter Block, Druckbild, Kandidaten bei einem falschen Zeichen) und `frontend/src/utils/publicCodeFormat.ts` (gleiche Prüflogik ohne Erzeugung). Prüfverfahren je Block: Σ (Position 1–9 × Zeichenwert) ≡ 0 mod 31; ergibt sich der Prüfwert 30, wird der Block neu gewürfelt (≈ 39,2 Bit Zufall je Block). Normalisierung: Leerzeichen und Bindestriche entfernt, Gross-/Kleinschreibung egal, Code = letzte 18 Zeichen am Ende der Eingabe.
+- `IMPLEMENTIERT` (2026-12-29) Etiketten auf Vorrat: Status `reserved` (Code ohne Ziel, `entity_type`/`entity_id` leer) und Tabelle `public_code_block` (Department, Bezeichnung, Anzahl, erstellt von/am, freigegeben am); siehe [Codes auf Vorrat](#codes-auf-vorrat).
 - `IMPLEMENTIERT` Nicht Teil dieses Mechanismus: Infoscreen-Adresse `app…/display/{publicId}` (`department_display_screen.public_id`, PIN + Geräte-Cookie) und das Geräte-Pairing (`DisplayPairingRequest`); siehe Infoscreen-Engine (folgt).
 - `IMPLEMENTIERT` `print_task_item.public_code` und `public_found_item_message.public_code` speichern nur eine Kopie des gescannten bzw. gedruckten Codes, keine eigenen Codes.
 
@@ -39,6 +40,18 @@ Gedruckte URL für alle Typen: `{APP_PUBLIC_QR_URL}/{CODE}` (18 Zeichen, ohne Bi
 4. Charge ohne Seriennummer bei serialisiertem Material erhält keinen Batch-Code (Kommentar an `ensureBatchPublicCode`).
 5. GA-Codes entstehen beim Anlegen von Ort, Pack und Benutzerkarte über `GrossanlassIdGenerator::unique(…, 'publicCode')` (bis 10 Versuche).
 
+### Codes auf Vorrat
+
+`IMPLEMENTIERT` (2026-12-29, Migration `Version20261229210000`), nur normale Departments, noch kein Grossanlass:
+
+1. Der Superadmin reserviert einen Block mit 1 bis 1000 Codes für ein Department und gibt ihn später frei (`Service/Public/PublicCodeBlockService.php`, `GET|POST /api/admin/public-code-blocks`, `POST …/{id}/release`; Oberfläche `views/PublicCodeBlocksAdminView.vue`, Verwaltung → Etikettencodes). Die Codes sind zufällig, kein Nummernbereich; `block_id` und `reserved_at` stehen am Code.
+2. Das Department sieht mit `material.manage` seine Blöcke mit Anzahl frei, zugeordnet und gesperrt (`GET /api/departments/{id}/public-code-blocks`). «Frei» zählt auch Codes nicht freigegebener Blöcke; ob zuordenbar, sagt `released_at`.
+3. Zuordnen zu einer Charge mit `material.manage` (`POST …/public-code-blocks/assign`): Zeilensperren auf Charge und Code; bei gleichzeitigen Versuchen gewinnt einer, der andere erhält 409. Fremde und unbekannte Codes: 404 mit gleichem Text. Nicht freigegeben: 409. Der Code wird `active` mit `assigned_at` und `assigned_by_user_id`.
+4. Hat die Charge schon einen Code: 409, ausser mit `replace_existing: true`. Dann wird der alte Code `inactive` und leitet mit `redirect_to_code` auf den neuen weiter; schon aufgeklebte Etiketten funktionieren weiter.
+5. DB-Checks: `reserved` nie mit Ziel, `active` immer mit Ziel. Protokoll in `log_dep_material`: `code_block.reserved`, `code_block.released`, `batch.qr_assigned`.
+
+`GEPLANT` Zuordnen im Material-Wizard und auf Lager-Geräten, Druck der Blöcke. Eine Oberfläche für das Zuordnen gibt es noch nicht.
+
 ### Auflösung (zentral)
 
 `GET /api/qr/{code}` (öffentlich erreichbar; ist ein Benutzer angemeldet, gilt er):
@@ -48,6 +61,7 @@ Gedruckte URL für alle Typen: `{APP_PUBLIC_QR_URL}/{CODE}` (18 Zeichen, ohne Bi
 3. Eintrag suchen → unbekannt: `state: unknown` (404).
 4. Weiterleitung (`redirect_to_code`, höchstens 5 Schritte; Schleife = «nicht mehr aktiv») → die Antwort nennt den neuen Code und `redirected_from`.
 5. Lebenszyklus: `revoked` oder abgelaufen → «Dieser Code ist nicht mehr gültig.» (410); `inactive` oder Ziel gelöscht → «Dieser Code ist nicht mehr aktiv.» (410). Nie wird ein anderes Objekt gezeigt.
+   `reserved` → `state: reserved` (200), «noch keinem Material zugeordnet». `department` steht nur dabei, wenn der Block freigegeben ist und der Benutzer dort `material.manage` hat; alle anderen erhalten dieselbe neutrale Antwort. Zählt keinen Scan. Scan-Abläufe im Department behandeln den Code vorerst wie «nicht gefunden».
 6. Ansicht: Zugriff aufs Department (`DepartmentAccessGuard::canAccess`, also Mitglied oder zuständige Verwaltung) → `view: internal`; sonst je Typ `external` oder `login_required` (Tabelle oben).
 7. Scan zählen (`scan_count`, `last_scanned_at`) bei jeder erfolgreichen Auflösung.
 
@@ -88,7 +102,7 @@ Etiketten für Material/Charge, Aktivitäts- und Werkstatt-QR, Lager-QR (Druckko
 Ab dem neuen QR-Format (Neuaufbau). Die früheren Invarianten «keine Änderung an bestehenden QR-Formaten oder Routen» und «Alias `/i/p/` muss erhalten bleiben» sind durch den Entscheid PO vom 2026-10-25 überholt (nur Test- und Demo-Etiketten gedruckt, Format wird neu festgelegt; siehe [Entscheidungen](#entscheidungen-und-geplantes)). Sie gelten für das heutige Format bis zum Neuaufbau.
 
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-25) Gedruckte Codes des neuen Formats bleiben dauerhaft gültig; Codes werden nie neu vergeben (Lebenszyklus).
-- Ein aktiver Code einer Entity wird nie ersetzt; neue Codes nur bei Widerruf.
+- Ein aktiver Code einer Entity wird nie unbemerkt ersetzt; neue Codes nur bei Widerruf oder wenn beim Zuordnen eines vorgedruckten Etiketts das Ersetzen ausdrücklich verlangt wird (der alte Code leitet weiter).
 - Codes sind global eindeutig in der zentralen Tabelle (auch GA-Orte, -Packs, -Benutzerkarten).
 - In QR-URLs stehen nur öffentliche Codes, nie interne IDs.
 - Interne Typen (Lagerort, Regal, Fach) zeigen ohne Anmeldung nur «bitte anmelden»; interne Daten nur angemeldet und mit Recht im eigenen Department.
@@ -100,6 +114,7 @@ Ab dem neuen QR-Format (Neuaufbau). Die früheren Invarianten «keine Änderung 
 | Eingabe ohne 18-stelligen Code | 422, `state: invalid` |
 | Prüfzeichen falsch | 422, `state: invalid`, `faulty_block` (1 oder 2); Vorschläge nur angemeldet und nur aus eigenen Departments |
 | Code gültig, aber nicht vergeben | 404, `state: unknown` |
+| Code auf Vorrat, noch ohne Ziel | 200, `state: reserved` |
 | Code widerrufen oder abgelaufen | 410, «nicht mehr gültig» |
 | Code ausser Betrieb oder Ziel gelöscht | 410, «nicht mehr aktiv» |
 | Zu viele Abfragen | 429, `Retry-After` |
@@ -111,7 +126,9 @@ Am 2026-10-26 ausgeführt, grün: `tests/Service/Public/PublicCodeFormatTest.php
 
 Am 2026-10-27 ausgeführt, grün: `tests/Integration/QrResolverIntegrationTest.php` (Format, Prüfzeichen, Vorschläge nur aus eigenen Departments, unbekannt, widerrufen, nicht mehr aktiv, Weiterleitung inkl. Schleife, extern/intern je Typ, Lager nur «bitte anmelden», GA-Ort/-Pack/-Karte ohne Personendaten, Scan-Zählung), `tests/Controller/QrResolveControllerTest.php` (Statuscodes, Ratenbegrenzung je IP, `Retry-After`), `tests/Service/Print/MaterialQrPdfServiceTest.php` (Stufe H, Code im Druckbild, Typ als Klartext, ein QR je Etikett), `tests/Wiring/ControllersAreRegisteredTest.php`; Frontend `utils/scanParser.spec.ts`, `utils/qrRoute.spec.ts`, `composables/qrScanTarget.spec.ts`. Zusätzlich von Hand gegen die Entwicklungsdatenbank `mvdb_neu`: anonym, angemeldet, Tippfehler mit Vorschlag.
 
-Lücken: Das Frontend-Rendering von `QrResolveView` (alle Zustände) ist nicht automatisch getestet; die Ratenbegrenzung läuft ohne `symfony/lock` (`lock_factory: null`), bei Gleichzeitigkeit sind wenige Abfragen mehr möglich; keine Oberfläche für «Code widerrufen und neu vergeben» und kein Aufrufer für die Weiterleitung überführter Chargen.
+Am 2026-12-29 ausgeführt, grün: `tests/Integration/PublicCodeBlockIntegrationTest.php` (100 verschiedene Codes, fremdes Department, nicht freigegeben, 409, Zeilensperre über zweite Verbindung, Ersetzen mit Weiterleitung, DB-Checks), `tests/Integration/QrResolverIntegrationTest.php` (reservierte Codes je Sicht), `frontend/src/views/public/QrResolveView.spec.ts` (Hinweis mit und ohne Anmeldung).
+
+Lücken: Das Frontend-Rendering von `QrResolveView` ist ausser für reservierte Codes nicht automatisch getestet; die Ratenbegrenzung läuft ohne `symfony/lock` (`lock_factory: null`), bei Gleichzeitigkeit sind wenige Abfragen mehr möglich; keine Oberfläche für «Code widerrufen und neu vergeben» und kein Aufrufer für die Weiterleitung überführter Chargen.
 
 ## Entscheidungen und Geplantes
 

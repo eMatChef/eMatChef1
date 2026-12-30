@@ -11,6 +11,8 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Index(name: 'idx_public_code_department_type', columns: ['department_id', 'entity_type'])]
 class PublicCode
 {
+    /** Auf Vorrat erzeugt: gehört einem Department, hat aber noch kein Ziel. */
+    public const STATUS_RESERVED = 'reserved';
     public const STATUS_ACTIVE = 'active';
     public const STATUS_REVOKED = 'revoked';
     public const STATUS_INACTIVE = 'inactive';
@@ -26,11 +28,11 @@ class PublicCode
     #[ORM\GeneratedValue(strategy: 'NONE')]
     private ?string $id = null;
 
-    #[ORM\Column(name: 'entity_type', type: 'string', length: 32)]
-    private string $entityType;
+    #[ORM\Column(name: 'entity_type', type: 'string', length: 32, nullable: true)]
+    private ?string $entityType = null;
 
-    #[ORM\Column(name: 'entity_id', type: 'string', length: 25)]
-    private string $entityId;
+    #[ORM\Column(name: 'entity_id', type: 'string', length: 25, nullable: true)]
+    private ?string $entityId = null;
 
     #[ORM\Column(name: 'department_id', type: 'string', length: 25)]
     private string $departmentId;
@@ -41,7 +43,7 @@ class PublicCode
     #[ORM\Column(name: 'is_public', type: 'boolean', options: ['default' => true])]
     private bool $isPublic = true;
 
-    /** active, revoked (verloren/missbraucht: «nicht mehr gültig»), inactive (Objekt gelöscht: «nicht mehr aktiv»). */
+    /** reserved (ohne Ziel), active, revoked (verloren/missbraucht: «nicht mehr gültig»), inactive (Objekt gelöscht: «nicht mehr aktiv»). */
     #[ORM\Column(type: 'string', length: 16, options: ['default' => self::STATUS_ACTIVE])]
     private string $status = self::STATUS_ACTIVE;
 
@@ -70,6 +72,20 @@ class PublicCode
     #[ORM\Column(name: 'scan_count', type: 'integer', options: ['default' => 0])]
     private int $scanCount = 0;
 
+    /** Herkunft eines vorab reservierten Codes; null bei automatisch erzeugten Codes. */
+    #[ORM\ManyToOne(targetEntity: PublicCodeBlock::class)]
+    #[ORM\JoinColumn(name: 'block_id', referencedColumnName: 'id', nullable: true)]
+    private ?PublicCodeBlock $block = null;
+
+    #[ORM\Column(name: 'reserved_at', type: 'datetime', nullable: true)]
+    private ?\DateTime $reservedAt = null;
+
+    #[ORM\Column(name: 'assigned_at', type: 'datetime', nullable: true)]
+    private ?\DateTime $assignedAt = null;
+
+    #[ORM\Column(name: 'assigned_by_user_id', type: 'string', length: 25, nullable: true)]
+    private ?string $assignedByUserId = null;
+
     public function __construct()
     {
         $this->createdAt = new \DateTime();
@@ -86,7 +102,48 @@ class PublicCode
         return $this;
     }
 
-    public function getEntityType(): string
+    /** Neuer Code auf Vorrat: reserviert für das Department des Blocks, ohne Ziel. */
+    public static function reserve(PublicCodeBlock $block, string $code): self
+    {
+        $entry = new self();
+        $entry->block = $block;
+        $entry->departmentId = $block->getDepartmentId();
+        $entry->publicCode = $code;
+        $entry->status = self::STATUS_RESERVED;
+        $entry->reservedAt = new \DateTime();
+        $entry->createdByUserId = $block->getCreatedByUserId();
+
+        return $entry;
+    }
+
+    public function assignTo(string $entityType, string $entityId, ?string $userId): void
+    {
+        if ($this->status !== self::STATUS_RESERVED) {
+            throw new \LogicException('Nur ein reservierter Code lässt sich zuordnen.');
+        }
+        $this->entityType = $entityType;
+        $this->entityId = $entityId;
+        $this->status = self::STATUS_ACTIVE;
+        $this->assignedAt = new \DateTime();
+        $this->assignedByUserId = $userId;
+    }
+
+    public function getBlock(): ?PublicCodeBlock
+    {
+        return $this->block;
+    }
+
+    public function getAssignedAt(): ?\DateTime
+    {
+        return $this->assignedAt;
+    }
+
+    public function getAssignedByUserId(): ?string
+    {
+        return $this->assignedByUserId;
+    }
+
+    public function getEntityType(): ?string
     {
         return $this->entityType;
     }
@@ -97,7 +154,7 @@ class PublicCode
         return $this;
     }
 
-    public function getEntityId(): string
+    public function getEntityId(): ?string
     {
         return $this->entityId;
     }
@@ -148,7 +205,7 @@ class PublicCode
 
     public function setStatus(string $status): self
     {
-        if (!in_array($status, [self::STATUS_ACTIVE, self::STATUS_REVOKED, self::STATUS_INACTIVE], true)) {
+        if (!in_array($status, [self::STATUS_RESERVED, self::STATUS_ACTIVE, self::STATUS_REVOKED, self::STATUS_INACTIVE], true)) {
             throw new \InvalidArgumentException('Unbekannter Status: ' . $status);
         }
         $this->status = $status;

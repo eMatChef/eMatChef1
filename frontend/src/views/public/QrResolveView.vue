@@ -58,6 +58,7 @@
       <template v-else>
         <h1 class="qr-title">{{ messageTitle }}</h1>
         <p class="qr-text">{{ messageText }}</p>
+        <a v-if="result?.state === 'reserved' && !authStore.isLoggedIn" class="qr-button" :href="loginHref">{{ t('public.qr.login') }}</a>
       </template>
     </section>
   </main>
@@ -136,6 +137,8 @@ const invalidHint = computed(() => {
 
 const messageTitle = computed(() => {
   switch (result.value?.state) {
+    case 'reserved':
+      return t('public.qr.reservedTitle')
     case 'revoked':
       return t('public.qr.revokedTitle')
     case 'inactive':
@@ -148,6 +151,10 @@ const messageTitle = computed(() => {
 })
 const messageText = computed(() => {
   switch (result.value?.state) {
+    case 'reserved':
+      return result.value.department
+        ? t('public.qr.reservedAssignableText', { department: result.value.department.name })
+        : t('public.qr.reservedText')
     case 'revoked':
       return t('public.qr.revokedText')
     case 'inactive':

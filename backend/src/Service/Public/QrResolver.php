@@ -12,7 +12,9 @@ use App\Entity\DepartmentGrossanlassUserCard;
 use App\Entity\Membership;
 use App\Entity\PublicCode;
 use App\Entity\User;
+use App\Security\Permission\DepartmentPermission;
 use App\Service\Security\DepartmentAccessGuard;
+use App\Service\Security\DepartmentPermissionChecker;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -28,6 +30,7 @@ final class QrResolver
         private readonly EntityManagerInterface $entityManager,
         private readonly PublicCodeService $publicCodes,
         private readonly DepartmentAccessGuard $access,
+        private readonly DepartmentPermissionChecker $permissions,
     ) {
     }
 
@@ -64,6 +67,9 @@ final class QrResolver
         if ($entry->getStatus() === PublicCode::STATUS_REVOKED || $this->expired($entry)) {
             return new QrResolution(QrResolution::REVOKED, code: $code);
         }
+        if ($entry->getStatus() === PublicCode::STATUS_RESERVED) {
+            return $this->reserved($entry, $user);
+        }
         if ($entry->getStatus() !== PublicCode::STATUS_ACTIVE) {
             return new QrResolution(QrResolution::INACTIVE, code: $code);
         }
@@ -91,6 +97,20 @@ final class QrResolver
                 : ['id' => $department->getId(), 'name' => $department->getName()],
             data: $view['data'],
             redirectedFrom: $redirectedFrom,
+        );
+    }
+
+    /** Etikett auf Vorrat: das Department erfährt nur, wer den Code dort zuordnen darf. Zählt keinen Scan. */
+    private function reserved(PublicCode $entry, ?User $user): QrResolution
+    {
+        $assignable = $entry->getBlock()?->getReleasedAt() !== null
+            && $this->permissions->can($user, $entry->getDepartmentId(), DepartmentPermission::MATERIAL_MANAGE);
+        $department = $assignable ? $this->entityManager->find(Department::class, $entry->getDepartmentId()) : null;
+
+        return new QrResolution(
+            QrResolution::RESERVED,
+            code: $entry->getPublicCode(),
+            department: $department instanceof Department ? ['id' => $department->getId(), 'name' => $department->getName()] : null,
         );
     }
 
@@ -126,7 +146,7 @@ final class QrResolver
         ]);
 
         return array_values(array_map(
-            static fn (PublicCode $row): array => ['code' => $row->getPublicCode(), 'type' => $row->getEntityType()],
+            static fn (PublicCode $row): array => ['code' => $row->getPublicCode(), 'type' => (string) $row->getEntityType()],
             $rows,
         ));
     }
@@ -140,7 +160,7 @@ final class QrResolver
     private function internalView(PublicCode $entry): ?array
     {
         $type = $entry->getEntityType();
-        $id = $entry->getEntityId();
+        $id = (string) $entry->getEntityId();
         $data = match ($type) {
             PublicCodeService::ENTITY_STORAGE_ADDRESS, PublicCodeService::ENTITY_STORAGE_RACK, PublicCodeService::ENTITY_STORAGE_SLOT
                 => $this->publicCodes->internalStoragePayload($entry),
@@ -196,11 +216,11 @@ final class QrResolver
                     ? null
                     : ['view' => QrResolution::VIEW_LOGIN_REQUIRED, 'data' => null];
             case PublicCode::TYPE_GA_PLACE:
-                $place = $this->gaPlace($entry->getEntityId());
+                $place = $this->gaPlace((string) $entry->getEntityId());
 
                 return $place === null ? null : ['view' => QrResolution::VIEW_EXTERNAL, 'data' => ['place_name' => $place->getName(), 'event_name' => $department->getName()]];
             case PublicCode::TYPE_GA_PACK:
-                return $this->gaPack($entry->getEntityId()) === null
+                return $this->gaPack((string) $entry->getEntityId()) === null
                     ? null
                     : ['view' => QrResolution::VIEW_LOGIN_REQUIRED, 'data' => ['event_name' => $department->getName()]];
             case PublicCode::TYPE_OFFER:
@@ -242,7 +262,7 @@ final class QrResolver
      */
     private function offerExternal(PublicCode $entry, Department $department): ?array
     {
-        $offer = $this->offer($entry->getEntityId());
+        $offer = $this->offer((string) $entry->getEntityId());
         if ($offer === null || $offer->getVisibility() !== DepartmentGrossanlassOffer::VISIBILITY_PUBLIC || $offer->getStatus() === DepartmentGrossanlassOffer::STATUS_DRAFT) {
             return null;
         }

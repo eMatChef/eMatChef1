@@ -11,6 +11,7 @@ use App\Service\Public\PublicCodeService;
 use App\Service\Public\QrResolver;
 use App\Service\Admin\AdminCapabilityChecker;
 use App\Service\Security\DepartmentAccessGuard;
+use App\Service\Security\DepartmentPermissionChecker;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\TestCase;
@@ -26,6 +27,7 @@ final class QrResolverIntegrationTest extends TestCase
     private const GA = 'odpqr0000000000000g1';
     private const MEMBER = 'ousqr000000000000m1';
     private const OUTSIDER = 'ousqr000000000000o1';
+    private const MANAGER = 'ousqr000000000000w1';
 
     private EntityManagerInterface $em;
     private Connection $conn;
@@ -41,17 +43,18 @@ final class QrResolverIntegrationTest extends TestCase
             $this->conn->executeStatement("INSERT INTO department (id,organisation_id,name,created_at,updated_at,demo_mode,is_grossanlass) VALUES (?, 'oorqr00000000000001', ?, now(), now(), false, $ga)", [$id, $name]);
         }
         $this->conn->executeStatement("INSERT INTO department_grossanlass_config (department_id, planned_event_start) VALUES (?, '2027-06-01')", [self::GA]);
-        foreach ([self::MEMBER, self::OUTSIDER] as $i => $uid) {
+        foreach ([self::MEMBER, self::OUTSIDER, self::MANAGER] as $i => $uid) {
             $this->conn->executeStatement("INSERT INTO profile (id,email,first_name,last_name,nickname,roles,created_at,updated_at) VALUES (?,?, 'T','T','T','[\"ROLE_USER\"]',now(),now())", ['opr' . substr($uid, 3), "qr$i@example.org"]);
             $this->conn->executeStatement("INSERT INTO \"user\" (id,profile_id,state,password,email_verified,created_at,updated_at) VALUES (?,?, 'active','pw',true,now(),now())", [$uid, 'opr' . substr($uid, 3)]);
         }
         $this->conn->executeStatement("INSERT INTO membership (user_id,department_id,role,is_primary) VALUES (?,?,'dep-u',true)", [self::MEMBER, self::D1]);
+        $this->conn->executeStatement("INSERT INTO membership (user_id,department_id,role,is_primary) VALUES (?,?,'dep-mw',true)", [self::MANAGER, self::D1]);
         $this->conn->executeStatement("INSERT INTO membership (user_id,department_id,role,is_primary) VALUES (?,?,'ga-u',true)", [self::MEMBER, self::GA]);
 
         $admin = $this->createStub(AdminCapabilityChecker::class);
         $admin->method('canAdministerDepartment')->willReturn(false);
         $publicCodes = new PublicCodeService($this->em, 'https://app.ematchef.test', 'https://qr.ematchef.test', new LogService($this->em));
-        $this->resolver = new QrResolver($this->em, $publicCodes, new DepartmentAccessGuard($this->em, $admin));
+        $this->resolver = new QrResolver($this->em, $publicCodes, new DepartmentAccessGuard($this->em, $admin), new DepartmentPermissionChecker($this->em, $admin));
     }
 
     protected function tearDown(): void
@@ -248,6 +251,37 @@ final class QrResolverIntegrationTest extends TestCase
         self::assertSame('external', $cardView['view']);
         self::assertSame(['event_name' => 'Pfingstlager 2027'], $cardView['data']);
         self::assertStringNotContainsString('ousqr', json_encode($cardView, JSON_THROW_ON_ERROR), 'keine Personendaten in der externen Ansicht');
+    }
+
+    private function reservedCode(bool $released): string
+    {
+        $block = 'pcbqr' . str_pad((string) ++$this->seq, 15, '0', STR_PAD_LEFT);
+        $code = PublicCodeFormat::fromSeed('qr-reserved-' . $this->seq);
+        $this->conn->executeStatement('INSERT INTO public_code_block (id,department_id,label,quantity,created_at,released_at) VALUES (?,?,?,1,now(),?)', [$block, self::D1, 'Rolle', $released ? '2026-12-29' : null]);
+        $this->conn->executeStatement("INSERT INTO public_code (id,department_id,public_code,is_public,status,version,created_at,scan_count,block_id,reserved_at) VALUES (?,?,?,true,'reserved',1,now(),0,?,now())", ['ppcres' . $this->seq, self::D1, $code, $block]);
+
+        return $code;
+    }
+
+    public function testReservedCodeNamesTheDepartmentOnlyToThoseWhoMayAssignIt(): void
+    {
+        $code = $this->reservedCode(true);
+
+        $manager = $this->resolver->resolve($code, $this->user(self::MANAGER));
+        self::assertSame(200, $manager->httpStatus());
+        self::assertSame('reserved', $manager->state);
+        self::assertSame(['id' => self::D1, 'name' => 'Abteilung Nord'], $manager->department);
+
+        $neutral = ['state' => 'reserved', 'code' => $code, 'message' => 'Dieses Etikett ist noch keinem Material zugeordnet.'];
+        foreach ([$this->user(self::MEMBER), $this->user(self::OUTSIDER), null] as $user) {
+            self::assertSame($neutral, $this->resolver->resolve($code, $user)->toArray());
+        }
+        self::assertSame(['reserved', 0, null], array_values($this->conn->fetchAssociative('SELECT status, scan_count, last_scanned_at FROM public_code WHERE public_code = ?', [$code])), 'Scannen verändert nichts');
+    }
+
+    public function testCodeOfAnUnreleasedBlockStaysNeutralForManagersToo(): void
+    {
+        self::assertNull($this->resolver->resolve($this->reservedCode(false), $this->user(self::MANAGER))->department);
     }
 
     private function offer(string $id, array $over = []): void
