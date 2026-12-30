@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp, h, type App } from 'vue'
 import { createI18n } from 'vue-i18n'
 import de from '@/locales/de.json'
@@ -51,6 +51,8 @@ async function send(el: HTMLElement, fill = true) {
   await settle()
 }
 
+// Das erste Laden der Seite dauert auf einem belasteten Rechner Sekunden und soll nicht zur Testzeit zählen.
+beforeAll(() => import('./ShopCartView.vue'), 60_000)
 beforeEach(() => { vi.stubGlobal('scrollTo', () => undefined) })
 afterEach(() => {
   app?.unmount()
