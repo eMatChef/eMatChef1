@@ -1,5 +1,6 @@
 <template>
   <AutoSaveFieldShell
+    v-if="isVisible"
     :input-id="inputId"
     :label="label"
     :show-label="type !== 'checkbox'"
@@ -19,7 +20,11 @@
     @retry="trySave"
     @cancel="onCancel"
   >
+    <div v-if="!isEditing" class="autosave-display">
+      {{ displayText }}
+    </div>
     <slot
+      v-else
       :input-id="inputId"
       :disabled="disabled"
       input-class="autosave-input"
@@ -100,11 +105,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, toRef } from 'vue'
+import { computed, inject, onBeforeUnmount, ref, toRef } from 'vue'
 import { useExclusiveOverlay } from '@/composables/useExclusiveOverlay'
 import { useI18n } from 'vue-i18n'
 import { useAutoSaveField } from '@/composables/useAutoSaveField'
 import AutoSaveFieldShell from '@/components/common/autoSave/AutoSaveFieldShell.vue'
+import { autoSaveInlineScopeKey } from '@/components/common/autoSave/inlineEdit'
 import type {
   AutoSaveFieldSaveFn,
   AutoSaveFieldType,
@@ -133,6 +139,8 @@ const props = withDefaults(
     options?: AutoSaveSelectOption[]
     spanClass?: string
     autoSaveDelay?: number
+    /** Anzeigetext im AutoSaveInlineScope, wenn der Wert selbst nicht lesbar ist (z. B. eine ID). */
+    displayValue?: string
     save: AutoSaveFieldSaveFn
   }>(),
   {
@@ -146,6 +154,7 @@ const props = withDefaults(
     options: () => [],
     spanClass: 'form-group',
     autoSaveDelay: undefined,
+    displayValue: undefined,
   },
 )
 
@@ -159,6 +168,8 @@ const { t } = useI18n()
 const inputId = `autosave-${Math.random().toString(36).slice(2, 9)}`
 const modelRef = toRef(props, 'modelValue')
 const baselineRef = toRef(props, 'baseline')
+
+const inlineScope = inject(autoSaveInlineScopeKey, null)
 
 const {
   isFocused,
@@ -184,6 +195,7 @@ const {
   autoSaveDelay: props.autoSaveDelay,
   save: async (value) => {
     await props.save(value)
+    inlineScope?.markSaved()
     emit('saved', value)
   },
 })
@@ -213,6 +225,31 @@ const selectItems = computed(() =>
     value: opt.value,
   })),
 )
+
+/** Ohne AutoSaveInlineScope immer bearbeitbar, sonst erst nach dem Bleistift der Karte. */
+const isEditing = computed(() => !inlineScope || inlineScope.isEditing.value)
+const hasValue = computed(() => (props.type === 'checkbox' ? !!props.modelValue : hasDisplayValue.value))
+const isVisible = computed(() => isEditing.value || hasValue.value)
+
+const displayText = computed(() => {
+  if (props.displayValue) return props.displayValue
+  if (props.type === 'checkbox') return `✓ ${props.checkboxLabel || props.label}`
+  if (props.type === 'select') {
+    return props.options.find((opt) => opt.value === props.modelValue)?.label ?? stringValue.value
+  }
+  return props.suffix ? `${stringValue.value} ${props.suffix}` : stringValue.value
+})
+
+const unregister = inlineScope?.register({
+  isDirty,
+  isSaving,
+  hasValue,
+  async flush() {
+    await trySave()
+    return status.value !== 'error' && !isDirty.value
+  },
+})
+onBeforeUnmount(() => unregister?.())
 
 function emitUpdate(value: AutoSaveFieldValue) {
   emit('update:modelValue', value)

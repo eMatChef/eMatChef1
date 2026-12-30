@@ -1540,7 +1540,8 @@
       "saved": "Saved",
       "error": "Save failed",
       "retry": "Try again",
-      "cancel": "Discard change"
+      "cancel": "Discard change",
+      "noValues": "No details yet. Use the pencil to add some."
     },
     "retry": "Try again",
     "closeAria": "Close",
@@ -7137,6 +7138,13 @@
       "enterKg": "Enter kg"
     },
     "materialDetail": {
+      "manufacturerSearchPlaceholder": "Search contacts …",
+      "manufacturerCreateNamed": "+ Add \"{query}\" as manufacturer",
+      "sectionRentalTerms": "Rental prices and terms",
+      "manufacturerAddTitle": "Add new manufacturer to contacts",
+      "errLoadManufacturers": "Could not load manufacturers from the contacts.",
+      "leaveUnsavedMessage": "At least one entry has not been saved yet. Leave the page anyway and discard it?",
+      "leaveUnsavedConfirm": "Leave",
       "backToList": "Back to list",
       "userReadOnlyNoFields": "No further details on file.",
       "refKisteLoanHint": "This box or container is always included and goes with the item when it is borrowed.",

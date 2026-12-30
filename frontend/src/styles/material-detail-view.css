@@ -1568,10 +1568,6 @@
   cursor: pointer;
 }
 
-.material-detail-view .section-card--stock-unit .section-title {
-  margin-bottom: 12px;
-}
-
 .material-detail-view :deep(.detail-stock-unit-autosave .autosave-field-frame) {
   padding-top: 0;
   border: none;

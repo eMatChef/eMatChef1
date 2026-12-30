@@ -587,6 +587,8 @@ const { baselines, syncBaselines, syncBaselineFor } = useFormFieldBaselines(form
 
 **Innenumbau (Phase 3):** Views und Props bleiben gleich. Nur `AutoSaveField.vue` rendert für `text`/`number`/`date`/`textarea`/`select`/`checkbox` Vuetify-Felder; **Custom-Slots** (z. B. Kategorie-Autocomplete) bleiben native Inputs mit Klasse `autosave-input` / `form-input`. Shell: `e-form-field` + MDI (`mdi-content-save`, `mdi-refresh`, `mdi-close`).
 
+**Karte bearbeiten (`AutoSaveInlineScope`):** Die Hülle ist die Karte. Felder darin zeigen zuerst nur den Wert, leere sind ausgeblendet. Der Bleistift oben rechts öffnet die ganze Karte: alle Felder erscheinen als Eingabe, die Karte wird hellgrün. Die Diskette speichert alles Offene und schliesst; nach geglücktem Autosave ohne neue Eingabe steht dort das X. Slots: `#header` (Titel) und Standard-Slot mit `editing` für Inhalte ausserhalb von `AutoSaveField`. `disabled` nimmt den Bleistift weg, `empty-hint` zeigt «Keine Angaben», wenn alle Felder leer sind. Für Slot-Felder mit ID als Wert den Anzeigetext mit `display-value` mitgeben. Der Hinweis auf ungespeicherte Eingaben liegt bei der View (`onBeforeRouteLeave`).
+
 **Eingebunden in:** `MaterialDetailView.vue` (Stammdaten, Vermietung, Kisten-Editor).
 
 **Styles:** `auto-save-field.css` (Rahmen, Loader, Diskette) + global `e-form-field.css` (Vuetify-Feldlook). Marken-Tokens: `styles/ui/brand-tokens.css`.

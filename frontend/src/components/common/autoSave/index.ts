@@ -26,6 +26,7 @@
  * ```
  */
 export { default as AutoSaveField } from './AutoSaveField.vue'
+export { default as AutoSaveInlineScope } from './AutoSaveInlineScope.vue'
 export { default as AutoSaveFieldShell } from './AutoSaveFieldShell.vue'
 export type {
   AutoSaveFieldSaveFn,
