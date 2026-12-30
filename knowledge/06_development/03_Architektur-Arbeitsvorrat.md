@@ -24,6 +24,7 @@ Offene Umsetzungs-Tasks aus der Architekturüberarbeitung (angelegt 2026-10-26, 
 | 17 | Gemeinsames Protokoll `log_*` (Verlauf am Objekt, Department-Protokoll, «Meine Aktivitäten») | [02_core/11](../02_core/11_Protokoll-und-Verlauf.md) | Schritte 1 und 2 umgesetzt (Issue #516: Grundlage und Material; #517: Aktivität und Werkstatt); offen: Mitglieder, Department und Sicherheit (#518), Department-Protokoll und «Meine Aktivitäten» (#519), Doku (#520) |
 | 18 | Drucken: Etiketten- und A4-Drucker zuverlässig einbinden, A4-Blätter für Aktivität und Werkstatt, Layouteditor, Sammeldruck, Inhaltsliste für Kombos, Druckprogramm | [02_core/14](../02_core/14_Drucken.md) | Konzept entschieden 2026-12-29; Umsetzung offen |
 | 19 | Etikettenservice: Codes auf Vorrat, vorgedrucktes Etikett scannen und Material erfassen, Vorratsdruck, Bestellung im Shop; später Direktdruck und RFID | [02_core/15](../02_core/15_Etikettenservice-und-RFID.md) | Etappen P1 bis P4 freigegeben (Entscheid PO 2026-12-29); Umsetzung offen |
+| 20 | Tägliches Backup an externe Orte und geplante Jobs (Issue #597) | [01/08](../01_architecture/08_Datenhaltung.md), `deploy/BACKUP.md` | Skripte und Anleitung umgesetzt; offen: Wahl der Ziele, Probe auf leerem Server |
 
 Reihenfolge der Arbeit (Entscheid PO, 2026-10-26): zuerst Task 7 (ganzer Grossanlass), dann Task 5 (Matrix). Department und Grossanlass werden dabei nie vermischt: jede Funktion wird für den Grossanlass eigenständig beschrieben; Gemeinsames steht in `02_core/`.
 
