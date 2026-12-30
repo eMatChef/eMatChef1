@@ -1575,11 +1575,14 @@
               />
               
               <AutoSaveInlineScope
-                class="rental-fields-scope"
-                :label="t('components.materialDetail.tabRental')"
+                class="section-card mt-4"
+                :label="t('components.materialDetail.sectionRentalTerms')"
                 :disabled="!canManageMaterials"
                 empty-hint
               >
+              <template #header>
+                <h2 class="section-title">{{ t('components.materialDetail.sectionRentalTerms') }}</h2>
+              </template>
               <div class="form-grid">
                 <AutoSaveField
                   v-model="formData.rental_price_day"

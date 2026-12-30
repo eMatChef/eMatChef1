@@ -7158,6 +7158,7 @@
     "materialDetail": {
       "manufacturerSearchPlaceholder": "Search contacts …",
       "manufacturerCreateNamed": "+ Add \"{query}\" as manufacturer",
+      "sectionRentalTerms": "Rental prices and terms",
       "manufacturerAddTitle": "Add new manufacturer to contacts",
       "errLoadManufacturers": "Could not load manufacturers from the contacts.",
       "leaveUnsavedMessage": "At least one entry has not been saved yet. Leave the page anyway and discard it?",

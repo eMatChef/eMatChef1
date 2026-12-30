@@ -9041,6 +9041,7 @@
     "materialDetail": {
       "manufacturerSearchPlaceholder": "Im Kontaktbuch suchen …",
       "manufacturerCreateNamed": "+ «{query}» als Hersteller anlegen",
+      "sectionRentalTerms": "Mietpreise und Bedingungen",
       "manufacturerAddTitle": "Neuen Hersteller im Kontaktbuch anlegen",
       "errLoadManufacturers": "Hersteller aus dem Kontaktbuch konnten nicht geladen werden.",
       "leaveUnsavedMessage": "Mindestens eine Eingabe ist noch nicht gespeichert. Seite trotzdem verlassen und die Eingabe verwerfen?",
