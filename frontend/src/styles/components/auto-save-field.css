@@ -361,37 +361,64 @@
   margin-bottom: 6px;
 }
 
-/* AutoSaveInlineScope: Anzeige zuerst, Knopf oben rechts auf dem Rahmen */
-.autosave-inline-toggle {
+/* AutoSaveInlineScope: Karte zeigt zuerst nur Werte, Bleistift oben rechts, beim Bearbeiten hellgrün */
+.autosave-inline-scope {
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.autosave-inline-scope.is-editing {
+  background: #ecfdf5;
+  border-color: var(--color-primary-light, #10b981);
+}
+
+.autosave-inline-header {
   display: flex;
   align-items: center;
-  gap: 4px;
-  margin: 0 0 12px auto;
-  padding: 4px 8px;
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--color-primary, #059669);
-  font-size: 13px;
-  font-weight: 500;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.autosave-inline-scope > .autosave-inline-header .section-title {
+  margin: 0;
+}
+
+.autosave-inline-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  margin-left: auto;
+  padding: 0;
+  border: 1px solid var(--color-border, #d1d5db);
+  border-radius: 50%;
+  background: #fff;
+  color: var(--color-text-muted, #6b7280);
   cursor: pointer;
 }
 
-.autosave-inline-toggle:hover {
-  background: var(--color-surface-muted, #f3f4f6);
+.autosave-inline-action:hover,
+.autosave-inline-action.is-save {
+  color: var(--color-primary, #059669);
+  border-color: var(--color-primary-light, #10b981);
 }
 
-/* Karten, in denen gerade kein Feld sichtbar ist */
-.autosave-inline-section:not(:has(.autosave-field)) {
-  display: none;
+.autosave-inline-action:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.autosave-inline-empty {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-text-muted, #6b7280);
 }
 
 .autosave-display {
-  min-height: 48px;
-  padding: 14px 12px 10px;
-  border: 1px solid var(--color-border, #d1d5db);
-  border-radius: 8px;
-  box-sizing: border-box;
+  margin: 0;
   font-size: 14px;
   line-height: 1.6;
   color: var(--color-text, #111827);
@@ -399,46 +426,42 @@
   overflow-wrap: anywhere;
 }
 
-.autosave-display.is-empty {
+/* Anzeige: Label über dem Text statt auf einem Rahmen */
+.autosave-field-frame:has(> .autosave-display) > .autosave-label {
+  position: static;
+  display: block;
+  max-width: none;
+  padding: 0;
+  transform: none;
+  background: none;
+  font-weight: 400;
   color: var(--color-text-muted, #6b7280);
 }
 
-.autosave-field.is-inline .autosave-append {
-  top: 0;
-  bottom: auto;
-  transform: translateY(-50%);
-}
-
-.autosave-action--inline {
+/* Eingabefelder bleiben weiss, auch auf der hellgrünen Karte */
+.autosave-inline-scope.is-editing .v-field,
+.autosave-inline-scope.is-editing .autosave-checkbox-wrap {
   background: #fff;
-  color: var(--color-text-muted, #6b7280);
-  border: 1px solid var(--color-border, #d1d5db);
 }
 
-.autosave-action--inline.is-save {
-  color: var(--color-primary, #059669);
-  border-color: var(--color-primary-light, #10b981);
-}
-
-.autosave-action--inline:disabled {
-  opacity: 0.6;
-  cursor: progress;
+.autosave-inline-scope.is-editing .autosave-label {
+  background: linear-gradient(to bottom, #ecfdf5 50%, #fff 50%);
 }
 
 /* Plus im Feld statt daneben (Hersteller aus dem Kontaktbuch) */
-.autosave-field.is-inline .department-address-autocomplete {
+.autosave-inline-scope .department-address-autocomplete {
   position: relative;
 }
 
-.autosave-field.is-inline .department-address-autocomplete .form-input {
+.autosave-inline-scope .department-address-autocomplete .form-input {
   padding-right: 44px;
 }
 
-.autosave-field.is-inline .department-address-autocomplete .add-inline-btn {
+.autosave-inline-scope .department-address-autocomplete .add-inline-btn {
   position: absolute;
   right: 8px;
-  bottom: 5px;
-  width: 26px;
-  height: 26px;
-  min-height: 26px;
+  bottom: 9px;
+  width: 30px;
+  height: 30px;
+  min-height: 30px;
 }

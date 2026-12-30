@@ -1542,8 +1542,7 @@
       "error": "Save failed",
       "retry": "Try again",
       "cancel": "Discard change",
-      "showEmpty": "Show more fields",
-      "hideEmpty": "Hide empty fields"
+      "noValues": "No details yet. Use the pencil to add some."
     },
     "retry": "Try again",
     "closeAria": "Close",

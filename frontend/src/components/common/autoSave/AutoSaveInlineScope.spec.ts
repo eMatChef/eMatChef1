@@ -20,8 +20,9 @@ let host: HTMLElement
 const form = reactive({ name: 'Zelt', model: '' })
 const save = vi.fn(async (_value: unknown) => {})
 
-const action = () => host.querySelector<HTMLButtonElement>('.autosave-action--inline')
+const action = () => host.querySelector<HTMLButtonElement>('.autosave-inline-action')
 const input = () => host.querySelector<HTMLInputElement>('.test-input')
+const inputs = () => host.querySelectorAll('.test-input')
 const flush = async () => {
   await vi.advanceTimersByTimeAsync(0)
   await nextTick()
@@ -50,7 +51,7 @@ function field(key: 'name' | 'model') {
 
 function mount(disabled = false) {
   app = createApp({
-    render: () => h(AutoSaveInlineScope, { disabled }, { default: () => [field('name'), field('model')] }),
+    render: () => h(AutoSaveInlineScope, { label: 'Material', disabled }, { default: () => [field('name'), field('model')] }),
   })
   app.mount(host)
 }
@@ -112,16 +113,17 @@ describe('AutoSaveInlineScope', () => {
     expect(host.textContent).toContain('kaputt')
   })
 
-  it('hides empty fields until asked and offers no pencil without permission', async () => {
+  it('shows empty fields only while the card is being edited, none editable without permission', async () => {
     mount()
     expect(host.querySelectorAll('.autosave-field')).toHaveLength(1)
-    host.querySelector<HTMLButtonElement>('.autosave-inline-toggle')!.click()
+    action()!.click()
     await flush()
-    expect(host.querySelectorAll('.autosave-field')).toHaveLength(2)
+    expect(inputs()).toHaveLength(2)
+    expect(host.querySelector('.autosave-inline-scope')!.classList).toContain('is-editing')
     app.unmount()
 
     mount(true)
     expect(action()).toBeNull()
-    expect(host.querySelector('.autosave-inline-toggle')).toBeNull()
+    expect(inputs()).toHaveLength(0)
   })
 })

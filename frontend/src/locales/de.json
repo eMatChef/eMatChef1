@@ -1794,8 +1794,7 @@
       "error": "Speichern fehlgeschlagen",
       "retry": "Erneut speichern",
       "cancel": "Änderung verwerfen",
-      "showEmpty": "Weitere Felder anzeigen",
-      "hideEmpty": "Leere Felder ausblenden"
+      "noValues": "Keine Angaben. Mit dem Bleistift ergänzen."
     },
     "retry": "Erneut versuchen",
     "closeAria": "Schließen",

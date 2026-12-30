@@ -1,7 +1,6 @@
 <template>
   <AutoSaveFieldShell
     v-if="isVisible"
-    ref="shellRef"
     :input-id="inputId"
     :label="label"
     :show-label="type !== 'checkbox'"
@@ -18,14 +17,10 @@
     :saved-label="t('common.autoSaveField.saved')"
     :retry-label="t('common.autoSaveField.retry')"
     :cancel-label="t('common.autoSaveField.cancel')"
-    :inline="isInline"
-    :inline-action="inlineAction"
-    :inline-action-label="inlineActionLabel"
-    @inline-action="onInlineAction"
     @retry="trySave"
     @cancel="onCancel"
   >
-    <div v-if="isInline && !isEditing" class="autosave-display" :class="{ 'is-empty': !hasDisplayValue }">
+    <div v-if="!isEditing" class="autosave-display">
       {{ displayText }}
     </div>
     <slot
@@ -110,12 +105,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, inject, nextTick, ref, toRef } from 'vue'
+import { computed, inject, onBeforeUnmount, ref, toRef } from 'vue'
 import { useExclusiveOverlay } from '@/composables/useExclusiveOverlay'
 import { useI18n } from 'vue-i18n'
 import { useAutoSaveField } from '@/composables/useAutoSaveField'
 import AutoSaveFieldShell from '@/components/common/autoSave/AutoSaveFieldShell.vue'
-import { autoSaveInlineScopeKey, type AutoSaveInlineAction } from '@/components/common/autoSave/inlineEdit'
+import { autoSaveInlineScopeKey } from '@/components/common/autoSave/inlineEdit'
 import type {
   AutoSaveFieldSaveFn,
   AutoSaveFieldType,
@@ -175,8 +170,6 @@ const modelRef = toRef(props, 'modelValue')
 const baselineRef = toRef(props, 'baseline')
 
 const inlineScope = inject(autoSaveInlineScopeKey, null)
-const shellRef = ref<InstanceType<typeof AutoSaveFieldShell> | null>(null)
-const savedSinceOpen = ref(false)
 
 const {
   isFocused,
@@ -202,7 +195,7 @@ const {
   autoSaveDelay: props.autoSaveDelay,
   save: async (value) => {
     await props.save(value)
-    savedSinceOpen.value = true
+    inlineScope?.markSaved()
     emit('saved', value)
   },
 })
@@ -233,52 +226,30 @@ const selectItems = computed(() =>
   })),
 )
 
-/** Checkboxen sind mit einem Klick geändert und brauchen keinen Bearbeitungsmodus. */
-const isInline = computed(() => !!inlineScope && props.type !== 'checkbox')
-/** Nach einem Tab-Wechsel mit nicht gespeicherter Eingabe wieder offen. */
-const isEditing = ref(isDirty.value)
-
-const isVisible = computed(
-  () => !isInline.value || isEditing.value || hasDisplayValue.value || !!inlineScope?.showEmpty.value,
-)
-
-const inlineAction = computed<AutoSaveInlineAction | null>(() => {
-  if (!isInline.value || props.disabled || inlineScope?.disabled.value) return null
-  if (!isEditing.value) return 'edit'
-  return savedSinceOpen.value && !isDirty.value ? 'close' : 'save'
-})
-
-const inlineActionLabel = computed(() => {
-  if (inlineAction.value === 'edit') return t('common.edit')
-  return inlineAction.value === 'close' ? t('common.close') : t('common.save')
-})
+/** Ohne AutoSaveInlineScope immer bearbeitbar, sonst erst nach dem Bleistift der Karte. */
+const isEditing = computed(() => !inlineScope || inlineScope.isEditing.value)
+const hasValue = computed(() => (props.type === 'checkbox' ? !!props.modelValue : hasDisplayValue.value))
+const isVisible = computed(() => isEditing.value || hasValue.value)
 
 const displayText = computed(() => {
-  if (!hasDisplayValue.value) return '–'
   if (props.displayValue) return props.displayValue
+  if (props.type === 'checkbox') return `✓ ${props.checkboxLabel || props.label}`
   if (props.type === 'select') {
     return props.options.find((opt) => opt.value === props.modelValue)?.label ?? stringValue.value
   }
   return props.suffix ? `${stringValue.value} ${props.suffix}` : stringValue.value
 })
 
-async function onInlineAction() {
-  if (!isEditing.value) {
-    savedSinceOpen.value = false
-    isEditing.value = true
-    await nextTick()
-    const root = shellRef.value?.$el as HTMLElement | undefined
-    root?.querySelector<HTMLElement>('input, textarea')?.focus()
-    return
-  }
-  await trySave()
-  if (status.value !== 'error' && !isDirty.value) closeInlineEdit()
-}
-
-function closeInlineEdit() {
-  isEditing.value = false
-  isFocused.value = false
-}
+const unregister = inlineScope?.register({
+  isDirty,
+  isSaving,
+  hasValue,
+  async flush() {
+    await trySave()
+    return status.value !== 'error' && !isDirty.value
+  },
+})
+onBeforeUnmount(() => unregister?.())
 
 function emitUpdate(value: AutoSaveFieldValue) {
   emit('update:modelValue', value)
@@ -302,6 +273,5 @@ function onCustomChange() {
 
 function onCancel() {
   revertToBaseline(emitUpdate)
-  closeInlineEdit()
 }
 </script>

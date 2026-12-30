@@ -269,9 +269,14 @@
               </div>
             </div>
 
-            <AutoSaveInlineScope :disabled="!canManageMaterials">
-            <div class="section-card">
-              <h2 class="section-title">{{ t('common.material') }}</h2>
+            <AutoSaveInlineScope
+              class="section-card"
+              :label="t('common.material')"
+              :disabled="!canManageMaterials"
+            >
+              <template #header>
+                <h2 class="section-title">{{ t('common.material') }}</h2>
+              </template>
               
               <div class="form-grid">
                 <AutoSaveField
@@ -328,14 +333,18 @@
                   />
                 </template>
               </div>
-            </div>
+            </AutoSaveInlineScope>
 
-            <div class="section-card">
-              <div class="section-header-row">
+            <AutoSaveInlineScope
+              class="section-card"
+              :label="t('components.materialDetail.sectionProperties')"
+              :disabled="!canManageMaterials || isVirtualComboView"
+            >
+              <template #header>
                 <h2 class="section-title">{{ t('components.materialDetail.sectionProperties') }}</h2>
                 <span class="property-badge">{{ propertyBadgeText }}</span>
-              </div>
-              
+              </template>
+              <template #default="{ editing }">
               <div v-if="isVirtualComboView" class="properties-grid">
                 <div class="property-item">
                   <span class="property-label">{{ t('components.materialDetail.propPhysicalVirtual') }}</span>
@@ -362,6 +371,7 @@
                   </div>
                   <div
                     v-if="material.tracking_type === 'bulk' && !(formData.is_food || material.is_food)"
+                    v-show="editing || formData.is_container"
                     class="property-item property-item--checkbox"
                   >
                     <AutoSaveField
@@ -373,7 +383,7 @@
                       span-class="property-item property-item--checkbox autosave-checkbox-field"
                       :save="(v) => saveMaterialField('is_container', v)"
                     />
-                    <p class="form-hint text-muted mt-1">
+                    <p v-if="editing" class="form-hint text-muted mt-1">
                       {{ t('components.materialDetail.containerCheckboxHint') }}
                     </p>
                   </div>
@@ -383,8 +393,13 @@
                   </div>
                 </div>
 
+                <p v-if="!editing && (formData.is_consumable || formData.is_food)" class="autosave-display mt-4">
+                  ✓ {{ formData.is_food
+                    ? t('components.materialTypeToggles.foodTitle')
+                    : t('components.materialTypeToggles.consumableTitle') }}
+                </p>
                 <MaterialTypeToggles
-                  v-if="canManageMaterials && !isComboMaterialView"
+                  v-if="editing && !isComboMaterialView"
                   class="mt-4"
                   :is-consumable="formData.is_consumable"
                   :is-food="formData.is_food"
@@ -433,11 +448,21 @@
                   </router-link>
                 </div>
               </template>
-            </div>
+              </template>
+            </AutoSaveInlineScope>
 
-            <div v-if="!isVirtualComboView" class="section-card autosave-inline-section">
-              <h2 class="section-title">{{ t('components.materialDetail.sectionDetails') }}</h2>
-              <p v-if="isMeterStockMaterial" class="section-hint">
+            <AutoSaveInlineScope
+              v-if="!isVirtualComboView"
+              class="section-card"
+              :label="t('components.materialDetail.sectionDetails')"
+              :disabled="!canManageMaterials"
+              empty-hint
+            >
+              <template #header>
+                <h2 class="section-title">{{ t('components.materialDetail.sectionDetails') }}</h2>
+              </template>
+              <template #default="{ editing }">
+              <p v-if="editing && isMeterStockMaterial" class="section-hint">
                 {{ t('components.materialDetail.lengthRequiredForMeterHint') }}
               </p>
               
@@ -497,11 +522,24 @@
                 span-class="form-group span-full mt-4"
                 :save="(v) => saveMaterialField('description', v)"
               />
-            </div>
+              </template>
+            </AutoSaveInlineScope>
 
-            <div v-if="showDetailStockUnitSection && !isVirtualComboView" class="section-card section-card--stock-unit">
-              <h2 class="section-title">{{ t('components.materialDetail.sectionStockUnit') }}</h2>
+            <AutoSaveInlineScope
+              v-if="showDetailStockUnitSection && !isVirtualComboView"
+              class="section-card"
+              :label="t('components.materialDetail.sectionStockUnit')"
+              :disabled="!canManageMaterials"
+            >
+              <template #header>
+                <h2 class="section-title">{{ t('components.materialDetail.sectionStockUnit') }}</h2>
+              </template>
+              <template #default="{ editing }">
+              <p v-if="!editing" class="autosave-display">
+                {{ isMeterStockMaterial ? 'm' : t('workshop.repairPartsList.unitStkShort') }}
+              </p>
               <MaterialDetailStockUnitField
+                v-else
                 :show-label="false"
                 :material-id="props.materialId"
                 :material-name="formData.name"
@@ -513,15 +551,22 @@
                 :disabled="!canManageMaterials"
                 @saved="onDetailStockUnitSaved"
               />
-            </div>
+              </template>
+            </AutoSaveInlineScope>
 
             <!-- Verpackungseinheit (Stück oder Meter: m pro VE) — nicht bei Esswaren -->
-            <div
+            <AutoSaveInlineScope
               v-if="!isVirtualComboView && !(formData.is_food || material.is_food)"
-              class="section-card autosave-inline-section"
+              class="section-card"
+              :label="t('components.materialDetail.sectionPackaging')"
+              :disabled="!canManageMaterials"
+              empty-hint
             >
-              <h2 class="section-title">{{ t('components.materialDetail.sectionPackaging') }}</h2>
-              <p class="section-hint">{{
+              <template #header>
+                <h2 class="section-title">{{ t('components.materialDetail.sectionPackaging') }}</h2>
+              </template>
+              <template #default="{ editing }">
+              <p v-if="editing" class="section-hint">{{
                 isMeterStockMaterial
                   ? t('components.materialDetail.packagingHintMeter')
                   : t('components.materialDetail.packagingHint')
@@ -585,11 +630,21 @@
                   })
                 }}</span>
               </p>
-            </div>
+              </template>
+            </AutoSaveInlineScope>
 
-            <div v-if="!isVirtualComboView" class="section-card autosave-inline-section">
-              <h2 class="section-title">{{ t('components.materialDetail.sectionPackDimensions') }}</h2>
-              <p class="section-hint">{{ t('components.materialDetail.packDimensionsHint') }}</p>
+            <AutoSaveInlineScope
+              v-if="!isVirtualComboView"
+              class="section-card"
+              :label="t('components.materialDetail.sectionPackDimensions')"
+              :disabled="!canManageMaterials"
+              empty-hint
+            >
+              <template #header>
+                <h2 class="section-title">{{ t('components.materialDetail.sectionPackDimensions') }}</h2>
+              </template>
+              <template #default="{ editing }">
+              <p v-if="editing" class="section-hint">{{ t('components.materialDetail.packDimensionsHint') }}</p>
               <div class="form-grid">
                 <MaterialWeightAutoSaveField
                   v-model="formData.pack_weight"
@@ -619,8 +674,7 @@
                   :save="(v) => saveMaterialField('pack_size_height', v)"
                 />
               </div>
-            </div>
-
+              </template>
             </AutoSaveInlineScope>
           </section>
           </v-tabs-window-item>
@@ -1520,7 +1574,12 @@
                 @apply="onRentalCalculatorApply"
               />
               
-              <AutoSaveInlineScope :disabled="!canManageMaterials">
+              <AutoSaveInlineScope
+                class="rental-fields-scope"
+                :label="t('components.materialDetail.tabRental')"
+                :disabled="!canManageMaterials"
+                empty-hint
+              >
               <div class="form-grid">
                 <AutoSaveField
                   v-model="formData.rental_price_day"
