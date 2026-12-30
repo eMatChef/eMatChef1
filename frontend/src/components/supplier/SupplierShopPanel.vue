@@ -18,10 +18,7 @@
           {{ t('supplierShop.tabs.deliveries') }}
           <span v-if="openDeliveryCount" class="badge-count">{{ openDeliveryCount }}</span>
         </v-tab>
-        <v-tab value="watchlist">
-          {{ t('supplierShop.tabs.watchlist') }}
-          <span v-if="watchlist.length" class="badge-count">{{ watchlist.length }}</span>
-        </v-tab>
+        <v-tab value="orders">{{ t('supplierShop.tabs.orders') }}</v-tab>
       </v-tabs>
     </nav>
 
@@ -67,8 +64,21 @@
               <td>{{ trackingLabel(item.tracking_type) }}</td>
               <td>{{ formatPrice(item.unit_price, item.currency) }}</td>
               <td class="actions">
-                <EButton variant="secondary" size="small" @click="addToWatchlist(item)">
-                  {{ t('supplierShop.addToWatchlist') }}
+                <ETextField
+                  :model-value="quantityOf(item)"
+                  type="number"
+                  min="1"
+                  :label="t('shopCart.quantity')"
+                  hide-details
+                  density="compact"
+                  class="qty-input"
+                  @update:model-value="(value: unknown) => { quantities[item.id] = String(value ?? '') }"
+                />
+                <EButton variant="primary" size="small" :disabled="!!busyItemId" :data-testid="`article-add-${item.id}`" @click="addToCart(item)">
+                  {{ t(articleQuantity(item.id) ? 'shopCart.update' : 'shopCart.add') }}
+                </EButton>
+                <EButton variant="secondary" size="small" :disabled="!!busyItemId" @click="importItem(item)">
+                  {{ t('supplierShop.importItem') }}
                 </EButton>
               </td>
             </tr>
@@ -179,67 +189,19 @@
         </article>
       </section>
 
-      <!-- Watchlist -->
-      <section v-else>
-        <div class="filter-bar filter-bar-summary">
-          <div class="budget">
-            {{ t('supplierShop.budgetTotal') }}:
-            <strong>{{ budgetTotal.toFixed(2) }} CHF</strong>
-          </div>
-        </div>
-        <p v-if="watchlist.length === 0" class="state">{{ t('supplierShop.watchlistEmpty') }}</p>
-        <table v-else class="data-table">
-          <thead>
-            <tr>
-              <th>{{ t('supplierShop.columns.name') }}</th>
-              <th>{{ t('supplierShop.columns.supplier') }}</th>
-              <th>{{ t('supplierShop.columns.qty') }}</th>
-              <th>{{ t('supplierShop.columns.price') }}</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="(item, index) in watchlist" :key="item.catalog_item_id">
-              <td>{{ item.name }}</td>
-              <td>{{ item.supplier_company_name }}</td>
-              <td>
-                <ETextField
-                  v-model.number="item.qty"
-                  type="number"
-                  hide-details
-                  density="compact"
-                  class="qty-input"
-                  @update:model-value="persistWatchlist"
-                />
-              </td>
-              <td>{{ formatPrice((item.unit_price ?? 0) * item.qty, item.currency) }}</td>
-              <td class="actions">
-                <EButton
-                  variant="primary"
-                  size="small"
-                  :loading="importingCatalogId === item.catalog_item_id"
-                  @click="importWatchlistItem(item)"
-                >
-                  {{ t('supplierShop.importItem') }}
-                </EButton>
-                <EButton variant="danger" size="small" @click="removeFromWatchlist(index)">
-                  {{ t('common.delete') }}
-                </EButton>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </section>
+      <!-- Bestellanfragen -->
+      <SupplierOrderList v-else :department-id="departmentId" />
     </template>
   </section>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useToast } from '@/composables/useToast'
 import { useConfirm } from '@/composables/useConfirm'
+import { useShopCart } from '@/composables/useShopCart'
 import type { SupplierCatalogItem } from '@/api/supplierCatalog'
 import { listDepartmentSupplierDeliveries, type SupplierDelivery } from '@/api/supplierDeliveries'
 import {
@@ -249,24 +211,22 @@ import {
   listSupplierShopCatalog,
   listSupplierShopCompanies,
   listSupplierShopTemplates,
-  loadWatchlist,
-  saveWatchlist,
-  watchlistBudgetTotal,
   type SupplierShopCompany,
   type SupplierShopTemplate,
-  type WatchlistItem,
 } from '@/api/supplierShop'
+import SupplierOrderList from '@/components/supplier/SupplierOrderList.vue'
 import ELoadingState from '@/components/layout/ELoadingState.vue'
 import { EButton, ESearchField, ESelect, ETextField } from '@/components/form/base'
 import { getAppEntryTarget } from '@/utils/appLoginUrl'
 
-/** Lieferanten im Shop: Katalog, Vorlagen, Übergaben und Merkliste eines Departments. */
+/** Lieferanten im Shop: Katalog, Vorlagen, Übergaben und Bestellanfragen eines Departments. */
 const props = defineProps<{ departmentId: string }>()
 
 const route = useRoute()
 const { t } = useI18n()
 const toast = useToast()
 const confirm = useConfirm()
+const { putArticle, articleQuantity } = useShopCart()
 
 const departmentId = computed(() => props.departmentId)
 // Das Material liegt in der App, nicht auf dem Shop-Host.
@@ -274,8 +234,8 @@ const materialsHref = computed(() => `${getAppEntryTarget()}${props.departmentId
 const imported = ref(false)
 const loading = ref(true)
 const loadError = ref('')
-const activeTab = ref<'catalog' | 'templates' | 'deliveries' | 'watchlist'>('catalog')
-const shopTabs = ['catalog', 'templates', 'deliveries', 'watchlist'] as const
+const activeTab = ref<'catalog' | 'templates' | 'deliveries' | 'orders'>('catalog')
+const shopTabs = ['catalog', 'templates', 'deliveries', 'orders'] as const
 
 function syncTabFromRoute() {
   const tab = route.query.tab
@@ -292,12 +252,9 @@ const catalogItems = ref<SupplierCatalogItem[]>([])
 const templates = ref<SupplierShopTemplate[]>([])
 const deliveries = ref<SupplierDelivery[]>([])
 const openDeliveryCount = ref(0)
-const watchlist = ref<WatchlistItem[]>([])
 const importingId = ref('')
-const importingCatalogId = ref('')
+const busyItemId = ref('')
 const importingTemplateId = ref('')
-
-const budgetTotal = computed(() => watchlistBudgetTotal(watchlist.value))
 
 const companySelectItems = computed(() => [
   { title: t('supplierShop.filterAllSuppliers'), value: '' },
@@ -381,34 +338,29 @@ function formatPrice(amount: number | null, currency = 'CHF'): string {
   return `${amount.toFixed(2)} ${currency}`
 }
 
-function persistWatchlist() {
-  saveWatchlist(departmentId.value, watchlist.value)
+/** Menge je Artikel im Katalog; Vorschlag ist die Menge im Warenkorb, sonst die Mindestmenge. */
+const quantities = reactive<Record<string, string>>({})
+const quantityOf = (item: SupplierCatalogItem) => quantities[item.id] ?? String(articleQuantity(item.id) || item.min_qty || 1)
+
+function validQuantity(item: SupplierCatalogItem): number {
+  const quantity = Number(quantityOf(item))
+  if (Number.isInteger(quantity) && quantity >= 1) return quantity
+  toast.error(t('supplierShop.quantityInvalid'))
+  return 0
 }
 
-function addToWatchlist(item: SupplierCatalogItem) {
-  const existing = watchlist.value.find((w) => w.catalog_item_id === item.id)
-  if (existing) {
-    existing.qty += 1
-  } else {
-    watchlist.value.push({
-      catalog_item_id: item.id,
-      name: item.name,
-      sku: item.sku,
-      qty: 1,
-      unit_price: item.unit_price,
-      currency: item.currency,
-      tracking_type: item.tracking_type,
-      supplier_company_id: item.supplier_company_id,
-      supplier_company_name: supplierName(item.supplier_company_id, item.supplier_company_name),
-    })
+async function addToCart(item: SupplierCatalogItem) {
+  const quantity = validQuantity(item)
+  if (!quantity || busyItemId.value) return
+  busyItemId.value = item.id
+  try {
+    await putArticle(item.id, quantity)
+    toast.push(t('shopCart.added'), { type: 'success', link: { href: '/shop/cart', label: t('shopCart.toCart') } })
+  } catch (err: any) {
+    toast.error(err?.response?.data?.error || t('shopCart.error'))
+  } finally {
+    busyItemId.value = ''
   }
-  persistWatchlist()
-  toast.success(t('supplierShop.addedToWatchlist'))
-}
-
-function removeFromWatchlist(index: number) {
-  watchlist.value.splice(index, 1)
-  persistWatchlist()
 }
 
 async function loadCompaniesAndDeliveries() {
@@ -417,7 +369,6 @@ async function loadCompaniesAndDeliveries() {
   try {
     companies.value = await listSupplierShopCompanies(departmentId.value)
     await Promise.all([loadCatalog(), loadTemplates(), loadDeliveries(), loadOpenDeliveryCount()])
-    watchlist.value = loadWatchlist(departmentId.value)
   } catch (err: any) {
     loadError.value = err?.response?.data?.error || t('supplierShop.errorLoad')
   } finally {
@@ -517,7 +468,10 @@ async function importDelivery(delivery: SupplierDelivery) {
   }
 }
 
-async function importWatchlistItem(item: WatchlistItem) {
+/** Ohne Bestellung: für Artikel, die schon anderswo gekauft sind. */
+async function importItem(item: SupplierCatalogItem) {
+  const quantity = validQuantity(item)
+  if (!quantity) return
   if (item.tracking_type === 'serialized') {
     toast.error(t('supplierShop.serializedUseDelivery'))
     return
@@ -525,29 +479,21 @@ async function importWatchlistItem(item: WatchlistItem) {
 
   const ok = await confirm.confirm({
     title: t('supplierShop.importItemTitle'),
-    message: t('supplierShop.importItemMessage', { name: item.name, qty: item.qty }),
-    confirmText: t('supplierShop.importItem'),
+    message: t('supplierShop.importItemMessage', { name: item.name, qty: quantity }),
+    confirmText: t('supplierShop.importDelivery'),
     cancelText: t('common.cancel'),
   })
   if (!ok) return
 
-  importingCatalogId.value = item.catalog_item_id
+  busyItemId.value = item.id
   try {
-    await importSupplierCatalogItem(departmentId.value, {
-      catalog_item_id: item.catalog_item_id,
-      qty: item.qty,
-    })
+    await importSupplierCatalogItem(departmentId.value, { catalog_item_id: item.id, qty: quantity })
     toast.success(t('supplierShop.importSuccess'))
     imported.value = true
-    const idx = watchlist.value.findIndex((w) => w.catalog_item_id === item.catalog_item_id)
-    if (idx >= 0) {
-      watchlist.value.splice(idx, 1)
-      persistWatchlist()
-    }
   } catch (err: any) {
     toast.error(err?.response?.data?.error || t('supplierShop.importError'))
   } finally {
-    importingCatalogId.value = ''
+    busyItemId.value = ''
   }
 }
 
@@ -617,15 +563,6 @@ onMounted(() => {
 
 .filter-select {
   min-width: 220px;
-}
-
-.filter-bar-summary {
-  align-items: center;
-  justify-content: flex-end;
-}
-
-.budget {
-  font-size: 0.95rem;
 }
 
 .tabs {

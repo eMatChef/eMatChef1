@@ -37,7 +37,7 @@ final class DepartmentShopCartController
         return $this->run($user, $departmentId, static fn (): array => []);
     }
 
-    /** Body: {"items": [{"kind": "label"|"offer", "ref_id": string, "quantity": int, "copies"?: int}]} */
+    /** Body: {"items": [{"kind": "label"|"offer"|"article", "ref_id": string, "quantity": int, "copies"?: int}]} */
     #[Route('', name: 'put', methods: ['POST'])]
     public function put(string $departmentId, Request $request, #[CurrentUser] User $user): JsonResponse
     {

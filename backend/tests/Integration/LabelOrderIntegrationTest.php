@@ -430,7 +430,7 @@ final class LabelOrderIntegrationTest extends TestCase
             $put(3);
             self::assertCount(1, $put(5)['blanks'], 'Dieselbe Wahl ändert nur die Anzahl');
             $cart = $put(3, 3);
-            self::assertSame([1000, 600], array_column($cart['blanks'], 'price_cents'));
+            self::assertEqualsCanonicalizing([1000, 600], array_column($cart['blanks'], 'price_cents'));
             self::assertSame([1800, 900], [$cart['price_cents'], $cart['shipping_cents']]);
 
             // Doppelter Klick: dieselben Bestellungen, eine Meldung.

@@ -4,6 +4,7 @@ namespace App\Service;
 
 use App\Entity\Department;
 use App\Entity\LabelOrder;
+use App\Entity\SupplierOrder;
 use App\Entity\User;
 use App\Service\Mail\AppMailer;
 use App\Service\Mail\MailOutboundSettingsStore;
@@ -578,6 +579,67 @@ class VerificationEmailService
             'order_url' => $url,
             'footer_note' => $cfg('footer_note'),
         ];
+        $this->sendOrderMail('label_order.notification', $tpl, $locale, $to, $vars, $rows, $user->getId(), $orders[0]->getDepartmentId());
+    }
+
+    /**
+     * Mail zu einer Bestellanfrage an eine Lieferantenfirma (Vorlage `supplier_order.notification`).
+     *
+     * @param User|null $user null = hinterlegte Adresse der Firma ohne Person dahinter
+     */
+    public function sendSupplierOrderNotification(?User $user, string $to, string $event, SupplierOrder $order, string $companyName, string $departmentName, string $url): void
+    {
+        $locale = $this->mailTemplateContent->resolveMailLocale($user?->getProfile()?->getLanguage());
+        $tpl = $this->mailTemplateContent->getTemplate('supplier_order.notification', $locale) ?? throw new \RuntimeException('Mail-Vorlage supplier_order.notification fehlt');
+        $cfg = static fn (string $key): string => (string) ($tpl['html'][$key] ?? '');
+        ['title' => $title, 'text' => $text] = $this->supplierOrderTexts($user, $event, $order, $companyName, $departmentName);
+        $price = static fn (?int $cents): string => $cents === null ? $cfg('price_open') : sprintf('CHF %.2F', $cents / 100);
+        $contact = $order->getContact();
+        $rows = array_filter([
+            [$cfg('label_number'), $order->getNumber()],
+            [$cfg('label_company'), $companyName],
+            [$cfg('label_department'), $departmentName],
+            [$cfg('label_lines'), implode("\n", array_map(static fn (array $line): string => $line['quantity'] . ' × ' . $line['name'] . ($line['sku'] !== null ? ' (' . $line['sku'] . ')' : '') . ': ' . $price($line['price_cents']), $order->getLines()))],
+            [$cfg('label_shipping'), $order->getShippingCents() > 0 ? $price($order->getShippingCents()) : ''],
+            [$cfg('label_total'), $price($order->getTotalCents())],
+            [$cfg('label_contact'), implode("\n", [$contact['name'], $contact['email'], $contact['phone']])],
+            [$cfg('label_address'), $contact['address']],
+            [$cfg('label_note'), (string) $order->getNote()],
+            [$cfg('label_reply'), (string) $order->getReply()],
+        ], static fn (array $row): bool => $row[1] !== '');
+        $this->sendOrderMail('supplier_order.notification', $tpl, $locale, $to, [
+            'display_name' => $user?->getProfile()?->getDisplayName() ?? $companyName,
+            'event_title' => $title,
+            'event_text' => $text,
+            'details' => implode("\n", array_map(static fn (array $r): string => $r[0] . ' ' . str_replace("\n", ', ', $r[1]), $rows)),
+            'order_url' => $url,
+            'footer_note' => $cfg('footer_note'),
+        ], $rows, $user?->getId(), $order->getDepartmentId());
+    }
+
+    /**
+     * Texte in der Sprache des Empfängers, für Mail und Nachricht in der App.
+     *
+     * @return array{title: string, text: string}
+     */
+    public function supplierOrderTexts(?User $user, string $event, SupplierOrder $order, string $companyName, string $departmentName): array
+    {
+        $tpl = $this->mailTemplateContent->getTemplate('supplier_order.notification', $this->mailTemplateContent->resolveMailLocale($user?->getProfile()?->getLanguage()));
+        $text = fn (string $part): string => $this->mailTemplateContent->interpolate((string) ($tpl['html']['event_' . $event . '_' . $part] ?? ''), ['number' => $order->getNumber(), 'company_name' => $companyName, 'department_name' => $departmentName]);
+
+        return ['title' => $text('title'), 'text' => $text('text')];
+    }
+
+    /**
+     * Gemeinsamer Rahmen der Bestellmails.
+     *
+     * @param array<string, mixed> $tpl
+     * @param array<string, string> $vars
+     * @param array<array{string, string}> $rows Bezeichnung und Wert
+     */
+    private function sendOrderMail(string $kind, array $tpl, string $locale, string $to, array $vars, array $rows, ?string $userId, string $departmentId): void
+    {
+        $cfg = static fn (string $key): string => (string) ($tpl['html'][$key] ?? '');
         $esc = static fn (string $v): string => nl2br(htmlspecialchars($v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));
         $detailsHtml = '';
         foreach ($rows as [$label, $value]) {
@@ -593,7 +655,7 @@ class VerificationEmailService
             ->subject($this->mailTemplateContent->interpolate((string) ($tpl['subject'] ?? ''), $vars))
             ->text($this->mailTemplateContent->interpolate((string) ($tpl['text_body'] ?? ''), $vars))
             ->html($this->renderFramedMail('label_order.html', [
-                'preheader' => $title,
+                'preheader' => $vars['event_title'],
                 'eyebrow' => $cfg('eyebrow'),
                 'greeting_word' => $cfg('greeting_word'),
                 'cta_label' => $cfg('cta_label'),
@@ -601,7 +663,7 @@ class VerificationEmailService
                 'details_html' => $detailsHtml,
             ] + $vars, ['details_html'], $locale));
 
-        $this->mailer->send(MailLogKind::context(MailLogKind::stamp($email, 'label_order.notification'), $user->getId(), $orders[0]->getDepartmentId()));
+        $this->mailer->send(MailLogKind::context(MailLogKind::stamp($email, $kind), $userId, $departmentId));
     }
 
     /** @param array<string, mixed> $texts Immer beide Zahlen: verschiedene Codes und Etiketten. */

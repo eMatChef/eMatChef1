@@ -24,10 +24,34 @@ export interface ShopCartShop {
   total_cents: number
 }
 
+export interface ShopCartArticle {
+  id: string
+  article_id: string
+  title: string
+  sku: string | null
+  quantity: number
+  /** null = Preis auf Anfrage */
+  price_cents: number | null
+  problem: 'gone' | null
+}
+
+/** Artikel einer Lieferantenfirma: Der Checkout schickt ihr eine Bestellanfrage. */
+export interface ShopCartSupplier {
+  id: string
+  name: string
+  /** false = weder Person noch Adresse hinterlegt: Eine Anfrage käme nicht an. */
+  reachable: boolean
+  items: ShopCartArticle[]
+  total_cents: number
+  /** Mindestens ein Artikel ohne Preis */
+  open_prices: boolean
+}
+
 export interface ShopCart {
   /** null ohne Department */
   labels: LabelCart | null
   shops: ShopCartShop[]
+  suppliers: ShopCartSupplier[]
 }
 
 export interface ShopContact {
@@ -35,9 +59,11 @@ export interface ShopContact {
   email: string
   phone: string
   address: string
+  /** Bemerkung an die Lieferanten */
+  note: string
 }
 
-/** `expected`: je Anbieter (`labels` oder Anlass) das angezeigte Total; was fehlt, wird nicht gesendet. */
+/** `expected`: je Anbieter (`labels`, Anlass oder `supplier:` und Firma) das angezeigte Total; was fehlt, wird nicht gesendet. */
 export interface ShopCheckout {
   key: string
   contact: ShopContact
@@ -48,13 +74,13 @@ export interface ShopCheckoutResult {
   provider: string
   ok: boolean
   message: string | null
-  /** Bestellnummern der Etiketten */
+  /** Nummern der Etikettenbestellungen oder der Bestellanfrage */
   numbers: string[]
   /** Reservierte Angebote */
   offers: string[]
 }
 
-export type ShopCartInput = { kind: 'label'; ref_id: string; quantity: number; copies: number } | { kind: 'offer'; ref_id: string; quantity: number }
+export type ShopCartInput = { kind: 'label'; ref_id: string; quantity: number; copies: number } | { kind: 'offer' | 'article'; ref_id: string; quantity: number }
 
 /** Position im Browser; Namen nur, falls das Angebot verschwindet. */
 export interface BrowserCartItem {

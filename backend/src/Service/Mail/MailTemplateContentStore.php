@@ -35,6 +35,7 @@ final class MailTemplateContentStore
         'public.found_item_contact',
         'security.notification',
         'label_order.notification',
+        'supplier_order.notification',
     ];
 
     public function __construct(

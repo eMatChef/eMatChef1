@@ -781,6 +781,7 @@ const isSupplierProfileActive = computed(
 )
 const isSupplierTeamActive = computed(() => isSupplierRoute.value && route.path.includes('/team'))
 const isSupplierCatalogActive = computed(() => isSupplierRoute.value && route.path.includes('/catalog'))
+const isSupplierOrdersActive = computed(() => isSupplierRoute.value && /\/orders\/?$/.test(route.path))
 const isSupplierDeliveriesActive = computed(() => isSupplierRoute.value && route.path.includes('/deliveries'))
 const isSupplierTemplatesActive = computed(
   () =>
@@ -806,6 +807,13 @@ const supplierNavItems = computed((): SupplierNavItem[] => {
       icon: 'mdi-storefront',
       label: t('sidebar.myCompanyCatalog'),
       active: isSupplierCatalogActive.value,
+    })
+    items.push({
+      id: 'orders',
+      path: '/orders',
+      icon: 'mdi-cart-outline',
+      label: t('sidebar.myCompanyOrders'),
+      active: isSupplierOrdersActive.value,
     })
   }
   if (showSupplierDeliveryLink.value) {

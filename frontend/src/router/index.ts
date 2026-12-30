@@ -1138,6 +1138,16 @@ const routes: RouteRecordRaw[] = [
         },
       },
       {
+        path: 'orders',
+        name: 'SupplierOrders',
+        component: () => import('@/views/supplier/SupplierOrdersView.vue'),
+        meta: {
+          requiresSupplierAccess: true,
+          requiresSupplierCatalog: true,
+          ...routeHead('supplierOrders'),
+        },
+      },
+      {
         path: 'deliveries',
         name: 'SupplierDeliveries',
         component: () => import('@/views/supplier/SupplierDeliveriesView.vue'),

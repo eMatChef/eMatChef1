@@ -8,10 +8,12 @@ use App\Entity\DepartmentGrossanlassOffer;
 use App\Entity\DepartmentGrossanlassOfferReservation;
 use App\Entity\LabelOrder;
 use App\Entity\ShopCartItem;
+use App\Entity\SupplierOrder;
 use App\Entity\User;
 use App\Service\Grossanlass\GrossanlassOfferService;
 use App\Service\Label\LabelItemService;
 use App\Service\Label\LabelOrderService;
+use App\Service\Supplier\SupplierOrderService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
@@ -19,7 +21,7 @@ use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 /**
  * Ein Warenkorb und ein Checkout für den ganzen Shop (knowledge/02_core/02_Public-Codes-und-QR.md). Je Anbieter entsteht ein
- * eigener Vorgang: Etiketten als {@see LabelOrder}, Weiterverkauf als Reservierung beim Anlass. Der Warenkorb reserviert nichts;
+ * eigener Vorgang: Etiketten als {@see LabelOrder}, Weiterverkauf als Reservierung beim Anlass, Lieferanten als {@see SupplierOrder}. Der Warenkorb reserviert nichts;
  * Preise und Mengen rechnet immer der Server. Rechte des Departments prüft der Aufrufer.
  *
  * Mit Department liegt der Warenkorb hier, sonst im Browser (nur Weiterverkauf, als `items` mitgeschickt).
@@ -29,50 +31,71 @@ final class ShopCartService
     /** Höchstens so viele Positionen im Warenkorb des Browsers; jede zählt beim Absenden für die Ratenbegrenzung (20 je Minute). */
     public const MAX_BROWSER_ITEMS = 15;
     private const LABELS = 'labels';
+    private const SUPPLIER = 'supplier:';
 
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
         private readonly LabelItemService $labels,
         private readonly LabelOrderService $labelOrders,
         private readonly GrossanlassOfferService $offers,
+        private readonly SupplierOrderService $supplierOrders,
     ) {
     }
 
-    /** @return array{labels: array<string, mixed>, shops: list<array<string, mixed>>} */
+    /** @return array{labels: array<string, mixed>, shops: list<array<string, mixed>>, suppliers: list<array<string, mixed>>} */
     public function cart(string $departmentId, User $user): array
     {
-        return ['labels' => $this->labels->cart($departmentId), 'shops' => $this->shops($this->lines($departmentId), $user)];
+        return ['labels' => $this->labels->cart($departmentId), 'shops' => $this->shops($this->lines($departmentId), $user), 'suppliers' => $this->supplierOrders->cart($departmentId)];
     }
 
     /**
      * Legt Positionen hinein; dieselbe Position ein zweites Mal ändert nur die Menge. Nicht mehr sichtbare Angebote fallen weg.
      *
-     * @param array<array-key, mixed> $items je {kind: label, ref_id, quantity, copies} oder {kind: offer, ref_id, quantity}
+     * @param array<array-key, mixed> $items je {kind: label, ref_id, quantity, copies} oder {kind: offer|article, ref_id, quantity}
      */
     public function put(string $departmentId, array $items, User $user): void
     {
         if ($items === [] || \count($items) > 100) {
             throw new BadRequestHttpException('items: 1 bis 100');
         }
-        $offers = [];
+        $quantities = [ShopCartItem::KIND_OFFER => [], ShopCartItem::KIND_ARTICLE => []];
         foreach ($items as $item) {
             [$kind, $refId, $quantity, $copies] = \is_array($item) ? [$item['kind'] ?? null, $item['ref_id'] ?? null, $item['quantity'] ?? null, $item['copies'] ?? 1] : [null, null, null, null];
-            if (!\in_array($kind, [ShopCartItem::KIND_LABEL, ShopCartItem::KIND_OFFER], true) || !\is_string($refId) || !\is_int($quantity) || !\is_int($copies) || $quantity < 1 || $quantity > 100_000) {
+            if (!\in_array($kind, [ShopCartItem::KIND_LABEL, ...array_keys($quantities)], true) || !\is_string($refId) || !\is_int($quantity) || !\is_int($copies) || $quantity < 1 || $quantity > 100_000) {
                 throw new BadRequestHttpException('kind, ref_id und quantity sind nötig');
             }
             if ($kind === ShopCartItem::KIND_LABEL) {
                 $this->labels->addBlank($departmentId, $refId, $quantity, $copies);
             } else {
-                $offers[$refId] = $quantity;
+                $quantities[$kind][$refId] = $quantity;
             }
         }
-        if ($offers !== []) {
-            $this->putOffers($departmentId, $offers, $user);
+        $found = array_filter([
+            ShopCartItem::KIND_OFFER => $this->visibleOffers($quantities[ShopCartItem::KIND_OFFER], $user),
+            ShopCartItem::KIND_ARTICLE => array_values(array_filter(array_map(\strval(...), array_keys($quantities[ShopCartItem::KIND_ARTICLE])), fn (string $id): bool => $this->supplierOrders->isAvailable($departmentId, $id))),
+        ]);
+        if ($found === [] && array_filter($quantities) !== []) {
+            throw new ConflictHttpException('Dieses Angebot gibt es nicht mehr');
         }
+        $this->entityManager->getConnection()->transactional(function () use ($departmentId, $quantities, $found): void {
+            $this->lock('shop_cart:' . $departmentId);
+            foreach ($found as $kind => $ids) {
+                foreach ($ids as $id) {
+                    $item = $this->entityManager->getRepository(ShopCartItem::class)->findOneBy(['departmentId' => $departmentId, 'kind' => $kind, 'refId' => $id])
+                        ?? new ShopCartItem($departmentId, $kind, $id, $quantities[$kind][$id]);
+                    $item->setQuantity($quantities[$kind][$id]);
+                    $this->entityManager->persist($item);
+                }
+            }
+            $this->entityManager->flush();
+        });
     }
 
-    /** @param array<string, int> $quantities Angebot => Menge */
-    private function putOffers(string $departmentId, array $quantities, User $user): void
+    /**
+     * @param array<string, int> $quantities Angebot => Menge
+     * @return list<string> davon heute sichtbare Angebote
+     */
+    private function visibleOffers(array $quantities, User $user): array
     {
         $lines = [];
         foreach ($this->entityManager->getRepository(DepartmentGrossanlassOffer::class)->findBy(['id' => array_keys($quantities)]) as $offer) {
@@ -86,19 +109,8 @@ final class ShopCartService
                 }
             }
         }
-        if ($found === []) {
-            throw new ConflictHttpException('Dieses Angebot gibt es nicht mehr');
-        }
-        $this->entityManager->getConnection()->transactional(function () use ($departmentId, $quantities, $found): void {
-            $this->lock('shop_cart:' . $departmentId);
-            foreach ($found as $offerId) {
-                $item = $this->entityManager->getRepository(ShopCartItem::class)->findOneBy(['departmentId' => $departmentId, 'kind' => ShopCartItem::KIND_OFFER, 'refId' => $offerId])
-                    ?? new ShopCartItem($departmentId, ShopCartItem::KIND_OFFER, $offerId, $quantities[$offerId]);
-                $item->setQuantity($quantities[$offerId]);
-                $this->entityManager->persist($item);
-            }
-            $this->entityManager->flush();
-        });
+
+        return $found;
     }
 
     /** @param list<string> $ids */
@@ -153,7 +165,7 @@ final class ShopCartService
      * Ein Checkout: Kontakt einmal, je Anbieter ein Vorgang. Scheitert einer, gehen die anderen trotzdem durch; seine Positionen
      * bleiben im Warenkorb. `key` vergibt der Browser je Absenden: Dasselbe Absenden ein zweites Mal bestellt nichts doppelt.
      *
-     * @param array<array-key, mixed> $data {key, contact: {name, email, phone, address}, expected: {labels|Anlass-ID: angezeigtes Total in Rappen}}
+     * @param array<array-key, mixed> $data {key, contact: {name, email, phone, address, note?: Bemerkung an Lieferanten}, expected: {labels|Anlass-ID|supplier:Firmen-ID: angezeigtes Total in Rappen}}
      * @param list<array{shop_id: string, offer_id: string, quantity: int}>|null $browserLines Warenkorb des Browsers, ohne Department
      * @return list<array{provider: string, ok: bool, message: string|null, numbers: list<string>, offers: list<string>}>
      */
@@ -183,7 +195,12 @@ final class ShopCartService
             $provider = (string) $provider;
             $numbers = $offers = [];
             try {
-                if ($provider !== self::LABELS) {
+                if (str_starts_with($provider, self::SUPPLIER)) {
+                    if ($departmentId === null || $user === null) {
+                        throw new BadRequestHttpException('Lieferanten gibt es nur für Departments');
+                    }
+                    $numbers = [$this->requestFrom(substr($provider, \strlen(self::SUPPLIER)), $contact, $cents, $key, $departmentId, $user)];
+                } elseif ($provider !== self::LABELS) {
                     $offers = $this->reserve($provider, $contact, $cents, $key, $departmentId, $user, $browserLines);
                 } elseif ($departmentId !== null && $user !== null) {
                     $numbers = array_map(static fn (LabelOrder $order): string => $order->getNumber(), $this->labels->order($departmentId, $address, $cents, $key, $user));
@@ -226,6 +243,31 @@ final class ShopCartService
 
             return array_column($items, 'offer_id');
         });
+    }
+
+    /**
+     * @param array<array-key, mixed> $contact
+     * @return string Nummer der Anfrage
+     */
+    private function requestFrom(string $companyId, array $contact, int $cents, string $key, string $departmentId, User $user): string
+    {
+        $order = $this->entityManager->getConnection()->transactional(function () use ($companyId, $contact, $cents, $key, $departmentId, $user): SupplierOrder|string {
+            $this->lock("shop_checkout:$key:$companyId");
+            $done = $this->entityManager->getRepository(SupplierOrder::class)->findOneBy(['checkoutKey' => $key, 'supplierCompanyId' => $companyId, 'departmentId' => $departmentId]);
+            if ($done !== null) {
+                return $done->getNumber();
+            }
+            $order = $this->supplierOrders->request($departmentId, $companyId, GrossanlassOfferService::contact($contact), SupplierOrderService::text($contact['note'] ?? null), $cents, $key, $user);
+            $this->entityManager->createQuery('DELETE FROM ' . ShopCartItem::class . ' i WHERE i.departmentId = :department AND i.kind = :kind AND i.refId IN (:ids)')
+                ->execute(['department' => $departmentId, 'kind' => ShopCartItem::KIND_ARTICLE, 'ids' => array_column($order->getLines(), 'catalog_item_id')]);
+
+            return $order;
+        });
+        if ($order instanceof SupplierOrder) {
+            $this->supplierOrders->notifyNew($order);
+        }
+
+        return $order instanceof SupplierOrder ? $order->getNumber() : $order;
     }
 
     /** @return list<array{id: string, shop_id: string, offer_id: string, quantity: int, title: string}> */

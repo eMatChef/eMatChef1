@@ -7,8 +7,8 @@ namespace App\Entity;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * Position im Shop-Warenkorb eines Departments (knowledge/02_core/02_Public-Codes-und-QR.md): vorgedruckte Etiketten oder ein
- * Weiterverkaufs-Angebot. Beschriftete Etiketten liegen als {@see LabelItem} ohne Bestellung im selben Warenkorb.
+ * Position im Shop-Warenkorb eines Departments (knowledge/02_core/02_Public-Codes-und-QR.md): vorgedruckte Etiketten, ein
+ * Weiterverkaufs-Angebot oder ein Artikel einer Lieferantenfirma. Beschriftete Etiketten liegen als {@see LabelItem} ohne Bestellung im selben Warenkorb.
  */
 #[ORM\Entity]
 #[ORM\Table(name: 'shop_cart_item')]
@@ -17,6 +17,7 @@ class ShopCartItem
 {
     public const KIND_LABEL = 'label';
     public const KIND_OFFER = 'offer';
+    public const KIND_ARTICLE = 'article';
 
     #[ORM\Id]
     #[ORM\Column(type: 'string', length: 25)]
@@ -30,12 +31,12 @@ class ShopCartItem
         private string $departmentId,
         #[ORM\Column(type: 'string', length: 10)]
         private string $kind,
-        /** {@see LabelProduct} oder {@see DepartmentGrossanlassOffer} */
+        /** {@see LabelProduct}, {@see DepartmentGrossanlassOffer} oder {@see SupplierCatalogItem} */
         #[ORM\Column(name: 'ref_id', type: 'string', length: 25)]
         private string $refId,
         #[ORM\Column(type: 'integer')]
         private int $quantity,
-        /** Etiketten mit demselben Code; bei Angeboten immer 1 */
+        /** Etiketten mit demselben Code; sonst immer 1 */
         #[ORM\Column(type: 'integer', options: ['default' => 1])]
         private int $copies = 1,
     ) {

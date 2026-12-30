@@ -42,6 +42,16 @@ function store(items: BrowserCartItem[]): void {
   localStorage.setItem(ITEMS_KEY, JSON.stringify(items))
 }
 
+/** Frühere Merkliste der Lieferanten: lag je Department im Browser und wandert einmal in den Warenkorb. */
+function oldWatchlist(id: string): ShopCartInput[] {
+  try {
+    const items: { catalog_item_id: string; qty: number }[] = JSON.parse(localStorage.getItem(`supplierShopWatchlist:${id}`) ?? '[]')
+    return items.filter((item) => item.catalog_item_id).slice(0, 100 - MAX_BROWSER_ITEMS).map((item) => ({ kind: 'article', ref_id: item.catalog_item_id, quantity: Math.max(1, Math.trunc(Number(item.qty)) || 1) }))
+  } catch {
+    return []
+  }
+}
+
 const statusOf = (e: unknown) => (e as { response?: { status?: number } }).response?.status ?? 0
 
 /**
@@ -60,7 +70,7 @@ export function useShopCart() {
   const count = computed(() => {
     if (!departmentId.value) return browserItems.value.length
     const labels = cart.value?.labels
-    return (labels?.items.length ?? 0) + (labels?.blanks.length ?? 0) + (cart.value?.shops ?? []).reduce((sum, shop) => sum + shop.items.length, 0)
+    return (labels?.items.length ?? 0) + (labels?.blanks.length ?? 0) + [...(cart.value?.shops ?? []), ...(cart.value?.suppliers ?? [])].reduce((sum, provider) => sum + provider.items.length, 0)
   })
 
   function choose(id: string): void {
@@ -70,19 +80,21 @@ export function useShopCart() {
 
   async function read(id: string): Promise<void> {
     let next: ShopCart
-    if (id && browserItems.value.length) {
+    const takeOver: ShopCartInput[] = id ? [...browserItems.value.map((item) => ({ kind: 'offer' as const, ref_id: item.offer_id, quantity: item.quantity })), ...oldWatchlist(id)] : []
+    if (takeOver.length) {
       try {
-        next = await putShopCart(id, browserItems.value.map((item) => ({ kind: 'offer', ref_id: item.offer_id, quantity: item.quantity })))
+        next = await putShopCart(id, takeOver)
       } catch (e) {
         // Keines der Angebote gibt es noch.
         if (statusOf(e) !== 409) throw e
         next = await getShopCart(id)
       }
       store([])
+      localStorage.removeItem(`supplierShopWatchlist:${id}`)
     } else if (id) {
       next = await getShopCart(id)
     } else {
-      next = { labels: null, shops: browserItems.value.length ? await getBrowserCart(browserItems.value, auth.isLoggedIn) : [] }
+      next = { labels: null, shops: browserItems.value.length ? await getBrowserCart(browserItems.value, auth.isLoggedIn) : [], suppliers: [] }
       for (const shop of next.shops) {
         for (const item of shop.items) item.title ??= browserItems.value.find((own) => own.offer_id === item.offer_id)?.title ?? null
         shop.name ??= browserItems.value.find((own) => own.shop_id === shop.id)?.shop_name ?? null
@@ -125,6 +137,11 @@ export function useShopCart() {
     }
   }
 
+  /** Artikel einer Firma, immer im Warenkorb eines Departments; ein zweites Mal ändert nur die Menge. */
+  const putArticle = (id: string, quantity: number) => put([{ kind: 'article', ref_id: id, quantity }])
+
+  const articleQuantity = (id: string) => cart.value?.suppliers.flatMap((supplier) => supplier.items).find((item) => item.article_id === id)?.quantity ?? 0
+
   const quantityOf = (offerId: string) => (departmentId.value
     ? cart.value?.shops.flatMap((shop) => shop.items).find((item) => item.offer_id === offerId)?.quantity
     : browserItems.value.find((item) => item.offer_id === offerId)?.quantity) ?? 0
@@ -138,7 +155,7 @@ export function useShopCart() {
       if (departmentId.value) {
         const answer = await checkoutShopCart(departmentId.value, { key, contact, expected })
         results = answer.results
-        cart.value = { labels: answer.labels, shops: answer.shops }
+        cart.value = { labels: answer.labels, shops: answer.shops, suppliers: answer.suppliers }
       } else {
         results = await checkoutBrowserCart(browserItems.value, { key, contact, expected }, auth.isLoggedIn)
         const sent = new Set(results.flatMap((result) => result.offers))
@@ -153,5 +170,5 @@ export function useShopCart() {
     }
   }
 
-  return { cart, count, eligible, departmentId, choose, load, put, putOffer, remove, quantityOf, checkout }
+  return { cart, count, eligible, departmentId, choose, load, put, putOffer, putArticle, articleQuantity, remove, quantityOf, checkout }
 }

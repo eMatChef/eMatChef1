@@ -83,9 +83,10 @@ class SupplierDeliveryController extends AbstractController
             $delivery->setSupplierCompany($company);
             $delivery->setDepartment($department);
             $this->applyHeaderData($delivery, $data);
+            // Zuerst die ID: Die Zeilen brauchen sie beim Hinzufügen.
+            $this->entityManager->persist($delivery);
             $this->replaceLines($delivery, $companyId, $data['lines'] ?? []);
 
-            $this->entityManager->persist($delivery);
             $this->entityManager->flush();
 
             return new JsonResponse([

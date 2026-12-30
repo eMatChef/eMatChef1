@@ -5,7 +5,8 @@
     <div v-if="done.length" class="done" role="status" data-testid="shop-cart-done">
       <p v-for="entry in done" :key="entry.provider">
         <strong>{{ entry.name }}</strong><br>
-        {{ entry.numbers.length ? t('shopCart.ordered', { numbers: entry.numbers.join(', ') }) : t('shopCart.reserved', { days: 7 }) }}
+        {{ t(`shopCart.${entry.provider === 'labels' ? 'ordered' : entry.numbers.length ? 'requested' : 'reserved'}`, { numbers: entry.numbers.join(', '), days: 7 }) }}
+        <RouterLink v-if="entry.provider.startsWith('supplier:')" :to="{ path: '/shop', query: { area: 'suppliers', tab: 'orders', department: departmentId } }">{{ t('shopCart.toRequests') }}</RouterLink>
       </p>
     </div>
 
@@ -71,6 +72,39 @@
         <p class="muted">{{ t('shopCart.resaleNote') }}</p>
       </section>
 
+      <section v-for="supplier in cart.suppliers" :key="supplier.id" class="provider" :aria-label="supplier.name" :data-testid="`shop-cart-${supplier.id}`">
+        <h2>{{ supplier.name }}</h2>
+        <p v-if="failed[`supplier:${supplier.id}`]" class="error" role="alert">{{ failed[`supplier:${supplier.id}`] }}</p>
+        <p v-if="!supplier.reachable" class="problem" data-testid="shop-cart-unreachable">{{ t('shopCart.unreachable') }}</p>
+        <ul class="items">
+          <li v-for="item in supplier.items" :key="item.id" class="item">
+            <div class="item__text">
+              <strong>{{ item.title }}</strong>
+              <span v-if="item.problem" class="problem">{{ t('shopCart.problem.gone') }}</span>
+              <span v-else class="muted">{{ item.price_cents === null ? t('shopCart.priceOpen') : t('shopCart.each', { price: formatCents(item.price_cents) }) }}<template v-if="item.sku"> · {{ item.sku }}</template></span>
+            </div>
+            <ETextField
+              v-if="!item.problem"
+              :model-value="String(item.quantity)"
+              type="number"
+              min="1"
+              :label="t('shopCart.quantity')"
+              :disabled="busy"
+              hide-details
+              density="compact"
+              class="item__quantity"
+              @change="(event: Event) => changed(event, item.quantity, (quantity) => putArticle(item.article_id, quantity))"
+            />
+            <strong v-if="!item.problem && item.price_cents !== null" class="item__price">{{ formatCents(item.price_cents * item.quantity) }}</strong>
+            <EButton variant="secondary" size="small" :disabled="busy" :aria-label="t('namedLabels.remove', { name: item.title })" @click="run(() => remove(item.id))">
+              <v-icon icon="mdi-close" size="18" />
+            </EButton>
+          </li>
+        </ul>
+        <dl class="total"><dt><strong>{{ t('shopCart.subtotal') }}</strong></dt><dd><strong>{{ formatCents(supplier.total_cents) }}</strong></dd></dl>
+        <p class="muted">{{ t('shopCart.supplierNote') }}<template v-if="supplier.open_prices"> {{ t('shopCart.openPrices') }}</template></p>
+      </section>
+
       <form class="checkout" data-testid="shop-checkout" @submit.prevent="send">
         <h2>{{ t('shopCart.contact') }}</h2>
         <template v-if="needsContact">
@@ -79,6 +113,7 @@
           <ETextField v-model="contact.phone" type="tel" :label="t('grossanlass.shop.public.phone')" autocomplete="tel" maxlength="64" hide-details />
         </template>
         <ETextarea v-model="contact.address" :label="t(hasLabels ? 'labelShop.address' : 'grossanlass.shop.public.address')" rows="4" maxlength="500" hide-details />
+        <ETextarea v-if="hasSuppliers" v-model="contact.note" :label="t('shopCart.note')" rows="2" maxlength="1000" hide-details />
         <dl class="total total--all"><dt>{{ t('labelShop.total') }}</dt><dd>{{ formatCents(total) }}</dd></dl>
         <p class="muted">{{ t('shopCart.sendNote', providers) }}</p>
         <p v-if="sendError" class="error" role="alert">{{ sendError }}</p>
@@ -106,19 +141,19 @@ defineOptions({ name: 'ShopCartView' })
 const { t } = useI18n()
 const route = useRoute()
 const authStore = useAuthStore()
-const { cart, eligible, departmentId, choose, load: loadCart, putOffer, remove, checkout } = useShopCart()
+const { cart, eligible, departmentId, choose, load: loadCart, putOffer, putArticle, remove, checkout } = useShopCart()
 
 const error = ref('')
 const sendError = ref('')
 const busy = ref(false)
 const done = ref<{ provider: string; name: string; numbers: string[] }[]>([])
 const failed = ref<Record<string, string>>({})
-const contact = reactive({ name: '', email: '', phone: '', address: '' })
+const contact = reactive({ name: '', email: '', phone: '', address: '', note: '' })
 
 const departmentItems = computed(() => eligible.value.map((d) => ({ title: d.department?.name || d.department_id, value: d.department_id })))
 const shopName = (shop: Pick<ShopCartShop, 'name'>) => shop.name || t('grossanlass.shop.public.title')
 const hasLabels = computed(() => !!cart.value?.labels && cart.value.labels.items.length + cart.value.labels.blanks.length > 0)
-const empty = computed(() => !hasLabels.value && !cart.value?.shops.length)
+const empty = computed(() => !hasLabels.value && !cart.value?.shops.length && !cart.value?.suppliers.length)
 const labelTotal = computed(() => (cart.value?.labels?.price_cents ?? 0) + (cart.value?.labels?.shipping_cents ?? 0))
 const tooMany = computed(() => (cart.value?.labels?.labels ?? 0) > MAX_NAMED_LABELS)
 
@@ -130,10 +165,14 @@ const expected = computed(() => {
   for (const shop of cart.value?.shops ?? []) {
     if (shop.items.some((item) => !item.problem)) totals[shop.id] = shop.total_cents
   }
+  for (const supplier of cart.value?.suppliers ?? []) {
+    if (supplier.reachable && supplier.items.some((item) => !item.problem)) totals[`supplier:${supplier.id}`] = supplier.total_cents
+  }
   return totals
 })
 const providers = computed(() => Object.keys(expected.value).length)
 const total = computed(() => Object.values(expected.value).reduce((sum, cents) => sum + cents, 0))
+const hasSuppliers = computed(() => Object.keys(expected.value).some((provider) => provider.startsWith('supplier:')))
 const needsContact = computed(() => Object.keys(expected.value).some((provider) => provider !== 'labels'))
 const complete = computed(() => !!contact.address.trim() && (!needsContact.value || !!(contact.name.trim() && contact.email.trim() && contact.phone.trim())))
 
@@ -161,14 +200,15 @@ async function run(action: () => Promise<unknown>): Promise<void> {
   }
 }
 
-function change(shop: ShopCartShop, item: ShopCartOffer, event: Event): void {
+function changed(event: Event, before: number, save: (quantity: number) => Promise<unknown>): void {
   const input = event.target as HTMLInputElement
   const quantity = Number(input.value)
-  if (!Number.isInteger(quantity) || quantity < 1) {
-    input.value = String(item.quantity)
-    return
-  }
-  void run(async () => {
+  if (!Number.isInteger(quantity) || quantity < 1) input.value = String(before)
+  else void run(() => save(quantity))
+}
+
+function change(shop: ShopCartShop, item: ShopCartOffer, event: Event): void {
+  changed(event, item.quantity, async (quantity) => {
     await putOffer({ shop_id: shop.id, shop_name: shop.name ?? '', offer_id: item.offer_id, title: item.title ?? '', quantity })
     if (!departmentId.value) await loadCart()
   })
@@ -182,7 +222,7 @@ function show(results: ShopCheckoutResult[], names: Record<string, string>): voi
 
 const send = () => run(async () => {
   if (!providers.value || !complete.value) return
-  const names = Object.fromEntries([['labels', t('supplierShop.tiles.labels')], ...(cart.value?.shops ?? []).map((shop) => [shop.id, shopName(shop)])])
+  const names = Object.fromEntries([['labels', t('supplierShop.tiles.labels')], ...(cart.value?.shops ?? []).map((shop) => [shop.id, shopName(shop)]), ...(cart.value?.suppliers ?? []).map((supplier) => [`supplier:${supplier.id}`, supplier.name])])
   try {
     show(await checkout({ ...contact }, { ...expected.value }), names)
   } finally {
