@@ -50,7 +50,7 @@ describe('LabelObjectPicker', () => {
     await click(select(el, 'Art'), 'Kisten')
     await click(el, 'Alle 10 auswählen')
     await click(select(el, 'Anzahl pro Objekt'), '5, vier Seiten und Deckel')
-    expect(el.textContent).toContain('50 Etiketten, 10 verschiedene Codes')
+    expect(el.textContent).toContain('Etiketten: 50, verschiedene Codes: 10')
     await click(el, 'In den Warenkorb')
     const [, items] = mocks.add.mock.calls[0] as unknown as [string, object[]]
     expect(items).toHaveLength(10)
@@ -63,7 +63,7 @@ describe('LabelObjectPicker', () => {
     expect(el.textContent).toContain('Bohrer')
     expect(el.textContent).not.toContain('Säge')
     await click(el, 'Alle 11 auswählen')
-    await click(select(el, 'Etikett von Hand setzen'), 'Selbst gedruckt')
+    await click(select(el, 'Etikett ist …'), 'Selbst gedruckt')
     expect(mocks.origin).toHaveBeenCalledWith('d', expect.arrayContaining([{ entity_type: 'batch', entity_id: 'd2' }]), 'self')
   })
 })

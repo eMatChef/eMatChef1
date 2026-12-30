@@ -212,7 +212,7 @@ function toggle(id: string): void {
 
 const isOpen = (group: LabelServiceGroup) => openGroups[group.department_id] ?? group.orders.length === 1
 const addresses = (group: LabelServiceGroup) => [...new Set(group.orders.map((order) => order.address))]
-const amountText = (order: LabelServiceOrder) => t(order.copies > 1 ? 'labelShop.amountCopies' : 'labelShop.amount', { labels: order.quantity, copies: order.copies, codes: order.codes })
+const amountText = (order: LabelServiceOrder) => t(order.named ? 'namedLabels.sum' : order.copies > 1 ? 'labelShop.amountCopies' : 'labelShop.amount', { labels: order.quantity, copies: order.copies, codes: order.codes })
 
 const sizeText = (size: string) => `${size.replace('x', ' × ')} mm`
 const designItems = [

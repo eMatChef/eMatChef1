@@ -124,7 +124,7 @@ watch(copyItems, (items) => {
   if (!items.some((item) => item.value === copies.value)) copies.value = 1
 })
 
-const amountText = (order: Pick<LabelOrder, 'quantity' | 'copies' | 'codes'>) => t(order.copies > 1 ? 'labelShop.amountCopies' : 'labelShop.amount', { labels: order.quantity, copies: order.copies, codes: order.codes })
+const amountText = (order: Pick<LabelOrder, 'quantity' | 'copies' | 'codes'> & { named?: boolean }) => t(order.named ? 'namedLabels.sum' : order.copies > 1 ? 'labelShop.amountCopies' : 'labelShop.amount', { labels: order.quantity, copies: order.copies, codes: order.codes })
 const sizeText = (size: string) => `${size.replace('x', ' × ')} mm`
 const formatDate = (iso: string) => new Date(iso).toLocaleDateString('de-CH')
 

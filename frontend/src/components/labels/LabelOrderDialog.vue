@@ -48,3 +48,7 @@ watch(open, (value) => {
   void load()
 }, { immediate: true })
 </script>
+
+<style scoped>
+a { color: #047857; text-decoration: underline; }
+</style>
