@@ -7220,7 +7220,7 @@ function batchIdFromAddBatchResult(r: MaterialBatch | AddBatchMultiResponse): st
 
 const printCart = usePrintCart()
 
-/** «Welches Etikett?» für das eben Erfasste. Das Material ist schon gespeichert: Ein Fehler hier wird nur gemeldet. `batchIds` null = alle Chargen. */
+/** «Welches Etikett?» für das eben Erfasste. Das Material ist schon gespeichert: Ein Fehler hier wird nur gemeldet. `batchIds` null = alle Chargen; eine Kombo mit Kiste trägt das Etikett auf der Kiste. */
 async function applyLabelWish(materialId: string, batchIds: string[] | null): Promise<void> {
   const wish = { ...labelWish.value }
   if (!formData.is_food) rememberLabelWish(labelObjectKind.value, wish)
@@ -7228,13 +7228,18 @@ async function applyLabelWish(materialId: string, batchIds: string[] | null): Pr
   try {
     const material = await getMaterial(materialId)
     const linked = material.linked_container_batch
-    const batches = [...(material.batches ?? []), ...(linked ? [linked] : [])].filter((batch) => !batchIds || batchIds.includes(batch.id))
+    const batches = (batchIds ? material.batches?.filter((batch) => batchIds.includes(batch.id)) : linked ? [linked] : material.batches)
+      ?.filter((batch) => batch.public_url) ?? []
+    if (!batches.length) {
+      toast.info(t('labelWish.noCode'))
+      return
+    }
     if (wish.kind === 'order') {
       await addToLabelCart(props.departmentId, batches.map((batch) => ({ entity_type: 'batch', entity_id: batch.id, product_id: wish.product_id, copies: wish.copies })))
       toast.success(t('namedLabels.added'))
       return
     }
-    await printCart.addItems(batches.filter((batch) => batch.public_url).map((batch) => ({
+    await printCart.addItems(batches.map((batch) => ({
       department_id: props.departmentId,
       entity_type: 'batch',
       entity_id: batch.id,
@@ -7273,6 +7278,7 @@ async function handleSubmit() {
     let successMessage = t('components.materialCreateWizard.successMaterialCreated')
     let followUpBatchId: string | undefined
     let createdBatchIds: string[] | undefined
+    let labelMaterialId: string | undefined
     let followUpMaterialItemId: string | undefined
     const combinedLocation = buildCombinedLocation()
     const includeExpiryDate = formData.tracking_type !== 'serialized' && (formData.is_food || showExpiryDateForNonFood.value)
@@ -7342,6 +7348,7 @@ async function handleSubmit() {
         }
       }
       const result = await createComboFromContainerBatch(comboFromKistePayload)
+      labelMaterialId = result.id
       emit('created', result)
       successMessage = t('components.materialCreateWizard.successComboFromBox')
     } else if (
@@ -7674,8 +7681,9 @@ async function handleSubmit() {
 
     toast.success(successMessage)
     scannedLabelCode.value = ''
-    if (followUpMaterialItemId && (isAddBatchMode.value || creationMode.value !== 'virtual_combo')) {
-      await applyLabelWish(followUpMaterialItemId, isAddBatchMode.value || creationMode.value === 'physical_combo' ? createdBatchIds ?? [followUpBatchId ?? ''] : null)
+    labelMaterialId ??= followUpMaterialItemId
+    if (labelMaterialId && (isAddBatchMode.value || creationMode.value !== 'virtual_combo')) {
+      await applyLabelWish(labelMaterialId, isAddBatchMode.value ? createdBatchIds ?? [followUpBatchId ?? ''] : null)
     }
 
     // Esswaren: bereits über Aktivität/Camp/Event bezahlt — keine Buchhaltungs-Kostenbuchung
