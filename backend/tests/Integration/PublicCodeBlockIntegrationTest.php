@@ -204,7 +204,7 @@ final class PublicCodeBlockIntegrationTest extends TestCase
             return 'pdf';
         };
 
-        self::assertSame('pdf', $this->blocks->print([$id], false, $this->user(), $render));
+        self::assertSame('pdf', $this->blocks->print([$id => 1], false, $this->user(), $render));
         self::assertSame(0, $this->blocks->list(self::D1)[0]['unprinted']);
 
         $new = $this->blocks->replaceMisprint($id, PublicCodeFormat::formatForPrint($codes[1]), $this->user())->getPublicCode();
@@ -213,12 +213,12 @@ final class PublicCodeBlockIntegrationTest extends TestCase
         self::assertSame([3, 1, 1], [$row['free'], $row['unprinted'], $row['blocked']]);
 
         // Nur der Ersatz ist noch offen; der bewusste Nachdruck nimmt alle freien, nie den gesperrten.
-        $this->blocks->print([$id], false, $this->user(), $render);
-        $this->blocks->print([$id], true, $this->user(), $render);
+        $this->blocks->print([$id => 1], false, $this->user(), $render);
+        $this->blocks->print([$id => 1], true, $this->user(), $render);
         self::assertSame([$codes, [$new]], [$printed[0], $printed[1]]);
         self::assertEqualsCanonicalizing([$codes[0], $codes[2], $new], $printed[2]);
         self::assertSame(['code_block.misprint' => 1, 'code_block.printed' => 2, 'code_block.reprinted' => 1], array_map('intval', $this->conn->fetchAllKeyValue("SELECT action, count(*) FROM log_dep_material WHERE action IN ('code_block.printed', 'code_block.reprinted', 'code_block.misprint') GROUP BY action ORDER BY action")));
-        $this->assertStatus(409, fn () => $this->blocks->print([$id], false, $this->user(), $render));
+        $this->assertStatus(409, fn () => $this->blocks->print([$id => 1], false, $this->user(), $render));
     }
 
     public function testMisprintOfAnotherBlockIsRefused(): void

@@ -88,7 +88,7 @@ class LabelOrderNotifier
         $row->setRecipientScope(InboxMessage::RECIPIENT_USER);
         $row->setRecipientUserId($buyer->getId());
         $row->setSubject($texts['title']);
-        $row->setBody($texts['text'] . "\n\n" . implode("\n", array_map(static fn (LabelOrder $order): string => $order->getNumber() . ': ' . $order->getQuantity() . ' × ' . $order->getProductName(), $orders)));
+        $row->setBody($texts['text'] . "\n\n" . $texts['orders']);
         $row->setSourceRefId($orders[0]->getId());
         $row->setPayload(['sender_name' => 'eMatChef Etikettenservice']);
         $this->entityManager->persist($row);

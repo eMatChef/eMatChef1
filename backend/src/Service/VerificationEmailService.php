@@ -564,7 +564,8 @@ class VerificationEmailService
             array_push(
                 $rows,
                 [$cfg('label_number'), $order->getNumber()],
-                [$cfg('label_product'), $order->getQuantity() . ' × ' . $order->getProductName()],
+                [$cfg('label_product'), $order->getProductName()],
+                [$cfg('label_amount'), $this->labelOrderAmount($order, $htmlCfg)],
                 [$cfg('label_total'), sprintf('CHF %.2F', $order->getTotalCents() / 100)],
                 [$cfg('label_address'), $order->getAddress()],
             );
@@ -601,11 +602,17 @@ class VerificationEmailService
         $this->mailer->send(MailLogKind::context(MailLogKind::stamp($email, 'label_order.notification'), $user->getId(), $orders[0]->getDepartmentId()));
     }
 
+    /** @param array<string, mixed> $texts Immer beide Zahlen: verschiedene Codes und Etiketten. */
+    private function labelOrderAmount(LabelOrder $order, array $texts): string
+    {
+        return $this->mailTemplateContent->interpolate((string) ($texts[$order->getCopies() > 1 ? 'amount_copies' : 'amount'] ?? ''), ['codes' => $order->getCodes(), 'copies' => $order->getCopies(), 'labels' => $order->getQuantity()]);
+    }
+
     /**
      * Texte in der Sprache des Empfängers, für Mail und Nachricht in der App.
      *
      * @param non-empty-list<LabelOrder> $orders
-     * @return array{title: string, text: string}
+     * @return array{title: string, text: string, orders: string}
      */
     public function labelOrderTexts(User $user, string $event, array $orders, string $departmentName): array
     {
@@ -614,7 +621,9 @@ class VerificationEmailService
         $vars = ['number' => trim($orders[0]->getNumber() . ' ' . $more), 'department_name' => $departmentName];
         $text = fn (string $part): string => $this->mailTemplateContent->interpolate((string) ($tpl['html']['event_' . $event . '_' . $part] ?? ''), $vars);
 
-        return ['title' => $text('title'), 'text' => $text('text')];
+        $lines = array_map(fn (LabelOrder $order): string => $order->getNumber() . ': ' . $this->labelOrderAmount($order, (array) ($tpl['html'] ?? [])) . ', ' . $order->getProductName(), $orders);
+
+        return ['title' => $text('title'), 'text' => $text('text'), 'orders' => implode("\n", $lines)];
     }
 
     private function vex(string $key, string $locale): \RuntimeException

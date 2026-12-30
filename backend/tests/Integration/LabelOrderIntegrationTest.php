@@ -265,6 +265,35 @@ final class LabelOrderIntegrationTest extends TestCase
         });
     }
 
+    /** 100 × 1 ergibt 100 Codes, 10 × 5 ergibt 10 Codes auf 50 Seiten; der Preis folgt den Etiketten. */
+    public function testCopiesShareACode(): void
+    {
+        $this->withShop(function (): void {
+            $this->service->saveProduct(self::json(['name' => 'Sätze', 'size' => '50x25', 'shipping_cents' => 0, 'active' => true, 'prices' => [['quantity' => 50, 'price_cents' => 500], ['quantity' => 100, 'price_cents' => 900]]]), $this->users['druck'], $this->product);
+            foreach ([[100, 1, 900, 100], [50, 5, 500, 10]] as [$labels, $copies, $price, $codes]) {
+                $order = self::data($this->order(['quantity' => $labels, 'copies' => $copies, 'total_cents' => $price]), 201);
+                self::assertSame([$labels, $copies, $codes], [$order['quantity'], $order['copies'], $order['codes']]);
+                self::data($this->service->accept(self::ids([$order['id']]), $this->users['druck']));
+                self::assertSame($codes, (int) $this->conn->fetchOne('SELECT COUNT(*) FROM public_code c JOIN label_order o ON o.block_id = c.block_id WHERE o.id = ?', [$order['id']]));
+                $pdf = (string) $this->service->print(self::ids([$order['id']]), $this->users['druck'])->getContent();
+                self::assertSame($labels, preg_match_all('~/Type /Page\b~', $pdf));
+            }
+            // Kopien eines Codes liegen direkt hintereinander.
+            $block = (string) $this->conn->fetchOne('SELECT block_id FROM label_order WHERE copies = 5');
+            $labels = [];
+            $this->blocks->print([$block => 5], true, $this->users['druck'], static function (array $codes) use (&$labels): string {
+                $labels = $codes;
+
+                return 'pdf';
+            });
+            self::assertSame(array_fill(0, 10, 1), array_map(static fn (array $set): int => \count(array_unique($set)), array_chunk($labels, 5)));
+
+            foreach ([0, 3, 11] as $copies) {
+                self::data($this->order(['quantity' => 50, 'copies' => $copies, 'total_cents' => 500]), 400);
+            }
+        });
+    }
+
     private function druck(): User
     {
         return $this->em->find(User::class, 'ouslodruck');
@@ -294,7 +323,7 @@ final class LabelOrderIntegrationTest extends TestCase
 
             // Die Freigabe sieht nur, was sie zum Drucken und Versenden braucht.
             self::assertSame(
-                ['id', 'number', 'product_name', 'size', 'quantity', 'price_cents', 'shipping_cents', 'address', 'status', 'created_at', 'accepted_at', 'printed_at', 'shipped_at', 'received_at', 'paid_at', 'cancelled_at', 'free', 'unprinted'],
+                ['id', 'number', 'product_name', 'size', 'quantity', 'copies', 'codes', 'price_cents', 'shipping_cents', 'address', 'status', 'created_at', 'accepted_at', 'printed_at', 'shipped_at', 'received_at', 'paid_at', 'cancelled_at', 'free', 'unprinted'],
                 array_keys(self::data($this->service->overview(new Request(), $this->users['druck']))['groups'][0]['orders'][0]),
             );
         });

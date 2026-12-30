@@ -27,6 +27,7 @@ final class LabelOrderService
     /** Freigabe am Benutzer, vergibt nur der Superadmin; öffnet ausschliesslich den Etikettenservice. */
     public const SERVICE_ROLE = 'ROLE_LABELSERVICE';
 
+    private const MAX_COPIES = 10;
     private const PAGE_SIZE = 25;
     private const MAX_PAGE_SIZE = 200;
 
@@ -82,8 +83,11 @@ final class LabelOrderService
         ];
     }
 
-    /** `$expectedCents` ist der angezeigte Gesamtpreis: Hat er sich seither geändert, wird nicht bestellt. */
-    public function order(string $departmentId, string $productId, int $quantity, string $address, int $expectedCents, User $actor): LabelOrder
+    /**
+     * `$expectedCents` ist der angezeigte Gesamtpreis: Hat er sich seither geändert, wird nicht bestellt.
+     * `$quantity` zählt Etiketten und bestimmt den Preis; `$copies` Etiketten tragen je denselben Code.
+     */
+    public function order(string $departmentId, string $productId, int $quantity, string $address, int $expectedCents, User $actor, int $copies = 1): LabelOrder
     {
         if (!$this->canOrder($departmentId)) {
             throw new BadRequestHttpException('Etiketten gibt es nur für aktive, normale Departments');
@@ -91,6 +95,9 @@ final class LabelOrderService
         $address = trim(str_replace("\r\n", "\n", $address));
         if ($address === '' || mb_strlen($address) > 500) {
             throw new BadRequestHttpException('Lieferadresse fehlt oder ist länger als 500 Zeichen');
+        }
+        if ($copies < 1 || $copies > self::MAX_COPIES || $quantity % $copies !== 0) {
+            throw new BadRequestHttpException(sprintf('Kopien pro Code: 1 bis %d, und die Anzahl Etiketten muss aufgehen', self::MAX_COPIES));
         }
         $product = $this->entityManager->find(LabelProduct::class, $productId);
         $price = $product?->isActive() ? $product->priceFor($quantity) : null;
@@ -100,7 +107,7 @@ final class LabelOrderService
         if ($price + $product->getShippingCents() !== $expectedCents) {
             throw new ConflictHttpException('Der Preis hat sich geändert. Bitte prüfe die Bestellung noch einmal.');
         }
-        $order = new LabelOrder($departmentId, $product, $quantity, $price, $address, $actor->getId());
+        $order = new LabelOrder($departmentId, $product, $quantity, $price, $address, $actor->getId(), $copies);
         $this->entityManager->persist($order);
         $this->log($order, 'label_order.submitted', $order->toArray(), $actor);
         $this->entityManager->flush();
@@ -129,7 +136,7 @@ final class LabelOrderService
     public function accept(array $orderIds, User $actor): array
     {
         return $this->change($orderIds, [LabelOrder::STATUS_SUBMITTED], 'label_order.accepted', $actor, function (LabelOrder $order) use ($actor): void {
-            $order->accept($this->blocks->reserve($order->getDepartmentId(), 'Bestellung ' . $order->getNumber(), $order->getQuantity(), $actor));
+            $order->accept($this->blocks->reserve($order->getDepartmentId(), 'Bestellung ' . $order->getNumber(), $order->getCodes(), $actor));
         }, null, LabelOrder::STATUS_ACCEPTED);
     }
 
@@ -204,7 +211,7 @@ final class LabelOrderService
             throw new BadRequestHttpException('Ein PDF kann nur eine Etikettengrösse enthalten');
         }
 
-        return $this->blocks->print(array_map($this->blockId(...), $orders), $reprint, $actor, fn (array $codes): string => $this->labels->render($codes, $sizes[0]));
+        return $this->blocks->print(array_combine(array_map($this->blockId(...), $orders), array_map(static fn (LabelOrder $order): int => $order->getCopies(), $orders)), $reprint, $actor, fn (array $codes): string => $this->labels->render($codes, $sizes[0]));
     }
 
     public function replaceMisprint(string $orderId, string $code, User $actor): void
