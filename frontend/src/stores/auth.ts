@@ -112,8 +112,10 @@ export const useAuthStore = defineStore('auth', () => {
   /** Hilfe bearbeiten: Recht `ROLE_HELPEDITOR` (gesetzt durch Org-/Suborg-Chef) oder Superadmin. */
   const canEditHelp = computed(() => userRoles.value.includes('ROLE_HELPEDITOR') || userRoles.value.includes('ROLE_SUPERADMIN'))
 
-  /** Etikettenservice: Freigabe `ROLE_LABELSERVICE` (gesetzt durch den Superadmin) oder Superadmin. */
-  const canRunLabelService = computed(() => userRoles.value.includes('ROLE_LABELSERVICE') || userRoles.value.includes('ROLE_SUPERADMIN'))
+  /** Etikettenservice mit allen Aufträgen: Freigabe `ROLE_LABELSERVICE` (gesetzt durch den Superadmin) oder Superadmin. */
+  const canManageLabelService = computed(() => userRoles.value.includes('ROLE_LABELSERVICE') || userRoles.value.includes('ROLE_SUPERADMIN'))
+  /** Zugang zum Etikettenservice; mit `ROLE_LABELPRINTER` nur zugewiesene Aufträge. */
+  const canRunLabelService = computed(() => canManageLabelService.value || userRoles.value.includes('ROLE_LABELPRINTER'))
 
   const availableAdminContexts = computed<AdminContextOption[]>(() =>
     buildAdminContextOptions(userRoles.value, adminContexts.value)
@@ -718,6 +720,7 @@ export const useAuthStore = defineStore('auth', () => {
     adminCapabilities,
     canAdmin,
     canEditHelp,
+    canManageLabelService,
     canRunLabelService,
     hasGlobalAdminAccess,
     canAccessOrganisation,

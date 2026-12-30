@@ -441,6 +441,16 @@ const routes: RouteRecordRaw[] = [
         },
       },
       {
+        // Bestellungen eines Departments bei allen Anbietern; `?order=` zeigt eine bestimmte (Mails, Nachrichten, QR-Dialog).
+        path: 'orders',
+        name: 'ShopOrders',
+        component: () => import('@/views/public/ShopOrdersView.vue'),
+        meta: {
+          requiresAuth: false,
+          ...routeHead('shopOrders'),
+        },
+      },
+      {
         // Öffentlicher Weiterverkaufs-Shop eines Anlasses (shop.ematchef.ch/shop/{Anlass}).
         path: ':departmentId',
         name: 'ShopPublic',

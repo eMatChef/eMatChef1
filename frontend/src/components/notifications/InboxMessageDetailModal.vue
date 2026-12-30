@@ -16,6 +16,7 @@
       <div class="nc-message-detail__body">{{ message.message }}</div>
     </div>
     <template #actions>
+      <InboxOrderLink v-if="message?.order && mode === 'inbox'" :order="message.order" />
       <EButton variant="secondary" size="small" @click="close">{{ t('notificationsCenter.messageDetailClose') }}</EButton>
     </template>
   </EDialog>
@@ -25,6 +26,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { UserDirectMessage, UserDirectMessageSent } from '@/api/inboxMessages'
+import InboxOrderLink from './InboxOrderLink.vue'
 import NotificationSenderBlock from './NotificationSenderBlock.vue'
 import { useNotificationSender } from '@/composables/useNotificationSender'
 import { getSenderPrimaryLine } from '@/utils/notificationSender'

@@ -35,6 +35,8 @@ export interface LabelOrder {
   status: LabelOrderStatus
   created_at: string
   accepted_at: string | null
+  /** «In Druck gegeben»; an wen, sieht nur der Etikettenservice */
+  assigned_at: string | null
   printed_at: string | null
   shipped_at: string | null
   received_at: string | null
@@ -45,7 +47,14 @@ export interface LabelOrder {
 /** Obergrenze wie im Backend (LabelOrderService::MAX_COPIES) */
 export const MAX_LABEL_COPIES = 10
 
+export interface LabelServicePerson {
+  id: string
+  name: string
+}
+
+/** Mit der Freigabe «Nur zugewiesene Aufträge» fehlen Preise, Zahlung und `assigned_to`. */
 export interface LabelServiceOrder extends LabelOrder {
+  assigned_to?: LabelServicePerson | null
   /** Codes: frei bzw. frei und noch nicht gedruckt; 0 vor dem Annehmen */
   free: number
   unprinted: number
@@ -68,7 +77,10 @@ export interface LabelService {
   counts: Record<LabelServiceTab, number>
   more: boolean
   products: LabelProduct[]
-  service: LabelServiceState
+  /** Personen mit Freigabe; nur mit der vollen Freigabe gefüllt */
+  people: LabelServicePerson[]
+  /** null mit der Freigabe «Nur zugewiesene Aufträge» */
+  service: LabelServiceState | null
 }
 
 export interface LabelServiceState {
@@ -268,17 +280,17 @@ export async function getNamedLabels(ids: string[]): Promise<NamedLabel[]> {
 const serviceUrl = '/api/label-service'
 const orderUrl = (id: string) => `${serviceUrl}/orders/${encodeURIComponent(id)}`
 
-export async function getLabelService(params: { tab: LabelServiceTab; q?: string; unpaid?: 1; offset?: number; limit?: number }): Promise<LabelService> {
+export async function getLabelService(params: { tab: LabelServiceTab; q?: string; unpaid?: 1; assigned?: 'me' | 'none'; offset?: number; limit?: number }): Promise<LabelService> {
   const { data } = await apiClient.get<LabelService>(serviceUrl, { params })
   return data
 }
 
-/** Zahl am Menüpunkt; der Etikettenservice hält sie beim Annehmen und Ablehnen aktuell. */
+/** Zahl am Menüpunkt: neue, sonst zugewiesene Aufträge; der Etikettenservice hält sie beim Annehmen und Ablehnen aktuell. */
 export const newLabelOrders = ref(0)
 
 export async function countNewLabelOrders(): Promise<number> {
-  const { data } = await apiClient.get<{ submitted: number }>(`${serviceUrl}/count`)
-  return data.submitted
+  const { data } = await apiClient.get<{ count: number }>(`${serviceUrl}/count`)
+  return data.count
 }
 
 /** Nur Superadmin: aus = keine neuen Bestellungen. */
@@ -295,6 +307,11 @@ export async function saveLabelProduct(id: string | null, payload: Omit<LabelPro
 /** Eine oder mehrere Bestellungen desselben Departments; alle oder keine. */
 export async function runLabelOrderAction(ids: string[], action: 'accept' | 'printed' | 'ship', mixedAddresses = false): Promise<void> {
   await apiClient.post(`${serviceUrl}/orders/${action}`, { ids, mixed_addresses: mixedAddresses })
+}
+
+/** `null` nimmt die Zuweisung zurück. */
+export async function assignLabelOrders(ids: string[], userId: string | null): Promise<void> {
+  await apiClient.post(`${serviceUrl}/orders/assign`, { ids, user_id: userId })
 }
 
 export async function cancelLabelOrder(id: string): Promise<void> {

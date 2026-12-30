@@ -1,5 +1,13 @@
 import apiClient from './apiClient'
 
+/** Bestellung hinter einer Nachricht; `label_print` ist ein zugewiesener Druckauftrag. */
+export interface InboxMessageOrder {
+  type: 'supplier_order' | 'label_order' | 'label_print'
+  id: string
+  department_id: string
+  event: string | null
+}
+
 export interface UserDirectMessage {
   id: string
   type: 'user_message'
@@ -13,6 +21,7 @@ export interface UserDirectMessage {
   sender_text_color?: string | null
   subject: string
   message: string
+  order?: InboxMessageOrder | null
   created_at: string
   read?: boolean
   read_at?: string | null

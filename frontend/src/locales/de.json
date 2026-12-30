@@ -138,6 +138,7 @@
         "shopPublic": "Weiterverkauf · eMatChef",
         "shopHome": "Shop · eMatChef",
         "shopCart": "Warenkorb · eMatChef",
+        "shopOrders": "Bestellungen · eMatChef",
         "helperAccess": "Helferzugang · eMatChef",
         "grossanlassGastVorschau": "Gast-Sicht · Grossanlass · eMatChef",
         "grossanlassHilfe": "Grossanlass-Hilfe · eMatChef",
@@ -2369,6 +2370,29 @@
     "clearText": "Alle Etiketten mit Namen im Warenkorb des Departments werden entfernt.",
     "frozen": "Mit der Bestellung stehen Texte und Anzahl fest."
   },
+  "shopOrders": {
+    "title": "Bestellungen",
+    "link": "Bestellungen | Bestellungen, {n} braucht deine Aktion | Bestellungen, {n} brauchen deine Aktion",
+    "toOrders": "Zu euren Bestellungen",
+    "state": "Stand",
+    "states": {
+      "all": "Alle",
+      "open": "Offen",
+      "done": "Abgeschlossen"
+    },
+    "kind": "Art",
+    "kinds": {
+      "all": "Alle",
+      "labels": "Etiketten",
+      "suppliers": "Bestellanfrage an Lieferant"
+    },
+    "search": "Nummer suchen",
+    "empty": "Noch keine Bestellungen.",
+    "noMatch": "Keine Bestellung passt zu dieser Auswahl.",
+    "noRight": "Bestellungen sehen Materialwart und Departmentchef eines Departments.",
+    "toDelivery": "Lieferung übernehmen",
+    "resaleNote": "Reservationen im Weiterverkauf stehen nicht hier. Der Anlass meldet sich dazu per E-Mail."
+  },
   "shopCart": {
     "title": "Warenkorb",
     "link": "Warenkorb, leer | Warenkorb, {n} Position | Warenkorb, {n} Positionen",
@@ -2394,10 +2418,10 @@
     "contact": "Angaben zur Bestellung",
     "sendNote": "Es gibt nichts zu bestellen. | Deine Bestellung geht an einen Anbieter. | Deine Bestellung geht an {n} Anbieter, jeder bearbeitet seinen Teil.",
     "send": "Bestellung absenden",
-    "ordered": "Bestellt: {numbers}. Den Stand siehst du bei den Etiketten.",
+    "ordered": "Bestellt: {numbers}.",
     "reserved": "Reserviert für {days} Tage. Der Anlass meldet sich per E-Mail.",
     "requested": "Angefragt: {numbers}. Bestellt ist es, sobald die Firma Preis und Lieferung bestätigt.",
-    "toRequests": "Zu den Anfragen",
+    "toOrders": "Zu deinen Bestellungen",
     "priceOpen": "Preis auf Anfrage",
     "openPrices": "Artikel ohne Preis fehlen im Total.",
     "supplierNote": "Die Firma bekommt eine Anfrage und bestätigt Preis und Lieferung. Bezahlt wird direkt bei ihr.",
@@ -2461,7 +2485,6 @@
     "subtitle": "Fertig gedruckte Etiketten mit QR-Code. Scannen, aufkleben, Material erfassen.",
     "stock": "Euer Vorrat: {free} frei, {assigned} zugeordnet, {blocked} gesperrt",
     "from": "{quantity} Stück {price}",
-    "orders": "Eure Bestellungen",
     "orderTitle": "Etiketten bestellen",
     "off": "Etiketten sind zurzeit nicht bestellbar. Eure Bestellungen laufen weiter.",
     "orderedAt": "Bestellt am {date}",
@@ -2480,6 +2503,7 @@
     "steps": {
       "created": "Bestellt",
       "accepted": "Angenommen",
+      "assigned": "In Druck gegeben",
       "printed": "Gedruckt",
       "shipped": "Versendet",
       "received": "Erhalten",
@@ -2507,6 +2531,19 @@
   "labelService": {
     "title": "Etikettenservice",
     "description": "Bestellungen der Departments annehmen, drucken und versenden. Mit «Versendet» kann das Department die Etiketten verwenden.",
+    "descriptionAssigned": "Etiketten, die dir zum Drucken zugewiesen sind: PDF drucken, als gedruckt markieren und versenden.",
+    "assign": "Zuweisen",
+    "assignAll": "Alle zuweisen",
+    "assignment": "Zuweisung",
+    "assigned": {
+      "all": "Alle",
+      "me": "Mir zugewiesen",
+      "none": "Nicht zugewiesen"
+    },
+    "assignedTo": "Zugewiesen an {name}",
+    "person": "Wer druckt und versendet?",
+    "nobody": "Niemand",
+    "assignHint": "Zur Auswahl steht, wer eine Freigabe für den Etikettenservice hat. Die Person bekommt eine Mail und eine Nachricht.",
     "switch": {
       "off": "Service ausschalten",
       "on": "Service einschalten",
@@ -2549,7 +2586,9 @@
       "accept": "Angenommen, jetzt unter «Zu drucken»",
       "printed": "Gedruckt, jetzt unter «Zu versenden»",
       "ship": "Versendet, das Department ist informiert",
-      "cancel": "Storniert, das Department ist informiert"
+      "cancel": "Storniert, das Department ist informiert",
+      "assign": "Zugewiesen, die Person ist informiert",
+      "unassign": "Zuweisung zurückgenommen"
     },
     "accept": "Annehmen",
     "cancel": "Ablehnen",
@@ -2682,6 +2721,7 @@
     "website": "Hauptseite & Blog",
     "labelService": "Etikettenservice",
     "labelServiceNew": "Etikettenservice · {count} neu",
+    "labelServiceAssigned": "Etikettenservice · {count} für dich",
     "activities": "Aktivitäten",
     "materials": "Materialien",
     "accounting": "Buchhaltung",
@@ -2926,7 +2966,6 @@
     "title": "Bestellanfragen",
     "subtitle": "Departments fragen Artikel aus eurem Katalog an. Ihr bestätigt Preis und Lieferung, bezahlt wird direkt bei euch.",
     "empty": "Noch keine Bestellanfragen.",
-    "emptyDepartment": "Noch keine Anfragen. Lege Artikel aus dem Katalog in den Warenkorb und sende sie ab.",
     "sentAt": "Angefragt am {date}",
     "status": {
       "requested": "Angefragt",
@@ -2940,7 +2979,7 @@
       "offered": "Die Firma hat Preis oder Lieferkosten angepasst. Nimm das Angebot an oder storniere die Anfrage.",
       "confirmed": "Verbindlich bestellt. Die Lieferung erscheint unter «Übergaben», sobald die Firma sie übermittelt."
     },
-    "offeredHint": "Das Department prüft euer Angebot. Bis dahin könnt ihr es noch ändern.",
+    "offeredHint": "Das Department prüft euer Angebot. Der Preis ist fest; ihr könnt das Angebot nur noch zurückziehen.",
     "confirmedHint": "Die Übergabe liegt als Entwurf unter «Übergaben» bereit. Ergänzt Seriennummern und übermittelt sie, sobald ihr liefert.",
     "asked": "bisher {price}",
     "shipping": "Lieferkosten",
@@ -2951,12 +2990,14 @@
     "unitPrice": "Preis pro Stück (CHF): {name}",
     "shippingInput": "Lieferkosten (CHF)",
     "replyInput": "Bemerkung, z. B. Lieferfrist (freiwillig)",
-    "repricedHint": "Der Preis weicht von der Anfrage ab. Das Department muss ihn zuerst annehmen.",
+    "repricedHint": "Der Preis weicht von der Anfrage ab. Das Department muss ihn zuerst annehmen. Nach dem Senden könnt ihr den Preis nicht mehr ändern.",
     "confirm": "Bestellung bestätigen",
     "offer": "Angebot senden",
     "decline": "Ablehnen",
     "declineTitle": "Anfrage ablehnen?",
     "declineMessage": "Das Department bekommt eine Absage mit deiner Bemerkung.",
+    "withdraw": "Angebot zurückziehen",
+    "withdrawTitle": "Angebot zurückziehen?",
     "accept": "Angebot annehmen",
     "acceptTitle": "Verbindlich bestellen?",
     "acceptMessage": "Du bestellst bei {company} für {price}. Bezahlt wird direkt bei der Firma.",
@@ -3393,8 +3434,7 @@
     "tabs": {
       "catalog": "Katalog",
       "templates": "Vorlagen",
-      "deliveries": "Übergaben",
-      "orders": "Anfragen"
+      "deliveries": "Übergaben"
     },
     "columns": {
       "name": "Name",
@@ -7758,7 +7798,12 @@
         "helpEditor": "Hilfe bearbeiten",
         "helpEditorHint": "Darf die Hilfetexte in der App und auf docs.ematchef.ch für alle Organisationen ändern.",
         "labelService": "Etikettenservice",
-        "labelServiceHint": "Darf Etiketten von eMatChef anbieten, Aufträge annehmen, drucken und versenden. Gibt keinen Zugriff auf Material oder Mitglieder."
+        "labelServiceHint": "Alle Aufträge: anbieten, annehmen, zuweisen, drucken und versenden. Nur zugewiesene Aufträge: drucken und versenden, ohne Preise. Kein Zugriff auf Material oder Mitglieder.",
+        "labelServiceLevels": {
+          "none": "Keine Freigabe",
+          "assigned": "Nur zugewiesene Aufträge",
+          "all": "Alle Aufträge"
+        }
       },
       "membershipsTitle": "Departments und Rollen",
       "addDepartment": "Department hinzufügen",
@@ -12261,6 +12306,11 @@
     "toastExternalMailOpened": "E-Mail-Programm wird geöffnet",
     "messageDetailTitle": "Nachricht",
     "messageDetailClose": "Schliessen",
+    "order": {
+      "offer": "Angebot ansehen",
+      "show": "Bestellung ansehen",
+      "print": "Druckauftrag ansehen"
+    },
     "inboxSectionUnread": "Ungelesen",
     "inboxSectionRead": "Gelesen",
     "composeSubject": "Betreff",

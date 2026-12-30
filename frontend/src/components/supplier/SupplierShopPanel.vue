@@ -2,7 +2,7 @@
   <section class="supplier-shop" aria-labelledby="supplier-shop-title">
     <header class="shop-header">
       <h2 id="supplier-shop-title">{{ t('supplierShop.title') }}</h2>
-      <p class="hint">{{ t('supplierShop.subtitle') }}</p>
+      <p class="hint">{{ t('supplierShop.subtitle') }} <RouterLink to="/shop/orders">{{ t('shopOrders.toOrders') }}</RouterLink></p>
     </header>
 
     <v-alert v-if="imported" type="success" variant="tonal" class="mb-3">
@@ -18,7 +18,6 @@
           {{ t('supplierShop.tabs.deliveries') }}
           <span v-if="openDeliveryCount" class="badge-count">{{ openDeliveryCount }}</span>
         </v-tab>
-        <v-tab value="orders">{{ t('supplierShop.tabs.orders') }}</v-tab>
       </v-tabs>
     </nav>
 
@@ -139,7 +138,7 @@
       </section>
 
       <!-- Deliveries -->
-      <section v-else-if="activeTab === 'deliveries'">
+      <section v-else>
         <div class="filter-bar">
           <ESelect
             v-model="deliveryStatusFilter"
@@ -188,9 +187,6 @@
           </table>
         </article>
       </section>
-
-      <!-- Bestellanfragen -->
-      <SupplierOrderList v-else :department-id="departmentId" />
     </template>
   </section>
 </template>
@@ -214,12 +210,11 @@ import {
   type SupplierShopCompany,
   type SupplierShopTemplate,
 } from '@/api/supplierShop'
-import SupplierOrderList from '@/components/supplier/SupplierOrderList.vue'
 import ELoadingState from '@/components/layout/ELoadingState.vue'
 import { EButton, ESearchField, ESelect, ETextField } from '@/components/form/base'
 import { getAppEntryTarget } from '@/utils/appLoginUrl'
 
-/** Lieferanten im Shop: Katalog, Vorlagen, Übergaben und Bestellanfragen eines Departments. */
+/** Lieferanten im Shop: Katalog, Vorlagen und Übergaben eines Departments; die Anfragen stehen unter `/shop/orders`. */
 const props = defineProps<{ departmentId: string }>()
 
 const route = useRoute()
@@ -234,8 +229,8 @@ const materialsHref = computed(() => `${getAppEntryTarget()}${props.departmentId
 const imported = ref(false)
 const loading = ref(true)
 const loadError = ref('')
-const activeTab = ref<'catalog' | 'templates' | 'deliveries' | 'orders'>('catalog')
-const shopTabs = ['catalog', 'templates', 'deliveries', 'orders'] as const
+const activeTab = ref<'catalog' | 'templates' | 'deliveries'>('catalog')
+const shopTabs = ['catalog', 'templates', 'deliveries'] as const
 
 function syncTabFromRoute() {
   const tab = route.query.tab

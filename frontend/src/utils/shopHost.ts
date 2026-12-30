@@ -35,9 +35,9 @@ export function getNamedLabelsUrl(departmentId: string): string {
   return getShopHostUrl(`/shop?area=labels&department=${departmentId}&view=named`)
 }
 
-/** Etikettenbestellung eines Departments im Shop. */
-export function getLabelOrderUrl(departmentId: string, orderId: string): string {
-  return getShopHostUrl(`/shop?area=labels&department=${departmentId}&order=${orderId}`)
+/** Bestellung eines Departments im Shop, bei Etiketten und Lieferanten gleich. */
+export function getShopOrderUrl(departmentId: string, orderId: string): string {
+  return getShopHostUrl(`/shop/orders?department=${departmentId}&order=${orderId}`)
 }
 
 /** Warenkorb eines Departments im Shop. */

@@ -41,6 +41,7 @@ class UserController extends AbstractController
         private AdminUserEmailChangeRequester $adminUserEmailChangeRequester,
         private UserSessionManager $userSessionManager,
         private PrimaryDepartmentService $primaryDepartments,
+        private LabelOrderService $labelOrders,
     ) {}
 
     private function isGlobalAdmin(User $user): bool
@@ -96,7 +97,7 @@ class UserController extends AbstractController
             'admin_capabilities' => $capData['admin_capabilities'],
             'admin_capabilities_stored' => $profile->getAdminCapabilities(),
             'help_editor' => \in_array(HelpTextEditService::EDITOR_ROLE, $profile->getRoles(), true),
-            'label_service' => \in_array(LabelOrderService::SERVICE_ROLE, $profile->getRoles(), true),
+            'label_service' => LabelOrderService::level($profile->getRoles()),
         ];
     }
 
@@ -390,20 +391,23 @@ class UserController extends AbstractController
                 $profileChanges['help_editor'] = ['old' => $hadRole, 'new' => $wantRole];
             }
         }
-        // Freigabe «Etikettenservice» (Entscheid PO, 2026-12-29): vergibt und entzieht nur der Superadmin.
+        // Freigabe «Etikettenservice» (Entscheid PO, 2026-12-29; Stufen 2026-12-30): vergibt und entzieht nur der Superadmin.
         if (array_key_exists('label_service', $data)) {
             if (!$this->adminCapabilityChecker->isSuperAdmin($currentUser)) {
                 return new JsonResponse(['error' => 'Nur der Superadmin gibt den Etikettenservice frei'], 403);
             }
-            $hadRole = \in_array(LabelOrderService::SERVICE_ROLE, $profile->getRoles(), true);
-            $wantRole = $data['label_service'] === true;
-            if ($hadRole !== $wantRole) {
-                $roles = array_values(array_diff($profile->getRoles(), [LabelOrderService::SERVICE_ROLE]));
-                if ($wantRole) {
-                    $roles[] = LabelOrderService::SERVICE_ROLE;
+            $level = $data['label_service'];
+            if (!\is_string($level) || !\array_key_exists($level, LabelOrderService::LEVELS)) {
+                return new JsonResponse(['error' => 'label_service: none, assigned oder all'], 400);
+            }
+            $oldLevel = LabelOrderService::level($profile->getRoles());
+            if ($oldLevel !== $level) {
+                $roles = array_values(array_diff($profile->getRoles(), array_filter(LabelOrderService::LEVELS)));
+                $profile->setRoles(array_values(array_filter([...$roles, LabelOrderService::LEVELS[$level]])));
+                $profileChanges['label_service'] = ['old' => $oldLevel, 'new' => $level];
+                if (!LabelOrderService::canPrint($user)) {
+                    $this->labelOrders->releaseAssignments((string) $user->getId());
                 }
-                $profile->setRoles($roles);
-                $profileChanges['label_service'] = ['old' => $hadRole, 'new' => $wantRole];
             }
         }
         $previousState = $user->getState();

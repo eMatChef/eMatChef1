@@ -22,7 +22,7 @@
     </EDialog>
   </template>
   <p v-if="latest" class="line">
-    <a v-if="allowed" :href="getLabelOrderUrl(departmentId, latest.id)" target="_blank" rel="noopener">{{ latestText }}</a>
+    <a v-if="allowed" :href="getShopOrderUrl(departmentId, latest.id)" target="_blank" rel="noopener">{{ latestText }}</a>
     <template v-else>{{ latestText }}</template>
     <template v-if="sticker!.orders > 1"> {{ t('batchLabel.moreOrders', { count: sticker!.orders - 1 }) }}</template>
   </p>
@@ -41,7 +41,7 @@ import ELoadingState from '@/components/layout/ELoadingState.vue'
 import { DepartmentPermission, useDepartmentPermissions } from '@/composables/useDepartmentPermissions'
 import { useToast } from '@/composables/useToast'
 import { suggestedLabel } from '@/print/labelTemplates'
-import { getLabelOrderUrl, getShopCartUrl } from '@/utils/shopHost'
+import { getShopOrderUrl, getShopCartUrl } from '@/utils/shopHost'
 
 /** Knopf im QR-Dialog und eigenes Fenster: beschriftete Etiketten einer Charge in den Warenkorb legen (gleicher Code). */
 const props = defineProps<{ departmentId: string; batchId: string; sticker?: BatchSticker | null }>()

@@ -14,6 +14,7 @@ use App\Repository\SupplierDeliveryRepository;
 use App\Security\Voter\SupplierCompanyVoter;
 use App\Service\Supplier\SupplierCompanyAccessService;
 use App\Service\Supplier\SupplierDeliveryValidator;
+use App\Service\Supplier\SupplierOrderService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -30,6 +31,7 @@ class SupplierDeliveryController extends AbstractController
         private SupplierCatalogItemRepository $catalogItemRepository,
         private SupplierCompanyAccessService $accessService,
         private SupplierDeliveryValidator $deliveryValidator,
+        private readonly SupplierOrderService $supplierOrders,
     ) {
     }
 
@@ -297,6 +299,8 @@ class SupplierDeliveryController extends AbstractController
             throw new \InvalidArgumentException('lines muss ein Array sein');
         }
 
+        // Aus einer Bestellung: Es gilt der vereinbarte Preis, auch wenn die Firma einen anderen schickt.
+        $agreed = $this->supplierOrders->agreedPrices($delivery->getId());
         $delivery->clearLines();
 
         foreach ($lines as $index => $lineData) {
@@ -315,7 +319,10 @@ class SupplierDeliveryController extends AbstractController
             $line = new SupplierDeliveryLine();
             $line->setCatalogItem($catalogItem);
             $line->setQty(max(1, (int) ($lineData['qty'] ?? 1)));
-            $line->setUnitPrice($this->nullableDecimal($lineData['unit_price'] ?? $catalogItem->getUnitPrice()));
+            if ($agreed !== null && !isset($agreed[$catalogItemId])) {
+                throw new \InvalidArgumentException(sprintf('«%s» gehört nicht zu dieser Bestellung. Bitte lege dafür eine eigene Übergabe an.', $catalogItem->getName()));
+            }
+            $line->setUnitPrice($agreed[$catalogItemId] ?? $this->nullableDecimal($lineData['unit_price'] ?? $catalogItem->getUnitPrice()));
             $line->setSerialNumbers(\is_array($lineData['serial_numbers'] ?? null) ? $lineData['serial_numbers'] : []);
             $componentSerials = $lineData['component_serials'] ?? null;
             $line->setComponentSerials(\is_array($componentSerials) ? $componentSerials : null);

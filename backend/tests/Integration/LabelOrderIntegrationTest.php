@@ -322,7 +322,7 @@ final class LabelOrderIntegrationTest extends TestCase
     {
         $this->withShop(function (): void {
             $id = self::data($this->order(), 201)['id'];
-            self::assertSame(1, self::data($this->service->count($this->users['druck']))['submitted']);
+            self::assertSame(1, self::data($this->service->count($this->users['druck']))['count']);
 
             // Ein späterer Preis ändert die Bestellung nicht.
             $this->service->saveProduct(self::json(['name' => 'Neu', 'size' => '76x25', 'shipping_cents' => 0, 'active' => true, 'prices' => [['quantity' => 3, 'price_cents' => 9900]]]), $this->users['druck'], $this->product);
@@ -602,7 +602,7 @@ final class LabelOrderIntegrationTest extends TestCase
                 self::data($this->checkout('Bern', 1300), 409);
 
                 self::data($this->service->accept(self::ids([$open]), $this->users['druck']));
-                self::data($this->service->print(self::ids([$open]), $this->users['druck']));
+                self::assertSame(200, $this->service->print(self::ids([$open]), $this->users['druck'])->getStatusCode());
                 self::data($this->service->printed(self::ids([$open]), $this->users['druck']));
                 self::data($this->service->ship(self::ids([$open]), $this->users['druck']));
                 self::data($this->shop->received(self::D1, $open, $this->users['mw']));
@@ -610,7 +610,73 @@ final class LabelOrderIntegrationTest extends TestCase
                 $this->orders->setEnabled(true, '', $this->users['mw']);
             }
             self::data($this->checkout('Bern', 1300), 201);
-            self::assertSame(['ousloadmin', 'ouslomw'], $this->conn->fetchFirstColumn("SELECT actor_user_id FROM log_dep_material WHERE action = 'label_service.changed' ORDER BY id"));
+            self::assertEqualsCanonicalizing(['ousloadmin', 'ouslomw'], $this->conn->fetchFirstColumn("SELECT actor_user_id FROM log_dep_material WHERE action = 'label_service.changed'"));
+        });
+    }
+
+    /** «Nur zugewiesene Aufträge»: sieht, druckt und versendet nur Eigenes, ohne Preise; das Department erfährt keinen Namen. */
+    public function testAssignedPrinterSeesOnlyOwnOrders(): void
+    {
+        $this->withShop(function (): void {
+            foreach (['printer' => LabelOrderService::PRINTER_ROLE, 'other' => LabelOrderService::PRINTER_ROLE] as $key => $role) {
+                $this->conn->executeStatement("INSERT INTO profile (id,email,first_name,last_name,roles,created_at,updated_at) VALUES (?,?,'Paula',?,?,now(),now())", ['oprlo' . $key, "lo-$key@example.org", $key, json_encode([$role])]);
+                $this->conn->executeStatement("INSERT INTO \"user\" (id,profile_id,state,password,email_verified,created_at,updated_at) VALUES (?,?,'active','pw',true,now(),now())", ['ouslo' . $key, 'oprlo' . $key]);
+                $this->conn->executeStatement("INSERT INTO membership (user_id,department_id,role,is_primary) VALUES (?,?,'dep-mw',true)", ['ouslo' . $key, self::D2]);
+                $this->users[$key] = $this->em->find(User::class, 'ouslo' . $key);
+            }
+            [$mine, $foreign] = [self::data($this->order(), 201)['id'], self::data($this->order(), 201)['id']];
+            // Katalogpreis zum Zeitpunkt der Bestellung (Entscheid PO, 2026-12-30): Neue Preise ändern keine bestehende Bestellung, der Preis im Body einer Aktion zählt nicht.
+            $price = $this->conn->fetchOne('SELECT price_cents FROM label_order WHERE id = ?', [$mine]);
+            self::data($this->service->saveProduct(self::json(['name' => 'Teurer', 'size' => '50x25', 'prices' => [['quantity' => 3, 'price_cents' => 99900]], 'shipping_cents' => 5000, 'active' => true]), $this->users['druck'], $this->product));
+            $assign = fn (array $ids, ?string $to, string $by = 'druck'): Response => $this->service->assign(self::ids($ids, ['user_id' => $to]), $this->users[$by]);
+            self::data($assign([$mine], 'ousloprinter'), 409);
+            self::data($this->service->accept(self::ids([$mine, $foreign], ['price_cents' => 1]), $this->users['druck']));
+            self::data($assign([$mine], 'ouslomw'), 400);
+            self::data($assign([$mine], 'ousloprinter', 'printer'), 403);
+            $mails = (int) $this->conn->fetchOne('SELECT COUNT(*) FROM log_system_mail');
+            self::data($assign([$mine], 'ousloprinter'));
+            self::data($assign([$mine], 'ousloprinter'));
+            self::assertSame($mails + 1, (int) $this->conn->fetchOne('SELECT COUNT(*) FROM log_system_mail'), 'Ein zweiter Klick meldet nichts');
+            self::assertSame([self::D2], $this->conn->fetchFirstColumn("SELECT department_id FROM inbox_message WHERE recipient_user_id = 'ousloprinter'"));
+
+            $view = self::data($this->service->overview(Request::create('/?tab=print'), $this->users['printer']));
+            self::assertSame([$mine], array_column($view['groups'][0]['orders'], 'id'));
+            self::assertSame([0, 1, [], [], null], [$view['counts']['new'], $view['counts']['print'], $view['products'], $view['people'], $view['service']]);
+            self::assertSame([], array_intersect(['price_cents', 'shipping_cents', 'paid_at', 'assigned_to'], array_keys($view['groups'][0]['orders'][0])));
+            self::assertSame(['count' => 1], self::data($this->service->count($this->users['printer'])));
+            self::assertSame(['count' => 0], self::data($this->service->count($this->users['other'])));
+
+            // Fremde Aufträge gibt es für diese Person nicht, auch nicht zusammen mit eigenen.
+            foreach ([[$foreign], [$mine, $foreign]] as $ids) {
+                self::data($this->service->print(self::ids($ids), $this->users['printer']), 404);
+                self::data($this->service->printed(self::ids($ids), $this->users['printer']), 404);
+                self::data($this->service->ship(self::ids($ids), $this->users['printer']), 404);
+                self::data($this->service->labels(self::ids($ids), $this->users['printer']), 404);
+            }
+            self::data($this->service->codes($foreign, new Request(), $this->users['printer']), 404);
+            self::data($this->service->misprint($foreign, self::json(['code' => 'x']), $this->users['printer']), 404);
+            self::data($this->service->accept(self::ids([$mine]), $this->users['printer']), 403);
+            self::data($this->service->cancel($mine, $this->users['printer']), 403);
+            self::data($this->service->paid($mine, self::json(['paid' => true]), $this->users['printer']), 403);
+            self::data($this->service->saveProduct(self::json([]), $this->users['printer']), 403);
+            self::data($this->service->settings(self::json(['enabled' => false]), $this->users['printer']), 403);
+
+            $filter = fn (string $assigned): array => array_column(self::data($this->service->overview(Request::create('/?tab=print&assigned=' . $assigned), $this->users['druck']))['groups'][0]['orders'] ?? [], 'id');
+            self::assertSame([[], [$foreign]], [$filter('me'), $filter('none')]);
+
+            self::assertSame(200, $this->service->print(self::ids([$mine]), $this->users['printer'])->getStatusCode());
+            self::data($this->service->printed(self::ids([$mine], ['price_cents' => 1]), $this->users['printer']));
+            self::assertSame($price, $this->conn->fetchOne('SELECT price_cents FROM label_order WHERE id = ?', [$mine]));
+            self::assertArrayNotHasKey('price_cents', self::data($this->service->ship(self::ids([$mine]), $this->users['printer']))['orders'][0]);
+            $shop = array_column(self::data($this->shop->show(self::D1, $this->users['mw']))['orders'], null, 'id')[$mine];
+            self::assertNotNull($shop['assigned_at']);
+            self::assertArrayNotHasKey('assigned_to', $shop);
+
+            // Entzogene Freigabe: Offenes geht zurück, Erledigtes bleibt stehen.
+            self::data($assign([$foreign], 'ousloprinter'));
+            $this->orders->releaseAssignments('ousloprinter');
+            $this->em->flush();
+            self::assertSame([$foreign => null, $mine => 'ousloprinter'], array_replace([$foreign => null, $mine => null], $this->conn->fetchAllKeyValue('SELECT id, assigned_user_id FROM label_order')));
         });
     }
 
@@ -647,7 +713,7 @@ final class LabelOrderIntegrationTest extends TestCase
 
             // Die Freigabe sieht nur, was sie zum Drucken und Versenden braucht.
             self::assertSame(
-                ['id', 'number', 'product_name', 'size', 'quantity', 'copies', 'codes', 'named', 'price_cents', 'shipping_cents', 'address', 'status', 'created_at', 'accepted_at', 'printed_at', 'shipped_at', 'received_at', 'paid_at', 'cancelled_at', 'free', 'unprinted'],
+                ['id', 'number', 'product_name', 'size', 'quantity', 'copies', 'codes', 'named', 'price_cents', 'shipping_cents', 'address', 'status', 'created_at', 'accepted_at', 'assigned_at', 'printed_at', 'shipped_at', 'received_at', 'paid_at', 'cancelled_at', 'free', 'unprinted', 'assigned_to'],
                 array_keys(self::data($this->service->overview(new Request(), $this->users['druck']))['groups'][0]['orders'][0]),
             );
         });

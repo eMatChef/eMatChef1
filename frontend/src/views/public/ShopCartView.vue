@@ -6,8 +6,8 @@
       <p v-for="entry in done" :key="entry.provider">
         <strong>{{ entry.name }}</strong><br>
         {{ t(`shopCart.${entry.provider === 'labels' ? 'ordered' : entry.numbers.length ? 'requested' : 'reserved'}`, { numbers: entry.numbers.join(', '), days: 7 }) }}
-        <RouterLink v-if="entry.provider.startsWith('supplier:')" :to="{ path: '/shop', query: { area: 'suppliers', tab: 'orders', department: departmentId } }">{{ t('shopCart.toRequests') }}</RouterLink>
       </p>
+      <RouterLink v-if="departmentId && done.some((entry) => entry.numbers.length)" to="/shop/orders" data-testid="shop-cart-to-orders">{{ t('shopCart.toOrders') }}</RouterLink>
     </div>
 
     <ESelect

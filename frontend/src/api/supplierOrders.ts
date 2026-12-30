@@ -26,6 +26,7 @@ export interface SupplierOrder {
   note: string | null
   reply: string | null
   delivery_id: string | null
+  delivery_status: 'draft' | 'submitted' | 'imported' | 'cancelled' | null
   created_at: string
 }
 
@@ -33,7 +34,7 @@ const departmentUrl = (id: string) => `/api/departments/${encodeURIComponent(id)
 const companyUrl = (id: string) => `/api/supplier-companies/${encodeURIComponent(id)}/orders`
 
 export const getDepartmentOrders = async (departmentId: string) => (await apiClient.get<{ orders: SupplierOrder[] }>(departmentUrl(departmentId))).data.orders
-/** `totalCents` ist das angezeigte Total: Hat die Firma inzwischen neu gerechnet, lehnt der Server ab. */
+/** `totalCents` ist das angezeigte Total: Weicht es ab, lehnt der Server ab. */
 export const acceptOrder = async (departmentId: string, id: string, totalCents: number) => (await apiClient.post<{ orders: SupplierOrder[] }>(`${departmentUrl(departmentId)}/${id}/accept`, { total_cents: totalCents })).data.orders
 export const cancelOrder = async (departmentId: string, id: string) => (await apiClient.post<{ orders: SupplierOrder[] }>(`${departmentUrl(departmentId)}/${id}/cancel`)).data.orders
 
