@@ -79,7 +79,7 @@ class MaterialQrPdfService
 
     private function renderCell(MaterialQrExportRow $row): string
     {
-        $qrDataUri = $this->buildQrDataUri($row->publicUrl);
+        $qrDataUri = self::qrDataUri($row->publicUrl);
 
         return '<div class="card">'
             . '<img src="' . $qrDataUri . '" alt="QR" class="qr" />'
@@ -90,7 +90,7 @@ class MaterialQrPdfService
             . '</div>';
     }
 
-    private function buildQrDataUri(string $url): string
+    public static function qrDataUri(string $url): string
     {
         $result = (new Builder())->build(
             data: $url,

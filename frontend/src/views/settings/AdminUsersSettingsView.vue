@@ -127,6 +127,13 @@
                 :hint="t('settings.adminUsers.fields.helpEditorHint')"
                 persistent-hint
               />
+              <ECheckbox
+                v-if="isSuperAdminEditor"
+                v-model="editForm.label_service"
+                :label="t('settings.adminUsers.fields.labelService')"
+                :hint="t('settings.adminUsers.fields.labelServiceHint')"
+                persistent-hint
+              />
             </div>
           </div>
         </details>
@@ -269,6 +276,7 @@ interface EditForm {
   global_admin_role: GlobalAdminRole
   admin_capabilities: AdminCapabilities
   help_editor: boolean
+  label_service: boolean
   memberships: EditableMembership[]
 }
 
@@ -439,6 +447,7 @@ async function openEditModal(userId: string) {
         normalizeAdminCapabilities(detail.admin_capabilities_stored ?? detail.admin_capabilities, globalRole)
       ),
       help_editor: detail.help_editor === true,
+      label_service: detail.label_service === true,
       memberships: detail.memberships.map((membership) => ({
         local_id: `${membership.department_id}-${Math.random().toString(36).slice(2, 8)}`,
         department_id: membership.department_id,
@@ -522,6 +531,7 @@ async function saveUser() {
     }
 
     if (isSuperAdminEditor.value) {
+      payload.label_service = editForm.value.label_service
       payload.global_admin_role = editForm.value.global_admin_role
       payload.admin_capabilities =
         editForm.value.global_admin_role !== 'none'

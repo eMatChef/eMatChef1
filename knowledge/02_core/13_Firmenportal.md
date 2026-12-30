@@ -20,7 +20,8 @@ Firmen (Lieferanten, Reparaturbetriebe) arbeiten mit eigenem Firmenkonto in eMat
 | --- | --- | --- |
 | Katalog, Material-Vorlagen, globale Freigabe | `IMPLEMENTIERT` | `SupplierCatalogItemController`, `SupplierMaterialTemplateController`, `SupplierGlobalReviewController` (`/api/admin/supplier-global-review`) |
 | Lieferungen/Übergaben mit Seriennummern, Import durch den MW | `IMPLEMENTIERT` | `SupplierDeliveryController`, `DepartmentSupplierDeliveryController` (`/api/departments/{id}/supplier-deliveries/{deliveryId}/import`) |
-| Shop für den MW (Katalog und Vorlagen importieren) | `IMPLEMENTIERT` | `DepartmentSupplierShopController` (`/api/departments/{id}/supplier-shop`) |
+| Shop für `mw`/`dc` (Katalog, Vorlagen, Übergaben, Merkliste) auf `shop.ematchef.ch`, nur angemeldet (Entscheid PO, 2026-12-30); kein Menüpunkt in der App. Bei mehreren berechtigten Departments Auswahl; sie steht nur in der Adresse und ändert das gemerkte Department der App nicht | `IMPLEMENTIERT` | `ShopHomeView`, `components/supplier/SupplierShopPanel.vue`, `DepartmentSupplierShopController` (`/api/departments/{id}/supplier-shop`) |
+| Hinweis an das Department, dass eine Übergabe wartet | fehlt: weder Nachricht noch E-Mail; offene Übergaben zeigt nur der Reiter im Shop | – |
 | Reparaturen: Werkstatt-Ticket an Firma, Datenminimierung | `IMPLEMENTIERT` | `SupplierRepairController`, `Service/Supplier/SupplierRepairTicketService` (Firma sieht Material, Schaden, Fotos, Kontakt; keine Aktivität, keine Teilnehmenden) |
 | Nur aktive Firmen mit `repairs` erhalten Aufträge | `IMPLEMENTIERT` (PR #441) | `DepartmentSupplierShopController` `/repair-companies`, `WorkshopController` |
 | Firmen-API für Firmen mit eigenem Tool, Zugriffsschlüssel je Firma ([docs/supplier/firmen-api.md](../../docs/supplier/firmen-api.md)) | `IMPLEMENTIERT` (#433) | `PublicSupplierApiController`, `SupplierApiKeyService` |

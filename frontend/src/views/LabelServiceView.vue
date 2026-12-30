@@ -1,0 +1,446 @@
+<template>
+  <div class="label-service">
+    <header>
+      <h1>{{ t('labelService.title') }}</h1>
+      <p class="muted">{{ t('labelService.description') }}</p>
+    </header>
+
+    <ESubTabs :model-value="tab" :items="tabs" :aria-label="t('labelService.title')" @update:model-value="selectTab" />
+
+    <ELoadingState v-if="loading" variant="inline" :message="t('common.loading')" />
+    <p v-else-if="loadError" class="error" role="alert">{{ loadError }}</p>
+    <template v-else>
+      <section v-if="tab !== 'products'" class="orders">
+        <div class="filters">
+          <ESearchField v-model="search" :label="t('labelService.search')" class="filters__search" />
+          <ECheckbox v-if="tab === 'shipped'" v-model="unpaidOnly" :label="t('labelShop.unpaid')" hide-details />
+        </div>
+        <p v-if="groups.length === 0" class="muted">{{ t(search ? 'labelService.searchEmpty' : 'labelService.ordersEmpty') }}</p>
+        <section v-for="group in groups" :key="group.department_id" class="group" :data-testid="`label-group-${group.department_id}`">
+          <div class="summary">
+            <button type="button" class="toggle" :aria-expanded="isOpen(group)" @click="openGroups[group.department_id] = !isOpen(group)">
+              <v-icon :icon="isOpen(group) ? 'mdi-chevron-down' : 'mdi-chevron-right'" size="22" aria-hidden="true" />
+              <span class="toggle__main">
+                <strong>{{ group.department_name }}</strong>
+                <span class="muted">{{ t('labelService.groupOrders', group.orders.length) }} · {{ t('labelService.groupLabels', { count: group.labels }) }}</span>
+              </span>
+            </button>
+            <EButton
+              v-for="action in groupActions(group)"
+              :key="action.label"
+              variant="primary"
+              size="small"
+              :loading="busyId === group.department_id"
+              @click="action.run()"
+            >
+              {{ action.label }}
+            </EButton>
+          </div>
+          <p v-if="tab !== 'done' && addresses(group).length > 1" class="warning" role="note">
+            <v-icon icon="mdi-map-marker-alert-outline" size="18" aria-hidden="true" /> {{ t('labelService.mixedAddresses', { count: addresses(group).length }) }}
+          </p>
+          <ul v-if="isOpen(group)" class="list">
+            <li v-for="order in group.orders" :key="order.id" class="card" :data-testid="`label-order-${order.id}`">
+              <div class="summary">
+                <button type="button" class="toggle" :aria-expanded="openIds.has(order.id)" @click="toggle(order.id)">
+                  <v-icon :icon="openIds.has(order.id) ? 'mdi-chevron-down' : 'mdi-chevron-right'" size="20" aria-hidden="true" />
+                  <span class="toggle__main">
+                    <strong>{{ order.number }}</strong>
+                    <span class="muted">{{ amountText(order) }} · {{ order.product_name }} · {{ formatDate(order.created_at) }}</span>
+                  </span>
+                  <span class="status">{{ t(`labelShop.status.${order.status}`) }}</span>
+                  <span v-if="order.status !== 'cancelled'" class="status" :class="order.paid_at ? 'status--paid' : 'status--unpaid'">{{ t(order.paid_at ? 'labelShop.paid' : 'labelShop.unpaid') }}</span>
+                </button>
+                <EButton v-if="mainAction(order)" variant="primary" size="small" :loading="busyId === order.id" @click="mainAction(order)?.run()">{{ mainAction(order)?.label }}</EButton>
+              </div>
+              <div v-if="openIds.has(order.id)" class="details">
+                <div>
+                  <h3>{{ t('labelShop.address') }}</h3>
+                  <p class="address">{{ order.address }}</p>
+                  <h3>{{ t('labelService.product') }}</h3>
+                  <p>{{ order.product_name }}, {{ sizeText(order.size) }}</p>
+                  <p>{{ amountText(order) }}</p>
+                  <p v-if="order.copies > 1"><strong>{{ t('labelService.packSets', { copies: order.copies }) }}</strong></p>
+                  <p>{{ t('labelShop.price') }} {{ formatCents(order.price_cents) }}, {{ t('labelShop.shipping') }} {{ formatCents(order.shipping_cents) }}</p>
+                </div>
+                <div>
+                  <h3>{{ t('labelShop.history') }}</h3>
+                  <LabelOrderHistory :order="order" />
+                </div>
+                <div class="actions">
+                  <EButton v-if="order.status === 'submitted'" variant="secondary" size="small" :loading="busyId === order.id" @click="cancel(order)">{{ t('labelService.cancel') }}</EButton>
+                  <template v-if="['accepted', 'shipped'].includes(order.status) && order.free > order.unprinted">
+                    <EButton variant="secondary" size="small" :loading="busyId === order.id" @click="print(order, true)">{{ t('publicCodeBlocks.reprint') }}</EButton>
+                    <EButton v-if="order.status === 'accepted'" variant="secondary" size="small" @click="openMisprint(order)">{{ t('publicCodeBlocks.misprint') }}</EButton>
+                  </template>
+                  <EButton v-if="order.status !== 'cancelled'" variant="secondary" size="small" :loading="busyId === order.id" @click="togglePaid(order)">
+                    {{ t(order.paid_at ? 'labelService.markUnpaid' : 'labelService.markPaid') }}
+                  </EButton>
+                </div>
+              </div>
+            </li>
+          </ul>
+        </section>
+        <EButton v-if="more" variant="secondary" :loading="loadingMore" @click="loadMore">{{ t('labelService.more') }}</EButton>
+      </section>
+
+      <section v-else>
+        <div class="row">
+          <h2>{{ t('labelService.products') }}</h2>
+          <EButton variant="secondary" size="small" @click="openProduct(null)">{{ t('labelService.productAdd') }}</EButton>
+        </div>
+        <p v-if="products.length === 0" class="muted">{{ t('labelService.productsEmpty') }}</p>
+        <ul class="list">
+          <li v-for="product in products" :key="product.id" class="card row">
+            <div>
+              <strong>{{ product.name }}</strong> · {{ sizeText(product.size) }}
+              <span class="status">{{ t(product.active ? 'labelService.active' : 'labelService.inactive') }}</span>
+              <span class="muted meta">{{ product.prices.map((p) => `${p.quantity}: ${formatCents(p.price_cents)}`).join(' · ') }}</span>
+              <span class="muted meta">{{ t('labelShop.shipping') }}: {{ formatCents(product.shipping_cents) }}</span>
+            </div>
+            <EButton variant="secondary" size="small" @click="openProduct(product)">{{ t('common.edit') }}</EButton>
+          </li>
+        </ul>
+      </section>
+    </template>
+
+    <MisprintDialog v-model="misprintOpen" :loading="busyId === misprintId" :copies="misprintCopies" @submit="replaceMisprint" />
+
+    <EDialog v-model="productOpen" :title="t('labelService.product')" :max-width="520">
+      <div class="form">
+        <ETextField v-model="form.name" :label="t('labelService.name')" maxlength="120" hide-details />
+        <ESelect v-model="form.size" :items="sizeItems" :label="t('publicCodeBlocks.size')" hide-details />
+        <div v-for="(price, index) in form.prices" :key="index" class="price-row">
+          <ETextField v-model="price.quantity" type="number" min="1" max="1000" :label="t('labelShop.quantity')" hide-details />
+          <ETextField v-model="price.francs" type="number" min="0" step="0.05" :label="t('labelService.priceFrancs')" hide-details />
+          <EButton variant="secondary" size="small" :disabled="form.prices.length === 1" :aria-label="t('labelService.priceRemove')" @click="form.prices.splice(index, 1)">
+            <v-icon icon="mdi-close" size="18" />
+          </EButton>
+        </div>
+        <EButton variant="secondary" size="small" @click="form.prices.push({ quantity: '', francs: '' })">{{ t('labelService.priceAdd') }}</EButton>
+        <ETextField v-model="form.shipping" type="number" min="0" step="0.05" :label="t('labelService.shippingFrancs')" hide-details />
+        <ECheckbox v-model="form.active" :label="t('labelService.offer')" hide-details />
+      </div>
+      <template #actions>
+        <EButton variant="secondary" @click="productOpen = false">{{ t('common.cancel') }}</EButton>
+        <EButton variant="primary" :loading="busyId === PRODUCT_BUSY" :disabled="!canSaveProduct" @click="saveProduct">{{ t('common.save') }}</EButton>
+      </template>
+    </EDialog>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useRoute, useRouter } from 'vue-router'
+import {
+  cancelLabelOrder,
+  formatCents,
+  getLabelService,
+  LABEL_SERVICE_TABS,
+  newLabelOrders,
+  printLabelOrders,
+  replaceMisprintedOrderCode,
+  runLabelOrderAction,
+  saveLabelProduct,
+  setLabelOrderPaid,
+  type LabelProduct,
+  type LabelServiceGroup,
+  type LabelServiceOrder,
+  type LabelServiceTab,
+} from '@/api/labelShop'
+import { BLANK_LABEL_SIZES, LABEL_PRINT_BATCH, saveLabelPdf, type BlankLabelSize } from '@/api/publicCodeBlocks'
+import { EButton, ECheckbox, EDialog, ESearchField, ESelect, ESubTabs, ETextField } from '@/components/form/base'
+import MisprintDialog from '@/components/labels/MisprintDialog.vue'
+import LabelOrderHistory from '@/components/supplier/LabelOrderHistory.vue'
+import ELoadingState from '@/components/layout/ELoadingState.vue'
+import { useConfirm } from '@/composables/useConfirm'
+import { useToast } from '@/composables/useToast'
+
+/** Etikettenservice: Aufträge je Arbeitsschritt in einem Reiter, nach Department gruppiert; Produkte und Preise. Zugang prüft der Router und das Backend. */
+const PRODUCT_BUSY = 'product'
+const { t } = useI18n()
+const route = useRoute()
+const router = useRouter()
+const toast = useToast()
+const { confirm } = useConfirm()
+
+const loading = ref(true)
+const loadError = ref('')
+const busyId = ref('')
+const groups = ref<LabelServiceGroup[]>([])
+/** Von Hand auf- oder zugeklappt; sonst ist nur eine Gruppe mit einem einzigen Auftrag offen. */
+const openGroups = reactive<Record<string, boolean>>({})
+const counts = ref<Record<LabelServiceTab, number> | null>(null)
+const more = ref(false)
+const loadingMore = ref(false)
+const search = ref('')
+const unpaidOnly = ref(false)
+const openIds = ref(new Set<string>())
+const products = ref<LabelProduct[]>([])
+const misprintOpen = ref(false)
+const misprintId = ref('')
+const misprintCopies = ref(1)
+const productOpen = ref(false)
+const form = reactive({
+  id: null as string | null,
+  name: '',
+  size: '50x25' as BlankLabelSize,
+  prices: [] as { quantity: string | number; francs: string | number }[],
+  shipping: '' as string | number,
+  active: false,
+})
+
+const tab = computed<LabelServiceTab | 'products'>(() => (
+  [...LABEL_SERVICE_TABS, 'products' as const].find((value) => value === route.query.tab) ?? 'new'
+))
+const tabs = computed(() => [
+  ...LABEL_SERVICE_TABS.map((value) => ({ value, label: t(`labelService.tabs.${value}`, { count: counts.value?.[value] ?? 0 }), testid: `label-tab-${value}` })),
+  { value: 'products', label: t('labelService.products'), testid: 'label-tab-products' },
+])
+const selectTab = (value: string) => router.replace({ query: { ...route.query, tab: value } })
+
+function toggle(id: string): void {
+  if (!openIds.value.delete(id)) openIds.value.add(id)
+}
+
+const isOpen = (group: LabelServiceGroup) => openGroups[group.department_id] ?? group.orders.length === 1
+const addresses = (group: LabelServiceGroup) => [...new Set(group.orders.map((order) => order.address))]
+const amountText = (order: LabelServiceOrder) => t(order.copies > 1 ? 'labelShop.amountCopies' : 'labelShop.amount', { labels: order.quantity, copies: order.copies, codes: order.codes })
+
+const sizeText = (size: string) => `${size.replace('x', ' × ')} mm`
+const sizeItems = BLANK_LABEL_SIZES.map((value) => ({ value, title: sizeText(value) }))
+const formatDate = (iso: string) => new Date(iso).toLocaleDateString('de-CH')
+const toCents = (francs: string | number) => Math.round(Number(francs) * 100)
+const isAmount = (value: string | number) => String(value).trim() !== '' && Number(value) >= 0
+
+const canSaveProduct = computed(() =>
+  form.name.trim() !== '' && isAmount(form.shipping) && form.prices.every((p) => Number.isInteger(Number(p.quantity)) && Number(p.quantity) > 0 && isAmount(p.francs)),
+)
+
+function errorText(e: unknown): string {
+  return (e as { response?: { data?: { error?: string } } }).response?.data?.error || t('labelShop.error')
+}
+
+let request = 0
+/** Lädt den Reiter neu; `limit` hält nach einer Aktion die schon geladenen Departments. */
+async function load(limit?: number): Promise<void> {
+  const current = ++request
+  try {
+    const data = await getLabelService(params({ limit }))
+    if (current !== request) return
+    groups.value = data.groups
+    counts.value = data.counts
+    more.value = data.more
+    if (!search.value) newLabelOrders.value = data.counts.new
+    products.value = data.products
+    loadError.value = ''
+  } catch (e) {
+    if (current === request) loadError.value = errorText(e)
+  } finally {
+    if (current === request) loading.value = false
+  }
+}
+
+const params = (page: { offset?: number; limit?: number }) => ({
+  tab: tab.value === 'products' ? 'new' as const : tab.value,
+  q: search.value || undefined,
+  unpaid: tab.value === 'shipped' && unpaidOnly.value ? 1 as const : undefined,
+  ...page,
+})
+
+async function loadMore(): Promise<void> {
+  const current = request
+  loadingMore.value = true
+  try {
+    const data = await getLabelService(params({ offset: groups.value.length }))
+    if (current !== request) return
+    groups.value.push(...data.groups.filter((group) => !groups.value.some((known) => known.department_id === group.department_id)))
+    more.value = data.more
+  } catch (e) {
+    toast.error(errorText(e))
+  } finally {
+    loadingMore.value = false
+  }
+}
+
+async function run(id: string, action: () => Promise<void>): Promise<void> {
+  if (busyId.value) return
+  busyId.value = id
+  try {
+    await action()
+    await load(Math.max(25, groups.value.length))
+  } catch (e) {
+    toast.error(errorText(e))
+  } finally {
+    busyId.value = ''
+  }
+}
+
+type Action = { label: string; run: () => unknown }
+
+const act = (busy: string, ids: string[], action: 'accept' | 'printed' | 'ship', mixedAddresses = false) => run(busy, async () => {
+  await runLabelOrderAction(ids, action, mixedAddresses)
+  toast.success(t(`labelService.done.${action}`))
+})
+
+const printLabel = (labels: number, total: number) => (labels > LABEL_PRINT_BATCH || labels < total
+  ? t('labelService.printPart', { count: labels })
+  : t('labelService.print'))
+
+/** Der nächste Arbeitsschritt steht direkt in der Zeile. */
+function mainAction(order: LabelServiceOrder): Action | null {
+  const ids = [order.id]
+  if (order.status === 'submitted') return { label: t('labelService.accept'), run: () => act(order.id, ids, 'accept') }
+  if (order.unprinted > 0) return { label: printLabel(order.unprinted * order.copies, order.quantity), run: () => print(order, false) }
+  if (order.status !== 'accepted') return null
+  return order.printed_at
+    ? { label: t('labelService.ship'), run: () => act(order.id, ids, 'ship') }
+    : { label: t('labelService.markPrinted'), run: () => act(order.id, ids, 'printed') }
+}
+
+/** Derselbe Schritt für alle Aufträge der Gruppe; ein PDF je Etikettengrösse. */
+function groupActions(group: LabelServiceGroup): Action[] {
+  if (group.orders.length < 2) return []
+  const busy = group.department_id
+  const ids = group.orders.map((order) => order.id)
+  if (tab.value === 'new') return [{ label: t('labelService.acceptAll'), run: () => act(busy, ids, 'accept') }]
+  if (tab.value !== 'print' && tab.value !== 'ship') return []
+  const open = group.orders.filter((order) => order.unprinted > 0)
+  if (open.length) {
+    const sizes = [...new Set(open.map((order) => order.size))]
+    return sizes.map((size) => {
+      const same = open.filter((order) => order.size === size)
+      const labels = same.reduce((sum, order) => sum + order.unprinted * order.copies, 0)
+      return {
+        label: t('labelService.printAll', { size: sizeText(size), count: labels }),
+        run: () => run(busy, async () => saveLabelPdf(await printLabelOrders(same.map((order) => order.id), false), same.map((order) => order.number).slice(0, 3).join('_'))),
+      }
+    })
+  }
+  return tab.value === 'print'
+    ? [{ label: t('labelService.markAllPrinted'), run: () => act(busy, ids, 'printed') }]
+    : [{ label: t('labelService.shipAll'), run: () => shipAll(group) }]
+}
+
+async function shipAll(group: LabelServiceGroup): Promise<void> {
+  const different = addresses(group)
+  if (different.length > 1) {
+    const ok = await confirm({
+      title: t('labelService.shipAll'),
+      message: t('labelService.shipMixedText', { count: different.length, addresses: different.map((address) => address.replace(/\n/g, ', ')).join(' / ') }),
+      confirmText: t('labelService.shipAll'),
+      variant: 'warning',
+    })
+    if (!ok) return
+  }
+  await act(group.department_id, group.orders.map((order) => order.id), 'ship', different.length > 1)
+}
+const togglePaid = (order: LabelServiceOrder) => run(order.id, () => setLabelOrderPaid(order.id, !order.paid_at))
+
+async function cancel(order: LabelServiceOrder): Promise<void> {
+  const ok = await confirm({
+    title: t('labelService.cancel'),
+    message: t('labelService.cancelText', { number: order.number }),
+    confirmText: t('labelService.cancel'),
+    variant: 'warning',
+  })
+  if (!ok) return
+  await run(order.id, async () => {
+    await cancelLabelOrder(order.id)
+    toast.success(t('labelService.done.cancel'))
+  })
+}
+
+async function print(order: LabelServiceOrder, reprint: boolean): Promise<void> {
+  if (reprint) {
+    const ok = await confirm({
+      title: t('publicCodeBlocks.reprint'),
+      message: t('publicCodeBlocks.reprintText', { count: order.free }),
+      confirmText: t('publicCodeBlocks.reprint'),
+      variant: 'warning',
+    })
+    if (!ok) return
+  }
+  await run(order.id, async () => saveLabelPdf(await printLabelOrders([order.id], reprint), order.number))
+}
+
+function openMisprint(order: LabelServiceOrder): void {
+  misprintId.value = order.id
+  misprintCopies.value = order.copies
+  misprintOpen.value = true
+}
+
+const replaceMisprint = (code: string) => run(misprintId.value, async () => {
+  await replaceMisprintedOrderCode(misprintId.value, code)
+  misprintOpen.value = false
+  toast.success(t('publicCodeBlocks.misprintDone'))
+})
+
+function openProduct(product: LabelProduct | null): void {
+  Object.assign(form, {
+    id: product?.id ?? null,
+    name: product?.name ?? '',
+    size: product?.size ?? '50x25',
+    prices: product?.prices.map((p) => ({ quantity: p.quantity, francs: (p.price_cents / 100).toFixed(2) })) ?? [{ quantity: 100, francs: '' }],
+    shipping: product ? (product.shipping_cents / 100).toFixed(2) : '',
+    active: product?.active ?? true,
+  })
+  productOpen.value = true
+}
+
+const saveProduct = () => run(PRODUCT_BUSY, async () => {
+  await saveLabelProduct(form.id, {
+    name: form.name.trim(),
+    size: form.size,
+    prices: form.prices.map((p) => ({ quantity: Number(p.quantity), price_cents: toCents(p.francs) })),
+    shipping_cents: toCents(form.shipping),
+    active: form.active,
+  })
+  productOpen.value = false
+})
+
+watch([tab, unpaidOnly], () => {
+  if (tab.value === 'products' && counts.value) return
+  loading.value = true
+  void load()
+}, { immediate: true })
+let searchTimer: ReturnType<typeof setTimeout> | undefined
+watch(search, () => {
+  clearTimeout(searchTimer)
+  searchTimer = setTimeout(() => void load(), 300)
+})
+onBeforeUnmount(() => clearTimeout(searchTimer))
+</script>
+
+<style scoped>
+.label-service { display: flex; flex-direction: column; gap: 20px; max-width: 1100px; }
+.label-service h1 { margin: 0; font-size: 24px; }
+.label-service h2 { margin: 0 0 8px; font-size: 18px; }
+.muted { color: #6b7280; margin: 4px 0 0; }
+.error { color: #b91c1c; }
+.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.card { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 10px 14px; }
+.row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.filters { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+.filters__search { flex: 1 1 260px; max-width: 420px; }
+.orders { display: flex; flex-direction: column; align-items: stretch; gap: 14px; }
+.group { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid #e5e7eb; border-radius: 12px; background: #f9fafb; }
+.warning { margin: 0; color: #92400e; font-weight: 600; font-size: 14px; }
+.summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.toggle { flex: 1 1 280px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; padding: 4px; border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.toggle:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.toggle__main { flex: 1 1 200px; display: flex; flex-direction: column; min-width: 0; }
+.toggle__main .muted { margin: 0; font-size: 13px; }
+.status--paid { background: #dcfce7; color: #15803d; }
+.status--unpaid { background: #fef3c7; color: #92400e; }
+.details { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-top: 12px; padding-top: 12px; border-top: 1px solid #e5e7eb; }
+.details h3 { margin: 0 0 4px; font-size: 14px; }
+.details p { margin: 0 0 8px; }
+.meta { display: block; font-size: 13px; }
+.address { white-space: pre-line; }
+.status { padding: 2px 8px; border-radius: 999px; background: #dbeafe; color: #1d4ed8; font-size: 12px; font-weight: 600; }
+.actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
+.form { display: flex; flex-direction: column; gap: 12px; }
+.price-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: center; }
+</style>

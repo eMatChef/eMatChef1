@@ -14,7 +14,7 @@ import {
 } from '@/utils/appHomeRedirect'
 import { shouldProbeUserSession } from '@/api/unauthorizedRedirect'
 import { isDisplayHost } from '@/utils/displayHost'
-import { isShopHost } from '@/utils/shopHost'
+import { getShopHostUrl, isShopHost } from '@/utils/shopHost'
 import {
   applyDevicesHostRedirects,
   canAccessDevicesWarehouse,
@@ -410,14 +410,6 @@ function buildSettingsChildren(prefix: string): RouteRecordRaw[] {
         denyRedirectTo: { name: prefix + 'SettingsMyDepartment' },
       }
     },
-    {
-      path: 'supplier-deliveries',
-      redirect: (to) => ({
-        name: 'SupplierShop',
-        params: { departmentId: to.params.departmentId },
-        query: { tab: 'deliveries' },
-      }),
-    },
   ]
 }
 
@@ -433,7 +425,7 @@ const routes: RouteRecordRaw[] = [
     },
   },
   {
-    // Weiterverkaufs-Shop mit dem schlanken Kopf der QR-Seiten (Logo, Login bzw. Benutzer-Chip).
+    // Shop mit dem schlanken Kopf der QR-Seiten (Logo, Login bzw. Benutzer-Chip).
     path: '/shop',
     component: () => import('@/components/layout/ShopSiteLayout.vue'),
     meta: { requiresAuth: false },
@@ -449,13 +441,13 @@ const routes: RouteRecordRaw[] = [
         },
       },
       {
-        // Startseite des Shop-Hosts: die gerade offenen Shops zur Auswahl.
+        // Startseite des Shop-Hosts: offene Weiterverkäufe, angemeldet (mw/dc) auch Etiketten und Lieferanten.
         path: '',
         name: 'ShopHome',
         component: () => import('@/views/public/ShopHomeView.vue'),
         meta: {
           requiresAuth: false,
-          ...routeHead('shopPublic'),
+          ...routeHead('shopHome'),
         },
       },
       {
@@ -730,6 +722,19 @@ const routes: RouteRecordRaw[] = [
     },
   },
   {
+    path: '/etikettenservice',
+    component: () => import('@/components/layout/AppLayout.vue'),
+    meta: { requiresAuth: true, requiresLabelService: true },
+    children: [
+      {
+        path: '',
+        name: 'LabelService',
+        component: () => import('@/views/LabelServiceView.vue'),
+        meta: routeHead('labelService'),
+      },
+    ],
+  },
+  {
     path: '/site-inhalt',
     component: () => import('@/components/layout/AppLayout.vue'),
     meta: { requiresAuth: true, requiresSiteEditor: true },
@@ -881,6 +886,15 @@ const routes: RouteRecordRaw[] = [
             meta: {
               requiredRoles: ['superadmin', 'organisationschef', 'suborgchef'],
               ...routeHead('supplierCompaniesAdmin'),
+            }
+          },
+          {
+            path: 'public-code-blocks',
+            name: 'AdminPublicCodeBlocks',
+            component: () => import('@/views/PublicCodeBlocksAdminView.vue'),
+            meta: {
+              requiredRoles: ['superadmin'],
+              ...routeHead('publicCodeBlocks'),
             }
           },
           {
@@ -2205,15 +2219,6 @@ const routes: RouteRecordRaw[] = [
             ]
           },
           {
-            path: 'supplier-shop',
-            name: 'SupplierShop',
-            component: () => import('@/views/SupplierShopView.vue'),
-            meta: {
-              requirePermission: DP.SUPPLIER_SHOP_USE,
-              ...routeHead('supplierShop'),
-            },
-          },
-          {
             path: 'accounting',
             component: () => import('@/views/accounting/AccountingShellView.vue'),
             meta: {
@@ -2604,7 +2609,7 @@ async function handleAppOriginRouting(
 router.beforeEach(async (to, from, nextRaw) => {
   // Rückweg aus dem Identitäts-Verknüpfen übersteht Redirects dieser Navigation (siehe oauthReturnParams).
   const next = carryOAuthReturnParams(to, nextRaw)
-  // shop.-Host: ausschliesslich der öffentliche Shop (Startseite mit den offenen Shops, `/shop/{Anlass}`); alles andere führt zur Hauptseite.
+  // shop.-Host: ausschliesslich der Shop (Startseite, `/shop/{Anlass}`); alles andere führt zur Hauptseite.
   if (isShopHost()) {
     if (to.path === '/') {
       return next({ name: 'ShopHome', replace: true })
@@ -2626,6 +2631,14 @@ router.beforeEach(async (to, from, nextRaw) => {
       return next({ name: 'DisplayHome', replace: true })
     }
     return next()
+  }
+  // Der Shop erscheint nur auf seinem Host; ohne Subdomain (localhost) bleibt er hier.
+  if (to.path === '/shop' || to.path.startsWith('/shop/')) {
+    const shopUrl = getShopHostUrl(to.fullPath)
+    if (!shopUrl.startsWith(window.location.origin + '/')) {
+      window.location.replace(shopUrl)
+      return next(false)
+    }
   }
   if (applyQrHostRedirects(to)) {
     return next(false)
@@ -2722,10 +2735,13 @@ router.beforeEach(async (to, from, nextRaw) => {
     return next({ path: '/login', query: loginAuthRedirectQuery(to.fullPath) })
   }
 
-  if (to.meta.requiresSiteEditor && !canEditPublicSite()) {
+  if ((to.meta.requiresSiteEditor && !canEditPublicSite()) || (to.meta.requiresLabelService && !authStore.canRunLabelService)) {
     const id = authStore.activeDepartmentId || authStore.departments[0]?.department_id
     return next(id ? `/${id}` : '/dashboard')
   }
+
+  /** Seiten, die ohne Abteilung funktionieren; das Recht ist oben geprüft. */
+  const withoutDepartment = !!(to.meta.requiresSiteEditor || to.meta.requiresLabelService)
 
   // Falsche URL: /{departmentId}/admin-dashboard/... → /admin-dashboard/...
   if (to.params.departmentId && to.path.includes('/admin-dashboard')) {
@@ -2788,15 +2804,13 @@ router.beforeEach(async (to, from, nextRaw) => {
       } else if (authStore.isSupplierOnly && authStore.hasSupplierAccess) {
         const supplierHome = defaultSupplierPath()
         if (supplierHome && to.path !== supplierHome && !to.path.startsWith('/supplier/')) {
-          const siteEditorRoute = to.matched.some((r) => r.meta.requiresSiteEditor)
-          if (!(siteEditorRoute && canEditPublicSite())) {
+          if (!withoutDepartment) {
             return next(supplierHome)
           }
         }
       } else if (to.path !== '/pending-assignment' && !to.meta.devToolsOnly) {
-        const siteEditorRoute = to.matched.some((r) => r.meta.requiresSiteEditor)
-        if (siteEditorRoute && canEditPublicSite()) {
-          /* Webseiten-Editor ohne Abteilung (z. B. Superadmin) */
+        if (withoutDepartment) {
+          /* Webseiten-Editor und Etikettenservice ohne Abteilung (z. B. Superadmin) */
         } else if (to.meta.requiresAuth || isAuthEntryPath(to.path)) {
           const inviteLanding = departmentInviteLandingPath(to)
           if (inviteLanding) return next(inviteLanding)
@@ -2810,7 +2824,7 @@ router.beforeEach(async (to, from, nextRaw) => {
     const isAdminPath = to.path.startsWith('/admin-dashboard')
     if (
       !isAdminPath &&
-      !to.path.startsWith('/site-inhalt') &&
+      !withoutDepartment &&
       !to.path.startsWith('/supplier/') &&
       !to.path.startsWith('/connect-display/') &&
       !to.path.startsWith('/connect-device/') &&

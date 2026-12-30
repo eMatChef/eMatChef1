@@ -17,19 +17,56 @@
         </div>
         <template v-else>
           <ESelect
-            v-model="printerId"
+            :model-value="printerId"
             :label="t('printJob.printer')"
             :items="printerItems"
             hide-details
+            @update:model-value="pickPrinter"
           />
+          <template v-if="papers.length > 1 || isLabelPrinter">
+            <span class="field-picks__label">{{ paperLabel }}</span>
+            <div class="paper-grid">
+              <PrintMediaCard
+                v-for="item in papers"
+                :key="item.media_id"
+                :media="item.media"
+                :cut-length-mm="item.media_id === selectedLayout?.media_id ? item.media.is_continuous ? cutLength : null : item.sheet.label_height_mm"
+                :title="item.media.catalog_key === 'iso_a4' ? t('printJob.wholeA4') : item.media.name"
+                :extra="paperExtra(item)"
+                :selected="selectedLayout?.media_id === item.media_id"
+                :aria-pressed="selectedLayout?.media_id === item.media_id"
+                @select="layoutId = item.id"
+              />
+            </div>
+          </template>
+          <template v-if="isLabelPrinter && selectedLayout">
+            <label v-if="selectedLayout.media.is_continuous" class="start-field">
+              <span>{{ t('printJob.tapeLength', { min: MIN_CUT_LENGTH_MM, max: MAX_CUT_LENGTH_MM }) }}</span>
+              <input
+                :value="cutLength"
+                type="number"
+                :min="MIN_CUT_LENGTH_MM"
+                :max="MAX_CUT_LENGTH_MM"
+                @change="onCutLengthInput"
+              />
+            </label>
+            <p class="muted">{{ t('printJob.tapeDriverHint') }}</p>
+            <div v-if="canAdoptTape || canPropose" class="size-row">
+              <EButton v-if="canAdoptTape" variant="secondary" size="small" :loading="adopting" @click="adoptTape">
+                {{ t('printJob.tapeAdopt') }}
+              </EButton>
+              <router-link v-if="canPropose" class="setup-link" :to="addTapeTo" @click="store.close()">
+                {{ t('printJob.tapeMissing') }}
+              </router-link>
+            </div>
+          </template>
           <ESelect
+            v-if="layoutItems.length > 1"
             v-model="layoutId"
             :label="t('printJob.designPick')"
             :items="layoutItems"
-            :disabled="!printerId"
             hide-details
           />
-          <p v-if="printerId && layoutsForPrinter.length === 0" class="muted">{{ t('printJob.noLayouts') }}</p>
           <label v-if="selectedLayout && selectedLayout.cells.length > 1" class="start-field">
             <span>{{ t('tasksPrint.startCell') }}</span>
             <input
@@ -39,24 +76,58 @@
               :max="selectedLayout.cells.length"
             />
           </label>
-          <div class="design-picks">
-            <span class="field-picks__label">{{ t('printJob.styleTitle') }}</span>
-            <button
-              type="button"
-              class="design-chip"
-              :class="{ 'is-on': face.design === 'label' }"
-              @click="face.design = 'label'"
-            >
-              {{ t('printJob.designLabel') }}
-            </button>
-            <button
-              type="button"
-              class="design-chip"
-              :class="{ 'is-on': face.design === 'badge' }"
-              @click="face.design = 'badge'"
-            >
-              {{ t('printJob.designBadge') }}
-            </button>
+          <template v-if="selectedLayout">
+            <span id="print-style-label" class="field-picks__label">{{ t('printJob.styleTitle') }}</span>
+            <div class="style-grid" role="group" aria-labelledby="print-style-label">
+              <button
+                v-for="item in styleItems"
+                :key="item.value"
+                type="button"
+                class="style-card"
+                :class="{ 'is-on': item.on }"
+                :aria-pressed="item.on"
+                @click="pickStyle(item.value)"
+              >
+                <PrintStyleThumb :width="cellSize.w" :height="cellSize.h" :fields="item.fields" />
+                {{ t(`printJob.style.${item.value}`) }}
+              </button>
+            </div>
+            <p v-for="hint in sizeWarnings" :key="hint" class="warn" role="status">{{ hint }}</p>
+          </template>
+          <template v-if="fieldKeys.includes('title')">
+            <ESelect
+              v-if="items.length > 1"
+              v-model="textIndex"
+              :label="t('printJob.textEntry')"
+              :items="textItems"
+              hide-details
+            />
+            <ETextarea
+              v-model="texts[textIndex]"
+              :label="t('printJob.textLabel')"
+              :rows="1"
+              :maxlength="200"
+              auto-grow
+              hide-details
+            />
+            <ETextField
+              v-model="extraLine"
+              :label="t(items.length > 1 ? 'printJob.extraLineAll' : 'printJob.extraLine')"
+              :maxlength="100"
+              hide-details
+            />
+            <div class="size-row">
+              <p class="muted">{{ t('printJob.textHint') }}</p>
+              <EButton v-if="textChanged" variant="text" size="small" @click="resetTexts">
+                {{ t('printJob.textReset') }}
+              </EButton>
+            </div>
+            <p v-if="canQueue && extraLine" class="muted">{{ t('printJob.extraCartHint') }}</p>
+          </template>
+          <div v-if="face.design === 'label'" class="text-row">
+            <ESelect v-model="textStyle.size" :label="t('printJob.textSize')" :items="sizeItems" hide-details />
+            <ESelect v-model="textStyle.align" :label="t('printJob.textAlign')" :items="alignItems" hide-details />
+            <ECheckbox v-model="textStyle.bold" hide-details :label="t('printJob.textBold')" />
           </div>
           <div class="field-picks">
             <ECheckbox v-model="face.color" hide-details :label="t('printJob.designColor')" />
@@ -88,18 +159,19 @@
             {{ t('printJob.sheetHint') }}
           </p>
           <p v-if="continueHint" class="muted">{{ continueHint }}</p>
-          <p v-if="isBrotherQl" class="muted">{{ t('printJob.qlHint') }}</p>
-          <p v-else-if="selectedLayout" class="muted">{{ t('printJob.officeHint') }}</p>
+          <p v-if="selectedLayout" class="muted">{{ t('printJob.officeHint') }}</p>
         </template>
       </div>
       <PrintJobPreview
         v-if="selectedPrinter || selectedLayout"
         :printer="selectedPrinter"
         :layout="selectedLayout"
-        :items="items"
+        :items="jobItems"
+        :sample-index="textIndex"
+        :paper-title="paperLabel"
         :start-cell="startCell"
         :enabled-fields="fieldKeys"
-        :face="face"
+        :face="jobFace"
         :fields="jobFields"
         :editable="face.design === 'label'"
         :selected-field-id="selectedFieldId"
@@ -136,7 +208,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useToast } from '@/composables/useToast'
@@ -144,29 +216,60 @@ import EButton from '@/components/form/base/EButton.vue'
 import ECheckbox from '@/components/form/base/ECheckbox.vue'
 import EDialog from '@/components/form/base/EDialog.vue'
 import ESelect from '@/components/form/base/ESelect.vue'
+import ETextarea from '@/components/form/base/ETextarea.vue'
+import ETextField from '@/components/form/base/ETextField.vue'
 import ELoadingState from '@/components/layout/ELoadingState.vue'
+import PrintMediaCard from '@/components/print/PrintMediaCard.vue'
 import PrintJobPreview from '@/components/print/PrintJobPreview.vue'
-import { getDepartmentPrintPresets, type DepartmentPrintPreset } from '@/api/printCatalog'
+import PrintStyleThumb from '@/components/print/PrintStyleThumb.vue'
+import {
+  getDepartmentPrintCatalog,
+  getDepartmentPrintPresets,
+  updateDepartmentPrintPreset,
+  type DepartmentPrintPreset,
+  type PrintMedia,
+} from '@/api/printCatalog'
 import { listDepartmentPrintLayouts, type PrintLayout, type PrintLayoutField } from '@/api/printLayouts'
-import { isBrotherQlLayout } from '@/print/printCartLayout'
-import { defaultFieldsFor, executePrintJob } from '@/print/printJob'
+import { defaultFieldsFor, executePrintJob, type PrintJobItem } from '@/print/printJob'
 import { layoutKeysFromContent, layoutWithEnabledFields, type PrintContentKey } from '@/print/layoutFields'
 import { cloneLayoutFields, scaleField } from '@/print/layoutFieldGeom'
 import {
+  LABEL_STYLES,
+  MIN_QR_MM,
+  QR_ONLY_BELOW_MM,
+  defaultTextStyle,
+  sameFields,
+  styleFields,
+  styleTooSmall,
+  suggestedStyle,
+  type LabelStyle,
+} from '@/print/labelStyles'
+import {
   fieldsStorageKey,
   layoutStorageKey,
+  loadLabelStyle,
   loadNextStartCell,
   loadPrintFace,
   loadJobFieldBoxes,
   printerStorageKey,
+  saveLabelStyle,
   saveNextStartCell,
   savePrintChoiceLabels,
   savePrintFace,
   saveJobFieldBoxes,
 } from '@/print/printChoice'
-import { defaultPrintFace, type PrintFace } from '@/print/printFace'
+import { defaultPrintFace, type PrintFace, type PrintTextStyle } from '@/print/printFace'
 import { nextStartCell } from '@/print/sheetPlacement'
-import { mediaCompatibleWithModel, uniquePresetsByDevice } from '@/print/mediaCompatibility'
+import {
+  MAX_CUT_LENGTH_MM,
+  MIN_CUT_LENGTH_MM,
+  clampCutLength,
+  cutLengthFor,
+  defaultLabelPrinter,
+  layoutForPrinter,
+  layoutsForPrinter as printerLayouts,
+  printerKind,
+} from '@/print/printerPreset'
 import type { AddPrintCartItemRequest } from '@/api/tasks'
 import { usePrintJobStore } from '@/stores/printJob'
 import { usePrintCartStore } from '@/stores/printCart'
@@ -185,6 +288,7 @@ const queuing = ref(false)
 const loadError = ref('')
 const presets = ref<DepartmentPrintPreset[]>([])
 const layouts = ref<PrintLayout[]>([])
+const media = ref<PrintMedia[]>([])
 const printerId = ref('')
 const layoutId = ref('')
 const startCell = ref(1)
@@ -192,6 +296,15 @@ const fieldKeys = ref<PrintContentKey[]>(['qr', 'title', 'code'])
 const face = ref<PrintFace>(defaultPrintFace('label'))
 const jobFields = ref<PrintLayoutField[]>([])
 const selectedFieldId = ref('')
+const canManagePresets = ref(false)
+const canPropose = ref(false)
+const adopting = ref(false)
+const cutLength = ref(55)
+const style = ref<LabelStyle>('standard')
+const textStyle = reactive<PrintTextStyle>(defaultTextStyle('standard', 1, 1))
+const texts = ref<string[]>([])
+const textIndex = ref(0)
+const extraLine = ref('')
 
 const open = computed({
   get: () => store.isOpen,
@@ -201,37 +314,124 @@ const open = computed({
 })
 const items = computed(() => store.items)
 const availableFields = computed(() => store.availableFields)
-const printers = computed(() => uniquePresetsByDevice(presets.value))
-const hasPrinters = computed(() => printers.value.length > 0)
+const hasPrinters = computed(() => presets.value.length > 0)
 const addPrinterTo = computed(() => ({
   name: 'SettingsPrint' as const,
   params: { departmentId: store.departmentId },
   query: { add: '1' },
 }))
 const selectedPrinter = computed(
-  () => printers.value.find((item) => item.device_model_id === printerId.value) || null,
+  () => presets.value.find((item) => item.id === printerId.value) || null,
 )
 const layoutsForPrinter = computed(() => {
-  const model = selectedPrinter.value?.device_model
-  if (!model) return []
-  return layouts.value.filter((item) => mediaCompatibleWithModel(model, item.media))
+  const printer = selectedPrinter.value
+  if (!printer) return []
+  return printerLayouts(printer, layouts.value, media.value)
 })
-const selectedLayout = computed(
+const pickedLayout = computed(
   () => layoutsForPrinter.value.find((item) => item.id === layoutId.value) || null,
 )
-const isBrotherQl = computed(() => !!selectedLayout.value && isBrotherQlLayout(selectedLayout.value))
-const printerItems = computed(() =>
-  printers.value.map((item) => ({
-    title: `${item.name} · ${item.device_model.brand} ${item.device_model.name}`,
-    value: item.device_model_id,
-  })),
+/** Gewähltes Papier oder Band; bei Endlosband so lang, wie es im Dialog eingestellt ist. */
+const selectedLayout = computed(() => {
+  const layout = pickedLayout.value
+  return layout && layoutForPrinter(layout, { media_id: layout.media_id, cut_length_mm: cutLength.value })
+})
+const isLabelPrinter = computed(
+  () => !!selectedPrinter.value && printerKind(selectedPrinter.value.device_model.family) === 'label',
 )
-const layoutItems = computed(() =>
-  layoutsForPrinter.value.map((item) => ({
-    title: `${item.name} · ${item.media.name}`,
+const paperLabel = computed(() => t(isLabelPrinter.value ? 'printJob.tape' : 'printJob.paper'))
+const canAdoptTape = computed(() => {
+  const printer = selectedPrinter.value
+  const layout = selectedLayout.value
+  if (!canManagePresets.value || !printer || !layout) return false
+  return printer.media_id !== layout.media_id
+    || (layout.media.is_continuous && cutLengthFor(printer, layout.media) !== cutLength.value)
+})
+const addTapeTo = computed(() => ({
+  ...addPrinterTo.value,
+  query: { add: 'media', family: selectedPrinter.value?.device_model.family },
+}))
+const cellSize = computed(() => {
+  const cell = selectedLayout.value?.cells[0]
+  return { w: cell?.w || 50, h: cell?.h || 30 }
+})
+/** Anordnung des Stils auf dieser Etikette, bevor jemand Felder verschiebt. */
+const baseFields = computed(() => fieldsOf(style.value))
+const boxesId = computed(() => {
+  const id = selectedLayout.value?.id || ''
+  return style.value === 'standard' ? id : `${id}:${style.value}:${cellSize.value.w}x${cellSize.value.h}`
+})
+const suggested = computed(() => {
+  const first = items.value[0]?.entity
+  const same = items.value.every((item) => item.entity === first)
+  return suggestedStyle(same ? first : undefined, cellSize.value.w, cellSize.value.h)
+})
+const styleItems = computed(() => [
+  ...LABEL_STYLES.map((value) => ({
+    value,
+    fields: fieldsOf(value),
+    on: face.value.design === 'label' && style.value === value,
+  })),
+  {
+    value: 'badge' as const,
+    fields: styleFields('large', cellSize.value.w, cellSize.value.h).map((item) => (
+      item.id === 'title' ? { ...item, x: 15, y: 6, w: 70, h: 18 }
+        : item.id === 'qr' ? { ...item, ...centredQr.value }
+          : { ...item, x: 25, y: 86, w: 50, h: 8 }
+    )),
+    on: face.value.design === 'badge',
+  },
+])
+const centredQr = computed(() => {
+  const { w, h } = cellSize.value
+  const size = Math.min(w * 0.7, h * 0.55)
+  return { x: 50 - (50 * size) / w, y: 28, w: (100 * size) / w, h: (100 * size) / h }
+})
+const sizeWarnings = computed(() => {
+  if (face.value.design !== 'label' || !selectedLayout.value) return []
+  const { w, h } = cellSize.value
+  const qr = jobFields.value.find((item) => item.type === 'qr')
+  const qrMm = qr ? Math.round(Math.min((qr.w * w) / 100, (qr.h * h) / 100)) : MIN_QR_MM
+  return [
+    styleTooSmall(style.value, w, h) && t('printJob.styleTooSmall', { style: t(`printJob.style.${style.value}`) }),
+    qrMm < MIN_QR_MM && t('printJob.qrTooSmall', { mm: qrMm, min: MIN_QR_MM }),
+  ].filter((hint): hint is string => !!hint)
+})
+const jobFace = computed<PrintFace>(() => ({
+  ...face.value,
+  text: { ...textStyle, shorten: style.value === 'small' },
+}))
+const jobItems = computed<PrintJobItem[]>(() =>
+  items.value.map((item, index) => ({ ...item, label: texts.value[index] ?? item.label, extra: extraLine.value })),
+)
+const textItems = computed(() => jobItems.value.map((item, index) => ({ title: `${index + 1}. ${item.label}`, value: index })))
+const textChanged = computed(() => jobItems.value.some((item, index) => item.label !== items.value[index]?.label))
+const sizeItems = computed(() =>
+  (['auto', 'medium', 'small'] as const).map((value) => ({ title: t(`printJob.textSizes.${value}`), value })),
+)
+const alignItems = computed(() =>
+  (['left', 'center', 'right'] as const).map((value) => ({ title: t(`printJob.textAligns.${value}`), value })),
+)
+const printerItems = computed(() =>
+  presets.value.map((item) => ({
+    title: `${item.name} · ${item.device_model.brand} ${item.device_model.name}`,
     value: item.id,
   })),
 )
+const layoutItems = computed(() =>
+  layoutsForPrinter.value.filter((item) => item.media_id === selectedLayout.value?.media_id).map((item) => ({
+    title: paperTitle(item),
+    value: item.id,
+  })),
+)
+/** Ein Eintrag je Papier; das erste Design darauf ist vorgewählt. */
+const papers = computed(() =>
+  layoutsForPrinter.value.filter((item, index, all) => all.findIndex((other) => other.media_id === item.media_id) === index),
+)
+function paperTitle(item: PrintLayout) {
+  if (item.name !== item.media.name) return `${item.name} · ${item.media.name}`
+  return item.media.catalog_key === 'iso_a4' ? t('printJob.wholeA4') : item.name
+}
 const canPrint = computed(
   () => !!selectedLayout.value && items.value.length > 0 && !printing.value && !queuing.value && fieldKeys.value.length > 0,
 )
@@ -240,12 +440,94 @@ const canQueue = computed(
 )
 const continueHint = computed(() => {
   const layout = selectedLayout.value
-  if (!layout || isBrotherQl.value || layout.cells.length <= 1) return ''
+  if (!layout || layout.cells.length <= 1) return ''
   const start = Math.max(1, startCell.value)
   if (start <= 1) return ''
   const next = nextStartCell(items.value.length, layout.cells.length, start - 1)
   return t('printJob.continueHint', { start, next, total: layout.cells.length })
 })
+
+function paperExtra(item: PrintLayout) {
+  if (!isLabelPrinter.value) return t('printJob.perSheet', item.cells.length)
+  return t(item.media.is_continuous ? 'printJob.tapeEndless' : 'printJob.tapeDieCut')
+}
+
+function fieldsOf(value: LabelStyle): PrintLayoutField[] {
+  const layout = selectedLayout.value
+  if (!layout) return []
+  if (value === 'standard') return layout.fields
+  return styleFields(value, cellSize.value.w, cellSize.value.h, layout.sheet.shape === 'round')
+}
+
+/** Felder, die wirklich gedruckt werden: wieder eingeschaltete kommen an ihren Platz zurück. */
+function enabledFields(current: PrintLayoutField[]): PrintLayoutField[] {
+  const layout = selectedLayout.value
+  if (!layout) return []
+  const all = [...current, ...baseFields.value.filter((field) => !current.some((item) => item.id === field.id))]
+  const keys: string[] = layoutKeysFromContent(fieldKeys.value)
+  // Stile und Kleinstetiketten lassen bewusst Felder weg, eigene Designs werden ergänzt.
+  if (style.value !== 'standard' || Math.min(cellSize.value.w, cellSize.value.h) < QR_ONLY_BELOW_MM) {
+    const on = all.filter((item) => keys.includes(item.id))
+    return on.length ? on : all.slice(0, 1)
+  }
+  return layoutWithEnabledFields({ ...layout, fields: all }, layoutKeysFromContent(fieldKeys.value)).fields
+}
+
+function pickPrinter(id: unknown) {
+  printerId.value = String(id || '')
+  layoutId.value = layoutsForPrinter.value[0]?.id || ''
+}
+
+function onCutLengthInput(event: Event) {
+  const input = event.target as HTMLInputElement
+  cutLength.value = clampCutLength(Number(input.value))
+  input.value = String(cutLength.value)
+}
+
+async function adoptTape() {
+  const printer = selectedPrinter.value
+  const layout = selectedLayout.value
+  if (!printer || !layout) return
+  adopting.value = true
+  try {
+    const saved = await updateDepartmentPrintPreset(store.departmentId, printer.id, {
+      media_id: layout.media_id,
+      cut_length_mm: layout.media.is_continuous ? cutLength.value : null,
+    })
+    presets.value = presets.value.map((item) => (item.id === saved.id ? saved : item))
+    toast.success(t('printJob.tapeAdopted', { printer: saved.name }))
+  } catch (e: unknown) {
+    const err = e as { response?: { data?: { error?: string } } }
+    toast.error(err.response?.data?.error || t('printSettings.saveError'))
+  } finally {
+    adopting.value = false
+  }
+}
+
+function pickStyle(value: LabelStyle | 'badge') {
+  if (value === 'badge') {
+    face.value.design = 'badge'
+    return
+  }
+  face.value.design = 'label'
+  style.value = value
+  saveLabelStyle(store.departmentId, suggested.value, value)
+}
+
+/** Eigene Designs und selbst verschobene Felder bleiben, wie sie sind; sonst gilt der Stil zum Eintrag. */
+function initialStyle(layout: PrintLayout): LabelStyle {
+  if (store.kind === 'user_card') return 'standard'
+  const stored = loadJobFieldBoxes(store.departmentId, layout.id)
+  const printer = selectedPrinter.value
+  const untouched = [layout.media.starter_fields, printer?.media_id === layout.media_id ? printer.starter_fields : []]
+    .some((fields) => sameFields(fields, layout.fields))
+  if (!untouched || (stored && !sameFields(stored, layout.fields))) return 'standard'
+  return loadLabelStyle(store.departmentId, suggested.value)
+}
+
+function resetTexts() {
+  texts.value = items.value.map((item) => item.label)
+}
 
 function onFieldToggle(id: PrintContentKey, on: boolean | unknown) {
   if (on === true) {
@@ -266,20 +548,28 @@ function applyStartCellForLayout(layout: PrintLayout) {
   startCell.value = stored ? Math.min(Math.max(1, stored), n) : 1
 }
 
-function loadJobFieldsForLayout(layout: PrintLayout) {
-  const stored = loadJobFieldBoxes(store.departmentId, layout.id)
-  const base = stored?.length ? stored : cloneLayoutFields(layout.fields)
-  jobFields.value = layoutWithEnabledFields(
-    { ...layout, fields: base },
-    layoutKeysFromContent(fieldKeys.value),
-  ).fields
+function loadJobFields() {
+  const stored = loadJobFieldBoxes(store.departmentId, boxesId.value)
+  jobFields.value = cloneLayoutFields(enabledFields(stored || []))
+  Object.assign(textStyle, defaultTextStyle(style.value, cellSize.value.w, cellSize.value.h))
   if (!jobFields.value.some((item) => item.id === selectedFieldId.value)) {
     selectedFieldId.value = jobFields.value[0]?.id || ''
   }
 }
 
-function persistJobFields(layout: PrintLayout) {
-  saveJobFieldBoxes(store.departmentId, layout.id, jobFields.value)
+function startWithLayout() {
+  const printer = selectedPrinter.value
+  const picked = pickedLayout.value
+  if (!printer || !picked) return
+  cutLength.value = cutLengthFor(printer, picked.media)
+  style.value = initialStyle(picked)
+  applyStartCellForLayout(picked)
+  loadJobFields()
+}
+
+function persistJobFields() {
+  const moved = !sameFields(jobFields.value, enabledFields([]))
+  saveJobFieldBoxes(store.departmentId, boxesId.value, moved ? jobFields.value : [])
 }
 
 function scaleSelected(factor: number) {
@@ -297,7 +587,7 @@ function persistChoiceLabels() {
   if (!store.departmentId || !layout || !printer) return
   savePrintChoiceLabels(store.departmentId, {
     printer: `${printer.name} · ${printer.device_model.brand} ${printer.device_model.name}`,
-    layout: `${layout.name} · ${layout.media.name}`,
+    layout: paperTitle(layout),
   })
   printCartStore.syncFormat(store.departmentId)
   savePrintFace(store.departmentId, store.kind, face.value)
@@ -307,12 +597,15 @@ function applyStoredChoices() {
   const dept = store.departmentId
   const storedPrinter = localStorage.getItem(printerStorageKey(dept)) || ''
   const defaultPrinter =
-    printers.value.find((item) => item.device_model_id === storedPrinter)
-    || printers.value.find((item) => item.is_default)
-    || printers.value[0]
-  printerId.value = defaultPrinter?.device_model_id || ''
+    presets.value.find((item) => item.id === storedPrinter)
+    || defaultLabelPrinter(presets.value)
+  printerId.value = defaultPrinter?.id || ''
   const storedLayout = localStorage.getItem(layoutStorageKey(dept)) || ''
-  const match = layoutsForPrinter.value.find((item) => item.id === storedLayout)
+  // Das Papier des Druckers geht vor; ohne festen Bogen gilt das zuletzt benutzte.
+  const anyPaper = defaultPrinter?.media.catalog_key === 'iso_a4'
+  const match = layoutsForPrinter.value.find(
+    (item) => item.id === storedLayout && (anyPaper || item.media_id === defaultPrinter?.media_id),
+  )
   layoutId.value = match?.id || layoutsForPrinter.value[0]?.id || ''
   const storedFieldsRaw = localStorage.getItem(fieldsStorageKey(dept, store.kind)) || ''
   const storedFields = storedFieldsRaw
@@ -321,11 +614,10 @@ function applyStoredChoices() {
     .filter((item): item is PrintContentKey => availableFields.value.includes(item as PrintContentKey))
   fieldKeys.value = storedFields.length ? storedFields : defaultFieldsFor(availableFields.value)
   face.value = loadPrintFace(dept, store.kind)
-  const layout = selectedLayout.value
-  if (layout) {
-    applyStartCellForLayout(layout)
-    loadJobFieldsForLayout(layout)
-  }
+  resetTexts()
+  textIndex.value = 0
+  extraLine.value = ''
+  startWithLayout()
   persistChoiceLabels()
 }
 
@@ -334,11 +626,15 @@ async function load() {
   loading.value = true
   loadError.value = ''
   try {
-    const [nextPresets, nextLayouts] = await Promise.all([
+    const [nextPresets, nextLayouts, catalog] = await Promise.all([
       getDepartmentPrintPresets(store.departmentId),
       listDepartmentPrintLayouts(store.departmentId),
+      getDepartmentPrintCatalog(store.departmentId),
     ])
     presets.value = nextPresets
+    media.value = catalog.published_media
+    canManagePresets.value = catalog.can_manage_presets
+    canPropose.value = catalog.can_propose
     layouts.value = nextLayouts.filter((item) => item.status === 'published')
     applyStoredChoices()
   } catch (e: unknown) {
@@ -354,21 +650,21 @@ async function runPrint() {
   if (!layout || !canPrint.value) return
   printing.value = true
   try {
-    const mode = await executePrintJob({
+    await executePrintJob({
       departmentId: store.departmentId,
       layout,
-      items: items.value,
+      items: jobItems.value,
       enabledFields: fieldKeys.value,
       startIndex: Math.max(0, startCell.value - 1),
-      face: face.value,
+      face: jobFace.value,
       fields: jobFields.value,
     })
-    toast.success(mode === 'ql' ? t('printLayout.qlSent') : t('printJob.printOk'))
+    toast.success(t('printJob.printOk'))
     localStorage.setItem(printerStorageKey(store.departmentId), printerId.value)
     localStorage.setItem(layoutStorageKey(store.departmentId), layout.id)
     localStorage.setItem(fieldsStorageKey(store.departmentId, store.kind), fieldKeys.value.join(','))
-    persistJobFields(layout)
-    if (!isBrotherQlLayout(layout) && layout.cells.length > 1) {
+    persistJobFields()
+    if (layout.cells.length > 1) {
       saveNextStartCell(
         store.departmentId,
         layout.id,
@@ -389,8 +685,8 @@ async function runPrint() {
 async function addToCart() {
   const layout = selectedLayout.value
   if (!layout || !canQueue.value || !canPrint.value) return
-  const payloads = items.value
-    .map((item) => item.cart)
+  const payloads = jobItems.value
+    .map((item) => item.cart && { ...item.cart, label: item.label.replace(/\s+/g, ' ').trim() || item.cart.label })
     .filter((row): row is AddPrintCartItemRequest => !!row)
   if (!payloads.length) return
   queuing.value = true
@@ -398,7 +694,7 @@ async function addToCart() {
     localStorage.setItem(printerStorageKey(store.departmentId), printerId.value)
     localStorage.setItem(layoutStorageKey(store.departmentId), layout.id)
     localStorage.setItem(fieldsStorageKey(store.departmentId, store.kind), fieldKeys.value.join(','))
-    persistJobFields(layout)
+    persistJobFields()
     persistChoiceLabels()
     const ok = await addToPrintCart(payloads)
     if (ok) store.close()
@@ -421,26 +717,16 @@ watch(
   },
 )
 
-watch(printerId, () => {
-  if (!layoutsForPrinter.value.some((item) => item.id === layoutId.value)) {
-    layoutId.value = layoutsForPrinter.value[0]?.id || ''
-  }
+watch([printerId, layoutId], () => {
+  if (!loading.value && store.isOpen) startWithLayout()
 })
 
-watch(layoutId, () => {
-  const layout = selectedLayout.value
-  if (!layout || loading.value || !store.isOpen) return
-  applyStartCellForLayout(layout)
-  loadJobFieldsForLayout(layout)
+watch([style, () => cellSize.value.w, () => cellSize.value.h], () => {
+  if (!loading.value && store.isOpen) loadJobFields()
 })
 
 watch(fieldKeys, () => {
-  const layout = selectedLayout.value
-  if (!layout || !store.isOpen) return
-  jobFields.value = layoutWithEnabledFields(
-    { ...layout, fields: jobFields.value.length ? jobFields.value : layout.fields },
-    layoutKeysFromContent(fieldKeys.value),
-  ).fields
+  if (selectedLayout.value && store.isOpen) jobFields.value = enabledFields(jobFields.value)
 })
 
 watch(selectedLayout, (layout) => {
@@ -491,30 +777,42 @@ watch(face, () => {
   border-radius: 8px;
   padding: 4px 8px;
 }
+.paper-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 8px;
+  max-height: 300px;
+  overflow: auto;
+}
 .field-picks { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
 .field-picks__label { font-size: 13px; font-weight: 700; color: #334155; }
-.size-row { display: flex; flex-wrap: wrap; gap: 8px; }
-.design-picks {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+.size-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.style-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
   gap: 8px;
 }
-.design-chip {
+.style-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
   border: 1px solid #d1d5db;
   background: #fff;
-  border-radius: 999px;
-  padding: 4px 12px;
-  font-size: 13px;
+  border-radius: 10px;
+  padding: 8px 6px;
+  font-size: 12px;
   color: #334155;
   cursor: pointer;
 }
-.design-chip.is-on {
+.style-card.is-on {
   border-color: #16a34a;
   background: #ecfdf3;
   color: #166534;
   font-weight: 700;
 }
+.text-row { display: grid; grid-template-columns: 1fr 1fr auto; align-items: center; gap: 8px 14px; }
+.warn { margin: 0; color: #b45309; font-size: 13px; }
 @media (max-width: 720px) {
   .job-body { grid-template-columns: 1fr; }
 }

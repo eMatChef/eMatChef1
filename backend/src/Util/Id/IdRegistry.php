@@ -122,6 +122,8 @@ use App\Entity\InboxMessage;
 use App\Entity\InventoryTask;
 use App\Entity\InventoryTaskLine;
 use App\Entity\JoinRequest;
+use App\Entity\LabelOrder;
+use App\Entity\LabelProduct;
 use App\Entity\LogDepActivity;
 use App\Entity\LogDepMaterial;
 use App\Entity\LogDepWorkshop;
@@ -156,6 +158,7 @@ use App\Entity\PrintMedia;
 use App\Entity\PrintTaskItem;
 use App\Entity\Profile;
 use App\Entity\PublicCode;
+use App\Entity\PublicCodeBlock;
 use App\Entity\PublicFoundItemMessage;
 use App\Entity\RefreshToken;
 use App\Entity\RepairTemplate;
@@ -328,9 +331,12 @@ final class IdRegistry
         DepartmentDisplayLayoutRevision::class => ['pdr', self::CREATED],
         DepartmentDisplayScreen::class => ['pds', self::NONE],
         PublicFoundItemMessage::class => ['pfm', self::CREATED],
+        LabelOrder::class => ['plo', self::CREATED],
+        LabelProduct::class => ['plp', self::NONE],
         PrintLayout::class => ['ply', self::NONE],
         PrintMedia::class => ['pme', self::NONE],
         PublicCode::class => ['ppc', self::NONE],
+        PublicCodeBlock::class => ['pcb', self::NONE],
         DisplayPairingRequest::class => ['ppq', self::NONE],
         DepartmentPrintPreset::class => ['ppr', self::NONE],
         WarehouseDevice::class => ['pwd', self::NONE],

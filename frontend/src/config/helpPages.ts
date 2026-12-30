@@ -24,7 +24,6 @@ export type DepartmentHelpTopic = (typeof DEPARTMENT_HELP_TOPICS)[number]
 export const HELP_PAGES: Record<string, HelpPage> = {
   ActivityDetailTab: { area: 'department', topic: 'activities' },
   DepartmentEntry: { area: 'department', topic: 'dashboard' },
-  SupplierShop: { area: 'supplier' },
   DevDisplayTemplate: { area: 'dev' },
   HelperAccessPublic: { area: 'public' },
   QrMaterialDemo: { area: 'public' },
@@ -61,6 +60,8 @@ export const HELP_PAGES: Record<string, HelpPage> = {
   AdminSupplierCompanies: { area: 'admin' },
   AdminJsLeihkatalog: { area: 'admin' },
   AdminPrintCatalog: { area: 'admin' },
+  AdminPublicCodeBlocks: { area: 'admin' },
+  LabelService: { area: 'admin' },
   AdminDashboard: { area: 'admin' },
   AdminSupportRequests: { area: 'admin' },
   AdminJobs: { area: 'admin' },

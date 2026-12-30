@@ -3,6 +3,7 @@
 namespace App\Service;
 
 use App\Entity\Department;
+use App\Entity\LabelOrder;
 use App\Entity\User;
 use App\Service\Mail\AppMailer;
 use App\Service\Mail\MailOutboundSettingsStore;
@@ -543,6 +544,88 @@ class VerificationEmailService
         $email->getHeaders()->addTextHeader(MailLogKind::MAIL_ID_HEADER, $mailId);
 
         $this->mailer->send(MailLogKind::context(MailLogKind::stamp($email, 'security.' . $event), $user->getId()));
+    }
+
+    /**
+     * Mail zu Etikettenbestellungen eines Departments (Vorlage `label_order.notification`, Ereignis in event_<ereignis>_title/_text).
+     * Codes der Etiketten stehen nie in einer Mail.
+     *
+     * @param non-empty-list<LabelOrder> $orders
+     */
+    public function sendLabelOrderNotification(User $user, string $to, string $event, array $orders, string $departmentName, string $url): void
+    {
+        $locale = $this->mailTemplateContent->resolveMailLocale($user->getProfile()?->getLanguage());
+        $tpl = $this->mailTemplateContent->getTemplate('label_order.notification', $locale) ?? throw new \RuntimeException('Mail-Vorlage label_order.notification fehlt');
+        $htmlCfg = is_array($tpl['html'] ?? null) ? $tpl['html'] : [];
+        $cfg = static fn (string $key): string => (string) ($htmlCfg[$key] ?? '');
+        ['title' => $title, 'text' => $text] = $this->labelOrderTexts($user, $event, $orders, $departmentName);
+        $rows = [[$cfg('label_department'), $departmentName]];
+        foreach ($orders as $order) {
+            array_push(
+                $rows,
+                [$cfg('label_number'), $order->getNumber()],
+                [$cfg('label_product'), $order->getProductName()],
+                [$cfg('label_amount'), $this->labelOrderAmount($order, $htmlCfg)],
+                [$cfg('label_total'), sprintf('CHF %.2F', $order->getTotalCents() / 100)],
+                [$cfg('label_address'), $order->getAddress()],
+            );
+        }
+        $vars = [
+            'display_name' => (string) $user->getProfile()?->getDisplayName(),
+            'event_title' => $title,
+            'event_text' => $text,
+            'details' => implode("\n", array_map(static fn (array $r): string => $r[0] . ' ' . str_replace("\n", ', ', $r[1]), $rows)),
+            'order_url' => $url,
+            'footer_note' => $cfg('footer_note'),
+        ];
+        $esc = static fn (string $v): string => nl2br(htmlspecialchars($v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));
+        $detailsHtml = '';
+        foreach ($rows as [$label, $value]) {
+            // Trennlinie vor jeder Bestellung
+            $line = $label === $cfg('label_number') ? 'border-top:1px solid #e2e8f0;' : '';
+            $detailsHtml .= '<tr><td style="' . $line . 'padding:10px 8px 10px 16px;font-size:13px;color:#64748b;vertical-align:top;">' . $esc($label)
+                . '</td><td style="' . $line . 'padding:10px 16px 10px 8px;font-size:14px;font-weight:600;color:#0f172a;word-break:break-word;">' . $esc($value) . '</td></tr>';
+        }
+
+        $email = (new Email())
+            ->from($this->mailOutboundSettings->getFromAddressObject())
+            ->to($to)
+            ->subject($this->mailTemplateContent->interpolate((string) ($tpl['subject'] ?? ''), $vars))
+            ->text($this->mailTemplateContent->interpolate((string) ($tpl['text_body'] ?? ''), $vars))
+            ->html($this->renderFramedMail('label_order.html', [
+                'preheader' => $title,
+                'eyebrow' => $cfg('eyebrow'),
+                'greeting_word' => $cfg('greeting_word'),
+                'cta_label' => $cfg('cta_label'),
+                'link_hint' => $cfg('link_hint'),
+                'details_html' => $detailsHtml,
+            ] + $vars, ['details_html'], $locale));
+
+        $this->mailer->send(MailLogKind::context(MailLogKind::stamp($email, 'label_order.notification'), $user->getId(), $orders[0]->getDepartmentId()));
+    }
+
+    /** @param array<string, mixed> $texts Immer beide Zahlen: verschiedene Codes und Etiketten. */
+    private function labelOrderAmount(LabelOrder $order, array $texts): string
+    {
+        return $this->mailTemplateContent->interpolate((string) ($texts[$order->getCopies() > 1 ? 'amount_copies' : 'amount'] ?? ''), ['codes' => $order->getCodes(), 'copies' => $order->getCopies(), 'labels' => $order->getQuantity()]);
+    }
+
+    /**
+     * Texte in der Sprache des Empfängers, für Mail und Nachricht in der App.
+     *
+     * @param non-empty-list<LabelOrder> $orders
+     * @return array{title: string, text: string, orders: string}
+     */
+    public function labelOrderTexts(User $user, string $event, array $orders, string $departmentName): array
+    {
+        $tpl = $this->mailTemplateContent->getTemplate('label_order.notification', $this->mailTemplateContent->resolveMailLocale($user->getProfile()?->getLanguage()));
+        $more = \count($orders) > 1 ? $this->mailTemplateContent->interpolate((string) ($tpl['html']['more_orders'] ?? ''), ['count' => \count($orders) - 1]) : '';
+        $vars = ['number' => trim($orders[0]->getNumber() . ' ' . $more), 'department_name' => $departmentName];
+        $text = fn (string $part): string => $this->mailTemplateContent->interpolate((string) ($tpl['html']['event_' . $event . '_' . $part] ?? ''), $vars);
+
+        $lines = array_map(fn (LabelOrder $order): string => $order->getNumber() . ': ' . $this->labelOrderAmount($order, (array) ($tpl['html'] ?? [])) . ', ' . $order->getProductName(), $orders);
+
+        return ['title' => $text('title'), 'text' => $text('text'), 'orders' => implode("\n", $lines)];
     }
 
     private function vex(string $key, string $locale): \RuntimeException

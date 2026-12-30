@@ -512,6 +512,7 @@ import {
 // @ts-ignore Vetur false positive in Vue 3 script-setup import
 import GlobalSearchInput from '../common/GlobalSearchInput.vue'
 import { resolveScanInput } from '@/composables/scan/useScanResolve'
+import { useUnassignedLabelScan } from '@/composables/scan/useUnassignedLabelScan'
 import { scanResultToSuggestion } from '@/composables/scan/scanSuggestion'
 import ClockControl from '@/components/layout/ClockControl.vue'
 import UserAvatarBadge from '@/components/user/UserAvatarBadge.vue'
@@ -686,12 +687,13 @@ type BellActivityEntry = ActivityMwNotification & { bellScope: 'user' | 'mw' }
 const globalSearchRef = ref<InstanceType<typeof GlobalSearchInput> | null>(null)
 
 /** Header-Scan springt nicht, sondern zeigt den Treffer als Vorschlag; ohne Treffer normale Textsuche. */
+const handleUnassignedLabel = useUnassignedLabelScan()
 async function onHeaderScan(text: string): Promise<void> {
   const departmentId = searchDepartmentId.value
   if (!departmentId) return
-  const suggestion = await resolveScanInput(text, departmentId)
-    .then((result) => scanResultToSuggestion(result, departmentId))
-    .catch(() => null)
+  const result = await resolveScanInput(text, departmentId).catch(() => null)
+  if (result && handleUnassignedLabel(result, departmentId)) return
+  const suggestion = result && scanResultToSuggestion(result, departmentId)
   if (suggestion) globalSearchRef.value?.showScanSuggestion(suggestion)
   else globalSearchRef.value?.submitSearch()
 }

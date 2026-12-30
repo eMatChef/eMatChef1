@@ -357,7 +357,9 @@ async function onScan(text: string) {
       else toast.error(t('tasksInventory.scanUnknown'))
     } else if (result.kind === 'qr') {
       const internal = qrInternalTarget(result.response)
-      if (result.target.kind === 'storage') {
+      if (result.response.state === 'reserved') {
+        toast.info(t('public.qr.reservedText'))
+      } else if (result.target.kind === 'storage') {
         const key = `${{ l: 'a', r: 'r', s: 's' }[result.target.level]}:${String(result.target.data.entity_id ?? '')}`
         if (allPlaces.value.some((p) => p.key === key)) setPlace(key)
         else toast.error(t('tasksInventory.scanUnknown'))

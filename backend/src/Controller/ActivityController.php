@@ -44,6 +44,9 @@ use App\Service\Accounting\AccountingActivityInvoiceService;
 use App\Service\InboxMessageService;
 use App\Service\ComboResolutionService;
 use App\Service\PackPipelineService;
+use App\Service\Pdf\PdfResponseFactory;
+use App\Service\Pdf\PdfTarget;
+use App\Service\Print\ActivityPackListPdf;
 use App\Service\Public\PublicCodeService;
 use App\Service\Log\LogService;
 use Doctrine\ORM\EntityManagerInterface;
@@ -51,6 +54,7 @@ use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
@@ -88,6 +92,8 @@ class ActivityController extends AbstractController
         private LogService $logService,
         private ActivityPackLocks $packLocks,
         private ActivityNumberService $activityNumbers,
+        private ActivityPackListPdf $packListPdf,
+        private PdfResponseFactory $pdfResponses,
     ) {}
 
     private function getActorUserId(): ?string
@@ -751,6 +757,43 @@ class ActivityController extends AbstractController
         $data['guest_invite_for_viewer'] = $this->activityAccess->getGuestInviteContextForViewer($currentUser, $activity);
 
         return new JsonResponse($data);
+    }
+
+    /**
+     * Packliste als A4-PDF: sort=location|category, parts=0|1, signatures=0|1. Drucken darf, wer die Aktivität sehen darf.
+     */
+    #[Route('/{id}/pack-list-pdf', name: 'pack_list_pdf', methods: ['GET'])]
+    #[IsGranted('ROLE_USER')]
+    public function packListPdf(string $id, Request $request): Response
+    {
+        $activity = $this->entityManager->getRepository(Activity::class)->find($id);
+
+        if (!$activity || $activity->isDeleted()) {
+            return new JsonResponse(['error' => 'Aktivität nicht gefunden'], 404);
+        }
+
+        $currentUser = $this->getUser();
+        if (!$currentUser instanceof User) {
+            return new JsonResponse(['error' => 'Nicht authentifiziert'], 401);
+        }
+        if (!$this->activityAccess->canUserViewActivity($currentUser, $activity)) {
+            return new JsonResponse(['error' => 'Keine Berechtigung fuer diese Aktivitaet'], 403);
+        }
+
+        // Fehlt der QR-Code noch, entsteht er nur mit demselben Recht wie bei ensurePublicCode; sonst bleibt das Blatt ohne QR.
+        if ($this->canUserManageActivityPublicCode($currentUser, $activity)) {
+            $this->publicCodeService->ensureActivityPublicCode($activity, $currentUser->getId());
+            $this->entityManager->flush();
+        }
+
+        $pdf = $this->packListPdf->render(
+            $activity,
+            byCategory: $request->query->get('sort') === 'category',
+            withParts: $request->query->get('parts') !== '0',
+            signatures: $request->query->get('signatures') !== '0',
+        );
+
+        return $this->pdfResponses->create($pdf->binary, $pdf->filename, PdfTarget::Print);
     }
 
     /**

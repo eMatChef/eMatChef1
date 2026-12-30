@@ -32,6 +32,9 @@ final class AdminMfaPolicyTest extends TestCase
         yield 'organisation list' => ['GET', '/api/organisations', '', AdminMfaPolicy::LEVEL_SETUP];
         yield 'admin request creation' => ['POST', '/api/join-requests/admin-request', '{}', AdminMfaPolicy::LEVEL_SETUP];
         yield 'admin area' => ['GET', '/api/admin/security-monitoring', '', AdminMfaPolicy::LEVEL_ADMIN];
+        yield 'label service orders' => ['POST', '/api/label-service/orders/plo1/ship', '', AdminMfaPolicy::LEVEL_ADMIN];
+        yield 'label service overview' => ['GET', '/api/label-service', '', AdminMfaPolicy::LEVEL_ADMIN];
+        yield 'label service menu count' => ['GET', '/api/label-service/count', '', AdminMfaPolicy::LEVEL_SETUP];
         yield 'admin user list' => ['GET', '/api/users/admin/list', '', AdminMfaPolicy::LEVEL_ADMIN];
         yield 'admin user detail' => ['GET', '/api/users/u1/admin-detail', '', AdminMfaPolicy::LEVEL_ADMIN];
         yield 'organisation edit' => ['PATCH', '/api/organisations/o1', '{}', AdminMfaPolicy::LEVEL_ADMIN];
@@ -40,6 +43,7 @@ final class AdminMfaPolicyTest extends TestCase
         yield 'admin user: harmless edit is admin level only' => ['PATCH', '/api/users/u1/admin', '{"nickname":"x"}', AdminMfaPolicy::LEVEL_ADMIN];
         yield 'admin user: role change needs step-up' => ['PATCH', '/api/users/u1/admin', '{"global_admin_role":"sub"}', AdminMfaPolicy::LEVEL_STEP_UP];
         yield 'admin user: scope change needs step-up' => ['PATCH', '/api/users/u1/admin', '{"admin_capabilities":{}}', AdminMfaPolicy::LEVEL_STEP_UP];
+        yield 'admin user: label service grant needs step-up' => ['PATCH', '/api/users/u1/admin', '{"label_service":true}', AdminMfaPolicy::LEVEL_STEP_UP];
         yield 'admin user: email change needs step-up' => ['PATCH', '/api/users/u1/admin', '{"email":"a@b.test"}', AdminMfaPolicy::LEVEL_STEP_UP];
         yield 'admin user: state change needs step-up' => ['PATCH', '/api/users/u1/admin', '{"state":"inactive"}', AdminMfaPolicy::LEVEL_STEP_UP];
         yield 'mail settings change needs step-up' => ['PATCH', '/api/mail/settings', '{}', AdminMfaPolicy::LEVEL_STEP_UP];
