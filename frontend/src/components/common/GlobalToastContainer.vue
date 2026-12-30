@@ -14,6 +14,7 @@
           @click:close="toastStore.remove(toast.id)"
         >
           {{ toast.message }}
+          <a v-if="toast.link" :href="toast.link.href" target="_blank" rel="noopener" class="global-toast-link">{{ toast.link.label }}</a>
         </v-alert>
       </TransitionGroup>
     </div>

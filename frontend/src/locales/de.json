@@ -2358,6 +2358,7 @@
     "noProducts": "Zurzeit gibt es keine beschrifteten Etiketten im Angebot.",
     "addToCart": "In den Warenkorb",
     "added": "Im Etiketten-Warenkorb. Bestellt wird im Shop.",
+    "cartButton": "Etiketten-Warenkorb ({count})",
     "toCart": "Zum Warenkorb im Shop ({count})",
     "setOrigin": "Etikett ist …",
     "originSaved": "Gespeichert",

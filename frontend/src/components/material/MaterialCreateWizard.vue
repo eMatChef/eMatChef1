@@ -3368,6 +3368,8 @@ import LabelScanField from '@/components/material/LabelScanField.vue'
 import LabelWishField, { emptyLabelWish, rememberLabelWish } from '@/components/material/LabelWishField.vue'
 import { addToLabelCart, type LabelKind } from '@/api/labelShop'
 import { usePrintCart } from '@/composables/usePrintCart'
+import { isDevicesHost } from '@/utils/devicesHost'
+import { getLabelCartUrl } from '@/utils/shopHost'
 import { formatForPrint } from '@/utils/publicCodeFormat'
 import '@/styles/material-wizard.css'
 
@@ -7235,8 +7237,8 @@ async function applyLabelWish(materialId: string, batchIds: string[] | null): Pr
       return
     }
     if (wish.kind === 'order') {
-      await addToLabelCart(props.departmentId, batches.map((batch) => ({ entity_type: 'batch', entity_id: batch.id, product_id: wish.product_id, copies: wish.copies })))
-      toast.success(t('namedLabels.added'))
+      const cart = await addToLabelCart(props.departmentId, batches.map((batch) => ({ entity_type: 'batch', entity_id: batch.id, product_id: wish.product_id, copies: wish.copies })))
+      toast.push(t('namedLabels.added'), { type: 'success', duration: 10_000, link: isDevicesHost() ? undefined : { href: getLabelCartUrl(props.departmentId), label: t('namedLabels.toCart', { count: cart.labels }) } })
       return
     }
     await printCart.addItems(batches.map((batch) => ({

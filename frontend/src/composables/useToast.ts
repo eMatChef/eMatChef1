@@ -1,10 +1,10 @@
-import { useToastStore, type ToastType } from '@/stores/toast'
+import { useToastStore, type ToastLink, type ToastType } from '@/stores/toast'
 
 export function useToast() {
   const toastStore = useToastStore()
 
   return {
-    push: (message: string, options?: { type?: ToastType; duration?: number }) =>
+    push: (message: string, options?: { type?: ToastType; duration?: number; link?: ToastLink }) =>
       toastStore.push(message, options),
     success: (message: string, duration?: number) => toastStore.success(message, duration),
     error: (message: string, duration?: number) => toastStore.error(message, duration),

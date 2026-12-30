@@ -3,7 +3,7 @@
     <ELoadingState v-if="!cart" variant="inline" :message="t('common.loading')" />
     <LabelObjectPicker v-else :key="version" :department-id="departmentId" :objects="matching" :products="cart.products" @added="cart = $event" @changed="load" />
     <template #actions>
-      <a v-if="cart?.items.length" :href="getShopHostUrl(`/shop?area=labels&department=${departmentId}&view=cart`)" target="_blank" rel="noopener">{{ t('namedLabels.toCart', { count: cart.labels }) }}</a>
+      <a v-if="cart?.items.length" :href="getLabelCartUrl(departmentId)" target="_blank" rel="noopener">{{ t('namedLabels.toCart', { count: cart.labels }) }}</a>
       <EButton variant="secondary" @click="open = false">{{ t('common.close') }}</EButton>
     </template>
   </EDialog>
@@ -17,7 +17,7 @@ import { EButton, EDialog } from '@/components/form/base'
 import LabelObjectPicker from '@/components/labels/LabelObjectPicker.vue'
 import ELoadingState from '@/components/layout/ELoadingState.vue'
 import { useToast } from '@/composables/useToast'
-import { getShopHostUrl } from '@/utils/shopHost'
+import { getLabelCartUrl } from '@/utils/shopHost'
 
 /** «Etiketten bestellen» in der App: `match` wählt die Objekte der Ansicht, die Bestellung schliesst man im Shop ab. */
 const props = defineProps<{ departmentId: string; match: (object: LabelObject) => boolean }>()

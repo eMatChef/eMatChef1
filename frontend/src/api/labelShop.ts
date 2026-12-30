@@ -155,6 +155,14 @@ export const MAX_NAMED_LABELS = 2000
 
 export const labelObjectKey = (object: LabelObjectRef) => `${object.entity_type}:${object.entity_id}`
 
+/** Etiketten im zuletzt geladenen Warenkorb; hält den Knopf bei der Materialliste aktuell. */
+export const labelCartCount = ref({ departmentId: '', labels: 0 })
+
+function counted(departmentId: string, cart: LabelCart): LabelCart {
+  labelCartCount.value = { departmentId, labels: cart.labels }
+  return cart
+}
+
 export async function getLabelObjects(departmentId: string): Promise<LabelObject[]> {
   const { data } = await apiClient.get<{ objects: LabelObject[] }>(`${shopUrl(departmentId)}/objects`)
   return data.objects
@@ -166,17 +174,17 @@ export async function setLabelOrigin(departmentId: string, items: LabelObjectRef
 
 export async function getLabelCart(departmentId: string): Promise<LabelCart> {
   const { data } = await apiClient.get<LabelCart>(`${shopUrl(departmentId)}/cart`)
-  return data
+  return counted(departmentId, data)
 }
 
 export async function addToLabelCart(departmentId: string, items: (LabelObjectRef & { product_id: string; copies: number })[]): Promise<LabelCart> {
   const { data } = await apiClient.post<LabelCart>(`${shopUrl(departmentId)}/cart`, { items })
-  return data
+  return counted(departmentId, data)
 }
 
 export async function removeFromLabelCart(departmentId: string, ids?: string[]): Promise<LabelCart> {
   const { data } = await apiClient.delete<LabelCart>(`${shopUrl(departmentId)}/cart`, { data: { ids } })
-  return data
+  return counted(departmentId, data)
 }
 
 export async function orderLabelCart(departmentId: string, payload: { address: string; total_cents: number }): Promise<void> {
