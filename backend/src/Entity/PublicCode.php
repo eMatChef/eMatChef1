@@ -86,6 +86,10 @@ class PublicCode
     #[ORM\Column(name: 'assigned_by_user_id', type: 'string', length: 25, nullable: true)]
     private ?string $assignedByUserId = null;
 
+    /** Vorgedrucktes Etikett: letzter Druck; null = noch nicht gedruckt. */
+    #[ORM\Column(name: 'printed_at', type: 'datetime', nullable: true)]
+    private ?\DateTime $printedAt = null;
+
     public function __construct()
     {
         $this->createdAt = new \DateTime();
@@ -126,6 +130,26 @@ class PublicCode
         $this->status = self::STATUS_ACTIVE;
         $this->assignedAt = new \DateTime();
         $this->assignedByUserId = $userId;
+    }
+
+    /** Fehldruck: Das Etikett ist Ausschuss, der Code gilt nie mehr. */
+    public function revokeReserved(): void
+    {
+        if ($this->status !== self::STATUS_RESERVED) {
+            throw new \LogicException('Nur ein reservierter Code lässt sich aussortieren.');
+        }
+        $this->status = self::STATUS_REVOKED;
+        $this->revokedAt = new \DateTime();
+    }
+
+    public function getPrintedAt(): ?\DateTime
+    {
+        return $this->printedAt;
+    }
+
+    public function markPrinted(): void
+    {
+        $this->printedAt = new \DateTime();
     }
 
     public function getBlock(): ?PublicCodeBlock

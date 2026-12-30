@@ -24,6 +24,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 final class PublicCodeBlockService
 {
     public const MAX_QUANTITY = 1000;
+    /** Etiketten je PDF: bleibt unter 128 MB und dauert wenige Sekunden. */
+    public const PRINT_BATCH = 250;
 
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
@@ -79,6 +81,72 @@ final class PublicCodeBlockService
         }
 
         return $block;
+    }
+
+    /**
+     * Druckt die nächsten noch nicht gedruckten Codes des Blocks (höchstens PRINT_BATCH); mit `$reprint` beginnt der Druck bewusst
+     * mit allen freien Codes von vorn. Als gedruckt gelten sie erst, wenn `$render` das PDF geliefert hat. Die Sperre auf dem Block verhindert, dass zwei Klicks dieselben Codes drucken.
+     *
+     * @param \Closure(list<string>): string $render
+     */
+    public function print(string $blockId, bool $reprint, User $actor, \Closure $render): string
+    {
+        return $this->entityManager->getConnection()->transactional(function () use ($blockId, $reprint, $actor, $render): string {
+            $block = $this->lockBlock($blockId);
+            if ($reprint) {
+                $this->entityManager->createQuery('UPDATE ' . PublicCode::class . ' c SET c.printedAt = NULL WHERE c.block = :block AND c.status = :status')
+                    ->execute(['block' => $block, 'status' => PublicCode::STATUS_RESERVED]);
+            }
+            $entries = $this->entityManager->getRepository(PublicCode::class)->findBy(
+                ['block' => $block, 'status' => PublicCode::STATUS_RESERVED, 'printedAt' => null],
+                ['publicCode' => 'ASC'],
+                self::PRINT_BATCH,
+            );
+            if ($entries === []) {
+                throw new ConflictHttpException($reprint ? 'Dieser Block hat keine freien Codes mehr' : 'Alle freien Codes dieses Blocks sind schon gedruckt');
+            }
+            $pdf = $render(array_map(static fn (PublicCode $entry): string => $entry->getPublicCode(), $entries));
+            foreach ($entries as $entry) {
+                $entry->markPrinted();
+            }
+            $this->log($block, $reprint ? 'code_block.reprinted' : 'code_block.printed', ['quantity' => \count($entries)], $actor);
+            $this->entityManager->flush();
+
+            return $pdf;
+        });
+    }
+
+    /** Fehldruck aussortieren: Der Code wird gesperrt, derselbe Block erhält einen neuen, noch nicht gedruckten Code. */
+    public function replaceMisprint(string $blockId, string $input, User $actor): PublicCode
+    {
+        $code = PublicCodeFormat::normalize($input);
+
+        return $this->entityManager->getConnection()->transactional(function () use ($blockId, $code, $actor): PublicCode {
+            $block = $this->lockBlock($blockId);
+            $entry = $code !== null ? $this->publicCodes->findEntryByCode($code) : null;
+            if ($entry !== null) {
+                $this->entityManager->refresh($entry, LockMode::PESSIMISTIC_WRITE);
+            }
+            if ($entry === null || $entry->getBlock() !== $block) {
+                throw new NotFoundHttpException('Dieser Code gehört nicht zu diesem Block');
+            }
+            if ($entry->getStatus() !== PublicCode::STATUS_RESERVED) {
+                throw new ConflictHttpException('Dieser Code ist bereits vergeben oder gesperrt');
+            }
+            $entry->revokeReserved();
+            $replacement = PublicCode::reserve($block, PublicCodeFormat::generate());
+            $this->entityManager->persist($replacement);
+            $this->log($block, 'code_block.misprint', ['public_code' => ['old' => $entry->getPublicCode(), 'new' => $replacement->getPublicCode()]], $actor);
+            $this->entityManager->flush();
+
+            return $replacement;
+        });
+    }
+
+    private function lockBlock(string $blockId): PublicCodeBlock
+    {
+        return $this->entityManager->find(PublicCodeBlock::class, $blockId, LockMode::PESSIMISTIC_WRITE)
+            ?? throw new NotFoundHttpException('Code-Block nicht gefunden');
     }
 
     /**
@@ -152,6 +220,7 @@ final class PublicCodeBlockService
         $qb = $this->entityManager->createQueryBuilder()
             ->select('b.id, b.departmentId AS department_id, d.name AS department_name, b.label, b.quantity, b.createdAt AS created_at, b.releasedAt AS released_at')
             ->addSelect('SUM(CASE WHEN c.status = :reserved THEN 1 ELSE 0 END) AS free')
+            ->addSelect('SUM(CASE WHEN c.status = :reserved AND c.printedAt IS NULL THEN 1 ELSE 0 END) AS unprinted')
             ->addSelect('SUM(CASE WHEN c.status = :active THEN 1 ELSE 0 END) AS assigned')
             ->addSelect('SUM(CASE WHEN c.status NOT IN (:usable) THEN 1 ELSE 0 END) AS blocked')
             ->from(PublicCodeBlock::class, 'b')
@@ -171,6 +240,7 @@ final class PublicCodeBlockService
             'created_at' => $row['created_at']->format(\DateTimeInterface::ATOM),
             'released_at' => $row['released_at']?->format(\DateTimeInterface::ATOM),
             'free' => (int) $row['free'],
+            'unprinted' => (int) $row['unprinted'],
             'assigned' => (int) $row['assigned'],
             'blocked' => (int) $row['blocked'],
         ] + $row, $qb->getQuery()->getArrayResult());
