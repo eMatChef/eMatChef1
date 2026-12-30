@@ -123,6 +123,12 @@ Ergänzung des PO vom 2026-12-30. Sie ersetzt ältere Aussagen zu Hardware, Vorl
 - `GEPLANT`: Gewollte Kopien sind erlaubt, ungewollte Doppel durch Doppelklick oder Wiederholung nicht. Wird ein Code widerrufen, müssen alle Kopien ersetzt werden.
 - `GEPLANT` (mit RFID): Höchstens ein RFID-Träger pro Objekt, weitere Etiketten sind reine QR-Etiketten.
 
+- `ENTSCHIEDEN` (Entscheid PO, 2026-12-30): Matwarte bestellen beschriftete Etiketten für das ganze Lager oder einen Teil davon.
+- `GEPLANT`: Auswahl nach Lagerort, Regal, Kategorie oder einzeln, mit Filter «noch ohne Etikett». eMatChef schlägt je Art eine Vorlage und Anzahl vor (Kiste, Regal, Gerät, Kleinmaterial), änderbar für alle oder einzeln. Vor dem Bestellen stehen Anzahl Etiketten, Preis und Vorschau.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-12-30): Beim Erstellen von Material fragt eMatChef, welches Etikett man möchte.
+- `GEPLANT`: Zur Wahl stehen «Vorgedrucktes Etikett scannen», «Selbst drucken» (Druckkorb), «Beschriftet bestellen» (Etiketten-Warenkorb) und «Kein Etikett», dazu Vorlage und Anzahl. Die letzte Wahl ist vorausgefüllt. Bei Lebensmitteln ist «Kein Etikett» vorgewählt.
+- `GEPLANT`: Der Etiketten-Warenkorb sammelt pro Department. So wird erst bestellt, wenn man alles beisammen hat, und der Versand fällt einmal an.
+
 Die Stile und Kopien im eigenen Druckkorb eines Departments gehören zum Druckkonzept (Issues #581, #583). Der Etikettenservice nutzt dieselben Vorlagen.
 
 ## 4. Datenmodell: Public-Code-Speicher / Nummernvorrat
