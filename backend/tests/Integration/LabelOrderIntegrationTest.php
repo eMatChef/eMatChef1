@@ -23,6 +23,7 @@ final class LabelOrderIntegrationTest extends TestCase
     private const D2 = 'odplo0000000000000b1';
 
     private Connection $conn;
+    private EntityManagerInterface $em;
     private LabelOrderService $orders;
     private PublicCodeBlockService $blocks;
     private DepartmentLabelShopController $shop;
@@ -37,6 +38,7 @@ final class LabelOrderIntegrationTest extends TestCase
             $container = $kernel->getContainer();
             /** @var EntityManagerInterface $em */
             $em = $container->get('doctrine')->getManager();
+            $this->em = $em;
             $this->conn = $em->getConnection();
             $this->conn->setNestTransactionsWithSavepoints(true);
             $this->conn->beginTransaction();
@@ -98,14 +100,14 @@ final class LabelOrderIntegrationTest extends TestCase
             $this->service->saveProduct(self::json(['name' => 'Neu', 'size' => '76x25', 'shipping_cents' => 0, 'active' => true, 'prices' => [['quantity' => 3, 'price_cents' => 9900]]]), $this->users['druck'], $this->product);
 
             // Doppelter Klick auf «Annehmen»: ein Block.
-            self::data($this->service->accept($id, $this->users['druck']));
-            self::data($this->service->accept($id, $this->users['druck']));
+            self::data($this->service->accept(self::ids([$id]), $this->users['druck']));
+            self::data($this->service->accept(self::ids([$id]), $this->users['druck']));
             $codes = $this->conn->fetchFirstColumn('SELECT public_code FROM public_code WHERE department_id = ? ORDER BY public_code', [self::D1]);
             self::assertCount(3, $codes);
             self::assertSame(0, self::data($this->shop->show(self::D1, $this->users['mw']))['stock']['free']);
 
             // Vor dem Versand frei wird nichts: weder ungedruckt versenden noch den Block direkt freigeben.
-            self::data($this->service->ship($id, $this->users['druck']), 409);
+            self::data($this->service->ship(self::ids([$id]), $this->users['druck']), 409);
             $blockId = (string) $this->conn->fetchOne('SELECT block_id FROM label_order WHERE id = ?', [$id]);
             try {
                 $this->blocks->release($blockId, $this->users['druck']);
@@ -113,26 +115,26 @@ final class LabelOrderIntegrationTest extends TestCase
             } catch (\Symfony\Component\HttpKernel\Exception\ConflictHttpException) {
             }
 
-            $pdf = $this->service->print($id, self::json([]), $this->users['druck']);
+            $pdf = $this->service->print(self::ids([$id]), $this->users['druck']);
             self::assertStringStartsWith('%PDF', (string) $pdf->getContent());
             // Das PDF allein gilt nicht als Druck; ein Fehldruck nach der Bestätigung holt den Auftrag zurück.
-            self::data($this->service->ship($id, $this->users['druck']), 409);
-            self::data($this->service->printed($id, $this->users['druck']));
+            self::data($this->service->ship(self::ids([$id]), $this->users['druck']), 409);
+            self::data($this->service->printed(self::ids([$id]), $this->users['druck']));
             self::assertSame(['new' => 0, 'print' => 0, 'ship' => 1, 'shipped' => 0, 'done' => 0], $this->counts());
             self::data($this->service->misprint($id, self::json(['code' => $codes[0]]), $this->users['druck']));
-            self::data($this->service->ship($id, $this->users['druck']), 409);
-            self::data($this->service->printed($id, $this->users['druck']), 409);
-            $this->service->print($id, self::json([]), $this->users['druck']);
-            self::data($this->service->printed($id, $this->users['druck']));
-            self::data($this->service->printed($id, $this->users['druck']));
-            self::data($this->service->ship($id, $this->users['druck']));
+            self::data($this->service->ship(self::ids([$id]), $this->users['druck']), 409);
+            self::data($this->service->printed(self::ids([$id]), $this->users['druck']), 409);
+            $this->service->print(self::ids([$id]), $this->users['druck']);
+            self::data($this->service->printed(self::ids([$id]), $this->users['druck']));
+            self::data($this->service->printed(self::ids([$id]), $this->users['druck']));
+            self::data($this->service->ship(self::ids([$id]), $this->users['druck']));
             // Verlorene Sendung: Nachdruck geht auch nach dem Versand, mit Eintrag im Protokoll; nach dem Eingang nicht mehr.
-            self::assertStringStartsWith('%PDF', (string) $this->service->print($id, self::json(['reprint' => true]), $this->users['druck'])->getContent());
+            self::assertStringStartsWith('%PDF', (string) $this->service->print(self::ids([$id], ['reprint' => true]), $this->users['druck'])->getContent());
             self::assertSame(1, (int) $this->conn->fetchOne("SELECT COUNT(*) FROM log_dep_material WHERE action = 'code_block.reprinted' AND department_id = ?", [self::D1]));
 
             self::data($this->service->paid($id, self::json(['paid' => true]), $this->users['druck']));
             self::data($this->shop->received(self::D1, $id, $this->users['mw']));
-            self::data($this->service->print($id, self::json(['reprint' => true]), $this->users['druck']), 409);
+            self::data($this->service->print(self::ids([$id], ['reprint' => true]), $this->users['druck']), 409);
             $shop = self::data($this->shop->show(self::D1, $this->users['mw']));
             self::assertSame(['free' => 3, 'assigned' => 0, 'blocked' => 1], $shop['stock']);
             $order = $shop['orders'][0];
@@ -145,6 +147,15 @@ final class LabelOrderIntegrationTest extends TestCase
         });
     }
 
+    /**
+     * @param list<string> $ids
+     * @param array<string, mixed> $data
+     */
+    private static function ids(array $ids, array $data = []): Request
+    {
+        return self::json(['ids' => $ids] + $data);
+    }
+
     /** @return array<string, int> */
     private function counts(string $query = ''): array
     {
@@ -154,17 +165,17 @@ final class LabelOrderIntegrationTest extends TestCase
     public function testMailsAndMessagesFollowTheOrderOnce(): void
     {
         $this->withShop(function (): void {
-            $mails = fn (): array => $this->conn->fetchFirstColumn("SELECT recipient || ': ' || replace(subject, (SELECT ' ' || UPPER(RIGHT(id, 8)) FROM label_order), '') FROM log_system_mail WHERE kind = 'label_order.notification' ORDER BY 1");
+            $mails = fn (): array => $this->conn->fetchFirstColumn("SELECT recipient || ': ' || replace(subject, (SELECT ' ET-' || SUBSTR(id, 4, 4) || '-' || UPPER(RIGHT(id, 8)) FROM label_order), '') FROM log_system_mail WHERE kind = 'label_order.notification' ORDER BY 1");
             $id = self::data($this->order(), 201)['id'];
             self::assertSame(['lo-druck@example.org: Neue Etikettenbestellung – eMatChef', 'lo-mw@example.org: Etikettenbestellung erhalten – eMatChef'], $mails());
 
             $this->conn->executeStatement('DELETE FROM log_system_mail');
-            self::data($this->service->accept($id, $this->users['druck']));
-            self::data($this->service->accept($id, $this->users['druck']));
-            $this->service->print($id, self::json([]), $this->users['druck']);
-            self::data($this->service->printed($id, $this->users['druck']));
-            self::data($this->service->ship($id, $this->users['druck']));
-            self::data($this->service->ship($id, $this->users['druck']));
+            self::data($this->service->accept(self::ids([$id]), $this->users['druck']));
+            self::data($this->service->accept(self::ids([$id]), $this->users['druck']));
+            $this->service->print(self::ids([$id]), $this->users['druck']);
+            self::data($this->service->printed(self::ids([$id]), $this->users['druck']));
+            self::data($this->service->ship(self::ids([$id]), $this->users['druck']));
+            self::data($this->service->ship(self::ids([$id]), $this->users['druck']));
             self::data($this->service->paid($id, self::json(['paid' => true]), $this->users['druck']));
             self::assertSame(['lo-mw@example.org: Etikettenbestellung angenommen – eMatChef', 'lo-mw@example.org: Etikettenbestellung versendet – eMatChef'], $mails());
             self::assertSame(2, (int) $this->conn->fetchOne("SELECT COUNT(*) FROM inbox_message WHERE type = 'label_order' AND recipient_user_id = ? AND body <> ''", [$this->users['mw']->getId()]));
@@ -178,7 +189,7 @@ final class LabelOrderIntegrationTest extends TestCase
         try {
             $this->withShop(function (): void {
                 $id = self::data($this->order(), 201)['id'];
-                self::assertSame('accepted', self::data($this->service->accept($id, $this->users['druck']))['status']);
+                self::assertSame('accepted', self::data($this->service->accept(self::ids([$id]), $this->users['druck']))['orders'][0]['status']);
                 self::assertSame(['failed'], $this->conn->fetchFirstColumn("SELECT DISTINCT status FROM log_system_mail WHERE kind = 'label_order.notification'"));
             });
         } finally {
@@ -199,16 +210,93 @@ final class LabelOrderIntegrationTest extends TestCase
 
             // Erhalten, aber unbezahlt: bleibt unter «Versendet».
             self::assertSame(['new' => 1, 'print' => 0, 'ship' => 0, 'shipped' => 1, 'done' => 1], $this->counts());
-            self::assertSame(1, $this->counts('q=' . strtoupper(substr($ids[2], -8)))['new']);
+            $year = (new \DateTime())->format('Y');
+            $suffix = strtoupper(substr($ids[2], -8));
+            self::assertSame("ET-$year-$suffix", $this->conn->fetchOne("SELECT changes->>'number' FROM log_dep_material WHERE subject_id = ?", [$ids[2]]));
+            foreach (["ET-$year-$suffix", "et-$year-" . strtolower($suffix), "$year-$suffix", $suffix] as $search) {
+                self::assertSame(1, array_sum($this->counts('q=' . $search)), $search);
+            }
+            self::assertSame(0, array_sum($this->counts("q=ET-1999-$suffix")));
             self::assertSame(0, array_sum($this->counts('q=' . urlencode('100%'))));
             self::assertSame(3, array_sum($this->counts('q=' . urlencode('test ' . self::D1))));
 
-            $this->conn->executeStatement("UPDATE label_order SET status = 'submitted'");
-            $page = fn (int $offset): array => self::data($this->service->overview(Request::create("/?tab=new&limit=2&offset=$offset"), $this->users['druck']));
-            [$first, $second] = [$page(0), $page(2)];
+            // Geblättert wird nach Departments: Keines steht auf zwei Seiten.
+            $this->conn->executeStatement("UPDATE label_order SET status = 'submitted', created_at = created_at - interval '1 hour'");
+            $other = self::data($this->order([], 'fremd', self::D2), 201)['id'];
+            $page = fn (int $offset): array => self::data($this->service->overview(Request::create("/?tab=new&limit=1&offset=$offset"), $this->users['druck']));
+            [$first, $second] = [$page(0), $page(1)];
             self::assertSame([true, false], [$first['more'], $second['more']]);
-            self::assertEqualsCanonicalizing($ids, array_column([...$first['orders'], ...$second['orders']], 'id'));
+            self::assertSame([[$other], 3], [array_column($first['groups'][0]['orders'], 'id'), $first['groups'][0]['labels']]);
+            self::assertEqualsCanonicalizing($ids, array_column($second['groups'][0]['orders'], 'id'));
+            self::assertSame(9, $second['groups'][0]['labels']);
         });
+    }
+
+    public function testOrdersOfADepartmentGoTogether(): void
+    {
+        $this->withShop(function (): void {
+            $ids = [self::data($this->order(), 201)['id'], self::data($this->order(['quantity' => 5, 'total_cents' => 1700, 'address' => 'Anderswo 2']), 201)['id']];
+            $other = self::data($this->order([], 'fremd', self::D2), 201)['id'];
+            $this->conn->executeStatement('DELETE FROM log_system_mail');
+
+            self::data($this->service->accept(self::ids([$ids[0], $other]), $this->users['druck']), 400);
+            self::assertSame(3, $this->counts()['new']);
+            self::data($this->service->accept(self::ids($ids), $this->users['druck']));
+            self::assertSame(2, (int) $this->conn->fetchOne('SELECT COUNT(DISTINCT block_id) FROM label_order WHERE department_id = ?', [self::D1]));
+
+            // Verschiedene Grössen nie im selben PDF; gleiche ergeben eines mit allen Etiketten.
+            $this->conn->executeStatement("UPDATE label_order SET size = '76x25' WHERE id = ?", [$ids[1]]);
+            $this->em->clear();
+            self::data($this->service->print(self::ids($ids), $this->druck()), 400);
+            $this->conn->executeStatement("UPDATE label_order SET size = '50x25'");
+            $this->em->clear();
+            self::assertSame(8, preg_match_all('~/Type /Page\b~', (string) $this->service->print(self::ids($ids), $this->druck())->getContent()));
+            self::data($this->service->printed(self::ids($ids), $this->druck()));
+
+            // Verschiedene Lieferadressen nur nach Bestätigung; danach eine Mail und eine Nachricht mit beiden Nummern.
+            self::data($this->service->ship(self::ids($ids), $this->druck()), 409);
+            self::data($this->service->ship(self::ids($ids, ['mixed_addresses' => true]), $this->druck()));
+            self::assertSame(2, $this->counts()['shipped']);
+            self::assertSame(1, (int) $this->conn->fetchOne("SELECT COUNT(*) FROM log_system_mail WHERE subject LIKE '%und 1 weitere versendet%'"));
+            $body = (string) $this->conn->fetchOne("SELECT body FROM inbox_message WHERE subject LIKE '%versendet'");
+            foreach ($ids as $id) {
+                self::assertStringContainsString(strtoupper(substr($id, -8)), $body);
+            }
+        });
+    }
+
+    /** 100 × 1 ergibt 100 Codes, 10 × 5 ergibt 10 Codes auf 50 Seiten; der Preis folgt den Etiketten. */
+    public function testCopiesShareACode(): void
+    {
+        $this->withShop(function (): void {
+            $this->service->saveProduct(self::json(['name' => 'Sätze', 'size' => '50x25', 'shipping_cents' => 0, 'active' => true, 'prices' => [['quantity' => 50, 'price_cents' => 500], ['quantity' => 100, 'price_cents' => 900]]]), $this->users['druck'], $this->product);
+            foreach ([[100, 1, 900, 100], [50, 5, 500, 10]] as [$labels, $copies, $price, $codes]) {
+                $order = self::data($this->order(['quantity' => $labels, 'copies' => $copies, 'total_cents' => $price]), 201);
+                self::assertSame([$labels, $copies, $codes], [$order['quantity'], $order['copies'], $order['codes']]);
+                self::data($this->service->accept(self::ids([$order['id']]), $this->users['druck']));
+                self::assertSame($codes, (int) $this->conn->fetchOne('SELECT COUNT(*) FROM public_code c JOIN label_order o ON o.block_id = c.block_id WHERE o.id = ?', [$order['id']]));
+                $pdf = (string) $this->service->print(self::ids([$order['id']]), $this->users['druck'])->getContent();
+                self::assertSame($labels, preg_match_all('~/Type /Page\b~', $pdf));
+            }
+            // Kopien eines Codes liegen direkt hintereinander.
+            $block = (string) $this->conn->fetchOne('SELECT block_id FROM label_order WHERE copies = 5');
+            $labels = [];
+            $this->blocks->print([$block => 5], true, $this->users['druck'], static function (array $codes) use (&$labels): string {
+                $labels = $codes;
+
+                return 'pdf';
+            });
+            self::assertSame(array_fill(0, 10, 1), array_map(static fn (array $set): int => \count(array_unique($set)), array_chunk($labels, 5)));
+
+            foreach ([0, 3, 11] as $copies) {
+                self::data($this->order(['quantity' => 50, 'copies' => $copies, 'total_cents' => 500]), 400);
+            }
+        });
+    }
+
+    private function druck(): User
+    {
+        return $this->em->find(User::class, 'ouslodruck');
     }
 
     public function testRightsOnBothSides(): void
@@ -220,7 +308,7 @@ final class LabelOrderIntegrationTest extends TestCase
             foreach (['mw', 'fremd'] as $user) {
                 self::data($this->service->overview(new Request(), $this->users[$user]), 403);
                 self::data($this->service->count($this->users[$user]), 403);
-                self::data($this->service->accept($id, $this->users[$user]), 403);
+                self::data($this->service->accept(self::ids([$id]), $this->users[$user]), 403);
                 self::data($this->service->saveProduct(self::json([]), $this->users[$user]), 403);
             }
             // Shop: nur mw und dc des eigenen Departments; die Freigabe öffnet kein Department.
@@ -235,8 +323,8 @@ final class LabelOrderIntegrationTest extends TestCase
 
             // Die Freigabe sieht nur, was sie zum Drucken und Versenden braucht.
             self::assertSame(
-                ['id', 'number', 'product_name', 'size', 'quantity', 'price_cents', 'shipping_cents', 'address', 'status', 'created_at', 'accepted_at', 'printed_at', 'shipped_at', 'received_at', 'paid_at', 'cancelled_at', 'department_name', 'free', 'unprinted'],
-                array_keys(self::data($this->service->overview(new Request(), $this->users['druck']))['orders'][0]),
+                ['id', 'number', 'product_name', 'size', 'quantity', 'copies', 'codes', 'price_cents', 'shipping_cents', 'address', 'status', 'created_at', 'accepted_at', 'printed_at', 'shipped_at', 'received_at', 'paid_at', 'cancelled_at', 'free', 'unprinted'],
+                array_keys(self::data($this->service->overview(new Request(), $this->users['druck']))['groups'][0]['orders'][0]),
             );
         });
     }
@@ -253,7 +341,7 @@ final class LabelOrderIntegrationTest extends TestCase
             $id = self::data($this->order(), 201)['id'];
             self::data($this->shop->received(self::D1, $id, $this->users['mw']), 409);
             self::data($this->shop->cancel(self::D1, $id, $this->users['mw']));
-            self::data($this->service->accept($id, $this->users['druck']), 409);
+            self::data($this->service->accept(self::ids([$id]), $this->users['druck']), 409);
 
             $this->conn->executeStatement('UPDATE label_product SET active = false');
             self::assertFalse($this->orders->hasOffers(self::D1));

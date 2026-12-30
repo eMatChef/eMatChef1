@@ -76,6 +76,9 @@ class LabelOrder
         private string $address,
         #[ORM\Column(name: 'created_by_user_id', type: 'string', length: 25, nullable: true)]
         private ?string $createdByUserId,
+        /** Etiketten mit demselben Code; `quantity` zählt alle Etiketten */
+        #[ORM\Column(type: 'integer', options: ['default' => 1])]
+        private int $copies = 1,
     ) {
         $this->productName = $product->getName();
         $this->size = $product->getSize();
@@ -95,10 +98,10 @@ class LabelOrder
         return $this;
     }
 
-    /** Bestellnummer für Menschen: das Ende der ID. */
+    /** Bestellnummer für Menschen aus der ID (Präfix, Jahr, Zufall): `ET-2026-3YECH032`. */
     public function getNumber(): string
     {
-        return strtoupper(substr((string) $this->id, -8));
+        return sprintf('ET-%s-%s', substr((string) $this->id, 3, 4), strtoupper(substr((string) $this->id, -8)));
     }
 
     public function getDepartmentId(): string
@@ -134,6 +137,17 @@ class LabelOrder
     public function getQuantity(): int
     {
         return $this->quantity;
+    }
+
+    /** Verschiedene Codes; `getQuantity()` zählt die Etiketten. */
+    public function getCodes(): int
+    {
+        return intdiv($this->quantity, $this->copies);
+    }
+
+    public function getCopies(): int
+    {
+        return $this->copies;
     }
 
     public function getAddress(): string
@@ -202,6 +216,8 @@ class LabelOrder
             'product_name' => $this->productName,
             'size' => $this->size,
             'quantity' => $this->quantity,
+            'copies' => $this->copies,
+            'codes' => $this->getCodes(),
             'price_cents' => $this->priceCents,
             'shipping_cents' => $this->shippingCents,
             'address' => $this->address,

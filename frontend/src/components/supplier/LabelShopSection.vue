@@ -22,10 +22,10 @@
       <ul class="orders">
         <li v-for="order in shop.orders" :key="order.id" class="order">
           <div>
-            <strong>{{ order.quantity }} × {{ order.product_name }}</strong>
+            <strong>{{ order.product_name }}</strong>
             <span class="status">{{ t(`labelShop.status.${order.status}`) }}</span>
             <span class="muted meta">
-              {{ order.number }} · {{ t('labelShop.orderedAt', { date: formatDate(order.created_at) }) }} · {{ formatCents(order.price_cents + order.shipping_cents) }}
+              {{ order.number }} · {{ amountText(order) }} · {{ t('labelShop.orderedAt', { date: formatDate(order.created_at) }) }} · {{ formatCents(order.price_cents + order.shipping_cents) }}
               <template v-if="order.status !== 'cancelled'"> · {{ t(order.paid_at ? 'labelShop.paid' : 'labelShop.unpaid') }}</template>
             </span>
             <details class="history">
@@ -47,6 +47,8 @@
       <div v-if="selected" class="form">
         <p><strong>{{ selected.name }}</strong> · {{ sizeText(selected.size) }}</p>
         <ESelect v-model="quantity" :items="quantityItems" :label="t('labelShop.quantity')" hide-details />
+        <ESelect v-model="copies" :items="copyItems" :label="t('labelShop.copies')" hide-details />
+        <p data-testid="label-amount"><strong>{{ amountText({ quantity, copies, codes: quantity / copies }) }}</strong></p>
         <ETextarea v-model="address" :label="t('labelShop.address')" rows="4" maxlength="500" hide-details />
         <dl class="total">
           <dt>{{ t('labelShop.price') }}</dt><dd>{{ formatCents(priceCents) }}</dd>
@@ -66,7 +68,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { formatCents, getLabelShop, orderLabels, updateLabelOrder, type LabelProduct, type LabelShop } from '@/api/labelShop'
+import { formatCents, getLabelShop, MAX_LABEL_COPIES, orderLabels, updateLabelOrder, type LabelOrder, type LabelProduct, type LabelShop } from '@/api/labelShop'
 import { EButton, EDialog, ESelect, ETextarea } from '@/components/form/base'
 import LabelOrderHistory from '@/components/supplier/LabelOrderHistory.vue'
 import { useToast } from '@/composables/useToast'
@@ -82,6 +84,7 @@ const saving = ref(false)
 const orderOpen = ref(false)
 const selected = ref<LabelProduct | null>(null)
 const quantity = ref(0)
+const copies = ref(1)
 const address = ref('')
 
 const priceCents = computed(() => selected.value?.prices.find((p) => p.quantity === quantity.value)?.price_cents ?? 0)
@@ -91,6 +94,14 @@ const quantityItems = computed(() => (selected.value?.prices ?? []).map((p) => (
   title: t('labelShop.quantityOption', { quantity: p.quantity, price: formatCents(p.price_cents) }),
 })))
 
+const copyItems = computed(() => Array.from({ length: MAX_LABEL_COPIES }, (_, i) => i + 1)
+  .filter((value) => quantity.value % value === 0)
+  .map((value) => ({ value, title: value === 1 ? t('labelShop.copiesOne') : t('labelShop.copiesMany', { copies: value }) })))
+watch(copyItems, (items) => {
+  if (!items.some((item) => item.value === copies.value)) copies.value = 1
+})
+
+const amountText = (order: Pick<LabelOrder, 'quantity' | 'copies' | 'codes'>) => t(order.copies > 1 ? 'labelShop.amountCopies' : 'labelShop.amount', { labels: order.quantity, copies: order.copies, codes: order.codes })
 const sizeText = (size: string) => `${size.replace('x', ' × ')} mm`
 const formatDate = (iso: string) => new Date(iso).toLocaleDateString('de-CH')
 
@@ -109,6 +120,7 @@ async function load(): Promise<void> {
 function openOrder(product: LabelProduct): void {
   selected.value = product
   quantity.value = product.prices[0].quantity
+  copies.value = 1
   address.value = shop.value?.address ?? ''
   orderOpen.value = true
 }
@@ -117,7 +129,7 @@ async function submit(): Promise<void> {
   if (!selected.value || saving.value) return
   saving.value = true
   try {
-    await orderLabels(props.departmentId, { product_id: selected.value.id, quantity: quantity.value, address: address.value, total_cents: totalCents.value })
+    await orderLabels(props.departmentId, { product_id: selected.value.id, quantity: quantity.value, copies: copies.value, address: address.value, total_cents: totalCents.value })
     orderOpen.value = false
     toast.success(t('labelShop.orderDone'))
   } catch (e) {

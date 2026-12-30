@@ -34,16 +34,16 @@ final class DepartmentLabelShopController extends AbstractController
             ?? new JsonResponse($this->orders->shop($departmentId));
     }
 
-    /** Body: {"product_id": string, "quantity": int, "address": string, "total_cents": int} */
+    /** Body: {"product_id": string, "quantity": int, "address": string, "total_cents": int, "copies"?: int} */
     #[Route('/orders', name: 'order', methods: ['POST'])]
     public function order(string $departmentId, Request $request, #[CurrentUser] User $user): JsonResponse
     {
         $data = json_decode($request->getContent(), true);
-        if (!\is_array($data) || !\is_string($data['product_id'] ?? null) || !\is_int($data['quantity'] ?? null) || !\is_string($data['address'] ?? null) || !\is_int($data['total_cents'] ?? null)) {
+        if (!\is_array($data) || !\is_string($data['product_id'] ?? null) || !\is_int($data['quantity'] ?? null) || !\is_string($data['address'] ?? null) || !\is_int($data['total_cents'] ?? null) || !\is_int($data['copies'] ?? 1)) {
             return new JsonResponse(['error' => 'product_id, quantity, address und total_cents sind nötig'], 400);
         }
 
-        return $this->run($user, $departmentId, fn (): array => $this->orders->order($departmentId, $data['product_id'], $data['quantity'], $data['address'], $data['total_cents'], $user)->toArray(), 201);
+        return $this->run($user, $departmentId, fn (): array => $this->orders->order($departmentId, $data['product_id'], $data['quantity'], $data['address'], $data['total_cents'], $user, $data['copies'] ?? 1)->toArray(), 201);
     }
 
     #[Route('/orders/{id}/received', name: 'received', methods: ['POST'])]
