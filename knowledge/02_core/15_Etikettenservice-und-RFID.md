@@ -97,7 +97,7 @@ Universell vorgedruckte Codes sind zunächst typneutral. Der Objekttyp steht ers
 - `ENTSCHIEDEN` (Entscheid PO, 2026-12-30): Eine vierte Kachel «Öffentliche Vermietungen» steht als Platzhalter mit «In Entwicklung» da. Der Inhalt wird noch nicht ausgearbeitet. Sie ist für alle sichtbar, auch ohne Anmeldung.
 - `ENTSCHIEDEN` (Entscheid PO, 2026-12-30): Der Shop hat einen zentralen Warenkorb und einen Checkout für alle Kacheln.
 - `GEPLANT`: Der Warenkorb ist nach Anbieter gruppiert. Adresse und Kontakt gibt man einmal ein; daraus entsteht je Anbieter ein eigener Vorgang (Etikettenbestellung, Reservation beim Anlass). Reserviert wird erst mit dem Abschicken. Ohne Anmeldung enthält er nur Weiterverkauf.
-- `UNKLAR`: Was der Checkout mit Artikeln von Lieferanten macht. Heute gibt es dort nur Merkliste und Import, keine Bestellung.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-12-30): Artikel von Lieferanten gehen als Bestellanfrage an die Firma. Sie bestätigt Preis und Lieferung, bezahlt wird direkt bei ihr. `GEPLANT`: Ein geänderter Preis gilt erst, wenn das Department ihn annimmt. Danach läuft die bestehende Übergabe mit Import. Umsetzung: #594.
 - `GEPLANT`: Bestellen und Importieren dürfen weiterhin nur `mw` und `dc` (`supplier_shop.use`); das Backend prüft das. Wer in mehreren Departments bestellen darf, wählt zuerst, für welches.
 - `GEPLANT`: Katalog, Vorlagen, Lieferungen und Merkliste ziehen zusammen um. Die alte Adresse in der App entfällt ohne Weiterleitung (Entscheid PO, 2026-12-30). Das Ausführen der Aufträge (`/etikettenservice`) bleibt in der App.
 - `ENTSCHIEDEN` (Entscheid PO, 2026-12-29): eMatChef hat im Shop einen eigenen Bereich. Er steht zuoberst, vor den Angeboten der Firmen.
