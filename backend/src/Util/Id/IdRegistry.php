@@ -122,6 +122,7 @@ use App\Entity\InboxMessage;
 use App\Entity\InventoryTask;
 use App\Entity\InventoryTaskLine;
 use App\Entity\JoinRequest;
+use App\Entity\LabelItem;
 use App\Entity\LabelOrder;
 use App\Entity\LabelProduct;
 use App\Entity\LogDepActivity;
@@ -331,6 +332,7 @@ final class IdRegistry
         DepartmentDisplayLayoutRevision::class => ['pdr', self::CREATED],
         DepartmentDisplayScreen::class => ['pds', self::NONE],
         PublicFoundItemMessage::class => ['pfm', self::CREATED],
+        LabelItem::class => ['pli', self::CREATED],
         LabelOrder::class => ['plo', self::CREATED],
         LabelProduct::class => ['plp', self::NONE],
         PrintLayout::class => ['ply', self::NONE],

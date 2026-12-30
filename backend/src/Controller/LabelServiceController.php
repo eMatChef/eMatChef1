@@ -6,6 +6,7 @@ namespace App\Controller;
 
 use App\Entity\LabelOrder;
 use App\Entity\User;
+use App\Service\Label\LabelItemService;
 use App\Service\Label\LabelOrderService;
 use App\Service\Pdf\PdfResponseFactory;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -27,6 +28,7 @@ final class LabelServiceController extends AbstractController
 
     public function __construct(
         private readonly LabelOrderService $orders,
+        private readonly LabelItemService $items,
         private readonly PdfResponseFactory $pdfResponses,
     ) {
     }
@@ -53,7 +55,7 @@ final class LabelServiceController extends AbstractController
         ));
     }
 
-    /** Body: {"name": string, "size": string, "prices": [{"quantity": int, "price_cents": int}], "shipping_cents": int, "active": bool} */
+    /** Body: {"name": string, "size": string, "template"?: string, "prices": [{"quantity": int, "price_cents": int}], "shipping_cents": int, "active": bool} */
     #[Route('/products', name: 'product_create', methods: ['POST'])]
     #[Route('/products/{id}', name: 'product_update', methods: ['PUT'])]
     public function saveProduct(Request $request, #[CurrentUser] User $user, ?string $id = null): Response
@@ -103,6 +105,13 @@ final class LabelServiceController extends AbstractController
             $this->orders->print($this->ids($request), ($this->body($request)['reprint'] ?? false) === true, $user),
             'etiketten.pdf',
         ));
+    }
+
+    /** Body: {"ids": [string]}. Texte und Codes beschrifteter Etiketten; das PDF entsteht im Browser aus denselben Vorlagen wie im Department. */
+    #[Route('/orders/labels', name: 'labels', methods: ['POST'])]
+    public function labels(Request $request, #[CurrentUser] User $user): Response
+    {
+        return $this->run($user, fn (): array => ['labels' => $this->items->printData($this->ids($request))]);
     }
 
     /** Body: {"code": string} */

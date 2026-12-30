@@ -42,6 +42,10 @@ class LabelOrder
     #[ORM\Column(type: 'string', length: 20)]
     private string $status = self::STATUS_SUBMITTED;
 
+    /** Beschriftete Etiketten ({@see LabelItem}): Anzahl verschiedener Codes. null = Etiketten auf Vorrat mit Code-Block. */
+    #[ORM\Column(name: 'named_codes', type: 'integer', nullable: true)]
+    private ?int $namedCodes = null;
+
     #[ORM\Column(name: 'created_at', type: 'datetime')]
     private \DateTime $createdAt;
 
@@ -84,6 +88,27 @@ class LabelOrder
         $this->size = $product->getSize();
         $this->shippingCents = $product->getShippingCents();
         $this->createdAt = new \DateTime();
+    }
+
+    /**
+     * Beschriftete Etiketten aus dem Warenkorb. Bei mehreren Grössen bleibt `size` leer; jede Position nennt ihre eigene.
+     *
+     * @param non-empty-list<LabelProduct> $products
+     */
+    public static function named(string $departmentId, array $products, int $quantity, int $codes, int $priceCents, int $shippingCents, string $address, ?string $userId): self
+    {
+        $order = new self($departmentId, $products[0], $quantity, $priceCents, $address, $userId);
+        $order->productName = mb_strimwidth(implode(', ', array_map(static fn (LabelProduct $product): string => $product->getName(), $products)), 0, 120, '…');
+        $order->size = \count(array_unique(array_map(static fn (LabelProduct $product): string => $product->getSize(), $products))) === 1 ? $products[0]->getSize() : '';
+        $order->shippingCents = $shippingCents;
+        $order->namedCodes = $codes;
+
+        return $order;
+    }
+
+    public function isNamed(): bool
+    {
+        return $this->namedCodes !== null;
     }
 
     public function getId(): ?string
@@ -142,7 +167,7 @@ class LabelOrder
     /** Verschiedene Codes; `getQuantity()` zählt die Etiketten. */
     public function getCodes(): int
     {
-        return intdiv($this->quantity, $this->copies);
+        return $this->namedCodes ?? intdiv($this->quantity, $this->copies);
     }
 
     public function getCopies(): int
@@ -165,7 +190,7 @@ class LabelOrder
         return $this->paidAt !== null;
     }
 
-    public function accept(PublicCodeBlock $block): void
+    public function accept(?PublicCodeBlock $block): void
     {
         $this->block = $block;
         $this->status = self::STATUS_ACCEPTED;
@@ -218,6 +243,7 @@ class LabelOrder
             'quantity' => $this->quantity,
             'copies' => $this->copies,
             'codes' => $this->getCodes(),
+            'named' => $this->isNamed(),
             'price_cents' => $this->priceCents,
             'shipping_cents' => $this->shippingCents,
             'address' => $this->address,

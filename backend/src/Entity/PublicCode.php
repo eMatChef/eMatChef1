@@ -23,6 +23,11 @@ class PublicCode
     /** Weiterverkaufs-Angebot am Anlass (Shop-Adresse, QR-Aktion «gehört X»). */
     public const TYPE_OFFER = 'offer';
 
+    public const LABEL_NONE = 'none';
+    public const LABEL_SELF = 'self';
+    public const LABEL_ORDERED = 'ordered';
+    public const LABEL_DELIVERED = 'delivered';
+
     #[ORM\Id]
     #[ORM\Column(type: 'string', length: 25)]
     #[ORM\GeneratedValue(strategy: 'NONE')]
@@ -90,6 +95,10 @@ class PublicCode
     #[ORM\Column(name: 'printed_at', type: 'datetime', nullable: true)]
     private ?\DateTime $printedAt = null;
 
+    /** Welches Etikett am Objekt klebt; null = unbekannt (Codes von vor dieser Angabe). Nie erraten, siehe knowledge/02_core/02. */
+    #[ORM\Column(name: 'label_origin', type: 'string', length: 16, nullable: true)]
+    private ?string $labelOrigin = self::LABEL_NONE;
+
     public function __construct()
     {
         $this->createdAt = new \DateTime();
@@ -130,6 +139,17 @@ class PublicCode
         $this->status = self::STATUS_ACTIVE;
         $this->assignedAt = new \DateTime();
         $this->assignedByUserId = $userId;
+        $this->labelOrigin = self::LABEL_DELIVERED;
+    }
+
+    public function getLabelOrigin(): ?string
+    {
+        return $this->labelOrigin;
+    }
+
+    public function setLabelOrigin(?string $origin): void
+    {
+        $this->labelOrigin = $origin;
     }
 
     /** Fehldruck: Das Etikett ist Ausschuss, der Code gilt nie mehr. */
