@@ -7,6 +7,7 @@
         <PrintCartQueueHint class="print-queue-hint" />
         <div class="print-subtabs" role="tablist">
           <button
+            v-if="!needsPrinter"
             type="button"
             class="print-subtab"
             :class="{ 'print-subtab--on': panel === 'cart' }"
@@ -17,6 +18,7 @@
             {{ t('tasksPrint.tabCart') }}
           </button>
           <button
+            v-if="!needsPrinter"
             type="button"
             class="print-subtab"
             :class="{ 'print-subtab--on': panel === 'layouts' }"
@@ -26,9 +28,19 @@
           >
             {{ t('tasksPrint.tabLayouts') }}
           </button>
+          <button
+            type="button"
+            class="print-subtab"
+            :class="{ 'print-subtab--on': panel === 'printers' }"
+            role="tab"
+            :aria-selected="panel === 'printers'"
+            @click="panel = 'printers'"
+          >
+            {{ t('printSettings.favoritesTitle') }}
+          </button>
         </div>
       </div>
-      <div v-if="panel === 'cart'" class="header-right">
+      <div v-if="panel === 'cart' || needsPrinter" class="header-right">
         <button
           class="btn-outline btn-sm"
           :disabled="isLoading"
@@ -43,6 +55,7 @@
         >
           {{ t('tasksPrint.exportMaterialQrPdf') }}
         </button>
+        <template v-if="!needsPrinter">
         <button class="btn-outline btn-sm" :disabled="isLoading || items.length === 0" @click="printAll">
           {{ t('tasksPrint.bulkPrint') }}
         </button>
@@ -52,10 +65,17 @@
         <button class="btn-secondary btn-sm" :disabled="isLoading || items.length === 0" @click="clearAll">
           {{ t('tasksPrint.clearAll') }}
         </button>
+        </template>
       </div>
     </div>
 
-    <PrintLayoutEditor v-if="panel === 'layouts'" :department-id="departmentId" />
+    <PrintLayoutEditor v-if="panel === 'layouts'" :department-id="departmentId" @add-printer="panel = 'printers'" />
+    <DepartmentPrintSettingsPanel
+      v-else-if="panel === 'printers'"
+      :department-id="departmentId"
+      sections="devices"
+      @loaded="needsPrinter = $event"
+    />
 
     <template v-else>
     <div v-if="isLoading" class="loading-state">
@@ -119,6 +139,8 @@ import { usePrintCart } from '@/composables/usePrintCart'
 import { clearPrintCart, deletePrintCartItem, getPrintCartItems, markPrintCartItemPrinted, type PrintCartItem } from '@/api/tasks'
 import StorageLocationQrPdfDialog from '@/components/storage/StorageLocationQrPdfDialog.vue'
 import MaterialCategoryQrPdfDialog from '@/components/material/MaterialCategoryQrPdfDialog.vue'
+import { getDepartmentPrintCatalog, getDepartmentPrintPresets } from '@/api/printCatalog'
+import DepartmentPrintSettingsPanel from '@/components/print/DepartmentPrintSettingsPanel.vue'
 import PrintLayoutEditor from '@/components/print/PrintLayoutEditor.vue'
 import PrintCartQueueHint from '@/components/print/PrintCartQueueHint.vue'
 import type { PrintJobItem } from '@/print/printJob'
@@ -131,7 +153,8 @@ const { t } = useI18n()
 const isLoading = ref(false)
 const showStorageQrPdfDialog = ref(false)
 const showMaterialQrPdfDialog = ref(false)
-const panel = ref<'cart' | 'layouts'>('cart')
+const panel = ref<'cart' | 'layouts' | 'printers'>('cart')
+const needsPrinter = ref(false)
 const items = ref<PrintCartItem[]>([])
 const departmentId = computed(() => String(route.params.departmentId || ''))
 
@@ -145,9 +168,23 @@ function toPrintItem(item: PrintCartItem): PrintJobItem | null {
   }
 }
 
+async function checkPrinters() {
+  try {
+    const [catalog, presets] = await Promise.all([
+      getDepartmentPrintCatalog(departmentId.value),
+      getDepartmentPrintPresets(departmentId.value),
+    ])
+    needsPrinter.value = catalog.can_manage_presets && presets.length === 0
+    if (needsPrinter.value) panel.value = 'printers'
+  } catch {
+    // Ohne Antwort bleiben alle Tabs sichtbar; «Meine Drucker» zeigt den Fehler selbst.
+  }
+}
+
 async function load() {
   if (!departmentId.value) return
   isLoading.value = true
+  await checkPrinters()
   try {
     items.value = await getPrintCartItems(departmentId.value)
     setPrintCartCount(items.value.length)

@@ -8,7 +8,7 @@ Aufgaben (Inventar, Druck), Werkstatt, Nachrichten, Benachrichtigungen, Statisti
 
 ## Fachlicher Ablauf
 
-1. **Aufgaben:** Inventuren und Druckaufgaben (Etiketten) werden angelegt, bearbeitet und abgeschlossen (Status `open`, `in_progress`, `completed`, `cancelled`). Eine Inventur läuft in drei Schritten: Umfang wählen, Ort für Ort zählen (mit Scan), Abweichungen prüfen und abschliessen.
+1. **Aufgaben:** Inventuren und Druckaufgaben (Etiketten) werden angelegt, bearbeitet und abgeschlossen (Status `open`, `in_progress`, `completed`, `cancelled`). Eine Inventur läuft in drei Schritten: Umfang wählen, Ort für Ort zählen (mit Scan), Abweichungen prüfen und abschliessen. Die Druckseite hat die Tabs Druckkorb, Layouts und «Meine Drucker»; ohne Drucker sieht, wer Drucker verwalten darf, nur «Meine Drucker» mit «Drucker anlegen».
 2. **Werkstatt:** Ein Ticket wird für ein defektes Teil angelegt, bekommt Phase und Status (`open`, `in_progress`, `waiting_parts`, `completed`, `cancelled`), kann einem Lieferanten zugeschickt werden; verwendete Teile lassen sich bestellen und empfangen.
 3. **Nachrichten:** Das Postfach des Departments zeigt Nachrichten, gesendete Nachrichten und Statusmeldungen der Aktivitäten.
 4. **Statistik und Suche:** Kennzahlen und eine globale Suche.
