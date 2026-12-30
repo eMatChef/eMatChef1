@@ -25,6 +25,8 @@ class LabelOrderNotifier
     private const MAIL_EVENTS = ['submitted', 'accepted', 'shipped', 'cancelled'];
     private const INBOX_EVENTS = ['accepted', 'shipped', 'cancelled'];
 
+    private bool $mailsOff = false;
+
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
         private readonly VerificationEmailService $mails,
@@ -33,6 +35,17 @@ class LabelOrderNotifier
         #[Autowire('%env(APP_FRONTEND_URL)%')]
         private readonly string $frontendUrl,
     ) {
+    }
+
+    /** Demo-Seed: Nachrichten in der App ja, Mails nie. */
+    public function withoutMails(\Closure $action): void
+    {
+        $this->mailsOff = true;
+        try {
+            $action();
+        } finally {
+            $this->mailsOff = false;
+        }
     }
 
     /** @param non-empty-list<LabelOrder> $orders Bestellungen eines Departments; je bestellende Person entsteht eine Meldung */
@@ -92,7 +105,7 @@ class LabelOrderNotifier
     /** @param non-empty-list<LabelOrder> $orders */
     private function mail(array $orders, string $event, Department $department, User $user, string $email, string $path): void
     {
-        if ($email !== '') {
+        if ($email !== '' && !$this->mailsOff) {
             $this->attempt($orders, $event, fn () => $this->mails->sendLabelOrderNotification($user, $email, $event, $orders, $department->getName(), rtrim($this->frontendUrl, '/') . $path));
         }
     }
