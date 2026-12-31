@@ -1,9 +1,9 @@
 # Weblate → develop (Auto-Sync)
 
-# Wenn Weblate auf Branch `weblate` pusht: Locale-Dateien nach `develop` übernehmen.
-# Nur `frontend/src/locales/**` und die übersetzten Mailtexte — kein Blind-Merge des ganzen weblate-Branches.
-# Die öffentliche Dokumentation (eMatChef/documentation) wird nicht über Weblate übersetzt.
-# Direct push auf develop ist durch Branch-Protection blockiert → PR + Auto-Merge.
+# Übersetzungen vom Branch `weblate` nach `develop` übernehmen: bei jedem Push von Weblate und stündlich als Nachzieher.
+# scripts/merge-weblate-locales.mjs gleicht je Schlüssel ab und übernimmt nur, was in Weblate geändert wurde. Deutsch kommt nie von dort.
+# Die öffentliche Dokumentation (eMatChef/documentation) holt ihre Texte beim Build aus `develop`.
+# Direct push auf develop ist durch Branch-Protection blockiert → PR, CI und Merge über scripts/merge-automation-pr.sh.
 
 name: Weblate integrate develop
 
@@ -11,11 +11,14 @@ on:
   push:
     branches:
       - weblate
+  schedule:
+    - cron: "41 * * * *"
   workflow_dispatch:
 
 permissions:
   contents: write
   pull-requests: write
+  actions: write
 
 concurrency:
   group: weblate-integrate-develop
@@ -25,9 +28,7 @@ jobs:
   sync-locales:
     name: Locales weblate → develop
     runs-on: ubuntu-latest
-    # Kein Loop: dieser Job pusht nur chore/weblate-locales, nie weblate
-    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/weblate'
-
+    timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -36,7 +37,14 @@ jobs:
           ref: develop
           token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Sync locale files from weblate
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+
+      - name: Merge translations
+        run: node scripts/merge-weblate-locales.mjs "$(git merge-base HEAD origin/weblate)" origin/weblate
+
+      - name: Open and merge PR
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -45,79 +53,12 @@ jobs:
           # Gleiche E-Mail wie gwaagg → kein zusätzlicher Bot in Contributors
           git config user.email "matthias.ruffieux@gmail.com"
 
-          BRANCH="chore/weblate-locales"
-
-          git fetch origin weblate develop
-          git reset --hard origin/develop
-
-          # Nur Locale-JSON aus weblate übernehmen
-          git checkout origin/weblate -- frontend/src/locales/
-          # Mailtexte: nur die Zielsprachen, die Quelle de.json bleibt die von develop
-          MAIL_FILES="$(git ls-tree --name-only origin/weblate backend/config/mail_templates/ | grep -E '/(en|fr|it)\.json$' || true)"
-          if [[ -n "$MAIL_FILES" ]]; then
-            # shellcheck disable=SC2086
-            git checkout origin/weblate -- $MAIL_FILES
-          fi
-
-          # Orphan-/Doppel-Präfix-Müll nie mergen
-          git rm -f --ignore-unmatch \
-            frontend/src/locales/en-US.json \
-            frontend/src/locales/en-US-*.json \
-            frontend/src/locales/fr-FR.json \
-            frontend/src/locales/fr-FR-*.json \
-            frontend/src/locales/it-IT.json \
-            frontend/src/locales/it-IT-*.json \
-            frontend/src/locales/de-de-*.json \
-            frontend/src/locales/fr-fr-*.json \
-            frontend/src/locales/it-it-*.json \
-            2>/dev/null || true
-
-          git add frontend/src/locales/ backend/config/mail_templates/
-
-          # Sicherheit: nur Übersetzungsdateien
-          BAD="$(git diff --cached --name-only | grep -vE '^(frontend/src/locales/|backend/config/mail_templates/(en|fr|it)\.json$)' || true)"
-          if [[ -n "$BAD" ]]; then
-            echo "::error::Unerlaubte Dateien im Staging:"
-            echo "$BAD"
-            exit 1
-          fi
-
-          if git diff --cached --quiet; then
-            echo "Keine Locale-Änderungen — fertig."
+          if git diff --quiet; then
+            echo "Keine neuen Übersetzungen — fertig."
             exit 0
           fi
-
-          echo "Geänderte Dateien:"
-          git diff --cached --stat
-
-          git commit -m "chore(l10n): Weblate → develop"
-
-          git push -f origin "HEAD:refs/heads/${BRANCH}"
-
-          # PR öffnen oder vorhandene Nummer holen
-          PR="$(gh pr list --base develop --head "${BRANCH}" --json number --jq '.[0].number // empty')"
-          if [[ -z "$PR" ]]; then
-            PR="$(gh pr create --base develop --head "${BRANCH}" \
-              --title "chore(l10n): Weblate → develop" \
-              --body "Automatisch: Locale-Dateien vom \`weblate\`-Branch nach \`develop\`." \
-              | grep -oE '[0-9]+$')"
-          fi
-
-          # protect-develop: PR + required check «CI ok»
-          gh pr merge "$PR" --auto --squash --delete-branch || true
-          if gh pr view "$PR" --json state -q .state | grep -qx MERGED; then
-            echo "PR #$PR bereits gemerged."
-            exit 0
-          fi
-
-          echo "Warte auf CI-Checks für PR #$PR …"
-          # Bis zu ~15 Min auf grüne Checks (Locales + CI ok)
-          if ! gh pr checks "$PR" --watch --fail-fast --interval 15; then
-            echo "::error::CI-Checks für PR #$PR fehlgeschlagen."
-            exit 1
-          fi
-
-          if ! gh pr merge "$PR" --squash --delete-branch; then
-            echo "::warning::PR #$PR erstellt, Merge fehlgeschlagen — bitte manuell mergen."
-            exit 1
-          fi
+          bash scripts/check-locales.sh
+          git diff --stat
+          git commit -am "chore(l10n): Weblate → develop"
+          bash scripts/merge-automation-pr.sh chore/weblate-locales "chore(l10n): Weblate → develop" \
+            "Automatisch: Übersetzungen vom Branch \`weblate\` nach \`develop\`."
