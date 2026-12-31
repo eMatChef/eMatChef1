@@ -20,7 +20,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * Bestellanfragen an Lieferantenfirmen: requested -> confirmed | offered | declined, offered -> confirmed (Department nimmt an).
- * Bis zur Bestätigung kann das Department stornieren. Rechte prüft der Aufrufer, die Zugehörigkeit prüft diese Klasse.
+ * Ein gesendetes Angebot ist fest, die Firma kann es nur noch zurückziehen (Entscheid PO, 2026-12-30). Bis zur Bestätigung kann das Department stornieren. Rechte prüft der Aufrufer, die Zugehörigkeit prüft diese Klasse.
  */
 final class SupplierOrderService
 {
@@ -132,7 +132,7 @@ final class SupplierOrderService
     }
 
     /**
-     * Die Firma bestätigt. Weichen Preise oder Lieferkosten von der Anfrage ab, muss das Department erst annehmen.
+     * Die Firma antwortet, genau einmal. Weichen Preise oder Lieferkosten von der Anfrage ab, muss das Department erst annehmen.
      *
      * @param array<array-key, mixed> $data {prices: Rappen je Position, shipping_cents, reply}
      */
@@ -145,7 +145,7 @@ final class SupplierOrderService
             throw new BadRequestHttpException('Bitte zu jeder Position einen Preis angeben');
         }
         $reply = self::text($data['reply'] ?? null);
-        $order = $this->transition(['supplierCompanyId' => $companyId], $orderId, SupplierOrder::OPEN, function (SupplierOrder $order) use ($amounts, $reply): void {
+        $order = $this->transition(['supplierCompanyId' => $companyId], $orderId, [SupplierOrder::STATUS_REQUESTED], function (SupplierOrder $order) use ($amounts, $reply): void {
             if (\count($amounts) !== \count($order->getLines()) + 1) {
                 throw new BadRequestHttpException('Bitte zu jeder Position einen Preis angeben');
             }
@@ -169,12 +169,12 @@ final class SupplierOrderService
         }), 'declined');
     }
 
-    /** @param mixed $totalCents angezeigtes Total: Ändert die Firma ihr Angebot gleichzeitig noch einmal, gilt das alte nicht. */
+    /** @param mixed $totalCents angezeigtes Total: Bestellt wird nur, was die Person gesehen hat. */
     public function accept(string $departmentId, string $orderId, mixed $totalCents): void
     {
         $this->notifier->notifyCompany($this->transition(['departmentId' => $departmentId], $orderId, [SupplierOrder::STATUS_OFFERED], function (SupplierOrder $order) use ($totalCents): void {
             if ($order->getTotalCents() !== $totalCents) {
-                throw new ConflictHttpException('Die Firma hat ihr Angebot geändert. Bitte prüfe es noch einmal.');
+                throw new ConflictHttpException('Das Total hat sich geändert. Bitte prüfe das Angebot noch einmal.');
             }
             $this->deliver($order);
         }), 'accepted');
@@ -205,7 +205,7 @@ final class SupplierOrderService
             if ($article === null) {
                 throw new ConflictHttpException(sprintf('Den Artikel «%s» gibt es im Katalog nicht mehr. Die Anfrage kann nur noch abgelehnt oder storniert werden.', $line['name']));
             }
-            $delivery->addLine((new SupplierDeliveryLine())->setCatalogItem($article)->setQty($line['quantity'])->setUnitPrice(sprintf('%.2F', ($line['price_cents'] ?? 0) / 100))->setSortOrder($i));
+            $delivery->addLine((new SupplierDeliveryLine())->setCatalogItem($article)->setQty($line['quantity'])->setUnitPrice(self::francs($line['price_cents']))->setSortOrder($i));
         }
         $order->setDeliveryId($delivery->getId());
         $order->setStatus(SupplierOrder::STATUS_CONFIRMED);
@@ -241,7 +241,25 @@ final class SupplierOrderService
         return array_map(fn (SupplierOrder $order): array => $order->toArray() + [
             'company_name' => $this->entityManager->find(SupplierCompany::class, $order->getSupplierCompanyId())?->getName(),
             'department_name' => $this->entityManager->find(Department::class, $order->getDepartmentId())?->getName(),
+            'delivery_status' => $order->getDeliveryId() === null ? null : $this->entityManager->find(SupplierDelivery::class, $order->getDeliveryId())?->getStatus(),
         ], $this->entityManager->getRepository(SupplierOrder::class)->findBy($owner, ['createdAt' => 'DESC', 'id' => 'DESC']));
+    }
+
+    /**
+     * Vereinbarte Stückpreise einer Übergabe, die aus einer Bestellanfrage entstanden ist.
+     *
+     * @return array<string, string>|null Artikel => Franken; null = Übergabe ohne Bestellung
+     */
+    public function agreedPrices(?string $deliveryId): ?array
+    {
+        $order = $deliveryId === null ? null : $this->entityManager->getRepository(SupplierOrder::class)->findOneBy(['deliveryId' => $deliveryId]);
+
+        return $order === null ? null : array_map(self::francs(...), array_column($order->getLines(), 'price_cents', 'catalog_item_id'));
+    }
+
+    private static function francs(?int $cents): string
+    {
+        return sprintf('%.2F', ($cents ?? 0) / 100);
     }
 
     /** Freie Bemerkung: gekürzt, leer = null */

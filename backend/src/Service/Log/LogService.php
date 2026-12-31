@@ -241,6 +241,7 @@ class LogService
 
     /**
      * Heutige Namen der Objekte, die in den Änderungen als ID stehen, und der Hauptobjekte aus Aktivität und Werkstatt; Gelöschtes fehlt.
+     * Chargen aus `related` stehen unter `batch:<id>` mit Seriennummer oder Bezeichnung.
      *
      * @param list<array<string, mixed>> $items
      * @return array<string, string> ID => Name
@@ -265,6 +266,19 @@ class LogService
         $names = [];
         foreach (array_intersect_key(self::NAME_QUERIES, $ids) as $kind => $sql) {
             $names += $this->entityManager->getConnection()->executeQuery($sql, [array_map('strval', array_keys($ids[$kind]))], [ArrayParameterType::STRING])->fetchAllKeyValue();
+        }
+
+        // Chargen in `related` unter eigenem Schlüssel: Seriennummer oder Bezeichnung statt des Materialnamens
+        $batches = [];
+        foreach ($items as $item) {
+            foreach ($item['related'] as $ref) {
+                if ($ref['type'] === 'batch') {
+                    $batches[$ref['id']] = true;
+                }
+            }
+        }
+        if ($batches !== []) {
+            $names += $this->entityManager->getConnection()->executeQuery("SELECT 'batch:' || id, COALESCE(NULLIF(TRIM(serial_number), ''), NULLIF(TRIM(label), '')) FROM material_batch WHERE id IN (?) AND COALESCE(NULLIF(TRIM(serial_number), ''), NULLIF(TRIM(label), '')) IS NOT NULL", [array_map('strval', array_keys($batches))], [ArrayParameterType::STRING])->fetchAllKeyValue();
         }
 
         return $names;

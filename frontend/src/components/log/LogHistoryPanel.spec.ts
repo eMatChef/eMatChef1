@@ -97,6 +97,32 @@ describe('LogHistoryPanel', () => {
     expect(slot.textContent).toContain('msl1')
   })
 
+  it('shows label events with batch, code and order, without a person of the label service', async () => {
+    const label = { batch_id: 'b1', public_code: 'A1A0MV1NTB11DM7441' }
+    api.getLog.mockResolvedValue({
+      items: [
+        { ...entry('l3', 'batch.label_cancelled', { order_number: 'ET-1', labels: [{ ...label, copies: 5, product: 'Kiste' }] }), actor: null, actor_kind: 'label_service' },
+        entry('l2', 'batch.label_origin', { labels: [{ ...label, old: 'unknown', new: 'delivered' }] }),
+        { ...entry('l1', 'batch.qr_printed', { public_code: { old: null, new: label.public_code } }), related: [{ type: 'batch', id: 'b1' }] },
+      ],
+      names: { 'batch:b1': 'K-01' },
+      next_cursor: null,
+    })
+    const el = await mount()
+    const rows = el.querySelectorAll<HTMLElement>('[data-testid="log-history-row"]')
+    expect(rows[0].textContent).toContain('Etikettenservice')
+    const lines = async (index: number) => {
+      rows[index].click()
+      await nextTick()
+      return [...el.querySelectorAll('.log-history-lines li')].map((li) => li.textContent)
+    }
+    expect(await lines(0)).toEqual(['Bestellung ET-1', 'K-01 · A1A0MV1NT-B11DM7441 · 5 × Kiste'])
+    expect(await lines(1)).toEqual(['K-01 · A1A0MV1NT-B11DM7441 · Unbekannt → Vom Etikettenservice'])
+    await lines(2)
+    expect(el.textContent).toContain('Charge: K-01')
+    expect(el.textContent).toContain('A1A0MV1NT-B11DM7441')
+  })
+
   it('loads older entries with the cursor', async () => {
     api.getLog
       .mockResolvedValueOnce({ items: [entry('l2', 'material.updated', {})], names: {}, next_cursor: 'c1' })

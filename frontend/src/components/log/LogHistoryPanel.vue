@@ -53,7 +53,7 @@
                 <span class="time-date">{{ rowTitle(group) }}</span>
                 <span class="time-clock">{{ formatDate(group[0].occurred_at) }}, {{ formatTime(group[0].occurred_at) }}</span>
               </span>
-              <span class="row-user">{{ group[0].actor?.name || t('components.logHistoryPanel.userSystem') }}</span>
+              <span class="row-user">{{ group[0].actor?.name || t(group[0].actor_kind === 'label_service' ? 'labelService.title' : 'components.logHistoryPanel.userSystem') }}</span>
             </div>
             <div v-if="nextCursor" class="log-history-more">
               <EButton variant="secondary" size="small" :loading="isLoading" @click="load(true)">
@@ -86,6 +86,9 @@
         <template v-else>
           <p v-if="origin" class="log-history-note" data-testid="log-history-origin">
             <strong>{{ origin.label }}:</strong> {{ origin.name }}
+          </p>
+          <p v-if="batchName" class="log-history-note">
+            <strong>{{ t('components.logHistoryPanel.batch') }}:</strong> {{ batchName }}
           </p>
           <p v-if="selected.note" class="log-history-note">
             <strong>{{ t('components.logHistoryPanel.note') }}:</strong> {{ selected.note }}
@@ -165,6 +168,7 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { EButton } from '@/components/form/base'
 import { getLog, type LogEntry } from '@/api/log'
+import { formatForPrint } from '@/utils/publicCodeFormat'
 import { groupLogEntries, groupTitle, logEntryLines, logFieldChanges, logFieldValue } from './logEntryDisplay'
 
 /** Gemeinsame Verlaufsanzeige (knowledge/02_core/11_Protokoll-und-Verlauf.md): Liste Zeit/Person, Details alt → neu. */
@@ -211,8 +215,14 @@ const selectedChanges = computed(() => (selected.value ? logFieldChanges(selecte
 /** Ganze Zeilen statt Feldänderungen; bei zusammengefassten Buchungen mit Uhrzeit. */
 const selectedLines = computed(() => {
   const group = selectedGroup.value
-  if (!group || logEntryLines(group[0], t) === null) return null
-  return group.flatMap((e) => (logEntryLines(e, t) ?? []).map((line) => (group.length > 1 ? `${formatTime(e.occurred_at)} ${line}` : line)))
+  if (!group || logEntryLines(group[0], t, names.value) === null) return null
+  return group.flatMap((e) => (logEntryLines(e, t, names.value) ?? []).map((line) => (group.length > 1 ? `${formatTime(e.occurred_at)} ${line}` : line)))
+})
+
+/** Seriennummer oder Bezeichnung bei Einträgen zum Code einer Charge. */
+const batchName = computed(() => {
+  const batch = selected.value?.action.startsWith('batch.qr_') ? selected.value.related.find((ref) => ref.type === 'batch') : undefined
+  return batch ? names.value[`batch:${batch.id}`] : undefined
 })
 
 /** Aktivität oder Ticket, aus dem ein Eintrag am Material stammt. */
@@ -299,6 +309,7 @@ function formatValue(val: unknown, field: string): string {
   if (val === null || val === undefined || val === '') return t('components.materialDetail.emDash')
   if (typeof val === 'boolean') return val ? t('components.materialDetail.yes') : t('components.materialDetail.no')
   if (typeof val === 'object') return JSON.stringify(val)
+  if (field === 'public_code') return formatForPrint(String(val))
   const label = `${VALUE_LABELS[field]}.${String(val)}`
   if (field in VALUE_LABELS && te(label)) return t(label)
   return names.value[String(val)] ?? String(val)

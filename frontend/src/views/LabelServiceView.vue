@@ -2,8 +2,10 @@
   <div class="label-service">
     <header>
       <h1>{{ t('labelService.title') }}</h1>
-      <p class="muted">{{ t('labelService.description') }}</p>
+      <p class="muted">{{ t(authStore.canManageLabelService ? 'labelService.description' : 'labelService.descriptionAssigned') }}</p>
+      <EButton v-if="service && isSuperAdmin" variant="secondary" size="small" class="switch" data-testid="label-service-switch" @click="openSwitch">{{ t(service.enabled ? 'labelService.switch.off' : 'labelService.switch.on') }}</EButton>
     </header>
+    <p v-if="service && !service.enabled" class="off" role="status">{{ t('labelService.switch.isOff') }} {{ service.note }}</p>
 
     <ESubTabs :model-value="tab" :items="tabs" :aria-label="t('labelService.title')" @update:model-value="selectTab" />
 
@@ -14,6 +16,7 @@
         <div class="filters">
           <ESearchField v-model="search" :label="t('labelService.search')" class="filters__search" />
           <ECheckbox v-if="tab === 'shipped'" v-model="unpaidOnly" :label="t('labelShop.unpaid')" hide-details />
+          <ESelect v-if="authStore.canManageLabelService && tab !== 'new'" v-model="assigned" :items="assignedItems" :label="t('labelService.assignment')" hide-details class="filters__assigned" data-testid="label-filter-assigned" />
         </div>
         <p v-if="groups.length === 0" class="muted">{{ t(search ? 'labelService.searchEmpty' : 'labelService.ordersEmpty') }}</p>
         <section v-for="group in groups" :key="group.department_id" class="group" :data-testid="`label-group-${group.department_id}`">
@@ -35,6 +38,7 @@
             >
               {{ action.label }}
             </EButton>
+            <EButton v-if="authStore.canManageLabelService && group.orders.length > 1 && (tab === 'print' || tab === 'ship')" variant="secondary" size="small" @click="openAssign(group.orders)">{{ t('labelService.assignAll') }}</EButton>
           </div>
           <p v-if="tab !== 'done' && addresses(group).length > 1" class="warning" role="note">
             <v-icon icon="mdi-map-marker-alert-outline" size="18" aria-hidden="true" /> {{ t('labelService.mixedAddresses', { count: addresses(group).length }) }}
@@ -47,9 +51,10 @@
                   <span class="toggle__main">
                     <strong>{{ order.number }}</strong>
                     <span class="muted">{{ amountText(order) }} · {{ order.product_name }} · {{ formatDate(order.created_at) }}</span>
+                    <span v-if="order.assigned_to" class="muted">{{ t('labelService.assignedTo', { name: order.assigned_to.name }) }}</span>
                   </span>
                   <span class="status">{{ t(`labelShop.status.${order.status}`) }}</span>
-                  <span v-if="order.status !== 'cancelled'" class="status" :class="order.paid_at ? 'status--paid' : 'status--unpaid'">{{ t(order.paid_at ? 'labelShop.paid' : 'labelShop.unpaid') }}</span>
+                  <span v-if="authStore.canManageLabelService && order.status !== 'cancelled'" class="status" :class="order.paid_at ? 'status--paid' : 'status--unpaid'">{{ t(order.paid_at ? 'labelShop.paid' : 'labelShop.unpaid') }}</span>
                 </button>
                 <EButton v-if="mainAction(order)" variant="primary" size="small" :loading="busyId === order.id" @click="mainAction(order)?.run()">{{ mainAction(order)?.label }}</EButton>
               </div>
@@ -61,11 +66,12 @@
                   <p>{{ order.product_name }}<template v-if="order.size">, {{ sizeText(order.size) }}</template></p>
                   <p>{{ amountText(order) }}</p>
                   <p v-if="order.copies > 1"><strong>{{ t('labelService.packSets', { copies: order.copies }) }}</strong></p>
-                  <p>{{ t('labelShop.price') }} {{ formatCents(order.price_cents) }}, {{ t('labelShop.shipping') }} {{ formatCents(order.shipping_cents) }}</p>
+                  <p v-if="authStore.canManageLabelService">{{ t('labelShop.price') }} {{ formatCents(order.price_cents) }}, {{ t('labelShop.shipping') }} {{ formatCents(order.shipping_cents) }}</p>
                 </div>
                 <div>
                   <h3>{{ t('labelShop.history') }}</h3>
-                  <LabelOrderHistory :order="order" />
+                  <LabelOrderHistory :order="order" :assignee="order.assigned_to?.name" />
+                  <LabelOrderCodes :order="order" />
                 </div>
                 <div class="actions">
                   <EButton v-if="order.status === 'submitted'" variant="secondary" size="small" :loading="busyId === order.id" @click="cancel(order)">{{ t('labelService.cancel') }}</EButton>
@@ -75,7 +81,8 @@
                     <EButton variant="secondary" size="small" :loading="busyId === order.id" @click="print(order, true)">{{ t('publicCodeBlocks.reprint') }}</EButton>
                     <EButton v-if="order.status === 'accepted'" variant="secondary" size="small" @click="openMisprint(order)">{{ t('publicCodeBlocks.misprint') }}</EButton>
                   </template>
-                  <EButton v-if="order.status !== 'cancelled'" variant="secondary" size="small" :loading="busyId === order.id" @click="togglePaid(order)">
+                  <EButton v-if="authStore.canManageLabelService && order.status === 'accepted'" variant="secondary" size="small" @click="openAssign([order])">{{ t('labelService.assign') }}</EButton>
+                  <EButton v-if="authStore.canManageLabelService && order.status !== 'cancelled'" variant="secondary" size="small" :loading="busyId === order.id" @click="togglePaid(order)">
                     {{ t(order.paid_at ? 'labelService.markUnpaid' : 'labelService.markPaid') }}
                   </EButton>
                 </div>
@@ -105,6 +112,36 @@
         </ul>
       </section>
     </template>
+
+    <EDialog v-if="service" v-model="switchOpen" :title="t(service.enabled ? 'labelService.switch.off' : 'labelService.switch.on')" :max-width="520">
+      <div class="form">
+        <template v-if="service.enabled">
+          <p>{{ t('labelService.switch.offText') }}</p>
+          <ul class="counts">
+            <li>{{ t('labelService.switch.openOrders', service.open_orders) }}</li>
+            <li>{{ t('labelService.switch.cartItems', service.cart_items) }}</li>
+          </ul>
+          <ETextField v-model="switchNote" :label="t('labelService.switch.note')" maxlength="300" hide-details />
+        </template>
+        <p v-else>{{ t('labelService.switch.onText') }}</p>
+      </div>
+      <template #actions>
+        <EButton variant="secondary" @click="switchOpen = false">{{ t('common.cancel') }}</EButton>
+        <EButton variant="primary" :loading="busyId === SWITCH_BUSY" data-testid="label-service-switch-confirm" @click="toggleService">{{ t(service.enabled ? 'labelService.switch.off' : 'labelService.switch.on') }}</EButton>
+      </template>
+    </EDialog>
+
+    <EDialog v-model="assignOpen" :title="t('labelService.assign')" :max-width="480">
+      <div class="form">
+        <p>{{ assignOrders.map((order) => order.number).join(', ') }}</p>
+        <ESelect v-model="assignTo" :items="peopleItems" :label="t('labelService.person')" hide-details data-testid="label-assign-person" />
+        <p class="muted">{{ t('labelService.assignHint') }}</p>
+      </div>
+      <template #actions>
+        <EButton variant="secondary" @click="assignOpen = false">{{ t('common.cancel') }}</EButton>
+        <EButton variant="primary" :loading="busyId === ASSIGN_BUSY" data-testid="label-assign-save" @click="saveAssign">{{ t('common.save') }}</EButton>
+      </template>
+    </EDialog>
 
     <MisprintDialog v-model="misprintOpen" :loading="busyId === misprintId" :copies="misprintCopies" @submit="replaceMisprint" />
 
@@ -137,6 +174,7 @@ import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import {
+  assignLabelOrders,
   cancelLabelOrder,
   formatCents,
   getLabelService,
@@ -148,27 +186,35 @@ import {
   runLabelOrderAction,
   saveLabelProduct,
   setLabelOrderPaid,
+  setLabelServiceEnabled,
   type LabelProduct,
   type LabelServiceGroup,
   type LabelServiceOrder,
+  type LabelServicePerson,
+  type LabelServiceState,
   type LabelServiceTab,
 } from '@/api/labelShop'
 import { BLANK_LABEL_SIZES, LABEL_PRINT_BATCH, saveLabelPdf } from '@/api/publicCodeBlocks'
 import { EButton, ECheckbox, EDialog, ESearchField, ESelect, ESubTabs, ETextField } from '@/components/form/base'
 import MisprintDialog from '@/components/labels/MisprintDialog.vue'
+import LabelOrderCodes from '@/components/supplier/LabelOrderCodes.vue'
 import LabelOrderHistory from '@/components/supplier/LabelOrderHistory.vue'
 import ELoadingState from '@/components/layout/ELoadingState.vue'
 import { useConfirm } from '@/composables/useConfirm'
 import { useToast } from '@/composables/useToast'
+import { useAuthStore } from '@/stores/auth'
 import { buildNamedLabelPdfs, LABEL_TEMPLATES, type LabelTemplate } from '@/print/labelTemplates'
 
 /** Etikettenservice: Aufträge je Arbeitsschritt in einem Reiter, nach Department gruppiert; Produkte und Preise. Zugang prüft der Router und das Backend. */
 const PRODUCT_BUSY = 'product'
+const SWITCH_BUSY = 'switch'
+const ASSIGN_BUSY = 'assign'
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const toast = useToast()
 const { confirm } = useConfirm()
+const authStore = useAuthStore()
 
 const loading = ref(true)
 const loadError = ref('')
@@ -181,8 +227,18 @@ const more = ref(false)
 const loadingMore = ref(false)
 const search = ref('')
 const unpaidOnly = ref(false)
+const assigned = ref<'' | 'me' | 'none'>('')
+const people = ref<LabelServicePerson[]>([])
+const assignOpen = ref(false)
+const assignOrders = ref<LabelServiceOrder[]>([])
+/** '' = niemand */
+const assignTo = ref('')
 const openIds = ref(new Set<string>())
 const products = ref<LabelProduct[]>([])
+const service = ref<LabelServiceState | null>(null)
+const isSuperAdmin = computed(() => authStore.userRoles.includes('ROLE_SUPERADMIN'))
+const switchOpen = ref(false)
+const switchNote = ref('')
 const misprintOpen = ref(false)
 const misprintId = ref('')
 const misprintCopies = ref(1)
@@ -197,13 +253,20 @@ const form = reactive({
   active: false,
 })
 
-const tab = computed<LabelServiceTab | 'products'>(() => (
-  [...LABEL_SERVICE_TABS, 'products' as const].find((value) => value === route.query.tab) ?? 'new'
+/** Annehmen und Produkte gibt es nur mit der vollen Freigabe. */
+const allTabs = computed<(LabelServiceTab | 'products')[]>(() => (
+  authStore.canManageLabelService ? [...LABEL_SERVICE_TABS, 'products'] : LABEL_SERVICE_TABS.filter((value) => value !== 'new')
 ))
-const tabs = computed(() => [
-  ...LABEL_SERVICE_TABS.map((value) => ({ value, label: t(`labelService.tabs.${value}`, { count: counts.value?.[value] ?? 0 }), testid: `label-tab-${value}` })),
-  { value: 'products', label: t('labelService.products'), testid: 'label-tab-products' },
-])
+const tab = computed<LabelServiceTab | 'products'>(() => (
+  allTabs.value.find((value) => value === route.query.tab) ?? allTabs.value[0]
+))
+const tabs = computed(() => allTabs.value.map((value) => ({
+  value,
+  label: value === 'products' ? t('labelService.products') : t(`labelService.tabs.${value}`, { count: counts.value?.[value] ?? 0 }),
+  testid: `label-tab-${value}`,
+})))
+const assignedItems = computed(() => (['', 'me', 'none'] as const).map((value) => ({ value, title: t(`labelService.assigned.${value || 'all'}`) })))
+const peopleItems = computed(() => [{ value: '', title: t('labelService.nobody') }, ...people.value.map(({ id, name }) => ({ value: id, title: name }))])
 const selectTab = (value: string) => router.replace({ query: { ...route.query, tab: value } })
 
 function toggle(id: string): void {
@@ -241,8 +304,11 @@ async function load(limit?: number): Promise<void> {
     groups.value = data.groups
     counts.value = data.counts
     more.value = data.more
-    if (!search.value) newLabelOrders.value = data.counts.new
+    // Die Zahl am Menüpunkt zählt alles, nicht nur die gefilterten.
+    if (!search.value && !filterAssigned.value) newLabelOrders.value = authStore.canManageLabelService ? data.counts.new : data.counts.print + data.counts.ship
     products.value = data.products
+    service.value = data.service
+    people.value = data.people
     loadError.value = ''
   } catch (e) {
     if (current === request) loadError.value = errorText(e)
@@ -251,10 +317,13 @@ async function load(limit?: number): Promise<void> {
   }
 }
 
+/** Neue Bestellungen sind noch niemandem zugewiesen. */
+const filterAssigned = computed(() => (tab.value === 'new' || tab.value === 'products' ? '' : assigned.value))
 const params = (page: { offset?: number; limit?: number }) => ({
   tab: tab.value === 'products' ? 'new' as const : tab.value,
   q: search.value || undefined,
   unpaid: tab.value === 'shipped' && unpaidOnly.value ? 1 as const : undefined,
+  assigned: filterAssigned.value || undefined,
   ...page,
 })
 
@@ -403,6 +472,29 @@ const replaceMisprint = (code: string) => run(misprintId.value, async () => {
   toast.success(t('publicCodeBlocks.misprintDone'))
 })
 
+function openAssign(orders: LabelServiceOrder[]): void {
+  assignOrders.value = orders
+  assignTo.value = orders.every((order) => order.assigned_to?.id === orders[0].assigned_to?.id) ? orders[0].assigned_to?.id ?? '' : ''
+  assignOpen.value = true
+}
+
+const saveAssign = () => run(ASSIGN_BUSY, async () => {
+  await assignLabelOrders(assignOrders.value.map((order) => order.id), assignTo.value || null)
+  assignOpen.value = false
+  toast.success(t(assignTo.value ? 'labelService.done.assign' : 'labelService.done.unassign'))
+})
+
+function openSwitch(): void {
+  switchNote.value = service.value?.note ?? ''
+  switchOpen.value = true
+}
+
+const toggleService = () => run(SWITCH_BUSY, async () => {
+  const enabled = !service.value?.enabled
+  service.value = await setLabelServiceEnabled(enabled, enabled ? '' : switchNote.value)
+  switchOpen.value = false
+})
+
 function openProduct(product: LabelProduct | null): void {
   Object.assign(form, {
     id: product?.id ?? null,
@@ -426,7 +518,7 @@ const saveProduct = () => run(PRODUCT_BUSY, async () => {
   productOpen.value = false
 })
 
-watch([tab, unpaidOnly], () => {
+watch([tab, unpaidOnly, assigned], () => {
   if (tab.value === 'products' && counts.value) return
   loading.value = true
   void load()
@@ -443,6 +535,9 @@ onBeforeUnmount(() => clearTimeout(searchTimer))
 .label-service { display: flex; flex-direction: column; gap: 20px; max-width: 1100px; }
 .label-service h1 { margin: 0; font-size: 24px; }
 .label-service h2 { margin: 0 0 8px; font-size: 18px; }
+.switch { margin-top: 8px; }
+.off { margin: 0; padding: 10px 12px; border-radius: 8px; background: #fef3c7; color: #92400e; font-weight: 600; }
+.counts { margin: 0; padding-left: 20px; }
 .muted { color: #6b7280; margin: 4px 0 0; }
 .error { color: #b91c1c; }
 .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
@@ -450,6 +545,7 @@ onBeforeUnmount(() => clearTimeout(searchTimer))
 .row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: flex-start; }
 .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
 .filters__search { flex: 1 1 260px; max-width: 420px; }
+.filters__assigned { flex: 0 1 240px; }
 .orders { display: flex; flex-direction: column; align-items: stretch; gap: 14px; }
 .group { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid #e5e7eb; border-radius: 12px; background: #f9fafb; }
 .warning { margin: 0; color: #92400e; font-weight: 600; font-size: 14px; }

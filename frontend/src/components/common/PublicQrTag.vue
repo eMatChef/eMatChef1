@@ -98,8 +98,9 @@ watch(
     }
     try {
       qrDataUrl.value = await QRCode.toDataURL(normalized, {
-        width: nextSize,
-        margin: 1,
+        // Vierfach gerendert: sonst werden die Module ungleich breit und Scanner lesen den Code nicht sicher.
+        width: nextSize * 4,
+        margin: nextSize >= 150 ? 4 : 1,
         errorCorrectionLevel: 'H', // alle QR-Etiketten mit Fehlerkorrektur H (bis ca. 30 % Beschädigung)
       })
       const hasName =

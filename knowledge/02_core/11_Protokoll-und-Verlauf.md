@@ -39,7 +39,7 @@ Gemeinsame Spalten (`IMPLEMENTIERT`, `MappedSuperclass` `backend/src/Entity/Log/
 | --- | --- |
 | `id` | ID-Generator, eigenes Präfix je Tabelle, Jahr nach Entstehung ([03](./03_ID-Generator.md)) |
 | `occurred_at` | reale Systemzeit in UTC, nie BusinessClock (`docs/grossanlass/business-clock.md`) |
-| `actor_user_id`, `actor_kind` | wer; `user`, `system`, `cron`, `import`, `guest` |
+| `actor_user_id`, `actor_kind` | wer; `user`, `system`, `cron`, `import`, `guest`, `label_service` |
 | `action` | fester Schlüssel, z. B. `material.created`, `batch.moved`, `member.role_changed` |
 | `subject_type`, `subject_id` | Hauptobjekt |
 | `related` | JSON `[{type, id}]`: weitere Objekte, bei denen der Eintrag ebenfalls erscheint (z. B. Werkstatt-Ticket → Material und Charge) |
@@ -63,6 +63,7 @@ Gemeinsame Spalten (`IMPLEMENTIERT`, `MappedSuperclass` `backend/src/Entity/Log/
 - `IMPLEMENTIERT` Inventur (`material.inventory`, Soll → Gezählt): ein Eintrag je gezählter Position beim Abschluss der Inventur (`InventoryCountService::book`). Zurückgelegtes schreibt `material.misplaced`, Umgelagertes `batch.moved` mit Bezug zur Inventur.
 - `IMPLEMENTIERT` Kontrolle von Kisten und Kombos: `material.checked` mit Anlass und Ergebnis, `material.unchecked` bei Rückkehr ohne Kontrolle (`MaterialCheckService`).
 - `IMPLEMENTIERT` QR-Code: `material.`/`batch.qr_created` beim Erzeugen (`PublicCodeService`), `material.`/`batch.qr_printed`, wenn ein Eintrag im Druckkorb als gedruckt markiert wird (`PrintTaskController`), `batch.qr_assigned`, wenn ein vorgedrucktes Etikett zugeordnet wird (`PublicCodeBlockService`). Der PDF-Export aller QR-Codes gilt nicht als Druck und schreibt keinen Eintrag.
+- `IMPLEMENTIERT` Etiketten (`LabelLog`): `batch.label_ordered`, `batch.label_delivered`, `batch.label_cancelled` mit Bestellnummer, Vorlage und Anzahl, `batch.label_origin` bei Änderung von Hand (vorher → nachher). Ein Eintrag je Vorgang und Material mit allen Chargen in `labels` und `related`; trägt die Kiste einer Kombo das Etikett, erscheint er auch bei der Kombo. Warenkorb, Anschauen und Scannen schreiben nichts. Storniert der Etikettenservice, steht `actor_kind` `label_service` ohne Person. Die API liefert Seriennummer oder Bezeichnung der Chargen unter `names['batch:<id>']`.
 - `IMPLEMENTIERT` Lagerort, Person, Gruppe, Adresse und Firma stehen als ID im Eintrag; die API liefert dazu die heutigen Namen (`names`), bei Gelöschtem bleibt die ID sichtbar.
 - `ENTSCHIEDEN` (Entscheid PO, 2026-12-18) Die Anzeige folgt dem Tab «History Log» im Material: Liste mit Zeit und Person, Details mit «Erstellt» und Änderungen alt → neu. `IMPLEMENTIERT` als gemeinsame Komponente `frontend/src/components/log/LogHistoryPanel.vue` (Daten über `frontend/src/api/log.ts`), genutzt im Material-Tab, im Dialog «Charge bearbeiten» und in den Tabs «Verlauf» von Aktivität und Werkstatt-Ticket.
 - `GEPLANT` Anzeige-Orte: Tab «Verlauf» bei Material, Charge, Aktivität, Werkstatt-Ticket, Mitglied, Gruppe, Lagerort; Seite «Protokoll» im Department (Filter, CSV-Export); Profil «Meine Aktivitäten» (eigene Aktionen, Sicherheit, eigene Mails).

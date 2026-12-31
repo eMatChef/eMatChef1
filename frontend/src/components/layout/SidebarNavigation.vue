@@ -1186,7 +1186,7 @@ const showGrossanlassWorkshopMenu = computed(() => {
 
 /** Neue Etikettenbestellungen: beim Laden, beim Öffnen und beim Verlassen des Etikettenservice. */
 const labelServiceTitle = computed(() =>
-  newLabelOrders.value > 0 ? t('sidebar.labelServiceNew', { count: newLabelOrders.value }) : t('sidebar.labelService'),
+  newLabelOrders.value > 0 ? t(authStore.canManageLabelService ? 'sidebar.labelServiceNew' : 'sidebar.labelServiceAssigned', { count: newLabelOrders.value }) : t('sidebar.labelService'),
 )
 watch(
   [() => authStore.canRunLabelService, () => route.path.startsWith('/etikettenservice')],

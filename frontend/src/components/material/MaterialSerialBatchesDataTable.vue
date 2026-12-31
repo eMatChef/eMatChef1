@@ -96,15 +96,17 @@
       <span class="serial-code col-serial">{{ item.serial_number }}</span>
     </template>
     <template #item.public_code="{ item }">
-      <PublicQrTag
-        :url="item.public_url"
-        :code="item.public_code"
-        :size="56"
-        :clickable="true"
-        :image-label="materialName"
-        :image-entity-id="item.id"
-        @activate="$emit('qr-activate', item)"
-      />
+      <LabelBadge outside :labels="stickerCounts(item.sticker)">
+        <PublicQrTag
+          :url="item.public_url"
+          :code="item.public_code"
+          :size="56"
+          :clickable="true"
+          :image-label="materialName"
+          :image-entity-id="item.id"
+          @activate="$emit('qr-activate', item)"
+        />
+      </LabelBadge>
     </template>
     <template #item.label="{ item }">
       {{ item.label || emDash }}
@@ -168,8 +170,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { MaterialBatch } from '@/api/materials'
+import { stickerCounts, type MaterialBatch } from '@/api/materials'
 import BatchOriginCell from '@/components/material/BatchOriginCell.vue'
+import LabelBadge from '@/components/labels/LabelBadge.vue'
 import PublicQrTag from '@/components/common/PublicQrTag.vue'
 import TableIconButton from '@/components/common/TableIconButton.vue'
 import SortHeaderButton from '@/components/material/SortHeaderButton.vue'

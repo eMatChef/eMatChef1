@@ -89,29 +89,30 @@
             </button>
 
 
-            <button
-              v-else-if="item.kind === 'user_message'"
-              :id="inboxItemDomId(item)"
-              type="button"
-              role="listitem"
-              class="nc-inbox-row"
-              :class="{ 'nc-inbox-row--unread': item.unread, 'nc-row-flash': flashRowId === item.userMessage!.id }"
-              @click="openUserMessage(item.userMessage!)"
-            >
-              <NotificationSenderBlock :sender="fromUserMessage(item.userMessage!)" size="md" />
-              <div class="nc-inbox-row__body">
-                <div class="nc-inbox-row__top">
-                  <span class="nc-inbox-row__from">{{ senderLine(fromUserMessage(item.userMessage!)) }}</span>
-                  <time class="nc-inbox-row__date">{{ formatDate(item.createdAt) }}</time>
+            <div v-else-if="item.kind === 'user_message'" role="listitem">
+              <button
+                :id="inboxItemDomId(item)"
+                type="button"
+                class="nc-inbox-row"
+                :class="{ 'nc-inbox-row--unread': item.unread, 'nc-row-flash': flashRowId === item.userMessage!.id }"
+                @click="openUserMessage(item.userMessage!)"
+              >
+                <NotificationSenderBlock :sender="fromUserMessage(item.userMessage!)" size="md" />
+                <div class="nc-inbox-row__body">
+                  <div class="nc-inbox-row__top">
+                    <span class="nc-inbox-row__from">{{ senderLine(fromUserMessage(item.userMessage!)) }}</span>
+                    <time class="nc-inbox-row__date">{{ formatDate(item.createdAt) }}</time>
+                  </div>
+                  <div class="nc-inbox-row__meta">
+                    <span class="nc-inbox-category nc-inbox-category--message">{{ inboxCategoryLabel(item) }}</span>
+                  </div>
+                  <div class="nc-inbox-row__subject">{{ item.userMessage!.subject }}</div>
+                  <div class="nc-inbox-row__preview">{{ item.userMessage!.message }}</div>
                 </div>
-                <div class="nc-inbox-row__meta">
-                  <span class="nc-inbox-category nc-inbox-category--message">{{ inboxCategoryLabel(item) }}</span>
-                </div>
-                <div class="nc-inbox-row__subject">{{ item.userMessage!.subject }}</div>
-                <div class="nc-inbox-row__preview">{{ item.userMessage!.message }}</div>
-              </div>
-              <span v-if="item.unread" class="nc-inbox-unread-dot" :title="t('notificationsCenter.unreadLabel')" />
-            </button>
+                <span v-if="item.unread" class="nc-inbox-unread-dot" :title="t('notificationsCenter.unreadLabel')" />
+              </button>
+              <InboxOrderLink v-if="item.userMessage!.order" :order="item.userMessage!.order" variant="secondary" class="nc-inbox-order" />
+            </div>
 
             <button
               v-else-if="item.kind === 'invite_accepted'"
@@ -398,6 +399,7 @@ import {
   ActivityDepartmentInviteDecisionModal,
   InboxComposeModal,
   InboxMessageDetailModal,
+  InboxOrderLink,
   InboxQrDetailModal,
   InboxInviteDetailModal,
   NotificationSenderBlock,
@@ -1150,6 +1152,7 @@ watch(
 </script>
 
 <style scoped>
+.nc-inbox-order { margin: 0 16px 12px; }
 .nc-mail-inbox {
   max-width: 52rem;
 }

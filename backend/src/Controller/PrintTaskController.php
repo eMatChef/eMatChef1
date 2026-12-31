@@ -188,14 +188,14 @@ class PrintTaskController extends AbstractController
 
         if ($item->getStatus() !== 'printed') {
             $this->logPrinted($item);
-            // Selbst gedruckt gilt erst mit dieser Bestätigung; ein bestelltes oder geliefertes Etikett bleibt als solches vermerkt.
+            // Selbst gedruckt gilt erst mit dieser Bestätigung; eine offene Bestellung bleibt vermerkt.
             $code = $this->entityManager->getRepository(PublicCode::class)->findOneBy(['departmentId' => $item->getDepartmentId(), 'entityType' => $item->getEntityType(), 'entityId' => $item->getEntityId(), 'status' => PublicCode::STATUS_ACTIVE]);
-            if ($code !== null && !\in_array($code->getLabelOrigin(), [PublicCode::LABEL_ORDERED, PublicCode::LABEL_DELIVERED], true)) {
-                $code->setLabelOrigin(PublicCode::LABEL_SELF);
-            } elseif ($code?->getLabelOrigin() === PublicCode::LABEL_ORDERED) {
-                // Wird die Bestellung storniert, gilt das eben selbst gedruckte Etikett.
-                $this->entityManager->createQuery('UPDATE ' . LabelItem::class . ' i SET i.previousOrigin = :self WHERE i.publicCode = :code AND i.order IS NOT NULL AND (i.previousOrigin IS NULL OR i.previousOrigin = :none)')
-                    ->execute(['self' => PublicCode::LABEL_SELF, 'code' => $code->getPublicCode(), 'none' => PublicCode::LABEL_NONE]);
+            if ($code?->getLabelOrigin() === PublicCode::LABEL_ORDERED) {
+                // Bis zur Lieferung klebt das eben selbst gedruckte Etikett, auch nach einem Storno.
+                $this->entityManager->createQuery('UPDATE ' . LabelItem::class . ' i SET i.previousOrigin = :self WHERE i.publicCode = :code AND i.order IS NOT NULL')
+                    ->execute(['self' => PublicCode::LABEL_SELF, 'code' => $code->getPublicCode()]);
+            } else {
+                $code?->setLabelOrigin(PublicCode::LABEL_SELF);
             }
         }
         $item->setStatus('printed');

@@ -8,6 +8,7 @@ use App\Entity\User;
 use App\Security\Permission\DepartmentPermission;
 use App\Service\Label\LabelItemService;
 use App\Service\Label\LabelOrderService;
+use App\Service\Label\LabelOverviewService;
 use App\Service\Security\DepartmentPermissionChecker;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -25,6 +26,7 @@ final class DepartmentLabelShopController extends AbstractController
     public function __construct(
         private readonly LabelOrderService $orders,
         private readonly LabelItemService $items,
+        private readonly LabelOverviewService $overview,
         private readonly DepartmentPermissionChecker $permissions,
     ) {
     }
@@ -46,6 +48,13 @@ final class DepartmentLabelShopController extends AbstractController
     public function cancel(string $departmentId, string $id, #[CurrentUser] User $user): JsonResponse
     {
         return $this->run($user, $departmentId, fn (): array => $this->orders->cancel($id, $departmentId, $user)->toArray());
+    }
+
+    /** Query: q = Code oder Name, offset */
+    #[Route('/orders/{id}/codes', name: 'codes', methods: ['GET'])]
+    public function codes(string $departmentId, string $id, Request $request, #[CurrentUser] User $user): JsonResponse
+    {
+        return $this->run($user, $departmentId, fn (): array => $this->overview->orderCodes($id, $departmentId, $request->query->getString('q'), $request->query->getInt('offset')));
     }
 
     /** Objekte des Departments, die ein beschriftetes Etikett tragen können. */

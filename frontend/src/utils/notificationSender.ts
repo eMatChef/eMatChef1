@@ -131,6 +131,10 @@ export function senderFromActivityInvite(
 }
 
 export function userFieldsFromDirectMessage(msg: UserDirectMessage) {
+  // Firmen und Dienste haben nur einen Namen: Initialen daraus statt «??».
+  if (!msg.sender_first_name && !msg.sender_last_name && !msg.sender_nickname && !msg.sender_avatar_initials && msg.sender_name) {
+    return userFieldsFromDepartmentName(msg.sender_name)
+  }
   return {
     name: msg.sender_name,
     first_name: msg.sender_first_name,

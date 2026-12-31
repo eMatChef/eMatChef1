@@ -33,15 +33,17 @@
             class="header-linked-qr"
             :title="t('components.materialDetail.qrTitleLinkedCombo')"
           >
-            <PublicQrTag
-              :url="linkedContainerQrBatch?.public_url"
-              :code="linkedContainerQrBatch?.public_code"
-              :size="40"
-              :clickable="true"
-              :image-label="linkedContainerQrBatch?.material_name || material.name"
-              :image-entity-id="linkedContainerQrBatch?.id"
-              @activate="openLinkedContainerQrModal"
-            />
+            <LabelBadge outside :labels="stickerCounts(linkedContainerQrBatch?.sticker)">
+              <PublicQrTag
+                :url="linkedContainerQrBatch?.public_url"
+                :code="linkedContainerQrBatch?.public_code"
+                :size="40"
+                :clickable="true"
+                :image-label="linkedContainerQrBatch?.material_name || material.name"
+                :image-entity-id="linkedContainerQrBatch?.id"
+                @activate="openLinkedContainerQrModal"
+              />
+            </LabelBadge>
             <EButton
               variant="secondary"
               size="small"
@@ -247,22 +249,24 @@
                   <button type="button" class="btn-primary btn-sm" @click="handleQrPrintAllFromPanel">
                     {{ t('common.print') }}
                   </button>
-                  <button v-if="can(DepartmentPermission.SUPPLIER_SHOP_USE, departmentId)" type="button" class="btn-outline btn-sm" @click="labelOrderOpen = true">
+                  <button v-if="canOrderLabels" type="button" class="btn-outline btn-sm" @click="labelOrderOpen = true">
                     {{ t('namedLabels.order') }}
                   </button>
                 </div>
                 <PrintCartQueueHint class="qr-panel-queue" />
                 <ul v-if="printableQrRows.length" class="stock-qr-batch-list">
                   <li v-for="batch in printableQrRows" :key="batch.id" class="stock-qr-batch-row">
-                    <PublicQrTag
-                      :url="batch.public_url"
-                      :code="batch.public_code"
-                      :size="48"
-                      :clickable="true"
-                      :image-label="material.name"
-                      :image-entity-id="batch.id"
-                      @activate="openQrActionModalForBatch(batch)"
-                    />
+                    <LabelBadge outside :labels="stickerCounts(batch.sticker)">
+                      <PublicQrTag
+                        :url="batch.public_url"
+                        :code="batch.public_code"
+                        :size="48"
+                        :clickable="true"
+                        :image-label="material.name"
+                        :image-entity-id="batch.id"
+                        @activate="openQrActionModalForBatch(batch)"
+                      />
+                    </LabelBadge>
                     <span class="stock-qr-batch-label">{{ batchPrintLine(batch) }}</span>
                     <button type="button" class="btn-outline btn-sm" @click="openQrActionModalForBatch(batch)">
                       {{ t('common.actions') }}
@@ -714,22 +718,24 @@
                   <button type="button" class="btn-primary btn-sm" @click="handleQrPrintAllFromPanel">
                     {{ t('common.print') }}
                   </button>
-                  <button v-if="can(DepartmentPermission.SUPPLIER_SHOP_USE, departmentId)" type="button" class="btn-outline btn-sm" @click="labelOrderOpen = true">
+                  <button v-if="canOrderLabels" type="button" class="btn-outline btn-sm" @click="labelOrderOpen = true">
                     {{ t('namedLabels.order') }}
                   </button>
                 </div>
                 <PrintCartQueueHint class="qr-panel-queue" />
                 <ul v-if="printableQrRows.length" class="stock-qr-batch-list">
                   <li v-for="batch in printableQrRows" :key="batch.id" class="stock-qr-batch-row">
-                    <PublicQrTag
-                      :url="batch.public_url"
-                      :code="batch.public_code"
-                      :size="48"
-                      :clickable="true"
-                      :image-label="material.name"
-                      :image-entity-id="batch.id"
-                      @activate="openQrActionModalForBatch(batch)"
-                    />
+                    <LabelBadge outside :labels="stickerCounts(batch.sticker)">
+                      <PublicQrTag
+                        :url="batch.public_url"
+                        :code="batch.public_code"
+                        :size="48"
+                        :clickable="true"
+                        :image-label="material.name"
+                        :image-entity-id="batch.id"
+                        @activate="openQrActionModalForBatch(batch)"
+                      />
+                    </LabelBadge>
                     <span class="stock-qr-batch-label">{{ batchPrintLine(batch) }}</span>
                     <button type="button" class="btn-outline btn-sm" @click="openQrActionModalForBatch(batch)">
                       {{ t('common.actions') }}
@@ -2485,9 +2491,18 @@
       :label="qrActionLabel"
       :code="qrActionCode"
       :url="qrActionUrl"
+      :print-text="t('batchLabel.print')"
       @close="closeQrActionModal"
       @print="handleQrPrint"
-    />
+    >
+      <BatchLabelPanel
+        :department-id="departmentId"
+        :sticker="qrActionBatch?.sticker"
+      />
+      <template #actions>
+        <BatchLabelOrder :key="qrActionEntityId" :department-id="departmentId" :batch-id="qrActionEntityId" :sticker="qrActionBatch?.sticker" />
+      </template>
+    </PublicQrActionModal>
     <LabelOrderDialog v-if="labelOrderOpen" v-model="labelOrderOpen" :department-id="departmentId" :match="isLabelObject" />
 
   </div>
@@ -2520,6 +2535,7 @@ import {
   deleteRelatedAccessory,
   type RelatedAccessory,
   type DeleteComboComponentRequest,
+  stickerCounts,
   type Material,
   type MaterialBatch,
   type BatchStorageAllocation,
@@ -2620,10 +2636,14 @@ import ComboOptionsEditor from '@/components/material/ComboOptionsEditor.vue'
 import MaterialTypeToggles from '@/components/material/wizard/MaterialTypeToggles.vue'
 import CategoryAutocompleteInput from '@/components/common/CategoryAutocompleteInput.vue'
 import { createBasicMaterialLookupFetcher } from '@/composables/useMaterialLookup'
+import LabelBadge from '@/components/labels/LabelBadge.vue'
 import PublicQrTag from '@/components/common/PublicQrTag.vue'
 import PublicQrActionModal from '@/components/common/PublicQrActionModal.vue'
+import BatchLabelOrder from '@/components/material/BatchLabelOrder.vue'
+import BatchLabelPanel from '@/components/material/BatchLabelPanel.vue'
 import LabelOrderDialog from '@/components/labels/LabelOrderDialog.vue'
 import type { LabelObject } from '@/api/labelShop'
+import { useLabelOrdering } from '@/composables/useLabelOrdering'
 import { usePrintJob } from '@/composables/usePrintJob'
 import PrintCartQueueHint from '@/components/print/PrintCartQueueHint.vue'
 import type { PrintJobItem } from '@/print/printJob'
@@ -2753,6 +2773,7 @@ const canManageJsMaterial = computed(() => {
 const departmentRole = computed(() => String(authStore.currentDepartmentRole || 'u').toLowerCase())
 const isUserMaterialsBrowseOnly = computed(() => isDepartmentBasicMemberRole(departmentRole.value))
 const { can } = useDepartmentPermissions()
+const canOrderLabels = useLabelOrdering(() => props.departmentId)
 
 const canManageMaterials = computed(() =>
   ['mw', 'dc', 'matwart', 'depchef'].includes(departmentRole.value)
@@ -4112,6 +4133,7 @@ const linkedContainerQrBatch = computed((): MaterialBatch | null => {
     serial_number: linked.serial_number,
     public_code: linked.public_code ?? null,
     public_url: linked.public_url ?? null,
+    sticker: linked.sticker,
   }
 })
 
@@ -6214,6 +6236,7 @@ function closeQrActionModal() {
 }
 
 const labelOrderOpen = ref(false)
+const qrActionBatch = computed(() => printableQrRows.value.find((batch) => batch.id === qrActionEntityId.value))
 const isLabelObject = (object: LabelObject) => object.entity_type === 'batch' && printableQrRows.value.some((batch) => batch.id === object.entity_id)
 
 function isCrateBatch(batchId: string): boolean {

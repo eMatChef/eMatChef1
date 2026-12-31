@@ -8,6 +8,7 @@ use App\Entity\Department;
 use App\Service\Bootstrap\DemoDepartmentActivitySeedService;
 use App\Service\Bootstrap\DemoDepartmentDisplaySeedService;
 use App\Service\Bootstrap\DemoDepartmentInventorySeedService;
+use App\Service\Bootstrap\DemoDepartmentLabelSeedService;
 use App\Service\Clock\BusinessClock;
 use App\Service\Demo\Organisation\DemoOrganisationCatalog;
 use App\Service\Demo\Organisation\DemoOrganisationSeeder;
@@ -23,7 +24,7 @@ final class MaterialverwaltungScenario extends AbstractCatalogScenario implement
 {
     use InitialisesCatalogClock;
 
-    public function __construct(DemoOrganisationSeeder $organisationSeeder, private DemoScenarioIdentity $identity, private DemoOrganisationCatalog $catalog, private BusinessClock $clock, private DemoDepartmentActivitySeedService $activities, private DemoDepartmentDisplaySeedService $displays, private DemoDepartmentInventorySeedService $inventory, private DemoTimelinePlayer $player, private DepartmentActivityPlanAction $plan)
+    public function __construct(DemoOrganisationSeeder $organisationSeeder, private DemoScenarioIdentity $identity, private DemoOrganisationCatalog $catalog, private BusinessClock $clock, private DemoDepartmentActivitySeedService $activities, private DemoDepartmentDisplaySeedService $displays, private DemoDepartmentInventorySeedService $inventory, private DemoDepartmentLabelSeedService $labels, private DemoTimelinePlayer $player, private DepartmentActivityPlanAction $plan)
     {
         parent::__construct($organisationSeeder);
     }
@@ -81,7 +82,7 @@ final class MaterialverwaltungScenario extends AbstractCatalogScenario implement
 
     protected function contentSeedKeys(): array
     {
-        return array_merge($this->activities->expectedSeedKeys($this->key()), $this->inventory->expectedSeedKeys($this->key()), $this->displays->expectedSeedKeys($this->key()));
+        return array_merge($this->activities->expectedSeedKeys($this->key()), $this->inventory->expectedSeedKeys($this->key()), $this->displays->expectedSeedKeys($this->key()), $this->labels->expectedSeedKeys($this->key()));
     }
 
     protected function syncContent(SeedContext $context, SyncReport $report): void
@@ -90,11 +91,12 @@ final class MaterialverwaltungScenario extends AbstractCatalogScenario implement
         $this->activities->sync($context, $report, $this->catalog->version());
         $this->inventory->sync($context, $report, $this->catalog->version());
         $this->displays->sync($context, $report);
+        $this->labels->sync($context, $report);
     }
 
     protected function verifyContent(SeedContext $context): array
     {
-        $violations = array_merge(parent::verifyContent($context), $this->activities->verifyScenario($context), $this->inventory->verifyScenario($context), $this->displays->verifyScenario($context));
+        $violations = array_merge(parent::verifyContent($context), $this->activities->verifyScenario($context), $this->inventory->verifyScenario($context), $this->displays->verifyScenario($context), $this->labels->verifyScenario($context));
 
         return $this->player->withoutPending($this, $context->requireDepartment(), $violations);
     }

@@ -55,6 +55,7 @@ final class LabelItemService
         private readonly PublicCodeService $publicCodes,
         private readonly LogService $logs,
         private readonly LabelOrderNotifier $notifier,
+        private readonly LabelLog $labelLog,
     ) {
     }
 
@@ -141,7 +142,7 @@ final class LabelItemService
         return $objects;
     }
 
-    /** @return array{items: list<array<string, mixed>>, blanks: list<array<string, mixed>>, products: list<array<string, mixed>>, labels: int, codes: int, price_cents: int, shipping_cents: int, address: string} beschriftete (`items`) und vorgedruckte (`blanks`) Etiketten; `labels` und `codes` zählen die beschrifteten */
+    /** @return array{items: list<array<string, mixed>>, blanks: list<array<string, mixed>>, products: list<array<string, mixed>>, labels: int, codes: int, price_cents: int, shipping_cents: int, address: string, enabled: bool} beschriftete (`items`) und vorgedruckte (`blanks`) Etiketten; `labels` und `codes` zählen die beschrifteten */
     public function cart(string $departmentId): array
     {
         $cart = $this->resolve($departmentId);
@@ -169,12 +170,14 @@ final class LabelItemService
             'price_cents' => $cart['price'],
             'shipping_cents' => $cart['shipping'],
             'address' => $this->orders->defaultAddress($departmentId),
+            'enabled' => $this->orders->isEnabled(),
         ];
     }
 
     /** @param array<array-key, mixed> $items je {entity_type, entity_id, product_id, copies}; dasselbe Etikett ein zweites Mal ändert nur die Anzahl */
     public function addToCart(string $departmentId, array $items): void
     {
+        $this->orders->assertEnabled();
         if (!$this->orders->canOrder($departmentId)) {
             throw new BadRequestHttpException('Etiketten gibt es nur für aktive, normale Departments');
         }
@@ -215,6 +218,7 @@ final class LabelItemService
     /** Vorgedruckte Etiketten; dieselbe Wahl ein zweites Mal ändert nur die Anzahl. */
     public function addBlank(string $departmentId, string $productId, int $quantity, int $copies): void
     {
+        $this->orders->assertEnabled();
         if (!$this->orders->canOrder($departmentId)) {
             throw new BadRequestHttpException('Etiketten gibt es nur für aktive, normale Departments');
         }
@@ -267,6 +271,7 @@ final class LabelItemService
             if ($done !== []) {
                 return $done;
             }
+            $this->orders->assertEnabled();
             $cart = $this->resolve($departmentId);
             $blanks = array_values(array_filter($cart['blanks'], static fn (array $row): bool => $row['price'] !== null));
             if ($cart['rows'] === [] && $blanks === []) {
@@ -313,6 +318,10 @@ final class LabelItemService
                 $this->logs->complete(new LogDepMaterial('label_order.submitted', 'label_order', (string) $order->getId(), [], $order->toArray(), null), $departmentId, $actor);
             }
             $this->entityManager->flush();
+            if ($named !== null) {
+                $this->labelLog->order($named, 'batch.label_ordered', $actor);
+                $this->entityManager->flush();
+            }
 
             return $orders;
         });
@@ -325,24 +334,33 @@ final class LabelItemService
     }
 
     /**
-     * Herkunft von Hand setzen, etwa für alten Bestand ohne Angabe. «Bestellt» entsteht nur durch eine Bestellung.
+     * Alter Bestand ohne Angabe («Unbekannt»): selbst gedruckt oder kein Etikett. Sonst folgt der Stand nur aus Vorgängen.
      *
      * @param array<array-key, mixed> $items je {entity_type, entity_id}
      */
     public function setOrigin(string $departmentId, array $items, string $origin, User $actor): void
     {
-        if (!\in_array($origin, [PublicCode::LABEL_NONE, PublicCode::LABEL_SELF, PublicCode::LABEL_DELIVERED], true)) {
+        if (!\in_array($origin, [PublicCode::LABEL_NONE, PublicCode::LABEL_SELF], true)) {
             throw new BadRequestHttpException('Unbekannte Herkunft');
         }
         $objects = $this->objectsByKey($departmentId);
         $this->locked($departmentId, function () use ($items, $origin, $objects, $actor): void {
+            $changed = [];
             foreach ($items as $data) {
                 [$type, $id] = \is_array($data) ? [$data['entity_type'] ?? null, $data['entity_id'] ?? null] : [null, null];
                 if (!\is_string($type) || !\is_string($id) || !isset($objects["$type:$id"])) {
                     throw new NotFoundHttpException('Dieses Objekt kann kein Etikett tragen');
                 }
-                $this->ensureCodeFor($type, $id, $actor)->setLabelOrigin($origin);
+                $code = $this->ensureCodeFor($type, $id, $actor);
+                if ($code->getLabelOrigin() !== null) {
+                    throw new ConflictHttpException('Der Stand dieses Etiketts ist bekannt und lässt sich nicht von Hand ändern');
+                }
+                if ($type === 'batch') {
+                    $changed[] = ['batch_id' => $id, 'public_code' => $code->getPublicCode(), 'old' => 'unknown', 'new' => $origin];
+                }
+                $code->setLabelOrigin($origin);
             }
+            $this->labelLog->write('batch.label_origin', $changed, [], $actor);
             $this->entityManager->flush();
         });
     }

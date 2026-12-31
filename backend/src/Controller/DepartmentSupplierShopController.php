@@ -60,6 +60,9 @@ class DepartmentSupplierShopController extends AbstractController
         return new JsonResponse([
             'has_articles' => $this->shopService->hasShopArticles($departmentId),
             'has_labels' => $this->labelOrders->hasOffers($departmentId),
+            // Ausgeschaltet verschwindet das Angebot; bestehende Bestellungen bleiben erreichbar.
+            'labels_enabled' => $this->labelOrders->isEnabled(),
+            'has_label_orders' => $this->labelOrders->hasOrders($departmentId),
         ]);
     }
 

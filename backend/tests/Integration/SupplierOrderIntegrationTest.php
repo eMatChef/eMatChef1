@@ -4,16 +4,23 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration;
 
+use App\Controller\SupplierDeliveryController;
 use App\Controller\SupplierOrderController;
+use App\Entity\InboxMessage;
 use App\Entity\User;
+use App\Service\InboxMessageService;
 use App\Service\Shop\ShopCartService;
 use App\Service\Supplier\SupplierOrderService;
 use App\Tests\Wiring\FreshKernel;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\DependencyInjection\Container;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
+use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 use Symfony\Component\Uid\Uuid;
 
 /** Bestellanfragen an Lieferantenfirmen (knowledge/02_core/02): vom Warenkorb bis zur Übergabe. Endet mit Rollback. */
@@ -27,6 +34,8 @@ final class SupplierOrderIntegrationTest extends TestCase
     private EntityManagerInterface $em;
     private ShopCartService $cart;
     private SupplierOrderService $orders;
+    private SupplierDeliveryController $deliveries;
+    private InboxMessageService $inbox;
 
     private function withShop(\Closure $test): void
     {
@@ -59,11 +68,13 @@ final class SupplierOrderIntegrationTest extends TestCase
                 }
                 $this->cart = $container->get(ShopCartService::class);
                 $this->orders = $container->get(SupplierOrderService::class);
+                $this->deliveries = $container->get(SupplierDeliveryController::class);
+                $this->inbox = $container->get(InboxMessageService::class);
                 $test($container);
             } finally {
                 $this->conn->rollBack();
             }
-        }, GrossanlassStaffingIntegrationTest::url(), [ShopCartService::class, SupplierOrderService::class, SupplierOrderController::class]);
+        }, GrossanlassStaffingIntegrationTest::url(), [ShopCartService::class, SupplierOrderService::class, SupplierOrderController::class, SupplierDeliveryController::class, InboxMessageService::class]);
     }
 
     private function user(string $name = 'mw'): User
@@ -179,18 +190,29 @@ final class SupplierOrderIntegrationTest extends TestCase
     public function testNewPriceNeedsTheDepartment(): void
     {
         $this->withShop(function (): void {
+            $tokens = new TokenStorage();
+            $tokens->setToken(new UsernamePasswordToken($this->user('firm'), 'api', ['ROLE_USER']));
+            $locator = new Container();
+            $locator->set('security.token_storage', $tokens);
+            $this->deliveries->setContainer($locator);
             $id = $this->order(['xcizelt' => 2, 'xcibank' => 1], 50000);
             $prices = fn (int $zelt): array => array_map(static fn (array $line): int => $line['name'] === 'xcizelt' ? $zelt : 4000, $this->current()['lines']);
             $this->orders->confirm('xcozelte', $id, ['prices' => $prices(25000), 'shipping_cents' => 1500]);
             self::assertSame(['offered', 55500, null], [$this->current()['status'], $this->current()['total_cents'], $this->current()['delivery_id']]);
             self::assertSame(0, (int) $this->conn->fetchOne('SELECT COUNT(*) FROM supplier_delivery'));
 
-            // Die Firma ändert ihr Angebot, während das Department noch das alte sieht.
-            $this->orders->confirm('xcozelte', $id, ['prices' => $prices(26000), 'shipping_cents' => 1500]);
-            self::assertSame(409, self::httpStatus(fn () => $this->orders->accept(self::D, $id, 55500)));
-            $this->orders->accept(self::D, $id, 57500);
-            self::assertSame('confirmed', $this->current()['status']);
-            self::assertEquals(['xcizelt' => '260.00', 'xcibank' => '40.00'], $this->conn->fetchAllKeyValue('SELECT catalog_item_id, unit_price FROM supplier_delivery_line'));
+            // Ein gesendetes Angebot ist fest.
+            self::assertSame(409, self::httpStatus(fn () => $this->orders->confirm('xcozelte', $id, ['prices' => $prices(26000), 'shipping_cents' => 1500])));
+            self::assertSame(55500, $this->current()['total_cents']);
+            self::assertSame(409, self::httpStatus(fn () => $this->orders->accept(self::D, $id, 57500)), 'Bestellt wird nur das angezeigte Total');
+            $this->orders->accept(self::D, $id, 55500);
+            self::assertSame(['confirmed', 'draft'], [$this->current()['status'], $this->current()['delivery_status']]);
+
+            // Auch in der Übergabe bleibt der vereinbarte Preis; Menge und Seriennummern ergänzt die Firma.
+            $update = fn (array $lines): Response => $this->deliveries->update('xcozelte', (string) $this->current()['delivery_id'], new Request(content: json_encode(['lines' => $lines], JSON_THROW_ON_ERROR)));
+            self::assertSame(200, $update([['catalog_item_id' => 'xcizelt', 'qty' => 1, 'unit_price' => 999], ['catalog_item_id' => 'xcibank', 'qty' => 1]])->getStatusCode());
+            self::assertEquals(['xcizelt' => '250.00', 'xcibank' => '40.00'], $this->conn->fetchAllKeyValue('SELECT catalog_item_id, unit_price FROM supplier_delivery_line'));
+            self::assertSame(400, $update([['catalog_item_id' => 'xciintern', 'qty' => 1]])->getStatusCode(), 'Nicht bestellte Artikel brauchen eine eigene Übergabe');
         });
     }
 
@@ -206,6 +228,8 @@ final class SupplierOrderIntegrationTest extends TestCase
             self::assertSame(409, self::httpStatus(fn () => $this->orders->accept(self::D, $id, 26000)));
             // Angebot und Absage liegen als Nachricht bei der bestellenden Person.
             self::assertSame(2, (int) $this->conn->fetchOne("SELECT COUNT(*) FROM inbox_message WHERE type = 'supplier_order' AND recipient_user_id = 'ousmw'"));
+            $message = $this->em->getRepository(InboxMessage::class)->findOneBy(['subject' => array_values($this->conn->fetchFirstColumn("SELECT subject FROM inbox_message WHERE payload::text LIKE '%offered%'"))[0]]) ?? throw new \LogicException();
+            self::assertSame(['type' => 'supplier_order', 'id' => $id, 'department_id' => self::D, 'event' => 'offered'], $this->inbox->toUserMessageArray($message)['order']);
         });
     }
 

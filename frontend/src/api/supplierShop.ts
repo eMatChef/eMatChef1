@@ -61,11 +61,19 @@ export async function listSupplierShopCompanies(
   return data.companies
 }
 
+export interface SupplierShopAvailability {
+  has_articles: boolean
+  has_labels: boolean
+  /** false = Etikettenservice ausgeschaltet */
+  labels_enabled: boolean
+  has_label_orders: boolean
+}
+
 /** Ob der Shop Artikel von Firmen bzw. Etiketten von eMatChef anbietet (für Nav-Sichtbarkeit). */
 export async function getSupplierShopAvailability(
   departmentId: string,
-): Promise<{ has_articles: boolean; has_labels: boolean }> {
-  const { data } = await apiClient.get<{ has_articles: boolean; has_labels: boolean }>(
+): Promise<SupplierShopAvailability> {
+  const { data } = await apiClient.get<SupplierShopAvailability>(
     `/api/departments/${departmentId}/supplier-shop/availability`,
   )
   return data

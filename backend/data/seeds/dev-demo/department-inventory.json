@@ -86,6 +86,33 @@
     { "key": "werkzeugset", "name": "Lagerset Werkzeug", "category": "werkzeug", "type": "virtual_combo", "parts": [["beil", 2], ["saege", 2], ["spaten", 2], ["seil", 2]] },
     { "key": "postenlauf", "name": "Postenlauf-Kit", "category": "spiel", "type": "virtual_combo", "parts": [["funkgeraet", 4], ["stirnlampe", 6], ["leibchen", 20]] }
   ],
+  "_labelsComment": "Etiketten des Demo-Departments: self = selbst gedruckt, none = kein Etikett, orders = Bestellungen beim Etikettenservice bis zum genannten Stand (objects mit Namen, quantity auf Vorrat), cart = noch im Warenkorb. Nicht genannte Objekte bleiben «Unbekannt». Schlüssel wie im Inventar: bestand:<material>[:<seriennummer>], regal:<key>, fach:<regal>:<nr>, lager.",
+  "labels": {
+    "address": "Pfadi Demo\nLagerweg 4\n6005 Luzern",
+    "self": [
+      "bestand:spatz:sp-01", "bestand:spatz:sp-02", "bestand:spatz:sp-03", "bestand:sarasani:sa-01", "bestand:gruppenzelt:gz-03", "bestand:blache", "bestand:zeltstange", "bestand:hering",
+      "bestand:kochkessel", "bestand:pfanne", "bestand:kelle", "bestand:wasserkanister", "bestand:gaskocher:gk-01", "bestand:gaskocher:gk-02", "bestand:kuehlbox:kb-01",
+      "bestand:beil", "bestand:saege", "bestand:spaten", "bestand:akkubohrer:ab-01", "bestand:akkubohrer:ab-02", "bestand:stirnlampe", "bestand:kuechenkiste",
+      "lager", "regal:a", "fach:a:1", "fach:a:2", "fach:a:3", "fach:a:4"
+    ],
+    "none": [
+      "bestand:rettungsdecke", "bestand:klebband", "bestand:kabelbinder", "bestand:abfallsack", "bestand:wc-papier", "bestand:abwaschmittel", "bestand:gaskartusche",
+      "bestand:penne", "bestand:reis", "bestand:tomatensauce", "bestand:sirup", "bestand:militaerbiskuit", "bestand:bouillon", "bestand:kaffee", "bestand:haferflocken", "bestand:konfituere"
+    ],
+    "orders": [
+      { "key": "vorrat-erhalten", "status": "received", "quantity": 20, "misprint": true, "assignTo": ["bestand:kabelrolle"] },
+      { "key": "namen-erhalten", "status": "received", "template": "small", "objects": ["bestand:spatz:sp-04", "bestand:spatz:sp-05", "bestand:funkgeraet:fg-01", "bestand:funkgeraet:fg-02", "bestand:funkgeraet:fg-03", "bestand:apotheke:ap-01", "bestand:seil"] },
+      { "key": "kisten-erhalten", "status": "received", "template": "crate", "objects": ["bestand:zeltset", "regal:b"] },
+      { "key": "geraete-versendet", "status": "shipped", "template": "tool", "objects": ["bestand:stromverteiler:sv-01", "bestand:stromverteiler:sv-02"] },
+      { "key": "namen-gedruckt", "status": "printed", "template": "small", "objects": ["bestand:apotheke:ap-02", "bestand:apotheke:ap-03"] },
+      { "key": "namen-zugewiesen", "status": "accepted", "template": "tool", "assignedTo": "leader1", "objects": ["bestand:scheinwerfer:ls-01", "bestand:scheinwerfer:ls-02"] },
+      { "key": "kisten-bestellt", "status": "submitted", "template": "crate", "objects": ["bestand:spatz-violett:sv8-01", "bestand:spatz:sp-06", "regal:c"] }
+    ],
+    "cart": [
+      { "template": "small", "copies": 2, "objects": ["bestand:gaskocher:gk-03", "bestand:kuehlbox:kb-02"] },
+      { "quantity": 20 }
+    ]
+  },
   "contacts": [
     { "key": "outdoor-shop", "type": "supplier", "name": "Outdoor Lager AG", "company": "Outdoor Lager AG", "firstName": "Petra", "lastName": "Muster", "email": "verkauf@outdoor-lager.demo.ematchef.ch", "phone": "041 000 10 10", "street": "Industriestrasse", "streetNumber": "12", "postalCode": "6010", "city": "Kriens", "canton": "LU", "latitude": 47.0335, "longitude": 8.2797, "info": "Liefert Zelte und Blachen; Reparaturservice für Spatz-Zelte." },
     { "key": "grosshandel", "type": "supplier", "name": "Grosshandel Zentral", "company": "Grosshandel Zentral GmbH", "firstName": "Marco", "lastName": "Beispiel", "email": "bestellung@grosshandel.demo.ematchef.ch", "phone": "041 000 20 20", "street": "Lagerhausstrasse", "streetNumber": "3", "postalCode": "6030", "city": "Ebikon", "canton": "LU", "latitude": 47.0791, "longitude": 8.3402, "info": "Esswaren und Verbrauchsmaterial, Lieferung jeweils dienstags." },

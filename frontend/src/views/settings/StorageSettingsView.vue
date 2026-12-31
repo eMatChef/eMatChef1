@@ -404,7 +404,7 @@ import type { StorageQrPdfRack } from '@/api/storageQr'
 import StorageCrudActions from '@/components/storage/StorageCrudActions.vue'
 import LabelOrderDialog from '@/components/labels/LabelOrderDialog.vue'
 import type { LabelObject } from '@/api/labelShop'
-import { DepartmentPermission, useDepartmentPermissions } from '@/composables/useDepartmentPermissions'
+import { useLabelOrdering } from '@/composables/useLabelOrdering'
 import {
   getRackSuggestions,
   generateRackNames,
@@ -431,8 +431,7 @@ const route = useRoute()
 const toast = useToast()
 const { t } = useI18n()
 const departmentId = computed(() => route.params.departmentId as string)
-const { can } = useDepartmentPermissions()
-const canOrderLabels = computed(() => can(DepartmentPermission.SUPPLIER_SHOP_USE, departmentId.value))
+const canOrderLabels = useLabelOrdering(() => departmentId.value)
 const labelOrderOpen = ref(false)
 const labelMatch = ref<(object: LabelObject) => boolean>(() => false)
 function orderLabels(match: (object: LabelObject) => boolean): void {

@@ -567,8 +567,8 @@ class VerificationEmailService
                 [$cfg('label_number'), $order->getNumber()],
                 [$cfg('label_product'), $order->getProductName()],
                 [$cfg('label_amount'), $this->labelOrderAmount($order, $htmlCfg)],
-                [$cfg('label_total'), sprintf('CHF %.2F', $order->getTotalCents() / 100)],
-                [$cfg('label_address'), $order->getAddress()],
+                // Wer nur druckt, sieht keine Preise.
+                ...[...($event === 'assigned' ? [] : [[$cfg('label_total'), sprintf('CHF %.2F', $order->getTotalCents() / 100)]]), [$cfg('label_address'), $order->getAddress()]],
             );
         }
         $vars = [

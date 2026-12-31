@@ -1,3 +1,4 @@
+import type { LabelOrder, LabelOrigin } from './labelShop'
 import apiClient from './apiClient'
 import type { MediaPhoto } from './media'
 import { uploadMediaFile } from './media'
@@ -46,6 +47,32 @@ export interface BatchStorageAllocation {
 export type BatchOrigin = 'purchase' | 'loan' | 'donation' | 'own'
 export type BatchOwnerKind = 'self' | 'department' | 'external'
 
+/** Anzahl Chargen und Einzelstücke nach Etikett: selbst gedruckt, vom Etikettenservice, ohne oder unbekannt */
+export interface LabelCounts {
+  self: number
+  delivered: number
+  other: number
+}
+
+/** Etikett einer Charge: `origin` wie erfasst, `stuck` was heute klebt (bestellt heisst noch nicht da) */
+export interface BatchSticker {
+  origin: LabelOrigin
+  stuck: 'self' | 'delivered' | null
+  since: string | null
+  order: Pick<LabelOrder, 'number' | 'status' | 'created_at'> | null
+  /** Neueste nicht stornierte Bestellung mit den Etiketten dieser Charge */
+  latest: (Pick<LabelOrder, 'id' | 'number' | 'status' | 'created_at'> & { labels: number }) | null
+  /** Anzahl nicht stornierter Bestellungen */
+  orders: number
+}
+
+/** Eine Charge als Zählung für das Barcode-Zeichen */
+export const stickerCounts = (sticker?: BatchSticker | null): LabelCounts => ({
+  self: Number(sticker?.stuck === 'self'),
+  delivered: Number(sticker?.stuck === 'delivered'),
+  other: Number(!sticker?.stuck),
+})
+
 export interface MaterialBatch {
   id: string
   qty: number
@@ -79,6 +106,7 @@ export interface MaterialBatch {
   conversion_group_id?: string | null
   public_code?: string | null
   public_url?: string | null
+  sticker?: BatchSticker | null
   origin?: BatchOrigin
   owner_kind?: BatchOwnerKind
   owner_department_id?: string | null
@@ -217,6 +245,7 @@ export interface Material {
     display_label: string
     public_code?: string | null
     public_url?: string | null
+    sticker?: BatchSticker | null
   } | null
   total_stock: number
   defect_stock: number
@@ -244,6 +273,8 @@ export interface Material {
   tent_capacity: number | null
   /** Entwurfs-Status für Kombos: 'draft' (in Bearbeitung, nicht buchbar) | 'ready' */
   combo_status: 'draft' | 'ready'
+  /** Nur in der Liste: welche Etiketten heute kleben; null = keines bekannt */
+  labels?: LabelCounts | null
   /** Unterartikel, die der Kombo wegen Werkstatt oder Abschreibung fehlen */
   combo_missing_parts?: { ticket_id: string; component_id: string; name: string; serial_number: string | null; qty: number; written_off: boolean }[]
   is_consumable: boolean

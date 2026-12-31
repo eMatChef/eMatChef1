@@ -666,6 +666,10 @@ class InboxMessageService
             'sender_text_color' => $p['sender_text_color'] ?? null,
             'subject' => $m->getSubject() ?? '',
             'message' => $m->getBody() ?? '',
+            // Bestellung, zu der die Nachricht gehört; das Ziel kennt nur die Oberfläche.
+            'order' => \in_array($m->getType(), ['supplier_order', 'label_order', 'label_print'], true)
+                ? ['type' => $m->getType(), 'id' => $m->getSourceRefId(), 'department_id' => $m->getDepartment()->getId(), 'event' => $p['event'] ?? null]
+                : null,
             'created_at' => $m->getCreatedAt()->format(\DateTimeInterface::ATOM),
             'read' => $m->isRead(),
             'read_at' => $m->getReadAt()?->format(\DateTimeInterface::ATOM),
