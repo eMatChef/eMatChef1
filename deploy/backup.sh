@@ -30,6 +30,7 @@ KEEP_DAILY="${EMATCHEF_BACKUP_KEEP_DAILY:-14}"
 KEEP_WEEKLY="${EMATCHEF_BACKUP_KEEP_WEEKLY:-8}"
 KEEP_MONTHLY="${EMATCHEF_BACKUP_KEEP_MONTHLY:-12}"
 PG_IMAGE="${EMATCHEF_BACKUP_PG_IMAGE:-postgres:16-alpine}"
+METRICS_DIR="${EMATCHEF_METRICS_DIR:-/var/lib/ematchef-monitoring/textfile}"
 STAGE="${STATE_DIR}/stage"
 DUMP="${STAGE}/datenbank.dump"
 CRON_FILE=/etc/cron.d/ematchef-backup
@@ -149,10 +150,83 @@ dump_database() {
   (cd "$ROOT" && docker compose -p "$PROJECT" exec -T db pg_restore --list) < "$DUMP" >/dev/null || return 1
 }
 
+# --- Messwerte für den Node Exporter (Textfile-Collector) ---
+# Je Ziel und Ort (local = lokaler Ordner eines FTPS-Ziels, external = geprüfter externer Stand) eine Zustandsdatei
+# mit «schlüssel=zahl». write_metrics macht daraus die .prom-Datei. Fehler hier lassen das Backup nie scheitern.
+record_metric() { # <ziel> <ort> <schlüssel=zahl> …
+  local file="${STATE_DIR}/$1.$2.metrics" old="" pair
+  shift 2
+  [[ ! -f "$file" ]] || old="$(< "$file")"
+  for pair in "$@"; do
+    old="$(grep -v "^${pair%%=*}=" <<<"$old" || true)"
+    old+=$'\n'"$pair"
+  done
+  grep . <<<"$old" > "$file"
+}
+
+record_size() { # <ziel> <ort>
+  local bytes count
+  bytes="$(restic_for "$1" stats --mode raw-data --json 2>/dev/null | grep -o '"total_size":[0-9]*' | cut -d: -f2)"
+  count="$(restic_for "$1" snapshots --host "$PROJECT" --tag ematchef --json 2>/dev/null | grep -o '"short_id"' | wc -l)"
+  [[ "$bytes" =~ ^[0-9]+$ ]] && record_metric "$1" "$2" "size_bytes=${bytes}" "count=${count}"
+}
+
+write_metrics() {
+  [[ -d "$METRICS_DIR" ]] || return 0
+  local t key loc value tmp
+  for t in $TARGETS; do
+    tmp="${METRICS_DIR}/ematchef_backup_${t}.tmp"
+    {
+      for key in last_run_timestamp_seconds last_run_success last_success_timestamp_seconds duration_seconds \
+        size_bytes count restore_test_timestamp_seconds; do
+        echo "# TYPE ematchef_backup_${key} gauge"
+        for loc in local external; do
+          [[ -f "${STATE_DIR}/${t}.${loc}.metrics" ]] || continue
+          value="$(grep "^${key}=" "${STATE_DIR}/${t}.${loc}.metrics" | cut -d= -f2)"
+          [[ -z "$value" ]] || echo "ematchef_backup_${key}{target=\"${t}\",location=\"${loc}\"} ${value}"
+        done
+      done
+    } > "$tmp" || true
+    if ! { chmod 0644 "$tmp" && mv "$tmp" "${METRICS_DIR}/ematchef_backup_${t}.prom"; }; then
+      rm -f "$tmp"
+      log "Hinweis: Messwerte für «${t}» nicht geschrieben." >&2
+    fi
+  done
+}
+
+# Vor dem Sichern alles als «nicht erfolgreich» eintragen; nur geprüfte Schritte setzen den Erfolg.
+metrics_begin() {
+  local t loc now
+  now="$(date -u +%s)"
+  for t in $TARGETS; do
+    for loc in local external; do
+      [[ "$loc" == external || -n "$(mirror_of "$t")" ]] || continue
+      record_metric "$t" "$loc" "last_run_timestamp_seconds=${now}" last_run_success=0 duration_seconds=0
+    done
+  done
+}
+
+metrics_result() { # <ziel> <ort> <beginn> <0|1 Erfolg>
+  local now
+  now="$(date -u +%s)"
+  record_metric "$1" "$2" "last_run_timestamp_seconds=${now}" "last_run_success=$4" "duration_seconds=$((now - $3))"
+  (( $4 == 0 )) || record_metric "$1" "$2" "last_success_timestamp_seconds=${now}"
+}
+
+# Orte ohne Erfolg in diesem Lauf: Dauer bis zum Fehler eintragen.
+metrics_failed() { # <ziel> <beginn>
+  local loc
+  for loc in local external; do
+    grep -qx last_run_success=0 "${STATE_DIR}/$1.${loc}.metrics" 2>/dev/null || continue
+    metrics_result "$1" "$loc" "$2" 0
+  done
+}
+
 backup_target() {
-  local target="$1" mirror
+  local target="$1" mirror start
   shift
   mirror="$(mirror_of "$target")"
+  start="$(date -u +%s)"
   log "Ziel «${target}»: sichern …"
   restic_for "$target" unlock >/dev/null || return 1 # entfernt nur verwaiste Sperren
   restic_for "$target" backup --quiet --host "$PROJECT" --tag ematchef "$@" || return 1
@@ -167,14 +241,16 @@ backup_target() {
     restic_for "$target" check --quiet || return 1
   fi
   if [[ -n "$mirror" ]]; then
+    { metrics_result "$target" local "$start" 1 && record_size "$target" local; } || true
     mirror_upload "$target" || return 1
     date -u +%s > "${STATE_DIR}/${target}.ok"
   fi
+  { metrics_result "$target" external "$start" 1 && record_size "$target" external; } || true
   log "Ziel «${target}»: OK"
 }
 
 do_run() {
-  local errors=0 paths=() p t
+  local errors=0 paths=() p t started
   # Bricht das Skript unerwartet ab, geht trotzdem eine Meldung hinaus.
   trap 'rc=$?; if (( rc != 0 )); then heartbeat /fail; fi' EXIT
   require_config
@@ -182,7 +258,8 @@ do_run() {
   exec 9>"${STATE_DIR}/lock"
   flock -n 9 || fail "Ein anderer Backup-Lauf ist noch aktiv."
   # Erst mit der Sperre aufräumen, sonst löscht ein zweiter Lauf den Dump des ersten.
-  trap 'rc=$?; rm -rf "$STAGE"; if (( rc != 0 )); then heartbeat /fail; fi' EXIT
+  trap 'rc=$?; rm -rf "$STAGE"; write_metrics || true; if (( rc != 0 )); then heartbeat /fail; fi' EXIT
+  metrics_begin || true
   rm -rf "$STAGE"
   mkdir -p "$STAGE"
 
@@ -207,7 +284,9 @@ do_run() {
 
   for t in $TARGETS; do
     # Ein ausgefallenes Ziel darf das andere nicht verhindern.
+    started="$(date -u +%s)"
     if ! backup_target "$t" "${paths[@]}"; then
+      metrics_failed "$t" "$started" || true
       log "Fehler: Ziel «${t}» fehlgeschlagen." >&2
       errors=1
     fi
@@ -286,6 +365,7 @@ do_restore_test() {
     fail "Probe fehlgeschlagen: ${actual} von ${expected} Tabellen, ${migrations} Migrationen."
   fi
   log "Probe OK: ${actual} Tabellen und ${migrations} Migrationen aus «${target}» zurückgespielt."
+  { record_metric "$target" external "restore_test_timestamp_seconds=$(date -u +%s)" && write_metrics; } || true
 }
 
 do_fetch() {

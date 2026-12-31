@@ -90,6 +90,8 @@ cd /opt/ematchef/betrieb
 tail -50 /var/log/ematchef-backup.log
 ```
 
+**Messwerte für das Monitoring:** Gibt es den Ordner `/var/lib/ematchef-monitoring/textfile` (`EMATCHEF_METRICS_DIR`), schreibt jeder Lauf, auch ein fehlgeschlagener, je Ziel `ematchef_backup_<ziel>.prom` für den Node Exporter: letzter Lauf, letzter Erfolg, Dauer, Grösse, Anzahl Stände, letzte Rückspielprobe. `location="local"` ist der lokale Ordner eines FTPS-Ziels, `external` der geprüfte externe Stand. Der Heartbeat bleibt davon unabhängig.
+
 `restore-test` spielt den neuesten Stand in einen Wegwerf-Container ohne Netzwerk ein und vergleicht die Tabellen mit dem Dump. Die laufende Datenbank wird nicht berührt.
 
 ## Wiederherstellen auf einem leeren Server
