@@ -59,7 +59,7 @@ knowledge/             Wissensbasis (diese Struktur)
 
 `ENTSCHIEDEN` (`AGENTS.md`): Befehle und Tests im vorhandenen Docker-Setup ausführen, kein paralleler lokaler PHP-/Node-/DB-Stack.
 
-`IMPLEMENTIERT` Server (Dev, Staging, Prod): dieselben Dienste `db`, `backend`, `backend-web` aus `docker-compose.yml` plus serverlokaler Override (`deploy/docker-compose.override.*.example.yml`). Caddy auf dem Host → `127.0.0.1` → `backend-web` → `backend` (PHP-FPM). Deployment und Prüfung: `deploy/prod-update.sh`; einmalige Umstellung je Umgebung und Rückweg: `deploy/SERVER-UPDATE.md`. Der eingebaute PHP-Server (`php -S`, `public/router.php`) dient nur noch `scripts/e2e-ga-logistics.sh` und dem Rückweg.
+`IMPLEMENTIERT` Server (Dev, Staging, Prod): dieselben Dienste `db`, `backend`, `backend-web` aus `docker-compose.yml` plus serverlokaler Override (`deploy/docker-compose.override.*.example.yml`). Caddy auf dem Host → `127.0.0.1` → `backend-web` → `backend` (PHP-FPM). Deployment und Prüfung: `deploy/prod-update.sh`; einmalige Umstellung je Umgebung und Rückweg: `deploy/SERVER-UPDATE.md`. Der eingebaute PHP-Server (`php -S`, `public/router.php`) dient nur noch `scripts/e2e-ga-logistics.sh` und dem Rückweg. Das Backend läuft als `HOST_UID`/`HOST_GID` (1000) aus der `.env`; `deploy/prod-update.sh` bricht bei `HOST_UID=0` vor dem Stopp ab und prüft nach dem Start den Inhalt von `/api/health`.
 
 ## Hosts und Kommunikation
 
