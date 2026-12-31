@@ -20,7 +20,7 @@ final readonly class MetricQuery
     public const UNIT_BYTES = 'bytes';
     public const UNIT_BYTES_PER_SECOND = 'bytes_per_second';
     public const UNIT_PER_SECOND = 'per_second';
-    /** 1 = in Ordnung, 0 = Störung. */
+    /** 1 = in Ordnung, 0 = Störung. Kritisch, ausser `warning` ist gesetzt: Dann zählt die Störung als Warnung. */
     public const UNIT_OK = 'ok';
 
     public function __construct(
@@ -37,7 +37,7 @@ final readonly class MetricQuery
     public function state(float $value): string
     {
         if ($this->unit === self::UNIT_OK) {
-            return $value >= 1.0 ? 'ok' : 'critical';
+            return $value >= 1.0 ? 'ok' : ($this->warning !== null ? 'warning' : 'critical');
         }
         if ($this->critical !== null && $value >= $this->critical) {
             return 'critical';

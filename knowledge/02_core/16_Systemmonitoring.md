@@ -43,17 +43,18 @@ Zustand von Servern, API, Datenbank, Jobs und Backups für Superadmins. Issue #6
 
 ## Grenzwerte der Anzeige
 
-Sie stehen im `MetricCatalog` und müssen den Alarmregeln des Monitoring-Servers entsprechen. Wer eine Seite ändert, ändert die andere mit.
+Sie stehen im `MetricCatalog` und entsprechen den Alarmregeln in `deploy/monitoring/prometheus/rules/alerts.yml` (Issue #622). Wer eine Seite ändert, ändert die andere mit.
 
 | Messwert | Warnung | Kritisch |
 | --- | --- | --- |
 | CPU | 75 % | 90 % |
 | RAM | 80 % | 95 % |
 | Speicherplatz | 75 % | 90 % |
-| Antwortzeit p95 | 500 ms | 2 s |
+| Antwortzeit p95, ab 20 Anfragen in 5 Minuten | 500 ms | 2 s |
 | Serverfehler (5xx), ab 100 Anfragen in 5 Minuten | 1 % | 5 % |
 | Datenbankverbindungen, PHP-Prozesse | 75 % | 90 % |
-| Alter des letzten Backups | 26 h | 48 h |
+| Alter des letzten externen Backups | 26 h | 48 h |
+| Letzter Lauf eines Backups oder Jobs fehlgeschlagen | sofort | – |
 
 ## Invarianten und Sicherheit
 

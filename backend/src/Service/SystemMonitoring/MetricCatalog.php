@@ -48,16 +48,16 @@ final class MetricCatalog
             ], ['service', 'instance']),
             $this->requestRate(),
             $this->errorRate(),
-            new P('latency_p95', P::KIND_STAT, [new Q('value', Q::UNIT_SECONDS, 'max(ematchef:http_request_duration_seconds:p95_5m{{env}})', 0.5, 2)]),
+            new P('latency_p95', P::KIND_STAT, [new Q('value', Q::UNIT_SECONDS, 'max(ematchef:http_request_duration_seconds:p95_5m{{env}})', 0.5, 2, 'sum(ematchef:http_requests:rate5m{{env}}) * 300 >= 20')]),
             new P('cpu_max', P::KIND_STAT, [new Q('value', Q::UNIT_PERCENT, '100 * max(ematchef:node_cpu_used:ratio{{env}})', 75, 90)]),
             new P('memory_max', P::KIND_STAT, [new Q('value', Q::UNIT_PERCENT, '100 * max(ematchef:node_memory_used:ratio{{env}})', 80, 95)]),
             new P('disk_max', P::KIND_STAT, [new Q('value', Q::UNIT_PERCENT, '100 * max(ematchef:node_disk_used:ratio{{env}})', 75, 90)]),
             new P('connections_max', P::KIND_STAT, [new Q('value', Q::UNIT_PERCENT, '100 * max(ematchef:postgres_connections_used:ratio{{env}})', 75, 90)]),
             new P('backup_age', P::KIND_STAT, [
-                new Q('value', Q::UNIT_AGE, 'max(time() - ematchef_backup_last_success_timestamp_seconds{{env}})', 26 * self::HOUR, 48 * self::HOUR),
+                new Q('value', Q::UNIT_AGE, 'max(time() - ematchef_backup_last_success_timestamp_seconds{{env},location="external"})', 26 * self::HOUR, 48 * self::HOUR),
             ]),
             new P('jobs_failed', P::KIND_STAT, [
-                new Q('value', Q::UNIT_COUNT, 'sum(ematchef_job_last_exit_code{{env}} != bool 0)', null, 1),
+                new Q('value', Q::UNIT_COUNT, 'sum(ematchef_job_last_exit_code{{env}} != bool 0)', 1),
             ]),
             $this->latency(),
             new P('request_history', P::KIND_SERIES, [
@@ -159,7 +159,7 @@ final class MetricCatalog
     {
         return [
             new P('scheduled_jobs', P::KIND_TABLE, [
-                new Q('ok', Q::UNIT_OK, 'max by (instance, job_name) (ematchef_job_last_exit_code{{env}}) == bool 0'),
+                new Q('ok', Q::UNIT_OK, 'max by (instance, job_name) (ematchef_job_last_exit_code{{env}}) == bool 0', 1),
                 new Q('last_run', Q::UNIT_AGE, 'time() - max by (instance, job_name) (ematchef_job_last_run_timestamp_seconds{{env}} > 0)'),
                 new Q('last_success', Q::UNIT_AGE, 'time() - max by (instance, job_name) (ematchef_job_last_success_timestamp_seconds{{env}} > 0)'),
                 new Q('duration', Q::UNIT_SECONDS, 'max by (instance, job_name) (ematchef_job_duration_seconds{{env}})'),
@@ -175,7 +175,7 @@ final class MetricCatalog
         return [
             // Der Name des Ziels unterscheidet nur die Zeilen; angezeigt wird «lokal» oder «extern».
             new P('backups', P::KIND_TABLE, [
-                new Q('ok', Q::UNIT_OK, 'min ' . $by . ' (ematchef_backup_last_run_success{{env}})'),
+                new Q('ok', Q::UNIT_OK, 'min ' . $by . ' (ematchef_backup_last_run_success{{env}})', 1),
                 new Q('last_success', Q::UNIT_AGE, 'time() - max ' . $by . ' (ematchef_backup_last_success_timestamp_seconds{{env}} > 0)', 26 * self::HOUR, 48 * self::HOUR),
                 new Q('size', Q::UNIT_BYTES, 'max ' . $by . ' (ematchef_backup_size_bytes{{env}})'),
                 new Q('duration', Q::UNIT_SECONDS, 'max ' . $by . ' (ematchef_backup_duration_seconds{{env}})'),

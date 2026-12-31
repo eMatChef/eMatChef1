@@ -8513,7 +8513,7 @@
       "memory_max": "RAM, höchster Server",
       "disk_max": "Speicherplatz, vollster Server",
       "connections_max": "Datenbankverbindungen",
-      "backup_age": "Ältestes letztes Backup",
+      "backup_age": "Letztes externes Backup vor",
       "jobs_failed": "Fehlgeschlagene Jobs",
       "latency": "Antwortzeit",
       "request_history": "Anfragen im Verlauf",
@@ -8550,6 +8550,26 @@
       "location": "Ablage"
     },
     "labelValues": {
+      "alertname": {
+        "HostCpuHigh": "CPU stark ausgelastet",
+        "HostMemoryHigh": "RAM fast voll",
+        "HostSwapHigh": "Swap fast voll",
+        "HostDiskHigh": "Speicherplatz knapp",
+        "TargetDown": "Keine Messwerte vom Dienst",
+        "WebProbeFailed": "Von aussen nicht erreichbar",
+        "CertificateExpiring": "Zertifikat läuft bald ab",
+        "ApiLatencyHigh": "API antwortet langsam",
+        "ApiErrorRateHigh": "Viele Serverfehler",
+        "PhpFpmSaturated": "PHP-Prozesse ausgelastet",
+        "PostgresConnectionsHigh": "Viele Datenbankverbindungen",
+        "PostgresDown": "Datenbank nicht erreichbar",
+        "BackupTooOld": "Backup zu alt",
+        "BackupMissing": "Kein externes Backup bekannt",
+        "BackupFailed": "Backup fehlgeschlagen",
+        "RestoreTestOverdue": "Wiederherstellung lange nicht geprüft",
+        "JobFailed": "Geplanter Job fehlgeschlagen",
+        "JobOverdue": "Geplanter Job überfällig"
+      },
       "environment": {
         "prod": "Produktion",
         "dev": "Entwicklung (dev)",

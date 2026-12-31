@@ -111,7 +111,7 @@ final class SystemMonitoringServiceTest extends TestCase
         $rows = $this->panel($data, 'backups')['rows'];
         self::assertCount(2, $rows, 'Zwei Ziele bleiben zwei Zeilen, damit ein fehlgeschlagenes sichtbar ist.');
         self::assertSame(['instance' => 'prod-app', 'location' => 'external'], $rows[1]['labels']);
-        self::assertSame('critical', $rows[1]['cells']['ok']['state']);
+        self::assertSame('warning', $rows[1]['cells']['ok']['state'], 'Gleich wie die Alarmregel BackupFailed.');
     }
 
     /** @return iterable<array{string, string|null}> */
