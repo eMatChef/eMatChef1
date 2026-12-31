@@ -62,6 +62,7 @@ Weitere Schutzmassnahmen im Code: `SecurityHeadersSubscriber` (CSP etc.), `ApiAu
 - `IMPLEMENTIERT` `EventSubscriber/SecurityMetricsSubscriber.php` zählt Antworten je Pfad und Status (`Service/Security/SecurityMetricsStore.php`, Cache) und meldet fehlgeschlagene Logins an `SecurityAlertingStore`.
 - `IMPLEMENTIERT` `SecurityAlertingStore` erkennt Brute-Force-Versuche auf `/api/auth/login_check` (5 Fehlversuche mit 401/429 in 15 Minuten je Kennung) und speichert sie als `Entity/SecurityAlertEvent.php`.
 - `IMPLEMENTIERT` Anzeige: `GET /api/admin/security-monitoring` (`SecurityMonitoringAdminController`, Recht `security_monitoring.view`), Frontend `views/settings/SecurityMonitoringView.vue` in der Verwaltung.
+- `IMPLEMENTIERT` Abgrenzung: Dieses Modul zeigt Angriffe, das [Systemmonitoring](../02_core/16_Systemmonitoring.md) den Betrieb (Server, API, Datenbank, Jobs, Backups).
 - `GEPLANT` (Backlog «Server prüfen und Wartung automatisieren») Was der Server nicht selbst beheben kann, meldet das System dem Superadmin; heute gibt es keine aktive Benachrichtigung bei Alarmen.
 
 ## Frontend-Berechtigungen (nur UX)

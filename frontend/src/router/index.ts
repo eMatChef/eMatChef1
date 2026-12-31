@@ -990,6 +990,15 @@ const routes: RouteRecordRaw[] = [
             }
           },
           {
+            path: 'system-monitoring/:tab?',
+            name: 'AdminSystemMonitoring',
+            component: () => import('@/views/settings/SystemMonitoringView.vue'),
+            meta: {
+              requiredRoles: ['superadmin'],
+              ...routeHead('systemMonitoring'),
+            }
+          },
+          {
             path: 'organisations',
             name: 'AdminSettingsOrganisations',
             component: () => import('@/views/settings/OrganisationsSettingsView.vue'),
