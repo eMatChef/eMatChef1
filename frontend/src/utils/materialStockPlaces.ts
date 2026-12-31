@@ -52,7 +52,7 @@ export function materialStockPlaces(locations: MaterialStorageLocationsResponse 
       const loose = own.filter((o) => !o.row.container_batch_id && o.qty > 0)
       if (loose.length === 1) take(loose)
     }
-    if (open > 0) inCombos.push({ qty: open, label, batchId: null, containerBatchId: null, combo })
+    if (open > 0) inCombos.push({ qty: open, label, batchId: block.component_batch_id, containerBatchId: null, combo })
   }
 
   return [

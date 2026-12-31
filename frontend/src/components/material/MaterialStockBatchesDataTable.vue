@@ -157,6 +157,9 @@
       <span class="status-badge" :class="item.status">
         {{ statusLabels[item.status] ?? item.status }}
       </span>
+      <span v-if="locationEntries(item).some((entry) => entry.comboPath)" class="status-badge in-combo">
+        {{ t('components.materialDetail.batchFlagInCombo') }}
+      </span>
     </template>
     <template #item.notes="{ item }">
       <span class="notes-cell">{{ item.notes || emDash }}</span>
