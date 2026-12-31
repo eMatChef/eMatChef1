@@ -37,7 +37,7 @@ Org-Varianten sind **Deltas** (`{}` reicht als Stub). Fehlende Keys fallen in de
 |-------|--------|
 | Weblate liest (neue Keys aus der Entwicklung) | **`develop`** |
 | Weblate pusht Commits | **`weblate`** |
-| Auto-Integration | GitHub Action **Weblate integrate develop** → nur `frontend/src/locales/**` und die Mailtexte `en`/`fr`/`it` nach **`develop`** |
+| Auto-Integration | GitHub Action **Weblate integrate develop** (bei Push auf `weblate` und stündlich) → nur in Weblate geänderte Übersetzungen nach **`develop`**, Deutsch nie |
 | Staging / Prod | per Release `develop` → `staging` → `prod` (Texte kommen mit dem Branch) |
 
 Weblate bleibt auf **`develop`**; Staging und Prod bekommen Locales nur über den normalen Release-Pfad.
@@ -50,7 +50,7 @@ Weblate bleibt auf **`develop`**; Staging und Prod bekommen Locales nur über de
 |------|-----------|
 | Repository | `git@github.com:eMatChef/eMatChef1.git` (oder linked) |
 | Branch | **`develop`** / Push-Branch **`weblate`** |
-| Dateiformat | `json-nested` |
+| Dateiformat | `json-nested`, Einzug 2 Leerzeichen, Schlüssel nicht sortieren |
 | Dateimaske | `frontend/src/locales/*.json` |
 | Sprachfilter | `^(en\|fr\|it\|ch-rm)$` |
 | Basissprachdatei | `frontend/src/locales/de.json` |
@@ -117,7 +117,7 @@ Anlegen (einmalig): wie Component E über **Aus bestehender Komponente**, Name *
 1. Dev fügt Keys in **`de.json`** auf **`develop`** ein → Push.  
 2. Weblate **Update** (Webhook oder manuell) — sieht neue Strings.  
 3. Übersetzer speichern in Weblate → Push auf Branch **`weblate`**.  
-4. Action **Weblate integrate develop** öffnet/merged PR `chore/weblate-locales` → **`develop`** (Branch-Protection; CD Develop deployst).  
+4. Action **Weblate integrate develop** gleicht je Schlüssel ab (`scripts/merge-weblate-locales.mjs`), öffnet den PR `chore/weblate-locales`, startet die CI, mergt bei Erfolg nach **`develop`** und stösst die Develop-Deployments an (`scripts/merge-automation-pr.sh`). Leere Werte und Schlüssel ohne deutsche Quelle werden nicht übernommen. Haben beide Seiten denselben Text geändert, gilt Weblate, und der Lauf zeigt eine Warnung. Der Übernahme-Commit hat `develop` und `weblate` als Eltern und wird mit Merge-Commit gemergt (kein Squash), damit Weblate danach konfliktfrei aktualisiert. Baut `weblate` auf einem über 30 Tage alten Stand auf oder ändert andere Dateien, bricht der Lauf ab.  
 5. Release nach **`prod`** wenn bereit (PR / Fast-forward).
 
 Umstellung Droplet: `docs/weblate-switch-to-develop.sh`.
