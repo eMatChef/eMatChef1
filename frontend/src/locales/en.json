@@ -9287,7 +9287,8 @@
           "summary": "Plan activities, assign material, manage packing lists and workflows.",
           "p1": "Use «New activity» to set date, place and participants.",
           "p2": "In the detail view you assign material; availability and conflicts are shown.",
-          "p3": "From the activity you create the packing list and see costs and tasks."
+          "p3": "From the activity you create the packing list and see costs and tasks.",
+          "p4": "You can print the packing list as an A4 sheet."
         },
         "activityPack": {
           "title": "Packing list and packing",
@@ -9325,6 +9326,14 @@
           "p2": "You count an inventory place by place, fastest with the QR code of the rack, shelf or crate.",
           "p3": "Print tasks collect labels that still need to be printed."
         },
+        "print": {
+          "title": "Printing",
+          "summary": "Print labels for material, crates and racks, and set up printers.",
+          "p1": "Under «My printers» you add a label printer or an inkjet or laser printer and check it with a test print.",
+          "p2": "When printing, you choose the tape or sheet, the style and the text. Set the scale to 100 % in the print dialog of your computer and select the same tape in the printer driver.",
+          "p3": "The print cart collects labels. After printing, the app asks whether it worked; if so, they leave the print cart.",
+          "p4": "You print the packing list and the work order directly in the activity and in the workshop ticket, even without a printer set up."
+        },
         "notifications": {
           "title": "Notification centre",
           "summary": "All notifications in one place.",
@@ -9344,7 +9353,8 @@
           "summary": "Defects and repairs: report, assign, complete.",
           "p1": "Report defective material with a photo and description.",
           "p2": "The workshop assigns repairs and keeps track of their status.",
-          "p3": "Repaired material becomes available again afterwards."
+          "p3": "Repaired material becomes available again afterwards.",
+          "p4": "You can print the ticket as an A4 sheet for the workshop."
         },
         "statistics": {
           "title": "Statistics",

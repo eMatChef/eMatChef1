@@ -15,7 +15,7 @@ export type HelpPage = { area: HelpArea; topic?: string }
 
 /** Themen der Schnellhilfe ausserhalb des Grossanlasses (Department, Profil). */
 export const DEPARTMENT_HELP_TOPICS = [
-  'dashboard', 'activities', 'activityPack', 'materials', 'accounting', 'contacts', 'tasks', 'notifications',
+  'dashboard', 'activities', 'activityPack', 'materials', 'accounting', 'contacts', 'tasks', 'print', 'notifications',
   'search', 'workshop', 'statistics', 'devices', 'mail', 'verwaltung', 'profile',
 ] as const
 
@@ -191,7 +191,7 @@ export const HELP_PAGES: Record<string, HelpPage> = {
   TasksGeneral: { area: 'department', topic: 'tasks' },
   TasksInventory: { area: 'department', topic: 'tasks' },
   TasksInventoryCount: { area: 'department', topic: 'tasks' },
-  TasksPrint: { area: 'department', topic: 'tasks' },
+  TasksPrint: { area: 'department', topic: 'print' },
   NotificationsCenter: { area: 'department', topic: 'notifications' },
   GlobalSearch: { area: 'department', topic: 'search' },
   Workshop: { area: 'department', topic: 'workshop' },

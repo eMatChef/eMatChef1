@@ -12740,7 +12740,8 @@
           "summary": "Aktivitäten planen, Material zuweisen, Packlisten und Abläufe verwalten.",
           "p1": "Mit «Neue Aktivität» legst du Datum, Ort und Teilnehmende fest.",
           "p2": "Im Detail weist du Material zu; Verfügbarkeit und Konflikte werden angezeigt.",
-          "p3": "Aus der Aktivität erstellst du die Packliste und siehst Kosten und Aufgaben."
+          "p3": "Aus der Aktivität erstellst du die Packliste und siehst Kosten und Aufgaben.",
+          "p4": "Mit «Packliste drucken» bekommst du die Liste als A4-Blatt."
         },
         "activityPack": {
           "title": "Packliste und Packen",
@@ -12778,6 +12779,14 @@
           "p2": "Eine Inventur zählst du Ort für Ort, am schnellsten mit dem QR-Code von Gestell, Fach oder Kiste.",
           "p3": "Druck-Aufgaben sammeln Etiketten, die noch gedruckt werden müssen."
         },
+        "print": {
+          "title": "Drucken",
+          "summary": "Etiketten für Material, Kisten und Regale drucken und Drucker einrichten.",
+          "p1": "Unter «Meine Drucker» legst du einen Etikettendrucker oder einen Tinten- oder Laserdrucker an und prüfst ihn mit «Testdruck».",
+          "p2": "Beim Drucken wählst du Band oder Bogen, Stil und Text. Stelle im Druckdialog des Computers die Skalierung auf 100 % und im Treiber dasselbe Band ein.",
+          "p3": "Der Druckkorb sammelt Etiketten. Nach dem Drucken fragt die App «Hat es geklappt?»; bei Ja verlassen sie den Druckkorb.",
+          "p4": "Packliste und Auftragsblatt druckst du direkt in der Aktivität und im Werkstatt-Ticket, auch ohne angelegten Drucker."
+        },
         "notifications": {
           "title": "Nachrichtenzentrale",
           "summary": "Alle Benachrichtigungen an einem Ort.",
@@ -12797,7 +12806,8 @@
           "summary": "Defekte und Reparaturen: melden, zuweisen, erledigen.",
           "p1": "Defektes Material meldest du mit Foto und Beschreibung.",
           "p2": "Die Werkstatt weist Reparaturen zu und hält den Stand fest.",
-          "p3": "Repariertes Material ist danach wieder verfügbar."
+          "p3": "Repariertes Material ist danach wieder verfügbar.",
+          "p4": "Mit «Auftragsblatt drucken» bekommst du das Ticket als A4-Blatt für die Werkstatt."
         },
         "statistics": {
           "title": "Statistik",
