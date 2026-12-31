@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Bringt den obersten Commit des Arbeitsstands als PR nach develop: Branch pushen, PR öffnen, CI abwarten, mergen, Develop deployen.
-#   bash scripts/merge-automation-pr.sh <branch> <titel> <text>      (nur in GitHub Actions; braucht GH_TOKEN)
+#   bash scripts/merge-automation-pr.sh <branch> <titel> <text> [rebase|merge]      (nur in GitHub Actions; braucht GH_TOKEN)
 # Pushes, PRs und Merges mit dem GITHUB_TOKEN lösen keine anderen Workflows aus, workflow_dispatch schon (Recht `actions: write`).
-# Darum startet das Skript CI und Develop-Deployments selbst. Rebase statt Squash: Der Autor des Commits bleibt erhalten.
+# Darum startet das Skript CI und Develop-Deployments selbst. Rebase (Standard) statt Squash: Der Autor des Commits bleibt erhalten.
 set -euo pipefail
 
-BRANCH="$1" TITLE="$2" BODY="$3"
+BRANCH="$1" TITLE="$2" BODY="$3" METHOD="${4:-rebase}"
 SHA="$(git rev-parse HEAD)"
 
 git push -f origin "HEAD:refs/heads/${BRANCH}"
@@ -34,7 +34,7 @@ fi
 
 # GitHub berechnet die Mergebarkeit verzögert, darum wenige Versuche.
 for try in 1 2 3; do
-  gh pr merge "$PR" --rebase --match-head-commit "$SHA" --delete-branch && break
+  gh pr merge "$PR" "--${METHOD}" --match-head-commit "$SHA" --delete-branch && break
   [[ "$try" == 3 ]] && { echo "::error::PR #$PR liess sich nicht mergen."; exit 1; }
   sleep 20
 done

@@ -3,7 +3,8 @@
 //   node scripts/merge-weblate-locales.mjs <basis-ref> <weblate-ref>      (Basis = merge-base von develop und weblate)
 // Drei-Wege-Abgleich je Schlüssel: Übernommen wird nur, was Weblate gegenüber der Basis geändert hat. Leere und gelöschte Werte
 // zählen nicht, Schlüssel ohne deutsche Quelle auf develop auch nicht. Haben beide Seiten geändert, gewinnt Weblate (mit Warnung).
-// Deutsch kommt nie aus Weblate. Der Rest der Datei bleibt Zeichen für Zeichen gleich.
+// Deutsch kommt nie aus Weblate. Geschrieben wird mit 2 Leerzeichen Einzug, gleich wie in Weblate (docs/TRANSLATION.md).
+// Der Übernahme-Commit hat develop und weblate als Eltern. Darum bricht das Skript ab, wenn weblate veraltet ist oder andere Dateien ändert.
 import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
@@ -11,6 +12,7 @@ import { fileURLToPath } from 'node:url'
 import { isDeepStrictEqual } from 'node:util'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+const MAX_BASE_AGE_DAYS = 30
 const FILES = {
   'frontend/src/locales': ['en', 'fr', 'it', 'ch-rm', ...['de', 'fr', 'it'].flatMap((l) => ['pfadi', 'cevi', 'jubla'].map((o) => `${l}-${o}`))],
   'frontend/src/locales/help': ['en', 'fr', 'it', 'ch-rm'],
@@ -20,79 +22,21 @@ const FILES = {
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
 const child = (node, key) => (isObject(node) && Object.hasOwn(node, key) ? node[key] : undefined)
 
-/** Positionen aller Objekte und Werte im (gültigen) JSON-Text; Listen gelten als ein Wert. */
-function scan(text) {
-  let pos = 0
-  const space = () => { while (/\s/.test(text[pos])) pos++ }
-  const string = () => {
-    const start = pos++
-    while (text[pos] !== '"') pos += text[pos] === '\\' ? 2 : 1
-    return text.slice(start, ++pos)
-  }
-  const value = () => {
-    space()
-    const start = pos
-    if (text[pos] === '"') { string(); return { start, end: pos } }
-    if (text[pos] === '{' || text[pos] === '[') {
-      const list = text[pos] === '['
-      const close = list ? ']' : '}'
-      const children = new Map()
-      pos++
-      for (space(); text[pos] !== close; space()) {
-        if (text[pos] === ',') { pos++; continue }
-        if (list) { value(); continue }
-        const keyStart = pos
-        const key = JSON.parse(string())
-        space()
-        pos++
-        children.set(key, { ...value(), keyStart })
-      }
-      pos++
-      return list ? { start, end: pos } : { start, end: pos, children }
+/** Mischt `changes` ein; neue Schlüssel stehen an der Stelle, die sie in der deutschen Quelle haben. */
+function patch(node, changes, source) {
+  const entries = Object.entries(node)
+  let at = 0
+  for (const key of Object.keys(source)) {
+    const index = entries.findIndex(([name]) => name === key)
+    const next = child(changes, key)
+    if (next !== undefined) {
+      const value = isObject(next) ? patch(index < 0 ? {} : entries[index][1], next, source[key]) : next
+      if (index < 0) entries.splice(at++, 0, [key, value])
+      else entries[index][1] = value
     }
-    while (!/[\s,\]}]/.test(text[pos])) pos++
-    return { start, end: pos }
+    if (index >= 0) at = index + 1
   }
-  return value()
-}
-
-/** Setzt Werte aus `changes` (verschachtelt wie die Datei) in den Text ein; neue Schlüssel in der Reihenfolge der Quelle. */
-function patch(text, changes, source) {
-  const edits = []
-  const indentAt = (pos) => text.slice(text.lastIndexOf('\n', pos - 1) + 1).match(/^[ \t]*/)[0]
-  const visit = (node, change, src) => {
-    const own = indentAt(node.start)
-    const first = node.children.values().next().value
-    const indent = first ? indentAt(first.keyStart) : own + '  '
-    const unit = indent.slice(own.length) || '  '
-    const added = new Map()
-    let previous = null
-    for (const key of Object.keys(src)) {
-      const existing = node.children.get(key)
-      const next = child(change, key)
-      if (next !== undefined && existing) {
-        if (isObject(next) && existing.children) visit(existing, next, src[key])
-        else edits.push([existing.start, existing.end, JSON.stringify(next)])
-      } else if (next !== undefined) {
-        const line = `${indent}${JSON.stringify(key)}: ${JSON.stringify(next, null, unit).replaceAll('\n', `\n${indent}`)}`
-        added.set(previous, [...(added.get(previous) ?? []), line])
-      }
-      if (existing) previous = existing
-    }
-    for (const [after, lines] of added) {
-      if (after) edits.push([after.end, after.end, lines.map((line) => `,\n${line}`).join('')])
-      else if (first) edits.push([node.start + 1, node.start + 1, lines.map((line) => `\n${line},`).join('')])
-      else edits.push([node.start, node.end, `{\n${lines.join(',\n')}\n${own}}`])
-    }
-  }
-  visit(scan(text), changes, source)
-  let done = 0
-  const parts = edits.sort((a, b) => a[0] - b[0]).map(([start, end, value]) => {
-    const part = text.slice(done, start) + value
-    done = end
-    return part
-  })
-  return parts.join('') + text.slice(done)
+  return Object.fromEntries(entries)
 }
 
 /** @returns {{ text: string, applied: string[], conflicts: string[] }} */
@@ -119,9 +63,9 @@ export function mergeLocale({ source, base, ours, theirs }) {
     }
     return out
   }
-  const changes = walk(JSON.parse(source), JSON.parse(base), JSON.parse(ours), JSON.parse(theirs), [])
-  const text = applied.length ? patch(ours, changes, JSON.parse(source)) : ours
-  JSON.parse(text)
+  const german = JSON.parse(source)
+  const changes = walk(german, JSON.parse(base), JSON.parse(ours), JSON.parse(theirs), [])
+  const text = applied.length ? JSON.stringify(patch(JSON.parse(ours), changes, german), null, 2) + '\n' : ours
   return { text, applied, conflicts }
 }
 
@@ -130,6 +74,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (!baseRef || !weblateRef) throw new Error('Aufruf: merge-weblate-locales.mjs <basis-ref> <weblate-ref>')
   const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
   const show = (ref, path) => (git('ls-tree', '--name-only', ref, '--', path) ? git('show', `${ref}:${path}`) : '{}')
+  const age = (Date.now() / 1000 - Number(git('log', '-1', '--format=%ct', baseRef))) / 86400
+  const allowed = new Set(Object.entries(FILES).flatMap(([dir, languages]) => languages.map((language) => `${dir}/${language}.json`)))
+  const touched = `${git('diff', '--name-only', baseRef, weblateRef)}\n${git('log', '--no-merges', '--format=', '--name-only', `HEAD..${weblateRef}`)}`
+  const foreign = [...new Set(touched.split('\n'))].filter((path) => path && !allowed.has(path))
+  const writes = []
   let total = 0
   for (const [dir, languages] of Object.entries(FILES)) {
     const source = readFileSync(join(root, dir, 'de.json'), 'utf8')
@@ -137,11 +86,17 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       const path = `${dir}/${language}.json`
       const ours = readFileSync(join(root, path), 'utf8')
       const { text, applied, conflicts } = mergeLocale({ source, base: show(baseRef, path), ours, theirs: show(weblateRef, path) })
-      if (text !== ours) writeFileSync(join(root, path), text)
+      if (text !== ours) writes.push([join(root, path), text])
       if (applied.length) console.log(`${path}: ${applied.length} übernommen`)
       for (const key of conflicts) console.log(`::warning::${path}: ${key} auch auf develop geändert, Weblate gilt`)
       total += applied.length
     }
+  }
+  if (writes.length) {
+    const fail = (message) => { console.log(`::error::${message}`); process.exit(1) }
+    if (age > MAX_BASE_AGE_DAYS) fail(`Branch weblate baut auf einem ${Math.floor(age)} Tage alten Stand von develop auf. In Weblate zuerst «Update» ausführen und pushen.`)
+    if (foreign.length) fail(`Branch weblate ändert Dateien, die nicht aus Weblate kommen dürfen: ${foreign.join(', ')}`)
+    for (const [path, text] of writes) writeFileSync(path, text)
   }
   console.log(`Übernommen: ${total}`)
 }

@@ -59,6 +59,13 @@ jobs:
           fi
           bash scripts/check-locales.sh
           git diff --stat
-          git commit -am "chore(l10n): Weblate → develop"
+          BAD="$(git diff --name-only | grep -vE '^(frontend/src/locales/(help/)?|backend/config/mail_templates/)[a-z-]+\.json$' || true)"
+          if [[ -n "$BAD" ]]; then
+            echo "::error::Unerlaubte Dateien: $BAD"
+            exit 1
+          fi
+          # Zwei Eltern: develop enthält danach den Stand von weblate, Weblate bekommt beim nächsten Update keine Textkonflikte.
+          git add -u
+          git reset --soft "$(git commit-tree "$(git write-tree)" -p HEAD -p origin/weblate -m "chore(l10n): Weblate → develop")"
           bash scripts/merge-automation-pr.sh chore/weblate-locales "chore(l10n): Weblate → develop" \
-            "Automatisch: Übersetzungen vom Branch \`weblate\` nach \`develop\`."
+            "Automatisch: Übersetzungen vom Branch \`weblate\` nach \`develop\`." merge
