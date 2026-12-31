@@ -183,17 +183,17 @@
   "display": {
     "studio": {
       "rotation": {
-          "hint": "Every rotation page is a freely designable area. Double-click or ✎ opens it for design; drag to change the order.",
-          "edit": "Design page",
-          "addPage": "Add page",
-          "pageTitle": "Page title",
-          "pageName": "Page {n}",
-          "copyName": "{name} (copy)",
-          "label": "Rotation ({n} pages)",
-          "prev": "Previous page",
-          "next": "Next page",
-          "pageOf": "Page {n} of {count}"
-        },
+        "hint": "Every rotation page is a freely designable area. Double-click or ✎ opens it for design; drag to change the order.",
+        "edit": "Design page",
+        "addPage": "Add page",
+        "pageTitle": "Page title",
+        "pageName": "Page {n}",
+        "copyName": "{name} (copy)",
+        "label": "Rotation ({n} pages)",
+        "prev": "Previous page",
+        "next": "Next page",
+        "pageOf": "Page {n} of {count}"
+      },
       "live": {
         "loading": "Loading data…",
         "unavailable": "No live data is available for this display.",
@@ -398,7 +398,12 @@
       },
       "library": {
         "rotationEmpty": "No saved rotation yet. Select a rotation and save it as a block.",
-        "builtin": {"rotation": {"name": "Rotation", "desc": "Switches automatically between freely designable pages"}},
+        "builtin": {
+          "rotation": {
+            "name": "Rotation",
+            "desc": "Switches automatically between freely designable pages"
+          }
+        },
         "search": "Search blocks…",
         "noResults": "No matching blocks.",
         "customEmpty": "No custom blocks yet. Select an element and save it as a block.",
@@ -891,13 +896,21 @@
       "none": "No device connected yet.",
       "online": "Online",
       "offline": "Offline",
-      "state": { "active": "Approved", "expired": "Approval expired", "revoked": "Revoked" },
+      "state": {
+        "active": "Approved",
+        "expired": "Approval expired",
+        "revoked": "Revoked"
+      },
       "validUntil": "Approved until {date} ({days} days left)",
       "expiredAt": "Expired on {date}",
       "revokedAt": "Revoked on {date}",
       "lastContact": "Last contact: {date}",
       "neverContacted": "No contact yet",
-      "via": { "manual": "Signed in manually", "migrated": "Taken over from earlier sign-in", "pairing": "Paired by QR" },
+      "via": {
+        "manual": "Signed in manually",
+        "migrated": "Taken over from earlier sign-in",
+        "pairing": "Paired by QR"
+      },
       "rename": "Rename",
       "extend": "Extend approval",
       "reapprove": "Approve again",
@@ -1206,6 +1219,9 @@
       "notFound": "Code not found.",
       "toUserCard": "Open user cards",
       "toUserCardTitle": "Open user cards in the app"
+    },
+    "landing": {
+      "primaryCta": "Sign in now"
     },
     "impressum": {
       "fallbackProviderHeading": "Provider information",
@@ -1995,51 +2011,51 @@
     "extendSession": "Extend"
   },
   "demoReset": {
-      "button": "Reset demo",
-      "title": "Reset demo",
-      "loading": "Creating preview …",
-      "lead": "“{department}” ({scenario}) will be reset to its seed state. Only this demo department is affected.",
-      "blockedTitle": "Reset not possible – nothing will be changed:",
-      "deleteTitle": "Will be deleted",
-      "deleteGroups": "{n} units and areas",
-      "deleteGroupMembers": "{n} assignments and unit leads",
-      "deletePlaces": "{n} places on the map",
-      "deleteAddresses": "{n} addresses (event locations)",
-      "deleteJoinRequests": "{n} join requests",
-      "restoreTitle": "Will be reset to the seed state",
-      "recreated": "{n} missing seed membership(s) will be created again",
-      "restoreSetup": "Setup: not released",
-      "restoreClock": "Demo clock at the start of the build-up phase",
-      "keepTitle": "Stays untouched",
-      "keepAccounts": "Demo user accounts, passwords, MFA/TOTP and external identities",
-      "keepMemberships": "Existing demo memberships (only the roles of seed members are restored)",
-      "keepExtraMemberships": "{n} further membership(s) that do not come from the seed (unchanged)",
-      "keepOthers": "All other departments and demo scenarios, cost centres, categories, settings and info screen pairings",
-      "confirm": "I have read the preview and want to reset this demo department.",
-      "execute": "Reset now",
-      "empty": "empty",
+    "button": "Reset demo",
+    "title": "Reset demo",
+    "loading": "Creating preview …",
+    "lead": "“{department}” ({scenario}) will be reset to its seed state. Only this demo department is affected.",
+    "blockedTitle": "Reset not possible – nothing will be changed:",
+    "deleteTitle": "Will be deleted",
+    "deleteGroups": "{n} units and areas",
+    "deleteGroupMembers": "{n} assignments and unit leads",
+    "deletePlaces": "{n} places on the map",
+    "deleteAddresses": "{n} addresses (event locations)",
+    "deleteJoinRequests": "{n} join requests",
+    "restoreTitle": "Will be reset to the seed state",
+    "recreated": "{n} missing seed membership(s) will be created again",
+    "restoreSetup": "Setup: not released",
+    "restoreClock": "Demo clock at the start of the build-up phase",
+    "keepTitle": "Stays untouched",
+    "keepAccounts": "Demo user accounts, passwords, MFA/TOTP and external identities",
+    "keepMemberships": "Existing demo memberships (only the roles of seed members are restored)",
+    "keepExtraMemberships": "{n} further membership(s) that do not come from the seed (unchanged)",
+    "keepOthers": "All other departments and demo scenarios, cost centres, categories, settings and info screen pairings",
+    "confirm": "I have read the preview and want to reset this demo department.",
+    "execute": "Reset now",
+    "empty": "empty",
     "yes": "Yes",
     "no": "No",
-      "errorGeneric": "The demo reset failed.",
-      "fields": {
-        "status": "Status",
-        "published": "Published",
-        "struktur_modus": "Structure mode",
-        "location_text": "Location",
-        "notes": "Notes",
-        "venue_address_id": "Event location",
-        "has_guest_departments": "Guest departments",
-        "invite_group_ids": "Invited units",
-        "logistics_group_id": "Logistics unit",
-        "planned_event_start": "Event from",
-        "planned_event_end": "Event until"
-      },
-      "managed": {
-        "department": "Department name is set to the seed name",
-        "config": "Event type and setup state ({fields})",
-        "membership": "Role of {account} is set to the seed role ({fields})"
-      }
+    "errorGeneric": "The demo reset failed.",
+    "fields": {
+      "status": "Status",
+      "published": "Published",
+      "struktur_modus": "Structure mode",
+      "location_text": "Location",
+      "notes": "Notes",
+      "venue_address_id": "Event location",
+      "has_guest_departments": "Guest departments",
+      "invite_group_ids": "Invited units",
+      "logistics_group_id": "Logistics unit",
+      "planned_event_start": "Event from",
+      "planned_event_end": "Event until"
     },
+    "managed": {
+      "department": "Department name is set to the seed name",
+      "config": "Event type and setup state ({fields})",
+      "membership": "Role of {account} is set to the seed role ({fields})"
+    }
+  },
   "sidebar": {
     "closure": "Closing",
     "closureHint": "Check, approve and archive the event",
@@ -2812,23 +2828,23 @@
       }
     },
     "tours": {
-        "gaSetup": {
-          "title": "Set up the large event",
-          "description": "Get to know the system and set up master data, areas and members.",
-          "ctaStay": "Stay here",
-          "step1Title": "Dashboard",
-          "step1Body": "Later you will see the overview of your large event here. Until release it shows the setup progress.",
-          "step2Title": "Manage large event",
-          "step2Body": "The master data is maintained here: name, date and place. These details are required.",
-          "step3Title": "Type: camp or event",
-          "step3Body": "Choose whether guests run a camp or an event. Participation of departments and material loans are independent of this and can be chosen freely later.",
-          "step4Title": "Areas",
-          "step4Body": "Responsibilities and area leads are set here. Create at least one area and assign a lead to each.",
-          "step5Title": "Users",
-          "step5Body": "Members and responsible people are added here. At least one MW and one OK lead are needed.",
-          "step6Title": "Release",
-          "step6Body": "Once the requirements are met, the MW or the OK lead releases the large event here for the other roles. The tour only shows things – you do the setup yourself afterwards."
-        },
+      "gaSetup": {
+        "title": "Set up the large event",
+        "description": "Get to know the system and set up master data, areas and members.",
+        "ctaStay": "Stay here",
+        "step1Title": "Dashboard",
+        "step1Body": "Later you will see the overview of your large event here. Until release it shows the setup progress.",
+        "step2Title": "Manage large event",
+        "step2Body": "The master data is maintained here: name, date and place. These details are required.",
+        "step3Title": "Type: camp or event",
+        "step3Body": "Choose whether guests run a camp or an event. Participation of departments and material loans are independent of this and can be chosen freely later.",
+        "step4Title": "Areas",
+        "step4Body": "Responsibilities and area leads are set here. Create at least one area and assign a lead to each.",
+        "step5Title": "Users",
+        "step5Body": "Members and responsible people are added here. At least one MW and one OK lead are needed.",
+        "step6Title": "Release",
+        "step6Body": "Once the requirements are met, the MW or the OK lead releases the large event here for the other roles. The tour only shows things – you do the setup yourself afterwards."
+      },
       "start": "Start tour",
       "restart": "Go through tour again",
       "next": "Next",
@@ -3277,41 +3293,47 @@
       }
     },
     "settings": {
-    "displayScreens": {
-      "title": "Info displays",
-      "description": "Department screens: events and workshop with QR codes. New screens are connected by QR code using your phone or scanner and stay signed in afterwards.",
-      "descriptionGa": "Large-event screens. New screens are connected by QR code using the scanner and stay signed in afterwards.",
-      "add": "Add info display",
-      "addHint": "Open the display address on the TV, then scan the QR code shown there. Name it and confirm; the screen starts automatically.",
-      "createWithoutScanner": "Create without scanner (manual access)",
-      "createWithoutScannerHint": "Creates the info display and shows address and access code once for manual entry.",
-      "connectScreen": "Connect screen",
-      "connectHint": "Connects this info display to another or a new TV by QR code.",
-      "manualAccess": "Manual access",
-      "manualHint": "Address for opening it manually. The access code is shown only once, when created or renewed.",
-      "manualEntryLabel": "Entry on the device (enter ID and access code):",
-      "manualCodeNote": "Use “Renew code” for a new access code: existing sign-ins become invalid.",
-      "toastPaired": "Info display connected.",
-      "deletePermanently": "Delete permanently",
-      "deleteTitle": "Delete info display permanently",
-      "deleteMessage": "“{name}” will be deleted irreversibly with its configuration and access. The ID is never reused.",
-      "deleteConfirmLabel": "Type the name to confirm",
-      "toastDeleted": "Info display deleted.",
-      "toastDeleteError": "The info display could not be deleted.",
-      "kioskEntryHint": "Connect a new screen: open the display address on the TV and scan the QR code with your phone. Manual entry (ID and code):",
-      "previewOpen": "Open preview",
-      "screenNameLabel": "Info display name",
-      "gaContentHint": "Large events have no department display areas. Display content will follow via templates; until then you can change name and subtitle.",
-      "idLabel": "Info display ID",
-      "previewHint": "Shows the info display with the saved configuration in a new tab, without pairing or code."
-    },
+      "displayScreens": {
+        "title": "Info displays",
+        "description": "Department screens: events and workshop with QR codes. New screens are connected by QR code using your phone or scanner and stay signed in afterwards.",
+        "descriptionGa": "Large-event screens. New screens are connected by QR code using the scanner and stay signed in afterwards.",
+        "add": "Add info display",
+        "addHint": "Open the display address on the TV, then scan the QR code shown there. Name it and confirm; the screen starts automatically.",
+        "createWithoutScanner": "Create without scanner (manual access)",
+        "createWithoutScannerHint": "Creates the info display and shows address and access code once for manual entry.",
+        "connectScreen": "Connect screen",
+        "connectHint": "Connects this info display to another or a new TV by QR code.",
+        "manualAccess": "Manual access",
+        "manualHint": "Address for opening it manually. The access code is shown only once, when created or renewed.",
+        "manualEntryLabel": "Entry on the device (enter ID and access code):",
+        "manualCodeNote": "Use “Renew code” for a new access code: existing sign-ins become invalid.",
+        "toastPaired": "Info display connected.",
+        "deletePermanently": "Delete permanently",
+        "deleteTitle": "Delete info display permanently",
+        "deleteMessage": "“{name}” will be deleted irreversibly with its configuration and access. The ID is never reused.",
+        "deleteConfirmLabel": "Type the name to confirm",
+        "toastDeleted": "Info display deleted.",
+        "toastDeleteError": "The info display could not be deleted.",
+        "kioskEntryHint": "Connect a new screen: open the display address on the TV and scan the QR code with your phone. Manual entry (ID and code):",
+        "previewOpen": "Open preview",
+        "screenNameLabel": "Info display name",
+        "gaContentHint": "Large events have no department display areas. Display content will follow via templates; until then you can change name and subtitle.",
+        "idLabel": "Info display ID",
+        "previewHint": "Shows the info display with the saved configuration in a new tab, without pairing or code."
+      },
       "title": "Setup",
       "progress": "{done} of {total} steps done",
       "openHub": "Open Help → Setup"
     }
   },
   "profile": {
-    "mailboxes": {"title": "My mailbox", "hint": "Optional: connect your own mail account for a major event. Only company contacts appear in the shared list; other mail stays with you.", "notConnected": "Not connected", "connect": "Connect", "disconnect": "Disconnect"},
+    "mailboxes": {
+      "title": "My mailbox",
+      "hint": "Optional: connect your own mail account for a major event. Only company contacts appear in the shared list; other mail stays with you.",
+      "notConnected": "Not connected",
+      "connect": "Connect",
+      "disconnect": "Disconnect"
+    },
     "page": {
       "title": "Profile",
       "subtitle": "Personal details, security, email addresses, connected sign-ins and departments.",
@@ -3466,51 +3488,51 @@
     },
     "profileModal": {
       "securitySection": "Security",
-        "externalIdentities": {
-          "title": "Linked sign-ins",
-          "hint": "External accounts you use to sign in to eMatChef. Departments, roles and groups stay unchanged when you disconnect. You manage your password under “Password”.",
-          "empty": "No external account connected yet. You can still sign in with email and password.",
-          "linkedAt": "Connected since {date}",
-          "accountHint": "Account {hint}",
-          "connectWith": "+ Connect account with …",
-          "notConfigured": "This provider is not set up here.",
-          "disconnect": "Disconnect",
-          "confirmTitle": "Disconnect {provider}?",
-          "confirmMessage": "You will no longer be able to sign in with this {provider} account. Other sign-ins, email addresses, sessions, departments, roles and groups stay unchanged.",
-          "lastMethod": "This is your only way to sign in. Verify your email address or connect another account first.",
-          "disconnected": "Disconnected.",
-          "error": "Could not disconnect.",
-          "linked": "Connected",
-          "notLinked": "Not connected",
-          "connect": "Connect",
-          "googleNote": "The Google sign-in is created when you first sign in with Google and cannot be changed here.",
-          "providers": {
-            "google": "Google",
-            "midata": "MiData / db.scout.ch"
-          },
-          "loadError": "Could not load connections.",
-          "connectError": "Could not start the connection.",
-          "linkedToast": "Account connected.",
-          "errors": {
-            "failed": "The connection could not be established.",
-            "not_found": "The connection was not found.",
-            "denied": "Signing in at the provider was cancelled.",
-            "invalid_state": "The request expired or is invalid. Please try again.",
-            "session_mismatch": "The request belongs to a different session. Please start connecting again.",
-            "link_conflict": "This account is already connected to another eMatChef account.",
-            "inactive": "Your account is not active.",
-            "no_email": "The provider account has no email address.",
-            "unverified_email": "The email address of the provider account is not verified.",
-            "token": "The provider did not confirm the sign-in. Please try again.",
-            "not_configured": "This provider is not set up.",
-            "unsupported_provider": "This provider is not supported.",
-            "last_login_method": "This is your only way to sign in. Verify your email address or connect another account first.",
-            "reauth_required": "You need to sign in again for this action. Sign out and back in, then try again.",
-            "step_up_required": "The security confirmation was not completed.",
-            "mfa_required": "The security confirmation was not completed.",
-            "session_required": "Please sign in again."
-          }
+      "externalIdentities": {
+        "title": "Linked sign-ins",
+        "hint": "External accounts you use to sign in to eMatChef. Departments, roles and groups stay unchanged when you disconnect. You manage your password under “Password”.",
+        "empty": "No external account connected yet. You can still sign in with email and password.",
+        "linkedAt": "Connected since {date}",
+        "accountHint": "Account {hint}",
+        "connectWith": "+ Connect account with …",
+        "notConfigured": "This provider is not set up here.",
+        "disconnect": "Disconnect",
+        "confirmTitle": "Disconnect {provider}?",
+        "confirmMessage": "You will no longer be able to sign in with this {provider} account. Other sign-ins, email addresses, sessions, departments, roles and groups stay unchanged.",
+        "lastMethod": "This is your only way to sign in. Verify your email address or connect another account first.",
+        "disconnected": "Disconnected.",
+        "error": "Could not disconnect.",
+        "linked": "Connected",
+        "notLinked": "Not connected",
+        "connect": "Connect",
+        "googleNote": "The Google sign-in is created when you first sign in with Google and cannot be changed here.",
+        "providers": {
+          "google": "Google",
+          "midata": "MiData / db.scout.ch"
         },
+        "loadError": "Could not load connections.",
+        "connectError": "Could not start the connection.",
+        "linkedToast": "Account connected.",
+        "errors": {
+          "failed": "The connection could not be established.",
+          "not_found": "The connection was not found.",
+          "denied": "Signing in at the provider was cancelled.",
+          "invalid_state": "The request expired or is invalid. Please try again.",
+          "session_mismatch": "The request belongs to a different session. Please start connecting again.",
+          "link_conflict": "This account is already connected to another eMatChef account.",
+          "inactive": "Your account is not active.",
+          "no_email": "The provider account has no email address.",
+          "unverified_email": "The email address of the provider account is not verified.",
+          "token": "The provider did not confirm the sign-in. Please try again.",
+          "not_configured": "This provider is not set up.",
+          "unsupported_provider": "This provider is not supported.",
+          "last_login_method": "This is your only way to sign in. Verify your email address or connect another account first.",
+          "reauth_required": "You need to sign in again for this action. Sign out and back in, then try again.",
+          "step_up_required": "The security confirmation was not completed.",
+          "mfa_required": "The security confirmation was not completed.",
+          "session_required": "Please sign in again."
+        }
+      },
       "sessions": {
         "title": "Devices & sessions",
         "hint": "See where you are signed in. End sessions you don't recognise.",
@@ -3724,7 +3746,8 @@
         "removeMessage": "{email} will be removed from your account and can no longer be used to sign in.",
         "loginEnabled": "Login",
         "usedFor": "Used for: {departments}",
-        "usedForNone": "Not selected for any department", "loginPassword": "Password",
+        "usedForNone": "Not selected for any department",
+        "loginPassword": "Password",
         "departmentsTitle": "Notifications per department",
         "departmentsHint": "Choose per department which of your verified addresses receives notifications. This changes neither your sign-in nor the department’s own address.",
         "grossanlass": "Major event",
@@ -5526,7 +5549,8 @@
       "layoutNotPublished": "Not published yet",
       "layoutNone": "No layout yet",
       "layoutHint": "Connected devices only show the published revision. Until then they show a waiting screen.",
-      "layoutHintDepartment": "Connected devices show the classic view until a layout is published; afterwards only the published revision.", "layoutEdit": "Edit layout",
+      "layoutHintDepartment": "Connected devices show the classic view until a layout is published; afterwards only the published revision.",
+      "layoutEdit": "Edit layout",
       "layoutSetup": "Set up layout",
       "layoutPreviewDraft": "View draft",
       "add": "Connect screen to a new infoscreen",
@@ -9461,9 +9485,164 @@
     }
   },
   "grossanlass": {
-    "shop": {"public": {"title": "Resale", "homeTitle": "Resale", "homeIntro": "These shops are open right now:", "homeNone": "No shop is open at the moment.", "homeUntil": "open until {when}", "openUntil": "Open until {when}", "closed": "The offer window is closed.", "empty": "There are no offers online right now.", "available": "{count} available", "reserve": "Reserve", "name": "Name", "email": "Email", "phone": "Phone", "address": "Address", "quantity": "Quantity", "send": "Reserve now", "reserved": "Thank you! Your reservation was received and is held for {days} days. We will contact you by email.", "error": "That did not work."}, "admin": {"intro": "Resale offers: set quantity, price and condition, decide the shop window and confirm reservations. An offer does not end later than the window.", "window": "Shop window", "name": "Shop name", "opens": "Open from", "closes": "Open until", "publicLink": "Public shop", "preview": "Preview", "code": "Code", "printCode": "Print QR", "printQueued": "QR added to the print basket.", "printAlready": "QR is already in the print basket.", "previewHide": "Close preview", "previewNote": "This is how the public shop looks, even before the window and with drafts. It is only online within the window and with published offers.", "previewLive": "The shop is open now.", "previewNotLive": "The shop is not open now.", "offers": "Offers", "newOffer": "New offer", "editOffer": "Edit offer", "handOver": "Hand over", "commitment": "Lot (stock)", "commitmentHint": "With a lot, the handover books the movement and the proceeds into the event's costs.", "handedOver": "Handed over (CHF {amount}); nothing was booked without a lot.", "handedOverBooked": "Handed over and booked: CHF {amount} proceeds.", "noOffers": "No offers yet.", "free": "free", "publish": "Publish", "close": "End", "reservations": "Reservations", "noReservations": "No reservations yet.", "confirm": "Confirm", "reject": "Reject", "title": "Title", "description": "Description", "price": "Price (CHF)", "quantity": "Quantity", "condition": "Condition", "pickup": "Pickup place", "visibility": "Visibility", "until": "Available until", "error": "That did not work."}, "status": {"draft": "Draft", "published": "Online", "closed": "Ended"}, "condition": {"new": "New", "good": "Good", "used": "Signs of use"}, "visibility": {"public": "Public", "ematchef": "eMatChef-wide", "organisation": "Organisation-wide"}, "reservation": {"reserved": "Reserved", "confirmed": "Confirmed", "rejected": "Rejected", "handed_over": "Handed over", "expired": "Expired"}},
-    "closure": {"title": "Closing", "subtitle": "Check, approve and archive. A closed event is never reopened.", "checklist": "Checklist", "report": "PDF report", "storedReports": "Stored reports", "storedReportsHint": "Every generation is stored as a new version. Old versions stay until archiving; only the approving roles may delete.", "scope": {"abschluss": "Closing", "zwischenstand": "Interim", "auftraege": "Order"}, "version": "Version {n}", "download": "Download", "watermark": "“Interim” watermark on every page", "reportHint": "With costs. The interim report applies until the event is archived; afterwards there is the closing report. Only for the approving roles.", "reportInterim": {"short": "Interim report (short)", "full": "Interim report (full)"}, "reportFinal": {"short": "Closing report (short)", "full": "Closing report (full)"}, "notChecked": "Not checked yet: payments. Please check by hand.", "handOver": "Hand remaining stock over to the organisation", "approvals": "Approvals", "approve": "Approve closing", "withdraw": "Withdraw approval", "archive": "Archive", "archiveHint": "All three roles must approve. Afterwards the event is read-only; management and archive readers may read it. Helper links, tool keys, shop offers and mailboxes are ended.", "reason": "Reason for the open points", "archiveAction": "Close and archive the event", "archivedInfo": "The event is closed and read-only.", "archivedReason": "Reason: {reason}", "error": "That did not work.", "export": "Export", "exportHint": "The current state as CSV (Excel). The PDF closing report with costs follows once its scope is decided.", "exportModules": {"material": "Material", "tasks": "Tasks", "procurement": "Procurement", "helpers": "Helpers", "wishes": "Wishes", "costs": "Costs", "movements": "Material movements", "places": "Places", "tours": "Tours", "inquiries": "Company contacts"}, "items": {"material_on_hand": "Event material on hand: {count} lots, {units} pieces (goes to the organisation)", "loan_on_hand": "Loaned material still on site: {count} lots, {units} pieces (return it)", "open_orders": "Open orders or orders without full receipt: {count}", "open_sales": "Shop reservations not yet handed over: {count}", "open_einsaetze": "Open assignments (planned, pending, issued): {count}"}, "roles": {"mw": "Material lead (ga-mw)", "dc": "OK lead (ga-dc)", "lw": "Logistics role chief (ga-lw)"}},
-    "helperAccess": {"title": "Your access", "lead": "Hello {name}, here are your assignments for “{event}”.", "assignments": "My assignments", "noAssignments": "No assignments yet.", "task": "Assignment", "validUntil": "This link is valid until {when}.", "invalid": "The link is invalid or has expired."},
+    "shop": {
+      "public": {
+        "title": "Resale",
+        "homeTitle": "Resale",
+        "homeIntro": "These shops are open right now:",
+        "homeNone": "No shop is open at the moment.",
+        "homeUntil": "open until {when}",
+        "openUntil": "Open until {when}",
+        "closed": "The offer window is closed.",
+        "empty": "There are no offers online right now.",
+        "available": "{count} available",
+        "reserve": "Reserve",
+        "name": "Name",
+        "email": "Email",
+        "phone": "Phone",
+        "address": "Address",
+        "quantity": "Quantity",
+        "send": "Reserve now",
+        "reserved": "Thank you! Your reservation was received and is held for {days} days. We will contact you by email.",
+        "error": "That did not work."
+      },
+      "admin": {
+        "intro": "Resale offers: set quantity, price and condition, decide the shop window and confirm reservations. An offer does not end later than the window.",
+        "window": "Shop window",
+        "name": "Shop name",
+        "opens": "Open from",
+        "closes": "Open until",
+        "publicLink": "Public shop",
+        "preview": "Preview",
+        "code": "Code",
+        "printCode": "Print QR",
+        "printQueued": "QR added to the print basket.",
+        "printAlready": "QR is already in the print basket.",
+        "previewHide": "Close preview",
+        "previewNote": "This is how the public shop looks, even before the window and with drafts. It is only online within the window and with published offers.",
+        "previewLive": "The shop is open now.",
+        "previewNotLive": "The shop is not open now.",
+        "offers": "Offers",
+        "newOffer": "New offer",
+        "editOffer": "Edit offer",
+        "handOver": "Hand over",
+        "commitment": "Lot (stock)",
+        "commitmentHint": "With a lot, the handover books the movement and the proceeds into the event's costs.",
+        "handedOver": "Handed over (CHF {amount}); nothing was booked without a lot.",
+        "handedOverBooked": "Handed over and booked: CHF {amount} proceeds.",
+        "noOffers": "No offers yet.",
+        "free": "free",
+        "publish": "Publish",
+        "close": "End",
+        "reservations": "Reservations",
+        "noReservations": "No reservations yet.",
+        "confirm": "Confirm",
+        "reject": "Reject",
+        "title": "Title",
+        "description": "Description",
+        "price": "Price (CHF)",
+        "quantity": "Quantity",
+        "condition": "Condition",
+        "pickup": "Pickup place",
+        "visibility": "Visibility",
+        "until": "Available until",
+        "error": "That did not work."
+      },
+      "status": {
+        "draft": "Draft",
+        "published": "Online",
+        "closed": "Ended"
+      },
+      "condition": {
+        "new": "New",
+        "good": "Good",
+        "used": "Signs of use"
+      },
+      "visibility": {
+        "public": "Public",
+        "ematchef": "eMatChef-wide",
+        "organisation": "Organisation-wide"
+      },
+      "reservation": {
+        "reserved": "Reserved",
+        "confirmed": "Confirmed",
+        "rejected": "Rejected",
+        "handed_over": "Handed over",
+        "expired": "Expired"
+      }
+    },
+    "closure": {
+      "title": "Closing",
+      "subtitle": "Check, approve and archive. A closed event is never reopened.",
+      "checklist": "Checklist",
+      "report": "PDF report",
+      "storedReports": "Stored reports",
+      "storedReportsHint": "Every generation is stored as a new version. Old versions stay until archiving; only the approving roles may delete.",
+      "scope": {
+        "abschluss": "Closing",
+        "zwischenstand": "Interim",
+        "auftraege": "Order"
+      },
+      "version": "Version {n}",
+      "download": "Download",
+      "watermark": "“Interim” watermark on every page",
+      "reportHint": "With costs. The interim report applies until the event is archived; afterwards there is the closing report. Only for the approving roles.",
+      "reportInterim": {
+        "short": "Interim report (short)",
+        "full": "Interim report (full)"
+      },
+      "reportFinal": {
+        "short": "Closing report (short)",
+        "full": "Closing report (full)"
+      },
+      "notChecked": "Not checked yet: payments. Please check by hand.",
+      "handOver": "Hand remaining stock over to the organisation",
+      "approvals": "Approvals",
+      "approve": "Approve closing",
+      "withdraw": "Withdraw approval",
+      "archive": "Archive",
+      "archiveHint": "All three roles must approve. Afterwards the event is read-only; management and archive readers may read it. Helper links, tool keys, shop offers and mailboxes are ended.",
+      "reason": "Reason for the open points",
+      "archiveAction": "Close and archive the event",
+      "archivedInfo": "The event is closed and read-only.",
+      "archivedReason": "Reason: {reason}",
+      "error": "That did not work.",
+      "export": "Export",
+      "exportHint": "The current state as CSV (Excel). The PDF closing report with costs follows once its scope is decided.",
+      "exportModules": {
+        "material": "Material",
+        "tasks": "Tasks",
+        "procurement": "Procurement",
+        "helpers": "Helpers",
+        "wishes": "Wishes",
+        "costs": "Costs",
+        "movements": "Material movements",
+        "places": "Places",
+        "tours": "Tours",
+        "inquiries": "Company contacts"
+      },
+      "items": {
+        "material_on_hand": "Event material on hand: {count} lots, {units} pieces (goes to the organisation)",
+        "loan_on_hand": "Loaned material still on site: {count} lots, {units} pieces (return it)",
+        "open_orders": "Open orders or orders without full receipt: {count}",
+        "open_sales": "Shop reservations not yet handed over: {count}",
+        "open_einsaetze": "Open assignments (planned, pending, issued): {count}"
+      },
+      "roles": {
+        "mw": "Material lead (ga-mw)",
+        "dc": "OK lead (ga-dc)",
+        "lw": "Logistics role chief (ga-lw)"
+      }
+    },
+    "helperAccess": {
+      "title": "Your access",
+      "lead": "Hello {name}, here are your assignments for “{event}”.",
+      "assignments": "My assignments",
+      "noAssignments": "No assignments yet.",
+      "task": "Assignment",
+      "validUntil": "This link is valid until {when}.",
+      "invalid": "The link is invalid or has expired."
+    },
     "helperNeed": {
       "taskTotal": "Total helpers (incl. functions)",
       "peak": "Peak need: {n} helpers at the same time.",
@@ -9477,45 +9656,45 @@
       "remove": "Remove"
     },
     "setup": {
-        "title": "Initial setup",
-        "lead": "We need a few important details before the large event can start. After that you release it for all roles.",
-        "leadOther": "This large event is being set up. Once the MW or the OK lead releases it, your area becomes available.",
-        "pendingForRole": "The large event is still being set up and is not yet released for your role.",
-        "open": "Open",
-        "release": "Release setup",
-        "releasedToast": "The large event is released.",
-        "releaseError": "Release is not possible.",
-        "releaseBlocked": "The large event can only be released once all three areas are done.",
-        "releaseByMwOrOk": "The MW and the OK lead can release.",
-        "startTour": "Start introduction",
-        "steps": {
-          "stammdaten": {
-            "title": "Master data",
-            "hint": "Name, start and end of the event, place and type (camp or event)."
-          },
-          "ressorts": {
-            "title": "Departments and responsibilities",
-            "hint": "At least one area or section with a lead."
-          },
-          "mitglieder": {
-            "title": "Members and OK assignment",
-            "hint": "At least one material lead (MW) or one OK lead."
-          }
+      "title": "Initial setup",
+      "lead": "We need a few important details before the large event can start. After that you release it for all roles.",
+      "leadOther": "This large event is being set up. Once the MW or the OK lead releases it, your area becomes available.",
+      "pendingForRole": "The large event is still being set up and is not yet released for your role.",
+      "open": "Open",
+      "release": "Release setup",
+      "releasedToast": "The large event is released.",
+      "releaseError": "Release is not possible.",
+      "releaseBlocked": "The large event can only be released once all three areas are done.",
+      "releaseByMwOrOk": "The MW and the OK lead can release.",
+      "startTour": "Start introduction",
+      "steps": {
+        "stammdaten": {
+          "title": "Master data",
+          "hint": "Name, start and end of the event, place and type (camp or event)."
         },
-        "missing": {
-          "name": "The name is missing.",
-          "location": "The place is missing.",
-          "type": "The type is not set.",
-          "period": "The end is before the start.",
-          "periodStartTime": "Start time",
-          "periodEndTime": "End time",
-          "periodEndBeforeStart": "The end must be after the start.",
-          "no_end": "The end is missing.",
-          "no_ressort": "There is no area yet.",
-          "ressort_without_leader": "Area “{name}” has no lead yet.",
-          "no_mw_or_dc": "A material lead (MW) or an OK lead is missing."
+        "ressorts": {
+          "title": "Departments and responsibilities",
+          "hint": "At least one area or section with a lead."
+        },
+        "mitglieder": {
+          "title": "Members and OK assignment",
+          "hint": "At least one material lead (MW) or one OK lead."
         }
       },
+      "missing": {
+        "name": "The name is missing.",
+        "location": "The place is missing.",
+        "type": "The type is not set.",
+        "period": "The end is before the start.",
+        "periodStartTime": "Start time",
+        "periodEndTime": "End time",
+        "periodEndBeforeStart": "The end must be after the start.",
+        "no_end": "The end is missing.",
+        "no_ressort": "There is no area yet.",
+        "ressort_without_leader": "Area “{name}” has no lead yet.",
+        "no_mw_or_dc": "A material lead (MW) or an OK lead is missing."
+      }
+    },
     "displays": {
       "deadline": "Deadline {when}",
       "feed": {
@@ -9625,9 +9804,80 @@
       }
     },
     "auftraege": {
-      "times": {"title": "Times", "earliest": "Earliest start", "deadline": "Deadline / latest completion", "wished": "Wished period", "planned": "Planned period", "wishedFrom": "Wished from", "wishedTo": "Wished until", "plannedHint": "The actual/planned period is set above under From and To.", "buildWindow": "Build-up window", "readyBy": "Ready by", "teardownWindow": "Teardown window", "issue": {"afterDeadline": "Planned end is after the deadline.", "afterReadyBy": "Build-up ends after “ready by”.", "beforeEarliest": "Planned start is before the earliest start."}},
-      "res": {"title": "Resource demands", "summary": "{need} demand · {proposal} proposal · {planned} scheduled", "empty": "No resource demands recorded.", "add": "Add resource demand", "typeLabel": "Resource type", "labelField": "Name / category", "duration": "Duration (h)", "earliest": "Earliest from", "latest": "Latest until", "wishFrom": "Wish from", "wishTo": "Wish until", "flexible": "flexible", "fixed": "not flexible", "note": "Remark", "possible": "Possible", "wish": "Wish", "proposal": "Proposal", "plannedAt": "Scheduled", "demoNote": "Demo proposal, no automatic optimisation.", "accept": "Accept proposal", "otherTime": "Other time", "leaveOpen": "Leave open", "reopen": "Reopen", "planTime": "Set time", "start": "Start", "apply": "Apply", "toHelferpool": "To helper pool", "after": "Only possible after: {task}", "afterDone": "After “{task}” (done)", "type": {"crane": "Crane", "forklift": "Forklift", "machine": "Machine", "vehicle": "Vehicle", "trailer": "Trailer", "tool": "Special tool", "helper": "Helper / skill"}, "status": {"need": "Demand", "proposal": "Proposal", "planned": "Scheduled"}, "issue": {"outsideWindow": "Outside the possible window.", "tooShort": "Window shorter than the required duration.", "conflict": "Already booked: {where}.", "beforeDependency": "Starts before the previous task is finished."}},
-      "dep": {"title": "Dependencies", "waits": "waits for: {task}", "finished": "finished"},
+      "times": {
+        "title": "Times",
+        "earliest": "Earliest start",
+        "deadline": "Deadline / latest completion",
+        "wished": "Wished period",
+        "planned": "Planned period",
+        "wishedFrom": "Wished from",
+        "wishedTo": "Wished until",
+        "plannedHint": "The actual/planned period is set above under From and To.",
+        "buildWindow": "Build-up window",
+        "readyBy": "Ready by",
+        "teardownWindow": "Teardown window",
+        "issue": {
+          "afterDeadline": "Planned end is after the deadline.",
+          "afterReadyBy": "Build-up ends after “ready by”.",
+          "beforeEarliest": "Planned start is before the earliest start."
+        }
+      },
+      "res": {
+        "title": "Resource demands",
+        "summary": "{need} demand · {proposal} proposal · {planned} scheduled",
+        "empty": "No resource demands recorded.",
+        "add": "Add resource demand",
+        "typeLabel": "Resource type",
+        "labelField": "Name / category",
+        "duration": "Duration (h)",
+        "earliest": "Earliest from",
+        "latest": "Latest until",
+        "wishFrom": "Wish from",
+        "wishTo": "Wish until",
+        "flexible": "flexible",
+        "fixed": "not flexible",
+        "note": "Remark",
+        "possible": "Possible",
+        "wish": "Wish",
+        "proposal": "Proposal",
+        "plannedAt": "Scheduled",
+        "demoNote": "Demo proposal, no automatic optimisation.",
+        "accept": "Accept proposal",
+        "otherTime": "Other time",
+        "leaveOpen": "Leave open",
+        "reopen": "Reopen",
+        "planTime": "Set time",
+        "start": "Start",
+        "apply": "Apply",
+        "toHelferpool": "To helper pool",
+        "after": "Only possible after: {task}",
+        "afterDone": "After “{task}” (done)",
+        "type": {
+          "crane": "Crane",
+          "forklift": "Forklift",
+          "machine": "Machine",
+          "vehicle": "Vehicle",
+          "trailer": "Trailer",
+          "tool": "Special tool",
+          "helper": "Helper / skill"
+        },
+        "status": {
+          "need": "Demand",
+          "proposal": "Proposal",
+          "planned": "Scheduled"
+        },
+        "issue": {
+          "outsideWindow": "Outside the possible window.",
+          "tooShort": "Window shorter than the required duration.",
+          "conflict": "Already booked: {where}.",
+          "beforeDependency": "Starts before the previous task is finished."
+        }
+      },
+      "dep": {
+        "title": "Dependencies",
+        "waits": "waits for: {task}",
+        "finished": "finished"
+      },
       "filterType": "Type",
       "mineOnly": "My department/area",
       "type": {
@@ -9798,8 +10048,22 @@
       "legacy": "Planned issues from planning (existing)"
     },
     "helferpool": {
-      "apiKeys": {"title": "Access keys for other tools", "hint": "A key only lets another tool read and enter the availability of this event's helpers (header X-Api-Key, path /api/public/ga-api).", "active": "active", "revoked": "revoked", "revoke": "Revoke", "name": "Tool name", "create": "Create key", "once": "The key is shown only now. Keep it safe:"},
-      "access": { "send": "Send access", "revoke": "Revoke access", "sent": "The link was sent by email (valid for 24 hours).", "revoked": "All links were revoked." },
+      "apiKeys": {
+        "title": "Access keys for other tools",
+        "hint": "A key only lets another tool read and enter the availability of this event's helpers (header X-Api-Key, path /api/public/ga-api).",
+        "active": "active",
+        "revoked": "revoked",
+        "revoke": "Revoke",
+        "name": "Tool name",
+        "create": "Create key",
+        "once": "The key is shown only now. Keep it safe:"
+      },
+      "access": {
+        "send": "Send access",
+        "revoke": "Revoke access",
+        "sent": "The link was sent by email (valid for 24 hours).",
+        "revoked": "All links were revoked."
+      },
       "title": "Helper pool",
       "subtitle": "Who is available when, who is assigned where and where is staff still missing?",
       "intro": "Capture helpers, maintain availability and assign them to staffing needs. Professions and skills are wishes, not requirements. There is no automatic optimisation.",
@@ -10120,15 +10384,71 @@
       }
     },
     "verkauf": {
-      "after": {"button": "Plan from procurement", "title": "Outcome after the event", "hint": "Record at quote, agreement or purchase what happens to the material after the event. Resale can already be planned and published now.", "choose": "Choose outcome", "field": "Outcome after the event", "publishNow": "Publish now", "source": {"quote": "Quote", "agreement": "Agreement", "purchase": "Purchase"}, "value": {"lager": "Own storage", "reuse": "Other project / reuse", "sale": "Resell", "dispose": "Consumption / disposal", "open": "Still open"}, "saved": "Outcome saved", "savedPublished": "Outcome saved, offer published"},
+      "after": {
+        "button": "Plan from procurement",
+        "title": "Outcome after the event",
+        "hint": "Record at quote, agreement or purchase what happens to the material after the event. Resale can already be planned and published now.",
+        "choose": "Choose outcome",
+        "field": "Outcome after the event",
+        "publishNow": "Publish now",
+        "source": {
+          "quote": "Quote",
+          "agreement": "Agreement",
+          "purchase": "Purchase"
+        },
+        "value": {
+          "lager": "Own storage",
+          "reuse": "Other project / reuse",
+          "sale": "Resell",
+          "dispose": "Consumption / disposal",
+          "open": "Still open"
+        },
+        "saved": "Outcome saved",
+        "savedPublished": "Outcome saved, offer published"
+      },
       "plannedLabel": "Planned",
       "expectedAvailable": "Expected available",
       "staged": "Staged directly for buyer",
-      "plan": {"useTitle": "1. Use during the event", "afterTitle": "2. Planned outcome after the event", "useTitleShort": "Use", "afterHint": "The planned resale quantity may equal the whole purchased quantity. It is not calculated as “bought minus needed”.", "purchased": "Purchased quantity", "used": "Used at the event", "saleQty": "Planned resale quantity after the event", "availableFrom": "Expected available from", "expectedCondition": "Expected condition when sold", "priceOptional": "Planned sale price (optional, 0 = open)", "earlyPublish": "Publish before teardown", "priceOpen": "Price to follow", "phase": {"planned": "Planned", "inUse": "In use", "afterUse": "Confirmed after teardown"}, "early": "Published early", "expected": {"new": "As new", "used": "Used", "wear": "Used / signs of wear possible", "toCheck": "Condition to be checked after use"}, "usedOf": "{used} of {bought} purchased are used", "plannedLine": "{n} planned for resale", "confirmedLine": "{sellable} sellable (planned {planned})", "expectedFrom": "expected from {date}", "warnReserved": "Reservations ({reserved}) exceed the sellable quantity ({sellable}).", "warnDeviates": "Deviation: planned {planned}, sellable {sellable}.", "warnRequest": "Reservation at risk: more is reserved than is sellable after teardown."},
+      "plan": {
+        "useTitle": "1. Use during the event",
+        "afterTitle": "2. Planned outcome after the event",
+        "useTitleShort": "Use",
+        "afterHint": "The planned resale quantity may equal the whole purchased quantity. It is not calculated as “bought minus needed”.",
+        "purchased": "Purchased quantity",
+        "used": "Used at the event",
+        "saleQty": "Planned resale quantity after the event",
+        "availableFrom": "Expected available from",
+        "expectedCondition": "Expected condition when sold",
+        "priceOptional": "Planned sale price (optional, 0 = open)",
+        "earlyPublish": "Publish before teardown",
+        "priceOpen": "Price to follow",
+        "phase": {
+          "planned": "Planned",
+          "inUse": "In use",
+          "afterUse": "Confirmed after teardown"
+        },
+        "early": "Published early",
+        "expected": {
+          "new": "As new",
+          "used": "Used",
+          "wear": "Used / signs of wear possible",
+          "toCheck": "Condition to be checked after use"
+        },
+        "usedOf": "{used} of {bought} purchased are used",
+        "plannedLine": "{n} planned for resale",
+        "confirmedLine": "{sellable} sellable (planned {planned})",
+        "expectedFrom": "expected from {date}",
+        "warnReserved": "Reservations ({reserved}) exceed the sellable quantity ({sellable}).",
+        "warnDeviates": "Deviation: planned {planned}, sellable {sellable}.",
+        "warnRequest": "Reservation at risk: more is reserved than is sellable after teardown."
+      },
       "prototype": "Prototype · demo data",
-    "onboarding": {"invited": "Invitation sent, setup in progress", "linked": "Department created, reservation linked"},
-    "afterTakeover": "Next: material takeover by buyer's MW",
-    "afterClosed": "Closed, no follow-up",
+      "onboarding": {
+        "invited": "Invitation sent, setup in progress",
+        "linked": "Department created, reservation linked"
+      },
+      "afterTakeover": "Next: material takeover by buyer's MW",
+      "afterClosed": "Closed, no follow-up",
       "intro": "Offer material from the teardown: publish offers, handle requests and reservations, prepare the handover.",
       "flow": {
         "label": "Flow",
@@ -10165,7 +10485,7 @@
       "requester": {
         "department": "Department",
         "onboarding": "eMatChef being set up",
-      "external": "External enquirer"
+        "external": "External enquirer"
       },
       "requestStatus": {
         "new": "New",
@@ -10211,7 +10531,7 @@
       "emptySold": "Nothing sold yet",
       "emptySoldText": "Completed handovers appear here.",
       "col": {
-      "after": "After",
+        "after": "After",
         "item": "Item",
         "buyer": "Buyer",
         "qty": "Qty",
@@ -10237,16 +10557,52 @@
         "inUse": "Currently in use",
         "expectedFrom": "Expected available from {date}",
         "expectedFromShort": "available from {date}",
-        "expected": {"new": "As new", "used": "Used", "wear": "Used / signs of wear possible", "toCheck": "Condition to be checked after use"},
+        "expected": {
+          "new": "As new",
+          "used": "Used",
+          "wear": "Used / signs of wear possible",
+          "toCheck": "Condition to be checked after use"
+        },
         "confirmAfter": "Final condition and quantity are confirmed after use.",
-      "contactPerson": "Contact person",
-      "fullName": "Name",
-      "organisation": "Organisation / club / department",
-      "email": "Email",
-      "phoneOptional": "Phone (optional)",
-      "note": "Remarks",
-      "paths": {"title": "How would you like to reserve?", "login": "Sign in with eMatChef", "loginText": "You are already in an eMatChef department. The takeover runs as a normal department transfer.", "onboarding": "Set up eMatChef for our department", "onboardingText": "Your request stays. Afterwards we set up eMatChef for your department and link the reservation.", "onboardingShort": "Set up eMatChef", "external": "Request without eMatChef", "externalText": "Short form. The flow ends with the confirmed handover.", "loginFirst": "Sign in as a department first.", "onboardingNote": "Demo: onboarding starts after sending. Your request is kept.", "externalNote": "The material manager will reply by email. No eMatChef access needed.", "sendOnboarding": "Send request and set up"},
-      "onboarding": {"title": "Set up eMatChef (demo)", "department": "Department name", "person": "Contact person", "steps": {"details": "Details", "invite": "Invitation", "linked": "Linked"}, "reservationKept": "Your reservation ({n}) is kept and will be linked to the new department.", "inviteText": "We sent an invitation to {email} (demo). In the real flow the department creates its account here.", "demoNote": "Demo: nothing is registered and no email is sent.", "simulateSetup": "Simulate setup", "sendInvite": "Continue", "done": "{department} is set up (demo).", "linkedNote": "The reservation is linked to the new department. You are now signed in as that department.", "finish": "Done", "continue": "Set up eMatChef now"},
+        "contactPerson": "Contact person",
+        "fullName": "Name",
+        "organisation": "Organisation / club / department",
+        "email": "Email",
+        "phoneOptional": "Phone (optional)",
+        "note": "Remarks",
+        "paths": {
+          "title": "How would you like to reserve?",
+          "login": "Sign in with eMatChef",
+          "loginText": "You are already in an eMatChef department. The takeover runs as a normal department transfer.",
+          "onboarding": "Set up eMatChef for our department",
+          "onboardingText": "Your request stays. Afterwards we set up eMatChef for your department and link the reservation.",
+          "onboardingShort": "Set up eMatChef",
+          "external": "Request without eMatChef",
+          "externalText": "Short form. The flow ends with the confirmed handover.",
+          "loginFirst": "Sign in as a department first.",
+          "onboardingNote": "Demo: onboarding starts after sending. Your request is kept.",
+          "externalNote": "The material manager will reply by email. No eMatChef access needed.",
+          "sendOnboarding": "Send request and set up"
+        },
+        "onboarding": {
+          "title": "Set up eMatChef (demo)",
+          "department": "Department name",
+          "person": "Contact person",
+          "steps": {
+            "details": "Details",
+            "invite": "Invitation",
+            "linked": "Linked"
+          },
+          "reservationKept": "Your reservation ({n}) is kept and will be linked to the new department.",
+          "inviteText": "We sent an invitation to {email} (demo). In the real flow the department creates its account here.",
+          "demoNote": "Demo: nothing is registered and no email is sent.",
+          "simulateSetup": "Simulate setup",
+          "sendInvite": "Continue",
+          "done": "{department} is set up (demo).",
+          "linkedNote": "The reservation is linked to the new department. You are now signed in as that department.",
+          "finish": "Done",
+          "continue": "Set up eMatChef now"
+        },
         "brand": "Material",
         "demo": "Demo view",
         "login": "Sign in as department",
@@ -10400,7 +10756,13 @@
         "stage": "Stage {n} reserved pieces directly for buyers (do not store again)",
         "confirmTitle": "Actual condition per quantity",
         "confirmHint": "Confirm the condition. “Good” and “Signs of wear” are sellable. The rest does not go into resale.",
-        "split": {"good": "Good", "wear": "Signs of wear", "damaged": "Damaged", "notSellable": "No longer sellable", "workshop": "Workshop"},
+        "split": {
+          "good": "Good",
+          "wear": "Signs of wear",
+          "damaged": "Damaged",
+          "notSellable": "No longer sellable",
+          "workshop": "Workshop"
+        },
         "splitSum": "Sum {sum} of {qty} · sellable {sellable}",
         "planned": "Planned for resale: {planned}. Already reserved: {reserved}.",
         "warnReserved": "Attention: existing reservations exceed the sellable quantity.",
@@ -10439,16 +10801,65 @@
       }
     },
     "dispo": {
-      "planning": {"title": "Requirements from planning ({n})", "hint": "The same resource demands as in Planning → Orders. Logistics takes over the actual deployment.", "window": "{when}"},
+      "planning": {
+        "title": "Requirements from planning ({n})",
+        "hint": "The same resource demands as in Planning → Orders. Logistics takes over the actual deployment.",
+        "window": "{when}"
+      },
       "tab": "Dispatch",
       "prototype": "Prototype · demo data",
       "readOnly": "Live data · view",
       "readOnlyHint": "Assigning tours, vehicles and drivers follows with tour planning. Until then, dispatch shows the actual needs and statuses.",
-      "convert": {"title": "Trip order", "hint": "Turns the vehicle request into a real trip order (not released, no driver). Requires a concrete vehicle on the procurement line.", "action": "Convert to trip order"},
-      "exec": {"title": "Execution", "released": "Released for execution", "notReleased": "Not released", "release": "Release trip", "releaseTour": "Release trips of the tour", "revoke": "Withdraw release", "confirmTourFirst": "The trip is part of a tour: confirm the tour first.", "manualHint": "Destination QR unreadable or unavailable? Delivery can be confirmed with a reason; it is logged.", "reason": "Reason (e.g. QR at destination torn off)", "manual": "Confirm delivery without QR"},
-      "packStatus": {"none": "No pack", "staging": "Staged", "trip_released": "Trip released", "in_transit": "On the way", "at_place": "Delivered at destination"},
-      "outcome": {"delivered": "Delivered", "not_executed": "Not executed, open again"},
-      "requests": {"title": "Change requests", "panelTitle": "Change requests from departments ({n})", "planStillValid": "The existing dispatch stays valid until logistics decides.", "status": {"open": "Open", "accepted": "Accepted", "adjusted": "Accepted with changes", "rejected": "Rejected"}, "proposedWindow": "Requested time window", "proposedPlace": "Destination change requested", "decisionNote": "Decision", "notePlaceholder": "Reason / note (required for rejection)", "accept": "Accept", "adjust": "Accept with changes", "adjustApply": "Apply changes", "reject": "Reject", "decide": "Decide", "from": "New start", "to": "New end"},
+      "convert": {
+        "title": "Trip order",
+        "hint": "Turns the vehicle request into a real trip order (not released, no driver). Requires a concrete vehicle on the procurement line.",
+        "action": "Convert to trip order"
+      },
+      "exec": {
+        "title": "Execution",
+        "released": "Released for execution",
+        "notReleased": "Not released",
+        "release": "Release trip",
+        "releaseTour": "Release trips of the tour",
+        "revoke": "Withdraw release",
+        "confirmTourFirst": "The trip is part of a tour: confirm the tour first.",
+        "manualHint": "Destination QR unreadable or unavailable? Delivery can be confirmed with a reason; it is logged.",
+        "reason": "Reason (e.g. QR at destination torn off)",
+        "manual": "Confirm delivery without QR"
+      },
+      "packStatus": {
+        "none": "No pack",
+        "staging": "Staged",
+        "trip_released": "Trip released",
+        "in_transit": "On the way",
+        "at_place": "Delivered at destination"
+      },
+      "outcome": {
+        "delivered": "Delivered",
+        "not_executed": "Not executed, open again"
+      },
+      "requests": {
+        "title": "Change requests",
+        "panelTitle": "Change requests from departments ({n})",
+        "planStillValid": "The existing dispatch stays valid until logistics decides.",
+        "status": {
+          "open": "Open",
+          "accepted": "Accepted",
+          "adjusted": "Accepted with changes",
+          "rejected": "Rejected"
+        },
+        "proposedWindow": "Requested time window",
+        "proposedPlace": "Destination change requested",
+        "decisionNote": "Decision",
+        "notePlaceholder": "Reason / note (required for rejection)",
+        "accept": "Accept",
+        "adjust": "Accept with changes",
+        "adjustApply": "Apply changes",
+        "reject": "Reject",
+        "decide": "Decide",
+        "from": "New start",
+        "to": "New end"
+      },
       "tourClosed": "The tour is closed. Delivered trips stay documented; trips not executed are open needs again.",
       "closeTour": "Close tour",
       "closeTourConfirm": "Confirm closing",
@@ -10459,7 +10870,10 @@
       "selected": "{n} need(s) selected",
       "tourFromSelection": "Create tour draft",
       "select": "Select need",
-      "conflict": {"vehicle": "Vehicle already booked: {with} ({when})", "chauffeur": "Chauffeur already booked: {with} ({when})"},
+      "conflict": {
+        "vehicle": "Vehicle already booked: {with} ({when})",
+        "chauffeur": "Chauffeur already booked: {with} ({when})"
+      },
       "conflictsCount": "{n} conflict(s)",
       "noDriver": "No chauffeur",
       "noVehicle": "No vehicle",
@@ -10477,7 +10891,15 @@
       "moveDown": "Move down",
       "saveStops": "Save stops",
       "tourLog": "Changes",
-      "tourEvent": {"created": "Created", "updated": "Adjusted", "need_added": "Trip added", "need_removed": "Trip removed", "stops_changed": "Stops changed", "confirmed": "Confirmed", "unconfirmed": "Confirmation withdrawn"},
+      "tourEvent": {
+        "created": "Created",
+        "updated": "Adjusted",
+        "need_added": "Trip added",
+        "need_removed": "Trip removed",
+        "stops_changed": "Stops changed",
+        "confirmed": "Confirmed",
+        "unconfirmed": "Confirmation withdrawn"
+      },
       "deleteTour": "Delete tour",
       "unconfirmTour": "Withdraw confirmation",
       "confirmTour": "Confirm tour",
@@ -10528,7 +10950,8 @@
         "underway": "On the way",
         "done": "Done",
         "problems": "Problems",
-        "scope": "Site / External", "tours": "Tours"
+        "scope": "Site / External",
+        "tours": "Tours"
       },
       "filter": {
         "label": "Filter view"
@@ -10557,7 +10980,10 @@
         "underway": "On the way",
         "done": "Done"
       },
-      "tourStatus": { "closed": "Closed", "draft": "Draft", "confirmed": "Confirmed",
+      "tourStatus": {
+        "closed": "Closed",
+        "draft": "Draft",
+        "confirmed": "Confirmed",
         "planned": "Planned",
         "underway": "On the way",
         "done": "Finished"
@@ -10584,7 +11010,9 @@
       "unassign": "Remove from tour",
       "tour": "Tour",
       "suggestions": "Possible combination",
-      "suggestReason": { "sameTarget": "Same target on the same day", "sameWindow": "Close in time",
+      "suggestReason": {
+        "sameTarget": "Same target on the same day",
+        "sameWindow": "Close in time",
         "passesTarget": "Already driving to {place}, take the need along.",
         "passesSource": "Already driving to {place}, load there.",
         "emptyLeg": "Empty leg {place}, take the need along."
@@ -10777,10 +11205,10 @@
         "status": "Status"
       },
       "detail": {
-      "waitsFor": "Waits for: {task}",
-      "helperNeed": "Helpers needed",
-      "helperNeedLine": "{assigned} of {count} {skill} helpers assigned",
-      "toHelferpool": "Assign in helper pool",
+        "waitsFor": "Waits for: {task}",
+        "helperNeed": "Helpers needed",
+        "helperNeedLine": "{assigned} of {count} {skill} helpers assigned",
+        "toHelferpool": "Assign in helper pool",
         "origin": "Origin",
         "time": "Time / deadline",
         "people": "Responsible",
@@ -10894,7 +11322,11 @@
         "return": "Reject",
         "reopen": "Revoke acceptance",
         "confirm": "Confirm",
-        "status": { "open": "Open", "review": "Reported for acceptance", "accepted": "Accepted" },
+        "status": {
+          "open": "Open",
+          "review": "Reported for acceptance",
+          "accepted": "Accepted"
+        },
         "reason": {
           "return": "Reason for rejection",
           "reopen": "Reason for revoking"
@@ -11733,7 +12165,9 @@
         "materialVehiclePlaceholder": "e.g. cherry picker, van",
         "vehiclesHeading": "Vehicles",
         "vehiclesEmpty": "No vehicle yet.",
-        "vehicleTransport": "Vehicle has to transport something", "vehicleTransportHint": "Logistics can turn transport requests into a trip order. Without it the vehicle is only needed on site.", "vehicleTask": "Task",
+        "vehicleTransport": "Vehicle has to transport something",
+        "vehicleTransportHint": "Logistics can turn transport requests into a trip order. Without it the vehicle is only needed on site.",
+        "vehicleTask": "Task",
         "vehicleWish": "Vehicle you need",
         "vehicleCategory": "Vehicle category",
         "vehicleCategoryEmpty": "No categories loaded. You can still type the wish.",
@@ -12388,19 +12822,23 @@
       "tabAusgabe": "Issue",
       "tabPack": "Pack",
       "tabRueckbau": "Teardown",
-      "wareneingangVariant": { "bestehend": "Existing", "neu": "New", "temporary": "temporary" },
+      "wareneingangVariant": {
+        "bestehend": "Existing",
+        "neu": "New",
+        "temporary": "temporary"
+      },
       "tabWeiterverkauf": "Resale",
       "tabShop": "Shop",
       "wareneingang": {
-          "reversal": {
-            "title": "Correct receipt (reversal)",
-            "hint": "The original booking stays in the history. Goods already allocated or packed cannot be reversed.",
-            "quantity": "Reverse",
-            "reason": "Reason",
-            "submit": "Record reversal",
-            "done": "Reversal recorded",
-            "error": "Reversal not possible"
-          },
+        "reversal": {
+          "title": "Correct receipt (reversal)",
+          "hint": "The original booking stays in the history. Goods already allocated or packed cannot be reversed.",
+          "quantity": "Reverse",
+          "reason": "Reason",
+          "submit": "Record reversal",
+          "done": "Reversal recorded",
+          "error": "Reversal not possible"
+        },
         "scanLabel": "Find or scan goods",
         "scanPlaceholder": "Name, company, QR or order number",
         "numExpected": "Expected",
@@ -12716,10 +13154,20 @@
       "tripsPack": "Pack",
       "tripsUnpack": "Undo pack",
       "tripsRelease": "Release trip",
- 
       "tripsNoTour": "No tour",
       "tripsOpenDispatch": "Open in dispatch",
-      "changeRequest": {"button": "Request change", "title": "Request change", "hint": "The existing dispatch stays valid until logistics decides.", "note": "Requested change", "from": "New start", "to": "New end", "place": "Different destination", "submit": "Send request", "sent": "Change request sent to logistics", "failed": "The request could not be sent"},
+      "changeRequest": {
+        "button": "Request change",
+        "title": "Request change",
+        "hint": "The existing dispatch stays valid until logistics decides.",
+        "note": "Requested change",
+        "from": "New start",
+        "to": "New end",
+        "place": "Different destination",
+        "submit": "Send request",
+        "sent": "Change request sent to logistics",
+        "failed": "The request could not be sent"
+      },
       "tripsIssue": "Start trip",
       "tripsReleasedToast": "Trip released — the storage slot counts as empty.",
       "tripsIssuedToast": "Trip started.",
@@ -12811,7 +13259,15 @@
       "submitOk": "Deployment submitted — waiting for approval."
     },
     "meineEinsaetze": {
-      "availability": { "title": "My availability", "hint": "Enter when you are free for the event. The helper pool is only assigned within these times.", "empty": "No times entered yet.", "from": "From", "to": "To", "add": "Add time", "error": "The time could not be saved." },
+      "availability": {
+        "title": "My availability",
+        "hint": "Enter when you are free for the event. The helper pool is only assigned within these times.",
+        "empty": "No times entered yet.",
+        "from": "From",
+        "to": "To",
+        "add": "Add time",
+        "error": "The time could not be saved."
+      },
       "title": "My assignments",
       "subtitle": "Deployments, trip orders and build jobs in your branch — plus trips assigned to you as driver.",
       "emptyTitle": "No assignments",
@@ -13035,7 +13491,11 @@
       "budget": {
         "intro": "Budget for material and logistics, reported separately. The total budget is the sum of both limits. Other event costs such as programme, catering or sponsoring are not included.",
         "tabsAria": "Budget area",
-        "tab": { "total": "Total", "material": "Material", "logistik": "Logistics" },
+        "tab": {
+          "total": "Total",
+          "material": "Material",
+          "logistik": "Logistics"
+        },
         "hint": {
           "total": "Material and logistics combined.",
           "material": "Material procurement (buying, renting, borrowing material).",
@@ -13570,7 +14030,10 @@
           "adopt": "Adopt new ({count})",
           "keep": "Keep quantity {count}",
           "error": "Could not save the decision",
-          "done": { "adopt": "Demand adjusted", "keep": "Quantity kept" }
+          "done": {
+            "adopt": "Demand adjusted",
+            "keep": "Quantity kept"
+          }
         },
         "takeover": {
           "title": "Matching existing positions",
@@ -13649,7 +14112,10 @@
         "editWishValidation": "Label and quantity are required",
         "editWishSuccess": "Source entry saved",
         "errorEditWish": "Could not save source entry",
-        "suggestionTier": { "equal": "Same articles", "similar": "Similar articles" },
+        "suggestionTier": {
+          "equal": "Same articles",
+          "similar": "Similar articles"
+        },
         "suggestionsTitle": "Similar wishes",
         "suggestionsHint": "Suggestions for bundling — you review and choose what belongs together.",
         "suggestionMeta": "{count} similar · {sum} units",
@@ -14092,7 +14558,10 @@
           "title": "Helper pool",
           "summary": "Staffing needs, helper assignment and coverage per order.",
           "faq": {
-            "access": { "q": "How does a helper without an account see their assignments?", "a": "Tap “Send access” in the helper panel. The helper receives a personal link by email that is valid for 24 hours and can be used repeatedly in that time. It only shows their own assignments and tasks and lets them enter their availability. “Revoke access” blocks all open links." },
+            "access": {
+              "q": "How does a helper without an account see their assignments?",
+              "a": "Tap “Send access” in the helper panel. The helper receives a personal link by email that is valid for 24 hours and can be used repeatedly in that time. It only shows their own assignments and tasks and lets them enter their availability. “Revoke access” blocks all open links."
+            },
             "deskShift": {
               "q": "What is a material office shift?",
               "a": "Material lead, co-lead, logistics lead and co-logistics lead can mark a staffing need as «material office shift» (helper desk, goods receipt or issue). A helper with an account who is assigned to this shift may verify driver's licences during its time window."
@@ -14281,8 +14750,26 @@
             }
           }
         },
-        "abschluss": {"title": "Closing", "summary": "Checklist, approval by material lead, OK lead and logistics role chief, remaining stock to the organisation, and the archive.", "faq": {"reopen": {"q": "Can I reopen a closed event?", "a": "No. After archiving the event is read-only; management and people with the archive reader role may read it. Open points can only be skipped with a reason."}}},
-        "shop": {"title": "Shop", "summary": "Resale offers, shop window and reservations. The public shop lives on shop.ematchef.ch.", "faq": {"window": {"q": "When is the shop open?", "a": "Only within the shop window (from/to) you set here. An offer must be published and does not end later than the window. Reservations lock the quantity and expire after 7 days without a reply. Use “Preview” to see the public shop beforehand."}}},
+        "abschluss": {
+          "title": "Closing",
+          "summary": "Checklist, approval by material lead, OK lead and logistics role chief, remaining stock to the organisation, and the archive.",
+          "faq": {
+            "reopen": {
+              "q": "Can I reopen a closed event?",
+              "a": "No. After archiving the event is read-only; management and people with the archive reader role may read it. Open points can only be skipped with a reason."
+            }
+          }
+        },
+        "shop": {
+          "title": "Shop",
+          "summary": "Resale offers, shop window and reservations. The public shop lives on shop.ematchef.ch.",
+          "faq": {
+            "window": {
+              "q": "When is the shop open?",
+              "a": "Only within the shop window (from/to) you set here. An offer must be published and does not end later than the window. Reservations lock the quantity and expire after 7 days without a reply. Use “Preview” to see the public shop beforehand."
+            }
+          }
+        },
         "gastVorschau": {
           "title": "Guest view",
           "summary": "This is how an invited department sees the event, as a preview without switching login. You choose the department you play and see the invitation, acceptance or decline.",
