@@ -61,14 +61,7 @@ final class MaterialPeriodAvailability
                     SELECT material_item_id AS mid, SUM(qty) AS qty_in_repair
                     FROM material_batch WHERE status = 'repair' GROUP BY material_item_id
                 ) repair_totals ON repair_totals.mid = mi.id
-                LEFT JOIN (
-                    SELECT b.material_item_id AS mid, SUM(a.qty) AS qty_in_phys_combo
-                    FROM batch_storage_allocation a
-                    INNER JOIN material_batch b ON a.batch_id = b.id AND b.status = 'active'
-                    INNER JOIN material_item combo_kiste ON combo_kiste.linked_container_batch_id = a.container_batch_id
-                        AND combo_kiste.material_type = 'physical_combo' AND combo_kiste.deleted_at IS NULL
-                    GROUP BY b.material_item_id
-                ) stock_in_phys_combo ON stock_in_phys_combo.mid = mi.id
+                " . MaterialAvailabilityReservationQuery::stockInPhysComboJoinSql() . "
                 " . MaterialAvailabilityReservationQuery::stockAsLinkedRefContainerJoinSql() . "
                 " . MaterialAvailabilityReservationQuery::lateralReservedQtySql($hasPeriod, $reservedExcludeSql, $excludeGuestShareId !== '' ? ' AND gs.id != :exclude_guest_share_id' : '') . "
                 WHERE mi.deleted_at IS NULL AND mi.id IN ($idIn)";

@@ -142,21 +142,83 @@ SQL;
     }
 
     /**
+     * Je Material und physischer Kombo die fest gebundene Menge (mid, combo_id, qty): Stückliste, mindestens aber was in
+     * der Referenz-Kiste liegt. Gilt für Materialseite und Buchung. Virtuelle Kombos binden nichts.
+     * Nicht dabei: der Referenz-Sack selbst (linkedRefContainersSql) und fest zugewiesene Chargen in Reparatur/defekt,
+     * die schon im aktiven Bestand fehlen.
+     */
+    public static function boundInPhysicalCombosSql(): string
+    {
+        return <<<SQL
+SELECT part.mid, part.combo_id, MAX(part.qty) AS qty
+FROM (
+    SELECT cc.component_material_id AS mid, combo.id AS combo_id, SUM(cc.qty) AS qty
+    FROM material_combo_component cc
+    INNER JOIN material_item combo ON combo.id = cc.parent_material_id
+        AND combo.material_type = 'physical_combo'
+        AND combo.deleted_at IS NULL
+    LEFT JOIN material_batch fixed ON fixed.id = cc.component_batch_id
+    WHERE cc.component_source = 'stock'
+      AND (fixed.id IS NULL OR fixed.status = 'active')
+      AND (fixed.id IS NULL OR combo.linked_container_batch_id IS DISTINCT FROM fixed.id OR combo.combo_status = 'draft')
+    GROUP BY cc.component_material_id, combo.id
+
+    UNION ALL
+
+    SELECT b.material_item_id AS mid, combo.id AS combo_id, SUM(a.qty) AS qty
+    FROM batch_storage_allocation a
+    INNER JOIN material_batch b ON a.batch_id = b.id AND b.status = 'active'
+    INNER JOIN material_item combo ON combo.linked_container_batch_id = a.container_batch_id
+        AND combo.material_type = 'physical_combo'
+        AND combo.deleted_at IS NULL
+        AND combo.id <> b.material_item_id
+    GROUP BY b.material_item_id, combo.id
+) part
+GROUP BY part.mid, part.combo_id
+SQL;
+    }
+
+    /** LEFT JOIN: Summe aus boundInPhysicalCombosSql() pro Material. */
+    public static function stockInPhysComboJoinSql(): string
+    {
+        $bound = self::boundInPhysicalCombosSql();
+
+        return <<<SQL
+LEFT JOIN (
+    SELECT bound.mid, SUM(bound.qty) AS qty_in_phys_combo
+    FROM ({$bound}) bound
+    GROUP BY bound.mid
+) stock_in_phys_combo ON stock_in_phys_combo.mid = mi.id
+SQL;
+    }
+
+    /** Chargen, die einer phys. Kombo als Referenz-Sack/Kiste dienen (mid, combo_id, qty). */
+    public static function linkedRefContainersSql(): string
+    {
+        return <<<SQL
+SELECT b.material_item_id AS mid, combo.id AS combo_id, b.qty
+FROM material_batch b
+INNER JOIN material_item combo ON combo.linked_container_batch_id = b.id
+    AND combo.material_type = 'physical_combo'
+    AND combo.deleted_at IS NULL
+    AND combo.combo_status <> 'draft'
+WHERE b.status = 'active'
+SQL;
+    }
+
+    /**
      * LEFT JOIN: Chargen, die als linked_container_batch einer phys. Kombo dienen (Referenz-Sack/Kiste).
      * Nicht lose buchbar — gehört zum Set, nicht zum freien Bestand.
      */
     public static function stockAsLinkedRefContainerJoinSql(string $alias = 'stock_as_linked_ref'): string
     {
+        $linked = self::linkedRefContainersSql();
+
         return <<<SQL
 LEFT JOIN (
-    SELECT b.material_item_id AS mid, SUM(b.qty) AS qty_as_linked_ref
-    FROM material_batch b
-    INNER JOIN material_item combo ON combo.linked_container_batch_id = b.id
-        AND combo.material_type = 'physical_combo'
-        AND combo.deleted_at IS NULL
-        AND combo.combo_status <> 'draft'
-    WHERE b.status = 'active'
-    GROUP BY b.material_item_id
+    SELECT ref.mid, SUM(ref.qty) AS qty_as_linked_ref
+    FROM ({$linked}) ref
+    GROUP BY ref.mid
 ) {$alias} ON {$alias}.mid = mi.id
 SQL;
     }
