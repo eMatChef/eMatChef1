@@ -9,7 +9,7 @@ Stand: Code im Repository. Betriebliche Details: [CONTRIBUTING.md](../CONTRIBUTI
 | SPA | Vue 3, Vite, Vue Router, Pinia, Vuetify, vue-i18n, Axios | `frontend/` |
 | API | Symfony 7.4 LTS, PHP ≥ 8.1, Doctrine ORM | `backend/` |
 | DB | PostgreSQL 16 | Service `db` in `docker-compose.yml` |
-| Lokal | Docker Compose: `db`, `backend` (:8081), `frontend` (:5173), `nginx` (:80), Adminer (:8082) | Repo-Root |
+| Lokal | Docker Compose: `db`, `backend` (PHP-FPM, intern), `backend-web` (nginx davor, :8081), `frontend` (:5173), `nginx` (:80), Adminer (:8082) | Repo-Root |
 | Öffentliche Dokumentation | VitePress | separates Repository [eMatChef/documentation](https://github.com/eMatChef/documentation) (`docs.ematchef.ch`) |
 
 Die HTTP-API sind Symfony-Controller mit `#[Route('/api/…')]` (`backend/config/routes.yaml`). API Platform ist nicht installiert (war ungenutzt und wurde entfernt). Neue Endpunkte als Controller anlegen.

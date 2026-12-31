@@ -3,3 +3,5 @@ var/
 .env
 .env.*
 .phpunit.result.cache
+# JWT-Schlüssel kommen per Bind-Mount, nicht ins Image
+config/jwt/

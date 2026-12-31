@@ -1,4 +1,5 @@
-FROM php:8.4-cli
+# FPM-Image enthält auch die CLI (bin/console, Tests); OPcache ist im Basis-Image aktiv.
+FROM php:8.4-fpm
 
 # Timezone auf UTC setzen (konsistent mit Frontend ISO-Handling)
 ENV TZ=UTC
@@ -19,6 +20,7 @@ RUN apt-get update && apt-get install -y \
         libpq-dev \
         pdftk-java \
         poppler-utils \
+        libfcgi-bin \
         && docker-php-ext-configure gd --with-jpeg --with-webp \
     && docker-php-ext-install pdo_pgsql mbstring exif pcntl bcmath gd
 
@@ -46,7 +48,9 @@ RUN chmod -R 755 /var/www/html
 COPY docker-entrypoint.sh /var/www/html/docker-entrypoint.sh
 RUN chmod +x /var/www/html/docker-entrypoint.sh
 
-EXPOSE 8081
+COPY docker/fpm/zz-ematchef.conf /usr/local/etc/php-fpm.d/zz-ematchef.conf
+
+EXPOSE 9000
 
 ENTRYPOINT ["/var/www/html/docker-entrypoint.sh"]
-CMD ["php", "-S", "0.0.0.0:8081", "-t", "public", "public/router.php"]
+CMD ["php-fpm"]

@@ -1,7 +1,7 @@
 # Develop-Override für den API-Server (z. B. /opt/ematchef/develop, Branch develop, api.dev.ematchef.ch).
 # Analog zu docker-compose.override.prod.example.yml — auf dem Develop-Droplet z. B.:
 #   cp deploy/docker-compose.override.develop.example.yml docker-compose.override.yml
-# Dann .env / Secrets setzen und: docker compose -p ematchef-develop up -d db backend
+# Dann .env / Secrets setzen und: docker compose -p ematchef-develop up -d db backend backend-web
 #
 # Wichtig: Ohne passendes CORS_ALLOW_ORIGIN blockiert der Browser Aufrufe von
 # https://dev.ematchef.ch → https://api.dev.ematchef.ch (Fehler „No Access-Control-Allow-Origin“).
@@ -13,10 +13,7 @@ services:
     restart: unless-stopped
 
   backend:
-    # !override: docker-compose.yml hat bereits 8081:8081 — ohne override doppeltes Host-Mapping → „address already in use“
-    # (!reset würde ports leeren; die Liste darunter wird bei !reset ignoriert)
-    ports: !override
-      - "127.0.0.1:8081:8081"
+    # Kein ports-Eintrag: den Host-Port veröffentlicht backend-web (unten).
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
@@ -26,6 +23,8 @@ services:
       # lokal verifiziert: 172.18.0.1). Nach dem Deploy auf das exakte Netz einengen: docker network inspect <projekt>_default (Subnet).
       TRUSTED_PROXIES: "172.16.0.0/12"
       APP_DEBUG: "0"
+      # Dev und Staging teilen sich einen Server: weniger PHP-Prozesse als der Standard (8)
+      EMATCHEF_FPM_MAX_CHILDREN: "${EMATCHEF_FPM_MAX_CHILDREN:-4}"
       APP_SECRET: ${APP_SECRET}
       DATABASE_URL: "postgresql://mvuser:${POSTGRES_PASSWORD}@db:5432/mvdb?serverVersion=16&charset=utf8"
       JWT_PASSPHRASE: ${JWT_PASSPHRASE}
@@ -57,3 +56,14 @@ services:
       MIDATA_OAUTH_CLIENT_ID: "${MIDATA_OAUTH_CLIENT_ID:-}"
       MIDATA_OAUTH_CLIENT_SECRET: "${MIDATA_OAUTH_CLIENT_SECRET:-}"
       MIDATA_OAUTH_REDIRECT_URI: "${MIDATA_OAUTH_REDIRECT_URI:-}"
+
+  # HTTP vor PHP-FPM. Nur an 127.0.0.1 binden: Zugriff von aussen ausschliesslich über den Reverse-Proxy des Hosts,
+  # sonst wäre TRUSTED_PROXIES oben unsicher.
+  # !override ersetzt "8081:8081" aus docker-compose.yml (sonst doppeltes Host-Mapping → „address already in use“;
+  # !reset würde ports leeren).
+  backend-web:
+    ports: !override
+      - "127.0.0.1:8081:8081"
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true

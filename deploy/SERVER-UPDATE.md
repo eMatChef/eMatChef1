@@ -23,7 +23,9 @@ cd /opt/ematchef/prod   # anpassen, falls dein Pfad anders ist
 
 ### Schnell: ein Skript statt vieler Zeilen
 
-Im Repo liegt **`deploy/prod-update.sh`**: holt den konfigurierten Ziel-Branch (Standard `origin/prod`, per `EMATCHEF_GIT_BRANCH` ueberschreibbar) und startet **`db` + `backend`** (ohne langsames `docker compose --build`, außer `EMATCHEF_COMPOSE_BUILD=1`).
+Im Repo liegt **`deploy/prod-update.sh`**: holt den konfigurierten Ziel-Branch (Standard `origin/prod`, per `EMATCHEF_GIT_BRANCH` ueberschreibbar) und startet **`db` + `backend` + `backend-web`**.
+
+Ablauf: Override prüfen → Backend-Image bauen → DB-Backup → Backend stoppen und neu anlegen (Composer, Migrationen) → Prod-Cache → `/api/health` über `backend-web` prüfen → ersetzte Backend-Images dieses Projekts löschen. Scheitert einer der ersten drei Schritte, wurde nichts gestoppt. Bleibt `/api/health` rot, endet das Skript mit Logs und Exit-Code 1. Der Image-Bau nutzt den Docker-Cache; nur nach Änderungen an `backend/Dockerfile`, `composer.lock` oder am Basis-Image dauert er mehrere Minuten.
 
 Beispiel Produktion:
 
@@ -123,14 +125,12 @@ chmod 600 .env
 EMATCHEF_PROD_ROOT=/opt/ematchef/develop EMATCHEF_GIT_BRANCH=develop COMPOSE_PROJECT_NAME=ematchef-develop ./deploy/prod-update.sh up
 ```
 
-**Backend-Port 8081 (Override):** `docker-compose.yml` mappt bereits `8081:8081`. Die Override-Vorlagen setzen `ports: !override` mit nur `127.0.0.1:8081:8081` (develop) bzw. `127.0.0.1:8082:8081` (staging) — sonst zwei Bindings auf demselben Host-Port (`address already in use`, Backend bleibt `Created`). Nicht `!reset` verwenden: das leert `ports` komplett (Container läuft, aber kein Host-Port). Prüfen:
+**Host-Port (Override):** Den Port veröffentlicht der Dienst `backend-web` (nginx), nicht `backend` (PHP-FPM, nur im Compose-Netz). `docker-compose.yml` mappt `8081:8081`; die Override-Vorlagen ersetzen das mit `ports: !override` durch `127.0.0.1:8081:8081` (develop, prod) bzw. `127.0.0.1:8082:8081` (staging). Ohne `!override` gäbe es zwei Bindings auf demselben Host-Port (`address already in use`); `!reset` leert `ports` komplett. `prod-update.sh` bricht ab, bevor es etwas stoppt, wenn der Override nicht passt. Prüfen:
 
 ```bash
-docker compose -p ematchef-develop config | awk '/^  backend:/{p=1} p{print} /^  [a-z]+:/ && !/^  backend:/{if(p&&NR>1) exit}' | grep -A10 ports
-# Erwartung: genau ein Eintrag mit host_ip: 127.0.0.1
+docker compose -p ematchef-develop port backend-web 8081
+# Erwartung: 127.0.0.1:8081
 ```
-
-Bestehende `docker-compose.override.yml` auf dem Server: `ports: !override` ergänzen (siehe `deploy/docker-compose.override.develop.example.yml`).
 
 **Staging auf dem Develop-Droplet** (eigener Ordner `/opt/ematchef/staging`, Compose `ematchef-staging`, Host-Port z. B. `8082`):
 
@@ -180,22 +180,81 @@ docker compose -p ematchef-prod exec backend php bin/console doctrine:migrations
 
 `docker compose down -v` (Datenbank leeren) ist **nur** nötig bei kaputtem DB-Stand oder Erstinstallation – **nicht** bei jedem normalen Update.
 
+## Umstellung auf PHP-FPM (einmalig je Umgebung)
+
+Bis zu dieser Umstellung lief das Backend mit `php -S` und veröffentlichte den Host-Port selbst. Neu liefert `backend` nur PHP-FPM, und `backend-web` (nginx) hält den Port. `docker-compose.override.yml` liegt nur auf dem Server und muss deshalb **pro Umgebung einmal von Hand** angepasst werden. Caddy bleibt unverändert.
+
+**Reihenfolge:** Der neue Override passt nicht zum alten Code und der alte nicht zum neuen. Darum vorbereiten, mergen, dann tauschen.
+
+1. **Vor dem Merge** auf dem Server (Beispiel develop) den neuen Override daneben anlegen, den aktiven nicht ändern:
+
+   ```bash
+   cd /opt/ematchef/develop
+   cp -p docker-compose.override.yml docker-compose.override.vor-fpm.yml
+   cp -p docker-compose.override.yml docker-compose.override.fpm.yml
+   nano docker-compose.override.fpm.yml
+   ```
+
+   In der Kopie beim Dienst `backend` den Block `ports: !override` samt Portzeile löschen und unter `services:` ergänzen (staging: `127.0.0.1:8082:8081`):
+
+   ```yaml
+     backend-web:
+       ports: !override
+         - "127.0.0.1:8081:8081"
+       restart: unless-stopped
+       security_opt:
+         - no-new-privileges:true
+   ```
+
+   Develop und Staging teilen sich einen Server: dort beim `backend` unter `environment:` zusätzlich `EMATCHEF_FPM_MAX_CHILDREN: "4"`.
+2. **Mergen.** Das automatische Deployment holt den neuen Code und bricht mit «passt nicht zu PHP-FPM» ab. Das ist erwartet: Die alten Container laufen weiter (`php -S` mit `public/router.php`).
+3. **Gleich danach** tauschen und deployen:
+
+   ```bash
+   cd /opt/ematchef/develop
+   cp -p docker-compose.override.fpm.yml docker-compose.override.yml
+   EMATCHEF_PROD_ROOT=/opt/ematchef/develop EMATCHEF_GIT_BRANCH=develop COMPOSE_PROJECT_NAME=ematchef-develop \
+     ./deploy/prod-update.sh up
+   ```
+
+   Der erste Image-Bau dauert mehrere Minuten, das alte Backend läuft dabei weiter. Develop zieht sonst stündlich selbst nach. **Staging und Prod nicht:** CD Staging überspringt einen Stand, der schon auf dem Server liegt; dort ist der Aufruf Pflicht.
+4. **Prüfen:** `docker compose -p <projekt> ps` zeigt `backend` und `backend-web` als `healthy`, `curl -s http://127.0.0.1:8081/api/health` liefert `{"status":"ok"}`, und ein neuer Login zeigt im Sicherheitsprotokoll die eigene öffentliche IP.
+
+Zwischen 2 und 3 liegt neuer Code unter den alten Containern, ohne dass Migrationen laufen. Die Umstellung deshalb allein mergen und Schritt 3 nicht liegen lassen.
+
+**PHP-Prozesse einstellen** (Repo-Root-`.env` oder Override, danach `prod-update.sh up`):
+
+| Variable | Standard | Bedeutung |
+| --- | --- | --- |
+| `EMATCHEF_FPM_MAX_CHILDREN` | 8 (Vorlagen develop/staging: 4) | gleichzeitige Anfragen; je Prozess bis 128 MB RAM |
+| `EMATCHEF_FPM_MAX_REQUESTS` | 500 | Anfragen, nach denen ein Prozess ersetzt wird |
+| `EMATCHEF_FPM_REQUEST_TIMEOUT` | 300 | Sekunden, nach denen eine Anfrage abgebrochen wird (nginx wartet 305 s) |
+
+Auslastung ansehen (nur im Container erreichbar): `docker compose -p <projekt> exec backend sh -c 'SCRIPT_NAME=/fpm-status SCRIPT_FILENAME=/fpm-status REQUEST_METHOD=GET cgi-fcgi -bind -connect 127.0.0.1:9001'`. Steigt `max children reached`, reichen die Prozesse nicht.
+
+**Rückweg auf `php -S`:** Die Datenbank ist nicht betroffen, das neue Image kann bleiben (es enthält die PHP-CLI, `php -S` läuft darin).
+
+1. Umstellung auf dem Branch der Umgebung per Revert zurücknehmen. Das automatische Deployment scheitert dann am neuen Override; die Container laufen weiter.
+2. Auf dem Server den alten Override einsetzen, den Port freigeben (`backend-web` ist im alten Compose unbekannt) und deployen:
+
+   ```bash
+   cd /opt/ematchef/develop
+   cp -p docker-compose.override.vor-fpm.yml docker-compose.override.yml
+   docker rm -f ematchef-develop-backend-web-1
+   EMATCHEF_PROD_ROOT=/opt/ematchef/develop EMATCHEF_GIT_BRANCH=develop COMPOSE_PROJECT_NAME=ematchef-develop \
+     ./deploy/prod-update.sh reset
+   ```
+
 ## 1. Standard: Dienst stoppen → Pull → durchstarten
 
-Container sauber beenden, Repo aktualisieren, `db` + `backend` starten. **Standard ohne `--build`:** Backend-Code liegt per Volume auf dem Host; ein Rebuild ist nur nötig, wenn sich `backend/Dockerfile` oder die PHP-Base-Layers ändern.
+Container sauber beenden, Repo aktualisieren, `db`, `backend` und `backend-web` starten. Empfohlen ist `deploy/prod-update.sh` (baut vor dem Stopp und prüft danach). Von Hand:
 
 ```bash
 cd /opt/ematchef/prod
 docker compose -p ematchef-prod down
 git pull
 export HOST_UID=$(id -u) HOST_GID=$(id -g)
-docker compose -p ematchef-prod up -d db backend
-```
-
-Mit Image-Rebuild (langsam, nur bei Dockerfile-/Image-Änderung):
-
-```bash
-EMATCHEF_COMPOSE_BUILD=1 docker compose -p ematchef-prod up -d --build db backend
+docker compose -p ematchef-prod up -d --build db backend backend-web
 ```
 
 Anschließend Symfony-Prod-Cache (Abschnitt 3) nicht vergessen.
@@ -218,7 +277,7 @@ Wenn die Container weiterlaufen dürfen und nur Code/Image aktualisiert werden s
 cd /opt/ematchef/prod
 git pull
 export HOST_UID=$(id -u) HOST_GID=$(id -g)
-docker compose -p ematchef-prod up -d db backend
+docker compose -p ematchef-prod up -d db backend backend-web
 ```
 
 Bei HTTPS-Clone ggf. Personal Access Token oder SSH-Deploy-Key nutzen.
@@ -255,7 +314,7 @@ Wenn sich am **Backend-Dockerfile** nichts geändert hat:
 
 ```bash
 export HOST_UID=$(id -u) HOST_GID=$(id -g)
-docker compose -p ematchef-prod up -d db backend
+docker compose -p ematchef-prod up -d db backend backend-web
 ```
 
 ## 2a. Schritt 1: Security-Basics prüfen (Prod)
@@ -272,7 +331,7 @@ docker compose -p ematchef-prod config | rg "APP_ENV|APP_DEBUG|MAILER_DSN|MAILER
 docker compose -p ematchef-prod ps
 
 # Offene Host-Ports (sollte 8081 NICHT als 0.0.0.0 zeigen)
-ss -tulpen | rg ":80|:443|:8081|:5432"
+ss -tulpen | rg ":80|:443|:8081|:9000|:5432"
 
 # Runtime-Check im Backend-Container
 docker compose -p ematchef-prod exec backend env | rg "^APP_ENV=|^APP_DEBUG=|^MAILER_DSN=|^MAILER_FROM="
@@ -280,7 +339,7 @@ docker compose -p ematchef-prod exec backend env | rg "^APP_ENV=|^APP_DEBUG=|^MA
 
 Soll-Zustand:
 - `APP_ENV=prod` und `APP_DEBUG=0`
-- Backend-Port nur lokal (`127.0.0.1:8081:8081`) oder gar nicht direkt veröffentlicht
+- `backend-web` nur lokal veröffentlicht (`127.0.0.1:8081:8081`), `backend` (9000) gar nicht
 - Kein öffentlicher Postgres-Port auf dem Host
 
 ## 3. Symfony-Prod-Cache leeren und aufwärmen
@@ -787,4 +846,4 @@ Einrichtung: `deploy/scheduled-jobs.sh cron` (siehe oben).
 
 ## Client-IP und `TRUSTED_PROXIES`
 
-Caddy (Host) → `127.0.0.1:8081` (Docker-Port-Mapping) → Backend. Das Backend sieht als Absender das Docker-Gateway (private Adresse). Die Overrides `docker-compose.override.{prod,staging,develop}.example.yml` setzen deshalb `TRUSTED_PROXIES: "172.16.0.0/12"` (Docker-Standardpool für Bridge-Netze; lokal nachgewiesen: Compose-Netz `172.18.0.0/16`, Absender `172.18.0.1`; kein pauschales `private_ranges`, also weder 10.x noch 192.168.x noch Loopback); nur dann wird `X-Forwarded-For` ausgewertet (Caddy überschreibt unvertraute eingehende Werte, Symfony nimmt den rechtesten nicht vertrauten Eintrag). Das ist nur sicher, solange `:8081` an `127.0.0.1` gebunden bleibt. Das Compose-Netz hat im Repo kein festes Subnetz; das genaue Netz auf dem Server mit `docker network inspect ematchef-prod_default --format '{{json .IPAM.Config}}'` prüfen und `TRUSTED_PROXIES` auf dieses /16 einengen. Liegt das Netz ausserhalb von `172.16.0.0/12`, wird `X-Forwarded-For` ignoriert (sicher, aber das Protokoll zeigt dann die Gateway-IP). Nach dem Deploy prüfen: im Profil → Sicherheit → Protokoll zeigt ein neuer Login die eigene öffentliche IP, nicht `172.x`.
+Caddy (Host) → `127.0.0.1:8081` (Docker-Port-Mapping) → `backend-web` (nginx) → `backend` (PHP-FPM). nginx reicht `REMOTE_ADDR` und `X-Forwarded-For` unverändert weiter. Das Backend sieht als Absender das Docker-Gateway (private Adresse). Die Overrides `docker-compose.override.{prod,staging,develop}.example.yml` setzen deshalb `TRUSTED_PROXIES: "172.16.0.0/12"` (Docker-Standardpool für Bridge-Netze; lokal nachgewiesen: Compose-Netz `172.18.0.0/16`, Absender `172.18.0.1`; kein pauschales `private_ranges`, also weder 10.x noch 192.168.x noch Loopback); nur dann wird `X-Forwarded-For` ausgewertet (Caddy überschreibt unvertraute eingehende Werte, Symfony nimmt den rechtesten nicht vertrauten Eintrag). Das ist nur sicher, solange `:8081` an `127.0.0.1` gebunden bleibt. Das Compose-Netz hat im Repo kein festes Subnetz; das genaue Netz auf dem Server mit `docker network inspect ematchef-prod_default --format '{{json .IPAM.Config}}'` prüfen und `TRUSTED_PROXIES` auf dieses /16 einengen. Liegt das Netz ausserhalb von `172.16.0.0/12`, wird `X-Forwarded-For` ignoriert (sicher, aber das Protokoll zeigt dann die Gateway-IP). Nach dem Deploy prüfen: im Profil → Sicherheit → Protokoll zeigt ein neuer Login die eigene öffentliche IP, nicht `172.x`.
