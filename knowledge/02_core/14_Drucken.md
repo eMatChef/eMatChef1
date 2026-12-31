@@ -31,7 +31,7 @@ Etiketten und A4-Blätter für Material, Aktivitäten, Werkstatt und Lagerorte. 
 
 | Grenze | Stelle |
 | --- | --- |
-| Für die Avery-Bogen im Katalog fehlen Ränder und Abstände. Es gilt Abstand 0, zentriert; Bogen mit Lücken drucken vermutlich verschoben. | `PrintSheetGeometry`, Tabelle `print_media` |
+| Ränder und Abstände der Avery-Bogen L7160, L6140, L6107 und L4716 stammen aus öffentlichen Vorlagen Dritter (L6107 von einem baugleichen Bogen abgeleitet), nicht von Avery, und sind nicht auf Papier geprüft. | `PrintSheetGeometry`, Tabelle `print_media` |
 | Im Druckkorb wird der Stil «Kiste» nicht vorgewählt, Kisten sind dort nicht erkennbar. | `PrintTaskItem` |
 | Das eingelegte Band erkennt eMatChef nicht. Es muss im Dialog und im Druckertreiber gleich eingestellt sein. | `PrintJobDialog.vue` |
 | Ab rund 500 Zeilen reicht der Speicher (128 MB) für die Packliste nicht. | `ActivityPackListPdf` |
