@@ -252,6 +252,17 @@ backup_database() {
   fi
 }
 
+# PHP-FPM bearbeitet Anfragen nie als root, sondern als www-data. Der darf .env.local, JWT-Schlüssel und var/ nicht lesen.
+check_host_uid() {
+  [[ "$HOST_UID" != "0" ]] && return 0
+  cat >&2 <<EOF
+Fehler: Das Backend würde als root laufen (HOST_UID=0). Nichts gestoppt, der bisherige Stand läuft weiter.
+In ${ROOT}/.env setzen: HOST_UID=1000 und HOST_GID=1000, dann: chown -R 1000:1000 ${ROOT}/backend
+Danach erneut starten: $0 up  (mit denselben EMATCHEF_*-/COMPOSE_PROJECT_NAME-Variablen)
+EOF
+  return 1
+}
+
 # Der Host-Port gehört an backend-web, nur an 127.0.0.1. Ein Override aus der Zeit vor PHP-FPM veröffentlicht ihn am
 # Dienst backend (Portkonflikt) oder lässt "8081:8081" an allen Adressen offen.
 check_compose_override() {
@@ -293,7 +304,7 @@ wait_for_api_health() {
   local max_wait="${EMATCHEF_HEALTH_TIMEOUT:-60}"
   echo "==> Prüfen: /api/health über backend-web …"
   while (( waited < max_wait )); do
-    if docker compose -p "$PROJECT" exec -T backend-web wget -q -T 5 -O /dev/null http://127.0.0.1:8081/api/health 2>/dev/null; then
+    if docker compose -p "$PROJECT" exec -T backend-web wget -q -T 5 -O - http://127.0.0.1:8081/api/health 2>/dev/null | grep -q '"status":"ok"'; then
       echo "==> API gesund (${waited}s)."
       return 0
     fi
@@ -306,6 +317,7 @@ wait_for_api_health() {
   return 1
 }
 
+check_host_uid
 check_compose_override
 
 echo "==> Backend-Image bauen (der bisherige Stand läuft weiter) …"

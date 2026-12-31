@@ -171,7 +171,6 @@ Nach Code-Deploy (Branch `prod` / `deploy/prod-update.sh`):
 
 ```bash
 cd /opt/ematchef/prod
-export HOST_UID=$(id -u) HOST_GID=$(id -g)
 docker compose -p ematchef-prod up -d backend
 docker compose -p ematchef-prod exec backend php bin/console cache:clear --env=prod
 ```
