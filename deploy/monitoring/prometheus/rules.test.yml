@@ -1,0 +1,123 @@
+# Prüft Schwellen, Mindestdauer, Entwarnung und Eskalation:
+#   docker run --rm -v "$PWD/prometheus:/p:ro" --entrypoint promtool prom/prometheus:v3.17.0 test rules /p/rules.test.yml
+rule_files:
+  - rules/recording.yml
+  - rules/alerts.yml
+evaluation_interval: 1m
+
+tests:
+  - name: Ausfall, Eskalation nach 30 Minuten und Entwarnung
+    interval: 1m
+    input_series:
+      - series: up{environment="prod", service="api", instance="prod-app"}
+        values: "1x4 0x44 1x20"
+      - series: up{environment="staging", service="api", instance="dev-app"}
+        values: "1x4 0x60"
+    alert_rule_test:
+      - { eval_time: 9m, alertname: TargetDown, exp_alerts: [] }
+      - eval_time: 11m
+        alertname: TargetDown
+        exp_alerts:
+          - exp_labels: { severity: critical, environment: prod, service: api, instance: prod-app }
+            exp_annotations: { summary: "Keine Messwerte von «api», Dienst oder Server ist weg" }
+          - exp_labels: { severity: critical, environment: staging, service: api, instance: dev-app }
+            exp_annotations: { summary: "Keine Messwerte von «api», Dienst oder Server ist weg" }
+      - { eval_time: 35m, alertname: AlertEscalation, exp_alerts: [] }
+      # Nur Prod eskaliert
+      - eval_time: 45m
+        alertname: AlertEscalation
+        exp_alerts:
+          - exp_labels: { severity: escalation, environment: prod, service: api, instance: prod-app, alertstate: firing, cause: TargetDown }
+            exp_annotations: { summary: "Seit über 30 Minuten kritisch: TargetDown" }
+      - eval_time: 55m
+        alertname: TargetDown
+        exp_alerts:
+          - exp_labels: { severity: critical, environment: staging, service: api, instance: dev-app }
+            exp_annotations: { summary: "Keine Messwerte von «api», Dienst oder Server ist weg" }
+      - { eval_time: 55m, alertname: AlertEscalation, exp_alerts: [] }
+
+  - name: 5xx erst ab 100 Anfragen in 5 Minuten
+    interval: 1m
+    input_series:
+      # 60 Anfragen je Minute, davon 6 Fehler
+      - series: ematchef_http_requests_total{environment="prod", instance="prod-app", route="a", method="GET", status="200"}
+        values: "0+54x30"
+      - series: ematchef_http_requests_total{environment="prod", instance="prod-app", route="a", method="GET", status="503"}
+        values: "0+6x30"
+      # 2 Anfragen je Minute, alle fehlerhaft
+      - series: ematchef_http_requests_total{environment="dev", instance="dev-app", route="a", method="GET", status="500"}
+        values: "0+2x30"
+      # keine Anfragen: kein NaN
+      - series: ematchef_http_requests_total{environment="staging", instance="dev-app", route="a", method="GET", status="200"}
+        values: "5x30"
+    promql_expr_test:
+      - expr: ematchef:http_errors_5xx:ratio5m
+        eval_time: 20m
+        exp_samples:
+          - { labels: 'ematchef:http_errors_5xx:ratio5m{environment="prod", instance="prod-app"}', value: 0.1 }
+          - { labels: 'ematchef:http_errors_5xx:ratio5m{environment="dev", instance="dev-app"}', value: 1 }
+      - expr: ematchef:http_requests_by_status:rate5m{environment="prod"} * 60
+        eval_time: 20m
+        exp_samples:
+          - { labels: '{environment="prod", instance="prod-app", status_class="2xx"}', value: 54 }
+          - { labels: '{environment="prod", instance="prod-app", status_class="5xx"}', value: 6 }
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: ApiErrorRateHigh
+        exp_alerts:
+          - exp_labels: { severity: warning, service: api, environment: prod, instance: prod-app }
+            exp_annotations: { summary: "10% der Anfragen enden mit einem Serverfehler" }
+          - exp_labels: { severity: critical, service: api, environment: prod, instance: prod-app }
+            exp_annotations: { summary: "10% der Anfragen enden mit einem Serverfehler" }
+
+  - name: Langsame API
+    interval: 1m
+    input_series:
+      - series: ematchef_http_requests_total{environment="prod", instance="prod-app", status="200"}
+        values: "0+60x30"
+      - series: ematchef_http_request_duration_seconds_bucket{environment="prod", instance="prod-app", le="0.5"}
+        values: "0+30x30"
+      - series: ematchef_http_request_duration_seconds_bucket{environment="prod", instance="prod-app", le="1"}
+        values: "0+60x30"
+      - series: ematchef_http_request_duration_seconds_bucket{environment="prod", instance="prod-app", le="+Inf"}
+        values: "0+60x30"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: ApiLatencyHigh
+        exp_alerts:
+          - exp_labels: { severity: warning, service: api, environment: prod, instance: prod-app }
+            exp_annotations: { summary: "5 % der Anfragen dauern länger als 950ms" }
+
+  - name: Backup fehlt, veraltet oder fehlgeschlagen
+    interval: 5m
+    input_series:
+      - series: up{environment="prod", service="node", instance="prod-app"}
+        values: "1x400"
+      - series: ematchef_backup_last_success_timestamp_seconds{environment="prod", service="backup", instance="prod-app", target="ziel", location="external"}
+        values: "_x60 0x340"
+    alert_rule_test:
+      - eval_time: 3h
+        alertname: BackupMissing
+        exp_alerts:
+          - exp_labels: { severity: warning, environment: prod, service: backup, instance: prod-app }
+            exp_annotations: { summary: "Kein erfolgreiches externes Backup bekannt" }
+      - { eval_time: 7h, alertname: BackupMissing, exp_alerts: [] }
+      - { eval_time: 26h, alertname: BackupTooOld, exp_alerts: [] }
+      - eval_time: 27h
+        alertname: BackupTooOld
+        exp_alerts:
+          - exp_labels: { severity: warning, environment: prod, service: backup, instance: prod-app, target: ziel, location: external }
+            exp_annotations: { summary: "Letztes Backup «ziel» vor 1d 3h 0m 0s" }
+
+  - name: Lebenszeichen bleibt aus, wenn der Mailversand scheitert
+    interval: 1m
+    input_series:
+      - series: alertmanager_notifications_failed_total{integration="email", reason="other"}
+        values: "0x20 0+1x20"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: Watchdog
+        exp_alerts:
+          - exp_labels: { severity: none, environment: monitoring, service: alertmanager, instance: monitoring }
+            exp_annotations: { summary: "Lebenszeichen des Monitorings" }
+      - { eval_time: 30m, alertname: Watchdog, exp_alerts: [] }

@@ -1,0 +1,169 @@
+# alertname ist ein fester Schlüssel, den das Superadmin-Modul übersetzt: nicht umbenennen.
+# severity: warning | critical | escalation (kritisch seit 30 Minuten) | none (Lebenszeichen)
+groups:
+  - name: server
+    rules:
+      - alert: HostCpuHigh
+        expr: ematchef:node_cpu_used:ratio > 0.75
+        for: 10m
+        labels: { severity: warning, service: node }
+        annotations: { summary: "CPU zu {{ $value | humanizePercentage }} ausgelastet" }
+      - alert: HostCpuHigh
+        expr: ematchef:node_cpu_used:ratio > 0.90
+        for: 10m
+        labels: { severity: critical, service: node }
+        annotations: { summary: "CPU zu {{ $value | humanizePercentage }} ausgelastet" }
+      - alert: HostMemoryHigh
+        expr: ematchef:node_memory_used:ratio > 0.80
+        for: 5m
+        labels: { severity: warning, service: node }
+        annotations: { summary: "RAM zu {{ $value | humanizePercentage }} belegt" }
+      - alert: HostMemoryHigh
+        expr: ematchef:node_memory_used:ratio > 0.95
+        for: 5m
+        labels: { severity: critical, service: node }
+        annotations: { summary: "RAM zu {{ $value | humanizePercentage }} belegt" }
+      - alert: HostSwapHigh
+        expr: ematchef:node_swap_used:ratio > 0.80
+        for: 15m
+        labels: { severity: warning, service: node }
+        annotations: { summary: "Swap zu {{ $value | humanizePercentage }} belegt, der RAM reicht nicht" }
+      - alert: HostDiskHigh
+        expr: ematchef:node_disk_used:ratio > 0.75
+        for: 15m
+        labels: { severity: warning, service: node }
+        annotations: { summary: "Datenträger zu {{ $value | humanizePercentage }} voll" }
+      - alert: HostDiskHigh
+        expr: ematchef:node_disk_used:ratio > 0.90
+        for: 15m
+        labels: { severity: critical, service: node }
+        annotations: { summary: "Datenträger zu {{ $value | humanizePercentage }} voll" }
+
+  - name: erreichbarkeit
+    rules:
+      - alert: TargetDown
+        expr: up == 0
+        for: 5m
+        labels: { severity: critical }
+        annotations: { summary: "Keine Messwerte von «{{ $labels.service }}», Dienst oder Server ist weg" }
+      - alert: WebProbeFailed
+        expr: probe_success == 0
+        for: 5m
+        labels: { severity: critical }
+        annotations: { summary: "Von aussen nicht erreichbar" }
+      - alert: CertificateExpiring
+        expr: probe_ssl_earliest_cert_expiry - time() < 7 * 86400
+        for: 1h
+        labels: { severity: warning }
+        annotations: { summary: "Zertifikat läuft in {{ $value | humanizeDuration }} ab" }
+
+  - name: api
+    rules:
+      # Unter 20 Anfragen in 5 Minuten sagt der Wert nichts aus.
+      - alert: ApiLatencyHigh
+        expr: ematchef:http_request_duration_seconds:p95_5m > 0.5 and ematchef:http_requests:rate5m * 300 >= 20
+        for: 5m
+        labels: { severity: warning, service: api }
+        annotations: { summary: "5 % der Anfragen dauern länger als {{ $value | humanizeDuration }}" }
+      - alert: ApiLatencyHigh
+        expr: ematchef:http_request_duration_seconds:p95_5m > 2 and ematchef:http_requests:rate5m * 300 >= 20
+        for: 5m
+        labels: { severity: critical, service: api }
+        annotations: { summary: "5 % der Anfragen dauern länger als {{ $value | humanizeDuration }}" }
+      # Erst ab 100 Anfragen in 5 Minuten, sonst löst nachts ein einzelner Fehler Alarm aus.
+      - alert: ApiErrorRateHigh
+        expr: ematchef:http_errors_5xx:ratio5m > 0.01 and ematchef:http_requests:rate5m * 300 >= 100
+        for: 5m
+        labels: { severity: warning, service: api }
+        annotations: { summary: "{{ $value | humanizePercentage }} der Anfragen enden mit einem Serverfehler" }
+      - alert: ApiErrorRateHigh
+        expr: ematchef:http_errors_5xx:ratio5m > 0.05 and ematchef:http_requests:rate5m * 300 >= 100
+        for: 5m
+        labels: { severity: critical, service: api }
+        annotations: { summary: "{{ $value | humanizePercentage }} der Anfragen enden mit einem Serverfehler" }
+      - alert: PhpFpmSaturated
+        expr: ematchef:php_fpm_processes_used:ratio > 0.75
+        for: 5m
+        labels: { severity: warning, service: php-fpm }
+        annotations: { summary: "PHP-Prozesse zu {{ $value | humanizePercentage }} ausgelastet" }
+      - alert: PhpFpmSaturated
+        expr: ematchef:php_fpm_processes_used:ratio > 0.90
+        for: 5m
+        labels: { severity: critical, service: php-fpm }
+        annotations: { summary: "PHP-Prozesse zu {{ $value | humanizePercentage }} ausgelastet, Anfragen warten" }
+
+  - name: datenbank
+    rules:
+      - alert: PostgresConnectionsHigh
+        expr: ematchef:postgres_connections_used:ratio > 0.75
+        for: 5m
+        labels: { severity: warning, service: postgres }
+        annotations: { summary: "{{ $value | humanizePercentage }} der Datenbankverbindungen belegt" }
+      - alert: PostgresConnectionsHigh
+        expr: ematchef:postgres_connections_used:ratio > 0.90
+        for: 5m
+        labels: { severity: critical, service: postgres }
+        annotations: { summary: "{{ $value | humanizePercentage }} der Datenbankverbindungen belegt" }
+      # Der Exporter antwortet auch, wenn die Datenbank steht; dann ist pg_up 0.
+      - alert: PostgresDown
+        expr: pg_up == 0
+        for: 5m
+        labels: { severity: critical }
+        annotations: { summary: "Datenbank nicht erreichbar" }
+
+  - name: backup-und-jobs
+    rules:
+      - alert: BackupTooOld
+        expr: time() - ematchef_backup_last_success_timestamp_seconds{location="external"} > 26 * 3600
+        labels: { severity: warning }
+        annotations: { summary: "Letztes Backup «{{ $labels.target }}» vor {{ $value | humanizeDuration }}" }
+      - alert: BackupTooOld
+        expr: time() - ematchef_backup_last_success_timestamp_seconds{location="external"} > 48 * 3600
+        labels: { severity: critical }
+        annotations: { summary: "Letztes Backup «{{ $labels.target }}» vor {{ $value | humanizeDuration }}" }
+      - alert: BackupMissing
+        expr: |
+          up{environment="prod", service="node"} == 1
+          unless on (environment, instance) ematchef_backup_last_success_timestamp_seconds{location="external"}
+        for: 1h
+        labels: { severity: warning, service: backup }
+        annotations: { summary: "Kein erfolgreiches externes Backup bekannt" }
+      - alert: BackupFailed
+        expr: ematchef_backup_last_run_success == 0
+        labels: { severity: warning }
+        annotations: { summary: "Letzter Backup-Lauf «{{ $labels.target }}» ({{ $labels.location }}) fehlgeschlagen" }
+      - alert: RestoreTestOverdue
+        expr: time() - ematchef_backup_restore_test_timestamp_seconds > 40 * 86400
+        labels: { severity: warning }
+        annotations: { summary: "Letzte gelungene Rückspielprobe vor {{ $value | humanizeDuration }}" }
+      - alert: JobFailed
+        expr: ematchef_job_last_exit_code != 0
+        labels: { severity: warning }
+        annotations: { summary: "Geplanter Job «{{ $labels.job_name }}» fehlgeschlagen" }
+      # media-retention läuft monatlich, alle anderen täglich.
+      - alert: JobOverdue
+        expr: |
+          time() - ematchef_job_last_success_timestamp_seconds{job_name!="media-retention"} > 50 * 3600
+          or time() - ematchef_job_last_success_timestamp_seconds{job_name="media-retention"} > 33 * 86400
+        labels: { severity: warning }
+        annotations: { summary: "Geplanter Job «{{ $labels.job_name }}» lief zuletzt vor {{ $value | humanizeDuration }}" }
+
+  - name: meldeweg
+    rules:
+      # Geht an die zweite Person. Dev und Staging wecken niemanden.
+      - alert: AlertEscalation
+        expr: |
+          label_replace(
+            ALERTS{alertstate="firing", severity="critical", environment!~"dev|staging"},
+            "cause", "$1", "alertname", "(.*)"
+          )
+        for: 30m
+        labels: { severity: escalation }
+        annotations: { summary: "Seit über 30 Minuten kritisch: {{ $labels.cause }}" }
+      # Lebenszeichen an den externen Dienst. Bleibt auch aus, wenn der Mailversand scheitert.
+      - alert: Watchdog
+        expr: |
+          vector(1)
+          unless on () (sum(increase(alertmanager_notifications_failed_total{integration="email"}[30m])) > 0)
+        labels: { severity: none, environment: monitoring, service: alertmanager, instance: monitoring }
+        annotations: { summary: "Lebenszeichen des Monitorings" }

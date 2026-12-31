@@ -1,0 +1,5 @@
+# Nur wenn das Monitoring auf einem eigenen Server läuft; auf dem Weblate-Server genügt weblate.
+- targets: ["monitoring:9100"]
+  labels: { environment: monitoring, service: node, instance: monitoring }
+- targets: ["monitoring:9180"]
+  labels: { __metrics_path__: /metrics/containers, environment: monitoring, service: containers, instance: monitoring }

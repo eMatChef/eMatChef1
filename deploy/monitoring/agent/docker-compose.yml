@@ -1,0 +1,96 @@
+# Messpunkte auf jedem überwachten Server, alle nur auf der privaten Adresse.
+# Start nur über agent.sh (Einstellungen: /etc/ematchef/agent-<name>.env). Anleitung: ../README.md
+
+x-defaults: &defaults
+  restart: unless-stopped
+  security_opt:
+    - no-new-privileges:true
+  logging:
+    driver: json-file
+    options:
+      max-size: "5m"
+      max-file: "2"
+
+services:
+  # Ein Port für alle Messwerte aus Containern: /metrics/{containers,postgres,api,php-fpm}
+  proxy:
+    <<: *defaults
+    image: nginx:alpine
+    mem_limit: 24m
+    ports:
+      - "${AGENT_PRIVATE_IP:?}:${AGENT_PORT:-9180}:9180"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    networks: [default, app]
+
+  # Host-Netz, sonst sähe er nur die Netzwerkkarten des Containers.
+  node:
+    <<: *defaults
+    image: prom/node-exporter:v1.13.1
+    profiles: [host]
+    mem_limit: 32m
+    network_mode: host
+    pid: host
+    command:
+      - --web.listen-address=${AGENT_PRIVATE_IP}:9100
+      - --path.rootfs=/host
+      - --collector.disable-defaults
+      - --collector.cpu
+      - --collector.diskstats
+      - --collector.filesystem
+      - --collector.loadavg
+      - --collector.meminfo
+      - --collector.netdev
+      - --collector.stat
+      - --collector.textfile
+      - --collector.time
+      - --collector.textfile.directory=/textfile
+      - --collector.filesystem.mount-points-exclude=^/(dev|proc|run|sys|var/lib/docker|var/lib/containerd)($$|/)
+      - --collector.filesystem.fs-types-include=^(ext4|xfs|btrfs)$$
+      - --collector.netdev.device-exclude=^(lo|docker.*|br-.*|veth.*)$$
+      - --collector.diskstats.device-exclude=^(loop|ram|sr|fd)\d+$$
+    volumes:
+      - /:/host:ro,rslave
+      - /var/lib/ematchef-monitoring/textfile:/textfile:ro
+
+  # Braucht weitreichende Leserechte auf dem Host, darum feste Version und kein eigener Port.
+  cadvisor:
+    <<: *defaults
+    image: gcr.io/cadvisor/cadvisor:v0.55.1
+    profiles: [host]
+    mem_limit: 128m
+    command:
+      - --docker_only=true
+      - --store_container_labels=false
+      - --whitelisted_container_labels=com.docker.compose.project,com.docker.compose.service
+      - --enable_metrics=cpu,memory,network,oom_event
+      - --housekeeping_interval=30s
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker:/var/lib/docker:ro
+
+  postgres-exporter:
+    <<: *defaults
+    image: prometheuscommunity/postgres-exporter:v0.21.1
+    profiles: [db]
+    mem_limit: 32m
+    environment:
+      DATA_SOURCE_URI: "${AGENT_DB_HOST:-db}:5432/${AGENT_DB_NAME:-mvdb}?sslmode=disable"
+      DATA_SOURCE_USER: ematchef_monitor
+      DATA_SOURCE_PASS_FILE: /run/secrets/db_password
+    command:
+      - --collector.long_running_transactions
+      - --no-collector.replication
+      - --no-collector.statio_user_tables
+      - --no-collector.wal
+    volumes:
+      - ${AGENT_DB_PASSWORD_FILE:-/dev/null}:/run/secrets/db_password:ro
+    networks: [app]
+
+networks:
+  # Docker-Netz des überwachten Compose-Projekts
+  app:
+    external: true
+    name: ${AGENT_APP_NETWORK:?}

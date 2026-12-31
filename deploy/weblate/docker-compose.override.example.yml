@@ -6,6 +6,11 @@ services:
     environment:
       # Domain muss bereits auf die Droplet-IP zeigen (A-Record), sonst kein Zertifikat.
       DOMAINS: "translate.ematchef.ch -> http://weblate:8080"
+      # Mit Monitoring auf diesem Server (deploy/monitoring/README.md, Schritt 4.6) stattdessen:
+      # DOMAINS: "translate.ematchef.ch -> http://weblate:8080, monitor.ematchef.ch -> http://grafana:3000"
+      # DYNAMIC_UPSTREAM: "true"
+      # RESOLVER: "127.0.0.11 ipv6=off valid=30s"
+    # networks: [default, monitoring]
 
   weblate:
     environment:
@@ -14,3 +19,8 @@ services:
       # Bei 2 GB RAM: 1 Worker (sonst crash/502). Besser: Droplet auf 4 GB.
       WEBLATE_WORKERS: "1"
       CELERY_SINGLE_PROCESS: "1"
+
+# networks:
+#   monitoring:
+#     external: true
+#     name: ematchef-monitoring_default

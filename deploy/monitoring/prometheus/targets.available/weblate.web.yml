@@ -1,0 +1,2 @@
+- targets: ["https://translate.ematchef.ch/"]
+  labels: { environment: weblate, service: web }

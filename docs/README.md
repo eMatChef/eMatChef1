@@ -43,7 +43,7 @@ Neuer Chat: diese Datei lesen, dann höchstens die eine fachliche Datei zur Aufg
 | Übersetzungen | [TRANSLATION.md](./TRANSLATION.md) |
 | UI | [ui/vuetify-standards.md](./ui/vuetify-standards.md), [wiederverwendbare-komponenten.md](./wiederverwendbare-komponenten.md) |
 | E2E | [E2E.md](./E2E.md) |
-| Deploy | [APP-ON-DROPLET.md](./APP-ON-DROPLET.md), [../deploy/SERVER-UPDATE.md](../deploy/SERVER-UPDATE.md) |
+| Deploy | [APP-ON-DROPLET.md](./APP-ON-DROPLET.md), [../deploy/SERVER-UPDATE.md](../deploy/SERVER-UPDATE.md), Monitoring: [../deploy/monitoring/README.md](../deploy/monitoring/README.md) |
 | Ideen, nicht Ist-Zustand | [future/README.md](./future/README.md) |
 
 `docs/work/` und Dateien mit `plan` im Namen sind Arbeitsstände oder Zielbilder. Status immer gegen Code prüfen, nicht gegen den Dokumentkopf allein.

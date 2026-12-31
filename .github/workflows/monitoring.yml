@@ -1,0 +1,46 @@
+# Prüft Alarmregeln und Konfiguration des Monitorings (deploy/monitoring/).
+name: Monitoring
+
+on:
+  pull_request:
+    paths:
+      - "deploy/monitoring/**"
+      - "deploy/scheduled-jobs.sh"
+      - ".github/workflows/monitoring.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: monitoring-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Rules and config
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: deploy/monitoring
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Shell scripts
+        run: shellcheck ./*.sh ../scheduled-jobs.sh
+
+      - name: Prometheus config and alert rules
+        run: |
+          set -euo pipefail
+          image="$(sed -n 's/^ *image: \(prom\/prometheus:.*\)$/\1/p' docker-compose.yml)"
+          promtool() { docker run --rm -v "$PWD/prometheus:/p:ro" --entrypoint promtool "$image" "$@"; }
+          promtool check config /p/prometheus.yml
+          promtool test rules /p/rules.test.yml
+
+      - name: Compose files
+        run: |
+          set -euo pipefail
+          MONITORING_PRIVATE_IP=10.0.0.2 GRAFANA_DOMAIN=x GRAFANA_GITHUB_CLIENT_ID=x GRAFANA_GITHUB_CLIENT_SECRET=x \
+            GRAFANA_ADMIN_LOGINS="'x'" GRAFANA_SECRET_KEY=x docker compose config --quiet
+          AGENT_PRIVATE_IP=10.0.0.2 AGENT_APP_NETWORK=x COMPOSE_PROFILES=host,db \
+            docker compose -f agent/docker-compose.yml config --quiet

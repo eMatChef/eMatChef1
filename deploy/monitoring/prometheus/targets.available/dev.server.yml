@@ -1,0 +1,10 @@
+- targets: ["dev-app:9100"]
+  labels: { environment: dev, service: node, instance: dev-app }
+- targets: ["dev-app:9180"]
+  labels: { __metrics_path__: /metrics/containers, environment: dev, service: containers, instance: dev-app }
+- targets: ["dev-app:9180"]
+  labels: { __metrics_path__: /metrics/postgres, environment: dev, service: postgres, instance: dev-app }
+- targets: ["dev-app:9180"]
+  labels: { __metrics_path__: /metrics/api, environment: dev, service: api, instance: dev-app }
+- targets: ["dev-app:9180"]
+  labels: { __metrics_path__: /metrics/php-fpm, environment: dev, service: php-fpm, instance: dev-app }

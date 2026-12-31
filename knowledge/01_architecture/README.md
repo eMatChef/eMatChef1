@@ -25,6 +25,7 @@ Pfade sind relativ zum Repository-Root.
 | REST-API, `apiClient`, Fehler | [06_API-Architektur.md](./06_API-Architektur.md) |
 | Authentifizierung, Rollen, Berechtigungen | [07_Sicherheit-und-Berechtigungen.md](./07_Sicherheit-und-Berechtigungen.md) |
 | PostgreSQL, Doctrine, Migrationen | [08_Datenhaltung.md](./08_Datenhaltung.md) |
+| Betrieb, Monitoring, Alarme, Ausbaustufen | [09_Betrieb-und-Skalierung.md](./09_Betrieb-und-Skalierung.md) |
 
 ## Quellen ausserhalb dieses Ordners
 

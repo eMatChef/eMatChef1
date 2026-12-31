@@ -1,0 +1,2 @@
+- targets: ["https://api.dev.ematchef.ch/api/health"]
+  labels: { environment: dev, service: web }

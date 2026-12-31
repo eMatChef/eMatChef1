@@ -1,0 +1,6 @@
+- targets: ["weblate:9100"]
+  labels: { environment: weblate, service: node, instance: weblate }
+- targets: ["weblate:9180"]
+  labels: { __metrics_path__: /metrics/containers, environment: weblate, service: containers, instance: weblate }
+- targets: ["weblate:9180"]
+  labels: { __metrics_path__: /metrics/postgres, environment: weblate, service: postgres, instance: weblate }
