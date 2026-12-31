@@ -63,6 +63,11 @@ class DepartmentResetService
             $deleted['log_dep_workshop'] = $conn->executeStatement('DELETE FROM log_dep_workshop WHERE department_id = ?', [$departmentId]);
             $deleted['workshop_ticket'] = $conn->executeStatement('DELETE FROM workshop_ticket WHERE department_id = ?', [$departmentId]);
 
+            // 3b. Shop: Warenkorb, Etiketten (label_item vor label_order), Bestellanfragen
+            foreach (['label_item', 'label_order', 'shop_cart_item', 'supplier_order'] as $table) {
+                $deleted[$table] = $conn->executeStatement('DELETE FROM ' . $table . ' WHERE department_id = ?', [$departmentId]);
+            }
+
             // 4. BatchStorageAllocation (referenziert material_batch)
             $deleted['batch_storage_allocation'] = $conn->executeStatement(
                 'DELETE FROM batch_storage_allocation WHERE department_id = ?',

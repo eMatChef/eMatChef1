@@ -360,6 +360,19 @@ Code: `backend/src/Service/Demo/Organisation/`, Katalog: `backend/data/seeds/dev
 
 **Abdeckung der Fälle:** Superadmin mit globalem Kontext **und** normalen Department-Rollen (`u`, `lw`); Orgchef auf übergeordneter Ebene (Kantonalverband); Suborgchef für eine untergeordnete Hierarchie (Abteilung Süd); Orgchef/Suborgchef gleichzeitig als normale Mitglieder anderer Departments (`u` im Camp bzw. in der Materialverwaltung, `l2` im Camp); unterschiedliche Rollen derselben Person (superadmin `u`/`lw`, suborgchef `u`/`l2`); mehrstufige Parent-/Child-Departments; Gast-Abteilung im Grossanlass. Es gibt weiterhin genau die 23 Konten aus `demo-accounts.json`; keine zusätzlichen Benutzer, keine Änderung von Passwörtern oder TOTP.
 
+**Etiketten in «Demo Materialverwaltung» (IST, 2026-12-30, #594):** `DemoDepartmentLabelSeedService`, Definition `labels` in `department-inventory.json`. Der Seed legt die Stände über die echten Dienste an (mit Verlauf und Nachrichten in der App, ohne Mails):
+
+| Herkunft | Beispiele |
+| --- | --- |
+| Selbst gedruckt | Berner Blache, Akku-Bohrschrauber, Küchenkiste Lager, Regal A |
+| Vom Etikettenservice | Funkgerät FG-01 bis FG-03, Seil 20 m, Zeltset Spatz komplett, Regal B; Kabelrolle 25 m mit zugeordnetem Vorratsetikett |
+| Bestellt | LED-Scheinwerfer LS-01 und LS-02, Spatz Violett 8er, Regal C |
+| Kein Etikett | Verbrauchsmaterial und Lebensmittel |
+| Unbekannt | alles Übrige, z. B. Bastelpapier |
+| Gemischt | Spatz-Zelt 4 Personen: SP-01 bis 03 selbst, SP-04 und 05 geliefert, SP-06 bestellt, SP-08 unbekannt |
+
+Dazu je eine Bestellung bestellt, angenommen, gedruckt und versendet, drei erhaltene (eine auf Vorrat mit freien, einem zugeordneten und einem ersetzten Code) und Positionen im Warenkorb. `leader1` hat die Freigabe «Nur zugewiesene Aufträge» und einen zugewiesenen Auftrag. Fehlt ein passendes Produkt, legt der Seed eines mit dem Zusatz «(Demo)» an; bestehende ändert er nicht. Angefasst werden nur Etiketten mit unbekannter Herkunft, der Warenkorb der Benutzer bleibt unberührt. Ledger: `:etiketten:<key>`.
+
 Der Katalog gilt nur für die Organisationsstruktur. Prozessdaten (Zusagen, Einsätze, Aktivitäten, Material, Bedarf) fehlen weiter (**SOLL**, Phasen 4/5); die bestehenden Dienste `DemoGrossanlassSeedService::ensureDemoScenario` und Event-Jobs laufen unabhängig.
 
 **Seed-Identitäten:** Ledger-Schlüssel `:department`, `:department-organisation` (Zuordnung zur gemeinsamen Organisation), `:department-organisation:<key>` (zusätzliche Departments), `:department:<key>` (zusätzliche Departments), `:department-parent` (Parent des Szenario-Departments), `:group:<key>`, `:membership:<konto>` (Szenario-Department) bzw. `:membership:<department-key>:<konto>`, `:groupmember:<konto>:<gruppe>`, `:participant:<department-key>` (Gast-Teilnehmer), `:adminscope:<konto>` (Verwaltungsbereich; Entity = Profil). Benutzer haben den **szenariounabhängigen** Schlüssel `demo-users:user:<konto>` (Ledger-Bereich `demo-users`, kein registriertes Szenario, ohne Department-Bezug); die gemeinsame Organisation hat den Schlüssel `demo-organisation:organisation` (Ledger-Bereich `demo-organisation`, ebenfalls ohne Szenario und Department-Bezug, übersteht jeden Reset). Frühere `<szenario>:organisation`-Einträge bleiben als Nachweis stehen und werden nicht mehr geführt. Anzeigenamen sind nie Schlüssel; Katalog-Schlüssel werden nicht umbenannt.

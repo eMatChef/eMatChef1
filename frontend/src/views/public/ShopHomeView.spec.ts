@@ -13,9 +13,11 @@ const mocks = vi.hoisted(() => ({
   auth: { isLoggedIn: false, departments: [] as unknown[] },
   route: { query: {} as Record<string, string>, fullPath: '/shop' },
   rights: [] as string[],
+  labels: { labels_enabled: true, has_label_orders: false },
 }))
 vi.mock('@/api/grossanlassShop', () => ({ getOpenShops: mocks.getOpenShops }))
 vi.mock('@/api/supplierDeliveries', () => ({ listDepartmentSupplierDeliveries: () => Promise.resolve({ deliveries: [{}, {}] }) }))
+vi.mock('@/api/supplierShop', () => ({ getSupplierShopAvailability: () => Promise.resolve(mocks.labels) }))
 vi.mock('vuetify/components/VIcon', () => ({ VIcon: { render: () => null } }))
 vi.mock('vue-router', () => ({ useRoute: () => mocks.route, useRouter: () => ({ replace: mocks.replace }) }))
 vi.mock('@/stores/auth', () => ({ useAuthStore: () => ({ ...mocks.auth, loadUserSessionFromCookie: mocks.loadSession }) }))
@@ -39,6 +41,7 @@ afterEach(() => {
   Object.assign(mocks.auth, { isLoggedIn: false, departments: [] })
   Object.assign(mocks.route, { query: {}, fullPath: '/shop' })
   mocks.rights = []
+  mocks.labels = { labels_enabled: true, has_label_orders: false }
 })
 
 async function mount() {
@@ -83,6 +86,14 @@ describe('Startseite des Shop-Hosts', () => {
     expect(el.querySelector('[data-testid="shop-tile-rentals"]')?.textContent).toContain('In Entwicklung')
     expect(el.querySelector('[data-testid="shop-rentals"]')).not.toBeNull()
     expect(el.querySelector('[data-testid="shop-none"]')).toBeNull()
+  })
+
+  it('hides the labels while the service is off, except for existing orders', async () => {
+    login([dept('d1')], ['d1'])
+    mocks.labels = { labels_enabled: false, has_label_orders: false }
+    expect(tileIds(await mount())).toEqual(['shop-tile-suppliers', 'shop-tile-resale', 'shop-tile-rentals'])
+    mocks.labels = { labels_enabled: false, has_label_orders: true }
+    expect(tileIds(await mount())[0]).toBe('shop-tile-labels')
   })
 
   it('offers all tiles and shows only the chosen area, labels first', async () => {

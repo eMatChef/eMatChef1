@@ -3387,6 +3387,8 @@ const props = withDefaults(
     prefillSourceNote?: string
     /** Gescanntes, freies Etikett: wird der ersten Charge bzw. Einheit zugeordnet */
     initialLabelCode?: string
+    /** Mit `initialLabelCode`: gleich die Auswahl des bestehenden Materials öffnen */
+    assignLabel?: boolean
   }>(),
   {
     excludeRepairPartsCategory: false,
@@ -3394,6 +3396,7 @@ const props = withDefaults(
     prefillForceTrackingType: undefined,
     prefillSourceNote: '',
     initialLabelCode: '',
+    assignLabel: false,
   },
 )
 
@@ -4409,7 +4412,7 @@ const {
 const freeLabelCount = ref<number | null>(null)
 /** Etikett, das den Wizard geöffnet hat; leer, sobald es verbraucht ist. */
 const scannedLabelCode = ref(props.initialLabelCode)
-const showAssignLabel = ref(false)
+const showAssignLabel = ref(props.assignLabel)
 const canScanLabel = computed(() => !!freeLabelCount.value || !!scannedLabelCode.value)
 const labelWish = ref(emptyLabelWish())
 const showLabelField = computed(() => !formData.is_food && canScanLabel.value && labelWish.value.kind === 'scan')

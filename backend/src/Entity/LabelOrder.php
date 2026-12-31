@@ -15,6 +15,7 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Index(name: 'idx_label_order_department', columns: ['department_id'])]
 #[ORM\Index(name: 'idx_label_order_status', columns: ['status'])]
 #[ORM\Index(name: 'idx_label_order_checkout', columns: ['checkout_key'])]
+#[ORM\Index(name: 'idx_label_order_assigned', columns: ['assigned_user_id'])]
 class LabelOrder
 {
     public const STATUS_SUBMITTED = 'submitted';
@@ -60,6 +61,13 @@ class LabelOrder
     /** Vom Etikettenservice bestätigt: Alle Etiketten sind brauchbar gedruckt. */
     #[ORM\Column(name: 'printed_at', type: 'datetime', nullable: true)]
     private ?\DateTime $printedAt = null;
+
+    /** Wer druckt und versendet; das Department sieht nur «In Druck gegeben». */
+    #[ORM\Column(name: 'assigned_user_id', type: 'string', length: 25, nullable: true)]
+    private ?string $assignedUserId = null;
+
+    #[ORM\Column(name: 'assigned_at', type: 'datetime', nullable: true)]
+    private ?\DateTime $assignedAt = null;
 
     #[ORM\Column(name: 'shipped_at', type: 'datetime', nullable: true)]
     private ?\DateTime $shippedAt = null;
@@ -237,6 +245,17 @@ class LabelOrder
         $this->printedAt = $printed ? new \DateTime() : null;
     }
 
+    public function getAssignedUserId(): ?string
+    {
+        return $this->assignedUserId;
+    }
+
+    public function assignTo(?string $userId): void
+    {
+        $this->assignedUserId = $userId;
+        $this->assignedAt = $userId === null ? null : new \DateTime();
+    }
+
     public function ship(): void
     {
         $this->status = self::STATUS_SHIPPED;
@@ -280,6 +299,7 @@ class LabelOrder
             'status' => $this->status,
             'created_at' => $date($this->createdAt),
             'accepted_at' => $date($this->acceptedAt),
+            'assigned_at' => $date($this->assignedAt),
             'printed_at' => $date($this->printedAt),
             'shipped_at' => $date($this->shippedAt),
             'received_at' => $date($this->receivedAt),

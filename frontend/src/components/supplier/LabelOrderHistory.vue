@@ -1,7 +1,7 @@
 <template>
   <ol class="label-history">
     <li v-for="step in steps" :key="step.key">
-      <span>{{ t(`labelShop.steps.${step.key}`) }}</span>
+      <span>{{ step.key === 'assigned' && assignee ? t('labelService.assignedTo', { name: assignee }) : t(`labelShop.steps.${step.key}`) }}</span>
       <time :datetime="step.at">{{ formatTime(step.at) }}</time>
     </li>
   </ol>
@@ -12,11 +12,11 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { LabelOrder } from '@/api/labelShop'
 
-/** Verlauf einer Etikettenbestellung mit Zeitpunkt je Schritt; für Department und Etikettenservice gleich. */
-const props = defineProps<{ order: LabelOrder }>()
+/** Verlauf einer Etikettenbestellung mit Zeitpunkt je Schritt; für Department und Etikettenservice gleich; den Namen (`assignee`) kennt nur der Etikettenservice. */
+const props = defineProps<{ order: LabelOrder; assignee?: string }>()
 const { t } = useI18n()
 
-const STEPS = ['created', 'accepted', 'printed', 'shipped', 'received', 'paid', 'cancelled'] as const
+const STEPS = ['created', 'accepted', 'assigned', 'printed', 'shipped', 'received', 'paid', 'cancelled'] as const
 const steps = computed(() => STEPS
   .map((key) => ({ key, at: props.order[`${key}_at`] ?? '' }))
   .filter((step) => step.at)

@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace App\Service\Label;
 
 use App\Entity\Department;
+use App\Entity\LabelItem;
 use App\Entity\LabelOrder;
 use App\Entity\LabelProduct;
 use App\Entity\LogDepMaterial;
 use App\Entity\PublicCode;
+use App\Entity\ShopCartItem;
 use App\Entity\User;
+use App\Service\Integration\IntegrationSettingsStore;
 use App\Service\Log\LogService;
 use App\Service\Print\BlankLabelPdfService;
 use App\Service\Public\PublicCodeBlockService;
@@ -25,8 +28,12 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  */
 final class LabelOrderService
 {
-    /** Freigabe am Benutzer, vergibt nur der Superadmin; öffnet ausschliesslich den Etikettenservice. */
+    /** Freigabe «Alle Aufträge», vergibt nur der Superadmin; öffnet ausschliesslich den Etikettenservice. */
     public const SERVICE_ROLE = 'ROLE_LABELSERVICE';
+    /** Freigabe «Nur zugewiesene Aufträge»: drucken und versenden, was {@see assign()} dieser Person gibt. */
+    public const PRINTER_ROLE = 'ROLE_LABELPRINTER';
+    /** Stufe der Freigabe in der Benutzerverwaltung => Rolle */
+    public const LEVELS = ['none' => null, 'assigned' => self::PRINTER_ROLE, 'all' => self::SERVICE_ROLE];
 
     public const MAX_COPIES = 10;
     private const PAGE_SIZE = 25;
@@ -49,12 +56,141 @@ final class LabelOrderService
         private readonly BlankLabelPdfService $labels,
         private readonly LogService $logs,
         private readonly LabelOrderNotifier $notifier,
+        private readonly LabelLog $labelLog,
+        private readonly IntegrationSettingsStore $settings,
     ) {
     }
 
     public static function canServe(User $user): bool
     {
         return array_intersect([self::SERVICE_ROLE, 'ROLE_SUPERADMIN'], $user->getRoles()) !== [];
+    }
+
+    /**
+     * @param array<array-key, string> $roles
+     * @return key-of<self::LEVELS>
+     */
+    public static function level(array $roles): string
+    {
+        return match (true) {
+            \in_array(self::SERVICE_ROLE, $roles, true) => 'all',
+            \in_array(self::PRINTER_ROLE, $roles, true) => 'assigned',
+            default => 'none',
+        };
+    }
+
+    /** @return array<string, mixed> für den Etikettenservice; Preise und Zahlung nur mit der vollen Freigabe */
+    public static function row(LabelOrder $order, User $user): array
+    {
+        return array_diff_key($order->toArray(), self::canServe($user) ? [] : ['price_cents' => true, 'shipping_cents' => true, 'paid_at' => true]);
+    }
+
+    public static function canPrint(User $user): bool
+    {
+        return self::canServe($user) || \in_array(self::PRINTER_ROLE, $user->getRoles(), true);
+    }
+
+    /**
+     * Wer nur zugewiesene Aufträge sieht, bekommt für alle anderen dieselbe Antwort wie für unbekannte.
+     *
+     * @param list<string> $orderIds
+     */
+    public function assertVisible(array $orderIds, User $user): void
+    {
+        if (!self::canServe($user) && $this->entityManager->getRepository(LabelOrder::class)->count(['id' => $orderIds, 'assignedUserId' => $user->getId()]) !== \count($orderIds)) {
+            throw new NotFoundHttpException('Bestellung nicht gefunden');
+        }
+    }
+
+    /**
+     * Angenommene Bestellungen jemandem mit Freigabe geben, umhängen oder (`null`) zurücknehmen. Meldung nur an die Person.
+     *
+     * @param list<string> $orderIds
+     * @return list<LabelOrder>
+     */
+    public function assign(array $orderIds, ?string $userId, User $actor): array
+    {
+        $user = $userId === null ? null : $this->entityManager->find(User::class, $userId);
+        if ($userId !== null && ($user === null || $user->getState() !== 'active' || !self::canPrint($user))) {
+            throw new BadRequestHttpException('Diese Person hat keine Freigabe für den Etikettenservice');
+        }
+        $new = [];
+        $orders = $this->change($orderIds, [LabelOrder::STATUS_ACCEPTED], 'label_order.assigned', $actor, static function (LabelOrder $order) use ($userId, &$new): ?bool {
+            if ($order->getAssignedUserId() === $userId) {
+                return false;
+            }
+            $order->assignTo($userId);
+            $new[] = $order;
+
+            return null;
+        });
+        if ($new !== [] && $user !== null && $user->getId() !== $actor->getId()) {
+            $this->notifier->assigned($new, $user);
+        }
+
+        return $orders;
+    }
+
+    /** Ohne Freigabe druckt die Person nichts mehr: Offenes geht zurück an alle. Speichert der Aufrufer. */
+    public function releaseAssignments(string $userId): void
+    {
+        foreach ($this->entityManager->getRepository(LabelOrder::class)->findBy(['assignedUserId' => $userId, 'status' => LabelOrder::STATUS_ACCEPTED]) as $order) {
+            $order->assignTo(null);
+        }
+    }
+
+    /** @return list<array{id: string, name: string}> aktive Personen mit Freigabe */
+    private function people(): array
+    {
+        $people = $this->entityManager->getRepository(User::class)->findBy(['id' => $this->notifier->userIdsWithRole([self::SERVICE_ROLE, self::PRINTER_ROLE, 'ROLE_SUPERADMIN'])]);
+        $rows = array_map(static fn (User $user): array => ['id' => (string) $user->getId(), 'name' => (string) $user->getProfile()?->getDisplayName()], $people);
+        usort($rows, static fn (array $a, array $b): int => [$a['name'], $a['id']] <=> [$b['name'], $b['id']]);
+
+        return $rows;
+    }
+
+    public function isEnabled(): bool
+    {
+        return $this->settings->isLabelServiceEnabled();
+    }
+
+    public function assertEnabled(): void
+    {
+        if (!$this->isEnabled()) {
+            throw new ConflictHttpException('Etiketten von eMatChef sind zurzeit nicht bestellbar');
+        }
+    }
+
+    /** Aus = keine neuen Bestellungen; offene laufen weiter, gelieferte Etiketten bleiben gültig. Nur der Superadmin, prüft der Aufrufer. */
+    public function setEnabled(bool $enabled, string $note, User $actor): void
+    {
+        $note = trim($note);
+        if (mb_strlen($note) > 300) {
+            throw new BadRequestHttpException('Der Hinweis ist länger als 300 Zeichen');
+        }
+        $before = ['enabled' => $this->isEnabled(), 'note' => $this->settings->getLabelServiceNote()];
+        $this->settings->setLabelService($enabled, $note);
+        $changes = array_filter(['enabled' => ['old' => $before['enabled'], 'new' => $enabled], 'note' => ['old' => $before['note'], 'new' => $note]], static fn (array $change): bool => $change['old'] !== $change['new']);
+        if ($changes !== []) {
+            $this->logs->complete(new LogDepMaterial('label_service.changed', 'label_service', 'label_service', [], $changes, null), null, $actor);
+            $this->entityManager->flush();
+        }
+    }
+
+    /** @return array{enabled: bool, note: string, open_orders: int, cart_items: int} */
+    public function service(): array
+    {
+        return [
+            'enabled' => $this->isEnabled(),
+            'note' => $this->settings->getLabelServiceNote(),
+            'open_orders' => $this->entityManager->getRepository(LabelOrder::class)->count(['status' => [LabelOrder::STATUS_SUBMITTED, LabelOrder::STATUS_ACCEPTED, LabelOrder::STATUS_SHIPPED]]),
+            'cart_items' => $this->entityManager->getRepository(LabelItem::class)->count(['order' => null]) + $this->entityManager->getRepository(ShopCartItem::class)->count(['kind' => ShopCartItem::KIND_LABEL]),
+        ];
+    }
+
+    public function hasOrders(string $departmentId): bool
+    {
+        return $this->entityManager->getRepository(LabelOrder::class)->findOneBy(['departmentId' => $departmentId]) !== null;
     }
 
     public function hasOffers(string $departmentId): bool
@@ -79,6 +215,8 @@ final class LabelOrderService
         return [
             'products' => $this->canOrder($departmentId) ? $this->products(['active' => true, 'template' => null]) : [],
             'named' => $this->namedProducts($departmentId) !== [],
+            'enabled' => $this->isEnabled(),
+            'note' => $this->settings->getLabelServiceNote(),
             'orders' => array_map(static fn (LabelOrder $order): array => $order->toArray(), $orders),
             'stock' => $stock,
             'address' => $this->defaultAddress($departmentId),
@@ -87,8 +225,9 @@ final class LabelOrderService
 
     public function receive(string $orderId, string $departmentId, User $actor): LabelOrder
     {
-        return $this->change([$orderId], [LabelOrder::STATUS_SHIPPED], 'label_order.received', $actor, function (LabelOrder $order): void {
+        return $this->change([$orderId], [LabelOrder::STATUS_SHIPPED], 'label_order.received', $actor, function (LabelOrder $order) use ($actor): void {
             $order->receive();
+            $this->labelLog->order($order, 'batch.label_delivered', $actor);
             $this->entityManager->getConnection()->executeStatement('UPDATE public_code SET label_origin = ? WHERE public_code IN (SELECT public_code FROM label_item WHERE order_id = ?)', [PublicCode::LABEL_DELIVERED, $order->getId()]);
         }, $departmentId, LabelOrder::STATUS_RECEIVED)[0];
     }
@@ -96,8 +235,9 @@ final class LabelOrderService
     /** Nur solange niemand angenommen hat; durch das Department oder den Etikettenservice. */
     public function cancel(string $orderId, ?string $departmentId, User $actor): LabelOrder
     {
-        return $this->change([$orderId], [LabelOrder::STATUS_SUBMITTED], 'label_order.cancelled', $actor, function (LabelOrder $order): void {
+        return $this->change([$orderId], [LabelOrder::STATUS_SUBMITTED], 'label_order.cancelled', $actor, function (LabelOrder $order) use ($actor, $departmentId): void {
             $order->cancel();
+            $this->labelLog->order($order, 'batch.label_cancelled', $actor, $departmentId === null);
             $this->moveShipping($order);
             $this->entityManager->getConnection()->executeStatement('UPDATE public_code c SET label_origin = i.previous_origin FROM label_item i WHERE i.order_id = ? AND c.public_code = i.public_code AND c.label_origin = ?', [$order->getId(), PublicCode::LABEL_ORDERED]);
         }, $departmentId, LabelOrder::STATUS_CANCELLED)[0];
@@ -226,20 +366,27 @@ final class LabelOrderService
         $this->entityManager->flush();
     }
 
-    public function countSubmitted(): int
+    /** Zahl am Menüpunkt: neue Bestellungen, oder was der Person zum Drucken und Versenden zugewiesen ist. */
+    public function countOpen(User $user): int
     {
-        return $this->entityManager->getRepository(LabelOrder::class)->count(['status' => LabelOrder::STATUS_SUBMITTED]);
+        return $this->entityManager->getRepository(LabelOrder::class)->count(self::canServe($user)
+            ? ['status' => LabelOrder::STATUS_SUBMITTED]
+            : ['status' => LabelOrder::STATUS_ACCEPTED, 'assignedUserId' => $user->getId()]);
     }
 
     /**
      * Alles, was die Freigabe zeigt: Aufträge eines Reiters je Department, Anzahl je Reiter und Produkte, sonst keine Daten der
      * Departments. Geblättert wird nach Departments. Die Suche (Department oder Bestellnummer) gilt auch für die Anzahl; so zeigt
-     * sich, in welchem Reiter die Treffer stehen.
+     * sich, in welchem Reiter die Treffer stehen. Mit der Freigabe «Nur zugewiesene Aufträge» nur die eigenen, ohne Preise, Produkte
+     * und Personen. `$assigned`: `me` oder `none`.
      *
      * @return array<string, mixed>
      */
-    public function overview(string $tab = 'new', string $search = '', bool $unpaid = false, int $offset = 0, int $limit = self::PAGE_SIZE): array
+    public function overview(User $user, string $tab = 'new', string $search = '', bool $unpaid = false, int $offset = 0, int $limit = self::PAGE_SIZE, string $assigned = ''): array
     {
+        $all = self::canServe($user);
+        // Ob bezahlt ist, geht nur die volle Freigabe etwas an.
+        $tabs = $all ? self::TABS : array_replace(self::TABS, ['shipped' => "o.status = 'shipped'", 'done' => "o.status IN ('received', 'cancelled')"]);
         $query = $this->entityManager->createQueryBuilder()
             ->from(LabelOrder::class, 'o')
             ->leftJoin(Department::class, 'd', 'WITH', 'd.id = o.departmentId');
@@ -248,16 +395,21 @@ final class LabelOrderService
         if (preg_match('/^(?:ET-)?(\d{4})-(.*)$/i', $search, $number) === 1) {
             $query->where('o.id LIKE :search')->setParameter('search', 'plo' . $number[1] . '%' . $like($number[2]) . '%');
         } elseif ($search !== '') {
-            $query->where('LOWER(d.name) LIKE :search OR o.id LIKE :search')->setParameter('search', '%' . $like($search) . '%');
+            $query->where('(LOWER(d.name) LIKE :search OR o.id LIKE :search)')->setParameter('search', '%' . $like($search) . '%');
+        }
+        if (!$all || $assigned === 'me') {
+            $query->andWhere('o.assignedUserId = :me')->setParameter('me', $user->getId());
+        } elseif ($assigned === 'none') {
+            $query->andWhere('o.assignedUserId IS NULL');
         }
         $counts = clone $query;
-        foreach (self::TABS as $key => $condition) {
+        foreach ($tabs as $key => $condition) {
             $counts->addSelect("SUM(CASE WHEN $condition THEN 1 ELSE 0 END) AS tab_$key");
         }
         $counts = $counts->getQuery()->getSingleResult();
 
-        $query->andWhere(self::TABS[$tab] ?? self::TABS['new']);
-        if ($unpaid) {
+        $query->andWhere($tabs[$tab] ?? $tabs['new']);
+        if ($unpaid && $all) {
             $query->andWhere('o.paidAt IS NULL');
         }
         $limit = max(1, min(self::MAX_PAGE_SIZE, $limit));
@@ -281,10 +433,18 @@ final class LabelOrderService
             ->addOrderBy('o.id', 'DESC')
             ->getQuery()->getResult();
         $blocks = array_column($this->blocks->list(null, array_values(array_filter(array_map(static fn (LabelOrder $order): ?string => $order->getBlock()?->getId(), $orders)))), null, 'id');
+        $people = $all ? $this->people() : [];
+        $names = array_column($people, 'name', 'id');
         $rows = [];
         foreach ($orders as $order) {
             $block = $blocks[$order->getBlock()?->getId() ?? ''] ?? null;
-            $rows[$order->getDepartmentId()][] = $order->toArray() + ['free' => $block['free'] ?? 0, 'unprinted' => $block['unprinted'] ?? 0];
+            $row = self::row($order, $user) + ['free' => $block['free'] ?? 0, 'unprinted' => $block['unprinted'] ?? 0];
+            if ($all) {
+                $assignee = $order->getAssignedUserId();
+                // Wer keine Freigabe mehr hat, steht nur noch an erledigten Aufträgen.
+                $row['assigned_to'] = $assignee === null ? null : ['id' => $assignee, 'name' => $names[$assignee] ??= (string) $this->entityManager->find(User::class, $assignee)?->getProfile()?->getDisplayName()];
+            }
+            $rows[$order->getDepartmentId()][] = $row;
         }
 
         return [
@@ -296,7 +456,9 @@ final class LabelOrderService
                 'labels' => array_sum(array_column($rows[$department['id']], 'quantity')),
                 'orders' => $rows[$department['id']],
             ], $departments),
-            'products' => $this->products([]),
+            'products' => $all ? $this->products([]) : [],
+            'people' => $people,
+            'service' => $all ? $this->service() : null,
         ];
     }
 
@@ -375,6 +537,7 @@ final class LabelOrderService
             $this->assertOneDepartment($orders);
             foreach ($orders as $order) {
                 $before = $order->getStatus();
+                $assigned = $order->getAssignedUserId();
                 if ($before === $target) {
                     continue;
                 }
@@ -384,7 +547,7 @@ final class LabelOrderService
                 if ($apply($order) === false) {
                     continue;
                 }
-                $this->log($order, $action, ['number' => $order->getNumber(), 'status' => ['old' => $before, 'new' => $order->getStatus()]], $actor);
+                $this->log($order, $action, ['number' => $order->getNumber(), 'status' => ['old' => $before, 'new' => $order->getStatus()]] + ($assigned === $order->getAssignedUserId() ? [] : ['assigned_user_id' => ['old' => $assigned, 'new' => $order->getAssignedUserId()]]), $actor);
                 $this->entityManager->flush();
                 $changed[] = $order;
             }
@@ -427,7 +590,7 @@ final class LabelOrderService
     {
         $department = $this->entityManager->find(Department::class, $departmentId);
 
-        return $department !== null && !$department->isGrossanlass() && !$department->isArchived();
+        return $this->isEnabled() && $department !== null && !$department->isGrossanlass() && !$department->isArchived();
     }
 
     /** @return list<array<string, mixed>> Vorlagen für beschriftete Etiketten */

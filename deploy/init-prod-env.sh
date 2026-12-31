@@ -33,4 +33,4 @@ EOF
 chmod 600 "$ENV_FILE"
 echo "Geschrieben: $ENV_FILE (Modus 600) — POSTGRES_PASSWORD, APP_SECRET, JWT_PASSPHRASE jeweils kryptografisch zufällig."
 echo "Nächster Schritt: cp deploy/docker-compose.override.prod.example.yml docker-compose.override.yml (falls noch nicht)"
-echo "Dann: docker compose -p ematchef-prod up -d --build db backend"
+echo "Dann: docker compose -p ematchef-prod up -d --build db backend backend-web"

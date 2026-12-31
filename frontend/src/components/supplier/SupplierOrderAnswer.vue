@@ -17,7 +17,7 @@ import { useI18n } from 'vue-i18n'
 import type { SupplierOrder } from '@/api/supplierOrders'
 import { EButton, ETextarea, ETextField } from '@/components/form/base'
 
-/** Antwort der Firma: Preis je Position, Lieferkosten, Bemerkung. Weicht etwas ab, entsteht ein Angebot statt einer Bestätigung. */
+/** Antwort der Firma: Preis je Position, Lieferkosten, Bemerkung. Weicht etwas ab, entsteht ein Angebot statt einer Bestätigung. Danach ist der Preis fest. */
 const props = defineProps<{ order: SupplierOrder; busy: boolean }>()
 const emit = defineEmits<{ confirm: [answer: { prices: number[]; shipping_cents: number; reply: string }]; decline: [reply: string] }>()
 const { t } = useI18n()

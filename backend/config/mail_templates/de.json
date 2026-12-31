@@ -318,7 +318,9 @@
       "event_cancelled_title": "Etikettenbestellung {{number}} storniert",
       "event_cancelled_text": "Diese Bestellung wurde storniert. Es entstehen keine Kosten.",
       "event_new_title": "Neue Etikettenbestellung {{number}}",
-      "event_new_text": "{{department_name}} hat Etiketten bestellt. Nimm die Bestellung im Etikettenservice an."
+      "event_new_text": "{{department_name}} hat Etiketten bestellt. Nimm die Bestellung im Etikettenservice an.",
+      "event_assigned_title": "Druckauftrag {{number}} für dich",
+      "event_assigned_text": "Dir wurden Etiketten für {{department_name}} zugewiesen. Drucke und versende sie im Etikettenservice."
     }
   },
   "security.notification": {

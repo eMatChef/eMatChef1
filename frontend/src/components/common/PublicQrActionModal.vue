@@ -1,10 +1,9 @@
 <template>
-  <!-- Mobile: Vuetify-Dialog — QR oben, Aktionen unten, X + Klick daneben schliesst -->
+  <!-- QR oben, Aktionen unten, X + Klick daneben schliesst -->
   <EDialog
-    v-if="sheetLayout"
     :model-value="open"
     class="public-qr-action-sheet"
-    max-width="400"
+    max-width="440"
     card-variant="elevated"
     @update:model-value="onSheetOpenChange"
   >
@@ -36,9 +35,9 @@
       />
       <p v-if="label" class="qr-sheet-label">{{ label }}</p>
       <p v-if="code" class="qr-sheet-code">
-        {{ t('components.publicQrAction.labelCode') }}: {{ code }}
+        {{ t('components.publicQrAction.labelCode') }}: {{ formatForPrint(code) }}
       </p>
-      <PrintCartQueueHint />
+      <slot />
     </div>
 
     <template #actions>
@@ -49,43 +48,16 @@
           block
           @click="emit('print')"
         >
-          {{ t('common.print') }}
+          {{ printText || t('common.print') }}
         </EButton>
-        <EButton v-if="hasUrl" variant="secondary" block @click="onOpenLink">
-          {{ t('components.publicQrAction.btnOpenQrPage') }}
-        </EButton>
+        <PrintCartQueueHint class="public-qr-sheet-queue" />
+        <slot name="actions" />
         <EButton v-if="hasUrl" variant="secondary" block @click="onCopyLink">
           {{ t('components.publicQrAction.btnCopyQrLink') }}
         </EButton>
       </div>
     </template>
   </EDialog>
-
-  <!-- Desktop: klassisches Overlay -->
-  <div v-else-if="open" class="public-qr-action-modal modal-overlay" @click.self="emit('close')">
-    <div class="modal-dialog">
-      <h3>{{ resolvedTitle }}</h3>
-      <p v-if="label" class="qr-modal-text">{{ label }}</p>
-      <p v-if="code" class="qr-modal-meta">
-        {{ t('components.publicQrAction.labelCode') }}: {{ code }}
-      </p>
-      <PrintCartQueueHint />
-      <div class="modal-actions">
-        <button type="button" class="btn-secondary btn-sm" @click="emit('close')">
-          {{ t('common.cancel') }}
-        </button>
-        <button v-if="hasUrl" type="button" class="btn-outline btn-sm" @click="onOpenLink">
-          {{ t('components.publicQrAction.btnOpenQrPage') }}
-        </button>
-        <button v-if="hasUrl" type="button" class="btn-outline btn-sm" @click="onCopyLink">
-          {{ t('components.publicQrAction.btnCopyQrLink') }}
-        </button>
-        <button v-if="hasUrl" type="button" class="btn-primary btn-sm" @click="emit('print')">
-          {{ t('common.print') }}
-        </button>
-      </div>
-    </div>
-  </div>
 </template>
 
 <script setup lang="ts">
@@ -94,7 +66,7 @@ import { useI18n } from 'vue-i18n'
 import { EButton, EDialog } from '@/components/form/base'
 import PublicQrTag from '@/components/common/PublicQrTag.vue'
 import PrintCartQueueHint from '@/components/print/PrintCartQueueHint.vue'
-import { useSmAndUp } from '@/composables/useSmAndUp'
+import { formatForPrint } from '@/utils/publicCodeFormat'
 import { copyTextToClipboard } from '@/utils/clipboard'
 import { useToast } from '@/composables/useToast'
 
@@ -107,8 +79,7 @@ const props = withDefaults(
     title?: string | null
     imageLabel?: string | null
     imageEntityId?: string | number | null
-    /** Erzwingt Sheet-Layout (Mobile-Dialog mit QR-Vorschau) */
-    sheetLayout?: boolean | null
+    printText?: string
   }>(),
   {
     label: null,
@@ -117,7 +88,7 @@ const props = withDefaults(
     title: null,
     imageLabel: null,
     imageEntityId: null,
-    sheetLayout: null,
+    printText: '',
   },
 )
 
@@ -128,12 +99,6 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const toast = useToast()
-const smAndUp = useSmAndUp()
-
-const sheetLayout = computed(() => {
-  if (props.sheetLayout != null) return props.sheetLayout
-  return !smAndUp.value
-})
 
 const resolvedTitle = computed(
   () => props.title?.trim() || t('components.publicQrAction.title'),
@@ -142,15 +107,6 @@ const hasUrl = computed(() => String(props.url || '').trim() !== '')
 
 function onSheetOpenChange(value: boolean) {
   if (!value) emit('close')
-}
-
-function onOpenLink() {
-  const url = String(props.url || '').trim()
-  if (!url) {
-    toast.info(t('components.publicQrAction.toastNoPublicLink'))
-    return
-  }
-  window.open(url, '_blank', 'noopener,noreferrer')
 }
 
 async function onCopyLink() {
@@ -169,20 +125,6 @@ async function onCopyLink() {
 </script>
 
 <style scoped>
-.qr-modal-text {
-  margin: 0;
-  font-size: 14px;
-  color: #111827;
-  font-weight: 600;
-}
-
-.qr-modal-meta {
-  margin: 8px 0 12px;
-  font-size: 12px;
-  color: #6b7280;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-}
-
 .public-qr-sheet-title {
   display: flex;
   align-items: flex-start;
@@ -222,6 +164,11 @@ async function onCopyLink() {
   font-size: 12px;
   color: #6b7280;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.public-qr-sheet-queue {
+  margin-top: -4px;
+  text-align: center;
 }
 
 .public-qr-sheet-actions {

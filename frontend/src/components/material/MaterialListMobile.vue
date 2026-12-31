@@ -3,9 +3,11 @@
     <template v-for="item in items" :key="item.id">
       <v-list-item class="material-list-mobile__item" @click="emit('open', item)">
         <template #prepend>
-          <div class="material-icon material-list-mobile__icon" :class="getMaterialIconClass(item)">
-            <v-icon :icon="iconName(item)" size="20" />
-          </div>
+          <LabelBadge :labels="item.labels">
+            <div class="material-icon material-list-mobile__icon" :class="getMaterialIconClass(item)">
+              <v-icon :icon="iconName(item)" size="20" />
+            </div>
+          </LabelBadge>
         </template>
 
         <v-list-item-title class="material-list-mobile__title">
@@ -154,6 +156,7 @@
 </template>
 
 <script setup lang="ts">
+import LabelBadge from '@/components/labels/LabelBadge.vue'
 import { comboPartsText } from '@/utils/workshopComboParts'
 import { useI18n } from 'vue-i18n'
 import type { ComboComponent, Material, MaterialBatch } from '@/api/materials'

@@ -43,7 +43,7 @@ final class AdminMfaPolicyTest extends TestCase
         yield 'admin user: harmless edit is admin level only' => ['PATCH', '/api/users/u1/admin', '{"nickname":"x"}', AdminMfaPolicy::LEVEL_ADMIN];
         yield 'admin user: role change needs step-up' => ['PATCH', '/api/users/u1/admin', '{"global_admin_role":"sub"}', AdminMfaPolicy::LEVEL_STEP_UP];
         yield 'admin user: scope change needs step-up' => ['PATCH', '/api/users/u1/admin', '{"admin_capabilities":{}}', AdminMfaPolicy::LEVEL_STEP_UP];
-        yield 'admin user: label service grant needs step-up' => ['PATCH', '/api/users/u1/admin', '{"label_service":true}', AdminMfaPolicy::LEVEL_STEP_UP];
+        yield 'admin user: label service grant needs step-up' => ['PATCH', '/api/users/u1/admin', '{"label_service":"all"}', AdminMfaPolicy::LEVEL_STEP_UP];
         yield 'admin user: email change needs step-up' => ['PATCH', '/api/users/u1/admin', '{"email":"a@b.test"}', AdminMfaPolicy::LEVEL_STEP_UP];
         yield 'admin user: state change needs step-up' => ['PATCH', '/api/users/u1/admin', '{"state":"inactive"}', AdminMfaPolicy::LEVEL_STEP_UP];
         yield 'mail settings change needs step-up' => ['PATCH', '/api/mail/settings', '{}', AdminMfaPolicy::LEVEL_STEP_UP];

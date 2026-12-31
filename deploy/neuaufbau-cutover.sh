@@ -132,7 +132,7 @@ psql_db "$DB_NAME" "DROP SCHEMA public CASCADE; CREATE SCHEMA public AUTHORIZATI
 # 4. Basismigration über den Entrypoint
 echo "==> Backend starten (Basismigration)"
 export HOST_UID="${HOST_UID:-$(id -u)}" HOST_GID="${HOST_GID:-$(id -g)}"
-dc up -d backend >/dev/null
+dc up -d --build backend backend-web >/dev/null
 for i in $(seq 1 180); do
   if dc exec -T backend test -f /tmp/backend-entrypoint-ready 2>/dev/null; then break; fi
   sleep 2

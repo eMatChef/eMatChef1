@@ -107,7 +107,7 @@ Der lokale Stack (`https://app.ematchef.test`) bindet `./backend` und `./fronten
 cp -a <haupt>/.env <haupt>/docker-compose.override.yml .
 cp -a <haupt>/backend/.env.local backend/
 mkdir -p backend/config/jwt docker/certs && cp -a <haupt>/backend/config/jwt/. backend/config/jwt/ && cp -a <haupt>/docker/certs/. docker/certs/
-docker compose -p ematchef up -d --no-deps --force-recreate backend frontend
+docker compose -p ematchef up -d --no-deps --force-recreate backend backend-web frontend
 docker exec ematchef-nginx-1 nginx -s reload   # Upstream-IPs neu auflösen, sonst 502
 ```
 
@@ -127,7 +127,7 @@ Nur lokal (Nginx + `API_DOCS_ENABLED=1`); Development und Produktion sind unver�
 
 - `https://api.ematchef.test/` – API-Startseite (HTML, `?format=json` für JSON), gleiche Implementierung wie `api.ematchef.ch` (`ApiDiscoveryController`).
 - `https://api.ematchef.test/api/doc` – Swagger UI, `/api/doc.json` – OpenAPI 3. Controller: `ApiDocsController`. Die Beschreibung wird aus den Symfony-Routen (`App\Controller`) erzeugt (nur Pfade, Methoden, Pfadparameter; keine Schemas). Swagger-UI-Assets kommen aus dem Entwicklungspaket `swagger-api/swagger-ui`.
-- Voraussetzungen: `127.0.0.1 api.ematchef.test` in der hosts-Datei (Windows und ggf. WSL), HTTPS-Override (`docker-compose.override.https.example.yml` setzt `API_DOCS_ENABLED=1`; im HTTP-Modus `API_DOCS_ENABLED=1` in die Repo-Root-`.env`), danach `docker compose up -d backend nginx`. Das mkcert-Zertifikat deckt `*.ematchef.test` bereits ab.
+- Voraussetzungen: `127.0.0.1 api.ematchef.test` in der hosts-Datei (Windows und ggf. WSL), HTTPS-Override (`docker-compose.override.https.example.yml` setzt `API_DOCS_ENABLED=1`; im HTTP-Modus `API_DOCS_ENABLED=1` in die Repo-Root-`.env`), danach `docker compose up -d backend backend-web nginx`. Das mkcert-Zertifikat deckt `*.ematchef.test` bereits ab.
 - Login: in der App anmelden (`https://app.ematchef.test`). Das HttpOnly-Cookie `BEARER` (Domain `.ematchef.test`) wird von «Try it out» mitgesendet; Rollen und Berechtigungen gelten unverändert. `POST /api/auth/login_check` in Swagger liefert bei aktivem MFA nur eine Challenge; den Login also in der App abschliessen.
 
 ## Tests

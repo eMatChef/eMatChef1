@@ -34,7 +34,8 @@ Wie eine Anfrage autorisiert wird und welche Ebenen von Rechten es gibt. Überbl
 | Admin | `org`, `sub` | `ROLE_ORGANISATIONSCHEF`, `ROLE_SUBORGCHEF` in `profile.roles`, globale Rolle `org`/`sub` (`AdminCapabilityRegistry`) | keiner fachlich |
 | Superadmin | globales Zusatzrecht, unbeschränkt («kann alles»); wie Webadmin keine Adminrolle im Sinne von «höchstens eine Adminrolle» | `ROLE_SUPERADMIN`, im Code als eigene globale Rolle `superadmin` neben `org`/`sub` geführt (`AdminCapabilityRegistry::resolveGlobalRole`) | Einordnung als Zusatzrecht; siehe Abweichung unten |
 | Zusatzrecht | Webadmin: nur öffentliches Webprojekt | `ROLE_WEBADMIN` | keiner |
-| Zusatzrecht | Etikettenservice: nur Etiketten anbieten, drucken und versenden ([02](./02_Public-Codes-und-QR.md)); vergibt nur der Superadmin | `ROLE_LABELSERVICE` (`label_service` in `PATCH /api/users/{id}/admin`) | keiner |
+| Zusatzrecht | Etikettenservice «Alle Aufträge»: Etiketten anbieten, zuweisen, drucken und versenden ([02](./02_Public-Codes-und-QR.md)); vergibt nur der Superadmin | `ROLE_LABELSERVICE` (`label_service: all` in `PATCH /api/users/{id}/admin`) | keiner |
+| Zusatzrecht | Etikettenservice «Nur zugewiesene Aufträge»: drucken und versenden, was dieser Person zugewiesen ist, ohne Preise; vergibt nur der Superadmin | `ROLE_LABELPRINTER` (`label_service: assigned`) | keiner |
 | Lieferant | `supplier` | `ROLE_SUPPLIER` bei aktiver Lieferanten-Mitgliedschaft; innerhalb der Lieferfirma `SupplierMembership` (`admin`/`member`) | Verhältnis zu `admin`/`member` offen |
 
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-25) `hv`/`subhv` bleiben als `ga-hv`/`ga-subhv`; `ga-b` ist der GA-Benutzer, `ga-h` der Helfer; Kürzel `ga-komm` (zwei m).

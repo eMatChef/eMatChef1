@@ -10,7 +10,7 @@ export interface LogEntry {
   id: string
   occurred_at: string
   actor: { id: string; name: string | null } | null
-  actor_kind: 'user' | 'system' | 'cron' | 'import' | 'guest'
+  actor_kind: 'user' | 'system' | 'cron' | 'import' | 'guest' | 'label_service'
   /** Fester Schlüssel `<bereich>.<aktion>`, z. B. `material.created`, `batch.moved` */
   action: string
   subject: { type: string; id: string }
@@ -21,7 +21,7 @@ export interface LogEntry {
 
 export interface LogPage {
   items: LogEntry[]
-  /** Heutige Namen zu IDs in `changes` (Lagerort, Person, Gruppe, Adresse …) sowie der Aktivität bzw. des Tickets in `subject`; Gelöschtes fehlt */
+  /** Heutige Namen zu IDs in `changes` (Lagerort, Person, Gruppe, Adresse …) sowie der Aktivität bzw. des Tickets in `subject`, Chargen aus `related` unter `batch:<id>`; Gelöschtes fehlt */
   names: Record<string, string>
   next_cursor: string | null
 }

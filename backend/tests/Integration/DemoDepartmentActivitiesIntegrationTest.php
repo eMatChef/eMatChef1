@@ -117,6 +117,21 @@ final class DemoDepartmentActivitiesIntegrationTest extends TestCase
                 self::assertSame(2, (int) $conn->fetchOne('SELECT count(*) FROM accounting_booking WHERE department_id = ? AND group_id IS NOT NULL', [$dept]));
                 self::assertSame(1, (int) $conn->fetchOne("SELECT count(*) FROM accounting_booking WHERE department_id = ? AND payment_status = 'open'", [$dept]));
 
+                // Etiketten: jede Herkunft, Bestellungen in jedem Stand, Warenkorb; Nachrichten ja, Mails nie
+                $origin = static fn (string $serial): ?string => $conn->fetchOne("SELECT c.label_origin FROM public_code c JOIN material_batch b ON b.id = c.entity_id WHERE c.entity_type = 'batch' AND c.status = 'active' AND c.department_id = ? AND b.serial_number = ?", [$dept, $serial]) ?: null;
+                self::assertSame(['self', 'delivered', 'ordered', null], array_map($origin, ['SP-01', 'SP-04', 'SP-06', 'SP-08']), 'Gemischte Chargen');
+                self::assertSame(['accepted' => 2, 'received' => 3, 'shipped' => 1, 'submitted' => 1], $conn->fetchAllKeyValue('SELECT status, count(*)::int FROM label_order WHERE department_id = ? GROUP BY status ORDER BY status', [$dept]));
+                self::assertSame(['active' => 1, 'reserved' => 19, 'revoked' => 1], $conn->fetchAllKeyValue('SELECT c.status, count(*)::int FROM public_code c JOIN label_order o ON o.block_id = c.block_id WHERE o.department_id = ? GROUP BY c.status ORDER BY c.status', [$dept]));
+                self::assertSame('leader1@demo.ematchef.ch', $conn->fetchOne('SELECT p.email FROM label_order o JOIN "user" u ON u.id = o.assigned_user_id JOIN profile p ON p.id = u.profile_id WHERE o.department_id = ?', [$dept]));
+                self::assertSame([2, 1], [(int) $conn->fetchOne('SELECT count(*) FROM label_item WHERE department_id = ? AND order_id IS NULL', [$dept]), (int) $conn->fetchOne("SELECT count(*) FROM shop_cart_item WHERE department_id = ? AND kind = 'label'", [$dept])]);
+                self::assertGreaterThan(0, (int) $conn->fetchOne("SELECT count(*) FROM inbox_message WHERE department_id = ? AND type = 'label_order'", [$dept]));
+                self::assertSame(0, (int) $conn->fetchOne('SELECT count(*) FROM log_system_mail'));
+                // Was Benutzer im Warenkorb haben, bestellt der Seed nicht mit.
+                $em->clear();
+                $conn->executeStatement("DELETE FROM demo_seed_record WHERE seed_key = 'materialverwaltung:etiketten:vorrat-erhalten'");
+                $runner->sync($scenario);
+                self::assertSame(2, (int) $conn->fetchOne('SELECT count(*) FROM label_item WHERE department_id = ? AND order_id IS NULL', [$dept]));
+
                 // Wiederholter Sync: nichts Neues, keine Meldungen; verify sauber
                 $before = (int) $conn->fetchOne('SELECT count(*) FROM demo_seed_record');
                 $again = $runner->sync($scenario);

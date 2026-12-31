@@ -11,7 +11,7 @@
     </div>
 
     <div
-      v-else-if="(!filteredOverview || filteredOverview.racks.length === 0) && !comboViaPhysicalBlocks.length"
+      v-else-if="(!filteredOverview || filteredOverview.racks.length === 0) && !unplacedComboBlocks.length"
       class="storage-empty"
     >
       <template v-if="containerBatchId">
@@ -29,13 +29,13 @@
     </div>
 
     <div v-else class="storage-main">
-      <div v-if="comboViaPhysicalBlocks.length" class="combo-derived-storage">
+      <div v-if="unplacedComboBlocks.length" class="combo-derived-storage">
         <p class="combo-derived-intro">
           <strong>{{ t('settings.storage.overviewComboIntroStrong') }}</strong>
           {{ t('settings.storage.overviewComboIntroRest') }}
         </p>
         <div
-          v-for="(block, bi) in comboViaPhysicalBlocks"
+          v-for="(block, bi) in unplacedComboBlocks"
           :key="block.combo_component_id || `${block.parent_material_id}-${bi}`"
           class="combo-derived-card"
         >
@@ -220,6 +220,61 @@
                           />
                         </div>
                       </div>
+                    </template>
+                    <template v-else-if="comboRowById.get(row.item.material_id)">
+                      <div class="content-main" data-testid="storage-combo-row">
+                        <router-link
+                          class="combo-derived-parent-link"
+                          :to="`/${departmentId}/dep/materials/${row.item.material_id}`"
+                        >
+                          {{ t('settings.storage.overviewPartOfCombo', { name: row.item.material_name }) }}
+                        </router-link>
+                        <template v-if="comboComponentsByParent.get(row.item.material_id)?.length">
+                          <button
+                            type="button"
+                            class="container-expand-trigger"
+                            :aria-expanded="expandedComboIds.has(row.item.material_id)"
+                            @click.stop="toggleCombo(row.item.material_id)"
+                          >
+                            <span class="toggle-icon" aria-hidden="true">
+                              {{ expandedComboIds.has(row.item.material_id) ? '▼' : '▶' }}
+                            </span>
+                            <span class="container-collapsed-hint">
+                              {{
+                                t('settings.storage.overviewContainerComponentCount', {
+                                  count: comboComponentsByParent.get(row.item.material_id)!.length,
+                                })
+                              }}
+                            </span>
+                          </button>
+                          <div v-if="expandedComboIds.has(row.item.material_id)" class="container-contents-body">
+                            <div
+                              v-for="component in comboComponentsByParent.get(row.item.material_id)"
+                              :key="component.id"
+                              class="container-preview-line"
+                              :class="{ 'combo-line--current': component.component_material.id === materialId }"
+                            >
+                              <span class="container-article">
+                                {{ component.component_material.name }}
+                                <span v-if="component.component_batch?.serial_number" class="serial-code">{{
+                                  component.component_batch.serial_number
+                                }}</span>
+                              </span>
+                              <span class="container-preview-qty">
+                                {{ t('settings.storage.overviewLineQty', { qty: component.qty }) }}
+                              </span>
+                            </div>
+                          </div>
+                        </template>
+                      </div>
+                      <span
+                        v-for="serial in comboRowById.get(row.item.material_id)!.serials"
+                        :key="serial"
+                        class="serial-code"
+                      >{{ serial }}</span>
+                      <span class="content-qty">{{
+                        t('settings.storage.overviewLineQty', { qty: comboRowById.get(row.item.material_id)!.qty })
+                      }}</span>
                     </template>
                     <template v-else>
                       <div class="content-main">
@@ -410,6 +465,7 @@ import {
 } from '@/api/materials'
 import MoveQuantityModal from '@/components/material/MoveQuantityModal.vue'
 import { useToast } from '@/composables/useToast'
+import { materialStockPlaces } from '@/utils/materialStockPlaces'
 import StorageBulkCreateModal from '@/components/storage/StorageBulkCreateModal.vue'
 import StorageConfirmModal from '@/components/storage/StorageConfirmModal.vue'
 import StorageActionButton from '@/components/storage/StorageActionButton.vue'
@@ -583,6 +639,53 @@ const comboViaPhysicalBlocks = computed(() => {
   if ((props.containerBatchId || '').trim()) return []
   return materialStorageContext.value?.via_physical_combo ?? []
 })
+
+/**
+ * Kombis mit diesem Artikel, die im Baum als eigene Zeile an ihrem Platz stehen.
+ * Liegt der Artikel in der verknüpften Kiste, zeigt ihn bereits die Kisten-Gruppe.
+ */
+const comboRowById = computed(() => {
+  const placed = new Set<string>()
+  for (const rack of overview.value?.racks ?? []) {
+    for (const slot of rack.slots) {
+      for (const item of slot.contents) if (!item.container_batch_id) placed.add(item.material_id)
+    }
+  }
+  const rows = new Map<string, { qty: number; serials: string[] }>()
+  for (const block of comboViaPhysicalBlocks.value) {
+    if (block.stored_qty_in_container || !placed.has(block.parent_material_id)) continue
+    const row = rows.get(block.parent_material_id) ?? { qty: 0, serials: [] }
+    row.qty += block.component_qty
+    if (block.component_serial) row.serials.push(block.component_serial)
+    rows.set(block.parent_material_id, row)
+  }
+  return rows
+})
+
+/** Kombis ohne Platz im Baum: weiterhin als Kasten, sonst wären sie nirgends sichtbar. */
+const unplacedComboBlocks = computed(() =>
+  comboViaPhysicalBlocks.value.filter(
+    (block) => !block.stored_qty_in_container && !comboRowById.value.has(block.parent_material_id),
+  ),
+)
+
+const comboComponentsByParent = ref<Map<string, ComboComponent[]>>(new Map())
+const expandedComboIds = ref<Set<string>>(new Set())
+
+function toggleCombo(comboId: string): void {
+  const next = new Set(expandedComboIds.value)
+  if (!next.delete(comboId)) next.add(comboId)
+  expandedComboIds.value = next
+}
+
+/** Menge am eigenen Platz ohne die Teile, die im Baum schon bei ihrer Kombi stehen. */
+function withoutComboParts(item: StorageSlotContent): StorageSlotContent {
+  if (item.material_id !== props.materialId || item.container_batch_id) return item
+  const inCombos = materialStockPlaces(materialStorageContext.value)
+    .filter((p) => p.combo && comboRowById.value.has(p.combo.id) && p.batchId === item.batch_id && !p.containerBatchId)
+    .reduce((sum, p) => sum + p.qty, 0)
+  return inCombos ? { ...item, qty: item.qty - inCombos } : item
+}
 
 function formatComboLocationLine(loc: MaterialStorageLocationRow): string {
   const parts: string[] = []
@@ -802,6 +905,7 @@ function filterSlotContentsForOverview(items: StorageSlotContent[]): StorageSlot
     if (byContainer) {
       return (item.container_batch_id || '') === byContainer
     }
+    if (byMaterial && comboRowById.value.has(item.material_id)) return matchesSearch(item)
     if (byMaterial && item.material_id !== byMaterial) {
       const linked = (embeddedMaterialMeta.value?.linkedContainerBatchId || '').trim()
       if (
@@ -832,7 +936,9 @@ function filterSlotContentsForOverview(items: StorageSlotContent[]): StorageSlot
       continue
     }
     if (hideBatchIds.has(item.batch_id)) continue
-    if (standaloneVisible(item)) out.push(item)
+    if (!standaloneVisible(item)) continue
+    const own = withoutComboParts(item)
+    if (own.qty > 0 || item.qty <= 0) out.push(own)
   }
   return out
 }
@@ -1173,12 +1279,15 @@ async function loadPhysicalComboShellContexts() {
     return
   }
   const next = new Map<string, PhysicalComboShellContext>()
+  const componentsByParent = new Map<string, ComboComponent[]>()
   const seenParents = new Set<string>()
   for (const block of blocks) {
     const pid = block.parent_material_id
     if (!pid || seenParents.has(pid)) continue
     seenParents.add(pid)
     try {
+      const components = await getComboComponents(pid)
+      componentsByParent.set(pid, components)
       const linkedFromApi = (block.parent_linked_container_batch_id || '').trim()
       let linked = linkedFromApi
       let parentName = block.parent_name
@@ -1189,10 +1298,7 @@ async function loadPhysicalComboShellContexts() {
       }
       if (!linked) continue
       if (next.has(linked)) continue
-      const [components, storedQtyByMaterialId] = await Promise.all([
-        getComboComponents(pid),
-        fetchStoredQtyByMaterialForContainerBatch(linked),
-      ])
+      const storedQtyByMaterialId = await fetchStoredQtyByMaterialForContainerBatch(linked)
       next.set(linked, {
         parentMaterialId: pid,
         parentName,
@@ -1205,9 +1311,11 @@ async function loadPhysicalComboShellContexts() {
     }
   }
   physicalComboShellByContainerBatch.value = next
+  comboComponentsByParent.value = componentsByParent
 }
 
 async function loadMaterialStorageContext() {
+  expandedComboIds.value = new Set()
   const mid = (props.materialId || '').trim()
   if (!mid || !props.departmentId || (props.containerBatchId || '').trim()) {
     materialStorageContext.value = null
@@ -1620,6 +1728,16 @@ watch(
   },
   { immediate: true }
 )
+// Regale mit einer Kombi dieses Artikels aufklappen, auch wenn sie an einem anderen Standort stehen
+watch([overview, comboRowById], () => {
+  for (const location of locationNodes.value) {
+    for (const rack of location.racks) {
+      if (!rack.slots.some((slot) => slot.contents.some((item) => comboRowById.value.has(item.material_id)))) continue
+      expandedLocations.value = new Set(expandedLocations.value).add(location.id)
+      expandedRacks.value = new Set(expandedRacks.value).add(rack.id)
+    }
+  }
+})
 watch(() => props.departmentId, () => { load() }, { immediate: true })
 onMounted(() => { load() })
 </script>
@@ -1982,6 +2100,10 @@ onMounted(() => { load() })
 
 .container-contents-body .container-preview-line {
   padding-left: 0;
+}
+
+.combo-line--current .container-article {
+  font-weight: 600;
 }
 
 .container-composition-note {

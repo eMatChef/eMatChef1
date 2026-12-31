@@ -42,9 +42,11 @@ export interface AdminUserDetail {
   admin_capabilities_stored: AdminCapabilities | null
   /** Recht «Hilfe bearbeiten» (`ROLE_HELPEDITOR`). */
   help_editor?: boolean
-  /** Freigabe «Etikettenservice» (`ROLE_LABELSERVICE`). */
-  label_service?: boolean
+  /** Freigabe «Etikettenservice»: alle Aufträge oder nur zugewiesene. */
+  label_service?: LabelServiceLevel
 }
+
+export type LabelServiceLevel = 'none' | 'assigned' | 'all'
 
 export interface AdminUserUpdatePayload {
   first_name: string | null
@@ -55,7 +57,7 @@ export interface AdminUserUpdatePayload {
   global_admin_role?: GlobalAdminRole
   admin_capabilities?: AdminCapabilities
   help_editor?: boolean
-  label_service?: boolean
+  label_service?: LabelServiceLevel
   memberships: Array<{
     department_id: string
     /** Qualifizierte Rolle (`dep-…`/`ga-…`) */

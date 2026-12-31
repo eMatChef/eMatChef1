@@ -19,6 +19,8 @@ abstract class AbstractLogEntry
     public const ACTOR_CRON = 'cron';
     public const ACTOR_IMPORT = 'import';
     public const ACTOR_GUEST = 'guest';
+    /** Etikettenservice von eMatChef, für das Department ohne Person */
+    public const ACTOR_LABEL_SERVICE = 'label_service';
 
     #[ORM\Id]
     #[ORM\Column(type: 'string', length: 25)]

@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Entity\MaterialItem;
 use App\Entity\MaterialMovement;
+use App\Service\Label\LabelOverviewService;
 use App\Service\Log\LogService;
 use App\Security\Permission\DepartmentPermission;
 use App\Service\BatchStorageMoveService;
@@ -63,6 +64,7 @@ class MaterialController extends AbstractController
         private MaterialStockService $stock,
         private BatchStorageMoveService $batchStorageMove,
         private PublicCodeBlockService $publicCodeBlocks,
+        private LabelOverviewService $labelOverview,
     ) {}
 
     /**
@@ -165,10 +167,12 @@ class MaterialController extends AbstractController
         // Offene Verlustmeldungen in einem Query laden
         $openLossData = $this->getOpenLossReportBreakdown($departmentId);
 
+        $labels = $this->labelOverview->materialLabels($departmentId);
+
         // Bestand für jedes Material berechnen
         $result = [];
         foreach ($materials as $material) {
-            $result[] = $this->serializeMaterial($material, false, $activityStockData, $comboStockData, $openLossData);
+            $result[] = $this->serializeMaterial($material, false, $activityStockData, $comboStockData, $openLossData) + ['labels' => $labels[$material->getId()] ?? null];
         }
 
         return new JsonResponse($result);
@@ -4868,6 +4872,13 @@ class MaterialController extends AbstractController
             
             // Batches
             $result['batches'] = [];
+            $stickers = $this->labelOverview->batchLabels((string) $material->getDepartmentId(), array_values(array_filter([
+                ...$batches->map(static fn (MaterialBatch $batch): ?string => $batch->getId())->toArray(),
+                $material->getLinkedContainerBatchId(),
+            ])));
+            if ($result['linked_container_batch'] !== null) {
+                $result['linked_container_batch']['sticker'] = $stickers[$material->getLinkedContainerBatchId()] ?? null;
+            }
             foreach ($batches as $batch) {
                 $batchPublicCodeEntry = $this->publicCodeService->getActiveBatchPublicCode((string) $batch->getId());
                 $batchPublicCode = $batchPublicCodeEntry?->getPublicCode();
@@ -4905,6 +4916,7 @@ class MaterialController extends AbstractController
                     'conversion_group_id' => $batch->getConversionGroupId(),
                     'public_code' => $batchPublicCode,
                     'public_url' => $batchPublicUrl,
+                    'sticker' => $stickers[$batch->getId()] ?? null,
                     'is_container' => $batch->getIsContainer(),
                     ...$this->batchOwnership->serialize($batch),
                 ];

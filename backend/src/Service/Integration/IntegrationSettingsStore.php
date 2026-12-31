@@ -71,6 +71,25 @@ final class IntegrationSettingsStore
         $this->writeFile($existing);
     }
 
+    /** Etikettenservice im Shop; ohne Eintrag eingeschaltet. */
+    public function isLabelServiceEnabled(): bool
+    {
+        return ($this->readFile()['label_service_enabled'] ?? true) !== false;
+    }
+
+    /** Hinweis im Shop, solange der Etikettenservice ausgeschaltet ist. */
+    public function getLabelServiceNote(): string
+    {
+        $note = $this->readFile()['label_service_note'] ?? '';
+
+        return \is_string($note) ? $note : '';
+    }
+
+    public function setLabelService(bool $enabled, string $note): void
+    {
+        $this->writeFile(['label_service_enabled' => $enabled, 'label_service_note' => $note, 'updated_at' => (new \DateTimeImmutable())->format(\DateTimeInterface::ATOM)] + ($this->readFile() ?? []));
+    }
+
     public function getAuthSessionLimitPerMinute(): int
     {
         $data = $this->readFile();

@@ -26,7 +26,7 @@ docker run -d --name "$BE" --network ematchef_default -p 8083:8081 -v "$ROOT/bac
   -e DATABASE_URL="$DB_URL" -e AUTH_COOKIE_SECURE=false -e AUTH_COOKIE_DOMAIN=.ematchef.test -e APP_ENV=dev -e TZ=UTC \
   -e JWT_PASSPHRASE=your-secret-passphrase-change-in-production \
   -e 'CORS_ALLOW_ORIGIN=^https?://(ematchef\.test|app\.ematchef\.test|localhost|127\.0\.0\.1)(:[0-9]+)?$' \
-  -e APP_FRONTEND_URL=http://app.ematchef.test:5199 ematchef-backend >/dev/null
+  -e APP_FRONTEND_URL=http://app.ematchef.test:5199 ematchef-backend php -S 0.0.0.0:8081 -t public public/router.php >/dev/null
 cd "$ROOT/frontend"
 VITE_API_PROXY_TARGET=http://127.0.0.1:8083 npx vite --port 5199 --host 0.0.0.0 >/dev/null 2>&1 &
 VITE_PID=$!

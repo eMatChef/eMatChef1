@@ -127,9 +127,10 @@
                 :hint="t('settings.adminUsers.fields.helpEditorHint')"
                 persistent-hint
               />
-              <ECheckbox
+              <ESelect
                 v-if="isSuperAdminEditor"
                 v-model="editForm.label_service"
+                :items="labelServiceItems"
                 :label="t('settings.adminUsers.fields.labelService')"
                 :hint="t('settings.adminUsers.fields.labelServiceHint')"
                 persistent-hint
@@ -235,6 +236,7 @@ import {
   getOrganisationsForAdmin,
   type AdminUserListItem,
   type DepartmentRole,
+  type LabelServiceLevel,
 } from '@/api/adminUsers'
 import { normalizeDeptRole, toRoleCode } from '@/utils/departmentMemberRoles'
 import DepartmentMembershipPicker from '@/components/admin/DepartmentMembershipPicker.vue'
@@ -276,7 +278,7 @@ interface EditForm {
   global_admin_role: GlobalAdminRole
   admin_capabilities: AdminCapabilities
   help_editor: boolean
-  label_service: boolean
+  label_service: LabelServiceLevel
   memberships: EditableMembership[]
 }
 
@@ -325,6 +327,7 @@ const roleSelectItems = computed(() =>
   roleOptions.map((role) => ({ title: role.label, value: role.value }))
 )
 
+const labelServiceItems = computed(() => (['none', 'assigned', 'all'] as const).map((value) => ({ value, title: t(`settings.adminUsers.fields.labelServiceLevels.${value}`) })))
 const stateSelectItems = [
   { title: 'active', value: 'active' },
   { title: 'inactive', value: 'inactive' },
@@ -447,7 +450,7 @@ async function openEditModal(userId: string) {
         normalizeAdminCapabilities(detail.admin_capabilities_stored ?? detail.admin_capabilities, globalRole)
       ),
       help_editor: detail.help_editor === true,
-      label_service: detail.label_service === true,
+      label_service: detail.label_service ?? 'none',
       memberships: detail.memberships.map((membership) => ({
         local_id: `${membership.department_id}-${Math.random().toString(36).slice(2, 8)}`,
         department_id: membership.department_id,

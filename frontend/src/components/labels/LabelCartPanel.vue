@@ -6,7 +6,7 @@
           <strong>{{ item.title }}</strong>
           <span class="muted">{{ [item.detail, productOf(item)?.name, t('namedLabels.preview')].filter(Boolean).join(' · ') }}</span>
         </button>
-        <ESelect :model-value="item.copies" :items="copyItems" :label="t('namedLabels.copies')" :disabled="busy" hide-details class="item__copies" @update:model-value="(copies: unknown) => change(item, Number(copies))" />
+        <ESelect :model-value="item.copies" :items="copyItems" :label="t('namedLabels.copies')" :disabled="busy || !cart.enabled" hide-details class="item__copies" @update:model-value="(copies: unknown) => change(item, Number(copies))" />
         <EButton variant="secondary" size="small" :disabled="busy" :aria-label="t('namedLabels.remove', { name: item.title })" @click="remove([item.id])">
           <v-icon icon="mdi-close" size="18" />
         </EButton>
@@ -18,7 +18,7 @@
           <span v-if="blank.price_cents !== null" class="muted">{{ [t('namedLabels.tabs.blank'), t('labelShop.quantityOption', { quantity: blank.quantity, price: formatCents(blank.price_cents) }), blank.copies > 1 ? t('labelShop.copiesMany', { copies: blank.copies }) : ''].filter(Boolean).join(' · ') }}</span>
           <span v-else class="warning">{{ t('shopCart.problem.gone') }}</span>
         </div>
-        <ESelect v-if="blank.price_cents !== null" :model-value="blank.quantity" :items="quantityItems(blank)" :label="t('labelShop.quantity')" :disabled="busy" hide-details class="item__copies" @update:model-value="(quantity: unknown) => changeBlank(blank, Number(quantity))" />
+        <ESelect v-if="blank.price_cents !== null" :model-value="blank.quantity" :items="quantityItems(blank)" :label="t('labelShop.quantity')" :disabled="busy || !cart.enabled" hide-details class="item__copies" @update:model-value="(quantity: unknown) => changeBlank(blank, Number(quantity))" />
         <EButton variant="secondary" size="small" :disabled="busy" :aria-label="t('namedLabels.remove', { name: blank.name || t('shopCart.unknown') })" @click="run(() => removeFromShopCart(departmentId, [blank.id]))">
           <v-icon icon="mdi-close" size="18" />
         </EButton>

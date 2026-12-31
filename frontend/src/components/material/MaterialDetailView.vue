@@ -33,15 +33,17 @@
             class="header-linked-qr"
             :title="t('components.materialDetail.qrTitleLinkedCombo')"
           >
-            <PublicQrTag
-              :url="linkedContainerQrBatch?.public_url"
-              :code="linkedContainerQrBatch?.public_code"
-              :size="40"
-              :clickable="true"
-              :image-label="linkedContainerQrBatch?.material_name || material.name"
-              :image-entity-id="linkedContainerQrBatch?.id"
-              @activate="openLinkedContainerQrModal"
-            />
+            <LabelBadge outside :labels="stickerCounts(linkedContainerQrBatch?.sticker)">
+              <PublicQrTag
+                :url="linkedContainerQrBatch?.public_url"
+                :code="linkedContainerQrBatch?.public_code"
+                :size="40"
+                :clickable="true"
+                :image-label="linkedContainerQrBatch?.material_name || material.name"
+                :image-entity-id="linkedContainerQrBatch?.id"
+                @activate="openLinkedContainerQrModal"
+              />
+            </LabelBadge>
             <EButton
               variant="secondary"
               size="small"
@@ -247,22 +249,24 @@
                   <button type="button" class="btn-primary btn-sm" @click="handleQrPrintAllFromPanel">
                     {{ t('common.print') }}
                   </button>
-                  <button v-if="can(DepartmentPermission.SUPPLIER_SHOP_USE, departmentId)" type="button" class="btn-outline btn-sm" @click="labelOrderOpen = true">
+                  <button v-if="canOrderLabels" type="button" class="btn-outline btn-sm" @click="labelOrderOpen = true">
                     {{ t('namedLabels.order') }}
                   </button>
                 </div>
                 <PrintCartQueueHint class="qr-panel-queue" />
                 <ul v-if="printableQrRows.length" class="stock-qr-batch-list">
                   <li v-for="batch in printableQrRows" :key="batch.id" class="stock-qr-batch-row">
-                    <PublicQrTag
-                      :url="batch.public_url"
-                      :code="batch.public_code"
-                      :size="48"
-                      :clickable="true"
-                      :image-label="material.name"
-                      :image-entity-id="batch.id"
-                      @activate="openQrActionModalForBatch(batch)"
-                    />
+                    <LabelBadge outside :labels="stickerCounts(batch.sticker)">
+                      <PublicQrTag
+                        :url="batch.public_url"
+                        :code="batch.public_code"
+                        :size="48"
+                        :clickable="true"
+                        :image-label="material.name"
+                        :image-entity-id="batch.id"
+                        @activate="openQrActionModalForBatch(batch)"
+                      />
+                    </LabelBadge>
                     <span class="stock-qr-batch-label">{{ batchPrintLine(batch) }}</span>
                     <button type="button" class="btn-outline btn-sm" @click="openQrActionModalForBatch(batch)">
                       {{ t('common.actions') }}
@@ -714,22 +718,24 @@
                   <button type="button" class="btn-primary btn-sm" @click="handleQrPrintAllFromPanel">
                     {{ t('common.print') }}
                   </button>
-                  <button v-if="can(DepartmentPermission.SUPPLIER_SHOP_USE, departmentId)" type="button" class="btn-outline btn-sm" @click="labelOrderOpen = true">
+                  <button v-if="canOrderLabels" type="button" class="btn-outline btn-sm" @click="labelOrderOpen = true">
                     {{ t('namedLabels.order') }}
                   </button>
                 </div>
                 <PrintCartQueueHint class="qr-panel-queue" />
                 <ul v-if="printableQrRows.length" class="stock-qr-batch-list">
                   <li v-for="batch in printableQrRows" :key="batch.id" class="stock-qr-batch-row">
-                    <PublicQrTag
-                      :url="batch.public_url"
-                      :code="batch.public_code"
-                      :size="48"
-                      :clickable="true"
-                      :image-label="material.name"
-                      :image-entity-id="batch.id"
-                      @activate="openQrActionModalForBatch(batch)"
-                    />
+                    <LabelBadge outside :labels="stickerCounts(batch.sticker)">
+                      <PublicQrTag
+                        :url="batch.public_url"
+                        :code="batch.public_code"
+                        :size="48"
+                        :clickable="true"
+                        :image-label="material.name"
+                        :image-entity-id="batch.id"
+                        @activate="openQrActionModalForBatch(batch)"
+                      />
+                    </LabelBadge>
                     <span class="stock-qr-batch-label">{{ batchPrintLine(batch) }}</span>
                     <button type="button" class="btn-outline btn-sm" @click="openQrActionModalForBatch(batch)">
                       {{ t('common.actions') }}
@@ -799,28 +805,6 @@
                   <span class="stock-label">{{ t('components.materialDetail.stockLabelInCombos') }}</span>
                 </div>
               </div>
-              <div
-                v-if="material.combo_allocations && material.combo_allocations.length > 0"
-                class="combo-allocation-breakdown"
-              >
-                <p class="combo-allocation-breakdown-title">{{ t('components.materialDetail.stockComboBreakdownTitle') }}</p>
-                <p class="combo-allocation-breakdown-explain">{{ t('components.materialDetail.stockComboBreakdownExplain') }}</p>
-                <ul class="combo-allocation-breakdown-list">
-                  <li v-for="row in material.combo_allocations" :key="row.parent_material_id">
-                    <router-link
-                      class="combo-allocation-link"
-                      :to="`/${departmentId}/dep/materials/${row.parent_material_id}`"
-                    >
-                      {{ row.parent_name }}
-                    </router-link>
-                    <span class="combo-allocation-qty">{{ t('settings.storage.overviewLineQty', { qty: row.qty }) }}</span>
-                  </li>
-                </ul>
-                <p v-if="(material.free_stock ?? 0) > 0" class="combo-allocation-free">
-                  {{ t('components.materialDetail.stockComboBreakdownFree', { n: material.free_stock }) }}
-                </p>
-              </div>
-
               <p
                 v-if="(material.issued_out ?? 0) > 0 && activeBatches.length > 0"
                 class="stock-location-issued-hint"
@@ -864,6 +848,17 @@
                   {{ t('components.materialDetail.emptyAddFirstBatch') }}
                 </button>
               </div>
+              <p v-for="place in unassignedComboPlaces" :key="place.combo!.id" class="combo-unassigned-hint">
+                <i18n-t keypath="components.materialDetail.stockComboUnassigned" scope="global">
+                  <template #qty>{{ place.qty }}</template>
+                  <template #combo>
+                    <router-link
+                      class="combo-allocation-link"
+                      :to="`/${departmentId}/dep/materials/${place.combo!.id}`"
+                    >{{ place.combo!.name }}</router-link>
+                  </template>
+                </i18n-t>
+              </p>
             </div>
           </section>
           </v-tabs-window-item>
@@ -2485,9 +2480,18 @@
       :label="qrActionLabel"
       :code="qrActionCode"
       :url="qrActionUrl"
+      :print-text="t('batchLabel.print')"
       @close="closeQrActionModal"
       @print="handleQrPrint"
-    />
+    >
+      <BatchLabelPanel
+        :department-id="departmentId"
+        :sticker="qrActionBatch?.sticker"
+      />
+      <template #actions>
+        <BatchLabelOrder :key="qrActionEntityId" :department-id="departmentId" :batch-id="qrActionEntityId" :sticker="qrActionBatch?.sticker" />
+      </template>
+    </PublicQrActionModal>
     <LabelOrderDialog v-if="labelOrderOpen" v-model="labelOrderOpen" :department-id="departmentId" :match="isLabelObject" />
 
   </div>
@@ -2520,6 +2524,7 @@ import {
   deleteRelatedAccessory,
   type RelatedAccessory,
   type DeleteComboComponentRequest,
+  stickerCounts,
   type Material,
   type MaterialBatch,
   type BatchStorageAllocation,
@@ -2620,10 +2625,14 @@ import ComboOptionsEditor from '@/components/material/ComboOptionsEditor.vue'
 import MaterialTypeToggles from '@/components/material/wizard/MaterialTypeToggles.vue'
 import CategoryAutocompleteInput from '@/components/common/CategoryAutocompleteInput.vue'
 import { createBasicMaterialLookupFetcher } from '@/composables/useMaterialLookup'
+import LabelBadge from '@/components/labels/LabelBadge.vue'
 import PublicQrTag from '@/components/common/PublicQrTag.vue'
 import PublicQrActionModal from '@/components/common/PublicQrActionModal.vue'
+import BatchLabelOrder from '@/components/material/BatchLabelOrder.vue'
+import BatchLabelPanel from '@/components/material/BatchLabelPanel.vue'
 import LabelOrderDialog from '@/components/labels/LabelOrderDialog.vue'
 import type { LabelObject } from '@/api/labelShop'
+import { useLabelOrdering } from '@/composables/useLabelOrdering'
 import { usePrintJob } from '@/composables/usePrintJob'
 import PrintCartQueueHint from '@/components/print/PrintCartQueueHint.vue'
 import type { PrintJobItem } from '@/print/printJob'
@@ -2753,6 +2762,7 @@ const canManageJsMaterial = computed(() => {
 const departmentRole = computed(() => String(authStore.currentDepartmentRole || 'u').toLowerCase())
 const isUserMaterialsBrowseOnly = computed(() => isDepartmentBasicMemberRole(departmentRole.value))
 const { can } = useDepartmentPermissions()
+const canOrderLabels = useLabelOrdering(() => props.departmentId)
 
 const canManageMaterials = computed(() =>
   ['mw', 'dc', 'matwart', 'depchef'].includes(departmentRole.value)
@@ -3338,6 +3348,8 @@ const containerBatches = ref<ContainerBatch[]>([])
 /** Für Lagerplatz-Spalte: direkte Zeilen + physische Kombi (Elternlager) */
 const materialStorageLocations = ref<MaterialStorageLocationsResponse | null>(null)
 const stockPlaces = computed(() => materialStockPlaces(materialStorageLocations.value))
+/** In einer Kombi, aber keiner Charge zugeordnet: lässt sich in der Spalte «Lagerplatz» nicht zeigen. */
+const unassignedComboPlaces = computed(() => stockPlaces.value.filter((place) => place.combo && !place.batchId))
 const categories = ref<Category[]>([])
 const isLoading = ref(true)
 const isSaving = ref(false)
@@ -4112,6 +4124,7 @@ const linkedContainerQrBatch = computed((): MaterialBatch | null => {
     serial_number: linked.serial_number,
     public_code: linked.public_code ?? null,
     public_url: linked.public_url ?? null,
+    sticker: linked.sticker,
   }
 })
 
@@ -6214,6 +6227,7 @@ function closeQrActionModal() {
 }
 
 const labelOrderOpen = ref(false)
+const qrActionBatch = computed(() => printableQrRows.value.find((batch) => batch.id === qrActionEntityId.value))
 const isLabelObject = (object: LabelObject) => object.entity_type === 'batch' && printableQrRows.value.some((batch) => batch.id === object.entity_id)
 
 function isCrateBatch(batchId: string): boolean {
@@ -6963,19 +6977,10 @@ onMounted(() => {
   color: #059669;
 }
 
-.combo-allocation-breakdown {
-  margin: 12px 0 16px;
-  padding: 10px 12px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-}
-
-.combo-allocation-breakdown-explain {
-  margin: -4px 0 8px;
-  font-size: 11px;
+.combo-unassigned-hint {
+  margin: 12px 0 0;
+  font-size: 13px;
   color: #6b7280;
-  line-height: 1.35;
 }
 
 .stock-location-issued-hint {
@@ -6989,31 +6994,6 @@ onMounted(() => {
   border-radius: 8px;
 }
 
-.combo-allocation-breakdown-title {
-  margin: 0 0 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: #475569;
-}
-
-.combo-allocation-breakdown-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.combo-allocation-breakdown-list li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 13px;
-}
-
 .combo-allocation-link {
   color: #2563eb;
   font-weight: 500;
@@ -7022,17 +7002,6 @@ onMounted(() => {
 
 .combo-allocation-link:hover {
   text-decoration: underline;
-}
-
-.combo-allocation-qty {
-  color: #6b7280;
-  font-size: 12px;
-}
-
-.combo-allocation-free {
-  margin: 8px 0 0;
-  font-size: 12px;
-  color: #6b7280;
 }
 
 .stock-stat.combo-alloc-stat .stock-number {

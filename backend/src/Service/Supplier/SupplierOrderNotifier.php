@@ -62,7 +62,7 @@ class SupplierOrderNotifier
                 return;
             }
             foreach ($this->companyRecipients($company) as $email => $user) {
-                $this->mail($order, $event, $company, (string) $email, $user, '/supplier/' . $company->getId() . '/orders');
+                $this->mail($order, $event, $company, (string) $email, $user, '/supplier/' . $company->getId() . '/orders?order=' . $order->getId());
             }
         });
     }
@@ -83,7 +83,7 @@ class SupplierOrderNotifier
             $membership = $this->entityManager->getRepository(Membership::class)->findOneBy(['userId' => $buyer->getId(), 'departmentId' => $department->getId()]);
             $email = $membership !== null ? $this->notificationEmails->effectiveEmail($membership) : (string) $buyer->getProfile()?->getEmail();
             if ($email !== '') {
-                $this->mail($order, $event, $company, $email, $buyer, '/shop?area=suppliers&tab=orders&department=' . $department->getId());
+                $this->mail($order, $event, $company, $email, $buyer, '/shop/orders?department=' . $department->getId() . '&order=' . $order->getId());
             }
         });
     }
@@ -106,7 +106,7 @@ class SupplierOrderNotifier
         $row->setSubject($texts['title']);
         $row->setBody($texts['text'] . ($order->getReply() !== null ? "\n\n" . $order->getReply() : ''));
         $row->setSourceRefId($order->getId());
-        $row->setPayload(['sender_name' => $company->getName()]);
+        $row->setPayload(['sender_name' => $company->getName(), 'event' => $event]);
         $this->entityManager->persist($row);
         $this->entityManager->flush();
     }
