@@ -29,5 +29,6 @@ Verantwortung und Grenzen · Ablauf · Datenmodell, Services, API, Frontend · V
 | 13 | [Firmenportal](./13_Firmenportal.md) | erstellt |
 | 14 | [Drucken](./14_Drucken.md) | Umbau weitgehend umgesetzt, Sammeldruck und Druckprogramm offen |
 | 15 | [Etikettenservice und RFID](./15_Etikettenservice-und-RFID.md) | Konzept, geplant |
+| 16 | [Systemmonitoring](./16_Systemmonitoring.md) | Ansicht im Superadmin umgesetzt, Grenzwerte bearbeiten geplant |
 
 Pfade sind relativ zum Repository-Root.

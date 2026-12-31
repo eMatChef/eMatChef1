@@ -69,6 +69,7 @@ export const HELP_PAGES: Record<string, HelpPage> = {
   AdminSecurityMonitoring: { area: 'admin' },
   AdminSecurityMonitoringAlerts: { area: 'admin' },
   AdminSecurityMonitoringSettings: { area: 'admin' },
+  AdminSystemMonitoring: { area: 'admin' },
   AdminSettingsOrganisations: { area: 'admin' },
   AdminSettingsDepartments: { area: 'admin' },
   AdminSettingsUsers: { area: 'admin' },

@@ -68,6 +68,8 @@ services:
       API_DOCS_ENABLED: "${API_DOCS_ENABLED:-0}"
       # Lokal Registrierung ohne Turnstile testen: 1 (Produktion nie)
       TURNSTILE_SKIP_VERIFY: "${TURNSTILE_SKIP_VERIFY:-0}"
+      # Systemmonitoring (Superadmin): Prometheus im privaten Netz, per Repo-Root-.env. Leer = nicht eingerichtet.
+      SYSTEM_MONITORING_PROMETHEUS_URL: "${SYSTEM_MONITORING_PROMETHEUS_URL:-}"
       # OAuth-Clientdaten in backend/.env.local (nicht hier, sonst leere Compose-Env überschreibt).
       # E-Mail: MAILER_DSN in backend/.env.local (siehe backend/.env.local.example).
       # MAILER_DSN/MAILER_FROM nicht in environment setzen — sonst überschreibt Container-Env die .env.local.

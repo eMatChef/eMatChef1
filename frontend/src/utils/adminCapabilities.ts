@@ -10,6 +10,8 @@ export interface AdminCapabilities {
   integrations: { manage: boolean }
   system_jobs: { view: boolean }
   global_addresses: { manage: boolean }
+  /** Nur Superadmins, deshalb nicht in ADMIN_CAPABILITY_GROUPS */
+  system_monitoring: { view: boolean; manage: boolean }
   scope: { organisation_ids: string[]; department_root_ids: string[] }
 }
 
@@ -66,6 +68,7 @@ export function emptyAdminCapabilities(): AdminCapabilities {
     integrations: { manage: false },
     system_jobs: { view: false },
     global_addresses: { manage: false },
+    system_monitoring: { view: false, manage: false },
     scope: { organisation_ids: [], department_root_ids: [] },
   }
 }
@@ -117,6 +120,7 @@ export function cloneAdminCapabilities(caps: AdminCapabilities): AdminCapabiliti
     integrations: { ...caps.integrations },
     system_jobs: { ...caps.system_jobs },
     global_addresses: { ...caps.global_addresses },
+    system_monitoring: { ...caps.system_monitoring },
     scope: {
       organisation_ids: [...caps.scope.organisation_ids],
       department_root_ids: [...caps.scope.department_root_ids],
@@ -211,6 +215,7 @@ export function normalizeAdminCapabilities(raw: unknown, globalRole: GlobalAdmin
     integrations: { ...defaults.integrations, ...(input.integrations || {}) },
     system_jobs: { ...defaults.system_jobs, ...(input.system_jobs || {}) },
     global_addresses: { ...defaults.global_addresses, ...(input.global_addresses || {}) },
+    system_monitoring: { ...defaults.system_monitoring, ...(input.system_monitoring || {}) },
     scope: {
       organisation_ids: Array.isArray(input.scope?.organisation_ids)
         ? input.scope!.organisation_ids.map(String)
