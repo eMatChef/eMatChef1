@@ -57,7 +57,7 @@ final class GrossanlassChargeMovementService
     }
 
     /**
-     * API: Bewegung an einer Charge buchen. Heute nur `received`.
+     * API: Wareneingang oder dessen Gegenbuchung an einer Charge buchen.
      *
      * @param array<string, mixed> $data
      * @return array<string, mixed>
@@ -74,7 +74,7 @@ final class GrossanlassChargeMovementService
             throw new \InvalidArgumentException('Ungültige Bewegungsart');
         }
         if (!in_array($kind, DepartmentGrossanlassChargeMovement::BOOKABLE_KINDS, true)) {
-            throw new \InvalidArgumentException('Diese Bewegungsart ist noch nicht verfügbar');
+            throw new \InvalidArgumentException('Diese Bewegungsart wird im Rückbau gebucht');
         }
 
         $placeId = trim((string) ($data['place_id'] ?? ''));
@@ -426,6 +426,64 @@ final class GrossanlassChargeMovementService
     }
 
     /**
+     * Gebuchte Menge je Zusage und Bewegungsart.
+     *
+     * @param list<string> $commitmentIds
+     * @return array<string, array<string, int>>
+     */
+    public function sums(array $commitmentIds): array
+    {
+        if ($commitmentIds === []) {
+            return [];
+        }
+        $out = [];
+        foreach ($this->entityManager->createQuery('SELECT m.commitmentId AS id, m.kind AS kind, SUM(m.quantity) AS qty FROM ' . DepartmentGrossanlassChargeMovement::class . ' m WHERE m.commitmentId IN (:ids) GROUP BY m.commitmentId, m.kind')
+            ->setParameter('ids', $commitmentIds)->getArrayResult() as $row) {
+            $out[$row['id']][$row['kind']] = (int) $row['qty'];
+        }
+
+        return $out;
+    }
+
+    /** @param array<string, int> $sums Mengen einer Zusage aus {@see sums()} */
+    public static function inWorkshop(array $sums): int
+    {
+        return max(0, ($sums[DepartmentGrossanlassChargeMovement::KIND_TO_WORKSHOP] ?? 0) - ($sums[DepartmentGrossanlassChargeMovement::KIND_FROM_WORKSHOP] ?? 0));
+    }
+
+    /**
+     * Endgültig weg: zurückgegeben, verkauft, entsorgt, verbraucht, verloren oder übergeben.
+     *
+     * @param array<string, int> $sums Mengen einer Zusage aus {@see sums()}
+     */
+    public static function gone(array $sums): int
+    {
+        return array_sum(array_intersect_key($sums, array_flip(GrossanlassStockService::OUTGOING)));
+    }
+
+    /**
+     * Menge je Einsatz, über die bei der Rücknahme schon entschieden ist.
+     *
+     * @param array{departmentId?: string, commitmentId?: string, einsatzId?: string} $criteria
+     * @return array<string, int>
+     */
+    public function takenBack(array $criteria): array
+    {
+        $query = $this->entityManager->createQueryBuilder()
+            ->select('m.einsatzId AS id', 'SUM(m.quantity) AS qty')
+            ->from(DepartmentGrossanlassChargeMovement::class, 'm')
+            ->where('m.einsatzId IS NOT NULL')
+            ->andWhere('m.kind IN (:kinds)')
+            ->setParameter('kinds', DepartmentGrossanlassChargeMovement::TAKEN_BACK)
+            ->groupBy('m.einsatzId');
+        foreach ($criteria as $field => $value) {
+            $query->andWhere("m.$field = :$field")->setParameter($field, $value);
+        }
+
+        return array_map(intval(...), array_column($query->getQuery()->getArrayResult(), 'qty', 'id'));
+    }
+
+    /**
      * Kauf-Charge einer Bestellung (eine Charge je Bestellung).
      */
     public function buyChargeForOrder(ActivityGrossanlassProcurementOrder $order): ?DepartmentGrossanlassCommitment
@@ -555,7 +613,7 @@ final class GrossanlassChargeMovementService
         ];
     }
 
-    private function resolveStoragePlace(Department $department, string $placeId): DepartmentGrossanlassPlace
+    public function resolveStoragePlace(Department $department, string $placeId): DepartmentGrossanlassPlace
     {
         $place = $this->entityManager->getRepository(DepartmentGrossanlassPlace::class)->find($placeId);
         if (!$place instanceof DepartmentGrossanlassPlace

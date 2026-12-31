@@ -125,7 +125,7 @@ final class GrossanlassSetupIntegrationTest extends TestCase
             } finally {
                 $conn->rollBack();
             }
-        }, $url, [GrossanlassSetupService::class, GrossanlassAccessService::class, AdminCapabilityChecker::class, GrossanlassPlanungService::class, GrossanlassGmailAccountService::class, GrossanlassInquiryService::class, GrossanlassClosureService::class, GrossanlassExportService::class, GrossanlassOfferService::class, \App\Service\Grossanlass\GrossanlassDispatchService::class, \App\Service\Grossanlass\GrossanlassProcurementService::class, \App\Service\Grossanlass\GrossanlassCommitmentService::class, \App\Service\Grossanlass\GrossanlassHelperPoolService::class, \App\Service\Grossanlass\GrossanlassChargeMovementService::class, \App\Service\Grossanlass\GrossanlassPlaceService::class, \App\Service\Grossanlass\GrossanlassWorkshopCaseService::class, \App\Service\Grossanlass\GrossanlassReportService::class, \App\Service\Grossanlass\Report\GrossanlassReportFileService::class, \App\Service\Media\DepartmentMediaBrowserService::class]);
+        }, $url, [GrossanlassSetupService::class, GrossanlassAccessService::class, AdminCapabilityChecker::class, GrossanlassPlanungService::class, GrossanlassGmailAccountService::class, GrossanlassInquiryService::class, GrossanlassClosureService::class, GrossanlassExportService::class, GrossanlassOfferService::class, \App\Service\Grossanlass\GrossanlassDispatchService::class, \App\Service\Grossanlass\GrossanlassProcurementService::class, \App\Service\Grossanlass\GrossanlassCommitmentService::class, \App\Service\Grossanlass\GrossanlassHelperPoolService::class, \App\Service\Grossanlass\GrossanlassChargeMovementService::class, \App\Service\Grossanlass\GrossanlassTeardownService::class, \App\Service\Grossanlass\GrossanlassUebersichtService::class, \App\Service\Grossanlass\GrossanlassAvailabilityService::class, \App\Service\Grossanlass\GrossanlassPlaceService::class, \App\Service\Grossanlass\GrossanlassWorkshopCaseService::class, \App\Service\Grossanlass\GrossanlassReportService::class, \App\Service\Grossanlass\Report\GrossanlassReportFileService::class, \App\Service\Media\DepartmentMediaBrowserService::class]);
     }
 
     public static function gaId(): string
@@ -850,6 +850,86 @@ final class GrossanlassSetupIntegrationTest extends TestCase
             } catch (\InvalidArgumentException $e) {
                 self::assertStringContainsString('nur 3 an Lager, 4 nötig', $e->getMessage());
             }
+        });
+    }
+
+    public function testTeardownSplitsAQuantityOverSeveralWays(): void
+    {
+        $this->withDb(function (object $c): void {
+            $teardown = $c->svc(\App\Service\Grossanlass\GrossanlassTeardownService::class);
+            $overview = $c->svc(\App\Service\Grossanlass\GrossanlassUebersichtService::class);
+            $availability = $c->svc(\App\Service\Grossanlass\GrossanlassAvailabilityService::class);
+            $create = $c->svc(GrossanlassCommitmentService::class);
+            $receive = function (string $name, string $origin, int $qty) use ($c, $create): string {
+                $id = $create->create($c->dept(), $c->user('usetmw000001'), ['name' => $name, 'source' => 'Zelt AG', 'origin' => $origin, 'quantity' => $qty])['id'];
+                $c->svc(GrossanlassChargeMovementService::class)->recordReceived($c->em->find(DepartmentGrossanlassCommitment::class, $id), $qty, $c->user('usetmw000001'));
+
+                return $id;
+            };
+            $issue = function (string $id, int $qty) use ($c, $overview): string {
+                $overview->createEinsatz($c->dept(), $c->user('usetmw000001'), ['commitment_id' => $id, 'qty' => $qty, 'from' => '2027-05-01T08:00:00', 'to' => '2027-05-02T08:00:00', 'who' => 'Bar West']);
+                $einsatz = (string) $c->conn->fetchOne("SELECT id FROM department_grossanlass_einsatz WHERE commitment_id = ? AND status = 'planned'", [$id]);
+                $overview->issueEinsatz($c->dept(), $c->user('usetmw000001'), $einsatz, []);
+
+                return $einsatz;
+            };
+            $open = static function (array $result, string $id): array {
+                $rows = array_filter($result['items'], static fn (array $r): bool => $r['commitment_id'] === $id);
+
+                return array_column($rows, 'open', 'source');
+            };
+            $book = fn (string $user, string $id, string $source, array $parts, ?string $einsatz = null): array => $teardown->book($c->dept(), $c->user($user), $id, ['source' => $source, 'einsatz_id' => $einsatz, 'parts' => $parts]);
+            $refused = function (string $message, callable $fn): void {
+                try {
+                    $fn();
+                } catch (\InvalidArgumentException|\RuntimeException $e) {
+                    self::assertStringContainsString($message, $e->getMessage());
+
+                    return;
+                }
+                self::fail('Erwartet: ' . $message);
+            };
+            $kinds = fn (string $id): array => $c->conn->fetchAllKeyValue('SELECT m.kind, SUM(m.qty) FROM material_movement m JOIN department_grossanlass_commitment c ON c.material_batch_id = m.material_batch_id WHERE c.id = ? GROUP BY m.kind ORDER BY m.kind', [$id]);
+            $status = fn (string $einsatz): string => (string) $c->conn->fetchOne('SELECT status FROM department_grossanlass_einsatz WHERE id = ?', [$einsatz]);
+
+            $boards = $receive('Bretter', 'buy', 10);
+            $einsatz = $issue($boards, 8);
+            self::assertSame(['einsatz' => 8, 'store' => 2], $open($teardown->overview($c->dept(), $c->user('usetmw000001')), $boards));
+
+            // Regeln: Grund, Menge, Rolle, Eigentum
+            $refused('Grund', fn () => $book('usetmw000001', $boards, 'einsatz', [['kind' => 'lost', 'quantity' => 1]], $einsatz));
+            $refused('nur noch 8 offen', fn () => $book('usetmw000001', $boards, 'einsatz', [['kind' => 'returned_to_store', 'quantity' => 9]], $einsatz));
+            $refused('nicht erlaubt', fn () => $book('usetlw000001', $boards, 'einsatz', [['kind' => 'disposed', 'quantity' => 1, 'note' => 'morsch']], $einsatz));
+            $refused('nicht erlaubt', fn () => $book('usetmw000001', $boards, 'einsatz', [['kind' => 'returned_to_owner', 'quantity' => 1]], $einsatz));
+            $refused('Keine Berechtigung', fn () => $book('usethelp0001', $boards, 'einsatz', [['kind' => 'returned_to_store', 'quantity' => 1]], $einsatz));
+
+            // Eine Menge auf mehrere Wege: der Rest bleibt beim Einsatz offen
+            $after = $book('usetmw000001', $boards, 'einsatz', [
+                ['kind' => 'returned_to_store', 'quantity' => 2], ['kind' => 'to_workshop', 'quantity' => 2],
+                ['kind' => 'lost', 'quantity' => 1, 'note' => 'nicht gefunden'], ['kind' => 'disposed', 'quantity' => 1, 'note' => 'zersägt'],
+            ], $einsatz);
+            self::assertSame(['einsatz' => 2, 'workshop' => 2, 'store' => 4], $open($after, $boards));
+            self::assertSame(['disposed' => -1, 'lost' => -1, 'received' => 10], $kinds($boards));
+            self::assertStringContainsString('ausgegeben an: Bar West', (string) $c->conn->fetchOne("SELECT note FROM department_grossanlass_charge_movement WHERE kind = 'lost'"));
+            self::assertSame(6, $availability->physicalQuantity($c->em->find(DepartmentGrossanlassCommitment::class, $boards)));
+            $refused('schon Material zurückgenommen', fn () => $overview->updateEinsatz($c->dept(), $c->user('usetmw000001'), $einsatz, ['qty' => 9]));
+
+            // Rest über den Status zurückgenommen, Werkstatt teils zurück, teils entsorgt
+            $overview->updateEinsatz($c->dept(), $c->user('usetmw000001'), $einsatz, ['status' => 'returned']);
+            self::assertSame('returned', $status($einsatz));
+            $after = $book('usetmw000001', $boards, 'workshop', [['kind' => 'returned_to_store', 'quantity' => 1], ['kind' => 'disposed', 'quantity' => 1, 'note' => 'nicht reparierbar']]);
+            self::assertSame(['store' => 7], $open($after, $boards));
+            self::assertSame(7, $availability->physicalQuantity($c->em->find(DepartmentGrossanlassCommitment::class, $boards)));
+
+            // Geliehenes geht zum Eigentümer; erst wenn nichts mehr da ist, gilt die Zusage als zurückgegeben
+            $tent = $receive('Festzelt', 'loan', 3);
+            $einsatz = $issue($tent, 3);
+            $returned = fn (): bool => (bool) $c->conn->fetchOne('SELECT returned_to_firm FROM department_grossanlass_commitment WHERE id = ?', [$tent]);
+            $refused('nicht erlaubt', fn () => $book('usetmw000001', $tent, 'einsatz', [['kind' => 'disposed', 'quantity' => 1, 'note' => 'x']], $einsatz));
+            $book('usetlw000001', $tent, 'einsatz', [['kind' => 'returned_to_owner', 'quantity' => 2], ['kind' => 'returned_to_store', 'quantity' => 1]], $einsatz);
+            self::assertSame(['returned', false], [$status($einsatz), $returned()]);
+            self::assertSame([], $open($book('usetmw000001', $tent, 'store', [['kind' => 'returned_to_owner', 'quantity' => 1]]), $tent));
+            self::assertSame([true, ['received' => 3, 'returned_to_owner' => -3]], [$returned(), $kinds($tent)]);
         });
     }
 

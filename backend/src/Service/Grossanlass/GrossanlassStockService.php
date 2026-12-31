@@ -23,9 +23,8 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 final class GrossanlassStockService
 {
-    /** Bewegungen, die Material aus dem Bestand nehmen (alles ausser Eingang und dessen Gegenbuchung). */
-    private const OUTGOING = [
-        DepartmentGrossanlassChargeMovement::KIND_RETURNED_TO_STORE,
+    /** Bewegungen, die Material aus dem Bestand nehmen. Einlagern und Werkstatt ändern nur, wo es ist. */
+    public const OUTGOING = [
         DepartmentGrossanlassChargeMovement::KIND_RETURNED_TO_OWNER,
         DepartmentGrossanlassChargeMovement::KIND_SOLD_HANDOVER,
         DepartmentGrossanlassChargeMovement::KIND_DISPOSED,
@@ -42,12 +41,16 @@ final class GrossanlassStockService
         DepartmentGrossanlassCommitment::ORIGIN_DONATION => MaterialBatch::ORIGIN_DONATION,
     ];
 
-    /** Art der GA-Bewegung => Art und Vorzeichen im Bewegungsbuch. */
+    /** Art der GA-Bewegung => Art und Vorzeichen im Bewegungsbuch; was fehlt, ändert den Bestand nicht. */
     private const KINDS = [
         DepartmentGrossanlassChargeMovement::KIND_RECEIVED => [MaterialMovement::RECEIVED, 1],
         DepartmentGrossanlassChargeMovement::KIND_RECEIPT_REVERSED => [MaterialMovement::REVERSAL, -1],
         DepartmentGrossanlassChargeMovement::KIND_SOLD_HANDOVER => [MaterialMovement::SOLD, -1],
         DepartmentGrossanlassChargeMovement::KIND_HANDED_TO_ORGANISATION => [MaterialMovement::HANDED_OVER, -1],
+        DepartmentGrossanlassChargeMovement::KIND_RETURNED_TO_OWNER => [MaterialMovement::RETURNED_TO_OWNER, -1],
+        DepartmentGrossanlassChargeMovement::KIND_DISPOSED => [MaterialMovement::DISPOSED, -1],
+        DepartmentGrossanlassChargeMovement::KIND_CONSUMED => [MaterialMovement::CONSUMED, -1],
+        DepartmentGrossanlassChargeMovement::KIND_LOST => [MaterialMovement::LOST, -1],
     ];
 
     public function __construct(
@@ -127,6 +130,11 @@ final class GrossanlassStockService
     public function record(DepartmentGrossanlassChargeMovement $movement, ?string $salePrice = null): void
     {
         $commitment = $movement->getCommitment();
+        if (!isset(self::KINDS[$movement->getKind()])) {
+            $this->entityManager->persist($movement);
+
+            return;
+        }
         [$kind, $sign] = self::KINDS[$movement->getKind()];
         $batch = $commitment->getMaterialBatch() ?? $this->sync($commitment);
         if ($batch !== null && !$this->entityManager->getUnitOfWork()->isScheduledForInsert($batch)) {

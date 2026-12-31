@@ -10150,6 +10150,7 @@
         "lost": "Verlust",
         "found": "Wieder da",
         "handed_over": "An Organisation übergeben",
+        "returned_to_owner": "An Eigentümer zurück",
         "consumed": "Verbrauch",
         "disposed": "Entsorgung",
         "converted": "Aufgeteilt",
@@ -13739,158 +13740,59 @@
       }
     },
     "rueckbau": {
-      "prototype": "Prototyp · Demo-Daten",
-      "intro": "Nach dem Einsatz entscheiden: Was geschieht mit dem Material? Zurück ins Lager, weiterverwenden, verkaufen, an die Firma zurück, entsorgen oder in die Werkstatt.",
-      "cycle": {
-        "label": "Kreislauf",
-        "procurement": "Beschaffung / Offerte",
-        "planned": "Vorgesehener Verbleib",
-        "use": "Einsatz",
-        "teardown": "Rückbau",
-        "fate": "Verbleib",
-        "dispo": "ggf. Disposition",
-        "closed": "Abgeschlossen"
-      },
-      "kpi": {
-        "open": "Offene Positionen",
-        "done": "Erledigt",
-        "workshop": "Zur Werkstatt",
-        "returns": "Rückgaben Firma",
-        "progress": "Gesamtfortschritt {percent} %"
-      },
+      "intro": "Was ausgegeben ist, im Lager liegt oder in der Werkstatt steht. Bei der Rücknahme entscheidest du je Menge: einlagern, Werkstatt, an den Eigentümer zurück, verbraucht, verloren oder entsorgt.",
       "filter": {
-        "label": "Verbleib filtern",
-        "all": "Alle",
-        "lager": "Lager",
-        "reuse": "Weiterverwenden",
-        "sale": "Weiterverkauf",
-        "return": "Rückgabe",
-        "dispose": "Entsorgung"
+        "label": "Nach Standort filtern",
+        "einsatz": "Ausgegeben",
+        "store": "Im Lager",
+        "workshop": "Werkstatt",
+        "owner": "Zurück an Eigentümer"
       },
-      "fate": {
-        "lager": "Lager",
-        "reuse": "Weiterverwenden",
-        "sale": "Weiterverkauf",
-        "return": "Rückgabe Firma",
-        "dispose": "Entsorgung",
-        "workshop": "Werkstatt"
+      "source": {
+        "store": "Im Lager",
+        "workshop": "In der Werkstatt"
       },
-      "condition": {
-        "good": "Gut",
-        "used": "Gebraucht",
-        "damaged": "Beschädigt"
+      "way": {
+        "returned_to_store": "Einlagern",
+        "to_workshop": "In die Werkstatt",
+        "returned_to_owner": "An Eigentümer zurück",
+        "consumed": "Verbraucht",
+        "lost": "Verloren",
+        "disposed": "Entsorgt"
       },
-      "state": {
-        "done": "Erledigt",
-        "open": "Offen",
-        "warning": "Achtung"
-      },
-      "project": "Bauprojekt",
-      "projectTitle": "Rückbau · {name}",
-      "planned": "Vorgesehen",
-      "chosen": "Gewählt",
-      "deviates": "Weicht vom vorgesehenen Verbleib ab",
-      "transportSent": "Transport an Disposition",
       "openQty": "{n} von {total} offen",
-      "chooseFate": "Verbleib wählen",
-      "emptyTitle": "Nichts zurückzubauen",
-      "emptyText": "In dieser Ansicht gibt es keine Positionen.",
-      "plannedHint": "Aus Beschaffung/Offerte vorgesehen: {label}",
-      "legacyTitle": "Laufende Rückgaben (bestehend)",
+      "backAt": "zurück bis {when}",
+      "due": "Zurück an {owner} bis {date}",
+      "dueOpen": "Zurück an {owner}, ohne Termin",
+      "overdue": "Überfällig",
+      "resale": "Für den Weiterverkauf",
+      "takeBack": "Zurücknehmen",
+      "choose": "Weg wählen",
+      "offer": "Angebot anlegen",
+      "emptyTitle": "Nichts offen",
+      "emptyText": "In dieser Ansicht gibt es kein Material.",
+      "error": "Der Rückbau konnte nicht geladen oder gebucht werden",
       "decide": {
-        "title": "Verbleib für {name}",
-        "fate": "Verbleib",
+        "title": "Was geschieht mit «{name}»?",
+        "hint": "Menge auf einen oder mehrere Wege aufteilen. Was du nicht zuteilst, bleibt offen.",
+        "resaleHint": "Für den Verkauf zuerst einlagern, danach das Angebot anlegen.",
+        "reason": "Grund (Pflicht)",
+        "place": "Lagerort (freiwillig)",
+        "sum": "{sum} von {open} zugeteilt",
+        "confirm": "Buchen",
+        "saved": "Gebucht",
         "qty": "Menge",
-        "place": "Lagerort",
-        "targetProject": "Weiter verwenden in",
-        "createTransport": "Transportbedarf an Disposition erzeugen",
-        "price": "Preis pro Stück (CHF)",
-        "pickup": "Abholort",
-        "returnHint": "Geht an {firm}. Die Rückgabe wird unter «Rückgabe» gesammelt.",
-        "disposeRoute": "Entsorgungsweg",
-        "workshopHint": "Das Material wird zur Reparatur oder Prüfung in die Werkstatt gegeben.",
-        "asPlanned": "Wie vorgesehen",
-        "confirm": "Übernehmen",
-        "saved": "Verbleib gesetzt: {fate}",
-        "savedPlanned": "Wie vorgesehen übernommen"
-      },
-      "disposeRoute": {
-        "kehricht": "Kehricht",
-        "sperrgut": "Sperrgut",
-        "sondermuell": "Sondermüll",
-        "recycling": "Recycling / Holz"
-      },
-      "return": {
-        "title": "Rückgabe Firma",
-        "hint": "Sammeln, Menge und Zustand prüfen, Rückgabepack bilden, Label drucken und den Transport an die Disposition melden.",
-        "emptyTitle": "Keine offenen Rückgaben",
-        "emptyText": "Leihmaterial erscheint hier, sobald es zur Rückgabe vorgesehen ist.",
-        "open": "{n} offen",
-        "steps": {
-          "collect": "Sammeln / scannen",
-          "check": "Menge / Zustand prüfen",
-          "pack": "Rückgabepack",
-          "label": "Label drucken",
-          "transport": "Transport"
-        },
-        "next": {
-          "collect": "Alles gesammelt, weiter",
-          "check": "Geprüft, Pack bilden",
-          "pack": "Pack fertig, weiter",
-          "label": "Label gedruckt, weiter"
-        },
-        "scan": "Artikel scannen oder Namen eingeben",
-        "scanAction": "Scan (Demo)",
-        "scanned": "{name} gesammelt",
-        "notFound": "Nicht gefunden",
-        "checkNote": "Menge und Zustand prüfen, Abweichungen notieren.",
-        "packNote": "Rückgabepack {code} wird gebildet.",
-        "printLabel": "Label drucken",
-        "labelTitle": "Rückgabe {firm}",
-        "sendTransport": "Transportbedarf an Disposition senden",
-        "sent": "{firm}: Transport für {code} an Disposition gemeldet (Demo)",
-        "sentToast": "Transportbedarf an Disposition gemeldet (Demo)"
+        "targetProject": "Weiter verwenden in"
       },
       "sale": {
-        "stage": "{n} reservierte Stück direkt für die Käufer bereitstellen (nicht wieder einlagern)",
-        "confirmTitle": "Tatsächlicher Zustand je Menge",
-        "confirmHint": "Zustand bestätigen. Verkaufbar sind «gut» und «Gebrauchsspuren». Der Rest geht nicht in den Verkauf.",
-        "split": {"good": "Gut", "wear": "Gebrauchsspuren", "damaged": "Beschädigt", "notSellable": "Nicht mehr verkaufbar", "workshop": "Werkstatt"},
-        "splitSum": "Summe {sum} von {qty} · verkaufbar {sellable}",
-        "planned": "Geplant zum Verkauf: {planned}. Bereits reserviert: {reserved}.",
-        "warnReserved": "Achtung: Bestehende Reservierungen übersteigen die verkaufbare Menge.",
-        "warnDeviates": "Abweichung: geplant {planned}, verkaufbar {sellable}.",
-        "linkHint": "Angebote, Anfragen und die öffentliche Seite verwaltest du unter Material → Weiterverkauf.",
-        "openResale": "Zum Weiterverkauf",
-        "title": "Weiterverkauf",
-        "hint": "Verkaufbares Material mit Menge, Zustand, Preis und Abholort.",
-        "preview": "Vorschau qr.ematchef.ch",
-        "previewTitle": "Öffentliche Ansicht (Vorschau)",
-        "previewNote": "Vorschau einer späteren Ansicht für Abteilungen. Es gibt noch keinen Shop und kein Backend.",
         "department": "Abteilung",
-        "emptyTitle": "Nichts im Verkauf",
-        "emptyText": "Wähle bei einer Position den Verbleib «Weiterverkauf».",
-        "imagePlaceholder": "Bild folgt",
-        "available": "Verfügbar",
-        "reserved": "Reserviert",
-        "qtyLine": "{free} frei · {reserved} reserviert · {total} gesamt",
-        "qtyFree": "{n} frei",
-        "reserve": "Reservieren",
-        "reservations": "Reservierungen",
-        "assigned": "Abteilung zugewiesen",
-        "requestTransport": "Transport anfragen",
-        "transportSent": "Transport an Disposition",
-        "transportToast": "Transportbedarf an Disposition gemeldet (Demo)",
-        "reservedNote": "{qty} Stk für {department} reserviert."
-      },
-      "dispose": {
-        "title": "Entsorgung",
-        "hint": "Menge, Zustand und Entsorgungsweg festhalten und als erledigt markieren.",
-        "emptyTitle": "Nichts zu entsorgen",
-        "emptyText": "Hier erscheint Verbrauchsmaterial und Material mit Verbleib «Entsorgung».",
-        "markDone": "Entsorgt",
-        "done": "Erledigt",
-        "doneToast": "Entsorgung erledigt"
+        "split": {
+          "good": "Gut",
+          "wear": "Gebrauchsspuren",
+          "damaged": "Beschädigt",
+          "notSellable": "Nicht mehr verkaufbar",
+          "workshop": "Werkstatt"
+        }
       }
     },
     "dispo": {
@@ -14730,8 +14632,6 @@
       "colQty": "Menge",
       "colPlace": "Ort",
       "colRecipient": "Empfänger",
-      "colFirm": "Firma",
-      "colDue": "Rückgabe",
       "colStatus": "Status",
       "vehicleHint": "Fahrzeug — Chauffeur nötig",
       "place": {
@@ -14760,11 +14660,7 @@
         "anlass": "Anlass"
       },
       "qtyLine": "{n} Stk",
-      "returnIntro": "Leihgut zurück an die Firma — physisch, nicht der Einsatz-Balken.",
-      "returned": "Retour Firma",
-      "openReturn": "Offen",
-      "markReturned": "Zurückgegeben",
-      "returnedToast": "Als retour Firma gemerkt"
+      "returned": "Retour Firma"
     },
     "einstellungen": {
       "title": "Einstellungen",
@@ -17911,6 +17807,10 @@
             "flow": {
               "q": "In welcher Reihenfolge läuft das Material?",
               "a": "Wareneingang, Packen, Ausgabe, Rücknahme im Rückbau, danach Weiterverkauf."
+            },
+            "teardown": {
+              "q": "Wie nehme ich Material zurück?",
+              "a": "Unter Material, «Rückbau» siehst du, was ausgegeben ist, im Lager liegt oder in der Werkstatt steht. Wähle «Zurücknehmen» und teile die Menge auf: einlagern, Werkstatt, an den Eigentümer zurück, verbraucht, verloren oder entsorgt. Verbrauch, Verlust und Entsorgung brauchen einen Grund, entsorgen kann nur der Materialchef. «Zurück an Eigentümer» zeigt geliehenes Material nach Rückgabedatum."
             }
           }
         },

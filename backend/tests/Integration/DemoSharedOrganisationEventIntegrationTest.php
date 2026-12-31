@@ -410,7 +410,7 @@ final class DemoSharedOrganisationEventIntegrationTest extends TestCase
             $after = $overview();
             self::assertSame([525.0, 220.0], [$after['material']['stages']['bestellt'], $after['material']['stages']['effektiv']]);
             self::assertSame(220.0, $after['material']['actual_chf']);
-            // Überlieferung und noch nicht buchbare Rückgaben werden abgelehnt (Rücknahme ist im Modell vorbereitet, aber nicht buchbar)
+            // Überlieferung und Rückgaben werden am Wareneingang abgelehnt (sie gehören in den Rückbau)
             try {
                 $movements->record($department, $user('ga-mw'), $commitment, ['kind' => 'received', 'place_id' => self::lagerplatz($conn, $event), 'quantity' => 1]);
                 self::fail('Überlieferung wurde nicht abgelehnt.');
@@ -419,9 +419,9 @@ final class DemoSharedOrganisationEventIntegrationTest extends TestCase
             }
             try {
                 $movements->record($department, $user('ga-mw'), $commitment, ['kind' => 'returned_to_store', 'quantity' => 30]);
-                self::fail('Rückbuchung ins Lager ist heute nicht buchbar.');
+                self::fail('Einlagern gehört in den Rückbau.');
             } catch (\InvalidArgumentException $e) {
-                self::assertStringContainsString('noch nicht verfügbar', $e->getMessage());
+                self::assertStringContainsString('im Rückbau', $e->getMessage());
             }
         });
     }

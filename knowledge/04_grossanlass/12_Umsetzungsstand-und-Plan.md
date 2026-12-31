@@ -42,10 +42,10 @@ Grundsatz: Erst entscheiden, dann bauen; jede Datei wird in **einem** Durchgang 
 | Helferpool | [04](./04_Helferpool-und-Einsatzplanung.md) | umgesetzt, ohne Selbstzugang der Helfer |
 | Beschaffung, Kosten | [05](./05_Materialbedarf-und-Beschaffung.md) | umgesetzt, Umbauten siehe A8–A12 |
 | Wareneingang, Lager | [06](./06_Wareneingang-und-Lager.md) | Wareneingang umgesetzt, Zustand/Engpass fehlen |
-| Packen, Ausgabe, Rücknahme | [07](./07_Packen-Ausgabe-Ruecknahme.md) | Packen umgesetzt; Ausgabe Prototyp; Rücknahme teilweise |
+| Packen, Ausgabe, Rücknahme | [07](./07_Packen-Ausgabe-Ruecknahme.md) | Packen umgesetzt; Ausgabe Prototyp; Rücknahme umgesetzt (#510) |
 | Transporte, Disposition | [08](./08_Transporte-und-Disposition.md) | umgesetzt, Rechte `lw`/`clw` fehlen |
 | Infoscreen, Displays | [09](./09_Infoscreen-und-Displays.md) | Engine umgesetzt (Basis Department); GA-Seite Prototyp |
-| Rückbau, Weiterverkauf | [10](./10_Rueckbau-und-Weiterverkauf.md) | Prototyp; Datenmodell teilweise |
+| Rückbau, Weiterverkauf | [10](./10_Rueckbau-und-Weiterverkauf.md) | Rückbau (#510) und Shop umgesetzt; Reiter «Weiterverkauf» Prototyp, Rücktransport fehlt |
 | Gäste, Werkstatt, Übersicht | [11](./11_Gaeste-Werkstatt-Uebersicht.md) | Werkstatt und Übersicht umgesetzt (GA-eigene Fälle); Gäste Prototyp |
 | Abschluss, Archivierung | [13](./13_Abschluss-und-Archivierung.md) | umgesetzt bis auf Teile von B4 (siehe unten); PDF-Berichte mit Ablage |
 
@@ -94,7 +94,7 @@ Grundsatz: Erst entscheiden, dann bauen; jede Datei wird in **einem** Durchgang 
 | C2 | Lager | Regal/Fach/Platz/Kiste einheitlich für Department und GA | [06](./06_Wareneingang-und-Lager.md), Materialumbau |
 | C3 | Ausgabe | Backend statt Prototyp: Ausgabe per Scan des Benutzer-QR an Person oder Ressort, Rückgabefrist | [07](./07_Packen-Ausgabe-Ruecknahme.md) |
 | C4 | Einsatz-Freigabe | `mw`/`cmw`/`lw`/`clw`, bei getrennten Ressorts je Art (umgesetzt 2026-10-28, siehe [03](./03_Aufgaben-Auftraege-Bauprojekt.md)); Rest von C4 (Ausgabe) offen | [07](./07_Packen-Ausgabe-Ruecknahme.md) |
-| C5 | Rückbau | Wege der Rücknahme, Teilmengen, Rücktransport als Fahrauftrag, Fälligkeitsliste Leihmaterial, Entsorgung/Verbrauch/Verlust mit Pflichtgrund | [10](./10_Rueckbau-und-Weiterverkauf.md) |
+| C5 | Rückbau | Wege der Rücknahme, Teilmengen, Fälligkeitsliste Leihmaterial, Entsorgung/Verbrauch/Verlust mit Pflichtgrund: umgesetzt 2026-12-31 (#510). Offen: Rücktransport als Fahrauftrag | [10](./10_Rueckbau-und-Weiterverkauf.md) |
 | C6 | Werkstatt | Ticket des Departments statt GA-Fälle; Zuweisung durch `mw`/`cmw`/`lw`/`clw` | [11](./11_Gaeste-Werkstatt-Uebersicht.md) |
 | C7 | Vorkasse | Zahlungseingang von Hand bestätigen | [10](./10_Rueckbau-und-Weiterverkauf.md) |
 

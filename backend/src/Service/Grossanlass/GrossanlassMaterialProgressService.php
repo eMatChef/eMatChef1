@@ -104,7 +104,7 @@ final class GrossanlassMaterialProgressService
         }
 
         $data = $this->load($department);
-        $items = self::compute($data['items'], $data['line_items'], $data['charges'], $data['einsaetze'], $data['packs'], $data['end_movements']);
+        $items = self::compute($data['items'], $data['line_items'], $data['charges'], $data['einsaetze'], $data['packs'], $data['end_movements'], $this->movements->takenBack(['departmentId' => $department->getId()]));
 
         $out = [];
         foreach ($items as $item) {
@@ -127,6 +127,7 @@ final class GrossanlassMaterialProgressService
      * @param list<array{id: string, item_id: ?string, commitment_id: ?string, qty: int, status: string, delivery: string, starts_at: string}> $einsaetze
      * @param list<array{einsatz_id: string, status: string, packed: int}> $packs
      * @param array<string, int> $endMovements Einsatz-ID → entsorgt/verbraucht/verloren
+     * @param array<string, int> $takenBack Einsatz-ID → bei der Rücknahme entschieden (samt $endMovements)
      * @return list<array<string, mixed>>
      */
     public static function compute(
@@ -136,6 +137,7 @@ final class GrossanlassMaterialProgressService
         array $einsaetze,
         array $packs,
         array $endMovements = [],
+        array $takenBack = [],
     ): array {
         $byItem = [];
         foreach ($items as $item) {
@@ -245,9 +247,11 @@ final class GrossanlassMaterialProgressService
                 ['allocated', 'packed', 'ready_for_transport', 'in_transit', 'at_place', 'return_open', 'returned', 'disposed'],
                 0,
             );
-            $f['disposed'] += $endMovements[$einsatz['id']] ?? 0;
+            $ended = $endMovements[$einsatz['id']] ?? 0;
+            $back = $takenBack[$einsatz['id']] ?? 0;
+            $f['disposed'] += $ended;
             if ($einsatz['status'] === DepartmentGrossanlassEinsatz::STATUS_RETURNED) {
-                $f['returned'] += max(0, $einsatz['qty']);
+                $f['returned'] += max(0, $einsatz['qty'] - $ended);
                 $flow[$itemId] = $f;
                 continue;
             }
@@ -258,11 +262,18 @@ final class GrossanlassMaterialProgressService
             $f['allocated'] += max(0, $einsatz['qty']);
             $issued = $einsatz['status'] === DepartmentGrossanlassEinsatz::STATUS_ISSUED;
             $pickup = $einsatz['delivery'] === DepartmentGrossanlassEinsatz::DELIVERY_PICKUP;
+            $f['returned'] += max(0, $back - $ended);
+            $stillBack = $back;
             $out = 0;
             foreach ($packsByEinsatz[$einsatz['id']] ?? [] as $pack) {
                 $qty = max(0, $pack['packed']);
                 $f['packed'] += $qty;
                 $state = self::packState($pack['status'], $einsatz['status'], $pickup);
+                if ($state === 'in_transit' || $state === 'at_place') {
+                    $gone = min($qty, $stillBack);
+                    $stillBack -= $gone;
+                    $qty -= $gone;
+                }
                 if ($state !== null) {
                     $f[$state] += $qty;
                 }
@@ -272,7 +283,7 @@ final class GrossanlassMaterialProgressService
             }
             if ($issued) {
                 // Ausgegeben ohne gepackte Menge (alter Ablauf): ganze Einsatzmenge ist draussen.
-                $f['return_open'] += $out > 0 ? $out : max(0, $einsatz['qty']);
+                $f['return_open'] += $out > 0 ? $out : max(0, $einsatz['qty'] - $back);
             }
             $flow[$itemId] = $f;
         }

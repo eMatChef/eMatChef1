@@ -414,15 +414,12 @@ Department A sieht: 40 übergeben, X zurück, Y noch beim Grossanlass.
 **IST:**
 
 - Einsatz-Status `returned` existiert im Backend (setzt den Einsatz wieder auf Lager).
-- `returned_to_firm` an der Charge; die Retour-Ansicht listet Leih-Chargen mit Fälligkeit und Knopf «zurückgegeben».
+- Rücknahme und Rückbau in Teilmengen auf mehrere Wege, mit Fälligkeitsliste für Geliehenes (#510), siehe `knowledge/04_grossanlass/10_Rueckbau-und-Weiterverkauf.md`.
 
 **Fehlt:**
 
-- Teilmengen (Rücknahme gilt für die ganze Einsatzmenge bzw. ganze Charge)
-- UI-Rücknahme für Einsätze
 - Rücktransport vom Bauprojekt (Fahrten gehen nur Richtung GA-Ort)
 - Pack-Status nach Rücknahme (bleibt `at_place`)
-- Disposition
 
 **SOLL:** Nach physischer Rücknahme Disposition pro Menge; eine Menge darf auf mehrere Wege aufgeteilt werden:
 
@@ -444,7 +441,7 @@ Department A sieht: 40 übergeben, X zurück, Y noch beim Grossanlass.
 
 ### 10.1 Rückgabe an Firma / Department (PARTIAL)
 
-**IST:** nur `returned_to_firm` (Boolean, ganze Charge), Rückgabefenster `return_from/to`.
+**IST:** Teilmengen als `returned_to_owner` (#510); `returned_to_firm` wird gesetzt, wenn nichts mehr da ist. Rückgabefenster `return_from/to`.
 
 **SOLL:** Bei Leihe oder Miete ist «zurück am Zentrallager» noch nicht abgeschlossen. Rückfahrt zur Firma über den bestehenden Einsatz/Pack/Fahrt-Mechanismus oder Abholung durch die Firma mit bestätigter Übergabe (Menge, Person, Zeitpunkt). Danach gilt die Menge als an den Eigentümer zurückgegeben. Dasselbe gilt für Material eines Departments. Der Kostenstatus `returned` soll daraus folgen.
 
