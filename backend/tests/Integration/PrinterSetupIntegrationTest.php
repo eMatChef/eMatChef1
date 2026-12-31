@@ -11,6 +11,7 @@ use App\Entity\PrintLayout;
 use App\Entity\PrintMedia;
 use App\Entity\User;
 use App\Kernel;
+use App\Service\PrintCatalog\PrintSheetGeometry;
 use App\Tests\Wiring\FreshKernel;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\TestCase;
@@ -65,6 +66,24 @@ final class PrinterSetupIntegrationTest extends TestCase
             self::assertSame(403, $create('u', self::DEP, 'tsc_da210', 'tsc_50x30')->getStatusCode(), 'Mitglied ohne Recht');
             self::assertSame(403, $create('x', self::DEP, 'tsc_da210', 'tsc_50x30')->getStatusCode(), 'Matwart eines fremden Departments');
             self::assertCount(1, $em->getRepository(DepartmentPrintPreset::class)->findBy(['departmentId' => self::DEP]));
+        });
+    }
+
+    public function testAverySheetsSitSymmetricallyOnThePage(): void
+    {
+        $this->withData(function (EntityManagerInterface $em): void {
+            $gaps = ['avery_l7160' => [2.54, 0.0], 'avery_l6140' => [2.56, 0.0], 'avery_l6107' => [2.5, 0.03], 'avery_l4716' => [3.0, 4.0]];
+            foreach ($gaps as $key => $gap) {
+                $media = $em->getRepository(PrintMedia::class)->findOneBy(['catalogKey' => $key]);
+                self::assertInstanceOf(PrintMedia::class, $media);
+                $spec = PrintSheetGeometry::specFromMedia($media);
+                self::assertSame($gap, [$spec['gap_x_mm'], $spec['gap_y_mm']], $key);
+                $cells = PrintSheetGeometry::cells($spec);
+                $last = $cells[count($cells) - 1];
+                self::assertEqualsWithDelta($spec['margin_left_mm'], 210 - $last['x'] - $last['w'], 0.25, "$key rechts");
+                self::assertEqualsWithDelta($spec['margin_top_mm'], 297 - $last['y'] - $last['h'], 0.25, "$key unten");
+            }
+            self::assertSame('3424', $em->getRepository(PrintMedia::class)->findOneBy(['catalogKey' => 'avery_3655'])?->getSku());
         });
     }
 
