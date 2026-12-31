@@ -58,6 +58,8 @@ final class AdminCapabilityRegistry
             'integrations.manage',
             'system_jobs.view',
             'global_addresses.manage',
+            'system_monitoring.view',
+            'system_monitoring.manage',
         ];
     }
 
@@ -112,7 +114,8 @@ final class AdminCapabilityRegistry
             return $defaults;
         }
 
-        return self::mergeCapabilities($defaults, $stored);
+        // Nur Superadmins, und die prüft AdminCapabilityChecker nicht über gespeicherte Rechte: Ein gespeicherter Wert zählt nie.
+        return ['system_monitoring' => $defaults['system_monitoring']] + self::mergeCapabilities($defaults, $stored);
     }
 
     /**
@@ -176,6 +179,8 @@ final class AdminCapabilityRegistry
                 'mail.settings',
                 'integrations.manage',
                 'system_jobs.view',
+                'system_monitoring.view',
+                'system_monitoring.manage',
             ], true)) {
                 self::setDot($merged, $dotKey, false);
             }
@@ -204,6 +209,7 @@ final class AdminCapabilityRegistry
             'integrations' => ['manage' => false],
             'system_jobs' => ['view' => false],
             'global_addresses' => ['manage' => false],
+            'system_monitoring' => ['view' => false, 'manage' => false],
             'scope' => ['organisation_ids' => [], 'department_root_ids' => []],
         ];
     }

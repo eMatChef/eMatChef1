@@ -101,7 +101,8 @@ Wie eine Anfrage autorisiert wird und welche Ebenen von Rechten es gibt. Überbl
 ### Globale Verwaltung
 
 - `IMPLEMENTIERT` Globale Rolle aus `profile.roles` (`AdminCapabilityRegistry::resolveGlobalRole`): `superadmin`, `org`, `sub`, sonst `none`. Superadmin hat alle Rechte und unbeschränkten Scope.
-- `IMPLEMENTIERT` Rechte als Punkt-Schlüssel (`AdminCapabilityRegistry::allDotKeys`): `organisations.view|create|edit`, `departments.view|create|edit`, `support_requests.assign`, `users.global_manage`, `security_monitoring.view`, `mail.settings`, `integrations.manage`, `system_jobs.view`, `global_addresses.manage`; Scope `organisation_ids` und `department_root_ids` (Unterbaum über `AdminCapabilityDepartmentScope`).
+- `IMPLEMENTIERT` Rechte als Punkt-Schlüssel (`AdminCapabilityRegistry::allDotKeys`): `organisations.view|create|edit`, `departments.view|create|edit`, `support_requests.assign`, `users.global_manage`, `security_monitoring.view`, `mail.settings`, `integrations.manage`, `system_jobs.view`, `global_addresses.manage`, `system_monitoring.view|manage`; Scope `organisation_ids` und `department_root_ids` (Unterbaum über `AdminCapabilityDepartmentScope`).
+- `IMPLEMENTIERT` `system_monitoring.view` und `system_monitoring.manage` sind nur für Superadmins: `sanitizePayload` verweigert die Vergabe, `normalizeStored` ignoriert gespeicherte Werte ([16 Systemmonitoring](./16_Systemmonitoring.md)).
 - `IMPLEMENTIERT` `getAccessibleDepartmentIds()` liefert für globale Admins nur den Scope, nicht zusätzliche Mitgliedschaften; für alle anderen nur die Mitgliedschaften.
 
 ## Erweiterung im Grossanlass
