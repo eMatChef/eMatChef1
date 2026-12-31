@@ -5,6 +5,7 @@ import {
   getOnboardingTour,
   getOnboardingTourStepIndex,
   getRouteNameForTourStep,
+  isTourStepInAppShell,
   ONBOARDING_TOUR_QUERY,
   ONBOARDING_TOUR_STEP_QUERY,
   type OnboardingTourDef,
@@ -546,6 +547,20 @@ function isDocumentReload(): boolean {
 /** Nur das Overlay darf Target-Sync + Cleanup besitzen — sonst killt TourList-Unmount den Spotlight. */
 let hubRedirectInFlight = false
 
+/**
+ * Klick auf einen Link im Spotlight: die Tour-Query übersteht die dadurch ausgelöste Navigation.
+ * Menü-Links kennen die Tour nicht; ohne Mitnahme wäre sie nach dem Klick weg. Der Browser arbeitet Microtasks
+ * zwischen zwei Listenern ab: der Router ist oft fertig, bevor der Klick-Handler der Tour weiterschaltet.
+ */
+let linkClickTourQuery: Record<string, string> | null = null
+let linkClickTimer = 0
+const LINK_CLICK_CARRY_MS = 2000
+
+function clearLinkClickCarry() {
+  linkClickTourQuery = null
+  window.clearTimeout(linkClickTimer)
+}
+
 export function useOnboardingTour(options?: { bindTargetSync?: boolean }) {
   const route = useRoute()
   const router = useRouter()
@@ -622,6 +637,7 @@ export function useOnboardingTour(options?: { bindTargetSync?: boolean }) {
 
   /** Tour abbrechen ohne als erledigt zu markieren. */
   function abortTour() {
+    clearLinkClickCarry()
     stopObservingTarget()
     setOnboardingSandboxIncludeActive(false)
     if (!activeTourId.value) return
@@ -635,6 +651,7 @@ export function useOnboardingTour(options?: { bindTargetSync?: boolean }) {
   async function returnToTourHub() {
     if (hubRedirectInFlight) return
     hubRedirectInFlight = true
+    clearLinkClickCarry()
     stopObservingTarget()
     const departmentId = route.params.departmentId || authStore.activeDepartmentId
     try {
@@ -922,6 +939,8 @@ export function useOnboardingTour(options?: { bindTargetSync?: boolean }) {
     if (!activeTour.value) return
     const step = activeTour.value.steps[stepIndex]
     if (!step) return
+    // Die Tour schaltet selbst weiter: ein noch laufender Link-Klick darf sie nicht auf den alten Schritt zurücksetzen
+    clearLinkClickCarry()
 
     const departmentId = route.params.departmentId || authStore.activeDepartmentId
     const query = {
@@ -1062,8 +1081,10 @@ export function useOnboardingTour(options?: { bindTargetSync?: boolean }) {
     }
 
     const targetRouteName = getRouteNameForTourStep(activeTour.value, stepIndex)
+    // Menü und Kopfzeile gibt es auf jeder Department-Seite: dort bleiben, wo der Klick im Menü hingeführt hat
+    const staysOnPage = isTourStepInAppShell(step) && !!route.params.departmentId
 
-    if (route.name === targetRouteName) {
+    if (staysOnPage || route.name === targetRouteName) {
       await router.replace({ query })
     } else if (typeof departmentId === 'string') {
       await router.push({
@@ -1147,6 +1168,7 @@ export function useOnboardingTour(options?: { bindTargetSync?: boolean }) {
     if (profileId && typeof departmentId === 'string' && activeTourId.value) {
       markOnboardingTourCompleted(profileId, departmentId, activeTourId.value as OnboardingTourId)
     }
+    clearLinkClickCarry()
     stopObservingTarget()
     setOnboardingSandboxIncludeActive(false)
     if (action === 'startTour' && nextTourId && typeof departmentId === 'string') {
@@ -1163,7 +1185,37 @@ export function useOnboardingTour(options?: { bindTargetSync?: boolean }) {
     void router.replace({ query: clearTourQuery() })
   }
 
+  /** Capture-Phase: läuft vor dem Klick-Handler des Router-Links. */
+  function onLinkClickCapture(event: MouseEvent) {
+    if (!activeTourId.value || !(event.target instanceof Element)) return
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    const link = event.target.closest('a[href]')
+    if (!link || !observedTarget) return
+    if (!observedTarget.contains(link) && !link.contains(observedTarget)) return
+    clearLinkClickCarry()
+    linkClickTourQuery = {
+      [ONBOARDING_TOUR_QUERY]: activeTourId.value,
+      [ONBOARDING_TOUR_STEP_QUERY]: activeStepId.value,
+    }
+    linkClickTimer = window.setTimeout(clearLinkClickCarry, LINK_CLICK_CARRY_MS)
+  }
+
   if (options?.bindTargetSync) {
+    const removeCarryGuard = router.beforeEach((to, from) => {
+      if (!linkClickTourQuery || to.query[ONBOARDING_TOUR_QUERY]) return true
+      // Anderes Department oder Seite ohne Department: dort läuft die Tour nicht weiter
+      if (!to.params.departmentId || to.params.departmentId !== from.params.departmentId) return true
+      return { path: to.path, query: { ...to.query, ...linkClickTourQuery }, hash: to.hash }
+    })
+    const removeCarryReset = router.afterEach(clearLinkClickCarry)
+    document.addEventListener('click', onLinkClickCapture, true)
+    onUnmounted(() => {
+      document.removeEventListener('click', onLinkClickCapture, true)
+      removeCarryGuard()
+      removeCarryReset()
+      clearLinkClickCarry()
+    })
+
     watch(
       [activeTourId, activeStepId, () => route.name],
       () => {

@@ -1890,6 +1890,11 @@ export function getRouteNameForTourStep(
   return step?.routeName ?? tour.routeName
 }
 
+/** Ziel liegt im Hauptmenü oder in der Kopfzeile (auf jeder Department-Seite vorhanden) und der Schritt verlangt keine Seite. */
+export function isTourStepInAppShell(step: OnboardingTourStepDef): boolean {
+  return !step.routeName && /^\[data-onboarding="(sidebar-nav|nav-|header-)/.test(step.target ?? '')
+}
+
 /**
  * Wer die Touren ansieht: Rechte aus der Session, nicht die Rolle. Einzige Ausnahme ist `isDepartmentChief`: die
  * Zielgruppe `dc` (Aktivität abschliessen) hat im Backend kein eigenes Recht gegenüber dem Materialwart.
