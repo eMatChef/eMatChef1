@@ -1238,6 +1238,9 @@
       "lead": "Terms of use and privacy — what applies on eMatChef and how we handle your data.",
       "emptyTitle": "Content coming soon",
       "emptyBody": "Sections on terms and privacy will be published here."
+    },
+    "landing": {
+      "primaryCta": "Sign in now"
     }
   },
   "dashboard": {
