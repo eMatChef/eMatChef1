@@ -21,6 +21,7 @@ Artikel, Chargen, Vorlagen, Import, Lagerorte, QR-Etiketten und Lieferungen im n
 
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) Siehe Zielbild: Eigentümer und Herkunft sind im Department nicht sichtbar.
 - `IMPLEMENTIERT` Kombo-Modell mit drei Typen (Einzelartikel, physische und virtuelle Kombo); Seriennummer bei physischer Kombo fix gebunden, bei virtueller erst beim Packen (`docs/material/combos/README.md` §0, Konzept).
+- `ENTSCHIEDEN` (Entscheid PO, 2026-12-31) `IMPLEMENTIERT` **Kein Material ohne Gestell und Fach:** Neues Material (Assistent, Kombo, Vorlage, Import, Lieferanten-Shop und -Lieferung, Ersatzteil in der Werkstatt) gibt es erst, wenn das Department einen Lagerstandort mit aktivem Gestell und Fach hat. Sonst antwortet das Backend mit 409 `storage_setup_required` und `missing` (`address`, `rack`, `slot`), die Oberfläche zeigt den Hinweis mit Link zur Einstellung (`StorageSetupGuard`, `StorageSetupNotice.vue`, `GET /api/storage-setup`). Der Material-Import verlangt zuerst die Wahl eines solchen Lagerstandorts. Ausgenommen: Grossanlass, J&S-Leihmaterial, Seeds; bestehendes Material bleibt bearbeitbar.
 - `IMPLEMENTIERT` Vorlagen-Import und -Export darf nur `dep-mw` ([02](./02_Mitglieder-und-Rollen.md)); Material-Import, Fotos, Inventar, Lagerorte `dep-mw` und `dep-dc`.
 
 ## Ist

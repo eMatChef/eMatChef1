@@ -188,6 +188,7 @@
         </article>
       </section>
     </template>
+    <StorageSetupDialog :department-id="departmentId" :missing="storageMissing" @close="storageMissing = null" />
   </section>
 </template>
 
@@ -195,6 +196,8 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { storageSetupMissing, type StorageSetupMissing } from '@/api/storageLocations'
+import StorageSetupDialog from '@/components/storage/StorageSetupDialog.vue'
 import { useToast } from '@/composables/useToast'
 import { useConfirm } from '@/composables/useConfirm'
 import { useShopCart } from '@/composables/useShopCart'
@@ -248,6 +251,7 @@ const templates = ref<SupplierShopTemplate[]>([])
 const deliveries = ref<SupplierDelivery[]>([])
 const openDeliveryCount = ref(0)
 const importingId = ref('')
+const storageMissing = ref<StorageSetupMissing | null>(null)
 const busyItemId = ref('')
 const importingTemplateId = ref('')
 
@@ -434,7 +438,8 @@ async function importTemplate(tpl: SupplierShopTemplate) {
     toast.success(result.message || t('supplierShop.importTemplateSuccess'))
     imported.value = true
   } catch (err: any) {
-    toast.error(err?.response?.data?.error || t('supplierShop.importError'))
+    storageMissing.value = storageSetupMissing(err)
+    if (!storageMissing.value) toast.error(err?.response?.data?.error || t('supplierShop.importError'))
   } finally {
     importingTemplateId.value = ''
   }
@@ -457,7 +462,8 @@ async function importDelivery(delivery: SupplierDelivery) {
     await loadDeliveries()
     await loadOpenDeliveryCount()
   } catch (err: any) {
-    toast.error(err?.response?.data?.error || t('supplierShop.importError'))
+    storageMissing.value = storageSetupMissing(err)
+    if (!storageMissing.value) toast.error(err?.response?.data?.error || t('supplierShop.importError'))
   } finally {
     importingId.value = ''
   }
@@ -486,7 +492,8 @@ async function importItem(item: SupplierCatalogItem) {
     toast.success(t('supplierShop.importSuccess'))
     imported.value = true
   } catch (err: any) {
-    toast.error(err?.response?.data?.error || t('supplierShop.importError'))
+    storageMissing.value = storageSetupMissing(err)
+    if (!storageMissing.value) toast.error(err?.response?.data?.error || t('supplierShop.importError'))
   } finally {
     busyItemId.value = ''
   }

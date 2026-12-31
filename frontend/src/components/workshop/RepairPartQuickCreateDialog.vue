@@ -65,6 +65,7 @@
       </EButton>
     </template>
   </EDialog>
+  <StorageSetupDialog :department-id="departmentId" :missing="storageMissing" @close="storageMissing = null" />
 </template>
 
 <script setup lang="ts">
@@ -72,7 +73,9 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useToast } from '@/composables/useToast'
 import { createMaterial, type Material } from '@/api/materials'
+import { storageSetupMissing, type StorageSetupMissing } from '@/api/storageLocations'
 import { EButton, EDialog, ESelect, ETextField } from '@/components/form/base'
+import StorageSetupDialog from '@/components/storage/StorageSetupDialog.vue'
 import { applyMaterialUnitSuffixToName, parseSizeLengthCm } from '@/utils/materialStockUnit'
 
 const props = defineProps<{
@@ -97,6 +100,7 @@ const { t } = useI18n()
 const toast = useToast()
 
 const isSaving = ref(false)
+const storageMissing = ref<StorageSetupMissing | null>(null)
 const form = ref({
   name: '',
   unitCost: '',
@@ -242,6 +246,8 @@ async function submit() {
     open.value = false
     toast.success(t('workshop.repairPartsList.quickCreateSuccess'))
   } catch (err: unknown) {
+    storageMissing.value = storageSetupMissing(err)
+    if (storageMissing.value) return
     const message = (err as { response?: { data?: { error?: string } } })?.response?.data?.error
     toast.error(message || t('workshop.repairPartsList.quickCreateError'))
   } finally {

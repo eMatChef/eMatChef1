@@ -27,6 +27,7 @@ use App\Service\TemplateImportExportService;
 use App\Service\MaterialWizardSupplierService;
 use App\Entity\User;
 use App\Service\Security\DepartmentAccessGuard;
+use App\Service\Storage\StorageSetupGuard;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -43,6 +44,7 @@ class TemplateController extends AbstractController
         private TemplateImportExportService $templateImportExportService,
         private MaterialWizardSupplierService $materialWizardSupplierService,
         private MaterialStockService $stock,
+        private StorageSetupGuard $storageSetup,
         private DepartmentAccessGuard $departmentAccess,
     ) {}
 
@@ -590,6 +592,9 @@ class TemplateController extends AbstractController
         }
         if (!$template->isGlobal() && $template->getDepartmentId() !== $department->getId()) {
             return new JsonResponse(['error' => 'Vorlage gehört zu einem anderen Department'], 403);
+        }
+        if ($denied = $this->storageSetup->deny($department->getId())) {
+            return $denied;
         }
 
         $acquiredOnStr = $data['purchase_date'] ?? date('Y-m-d');

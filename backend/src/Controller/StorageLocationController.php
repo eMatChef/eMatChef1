@@ -14,6 +14,7 @@ use App\Entity\StorageRack;
 use App\Entity\StorageSlot;
 use App\Entity\User;
 use App\Service\Public\PublicCodeService;
+use App\Service\Storage\StorageSetupGuard;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\DBAL\ParameterType;
@@ -32,6 +33,7 @@ class StorageLocationController extends AbstractController
         private EntityManagerInterface $entityManager,
         private PublicCodeService $publicCodeService,
         private DepartmentPermissionChecker $permissions,
+        private StorageSetupGuard $storageSetup,
     ) {}
 
     /**
@@ -223,6 +225,21 @@ class StorageLocationController extends AbstractController
         }
 
         return new JsonResponse(['racks' => $result]);
+    }
+
+    /** Was vor dem Erfassen von Material noch fehlt: Lagerstandort, Gestell oder Fach. */
+    #[Route('/storage-setup', name: 'storage_setup', methods: ['GET'])]
+    #[IsGranted('ROLE_USER')]
+    public function storageSetup(Request $request): JsonResponse
+    {
+        $departmentId = (string) $request->query->get('department_id', '');
+        if ($departmentId === '') {
+            return new JsonResponse(['error' => 'department_id ist erforderlich'], 400);
+        }
+        $access = $this->assertDepartmentAccess($departmentId);
+        if ($access instanceof JsonResponse) return $access;
+
+        return new JsonResponse($this->storageSetup->status($departmentId));
     }
 
     #[Route('/storage-racks', name: 'racks_list', methods: ['GET'])]

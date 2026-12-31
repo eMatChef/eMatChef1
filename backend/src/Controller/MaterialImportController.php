@@ -6,6 +6,7 @@ namespace App\Controller;
 
 use App\Entity\User;
 use App\Service\MaterialImportService;
+use App\Service\Storage\StorageSetupGuard;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -17,6 +18,7 @@ class MaterialImportController extends AbstractController
 {
     public function __construct(
         private MaterialImportService $importService,
+        private StorageSetupGuard $storageSetup,
     ) {
     }
 
@@ -52,6 +54,9 @@ class MaterialImportController extends AbstractController
         $accessError = $this->importService->assertCanImport($departmentId, $user);
         if ($accessError !== null) {
             return new JsonResponse(['error' => $accessError], 403);
+        }
+        if ($denied = $this->storageSetup->deny($departmentId)) {
+            return $denied;
         }
 
         $rows = $data['rows'] ?? null;

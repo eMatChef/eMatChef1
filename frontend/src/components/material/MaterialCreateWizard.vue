@@ -1,7 +1,7 @@
 <template>
   <Teleport to="body">
     <div
-      v-if="showDialog"
+      v-if="showDialog && storageChecked && !storageMissing"
       key="material-wizard"
       class="material-wizard-overlay"
       role="presentation"
@@ -3220,6 +3220,16 @@
     </div>
   </Teleport>
 
+  <StorageSetupDialog
+    :department-id="departmentId"
+    :missing="showDialog && !showAssignLabel ? storageMissing : null"
+    @close="handleClose"
+  >
+    <EButton v-if="scannedLabelCode" variant="secondary" @click="showAssignLabel = true">
+      {{ t('components.labelScan.toExisting') }}
+    </EButton>
+  </StorageSetupDialog>
+
   <AssignLabelDialog
     v-if="scannedLabelCode"
     v-model="showAssignLabel"
@@ -3286,6 +3296,9 @@ import { createCategory, getCategories, type Category } from '@/api/categories'
 import { getWorkshopSettings } from '@/api/departmentSettings'
 import {
   createStorageRack,
+  getStorageSetup,
+  storageSetupMissing,
+  type StorageSetupMissing,
   getContainerBatchContents,
   getContainerBatches,
   type StorageRack,
@@ -3325,6 +3338,7 @@ import MaterialConsumablePricingPanel from '@/components/material/MaterialConsum
 import MaterialMetricInput from '@/components/material/MaterialMetricInput.vue'
 import { normalizeMaterialMetricInput } from '@/utils/materialMetricUnits'
 import { EButton, EDialog, ETextField } from '@/components/form/base'
+import StorageSetupDialog from '@/components/storage/StorageSetupDialog.vue'
 import {
   applyMaterialUnitSuffixToName,
   getStockUnitLabel,
@@ -4412,6 +4426,9 @@ const {
 const freeLabelCount = ref<number | null>(null)
 /** Etikett, das den Wizard geöffnet hat; leer, sobald es verbraucht ist. */
 const scannedLabelCode = ref(props.initialLabelCode)
+/** Ohne Gestell und Fach erscheint statt des Formulars der Hinweis, was fehlt. */
+const storageChecked = ref(false)
+const storageMissing = ref<StorageSetupMissing | null>(null)
 const showAssignLabel = ref(props.assignLabel)
 const canScanLabel = computed(() => !!freeLabelCount.value || !!scannedLabelCode.value)
 const labelWish = ref(emptyLabelWish())
@@ -7720,8 +7737,10 @@ async function handleSubmit() {
     }
   } catch (err: any) {
     console.error(t('components.materialCreateWizard.logCreateMaterialError'), err)
+    const missing = storageSetupMissing(err)
     toast.error(
-      err?.response?.data?.error ||
+      (missing && t(`storageSetup.${missing}Text`)) ||
+        err?.response?.data?.error ||
         err?.message ||
         (isAddBatchMode.value
           ? t('components.materialCreateWizard.errorAddBatch')
@@ -7735,8 +7754,16 @@ async function handleSubmit() {
 watch(() => props.modelValue, (val) => {
   if (!val) return
   scannedLabelCode.value = props.initialLabelCode
-  void initializeOnOpen()
+  void openWizard()
 })
+
+async function openWizard(): Promise<void> {
+  storageChecked.value = false
+  // Scheitert die Abfrage, entscheidet das Backend beim Speichern.
+  storageMissing.value = await getStorageSetup(props.departmentId).then((setup) => setup.missing, () => null)
+  storageChecked.value = true
+  if (props.modelValue && !storageMissing.value) await initializeOnOpen()
+}
 
 function scrollCreationModeIntoView(): void {
   const formEl = wizardFormRef.value
@@ -8104,7 +8131,7 @@ watch(
 
 onMounted(() => {
   if (props.modelValue) {
-    void initializeOnOpen()
+    void openWizard()
   }
 })
 

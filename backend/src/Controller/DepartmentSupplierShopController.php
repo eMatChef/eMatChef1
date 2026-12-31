@@ -9,6 +9,7 @@ use App\Entity\User;
 use App\Security\Permission\DepartmentPermission;
 use App\Security\Permission\DepartmentPermissionMatrix;
 use App\Service\Label\LabelOrderService;
+use App\Service\Storage\StorageSetupGuard;
 use App\Service\Supplier\SupplierFavoriteService;
 use App\Service\Supplier\SupplierImportService;
 use App\Service\Supplier\SupplierRepairTemplateService;
@@ -33,6 +34,7 @@ class DepartmentSupplierShopController extends AbstractController
         private SupplierFavoriteService $favoriteService,
         private EntityManagerInterface $entityManager,
         private LabelOrderService $labelOrders,
+        private StorageSetupGuard $storageSetup,
     ) {
     }
 
@@ -170,6 +172,9 @@ class DepartmentSupplierShopController extends AbstractController
         if ($catalogItemId === '') {
             return new JsonResponse(['error' => 'catalog_item_id ist erforderlich'], 400);
         }
+        if ($denied = $this->storageSetup->deny($departmentId)) {
+            return $denied;
+        }
 
         try {
             $result = $this->importService->importCatalogItem($departmentId, $catalogItemId, $qty, $data);
@@ -197,6 +202,9 @@ class DepartmentSupplierShopController extends AbstractController
         $templateId = trim((string) ($data['supplier_material_template_id'] ?? ''));
         if ($templateId === '') {
             return new JsonResponse(['error' => 'supplier_material_template_id ist erforderlich'], 400);
+        }
+        if ($denied = $this->storageSetup->deny($departmentId)) {
+            return $denied;
         }
 
         try {
