@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Bringt den obersten Commit des Arbeitsstands als PR nach develop: Branch pushen, PR öffnen, CI abwarten, mergen, Develop deployen.
 #   bash scripts/merge-automation-pr.sh <branch> <titel> <text> [rebase|merge]      (nur in GitHub Actions; braucht GH_TOKEN)
-# Pushes, PRs und Merges mit dem GITHUB_TOKEN lösen keine anderen Workflows aus, workflow_dispatch schon (Recht `actions: write`).
+# Pushes, PRs und Merges mit dem GITHUB_TOKEN lösen keine anderen Workflows aus, workflow_dispatch schon (Rechte `actions: write` und `statuses: write`).
 # Darum startet das Skript CI und Develop-Deployments selbst. Rebase (Standard) statt Squash: Der Autor des Commits bleibt erhalten.
 set -euo pipefail
 
@@ -31,6 +31,17 @@ if ! gh run watch "$RUN" --exit-status --interval 20 >/dev/null; then
   echo "::error::CI für PR #$PR fehlgeschlagen, nicht gemergt."
   exit 1
 fi
+
+CI_OK="$(gh run view "$RUN" --json jobs --jq '.jobs[] | select(.name == "CI ok") | .conclusion')"
+HEAD_SHA="$(gh pr view "$PR" --json headRefOid --jq .headRefOid)"
+if [[ "$CI_OK" != success || "$HEAD_SHA" != "$SHA" ]]; then
+  echo "::error::PR #$PR nicht gemergt: Job «CI ok» ist «$CI_OK», PR steht auf $HEAD_SHA, geprüft wurde $SHA."
+  exit 1
+fi
+
+# Checks aus workflow_dispatch zählen am PR nicht als Pflicht-Check. Darum das grüne Ergebnis als Commit-Status melden.
+gh api "repos/${GITHUB_REPOSITORY}/statuses/${SHA}" -f state=success -f context="CI ok" -f description="CI-Lauf ${RUN}" \
+  -f target_url="https://github.com/${GITHUB_REPOSITORY}/actions/runs/${RUN}" >/dev/null
 
 # GitHub berechnet die Mergebarkeit verzögert, darum wenige Versuche.
 for try in 1 2 3; do
