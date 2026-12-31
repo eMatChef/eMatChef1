@@ -5599,7 +5599,6 @@ type BatchLocationEntry = {
   containerMaterialId: string | null
   containerBatchId: string | null
   containerSearchSeed: string
-  comboName?: string
   comboPath?: string
 }
 
@@ -5636,47 +5635,40 @@ function formatStorageLocationRow(loc: MaterialStorageLocationRow): string {
   return '-'
 }
 
-/** Fest in einer Kombo verbaute Charge: zuerst die Kombo, dann deren Lagerplatz (sonst der eigene). */
+/** Teil einer Kombo: nur Anzahl und Name mit Link; den Platz der Kombo zeigt «Gelagert in». */
+const comboLocationEntry = (qty: number, id: string, name: string): BatchLocationEntry => ({
+  text: t('components.materialDetail.batchLocationQtyInPlace', {
+    qty,
+    place: name.trim() || t('components.materialDetail.fallbackParentComboName'),
+  }),
+  containerMaterialId: null,
+  containerBatchId: null,
+  containerSearchSeed: '',
+  comboPath: `/${props.departmentId}/dep/materials/${id}`,
+})
+
 const buildBatchLocationEntries = (batch: any): BatchLocationEntry[] => {
-  const own = buildOwnBatchLocationEntries(batch)
-  const combo = materialStorageLocations.value?.via_physical_combo?.find(
+  const fixed = materialStorageLocations.value?.via_physical_combo?.find(
     (block) => !!block.component_batch_id && String(block.component_batch_id) === String(batch?.id),
   )
-  if (!combo) {
-    // Mengenartikel: Teile in Kombos stehen am Platz der Kombo, der Rest am eigenen
-    const places = stockPlaces.value.filter((place) => place.batchId === String(batch?.id))
-    if (!places.some((place) => place.combo)) return own
-    return places.map((place) => ({
-      ...(own.find((entry) => entry.containerBatchId && entry.containerBatchId === place.containerBatchId) ?? {
-        containerMaterialId: null,
-        containerBatchId: null,
-        containerSearchSeed: '',
-      }),
-      text: t('components.materialDetail.batchLocationQtyInPlace', { qty: place.qty, place: place.label }),
-      ...(place.combo && {
-        comboName: place.combo.name,
-        comboPath: `/${props.departmentId}/dep/materials/${place.combo.id}`,
-      }),
-    }))
-  }
+  if (fixed) return [comboLocationEntry(batch?.qty ?? 1, fixed.parent_material_id, fixed.parent_name || '')]
 
-  const link = {
-    comboName: (combo.parent_name || '').trim() || t('components.materialDetail.fallbackParentComboName'),
-    comboPath: `/${props.departmentId}/dep/materials/${combo.parent_material_id}`,
-  }
-  const place = own.some((entry) => entry.containerBatchId)
-    ? undefined
-    : combo.locations.map(formatStorageLocationRow).find((text) => text.trim() && text !== '-')
-  if (!place) return own.map((entry) => ({ ...entry, ...link }))
-  return [
-    {
-      ...link,
-      text: t('components.materialDetail.batchLocationQtyInPlace', { qty: batch?.qty ?? 1, place }),
-      containerMaterialId: null,
-      containerBatchId: null,
-      containerSearchSeed: '',
-    },
-  ]
+  const own = buildOwnBatchLocationEntries(batch)
+  // Mengenartikel: Teile in Kombos stehen bei der Kombo, der Rest am eigenen Platz
+  const places = stockPlaces.value.filter((place) => place.batchId === String(batch?.id))
+  if (!places.some((place) => place.combo)) return own
+  return places.map((place) =>
+    place.combo
+      ? comboLocationEntry(place.qty, place.combo.id, place.combo.name)
+      : {
+          ...(own.find((entry) => entry.containerBatchId && entry.containerBatchId === place.containerBatchId) ?? {
+            containerMaterialId: null,
+            containerBatchId: null,
+            containerSearchSeed: '',
+          }),
+          text: t('components.materialDetail.batchLocationQtyInPlace', { qty: place.qty, place: place.label }),
+        },
+  )
 }
 
 const buildOwnBatchLocationEntries = (batch: any): BatchLocationEntry[] => {
