@@ -14340,5 +14340,17 @@
     "login": "Sign in",
     "forgotPassword": "Forgot password",
     "invalid": "The link is invalid or has expired (valid for 7 days). Sign in and change your password, or use “Forgot password”."
+  },
+  "storageSetup": {
+    "addressTitle": "No storage location yet",
+    "addressText": "Material needs a place in storage. First create a storage location, then a rack with at least one slot.",
+    "addressAction": "Create storage location",
+    "rackTitle": "No rack yet",
+    "rackText": "Material needs a place in storage. First create a rack with at least one slot.",
+    "rackAction": "Create rack",
+    "slotTitle": "No slot yet",
+    "slotText": "Your rack has no slot yet. First create at least one slot.",
+    "slotAction": "Create slot",
+    "askManager": "This is done in the app under Settings by a material manager or department lead."
   }
 }

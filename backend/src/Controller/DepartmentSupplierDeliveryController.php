@@ -10,6 +10,7 @@ use App\Entity\User;
 use App\Repository\SupplierDeliveryRepository;
 use App\Security\Permission\DepartmentPermission;
 use App\Security\Permission\DepartmentPermissionMatrix;
+use App\Service\Storage\StorageSetupGuard;
 use App\Service\Supplier\SupplierImportService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -26,6 +27,7 @@ class DepartmentSupplierDeliveryController extends AbstractController
         private EntityManagerInterface $entityManager,
         private SupplierDeliveryRepository $deliveryRepository,
         private SupplierImportService $importService,
+        private StorageSetupGuard $storageSetup,
     ) {
     }
 
@@ -97,6 +99,10 @@ class DepartmentSupplierDeliveryController extends AbstractController
 
         if (!$this->canReadDepartmentDeliveries($user, $departmentId)) {
             return new JsonResponse(['error' => 'Keine Berechtigung'], 403);
+        }
+
+        if ($denied = $this->storageSetup->deny($departmentId)) {
+            return $denied;
         }
 
         $data = json_decode($request->getContent(), true) ?: [];

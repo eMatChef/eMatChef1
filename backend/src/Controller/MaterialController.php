@@ -37,6 +37,7 @@ use App\Service\Media\MediaPhotoNormalizer;
 use App\Service\Public\PublicCodeBlockService;
 use App\Service\Public\PublicCodeService;
 use App\Service\Workshop\WorkshopComboPartsService;
+use App\Service\Storage\StorageSetupGuard;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -65,6 +66,7 @@ class MaterialController extends AbstractController
         private BatchStorageMoveService $batchStorageMove,
         private PublicCodeBlockService $publicCodeBlocks,
         private LabelOverviewService $labelOverview,
+        private StorageSetupGuard $storageSetup,
     ) {}
 
     /**
@@ -517,6 +519,11 @@ class MaterialController extends AbstractController
         if (!$department) {
             return new JsonResponse(['error' => 'Department nicht gefunden'], 404);
         }
+        // J&S-Leihmaterial (nur Superadmin) liegt nicht im eigenen Lager.
+        if (empty($data['is_js_material']) && empty($data['external_source'])
+            && $denied = $this->storageSetup->deny($department->getId())) {
+            return $denied;
+        }
         if ($this->scannedLabel($data) !== null && (!empty($data['serial_numbers']) || (int) ($data['initial_qty'] ?? 0) <= 0)) {
             return new JsonResponse(['error' => 'Ein Etikett gehört zu einem Anfangsbestand oder zu einer Seriennummer'], 400);
         }
@@ -924,6 +931,9 @@ class MaterialController extends AbstractController
 
         $accessCheck = $this->assertCanManageMaterial($departmentId);
         if ($accessCheck instanceof JsonResponse) return $accessCheck;
+        if ($denied = $this->storageSetup->deny($departmentId)) {
+            return $denied;
+        }
 
         $rack = $this->entityManager->getRepository(StorageRack::class)->find($rackId);
         if (!$rack || $rack->getDepartmentId() !== $departmentId) {
@@ -1037,6 +1047,9 @@ class MaterialController extends AbstractController
         $accessCheck = $this->assertCanManageMaterial($departmentId);
         if ($accessCheck instanceof JsonResponse) {
             return $accessCheck;
+        }
+        if ($denied = $this->storageSetup->deny($departmentId)) {
+            return $denied;
         }
 
         $containerBatch = $this->entityManager->getRepository(MaterialBatch::class)->find($containerBatchId);
@@ -1193,6 +1206,9 @@ class MaterialController extends AbstractController
         $accessCheck = $this->assertCanManageMaterial($departmentId);
         if ($accessCheck instanceof JsonResponse) {
             return $accessCheck;
+        }
+        if ($denied = $this->storageSetup->deny($departmentId)) {
+            return $denied;
         }
 
         $department = $this->entityManager->getRepository(Department::class)->find($departmentId);

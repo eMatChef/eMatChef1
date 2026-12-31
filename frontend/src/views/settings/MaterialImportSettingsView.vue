@@ -17,11 +17,24 @@
     </div>
 
     <template v-else>
+      <div class="card storage-card">
+        <ESelect
+          v-if="storageAddresses.length"
+          v-model="importStorageId"
+          :items="storageSelectItems"
+          :label="t('settings.materialImport.storageFirstLabel')"
+          :hint="t('settings.materialImport.storageFirstHint')"
+          persistent-hint
+          data-testid="import-storage"
+        />
+        <StorageSetupNotice v-if="storageMissing" :department-id="departmentId" :missing="storageMissing" />
+      </div>
+
       <div class="card actions-card">
         <EButton variant="secondary" @click="onDownloadTemplate">
           {{ t('settings.materialImport.downloadTemplate') }}
         </EButton>
-        <EButton variant="primary" @click="importFileInputRef?.click()">
+        <EButton variant="primary" :disabled="!storageReady" data-testid="import-upload" @click="importFileInputRef?.click()">
           {{ t('settings.materialImport.uploadFile') }}
         </EButton>
         <input
@@ -165,13 +178,13 @@
                 <option value="create">{{ t('settings.materialImport.duplicateCreate') }}</option>
               </select>
             </label>
-            <EButton variant="secondary" size="small" :disabled="isBusy" @click="runDryRun">
+            <EButton variant="secondary" size="small" :disabled="isBusy || !storageReady" @click="runDryRun">
               {{ t('settings.materialImport.validate') }}
             </EButton>
             <EButton
               variant="primary"
               size="small"
-              :disabled="isBusy || hasBlockingErrors"
+              :disabled="isBusy || !storageReady || hasBlockingErrors"
               :loading="isImporting"
               @click="onImportClick"
             >
@@ -369,11 +382,14 @@ import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useToast } from '@/composables/useToast'
+import { apiErrorMessage } from '@/utils/apiErrorMessage'
 import { getMaterials, type Material } from '@/api/materials'
 import { getAddresses, getMaterialWizardSuppliers, type Address } from '@/api/addresses'
 import PageShell from '@/components/layout/PageShell.vue'
 import ImportStoragePickerModal from '@/components/material/ImportStoragePickerModal.vue'
-import { EButton, EDialog } from '@/components/form/base'
+import StorageSetupNotice from '@/components/storage/StorageSetupNotice.vue'
+import { EButton, EDialog, ESelect } from '@/components/form/base'
+import { getStorageSetup, type StorageSetup, type StorageSetupMissing } from '@/api/storageLocations'
 import { importMaterials, type MaterialImportResultRow, type MaterialImportDuplicateAction } from '@/api/materialImport'
 import {
   rowsToApiPayload,
@@ -434,6 +450,19 @@ const importFileInputRef = ref<HTMLInputElement | null>(null)
 const materials = ref<Material[]>([])
 const supplierOptions = ref<Address[]>([])
 const storageAddresses = ref<Address[]>([])
+const storageSetup = ref<StorageSetup | null>(null)
+const importStorageId = ref('')
+const storageSelectItems = computed(() =>
+  storageAddresses.value.map((a) => ({ title: a.name || a.company || a.id, value: a.id })),
+)
+/** Fehlt etwas am gewählten Standort (ohne Standort im Department: dieser selbst). */
+const storageMissing = computed<StorageSetupMissing | null>(() => {
+  const setup = storageSetup.value
+  if (!setup) return null
+  if (setup.addresses.length === 0) return 'address'
+  return setup.addresses.find((a) => a.id === importStorageId.value)?.missing ?? null
+})
+const storageReady = computed(() => !!storageSetup.value && !!importStorageId.value && !storageMissing.value)
 const storageModalOpen = ref(false)
 const storageModalRow = ref<MaterialImportRow | null>(null)
 const defaultDuplicateAction = ref<MaterialImportDuplicateAction>('add_batch')
@@ -751,6 +780,26 @@ function mergeRowsWithExistingEdits(parsed: MaterialImportRow[]): MaterialImport
 async function loadStorageAddresses() {
   const res = await getAddresses(departmentId.value, 'storage').catch(() => ({ addresses: [] as Address[] }))
   storageAddresses.value = res.addresses || []
+  if (storageAddresses.value.length === 1) importStorageId.value = storageAddresses.value[0].id
+}
+
+async function loadStorageSetup() {
+  storageSetup.value = await getStorageSetup(departmentId.value).catch((e: unknown) => {
+    toast.error(apiErrorMessage(e, t('settings.materialImport.importFailed')))
+    return null
+  })
+}
+
+/** Zeilen ohne eigenen Standort liegen am gewählten Standort; eigene Angaben der Datei oder Zeile bleiben. */
+function applyImportStorage(list: MaterialImportRow[], previousId = '') {
+  const addr = storageAddresses.value.find((a) => a.id === importStorageId.value)
+  if (!addr) return
+  for (const row of list) {
+    const isDefault = !!previousId && row.storage_address_id === previousId && !row.rack_id && !row.container_batch_id
+    if (!isDefault && (row.storage_address_id?.trim() || row.storage_name?.trim())) continue
+    row.storage_address_id = addr.id
+    row.storage_name = (addr.name || addr.company || '').trim()
+  }
 }
 
 async function loadSuppliers() {
@@ -824,6 +873,7 @@ function refreshPreviewFromMapping(showToast = false): boolean {
     return false
   }
   const merged = mergeRowsWithExistingEdits(parsed)
+  applyImportStorage(merged)
   enrichWithExisting(merged)
   rows.value = merged
   previewRows.value = []
@@ -979,6 +1029,11 @@ async function confirmImport() {
   }
 }
 
+watch(importStorageId, (_id, previousId) => {
+  applyImportStorage(rows.value, previousId)
+  previewRows.value = []
+})
+
 watch(defaultDuplicateAction, (action) => {
   for (const row of rows.value) {
     if (row._existingMaterialId) row.duplicate_action = action
@@ -986,7 +1041,7 @@ watch(defaultDuplicateAction, (action) => {
 })
 
 onMounted(async () => {
-  await Promise.all([loadMaterials(), loadSuppliers(), loadStorageAddresses()])
+  await Promise.all([loadMaterials(), loadSuppliers(), loadStorageAddresses(), loadStorageSetup()])
 })
 </script>
 

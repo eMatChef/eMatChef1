@@ -42,6 +42,9 @@ final class MaterialLabelScanIntegrationTest extends TestCase
                 $conn->executeStatement("INSERT INTO profile (id,email,first_name,last_name,roles,created_at,updated_at) VALUES ('oprlabelmw','label-mw@example.org','T','T','[\"ROLE_USER\"]',now(),now())");
                 $conn->executeStatement("INSERT INTO \"user\" (id,profile_id,state,password,email_verified,created_at,updated_at) VALUES ('ouslabelmw','oprlabelmw','active','pw',true,now(),now())");
                 $conn->executeStatement("INSERT INTO membership (user_id,department_id,role,is_primary) VALUES ('ouslabelmw',?,'dep-mw',false)", [self::DEPARTMENT]);
+                $conn->executeStatement("INSERT INTO address (id,department_id,type,name,created_at,updated_at) VALUES ('oadlabel',?,'storage','Lager',now(),now())", [self::DEPARTMENT]);
+                $conn->executeStatement("INSERT INTO storage_rack (id,department_id,storage_address_id,name,created_at,updated_at) VALUES ('oralabel',?,'oadlabel','Gestell',now(),now())", [self::DEPARTMENT]);
+                $conn->executeStatement("INSERT INTO storage_slot (id,rack_id,name,created_at,updated_at) VALUES ('oslabel','oralabel','Fach',now(),now())");
 
                 $user = $em->find(User::class, 'ouslabelmw');
                 self::assertInstanceOf(User::class, $user);
@@ -138,6 +141,29 @@ final class MaterialLabelScanIntegrationTest extends TestCase
         $this->withLabels(1, static function (Connection $conn, array $codes, \Closure $post): void {
             self::assertSame(400, $post(self::material(['tracking_type' => 'bulk', 'public_code' => $codes[0]]))->getStatusCode());
             self::assertSame(1, self::statusCount($conn, 'reserved'));
+        });
+    }
+
+    public function testNewMaterialNeedsAddressRackAndSlot(): void
+    {
+        $this->withLabels(1, static function (Connection $conn, array $codes, \Closure $post): void {
+            $missing = static function () use ($post): array {
+                $response = $post(self::material(['tracking_type' => 'bulk', 'initial_qty' => 1]));
+                $body = json_decode((string) $response->getContent(), true);
+
+                return [$response->getStatusCode(), $body['code'] ?? null, $body['missing'] ?? null];
+            };
+            $existing = json_decode((string) $post(self::material(['tracking_type' => 'bulk', 'initial_qty' => 1]))->getContent(), true)['id'];
+
+            $conn->executeStatement("UPDATE storage_slot SET is_active = false WHERE id = 'oslabel'");
+            self::assertSame([409, 'storage_setup_required', 'slot'], $missing());
+            $conn->executeStatement("UPDATE storage_rack SET is_active = false WHERE id = 'oralabel'");
+            self::assertSame([409, 'storage_setup_required', 'rack'], $missing());
+            $conn->executeStatement("UPDATE address SET deleted_at = now() WHERE id = 'oadlabel'");
+            self::assertSame([409, 'storage_setup_required', 'address'], $missing());
+
+            // Bestehendes Material bleibt bearbeitbar.
+            self::assertSame(201, $post(['qty' => 2, 'acquired_on' => '2026-12-02'], $existing)->getStatusCode());
         });
     }
 }

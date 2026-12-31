@@ -117,6 +117,25 @@ export async function getContainerBatches(
   return response.data
 }
 
+/** Was vor dem Erfassen von Material noch fehlt. */
+export type StorageSetupMissing = 'address' | 'rack' | 'slot'
+
+export interface StorageSetup {
+  missing: StorageSetupMissing | null
+  addresses: { id: string; missing: StorageSetupMissing | null }[]
+}
+
+export async function getStorageSetup(departmentId: string): Promise<StorageSetup> {
+  const { data } = await apiClient.get<StorageSetup>('/api/storage-setup', { params: { department_id: departmentId } })
+  return data
+}
+
+/** Das Backend lehnt neues Material ab (HTTP 409, `code: storage_setup_required`): was fehlt, sonst null. */
+export function storageSetupMissing(err: unknown): StorageSetupMissing | null {
+  const data = (err as { response?: { data?: { code?: string; missing?: StorageSetupMissing } } })?.response?.data
+  return data?.code === 'storage_setup_required' ? data.missing ?? null : null
+}
+
 export async function getStorageOverview(departmentId: string): Promise<StorageOverviewResponse> {
   const response = await apiClient.get<StorageOverviewResponse>(
     `/api/storage-overview?department_id=${encodeURIComponent(departmentId)}`

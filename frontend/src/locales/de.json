@@ -7566,6 +7566,8 @@
       "exportTitle": "Material exportieren",
       "exportComingSoon": "Der Export wird in einem nächsten Schritt ergänzt (gleiche Spalten wie die Import-Vorlage).",
       "downloadTemplate": "CSV-Vorlage herunterladen",
+      "storageFirstLabel": "1. Lagerstandort wählen",
+      "storageFirstHint": "Gilt für alle Zeilen ohne eigenen Standort. Gestell und Fach wählst du danach je Zeile.",
       "uploadFile": "Datei hochladen (CSV / Excel)",
       "uploadHint": "Unterstützt .csv, .xlsx und .xls. QR-Codes werden beim Import automatisch erzeugt. Lager: Standort, dann Gestell/Fach oder Kiste (wie im Wizard).",
       "mappingTitle": "Spalten zuordnen",
@@ -17991,5 +17993,17 @@
     "login": "Anmelden",
     "forgotPassword": "Passwort vergessen",
     "invalid": "Der Link ist ungültig oder abgelaufen (gültig 7 Tage). Melde dich an und ändere dein Passwort, oder nutze «Passwort vergessen»."
+  },
+  "storageSetup": {
+    "addressTitle": "Noch kein Lagerstandort",
+    "addressText": "Material braucht einen Platz im Lager. Lege zuerst einen Lagerstandort an, danach ein Gestell mit mindestens einem Fach.",
+    "addressAction": "Lagerstandort anlegen",
+    "rackTitle": "Noch kein Gestell",
+    "rackText": "Material braucht einen Platz im Lager. Lege zuerst ein Gestell mit mindestens einem Fach an.",
+    "rackAction": "Gestell anlegen",
+    "slotTitle": "Noch kein Fach",
+    "slotText": "Dein Gestell hat noch kein Fach. Lege zuerst mindestens ein Fach an.",
+    "slotAction": "Fach anlegen",
+    "askManager": "Das geht in der App unter Einstellungen als Materialchef oder Departmentchef."
   }
 }
