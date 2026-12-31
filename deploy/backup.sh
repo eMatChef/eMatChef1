@@ -7,6 +7,7 @@
 #   backup.sh status                     # Alter des letzten Backups je Ziel; Exit 1, wenn älter als 26 Stunden
 #   backup.sh restore-test [ziel]        # neuesten Stand in eine Wegwerf-Datenbank zurückspielen und prüfen
 #   backup.sh restic <ziel> <argumente>  # restic direkt gegen ein Ziel, z. B. «snapshots»
+#   backup.sh fetch <ziel>               # FTPS-Ziel nach Serververlust in den leeren lokalen Ordner zurückholen
 #   backup.sh cron                       # /etc/cron.d/ematchef-backup und Logrotation anlegen
 #
 # Einstellungen: /etc/ematchef/backup.env (Vorlage: deploy/backup.env.example)
@@ -44,7 +45,10 @@ require_config() {
   [[ -n "$TARGETS" ]] || fail "EMATCHEF_BACKUP_TARGETS ist leer (${CONFIG})."
   command -v restic >/dev/null || fail "restic ist nicht installiert (apt install restic)."
   local t
-  for t in $TARGETS; do repo_of "$t" >/dev/null; done
+  for t in $TARGETS; do
+    repo_of "$t" >/dev/null
+    [[ -z "$(mirror_of "$t")" ]] || command -v lftp >/dev/null || fail "lftp ist nicht installiert (apt install lftp)."
+  done
 }
 
 repo_of() {
@@ -60,6 +64,57 @@ restic_for() {
   repo="$(repo_of "$target")" || return 1
   [[ -s "$KEY_FILE" ]] || { log "Fehler: Schlüssel fehlt: ${KEY_FILE}." >&2; return 1; }
   RESTIC_REPOSITORY="$repo" RESTIC_PASSWORD_FILE="$KEY_FILE" restic "$@"
+}
+
+# Ziele mit FTPS: restic schreibt in einen lokalen Ordner, lftp überträgt ihn danach und vergleicht jede Datei.
+# Direkt über FTP schreibt restic nicht zuverlässig, weil abgeschnittene Dateien dort unbemerkt bleiben.
+mirror_of() {
+  local var="EMATCHEF_BACKUP_MIRROR_$1"
+  printf '%s' "${!var:-}"
+}
+
+# lftp_for <ziel> <befehle>: Adresse ftp://benutzer@server/ordner, Verbindung nur mit TLS und geprüftem Zertifikat.
+lftp_for() {
+  local url user host pw_var="EMATCHEF_BACKUP_FTP_PASSWORD_$1"
+  url="$(mirror_of "$1")"
+  [[ "$url" =~ ^ftp://([^@/:]+)@([^/]+)/([A-Za-z0-9._/-]+)$ ]] || { log "Fehler: EMATCHEF_BACKUP_MIRROR_$1 muss ftp://benutzer@server/ordner sein." >&2; return 1; }
+  user="${BASH_REMATCH[1]}"
+  host="${BASH_REMATCH[2]}"
+  [[ -n "${!pw_var:-}" ]] || { log "Fehler: ${pw_var} fehlt in ${CONFIG}." >&2; return 1; }
+  LFTP_PASSWORD="${!pw_var}" lftp --norc -c "set cmd:fail-exit yes; set ftp:ssl-force yes; set ftp:ssl-protect-data yes;
+    set ssl:verify-certificate yes; set net:timeout 30; set net:max-retries 5; set net:reconnect-interval-base 5;
+    open --user '${user}' --env-password 'ftp://${host}'; $2"
+}
+
+mirror_upload() {
+  local target="$1" repo dir listing tmp diff
+  repo="$(repo_of "$target")" || return 1
+  dir="$(mirror_of "$target")"
+  dir="${dir#ftp://*/}"
+  # Gehört der entfernte Ordner zu einem anderen Backup (z. B. nach neuem «init»), nichts überschreiben oder löschen.
+  listing="$(lftp_for "$target" "mkdir -p -f ${dir}; cd ${dir}; cls -1")" || return 1
+  if [[ -n "$listing" ]]; then
+    tmp="$(mktemp -d)" || return 1
+    if ! grep -qx config <<<"$listing" || ! lftp_for "$target" "get ${dir}/config -o ${tmp}/config" \
+      || ! cmp -s "${tmp}/config" "${repo}/config"; then
+      rm -rf "$tmp"
+      log "Fehler: Entfernter Ordner ${dir} ist nicht leer und gehört nicht zu ${repo}. Nichts übertragen." >&2
+      return 1
+    fi
+    rm -rf "$tmp"
+  fi
+  log "Ziel «${target}»: übertragen …"
+  # config zuerst: Bricht die erste Übertragung ab, erkennt der nächste Lauf den Ordner als eigenen.
+  local options="--reverse --delete --ignore-time --no-perms --exclude ^locks/"
+  [[ -n "$listing" ]] || lftp_for "$target" "put ${repo}/config -o ${dir}/config" || return 1
+  lftp_for "$target" "mirror ${options} --parallel=2 ${repo} ${dir}" || return 1
+  # Zweiter Vergleich ohne Übertragung: Es darf keine Datei fehlen oder eine andere Grösse haben.
+  diff="$(lftp_for "$target" "mirror ${options} --dry-run ${repo} ${dir}")" || return 1
+  diff="$(grep -v '^mkdir ' <<<"$diff" || true)" # der Zielordner steht immer in der Liste
+  if [[ -n "$diff" ]]; then
+    log "Fehler: $(wc -l <<<"$diff") Datei(en) nicht vollständig übertragen." >&2
+    return 1
+  fi
 }
 
 heartbeat() {
@@ -95,12 +150,13 @@ dump_database() {
 }
 
 backup_target() {
-  local target="$1"
+  local target="$1" mirror
   shift
+  mirror="$(mirror_of "$target")"
   log "Ziel «${target}»: sichern …"
   restic_for "$target" unlock >/dev/null || return 1 # entfernt nur verwaiste Sperren
   restic_for "$target" backup --quiet --host "$PROJECT" --tag ematchef "$@" || return 1
-  date -u +%s > "${STATE_DIR}/${target}.ok"
+  [[ -n "$mirror" ]] || date -u +%s > "${STATE_DIR}/${target}.ok"
 
   local forget=(forget --quiet --host "$PROJECT" --tag ematchef --group-by host
     --keep-daily "$KEEP_DAILY" --keep-weekly "$KEEP_WEEKLY" --keep-monthly "$KEEP_MONTHLY")
@@ -109,6 +165,10 @@ backup_target() {
   restic_for "$target" "${forget[@]}" || return 1
   if [[ "$(date -u +%u)" == 7 ]]; then
     restic_for "$target" check --quiet || return 1
+  fi
+  if [[ -n "$mirror" ]]; then
+    mirror_upload "$target" || return 1
+    date -u +%s > "${STATE_DIR}/${target}.ok"
   fi
   log "Ziel «${target}»: OK"
 }
@@ -188,12 +248,18 @@ cleanup_restore_test() {
 
 do_restore_test() {
   require_config
-  local target="${1:-${TARGETS%% *}}" dump expected actual migrations waited=0
+  local target="${1:-${TARGETS%% *}}" mirror dump expected actual migrations waited=0
   mkdir -p "$STATE_DIR"
   trap cleanup_restore_test EXIT
   RESTORE_DIR="$(mktemp -d "${STATE_DIR}/restore-test.XXXXXX")"
 
   log "Probe: neuesten Stand von «${target}» holen …"
+  mirror="$(mirror_of "$target")"
+  if [[ -n "$mirror" ]]; then
+    # Die übertragene Kopie prüfen, nicht den lokalen Ordner.
+    lftp_for "$target" "mirror --parallel=2 ${mirror#ftp://*/} ${RESTORE_DIR}/repo"
+    declare "EMATCHEF_BACKUP_REPO_${target}=${RESTORE_DIR}/repo"
+  fi
   restic_for "$target" restore latest --quiet --host "$PROJECT" --tag ematchef --target "$RESTORE_DIR"
   dump="${RESTORE_DIR}${DUMP}"
   [[ -s "$dump" ]] || fail "Im Backup fehlt der Datenbank-Dump."
@@ -220,6 +286,19 @@ do_restore_test() {
     fail "Probe fehlgeschlagen: ${actual} von ${expected} Tabellen, ${migrations} Migrationen."
   fi
   log "Probe OK: ${actual} Tabellen und ${migrations} Migrationen aus «${target}» zurückgespielt."
+}
+
+do_fetch() {
+  require_config
+  local target="${1:-}" repo dir
+  [[ -n "$target" ]] || fail "Aufruf: backup.sh fetch <ziel>"
+  repo="$(repo_of "$target")"
+  dir="$(mirror_of "$target")"
+  [[ -n "$dir" ]] || fail "«${target}» ist kein FTPS-Ziel, restic greift direkt darauf zu."
+  [[ ! -e "$repo" ]] || fail "${repo} ist schon vorhanden, nichts überschrieben."
+  mkdir -p "$(dirname "$repo")"
+  lftp_for "$target" "mirror --parallel=2 ${dir#ftp://*/} ${repo}"
+  restic_for "$target" snapshots
 }
 
 do_cron() {
@@ -261,6 +340,7 @@ case "$cmd" in
     require_config
     restic_for "$@"
     ;;
+  fetch) do_fetch "${1:-}" ;;
   cron) do_cron ;;
-  *) sed -n '2,13p' "$0"; exit 2 ;;
+  *) sed -n '2,14p' "$0"; exit 2 ;;
 esac
