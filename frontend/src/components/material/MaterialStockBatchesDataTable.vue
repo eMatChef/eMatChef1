@@ -136,10 +136,10 @@
           class="location-line"
         >
           <router-link v-if="entry.comboPath" :to="entry.comboPath" class="location-link-text d-block">
-            {{ t('settings.storage.overviewPartOfCombo', { name: entry.comboName }) }}
+            {{ entry.text }}
           </router-link>
           <button
-            v-if="entry.containerMaterialId"
+            v-else-if="entry.containerMaterialId"
             type="button"
             class="location-link-text"
             @click="$emit('open-container', entry)"
@@ -205,8 +205,7 @@ export type BatchLocationEntry = {
   containerMaterialId?: string
   containerBatchId?: string | null
   containerSearchSeed?: string
-  /** Kombo, in der die Charge fest verbaut ist (Name und Link) */
-  comboName?: string
+  /** Kombo, in der die Charge steckt (Link) */
   comboPath?: string
 }
 
