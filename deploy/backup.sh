@@ -78,7 +78,7 @@ mirror_of() {
 lftp_for() {
   local url user host pw_var="EMATCHEF_BACKUP_FTP_PASSWORD_$1"
   url="$(mirror_of "$1")"
-  [[ "$url" =~ ^ftp://([^@/:]+)@([^/]+)/([A-Za-z0-9._/-]+)$ ]] || { log "Fehler: EMATCHEF_BACKUP_MIRROR_$1 muss ftp://benutzer@server/ordner sein." >&2; return 1; }
+  [[ "$url" =~ ^ftp://([A-Za-z0-9._@+-]+)@([^@/]+)/([A-Za-z0-9._/-]+)$ ]] || { log "Fehler: EMATCHEF_BACKUP_MIRROR_$1 muss ftp://benutzer@server/ordner sein." >&2; return 1; }
   user="${BASH_REMATCH[1]}"
   host="${BASH_REMATCH[2]}"
   [[ -n "${!pw_var:-}" ]] || { log "Fehler: ${pw_var} fehlt in ${CONFIG}." >&2; return 1; }
