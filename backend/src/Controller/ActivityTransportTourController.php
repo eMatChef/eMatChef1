@@ -9,6 +9,7 @@ use App\Entity\ActivityTransportTour;
 use App\Entity\ActivityTransportTourItem;
 use App\Entity\DepartmentVehicle;
 use App\Entity\User;
+use App\Service\Activity\ActivityPackLocks;
 use App\Service\ActivityAccessService;
 use App\Service\ActivityTransportTourService;
 use Doctrine\ORM\EntityManagerInterface;
@@ -25,6 +26,7 @@ class ActivityTransportTourController extends AbstractController
         private EntityManagerInterface $entityManager,
         private ActivityAccessService $activityAccess,
         private ActivityTransportTourService $tourService,
+        private ActivityPackLocks $packLocks,
     ) {}
 
     #[Route('', name: 'list', methods: ['GET'])]
@@ -132,6 +134,11 @@ class ActivityTransportTourController extends AbstractController
             return $activity;
         }
 
+        return $this->packLocks->locked($activity, fn (): JsonResponse => $this->arriveAllLocked($activity, $activityId, $request));
+    }
+
+    private function arriveAllLocked(Activity $activity, string $activityId, Request $request): JsonResponse
+    {
         $user = $this->getUser();
         if (!$user instanceof User) {
             return new JsonResponse(['error' => 'Nicht authentifiziert'], 401);
@@ -247,6 +254,11 @@ class ActivityTransportTourController extends AbstractController
             return $activity;
         }
 
+        return $this->packLocks->locked($activity, fn (): JsonResponse => $this->arriveLocked($activity, $activityId, $tourId));
+    }
+
+    private function arriveLocked(Activity $activity, string $activityId, string $tourId): JsonResponse
+    {
         $user = $this->getUser();
         if (!$user instanceof User) {
             return new JsonResponse(['error' => 'Nicht authentifiziert'], 401);

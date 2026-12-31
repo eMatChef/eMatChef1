@@ -120,6 +120,8 @@ class SupplierRepairTicketServiceTest extends TestCase
             )
             ->willReturn(['material_condition' => ['old' => 'defect', 'new' => 'ok']]);
 
+        $completionService->method('locked')->willReturnCallback(static fn (WorkshopTicket $t, callable $fn): mixed => $fn());
+
         $accounting = $this->createMock(ActivityAccountingCostService::class);
         $accounting->expects($this->once())
             ->method('enqueueFromWorkshopTicket')

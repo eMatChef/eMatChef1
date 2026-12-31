@@ -14,6 +14,7 @@ use App\Entity\MaterialMovement;
 use App\Service\Clock\BusinessClock;
 use App\Service\Material\MaterialStockService;
 use App\Util\IdGenerator;
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -94,6 +95,24 @@ final class GrossanlassStockService
         return $batch;
     }
 
+    /**
+     * Sperrt Zusagen in der Reihenfolge ihrer ID, danach ihre Chargen. Nur innerhalb einer Transaktion.
+     *
+     * @param list<string> $commitmentIds
+     */
+    public function lock(array $commitmentIds): void
+    {
+        if ($commitmentIds === []) {
+            return;
+        }
+        /** @var list<array{id: string, batch: string|null}> $rows */
+        $rows = $this->entityManager->createQuery('SELECT c.id, IDENTITY(c.materialBatch) AS batch FROM ' . DepartmentGrossanlassCommitment::class . ' c WHERE c.id IN (:ids) ORDER BY c.id')
+            ->setParameter('ids', $commitmentIds)
+            ->setLockMode(LockMode::PESSIMISTIC_WRITE)
+            ->getArrayResult();
+        $this->stock->lockBatches(array_column($rows, 'batch'));
+    }
+
     /** Menge, die beim Anlass ist: erhalten minus alles, was ausgebucht wurde. */
     public function onHand(DepartmentGrossanlassCommitment $commitment): int
     {
@@ -110,6 +129,9 @@ final class GrossanlassStockService
         $commitment = $movement->getCommitment();
         [$kind, $sign] = self::KINDS[$movement->getKind()];
         $batch = $commitment->getMaterialBatch() ?? $this->sync($commitment);
+        if ($batch !== null && !$this->entityManager->getUnitOfWork()->isScheduledForInsert($batch)) {
+            $this->stock->lockBatches([$batch->getId()]);
+        }
         $onHand = $this->onHand($commitment);
         if ($sign < 0 && $movement->getQuantity() > $onHand) {
             throw new \InvalidArgumentException(sprintf('«%s»: nur %d an Lager, %d nötig. Zuerst den Wareneingang buchen.', $commitment->getName(), $onHand, $movement->getQuantity()));

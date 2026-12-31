@@ -2,6 +2,7 @@
 
 namespace App\Controller;
 
+use App\Entity\InventoryTask;
 use App\Entity\WorkshopTicket;
 use App\Entity\MaterialItem;
 use App\Entity\MaterialBatch;
@@ -32,6 +33,7 @@ use App\Service\Workshop\WorkshopSendToSupplierService;
 use App\Service\Workshop\WorkshopTicketPhaseService;
 use App\Service\ActivityWetDryingService;
 use App\Service\Log\LogService;
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -833,8 +835,10 @@ class WorkshopController extends AbstractController
         $data = json_decode($request->getContent(), true) ?? [];
 
         try {
-            $this->purchaseLineService->receivePurchase($ticket, $lineId, $data);
-            $this->entityManager->flush();
+            $this->ticketCompletionService->locked($ticket, function () use ($ticket, $lineId, $data): void {
+                $this->purchaseLineService->receivePurchase($ticket, $lineId, $data);
+                $this->entityManager->flush();
+            });
 
             return new JsonResponse($this->serializeTicket($ticket, true));
         } catch (WorkshopTicketCompletionException $e) {
@@ -874,6 +878,16 @@ class WorkshopController extends AbstractController
             return $denied;
         }
 
+        $response = $this->ticketCompletionService->locked($ticket, fn (): JsonResponse => $this->transitionLocked($ticket, $request));
+        if ($response->isSuccessful() && $ticket->isCompleted()) {
+            $this->activityAccountingCost->enqueueFromWorkshopTicket($ticket);
+        }
+
+        return $response;
+    }
+
+    private function transitionLocked(WorkshopTicket $ticket, Request $request): JsonResponse
+    {
         $data = json_decode($request->getContent(), true);
         $newStatus = $data['status'] ?? null;
 
@@ -985,6 +999,10 @@ class WorkshopController extends AbstractController
                     $historyChanges['cost_breakdown'] = $data['cost_breakdown'];
                 }
 
+                if ($ticket->getStrategy() === WorkshopTicket::STRATEGY_INSPECTION && !empty($data['inventory_task_id'])) {
+                    // Sperrreihenfolge: die Inventur vor den Chargen
+                    $this->entityManager->find(InventoryTask::class, (string) $data['inventory_task_id'], LockMode::PESSIMISTIC_WRITE);
+                }
                 $actor = $this->getUser();
                 $completionChanges = $this->ticketCompletionService->applyCompletion(
                     $ticket,
@@ -1006,6 +1024,8 @@ class WorkshopController extends AbstractController
                         );
                         $historyChanges = array_merge($historyChanges, $linkChanges);
                     } catch (\InvalidArgumentException|\DomainException $e) {
+                        $this->entityManager->getConnection()->setRollbackOnly();
+
                         return new JsonResponse(['error' => $e->getMessage(), 'code' => 'inventory_task_link_failed'], 422);
                     }
                 }
@@ -1022,15 +1042,15 @@ class WorkshopController extends AbstractController
 
             $this->entityManager->flush();
 
-            if ($newStatus === WorkshopTicket::STATUS_COMPLETED) {
-                $this->activityAccountingCost->enqueueFromWorkshopTicket($ticket);
-            }
-
             return new JsonResponse($this->serializeTicket($ticket));
 
         } catch (WorkshopTicketCompletionException $e) {
+            $this->entityManager->getConnection()->setRollbackOnly();
+
             return new JsonResponse(['error' => $e->getMessage(), 'code' => $e->errorCode], 422);
         } catch (\Exception $e) {
+            $this->entityManager->getConnection()->setRollbackOnly();
+
             return new JsonResponse([
                 'error' => 'Fehler beim Status-Übergang: ' . $e->getMessage()
             ], 500);

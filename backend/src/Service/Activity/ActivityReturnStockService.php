@@ -43,6 +43,7 @@ class ActivityReturnStockService
         /** @var list<ActivityIssueReport> $reports */
         $reports = $this->entityManager->getRepository(ActivityIssueReport::class)
             ->findBy(['activityId' => $activity->getId(), 'type' => array_keys(self::KINDS)], ['reportedAt' => 'ASC']);
+        $this->stock->lockItems(array_values(array_map(static fn (ActivityIssueReport $r): ?string => $r->getMaterialItem()?->getId(), $reports)));
         $result = [];
         foreach ($reports as $report) {
             $material = $report->getMaterialItem();

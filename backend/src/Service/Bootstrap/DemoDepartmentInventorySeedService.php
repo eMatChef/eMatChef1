@@ -27,6 +27,7 @@ use App\Entity\SupplierCompany;
 use App\Entity\User;
 use App\Entity\WorkshopTicket;
 use App\Service\Accounting\AccountingCostCenterBootstrapService;
+use App\Service\Activity\ActivityNumberService;
 use App\Service\Demo\DemoStableCodes;
 use App\Service\Demo\Organisation\ManagedSeedApplier;
 use App\Service\Demo\Organisation\ManagedSpec;
@@ -66,6 +67,7 @@ class DemoDepartmentInventorySeedService
         private AccountingCostCenterBootstrapService $costCenterBootstrap,
         private SupplierFavoriteService $supplierFavorites,
         private MaterialStockService $stock,
+        private ActivityNumberService $numbers,
         private string $file = self::FILE,
     ) {
     }
@@ -287,8 +289,9 @@ class DemoDepartmentInventorySeedService
             'group_id' => $partnerGroup->getId(), 'group_name' => $partnerGroup->getName(),
         ]] : null;
         $activity = $this->ensure($context, $report, $seedKey, Activity::class, $version,
-            static function () use ($department, $owner, $n): Activity {
-                $e = (new Activity())->setDepartment($department)->setNo(101 + $n);
+            function () use ($department, $owner, $n): Activity {
+                $e = (new Activity())->setDepartment($department);
+                $this->numbers->assign($e, 101 + $n);
                 if ($owner instanceof User) {
                     $e->setCreatedByUser($owner);
                     $e->setResponsibleUser($owner);

@@ -33,6 +33,7 @@ final class MaterialRemovalIntegrationTest extends TestCase
             /** @var EntityManagerInterface $em */
             $em = $kernel->getContainer()->get('doctrine')->getManager();
             $conn = $em->getConnection();
+            $conn->setNestTransactionsWithSavepoints(true);
             $conn->beginTransaction();
             try {
                 $conn->executeStatement("INSERT INTO organisation (id,name,created_at,updated_at) VALUES ('orgremtest0000000000','Org',now(),now())");

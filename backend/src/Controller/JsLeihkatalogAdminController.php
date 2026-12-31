@@ -144,6 +144,12 @@ class JsLeihkatalogAdminController extends AbstractController
             return new JsonResponse(['error' => 'Ungültiger JSON-Body'], 400);
         }
 
+        return $this->stock->transactional(fn (): JsonResponse => $this->applyUpdate($material, $data));
+    }
+
+    /** @param array<string, mixed> $data */
+    private function applyUpdate(MaterialItem $material, array $data): JsonResponse
+    {
         if (array_key_exists('name', $data)) {
             $name = trim((string) $data['name']);
             if ($name === '') {

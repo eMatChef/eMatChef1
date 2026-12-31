@@ -12,6 +12,7 @@ use Doctrine\ORM\Mapping as ORM;
  */
 #[ORM\Entity]
 #[ORM\Table(name: 'activity')]
+#[ORM\UniqueConstraint(name: 'uniq_activity_department_no', columns: ['department_id', 'no'])]
 #[ORM\Index(name: 'idx_activity_onboarding_sandbox', columns: ['department_id', 'onboarding_sandbox'])]
 #[ORM\Index(name: 'idx_activity_usage_start', columns: ['usage_start'])]
 #[ORM\Index(name: 'idx_activity_department', columns: ['department_id'])]

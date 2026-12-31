@@ -116,6 +116,17 @@ class SupplierRepairTicketService
     public function transitionTicket(string $companyId, string $ticketId, array $data, ?User $actor = null): array
     {
         $ticket = $this->requireAssignedTicket($companyId, $ticketId);
+        $this->ticketCompletionService->locked($ticket, fn () => $this->applyTransition($ticket, $data, $actor));
+        if ($ticket->getStatus() === WorkshopTicket::STATUS_COMPLETED) {
+            $this->activityAccountingCost->enqueueFromWorkshopTicket($ticket);
+        }
+
+        return $this->serializeTicket($ticket, true);
+    }
+
+    /** @param array<string, mixed> $data */
+    private function applyTransition(WorkshopTicket $ticket, array $data, ?User $actor): void
+    {
         $newStatus = trim((string) ($data['status'] ?? ''));
 
         if ($newStatus === '') {
@@ -209,12 +220,6 @@ class SupplierRepairTicketService
 
         $this->logService->workshop($ticket, $historyAction, $historyChanges, $note, $actor);
         $this->entityManager->flush();
-
-        if ($newStatus === WorkshopTicket::STATUS_COMPLETED) {
-            $this->activityAccountingCost->enqueueFromWorkshopTicket($ticket);
-        }
-
-        return $this->serializeTicket($ticket, true);
     }
 
     private function requireCompany(string $companyId): SupplierCompany

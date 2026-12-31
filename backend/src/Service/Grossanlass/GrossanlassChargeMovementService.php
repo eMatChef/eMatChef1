@@ -152,6 +152,7 @@ final class GrossanlassChargeMovementService
         $defaultPlaceId = trim($defaultPlaceId);
 
         return $this->entityManager->wrapInTransaction(function () use ($department, $user, $defaultPlaceId, $lines): array {
+            $this->stock->lock(array_values(array_filter(array_map(static fn (array $line): string => trim((string) ($line['commitment_id'] ?? '')), $lines))));
             $out = [];
             foreach ($lines as $line) {
                 if (!empty($line['skip'])) {

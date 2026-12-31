@@ -9,6 +9,7 @@ use App\Entity\ActivityPackItem;
 use App\Entity\MaterialBatch;
 use App\Entity\MaterialItem;
 use App\Entity\User;
+use App\Service\Activity\ActivityPackLocks;
 use App\Service\ActivityAccessService;
 use App\Service\ActivityItemPipelineStatusService;
 use App\Service\ActivityKisteMaterialLinker;
@@ -33,6 +34,7 @@ class ActivityPackContainerController extends AbstractController
         private ActivityItemPipelineStatusService $activityItemPipelineStatus,
         private ActivityPackEventHistoryService $packEventHistory,
         private ActivityWetDryingService $wetDrying,
+        private ActivityPackLocks $packLocks,
     ) {}
 
     private function flushWithPipelineSync(Activity $activity): void
@@ -67,6 +69,11 @@ class ActivityPackContainerController extends AbstractController
         $activity = $this->findActivityWithAccess($activityId);
         if ($activity instanceof JsonResponse) return $activity;
 
+        return $this->packLocks->locked($activity, fn (): JsonResponse => $this->createLocked($activity, $activityId, $request));
+    }
+
+    private function createLocked(Activity $activity, string $activityId, Request $request): JsonResponse
+    {
         $user = $this->getUser();
         if (!$user instanceof User) {
             return new JsonResponse(['error' => 'Nicht authentifiziert'], 401);
@@ -128,6 +135,11 @@ class ActivityPackContainerController extends AbstractController
         $activity = $this->findActivityWithAccess($activityId);
         if ($activity instanceof JsonResponse) return $activity;
 
+        return $this->packLocks->locked($activity, fn (): JsonResponse => $this->updateLocked($activity, $activityId, $containerId, $request));
+    }
+
+    private function updateLocked(Activity $activity, string $activityId, string $containerId, Request $request): JsonResponse
+    {
         $container = $this->entityManager->getRepository(ActivityPackContainer::class)->find($containerId);
         if (!$container || $container->getActivityId() !== $activityId) {
             return new JsonResponse(['error' => 'Container nicht gefunden'], 404);
@@ -185,6 +197,11 @@ class ActivityPackContainerController extends AbstractController
         $activity = $this->findActivityWithAccess($activityId);
         if ($activity instanceof JsonResponse) return $activity;
 
+        return $this->packLocks->locked($activity, fn (): JsonResponse => $this->deleteLocked($activity, $activityId, $containerId));
+    }
+
+    private function deleteLocked(Activity $activity, string $activityId, string $containerId): JsonResponse
+    {
         $container = $this->entityManager->getRepository(ActivityPackContainer::class)->find($containerId);
         if (!$container || $container->getActivityId() !== $activityId) {
             return new JsonResponse(['error' => 'Container nicht gefunden'], 404);
@@ -359,6 +376,11 @@ class ActivityPackContainerController extends AbstractController
         $activity = $this->findActivityWithAccess($activityId);
         if ($activity instanceof JsonResponse) return $activity;
 
+        return $this->packLocks->locked($activity, fn (): JsonResponse => $this->createItemLocked($activity, $activityId, $containerId, $request));
+    }
+
+    private function createItemLocked(Activity $activity, string $activityId, string $containerId, Request $request): JsonResponse
+    {
         $container = $this->entityManager->getRepository(ActivityPackContainer::class)->find($containerId);
         if (!$container || $container->getActivityId() !== $activityId) {
             return new JsonResponse(['error' => 'Container nicht gefunden'], 404);
@@ -402,6 +424,11 @@ class ActivityPackContainerController extends AbstractController
         $activity = $this->findActivityWithAccess($activityId);
         if ($activity instanceof JsonResponse) return $activity;
 
+        return $this->packLocks->locked($activity, fn (): JsonResponse => $this->updateItemLocked($activity, $activityId, $containerId, $itemId, $request));
+    }
+
+    private function updateItemLocked(Activity $activity, string $activityId, string $containerId, string $itemId, Request $request): JsonResponse
+    {
         $container = $this->entityManager->getRepository(ActivityPackContainer::class)->find($containerId);
         if (!$container || $container->getActivityId() !== $activityId) {
             return new JsonResponse(['error' => 'Container nicht gefunden'], 404);
@@ -448,6 +475,11 @@ class ActivityPackContainerController extends AbstractController
             return $activity;
         }
 
+        return $this->packLocks->locked($activity, fn (): JsonResponse => $this->setItemWetLocked($activity, $activityId, $containerId, $itemId, $request));
+    }
+
+    private function setItemWetLocked(Activity $activity, string $activityId, string $containerId, string $itemId, Request $request): JsonResponse
+    {
         $container = $this->entityManager->getRepository(ActivityPackContainer::class)->find($containerId);
         if (!$container || $container->getActivityId() !== $activityId) {
             return new JsonResponse(['error' => 'Container nicht gefunden'], 404);
@@ -493,6 +525,11 @@ class ActivityPackContainerController extends AbstractController
             return $activity;
         }
 
+        return $this->packLocks->locked($activity, fn (): JsonResponse => $this->storeItemFromWetLocked($activity, $activityId, $containerId, $itemId, $request));
+    }
+
+    private function storeItemFromWetLocked(Activity $activity, string $activityId, string $containerId, string $itemId, Request $request): JsonResponse
+    {
         $container = $this->entityManager->getRepository(ActivityPackContainer::class)->find($containerId);
         if (!$container || $container->getActivityId() !== $activityId) {
             return new JsonResponse(['error' => 'Container nicht gefunden'], 404);
@@ -523,6 +560,11 @@ class ActivityPackContainerController extends AbstractController
         $activity = $this->findActivityWithAccess($activityId);
         if ($activity instanceof JsonResponse) return $activity;
 
+        return $this->packLocks->locked($activity, fn (): JsonResponse => $this->deleteItemLocked($activity, $activityId, $containerId, $itemId));
+    }
+
+    private function deleteItemLocked(Activity $activity, string $activityId, string $containerId, string $itemId): JsonResponse
+    {
         $container = $this->entityManager->getRepository(ActivityPackContainer::class)->find($containerId);
         if (!$container || $container->getActivityId() !== $activityId) {
             return new JsonResponse(['error' => 'Container nicht gefunden'], 404);
@@ -616,6 +658,11 @@ class ActivityPackContainerController extends AbstractController
             return $activity;
         }
 
+        return $this->packLocks->locked($activity, fn (): JsonResponse => $this->bulkWorkflowContainerLocked($activity, $activityId, $containerId, $mode, $pipelineStage, $source));
+    }
+
+    private function bulkWorkflowContainerLocked(Activity $activity, string $activityId, string $containerId, string $mode, string $pipelineStage, ?string $source): JsonResponse
+    {
         if (!$activity->isPackListEditable()) {
             return new JsonResponse(['error' => 'Packliste kann in diesem Status nicht bearbeitet werden'], 422);
         }

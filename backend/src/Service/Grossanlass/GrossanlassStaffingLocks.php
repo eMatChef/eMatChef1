@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\Grossanlass;
 
+use App\Doctrine\Transactional;
 use App\Entity\DepartmentGrossanlassHelper;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
@@ -15,32 +16,10 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 final class GrossanlassStaffingLocks
 {
+    use Transactional;
+
     public function __construct(private readonly EntityManagerInterface $entityManager)
     {
-    }
-
-    /**
-     * Wie `wrapInTransaction`, schliesst aber bei einem fachlichen Konflikt den EntityManager nicht.
-     *
-     * @template T
-     * @param callable(): T $fn
-     * @return T
-     */
-    public function transactional(callable $fn): mixed
-    {
-        $connection = $this->entityManager->getConnection();
-        $connection->beginTransaction();
-        try {
-            $result = $fn();
-            $connection->commit();
-
-            return $result;
-        } catch (\Throwable $e) {
-            if ($connection->isTransactionActive()) {
-                $connection->rollBack();
-            }
-            throw $e;
-        }
     }
 
     /**
