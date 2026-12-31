@@ -28,7 +28,6 @@ else
 fi
 
 echo "==> 4/5 docker compose (db + backend + backend-web)"
-export HOST_UID="$(id -u)" HOST_GID="$(id -g)"
 docker compose -p ematchef-prod up -d --build db backend backend-web
 
 echo "==> 5/5 Status"

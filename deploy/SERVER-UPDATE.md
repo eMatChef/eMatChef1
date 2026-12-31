@@ -207,6 +207,7 @@ Bis zu dieser Umstellung lief das Backend mit `php -S` und veröffentlichte den 
    ```
 
    Develop und Staging teilen sich einen Server: dort beim `backend` unter `environment:` zusätzlich `EMATCHEF_FPM_MAX_CHILDREN: "4"`.
+   **Benutzer prüfen:** PHP-FPM bearbeitet Anfragen nie als root. In der `.env` müssen `HOST_UID=1000` und `HOST_GID=1000` stehen, und `backend/` muss diesem Benutzer gehören (`chown -R 1000:1000 backend`). Sonst kann PHP `.env.local` und die JWT-Schlüssel nicht lesen, und jede Anfrage scheitert. `prod-update.sh` bricht bei `HOST_UID=0` vor dem Stopp ab.
 2. **Mergen.** Das automatische Deployment holt den neuen Code und bricht mit «passt nicht zu PHP-FPM» ab. Das ist erwartet: Die alten Container laufen weiter (`php -S` mit `public/router.php`).
 3. **Gleich danach** tauschen und deployen:
 
@@ -253,7 +254,6 @@ Container sauber beenden, Repo aktualisieren, `db`, `backend` und `backend-web` 
 cd /opt/ematchef/prod
 docker compose -p ematchef-prod down
 git pull
-export HOST_UID=$(id -u) HOST_GID=$(id -g)
 docker compose -p ematchef-prod up -d --build db backend backend-web
 ```
 
@@ -276,7 +276,6 @@ Wenn die Container weiterlaufen dürfen und nur Code/Image aktualisiert werden s
 ```bash
 cd /opt/ematchef/prod
 git pull
-export HOST_UID=$(id -u) HOST_GID=$(id -g)
 docker compose -p ematchef-prod up -d db backend backend-web
 ```
 
@@ -313,7 +312,6 @@ docker compose -p ematchef-prod logs backend --tail 200
 Wenn sich am **Backend-Dockerfile** nichts geändert hat:
 
 ```bash
-export HOST_UID=$(id -u) HOST_GID=$(id -g)
 docker compose -p ematchef-prod up -d db backend backend-web
 ```
 

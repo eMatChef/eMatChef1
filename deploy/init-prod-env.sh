@@ -23,6 +23,9 @@ cat >"$ENV_FILE" <<EOF
 POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
 APP_SECRET=${APP_SECRET}
 JWT_PASSPHRASE=${JWT_PASSPHRASE}
+# Benutzer des Backends, nie 0 (root); backend/ muss ihm gehören
+HOST_UID=1000
+HOST_GID=1000
 
 # Optional (von Hand; siehe deploy/docker-compose.prod.env.example):
 # MAILER_DSN="ses+api://ACCESS_KEY:SECRET@default?region=eu-central-1"

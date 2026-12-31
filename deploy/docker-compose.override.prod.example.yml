@@ -10,7 +10,7 @@
 # Erster Start mit neuem DB-Passwort: Volume ggf. leeren, sonst Passwort zur bestehenden DB passend wählen:
 #   docker compose -p ematchef-prod down -v   # löscht postgres_data – nur wenn Daten weg dürfen!
 #
-# Dann (baut das Image, startet und prüft; ohne Skript: HOST_UID/HOST_GID setzen und `up -d --build`):
+# Dann (baut das Image, startet und prüft; ohne Skript: `up -d --build`):
 #   EMATCHEF_PROD_ROOT=/opt/ematchef/prod ./deploy/prod-update.sh up
 
 services:

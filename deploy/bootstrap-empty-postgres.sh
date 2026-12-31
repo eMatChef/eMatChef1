@@ -42,7 +42,6 @@ php bin/console doctrine:migrations:version --add --all --no-interaction
 '
 
 echo "==> Backend starten (Entrypoint: migrate sollte nichts mehr offen haben) …"
-export HOST_UID="$(id -u)" HOST_GID="$(id -g)"
 docker compose -p "$COMPOSE_PROJECT" up -d --build backend backend-web
 
 echo "==> Fertig. Test: curl -sS -o /dev/null -w '%{http_code}\\n' http://127.0.0.1:8081/"
