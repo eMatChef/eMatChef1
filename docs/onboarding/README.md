@@ -82,6 +82,8 @@ Bei eMatChef (Vue Router, History-Mode):
 - Fehlt `onboardingTourStep` → Tour startet bei Schritt 1.
 - Unbekannte Tour-ID → Query ignorieren, Seite normal rendern (kein Fehler).
 - «Weiter» → `router.replace` mit gleicher Path, aktualisiertem `onboardingTourStep` (kein History-Spam).
+- Klick auf einen Link im Spotlight (z. B. Hauptmenü) → die Tour-Query wird in die Navigation übernommen (`useOnboardingTour`), solange das Department gleich bleibt. Info-Schritt: Seite öffnet, Tour bleibt beim Schritt. Klick-Schritt: weiter zum nächsten Schritt.
+- Schritte mit Ziel im Hauptmenü oder in der Kopfzeile (ohne `routeName`) bleiben bei «Weiter» auf der offenen Seite.
 - «Überspringen» / «Fertig» → Query-Parameter entfernen (`router.replace({ query: {} })`).
 - Deep-Link aus Hub: Navigation zur Ziel-Route **mit** Query — Nutzer landet direkt im Tour-Schritt.
 
