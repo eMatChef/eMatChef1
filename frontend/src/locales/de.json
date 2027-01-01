@@ -8472,6 +8472,10 @@
     "notConfigured": "Das Monitoring ist auf diesem Server noch nicht eingerichtet.",
     "unavailable": "Der Monitoring-Server antwortet nicht. Die Seite versucht es alle 30 Sekunden erneut.",
     "loadError": "Systemmonitoring konnte nicht geladen werden.",
+    "dashboard": {
+      "open": "Zum Systemmonitoring →",
+      "servicesDown": "Nicht erreichbar: {names}"
+    },
     "tabs": {
       "overview": "Übersicht",
       "server": "Server",

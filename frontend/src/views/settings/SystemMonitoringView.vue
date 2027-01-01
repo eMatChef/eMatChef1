@@ -75,7 +75,6 @@ import {
   MONITORING_TABS,
   getMonitoringScope,
   getMonitoringTab,
-  type MetricState,
   type MonitoringData,
   type MonitoringRange,
   type MonitoringScope,
@@ -95,6 +94,7 @@ import UsagePanels from '@/components/systemMonitoring/UsagePanels.vue'
 import { useBackgroundPoll } from '@/composables/useBackgroundPoll'
 import { useMetricLabels } from '@/composables/useMetricLabels'
 import { formatMetric, formatTimestamp } from '@/utils/metricFormat'
+import { worstMetricState } from '@/utils/monitoringState'
 
 const REFRESH_MS = 30_000
 const BASE_PATH = '/admin-dashboard/verwaltung/system-monitoring'
@@ -144,11 +144,7 @@ const leadTables = computed(() => tables.value.filter((p) => panels.value.indexO
 const detailTables = computed(() => tables.value.filter((p) => !leadTables.value.includes(p)))
 const rangeSeconds = computed(() => (data.value?.range ? data.value.range.end - data.value.range.start : 0))
 
-/** Schlechtester Zustand aller Kennzahlen und Dienste; ohne einen einzigen Wert «Keine Messwerte». */
-const overallState = computed<MetricState>(() => {
-  const states = [...stats.value.map((p) => p.state), ...tables.value.flatMap((p) => p.rows.map((r) => r.state))]
-  return (['critical', 'warning', 'ok'] as const).find((state) => states.includes(state)) ?? 'none'
-})
+const overallState = computed(() => worstMetricState(panels.value))
 
 const missingMetrics = computed(() => {
   if (tab.value === 'usage' || !scope.value) return ''

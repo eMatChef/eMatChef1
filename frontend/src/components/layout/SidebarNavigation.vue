@@ -115,6 +115,18 @@
         <span class="nav-label" :class="{ visible: showNavLabels }">{{ t('sidebar.siteAdmin') }}</span>
       </router-link>
 
+      <!-- Systemmonitoring: nur mit Recht system_monitoring.view (Superadmin) -->
+      <router-link
+        v-if="!isPendingAssignmentRoute && authStore.canAdmin('system_monitoring.view')"
+        :to="SYSTEM_MONITORING_PATH"
+        class="nav-item"
+        :class="{ active: isSystemMonitoringNavActive }"
+        :title="!showNavLabels ? t('verwaltung.nav.systemMonitoring') : undefined"
+      >
+        <v-icon icon="mdi-monitor-dashboard" class="nav-icon nav-icon--mdi" size="20" />
+        <span class="nav-label" :class="{ visible: showNavLabels }">{{ t('verwaltung.nav.systemMonitoring') }}</span>
+      </router-link>
+
       <!-- Öffentliche Webseite (Startseite, Blog, FAQ …): Superadmin / Webadmin -->
       <router-link
         v-if="!isPendingAssignmentRoute && canEditPublicWebsite"
@@ -919,8 +931,12 @@ const verwaltungEntryLink = computed(() => {
   return resolveVerwaltungLandingPath(authStore, { departmentId: departmentId.value })
 })
 
+const SYSTEM_MONITORING_PATH = '/admin-dashboard/verwaltung/system-monitoring'
+const isSystemMonitoringNavActive = computed(() => route.path.startsWith(SYSTEM_MONITORING_PATH))
+
 const isVerwaltungNavActive = computed(() => {
   const p = route.path
+  if (isSystemMonitoringNavActive.value) return false
   if (p === '/admin-dashboard' || p.startsWith('/admin-dashboard/')) return true
   if (!p.includes('/verwaltung')) return false
   if (p.endsWith('/verwaltung/dashboard')) return false

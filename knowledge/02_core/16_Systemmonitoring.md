@@ -23,6 +23,11 @@ Zustand von Servern, API, Datenbank, Jobs und Backups für Superadmins. Issue #6
 | Frontend | `views/settings/SystemMonitoringView.vue`, `components/systemMonitoring/`, `api/systemMonitoring.ts`, Texte `systemMonitoring.*` |
 | Konfiguration | `SYSTEM_MONITORING_PROMETHEUS_URL` (Repo-Root-`.env` des Servers, private Adresse, nie ins Repository). Leer = «noch nicht eingerichtet» |
 
+## Einstieg für Superadmins
+
+- `IMPLEMENTIERT` Eigener Eintrag «Systemmonitoring» in der Hauptnavigation (`SidebarNavigation.vue`), sichtbar mit dem Recht `system_monitoring.view`. Der Eintrag in der Verwaltung bleibt.
+- `IMPLEMENTIERT` Kachel auf dem Dashboard ohne Department (`components/dashboard/SystemMonitoringDashboardPanel.vue`): Gesamtzustand, offene Warnungen, nicht erreichbare Dienste, Serverfehler, Antwortzeit, RAM, Speicherplatz, letztes externes Backup, fehlgeschlagene Jobs, aktive und registrierte Benutzer. Sie nutzt den Reiter Übersicht, bevorzugt `prod` und lädt jede Minute neu.
+
 ## Reiter
 
 | Reiter | Inhalt | Quelle |
@@ -65,7 +70,7 @@ Sie stehen im `MetricCatalog` und entsprechen den Alarmregeln in `deploy/monitor
 ## Fehlerfälle und Tests
 
 - `IMPLEMENTIERT` Prometheus fehlt oder antwortet nicht: `available: false`, die Seite zeigt «Keine Messwerte» und keine alten Zahlen. Lehnt Prometheus eine einzelne Abfrage ab, bleibt nur dieses Feld leer.
-- Tests: `tests/Service/SystemMonitoring/`, `tests/Service/Admin/SystemMonitoringCapabilityTest.php`, `tests/Integration/SystemUsageStatisticsIntegrationTest.php`, `metricFormat.spec.ts`, `metricChart.spec.ts`.
+- Tests: `tests/Service/SystemMonitoring/`, `tests/Service/Admin/SystemMonitoringCapabilityTest.php`, `tests/Integration/SystemUsageStatisticsIntegrationTest.php`, `SystemMonitoringDashboardPanel.spec.ts`, `metricFormat.spec.ts`, `metricChart.spec.ts`.
 
 ## Geplant und offen
 
