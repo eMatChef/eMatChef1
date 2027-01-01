@@ -76,7 +76,8 @@ services:
       GF_AUTH_GITHUB_ENABLED: "true"
       GF_AUTH_GITHUB_CLIENT_ID: "${GRAFANA_GITHUB_CLIENT_ID:?}"
       GF_AUTH_GITHUB_CLIENT_SECRET: "${GRAFANA_GITHUB_CLIENT_SECRET:?}"
-      GF_AUTH_GITHUB_SCOPES: "user:email"
+      # Grafana liest beim Anmelden immer auch die Teams, ohne read:org bricht die Anmeldung ab.
+      GF_AUTH_GITHUB_SCOPES: "user:email,read:org"
       GF_AUTH_GITHUB_ROLE_ATTRIBUTE_PATH: "contains([${GRAFANA_ADMIN_LOGINS:?}], login) && 'Admin'"
       GF_AUTH_GITHUB_ROLE_ATTRIBUTE_STRICT: "true"
       GF_SECURITY_COOKIE_SECURE: "true"
