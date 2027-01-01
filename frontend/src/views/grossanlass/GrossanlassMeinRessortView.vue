@@ -24,6 +24,30 @@
       </button>
     </div>
 
+    <!-- Für alle Rollen: Fahren darf jede Person mit Fahrkarte; ob sie diesen Pack buchen darf, prüft der Server -->
+    <section v-if="!isLoading && !error" class="helper-scan-panel">
+      <MaterialJourneyScanBar
+        v-model="scanQuery"
+        :loading="scanLoading"
+        :session-log="scanSessionLog"
+        :pack-target-label="scanPackTargetLabel"
+        label-key="grossanlass.meinRessort.scanLabel"
+        placeholder-key="grossanlass.meinRessort.scanPlaceholder"
+        input-id="ga-helper-scan-input"
+        @submit="submitHelperScan"
+        @clear="scanQuery = ''"
+        @deselect="clearScanActivePack"
+      />
+      <GrossanlassHelperScanResultPanel
+        v-if="scanResult"
+        :result="scanResult"
+        :arrive-busy="scanArriveBusy"
+        @close="clearScanResult"
+        @arrive="arriveAtScannedPlace"
+        @open-assignment="openAssignmentDetail"
+      />
+    </section>
+
     <GrossanlassMeinRessortSkeleton
       v-if="isLoading"
       :helper-view="isHelperHomeView"
@@ -50,29 +74,6 @@
     </div>
 
     <div v-else class="mein-ressort-content">
-      <section v-if="isHelperHomeView" class="helper-scan-panel">
-        <MaterialJourneyScanBar
-          v-model="scanQuery"
-          :loading="scanLoading"
-          :session-log="scanSessionLog"
-          :pack-target-label="scanPackTargetLabel"
-          label-key="grossanlass.meinRessort.scanLabel"
-          placeholder-key="grossanlass.meinRessort.scanPlaceholder"
-          input-id="ga-helper-scan-input"
-          @submit="submitHelperScan"
-          @clear="scanQuery = ''"
-          @deselect="clearScanActivePack"
-        />
-        <GrossanlassHelperScanResultPanel
-          v-if="scanResult"
-          :result="scanResult"
-          :arrive-busy="scanArriveBusy"
-          @close="clearScanResult"
-          @arrive="arriveAtScannedPlace"
-          @open-assignment="openAssignmentDetail"
-        />
-      </section>
-
       <EEmptyState
         v-if="showEmptyState"
         variant="default"
@@ -1808,6 +1809,7 @@ onUnmounted(() => {
 .helper-scan-panel {
   border: 1px solid #e5e7eb;
   border-radius: 10px;
+  margin-bottom: 16px;
   padding: 14px 16px;
   background: #fff;
 }
