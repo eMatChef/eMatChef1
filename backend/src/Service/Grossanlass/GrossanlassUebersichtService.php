@@ -34,6 +34,8 @@ final class GrossanlassUebersichtService
         private GrossanlassAvailabilityService $availability,
         private BusinessClock $clock,
         private GrossanlassTourService $tours,
+        private GrossanlassTeardownService $teardown,
+        private GrossanlassChargeMovementService $movements,
     ) {}
 
     /**
@@ -66,12 +68,13 @@ final class GrossanlassUebersichtService
         unset($row);
 
         $issued = [];
+        $takenBack = $this->movements->takenBack(['departmentId' => $department->getId()]);
         foreach ($einsaetze as $row) {
             if ($row->getStatus() !== DepartmentGrossanlassEinsatz::STATUS_ISSUED || !$row->getCommitmentId()) {
                 continue;
             }
             $cid = $row->getCommitmentId();
-            $issued[$cid] = ($issued[$cid] ?? 0) + $row->getQty();
+            $issued[$cid] = ($issued[$cid] ?? 0) + max(0, $row->getQty() - ($takenBack[$row->getId()] ?? 0));
         }
 
         return [
@@ -80,7 +83,6 @@ final class GrossanlassUebersichtService
             'conflicts' => $conflicts,
             'issues' => $this->issuesFrom($department, $einsaetze),
             'pack' => $this->packFrom($commitments),
-            'returns' => $this->returnsFrom($commitments),
             'cards' => $this->cards->listCards($department),
             'wishes' => $this->wishTemplates($department, $commitments),
             'issued_by_object' => $issued,
@@ -111,7 +113,6 @@ final class GrossanlassUebersichtService
             'conflicts' => [],
             'issues' => [],
             'pack' => [],
-            'returns' => [],
             'cards' => [],
             'wishes' => [],
             'issued_by_object' => [],
@@ -574,11 +575,19 @@ final class GrossanlassUebersichtService
             if (!in_array($status, $allowed, true)) {
                 throw new \InvalidArgumentException('Ungültiger Status');
             }
+            if ($status !== $row->getStatus()) {
+                if ($status !== DepartmentGrossanlassEinsatz::STATUS_RETURNED) {
+                    $this->assertNothingTakenBack($row);
+                } elseif ($row->getStatus() === DepartmentGrossanlassEinsatz::STATUS_ISSUED) {
+                    $this->teardown->storeRest($row, $user);
+                }
+            }
             $row->setStatus($status);
         }
         if (array_key_exists('qty', $data)) {
             $qty = max(1, (int) $data['qty']);
             if ($qty !== $row->getQty()) {
+                $this->assertNothingTakenBack($row);
                 $this->packs->fitPacksToEinsatzQty($row, $qty);
             }
             $row->setQty($qty);
@@ -682,6 +691,7 @@ final class GrossanlassUebersichtService
         }
         $commitment = $row->getCommitment();
         if ($commitment instanceof DepartmentGrossanlassCommitment && $row->getStatus() !== DepartmentGrossanlassEinsatz::STATUS_ISSUED) {
+            $this->assertNothingTakenBack($row);
             $this->availability->lock($commitment);
             $this->availability->assertIssuable($row);
         }
@@ -738,9 +748,6 @@ final class GrossanlassUebersichtService
         if (array_key_exists('pack_phase', $data)) {
             $phase = (string) $data['pack_phase'];
             $row->setPackPhase(in_array($phase, ['aufbau', 'anlass'], true) ? $phase : $row->getPackPhase());
-        }
-        if (array_key_exists('returned_to_firm', $data)) {
-            $row->setReturnedToFirm((bool) $data['returned_to_firm']);
         }
         $this->entityManager->flush();
 
@@ -887,30 +894,6 @@ final class GrossanlassUebersichtService
                 'name' => $row->getName(),
                 'qty' => max(1, $row->getQuantity()),
                 'packed' => $row->isPacked(),
-            ];
-        }
-
-        return $out;
-    }
-
-    /**
-     * @param list<DepartmentGrossanlassCommitment> $commitments
-     * @return list<array<string, mixed>>
-     */
-    private function returnsFrom(array $commitments): array
-    {
-        $out = [];
-        foreach ($commitments as $row) {
-            if (!$row->isReturnRequired()) {
-                continue;
-            }
-            $due = $row->getReturnFrom() ?? $row->getPresentTo();
-            $out[] = [
-                'id' => $row->getId(),
-                'name' => $row->getName(),
-                'firm' => $row->getSource(),
-                'due' => $due?->format('d.m.Y') ?? '',
-                'returned' => $row->isReturnedToFirm(),
             ];
         }
 
@@ -1212,6 +1195,14 @@ final class GrossanlassUebersichtService
         }
 
         return $row;
+    }
+
+    /** Nach einer Rücknahme stehen Menge und Status des Einsatzes fest; weiteres Material braucht einen neuen Einsatz. */
+    private function assertNothingTakenBack(DepartmentGrossanlassEinsatz $row): void
+    {
+        if ($this->movements->takenBack(['einsatzId' => $row->getId()]) !== []) {
+            throw new \InvalidArgumentException('Aus diesem Einsatz wurde schon Material zurückgenommen. Bitte einen neuen Einsatz anlegen.');
+        }
     }
 
     private function assertSee(Department $department, User $user): void

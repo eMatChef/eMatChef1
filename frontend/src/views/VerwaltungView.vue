@@ -74,6 +74,7 @@ const canViewDepartments = computed(() => authStore.canAdmin('departments.view')
 const canAssignSupport = computed(() => authStore.canAdmin('support_requests.assign'))
 const canManageGlobalUsers = computed(() => authStore.canAdmin('users.global_manage'))
 const canViewSecurityMonitoring = computed(() => authStore.canAdmin('security_monitoring.view'))
+const canViewSystemMonitoring = computed(() => authStore.canAdmin('system_monitoring.view'))
 const canViewSystemJobs = computed(() => authStore.canAdmin('system_jobs.view'))
 const canManageGlobalAddresses = computed(() => authStore.userRoles.includes('ROLE_SUPERADMIN') && authStore.canAdmin('global_addresses.manage'))
 const canManageMail = computed(() => authStore.canAdmin('mail.settings'))
@@ -220,6 +221,11 @@ const visibleMenuItems = computed((): MenuItem[] => {
       label: t('verwaltung.nav.securityMonitoring'),
       mdiIcon: 'mdi-shield-alert-outline',
     }
+    const systemMonitoring: MenuItem = {
+      id: 'system-monitoring',
+      label: t('verwaltung.nav.systemMonitoring'),
+      mdiIcon: 'mdi-monitor-dashboard',
+    }
     const mail: MenuItem = { id: 'mail', label: t('verwaltung.nav.mail'), mdiIcon: 'mdi-email-outline' }
     const perm: MenuItem = { id: 'permissions', label: t('verwaltung.nav.permissions'), mdiIcon: 'mdi-lock-outline' }
     const materialTemplates: MenuItem = {
@@ -234,6 +240,7 @@ const visibleMenuItems = computed((): MenuItem[] => {
       ...(canEditGlobalTemplates.value ? [materialTemplates] : []),
       ...(canManageIntegrations.value ? [integrations] : []),
       ...(canViewSecurityMonitoring.value ? [securityMonitoring] : []),
+      ...(canViewSystemMonitoring.value ? [systemMonitoring] : []),
       ...(canManageMail.value ? [mail] : []),
       perm,
     ]

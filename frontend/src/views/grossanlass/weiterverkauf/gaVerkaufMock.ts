@@ -7,6 +7,8 @@
 import { logEvent } from '@/views/grossanlass/live/gaLiveEvents'
 import { computed, reactive } from 'vue'
 
+export const GA_PROJECT_TARGETS = ['Bühne & Gerüst', 'Crew-Zelt Backstage', 'Info-Pagode Eingang', 'Catering-Zelt']
+
 export type GaOfferCondition = 'good' | 'used' | 'damaged'
 /** Verbleib nach dem Anlass, bei Offerte/Absprache/Kauf erfasst. */
 export type GaAfterUse = 'lager' | 'reuse' | 'sale' | 'dispose' | 'open'

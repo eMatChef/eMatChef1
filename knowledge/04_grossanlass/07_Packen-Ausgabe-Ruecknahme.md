@@ -12,7 +12,7 @@ Material einem Auftrag zuteilen, packen, ausgeben und zurücknehmen. Davor: Ware
 
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) Den Einsatz geben `mw`, `lw`, `cmw` oder `clw` frei. Ist: Freigabe nur für `mw`/`cmw` (`lw`/`clw` haben im Code keine GA-Rechte).
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) Ausgabe erfolgt **an eine Person per Scan des Benutzer-QR** oder an ein Ressort. Aus der Ausgabe ist immer bekannt, wer das Material hat.
-- `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) Fehlmenge und Verlust gehen auf die Person oder das Ressort, an die ausgegeben wurde (Verursacher aus der Ausgabe). Ist: Verlustbuchung und Verrechnung fehlen.
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) Fehlmenge und Verlust gehen auf die Person oder das Ressort, an die ausgegeben wurde (Verursacher aus der Ausgabe). Ist: Die Verlustbuchung hält fest, an wen ausgegeben war (#510); die Verrechnung fehlt.
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-27) Spontane Aufträge und Fahrten dürfen `mw`, `lw`, `bl` und `dc` anlegen. Sie enthalten dieselben Angaben und durchlaufen dieselben Prüfungen wie normale Fahrten und Aufträge (Entscheid PO, 2026-10-27); «spontan» ist nur der Zeitpunkt, keine eigene Art. Ist: nicht geprüft.
 
 ## Fachlicher Ablauf
@@ -33,8 +33,8 @@ Material einem Auftrag zuteilen, packen, ausgeben und zurücknehmen. Davor: Ware
 - `IMPLEMENTIERT` Einsatz mit Status `planned`, `pending_approval`, `issued`, `returned` (`Entity/DepartmentGrossanlassEinsatz.php`).
 - `IMPLEMENTIERT` Packstücke: anlegen, Zeilen ändern, freigeben, Scan beim Start, Scan bei der Ankunft, manuelle Ankunft (`GrossanlassLogisticsController`, `GrossanlassPackService`).
 - `IMPLEMENTIERT` (UI-Prototyp, ohne API) Ausgabe (`GrossanlassMaterialAusgabeView.vue`, `ausgabe/gaAusgabeMock.ts`): Schalter, offene Ausleihen, Verlauf.
-- `IMPLEMENTIERT` (teilweise) Rücknahme (`GrossanlassMaterialRetourView.vue`): Oberfläche liest die Übersicht, vollständige Buchung der Rückgabe nicht belegt.
-- Nicht geprüft: spontane Aufträge und Fahrten, Zustand bei der Rücknahme.
+- `IMPLEMENTIERT` (2026-12-31, #510) Rücknahme in Teilmengen auf mehrere Wege, Seite «Rückbau», siehe [10](./10_Rueckbau-und-Weiterverkauf.md#ist). Defektes geht in die Werkstatt; ein eigenes Zustandsfeld gibt es nicht.
+- Nicht geprüft: spontane Aufträge und Fahrten.
 
 ## Tests
 

@@ -7,7 +7,7 @@ export interface ActivityPeriodAvailabilityMaterial {
   name: string
   availableForPeriod: number
   totalStock: number
-  /** In Phys.-Kombi-Kisten (nicht lose buchbar) */
+  /** In physischen Kombos gebunden, mit oder ohne Referenz-Kiste (nicht lose buchbar) */
   stockInPhysComboKisten?: number
   /** Als Referenz-Sack/Kiste einer phys. Kombo verknüpft (nicht lose buchbar) */
   stockAsLinkedRefContainer?: number

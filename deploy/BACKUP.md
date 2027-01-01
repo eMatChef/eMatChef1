@@ -23,7 +23,7 @@ Als root auf dem Prod-Server. Die Skripte liegen in `/opt/ematchef/betrieb`, una
 ### 1. Skripte holen (auch für spätere Updates)
 
 ```bash
-apt install restic
+apt install restic lftp
 mkdir -p /opt/ematchef/betrieb
 cd /opt/ematchef/prod
 git fetch --no-tags https://github.com/eMatChef/eMatChef1.git develop
@@ -35,6 +35,14 @@ git archive FETCH_HEAD deploy/backup.sh deploy/scheduled-jobs.sh deploy/backup.e
 
 ### 2. Zugang zum Ziel
 
+**Mit FTP-Benutzer (Hostpoint, nur nach schriftlicher Zusage).** Einen eigenen FTP-Benutzer anlegen, dessen Pfad auf einen eigenen Ordner **ausserhalb** der Web-Ordner zeigt: Dort wäre er öffentlich erreichbar, und das FTP-Deployment leert seinen Zielordner. Server, Benutzer und Passwort kommen in Schritt 3 in `/etc/ematchef/backup.env`.
+
+- restic schreibt in einen lokalen Ordner, `lftp` überträgt ihn und vergleicht danach jede Datei. Direkt über FTP zu schreiben ist nicht zuverlässig: abgeschnittene Dateien bleiben dabei unbemerkt.
+- Die Verbindung braucht TLS und ein gültiges Zertifikat, sonst bricht das Skript ab. Als Server deshalb den Namen aus dem Control Panel verwenden.
+- Der lokale Ordner braucht auf dem Server etwa so viel Platz wie das Backup selbst.
+
+**Mit SSH-Schlüssel (z. B. Hetzner Storage Box).**
+
 ```bash
 ssh-keygen -t ed25519 -N "" -C ematchef-backup -f /root/.ssh/ematchef_backup_ed25519
 cat /root/.ssh/ematchef_backup_ed25519.pub   # beim Anbieter hinterlegen
@@ -42,19 +50,16 @@ nano /root/.ssh/config
 ```
 
 ```text
-Host ematchef-backup-hostpoint
+Host ematchef-backup-storagebox
   HostName <Server laut Anbieter>
+  Port 23
   User <Benutzer>
   IdentityFile /root/.ssh/ematchef_backup_ed25519
   IdentitiesOnly yes
   ServerAliveInterval 30
 ```
 
-Einmal `sftp ematchef-backup-hostpoint` ausführen und den Fingerabdruck mit den Angaben des Anbieters vergleichen.
-
-- **Hostpoint:** nur nach schriftlicher Zusage. Der Ordner muss **ausserhalb** der Web-Ordner liegen: dort wäre er öffentlich erreichbar, und das FTP-Deployment leert seinen Zielordner.
-- **Hetzner Storage Box:** `Port 23`, SSH-Zugriff einschalten, eigenes Unterkonto mit eigenem Ordner, automatische Snapshots aktivieren, anderer Standort als der Server.
-- **Nur FTPS:** Ziel mit `rclone config` einrichten und als `rclone:<remote>:<Ordner>` eintragen.
+Einmal `sftp ematchef-backup-storagebox` ausführen und den Fingerabdruck mit den Angaben des Anbieters vergleichen. Bei der Storage Box SSH-Zugriff einschalten, ein eigenes Unterkonto mit eigenem Ordner verwenden, automatische Snapshots aktivieren und einen anderen Standort als den des Servers wählen.
 
 ### 3. Einstellungen, Schlüssel, erster Lauf
 
@@ -85,20 +90,23 @@ cd /opt/ematchef/betrieb
 tail -50 /var/log/ematchef-backup.log
 ```
 
+**Messwerte für das Monitoring:** Gibt es den Ordner `/var/lib/ematchef-monitoring/textfile` (`EMATCHEF_METRICS_DIR`), schreibt jeder Lauf, auch ein fehlgeschlagener, je Ziel `ematchef_backup_<ziel>.prom` für den Node Exporter: letzter Lauf, letzter Erfolg, Dauer, Grösse, Anzahl Stände, letzte Rückspielprobe. `location="local"` ist der lokale Ordner eines FTPS-Ziels, `external` der geprüfte externe Stand. Der Heartbeat bleibt davon unabhängig.
+
 `restore-test` spielt den neuesten Stand in einen Wegwerf-Container ohne Netzwerk ein und vergleicht die Tabellen mit dem Dump. Die laufende Datenbank wird nicht berührt.
 
 ## Wiederherstellen auf einem leeren Server
 
-Voraussetzung: Docker, Caddy, git und restic installiert, Schlüssel und Zugang aus dem Passwortmanager.
+Voraussetzung: Docker, Caddy, git, restic und lftp installiert, Schlüssel und Zugang aus dem Passwortmanager.
 
 ```bash
-# 1. Zugang und Schlüssel: /root/.ssh/config, SSH-Schlüssel, /etc/ematchef/backup.env und backup.key anlegen (Rechte 600)
+# 1. Zugang und Schlüssel: /etc/ematchef/backup.env und backup.key anlegen (Rechte 600), bei SFTP auch /root/.ssh/config und den SSH-Schlüssel
 # 2. Code und Skripte
 git clone --branch prod https://github.com/eMatChef/eMatChef1.git /opt/ematchef/prod
 #    Skripte nach /opt/ematchef/betrieb holen, siehe «Skripte holen»
 
 # 3. Neuesten Stand holen (oder statt latest eine ID aus «snapshots»)
 cd /opt/ematchef/betrieb
+./backup.sh fetch hostpoint   # nur bei einem FTPS-Ziel: Backup zuerst auf den Server holen
 ./backup.sh restic hostpoint restore latest --target /root/restore
 
 # 4. Dateien an ihren Ort (Rechte und Besitzer bleiben erhalten)

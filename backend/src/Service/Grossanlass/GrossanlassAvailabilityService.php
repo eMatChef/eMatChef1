@@ -77,7 +77,14 @@ final class GrossanlassAvailabilityService
     ): void {
         $unique = self::isUnique($commitment);
         $capacity = GrossanlassAvailability::capacity($commitment->getQuantity(), $unique);
-        $slots = $this->slots($commitment, $exclude?->getId());
+        // Was verloren, verbraucht, entsorgt, verkauft oder zurückgegeben ist, lässt sich nicht mehr einplanen.
+        $gone = GrossanlassChargeMovementService::gone($this->movements->sums([$commitment->getId()])[$commitment->getId()] ?? []);
+        if ($gone > 0) {
+            $capacity = min($capacity, max(0, $commitment->getQuantity() - $gone));
+        }
+        $takenBack = $this->movements->takenBack(['commitmentId' => $commitment->getId()]);
+        $slots = $this->slots($commitment, $exclude?->getId(), $takenBack);
+        $qty -= $exclude === null ? 0 : ($takenBack[$exclude->getId()] ?? 0);
         $slots[] = ['id' => $exclude?->getId() ?? 'neu', 'from' => $from, 'to' => $to, 'qty' => max(1, $qty)];
         $result = GrossanlassAvailability::peak($slots, $from, $to);
         if ($result['peak'] <= $capacity) {
@@ -124,13 +131,15 @@ final class GrossanlassAvailabilityService
 
         $onHand = $this->physicalQuantity($commitment);
         $out = 0;
+        $takenBack = $this->movements->takenBack(['commitmentId' => $commitment->getId()]);
+        $wanted = $row->getQty() - ($takenBack[$row->getId()] ?? 0);
         foreach ($this->rowsOf($commitment, $row->getId()) as $other) {
             if ($other->getStatus() === DepartmentGrossanlassEinsatz::STATUS_ISSUED && !$this->isInbound($other)) {
-                $out += $other->getQty();
+                $out += max(0, $other->getQty() - ($takenBack[$other->getId()] ?? 0));
             }
         }
 
-        if ($out + $row->getQty() <= $onHand) {
+        if ($out + $wanted <= $onHand) {
             return;
         }
 
@@ -142,7 +151,7 @@ final class GrossanlassAvailabilityService
                 $free,
                 $onHand,
                 $out,
-                $row->getQty(),
+                $wanted,
             ),
             GrossanlassAvailabilityConflict::KIND_NOT_ON_HAND,
             [
@@ -150,7 +159,7 @@ final class GrossanlassAvailabilityService
                 'commitment_name' => $commitment->getName(),
                 'on_hand' => $onHand,
                 'already_issued' => $out,
-                'requested' => $row->getQty(),
+                'requested' => $wanted,
             ],
         );
     }
@@ -161,7 +170,7 @@ final class GrossanlassAvailabilityService
     public function assertQuantityCoversBookings(DepartmentGrossanlassCommitment $commitment, int $newQuantity): void
     {
         $capacity = GrossanlassAvailability::capacity($newQuantity, $newQuantity <= 1 || self::isUnique($commitment));
-        $result = GrossanlassAvailability::peak($this->slots($commitment, null));
+        $result = GrossanlassAvailability::peak($this->slots($commitment, null, $this->movements->takenBack(['commitmentId' => $commitment->getId()])));
         if ($result['peak'] <= $capacity) {
             return;
         }
@@ -185,19 +194,23 @@ final class GrossanlassAvailabilityService
     }
 
     /**
-     * Physisch vorhandene Menge: Eigenbestand ganz, sonst die erhaltene Menge aus den Charge-Bewegungen.
+     * Physisch vorhandene Menge: Eigenbestand ganz, sonst die erhaltene Menge aus den Charge-Bewegungen; ohne das, was weg
+     * ist oder in der Werkstatt steht.
      */
     public function physicalQuantity(DepartmentGrossanlassCommitment $commitment): int
     {
-        if ($commitment->getOrigin() === DepartmentGrossanlassCommitment::ORIGIN_OWN) {
-            return max(0, $commitment->getQuantity());
+        $total = max(0, $commitment->getQuantity());
+        if ($commitment->getOrigin() !== DepartmentGrossanlassCommitment::ORIGIN_OWN) {
+            $total = min($total, $this->movements->receivedQuantity($commitment));
         }
+        $sums = $this->movements->sums([$commitment->getId()])[$commitment->getId()] ?? [];
 
-        return min(max(0, $commitment->getQuantity()), $this->movements->receivedQuantity($commitment));
+        return max(0, $total - GrossanlassChargeMovementService::gone($sums) - GrossanlassChargeMovementService::inWorkshop($sums));
     }
 
     /**
-     * Überbuchte Gruppen für die Konfliktvorschau: dieselbe Rechnung wie die Buchungssperre.
+     * Überbuchte Gruppen für die Konfliktvorschau: dieselbe Rechnung wie die Buchungssperre, aber gegen die ganze Menge der
+     * Zusage. Sonst gälten nach dem Rückbau vergangene Einsätze als überbucht.
      *
      * @param list<DepartmentGrossanlassEinsatz> $einsaetze
      * @param list<DepartmentGrossanlassCommitment> $commitments
@@ -207,6 +220,7 @@ final class GrossanlassAvailabilityService
     {
         $inbound = [];
         $byCommitment = [];
+        $takenBack = $commitments === [] ? [] : $this->movements->takenBack(['departmentId' => $commitments[0]->getDepartmentId()]);
         foreach ($commitments as $commitment) {
             foreach (self::inboundIds($commitment) as $id) {
                 $inbound[$id] = true;
@@ -220,7 +234,7 @@ final class GrossanlassAvailabilityService
             if ($row->getKind() !== DepartmentGrossanlassEinsatz::KIND_EINSATZ || !in_array($row->getStatus(), self::RESERVING, true)) {
                 continue;
             }
-            $byCommitment[$cid][] = $this->slot($row);
+            $byCommitment[$cid][] = $this->slot($row, $takenBack);
         }
 
         $out = [];
@@ -240,14 +254,16 @@ final class GrossanlassAvailabilityService
     }
 
     /**
+     * @param array<string, int> $takenBack
+     *
      * @return list<array{id: string, from: \DateTimeInterface, to: \DateTimeInterface, qty: int}>
      */
-    private function slots(DepartmentGrossanlassCommitment $commitment, ?string $excludeId): array
+    private function slots(DepartmentGrossanlassCommitment $commitment, ?string $excludeId, array $takenBack): array
     {
         $slots = [];
         foreach ($this->rowsOf($commitment, $excludeId) as $row) {
             if ($this->reserves($row)) {
-                $slots[] = $this->slot($row);
+                $slots[] = $this->slot($row, $takenBack);
             }
         }
 
@@ -255,11 +271,13 @@ final class GrossanlassAvailabilityService
     }
 
     /**
+     * @param array<string, int> $takenBack
+     *
      * @return array{id: string, from: \DateTimeInterface, to: \DateTimeInterface, qty: int}
      */
-    private function slot(DepartmentGrossanlassEinsatz $row): array
+    private function slot(DepartmentGrossanlassEinsatz $row, array $takenBack): array
     {
-        return ['id' => $row->getId(), 'from' => $row->getStartsAt(), 'to' => $row->getEndsAt(), 'qty' => $row->getQty()];
+        return ['id' => $row->getId(), 'from' => $row->getStartsAt(), 'to' => $row->getEndsAt(), 'qty' => max(0, $row->getQty() - ($takenBack[$row->getId()] ?? 0))];
     }
 
     /**
@@ -287,7 +305,7 @@ final class GrossanlassAvailabilityService
     /**
      * @return list<string>
      */
-    private static function inboundIds(DepartmentGrossanlassCommitment $commitment): array
+    public static function inboundIds(DepartmentGrossanlassCommitment $commitment): array
     {
         $details = $commitment->getItemDetails();
         $ids = [];
