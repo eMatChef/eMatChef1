@@ -25,7 +25,7 @@ final class MaterialLabelScanIntegrationTest extends TestCase
 {
     private const DEPARTMENT = 'odplabel00000000000a';
 
-    /** @param \Closure(Connection, list<string>, \Closure(array<string, mixed>, ?string=): JsonResponse, MaterialController): void $test */
+    /** @param \Closure(Connection, list<string>, \Closure(array<string, mixed>, ?string=): JsonResponse, MaterialController, EntityManagerInterface): void $test */
     private function withLabels(int $quantity, \Closure $test): void
     {
         FreshKernel::run(function ($kernel) use ($quantity, $test): void {
@@ -64,7 +64,7 @@ final class MaterialLabelScanIntegrationTest extends TestCase
 
                     return $materialId === null ? $controller->create($request) : $controller->addBatch($materialId, $request);
                 };
-                $test($conn, $codes, $post, $controller);
+                $test($conn, $codes, $post, $controller, $em);
             } finally {
                 $conn->rollBack();
             }
@@ -169,7 +169,7 @@ final class MaterialLabelScanIntegrationTest extends TestCase
 
     public function testConsumableIsFoundByItsPrintedBarcodeAndByItsCode(): void
     {
-        $this->withLabels(1, static function (Connection $conn, array $codes, \Closure $post, MaterialController $controller): void {
+        $this->withLabels(1, static function (Connection $conn, array $codes, \Closure $post, MaterialController $controller, EntityManagerInterface $em): void {
             $lookup = static function (string $code) use ($controller): array {
                 $response = $controller->lookupByCode(new Request(['department_id' => self::DEPARTMENT, 'code' => $code]));
 
@@ -193,6 +193,11 @@ final class MaterialLabelScanIntegrationTest extends TestCase
             $create('Andere Batterien', '036000291452');
             [$status, $body] = $lookup('036000291452');
             self::assertSame([409, 3, null], [$status, count($body['batch_ids']), $body['material']]);
+
+            // Von Hand eingetippt: Die Materialliste filtert nach den Barcodes ihrer Artikel. Neu laden wie in einer eigenen Anfrage.
+            $em->clear();
+            $list = json_decode((string) $controller->list(new Request(['department_id' => self::DEPARTMENT]))->getContent(), true);
+            self::assertSame(['Andere Batterien' => ['036000291452'], 'Batterien' => ['036000291452']], array_column($list, 'barcodes', 'name'));
         });
     }
 

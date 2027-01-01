@@ -1687,7 +1687,7 @@
     "tabFood": "Esswaren",
     "tabStorage": "Regale",
     "searchPlaceholder": "Material suchen (material:, aktivität:, reparatur:)",
-    "searchListPlaceholder": "Name, Hersteller oder Beschreibung suchen…",
+    "searchListPlaceholder": "Name, Hersteller, Beschreibung oder EAN suchen…",
     "comboFilterBoth": "Beide",
     "comboFilterPhysical": "Physisch",
     "comboFilterVirtual": "Virtuell",

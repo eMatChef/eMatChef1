@@ -178,7 +178,17 @@ class MaterialController extends AbstractController
         // Bestand für jedes Material berechnen
         $result = [];
         foreach ($materials as $material) {
-            $result[] = $this->serializeMaterial($material, false, $activityStockData, $comboStockData, $openLossData) + ['labels' => $labels[$material->getId()] ?? null];
+            $barcodes = [];
+            foreach ($material->getBatches() as $batch) {
+                if ($batch->getStatus() === 'active') {
+                    array_push($barcodes, $batch->getEan(), $batch->getBarcodeTag());
+                }
+            }
+            $result[] = $this->serializeMaterial($material, false, $activityStockData, $comboStockData, $openLossData) + [
+                'labels' => $labels[$material->getId()] ?? null,
+                // EAN und Barcode-Kennungen der aktiven Chargen, für die Suche in der Liste.
+                'barcodes' => array_values(array_unique(array_filter($barcodes))),
+            ];
         }
 
         return new JsonResponse($result);
