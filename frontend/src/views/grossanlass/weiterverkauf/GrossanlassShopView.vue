@@ -198,6 +198,14 @@ const saveWindow = () => act(() => updateGrossanlassPlanung(departmentId.value, 
   shop_closes_at: closesAt.value ? `${closesAt.value}:00` : null,
 }))
 
+/** Aus dem Rückbau: neues Angebot mit Material und Menge vorbereiten. */
+function prefillFromTeardown() {
+  const commitment = commitments.value.find((row) => row.id === route.query.commitment)
+  if (!commitment) return
+  edit(null)
+  Object.assign(form, { title: commitment.name, commitment_id: commitment.id, quantity: String(Number(route.query.quantity) || 1) })
+}
+
 function edit(offer: GaOffer | null) {
   editing.value = offer
   Object.assign(form, {
@@ -248,7 +256,10 @@ async function decide(reservationId: string, confirm: boolean) {
   })
 }
 
-onMounted(load)
+onMounted(async () => {
+  await load()
+  prefillFromTeardown()
+})
 </script>
 
 <style scoped>

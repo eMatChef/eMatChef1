@@ -41,6 +41,21 @@ class GrossanlassMaterialProgressServiceTest extends TestCase
         ], $this->quantities($row));
     }
 
+    public function testPartlyTakenBackLeavesTheRestOutside(): void
+    {
+        $row = $this->single(GrossanlassMaterialProgressService::compute(
+            [$this->wish('w1', 60, 'L1')],
+            ['L1' => ['w1']],
+            [$this->charge('c1', 'L1', 60, 60)],
+            [$this->einsatz('e1', 'w1', 'c1', 60, 'issued')],
+            [['einsatz_id' => 'e1', 'status' => 'at_place', 'packed' => 60]],
+            ['e1' => 5],
+            ['e1' => 25],
+        ));
+
+        self::assertSame([35, 35, 20, 5], [$row['at_place'], $row['return_open'], $row['returned'], $row['disposed']]);
+    }
+
     public function testPartialCoverageLeavesOpen(): void
     {
         $row = $this->single(GrossanlassMaterialProgressService::compute(

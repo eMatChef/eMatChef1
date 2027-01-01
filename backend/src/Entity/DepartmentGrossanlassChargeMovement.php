@@ -6,7 +6,7 @@ use Doctrine\ORM\Mapping as ORM;
 
 /**
  * Mengenbasierte physische Bewegung einer Charge (Zusage).
- * Physische Wahrheit für Wareneingang, später Rücknahme und Disposition.
+ * Physische Wahrheit für Wareneingang, Rücknahme und Rückbau.
  */
 #[ORM\Entity]
 #[ORM\Table(name: 'department_grossanlass_charge_movement')]
@@ -22,6 +22,8 @@ class DepartmentGrossanlassChargeMovement
     public const KIND_RECEIPT_REVERSED = 'receipt_reversed';
     public const KIND_RETURNED_TO_STORE = 'returned_to_store';
     public const KIND_TO_WORKSHOP = 'to_workshop';
+    /** Aus der Werkstatt zurück im Lager. */
+    public const KIND_FROM_WORKSHOP = 'from_workshop';
     public const KIND_RETURNED_TO_OWNER = 'returned_to_owner';
     public const KIND_SOLD_HANDOVER = 'sold_handover';
     public const KIND_DISPOSED = 'disposed';
@@ -36,6 +38,7 @@ class DepartmentGrossanlassChargeMovement
         self::KIND_RECEIPT_REVERSED,
         self::KIND_RETURNED_TO_STORE,
         self::KIND_TO_WORKSHOP,
+        self::KIND_FROM_WORKSHOP,
         self::KIND_RETURNED_TO_OWNER,
         self::KIND_SOLD_HANDOVER,
         self::KIND_DISPOSED,
@@ -44,7 +47,17 @@ class DepartmentGrossanlassChargeMovement
         self::KIND_HANDED_TO_ORGANISATION,
     ];
 
-    /** Arten mit fertigem Ablauf. Die übrigen sind vorbereitet, aber noch nicht buchbar. */
+    /** Entscheid bei der Rücknahme aus einem Einsatz. */
+    public const TAKEN_BACK = [
+        self::KIND_RETURNED_TO_STORE,
+        self::KIND_TO_WORKSHOP,
+        self::KIND_RETURNED_TO_OWNER,
+        self::KIND_DISPOSED,
+        self::KIND_CONSUMED,
+        self::KIND_LOST,
+    ];
+
+    /** Arten des Wareneingangs. Die übrigen bucht der Rückbau, der Shop oder der Abschluss. */
     public const BOOKABLE_KINDS = [self::KIND_RECEIVED, self::KIND_RECEIPT_REVERSED];
 
     #[ORM\Id]

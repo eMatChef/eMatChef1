@@ -56,7 +56,7 @@ import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { EButton, ECheckbox, EDialog, ESelect, ETextField } from '@/components/form/base'
 import { useToast } from '@/composables/useToast'
-import { GA_PROJECT_TARGETS } from '@/views/grossanlass/rueckbau/gaRueckbauMock'
+import { GA_PROJECT_TARGETS } from './gaVerkaufMock'
 import {
   GA_AFTER_USE,
   GA_OFFER_PICKUPS,

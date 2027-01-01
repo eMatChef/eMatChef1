@@ -29,7 +29,6 @@ export type GaUebersichtStore = {
     data: { packed?: boolean; trip_released?: boolean; status?: string; from?: string; to?: string; qty?: number; kind?: 'einsatz' },
   ) => Promise<void>
   togglePacked: (commitmentId: string, packed: boolean) => Promise<void>
-  markReturned: (commitmentId: string) => Promise<void>
   bookingRows: () => GaPreviewEinsatz[]
   wishTemplates: ComputedRef<GaPreviewWishTemplate[]>
 }
@@ -42,7 +41,6 @@ const empty = (): GaUebersichtPayload => ({
   conflicts: [],
   issues: [],
   pack: [],
-  returns: [],
   cards: [],
   wishes: [],
   issued_by_object: {},
@@ -159,13 +157,6 @@ export function createGaUebersichtStore(
     apply(await updateGrossanlassUebersichtCommitment(departmentId.value, commitmentId, { packed }))
   }
 
-  async function markReturned(commitmentId: string) {
-    if (!departmentId.value) return
-    apply(await updateGrossanlassUebersichtCommitment(departmentId.value, commitmentId, {
-      returned_to_firm: true,
-    }))
-  }
-
   function bookingRows(): GaPreviewEinsatz[] {
     const loc = locale.value
     return (data.value?.einsaetze ?? []).map((row) => toPreview(row, loc))
@@ -214,7 +205,6 @@ export function createGaUebersichtStore(
     issue,
     updateEinsatz,
     togglePacked,
-    markReturned,
     bookingRows,
     wishTemplates,
   }

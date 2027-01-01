@@ -7724,6 +7724,7 @@
         "lost": "Lost",
         "found": "Found again",
         "handed_over": "Handed over to the organisation",
+        "returned_to_owner": "Returned to owner",
         "consumed": "Consumed",
         "disposed": "Disposed",
         "converted": "Split",
@@ -10640,164 +10641,59 @@
       }
     },
     "rueckbau": {
-      "prototype": "Prototype · demo data",
-      "intro": "Decide after the event what happens to the material: back to storage, reuse, sell, return to the firm, dispose or send to the workshop.",
-      "cycle": {
-        "label": "Cycle",
-        "procurement": "Procurement / quote",
-        "planned": "Planned outcome",
-        "use": "Use",
-        "teardown": "Teardown",
-        "fate": "Outcome",
-        "dispo": "Dispatch if needed",
-        "closed": "Closed"
-      },
-      "kpi": {
-        "open": "Open positions",
-        "done": "Done",
-        "workshop": "To workshop",
-        "returns": "Returns to firms",
-        "progress": "Overall progress {percent} %"
-      },
+      "intro": "What is issued, in storage or in the workshop. When taking material back you decide per quantity: store, workshop, back to the owner, consumed, lost or disposed of.",
       "filter": {
-        "label": "Filter outcome",
-        "all": "All",
-        "lager": "Storage",
-        "reuse": "Reuse",
-        "sale": "Resale",
-        "return": "Return",
-        "dispose": "Disposal"
+        "label": "Filter by location",
+        "einsatz": "Issued",
+        "store": "In storage",
+        "workshop": "Workshop",
+        "owner": "Back to owner"
       },
-      "fate": {
-        "lager": "Storage",
-        "reuse": "Reuse",
-        "sale": "Resale",
-        "return": "Return to firm",
-        "dispose": "Disposal",
-        "workshop": "Workshop"
+      "source": {
+        "store": "In storage",
+        "workshop": "In the workshop"
       },
-      "condition": {
-        "good": "Good",
-        "used": "Used",
-        "damaged": "Damaged"
+      "way": {
+        "returned_to_store": "Store",
+        "to_workshop": "To the workshop",
+        "returned_to_owner": "Back to owner",
+        "consumed": "Consumed",
+        "lost": "Lost",
+        "disposed": "Disposed of"
       },
-      "state": {
-        "done": "Done",
-        "open": "Open",
-        "warning": "Attention"
-      },
-      "project": "Construction project",
-      "projectTitle": "Teardown · {name}",
-      "planned": "Planned",
-      "chosen": "Chosen",
-      "deviates": "Differs from the planned outcome",
-      "transportSent": "Transport sent to dispatch",
       "openQty": "{n} of {total} open",
-      "chooseFate": "Choose outcome",
-      "emptyTitle": "Nothing to tear down",
-      "emptyText": "No positions in this view.",
-      "plannedHint": "Planned from procurement/quote: {label}",
-      "legacyTitle": "Current returns (existing)",
+      "backAt": "back by {when}",
+      "due": "Back to {owner} by {date}",
+      "dueOpen": "Back to {owner}, no date",
+      "overdue": "Overdue",
+      "resale": "For resale",
+      "takeBack": "Take back",
+      "choose": "Choose way",
+      "offer": "Create offer",
+      "emptyTitle": "Nothing open",
+      "emptyText": "There is no material in this view.",
+      "error": "Teardown could not be loaded or booked",
       "decide": {
-        "title": "Outcome for {name}",
-        "fate": "Outcome",
+        "title": "What happens to «{name}»?",
+        "hint": "Split the quantity over one or more ways. What you do not assign stays open.",
+        "resaleHint": "To sell it, store it first, then create the offer.",
+        "reason": "Reason (required)",
+        "place": "Storage place (optional)",
+        "sum": "{sum} of {open} assigned",
+        "confirm": "Book",
+        "saved": "Booked",
         "qty": "Quantity",
-        "place": "Storage location",
-        "targetProject": "Reuse in",
-        "createTransport": "Create transport need for dispatch",
-        "price": "Price per piece (CHF)",
-        "pickup": "Pickup location",
-        "returnHint": "Goes to {firm}. The return is collected under “Return”.",
-        "disposeRoute": "Disposal route",
-        "workshopHint": "The material goes to the workshop for repair or inspection.",
-        "asPlanned": "As planned",
-        "confirm": "Apply",
-        "saved": "Outcome set: {fate}",
-        "savedPlanned": "Applied as planned"
-      },
-      "disposeRoute": {
-        "kehricht": "Waste",
-        "sperrgut": "Bulky waste",
-        "sondermuell": "Hazardous waste",
-        "recycling": "Recycling / wood"
-      },
-      "return": {
-        "title": "Return to firm",
-        "hint": "Collect, check quantity and condition, build the return pack, print the label and report the transport to dispatch.",
-        "emptyTitle": "No open returns",
-        "emptyText": "Loaned material appears here once it is due for return.",
-        "open": "{n} open",
-        "steps": {
-          "collect": "Collect / scan",
-          "check": "Check quantity / condition",
-          "pack": "Return pack",
-          "label": "Print label",
-          "transport": "Transport"
-        },
-        "next": {
-          "collect": "All collected, continue",
-          "check": "Checked, build pack",
-          "pack": "Pack ready, continue",
-          "label": "Label printed, continue"
-        },
-        "scan": "Scan item or enter name",
-        "scanAction": "Scan (demo)",
-        "scanned": "{name} collected",
-        "notFound": "Not found",
-        "checkNote": "Check quantity and condition, note deviations.",
-        "packNote": "Return pack {code} is being built.",
-        "printLabel": "Print label",
-        "labelTitle": "Return {firm}",
-        "sendTransport": "Send transport need to dispatch",
-        "sent": "{firm}: transport for {code} reported to dispatch (demo)",
-        "sentToast": "Transport need reported to dispatch (demo)"
+        "targetProject": "Reuse in"
       },
       "sale": {
-        "stage": "Stage {n} reserved pieces directly for buyers (do not store again)",
-        "confirmTitle": "Actual condition per quantity",
-        "confirmHint": "Confirm the condition. “Good” and “Signs of wear” are sellable. The rest does not go into resale.",
+        "department": "Department",
         "split": {
           "good": "Good",
           "wear": "Signs of wear",
           "damaged": "Damaged",
           "notSellable": "No longer sellable",
           "workshop": "Workshop"
-        },
-        "splitSum": "Sum {sum} of {qty} · sellable {sellable}",
-        "planned": "Planned for resale: {planned}. Already reserved: {reserved}.",
-        "warnReserved": "Attention: existing reservations exceed the sellable quantity.",
-        "warnDeviates": "Deviation: planned {planned}, sellable {sellable}.",
-        "linkHint": "Manage offers, requests and the public page under Material → Resale.",
-        "openResale": "Go to resale",
-        "title": "Resale",
-        "hint": "Sellable material with quantity, condition, price and pickup location.",
-        "preview": "Preview qr.ematchef.ch",
-        "previewTitle": "Public view (preview)",
-        "previewNote": "Preview of a later view for departments. There is no shop and no backend yet.",
-        "department": "Department",
-        "emptyTitle": "Nothing for sale",
-        "emptyText": "Choose the outcome “Resale” on a position.",
-        "imagePlaceholder": "Image coming soon",
-        "available": "Available",
-        "reserved": "Reserved",
-        "qtyLine": "{free} free · {reserved} reserved · {total} total",
-        "qtyFree": "{n} free",
-        "reserve": "Reserve",
-        "reservations": "Reservations",
-        "assigned": "Assigned to department",
-        "requestTransport": "Request transport",
-        "transportSent": "Transport sent to dispatch",
-        "transportToast": "Transport need reported to dispatch (demo)",
-        "reservedNote": "{qty} pcs reserved for {department}."
-      },
-      "dispose": {
-        "title": "Disposal",
-        "hint": "Record quantity, condition and disposal route and mark as done.",
-        "emptyTitle": "Nothing to dispose of",
-        "emptyText": "Consumables and material with the outcome “Disposal” appear here.",
-        "markDone": "Disposed",
-        "done": "Done",
-        "doneToast": "Disposal done"
+        }
       }
     },
     "dispo": {
@@ -11670,8 +11566,6 @@
       "colQty": "Qty",
       "colPlace": "Place",
       "colRecipient": "Recipient",
-      "colFirm": "Company",
-      "colDue": "Due back",
       "colStatus": "Status",
       "vehicleHint": "Vehicle — chauffeur required",
       "place": {
@@ -11700,11 +11594,7 @@
         "anlass": "Event"
       },
       "qtyLine": "{n} pcs",
-      "returnIntro": "Loaned goods back to the company — physical return, not the deployment bar.",
-      "returned": "Back to firm",
-      "openReturn": "Open",
-      "markReturned": "Returned",
-      "returnedToast": "Marked returned to firm"
+      "returned": "Back to firm"
     },
     "einstellungen": {
       "title": "Settings",
@@ -14727,6 +14617,10 @@
             "flow": {
               "q": "In what order does material move?",
               "a": "Goods receipt, packing, issue, return in teardown, then resale."
+            },
+            "teardown": {
+              "q": "How do I take material back?",
+              "a": "Under Material, “Teardown” shows what is issued, in storage or in the workshop. Choose “Take back” and split the quantity: store, workshop, back to the owner, consumed, lost or disposed of. Consumption, loss and disposal need a reason; only the material chief can dispose. “Back to owner” lists borrowed material by return date."
             }
           }
         },

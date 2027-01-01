@@ -76,14 +76,6 @@ export type GaUebersichtPack = {
   packed: boolean
 }
 
-export type GaUebersichtReturn = {
-  id: string
-  name: string
-  firm: string
-  due: string
-  returned: boolean
-}
-
 export type GaUebersichtWish = {
   id: string
   label: string
@@ -113,7 +105,6 @@ export type GaUebersichtPayload = {
   conflicts: GaUebersichtConflict[]
   issues: GaUebersichtIssue[]
   pack: GaUebersichtPack[]
-  returns: GaUebersichtReturn[]
   cards: GrossanlassUserCard[]
   wishes: GaUebersichtWish[]
   issued_by_object: Record<string, number>
@@ -243,7 +234,7 @@ export async function issueGrossanlassEinsatz(
 export async function updateGrossanlassUebersichtCommitment(
   departmentId: string,
   commitmentId: string,
-  data: { packed?: boolean; pack_phase?: string; returned_to_firm?: boolean },
+  data: { packed?: boolean; pack_phase?: string },
 ): Promise<GaUebersichtPayload> {
   const response = await apiClient.patch<GaUebersichtPayload>(
     `/api/departments/${departmentId}/grossanlass/uebersicht/commitments/${commitmentId}`,

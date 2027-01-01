@@ -30,6 +30,8 @@ class MaterialMovement
     public const FOUND = 'found';
     /** Restbestand eines Grossanlasses an die Organisation übergeben. */
     public const HANDED_OVER = 'handed_over';
+    /** Geliehenes ging an den Eigentümer zurück. */
+    public const RETURNED_TO_OWNER = 'returned_to_owner';
     /** Aufteilen einer Charge: Abgang und Zugänge haben dieselbe `ref_id` (`conversion_group_id`). */
     public const CONVERTED = 'converted';
     /** Gezählte Menge weicht ab; Grund ist Pflicht (Entscheid PO, 2026-12-26). */
