@@ -9,6 +9,7 @@ use App\Controller\StorageLocationController;
 use App\Controller\WorkshopController;
 use App\Entity\User;
 use App\Entity\WorkshopTicket;
+use App\Service\MaterialPeriodAvailability;
 use App\Service\Workshop\WorkshopComboPartsService;
 use App\Service\Workshop\WorkshopTicketCompletionService;
 use App\Tests\Wiring\FreshKernel;
@@ -69,6 +70,24 @@ final class WorkshopComboPartsIntegrationTest extends TestCase
                     ->update($ticket, new Request(content: json_encode(['combo_parts' => $parts], JSON_THROW_ON_ERROR)));
                 $material = static fn (string $key): array => json_decode((string) $login(MaterialController::class)->get("mitcombo$key")->getContent(), true);
 
+                // Physische Kombo bindet ihre Teile, virtuelle nicht; Materialseite und Buchung rechnen gleich
+                $free = static fn (string $key): int => $services->get(MaterialPeriodAvailability::class)->availableForIds(["mitcombo$key"])["mitcombo$key"];
+                $page = static fn (string $key): array => array_intersect_key($material($key), ['combo_allocated' => 0, 'available' => 0]);
+                self::assertSame(['combo_allocated' => 10, 'available' => 10], $page('hering'));
+                self::assertSame(10, $free('hering'));
+                self::assertSame([19, 19], [$page('blache')['available'], $free('blache')]);
+
+                // Teile in der Kiste der Kombo und die Kiste selbst zählen nur einmal
+                $conn->executeStatement("INSERT INTO material_batch (id,material_item_id,acquired_on,qty,created_at) VALUES ('mbacombokiste','mitcomboblache','2026-01-01',1,now())");
+                $conn->executeStatement("UPDATE material_combo_component SET component_batch_id = 'mbacombokiste' WHERE id = 'mccphysblache'");
+                $conn->executeStatement("UPDATE material_item SET linked_container_batch_id = 'mbacombokiste' WHERE id = 'mitcombophys'");
+                $conn->executeStatement("INSERT INTO batch_storage_allocation (id,batch_id,container_batch_id,qty,department_id) VALUES ('bsacombotest','mbacombohering','mbacombokiste',10,'odpcombotest00000000')");
+                self::assertSame([10, 10], [$page('hering')['available'], $free('hering')]);
+                self::assertSame([20, 20], [$page('blache')['available'], $free('blache')]);
+                $conn->executeStatement("DELETE FROM batch_storage_allocation WHERE id = 'bsacombotest'");
+                $conn->executeStatement("UPDATE material_item SET linked_container_batch_id = NULL WHERE id = 'mitcombophys'");
+                $conn->executeStatement("DELETE FROM material_batch WHERE id = 'mbacombokiste'");
+
                 // Fremder Unterartikel und zu grosse Menge werden abgelehnt
                 self::assertSame(400, $select('wtkphys', [['component_id' => 'mccvirthering', 'qty' => 1]])->getStatusCode());
                 self::assertSame(400, $select('wtkphys', [['component_id' => 'mccphyshering', 'qty' => 11]])->getStatusCode());
@@ -117,6 +136,6 @@ final class WorkshopComboPartsIntegrationTest extends TestCase
             } finally {
                 $conn->rollBack();
             }
-        }, GrossanlassStaffingIntegrationTest::url(), [MaterialController::class, StorageLocationController::class, WorkshopController::class, WorkshopComboPartsService::class, WorkshopTicketCompletionService::class]);
+        }, GrossanlassStaffingIntegrationTest::url(), [MaterialController::class, MaterialPeriodAvailability::class, StorageLocationController::class, WorkshopController::class, WorkshopComboPartsService::class, WorkshopTicketCompletionService::class]);
     }
 }

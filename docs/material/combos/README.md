@@ -364,6 +364,10 @@ Buchung von 3× „Zelt 8 Pers" sperrt im Zeitraum 3× Plane, 36× Stange, 72× 
 
 Komponenten sind eigenständige Materialien und können in mehreren Kombos vorkommen. Verfügbarkeit **immer live** aus dem gemeinsamen Pool – nie pro Kombo statisch vorberechnen.
 
+### Teile physischer Kombos
+
+Eine physische Kombo bindet die `stock`-Teile ihrer Stückliste fest, auch ohne Referenz-Kiste und im Entwurf. Diese Menge zählt weder auf der Materialseite («In Kombis») noch bei der Buchung in Aktivitäten zu «Verfügbar». Liegt in der Referenz-Kiste mehr als in der Stückliste, zählt die Menge in der Kiste. Virtuelle Kombos binden nichts; ihre Teile sperrt erst die Buchung. Beide Seiten nutzen dieselbe Abfrage: `MaterialAvailabilityReservationQuery::boundInPhysicalCombosSql`.
+
 ### Seriennummer erst beim Packen
 
 Beim Buchen wird nur die **Menge** reserviert (Verfügbarkeit = Menge × Zeitraum). Das **konkrete serialisierte Teil** wählt/scannt der MW erst beim Packen (`on_issue`). Das beeinflusst die Verfügbarkeit nicht (Menge ist schon gezählt).

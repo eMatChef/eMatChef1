@@ -32,6 +32,7 @@ use App\Service\Onboarding\OnboardingSandboxVisibility;
 use App\Service\JsLeihkatalogCatalogService;
 use App\Service\JsPdfCatalogSyncService;
 use App\Service\Material\MaterialBatchOwnershipService;
+use App\Service\MaterialAvailabilityReservationQuery;
 use App\Service\Material\MaterialItemPhotoService;
 use App\Service\Media\MediaPhotoNormalizer;
 use App\Service\Public\PublicCodeBlockService;
@@ -5268,7 +5269,7 @@ class MaterialController extends AbstractController
     }
 
     /**
-     * Stücklisten-Mengen pro Komponenten-Material und pro Kombi-Elternartikel.
+     * In physischen Kombos gebundene Mengen pro Komponenten-Material und Kombo. Virtuelle Kombos binden nichts.
      *
      * @return array{totals: array<string, int>, by_material: array<string, list<array{parent_material_id: string, parent_name: string, qty: int}>>}
      */
@@ -5276,19 +5277,19 @@ class MaterialController extends AbstractController
     {
         $conn = $this->entityManager->getConnection();
 
-        $sql = "
-            SELECT
-                cc.component_material_id,
-                cc.parent_material_id,
-                parent.name AS parent_name,
-                SUM(cc.qty) AS qty
-            FROM material_combo_component cc
-            INNER JOIN material_item parent ON parent.id = cc.parent_material_id
+        // Dieselbe Rechnung wie die Buchung in Aktivitäten, damit beide Seiten gleich viel als gebunden zählen
+        $sql = '
+            SELECT part.mid AS component_material_id, parent.id AS parent_material_id, parent.name AS parent_name, SUM(part.qty) AS qty
+            FROM (
+                (' . MaterialAvailabilityReservationQuery::boundInPhysicalCombosSql() . ')
+                UNION ALL
+                (' . MaterialAvailabilityReservationQuery::linkedRefContainersSql() . ')
+            ) part
+            INNER JOIN material_item parent ON parent.id = part.combo_id
             WHERE parent.department_id = :department_id
-              AND parent.deleted_at IS NULL
-            GROUP BY cc.component_material_id, cc.parent_material_id, parent.name
+            GROUP BY part.mid, parent.id, parent.name
             ORDER BY parent.name ASC
-        ";
+        ';
 
         $rows = $conn->executeQuery($sql, ['department_id' => $departmentId])->fetchAllAssociative();
 
