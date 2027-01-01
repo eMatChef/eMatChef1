@@ -1520,15 +1520,9 @@ class DepartmentController extends AbstractController
             ->getQuery()
             ->getSingleColumnResult();
 
-        if ($departmentGroupIds !== []) {
-            $this->entityManager->createQueryBuilder()
-                ->delete(GroupMembership::class, 'gm')
-                ->where('gm.userId = :userId')
-                ->andWhere('gm.groupId IN (:groupIds)')
-                ->setParameter('userId', $userId)
-                ->setParameter('groupIds', $departmentGroupIds)
-                ->getQuery()
-                ->execute();
+        // Einzeln statt per DQL, damit der Verlauf den Austritt aus jeder Gruppe festhält
+        foreach ($this->entityManager->getRepository(GroupMembership::class)->findBy(['userId' => $userId, 'groupId' => $departmentGroupIds]) as $groupMembership) {
+            $this->entityManager->remove($groupMembership);
         }
 
         $this->entityManager->remove($membership);

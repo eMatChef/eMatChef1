@@ -94,7 +94,7 @@ Lücken: keine Tests für `IdGenerator` (Formate, Längen, Kollisionswiederholun
 | Werkstatt | Ticket und Verlauf (`WorkshopTicket`, `LogDepWorkshop`, früher `WorkshopTicketHistory`) |
 | Buchhaltung | Buchungen, Budgetzeilen, Belege (`AccountingBooking`, `AccountingBudgetLine`) |
 | Lieferanten, Druck, Fundsachen | Lieferungen und Positionen (`SupplierDelivery*`), Druckaufträge (`PrintTaskItem`), Fundmeldungen (`PublicFoundItemMessage`) |
-| Sicherheit, Protokolle | `AuditEvent`, `SecurityAlertEvent`, `AdminJoinRequestEvent` |
+| Sicherheit, Protokolle | `LogSystemSecurity`, `LogDepMember`, `AuditEvent` (alt), `SecurityAlertEvent`, `AdminJoinRequestEvent` |
 | Grossanlass | Anfragen, Offerten, Bestellungen, Zusagen/Chargen (`DepartmentGrossanlassCommitment`), Bewegungen (`…ChargeMovement`), Kosten, Einsätze, Änderungswünsche, Protokolle (`…TaskEvent`, `…OrderEvent`, `…TourEvent`, `…DispatchEvent`, `…StaffingLog`, `…OrderArchiveLog`), externe Abrufe (`…ExternalRun`, `…ExternalPayload`, `…ExternalChange`) |
 
 | Ohne Jahr (Stammdaten) | Typen |
@@ -227,6 +227,7 @@ Lücken: keine Tests für `IdGenerator` (Formate, Längen, Kollisionswiederholun
 | `oes` | external structure identity | `ExternalStructureIdentity` | nein |
 | `ogr` | group | `Group` | nein |
 | `ojr` | join request | `JoinRequest` | Entstehung |
+| `olg` | department log | `LogDepMember` | Entstehung |
 | `omc` | MiData membership candidate | `MiDataMembershipCandidate` | nein |
 | `omo` | MiData onboarding | `MiDataDepartmentOnboarding` | nein |
 | `opr` | profile | `Profile` | nein |
@@ -255,6 +256,7 @@ Lücken: keine Tests für `IdGenerator` (Formate, Längen, Kollisionswiederholun
 | `sae` | audit event | `AuditEvent` | Entstehung |
 | `sds` | demo seed record | `DemoSeedRecord` | nein |
 | `sim` | inbox message | `InboxMessage` | Entstehung |
+| `slg` | security log | `LogSystemSecurity` | Entstehung |
 | `smc` | MFA challenge | `MfaChallenge` | nein |
 | `sml` | system mail log (Mail-ID) | `LogSystemMail` | nein |
 | `sob` | onboarding sandbox | `OnboardingSandboxState` | nein |

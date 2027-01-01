@@ -24,7 +24,7 @@ final class DepartmentLifecycleService
     public const DELETE_AFTER_MONTHS = 12;
 
     /** Spalten, die beim Zusammenführen bei der Quelle bleiben. */
-    private const KEEP_WITH_SOURCE = ['audit_event.department_id', 'log_system_mail.department_id'];
+    private const KEEP_WITH_SOURCE = ['audit_event.department_id', 'log_system_mail.department_id', 'log_system_security.department_id'];
 
     public function __construct(
         private readonly EntityManagerInterface $entityManager,

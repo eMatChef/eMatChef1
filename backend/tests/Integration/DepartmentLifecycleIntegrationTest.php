@@ -7,6 +7,7 @@ namespace App\Tests\Integration;
 use App\Entity\Department;
 use App\Service\AuditLogger;
 use App\Service\Department\DepartmentLifecycleService;
+use App\Service\Log\LogService;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\TestCase;
@@ -31,7 +32,7 @@ final class DepartmentLifecycleIntegrationTest extends TestCase
     {
         $this->em = $this->isolatedEntityManager([self::SRC, self::TGT, self::CHILD]);
         $this->conn = $this->em->getConnection();
-        $this->service = new DepartmentLifecycleService($this->em, new AuditLogger($this->em));
+        $this->service = new DepartmentLifecycleService($this->em, new AuditLogger($this->em, new LogService($this->em)));
         $this->conn->executeStatement('UPDATE department SET parent_id = ? WHERE id = ?', [self::SRC, self::CHILD]);
     }
 
@@ -97,7 +98,7 @@ final class DepartmentLifecycleIntegrationTest extends TestCase
                 continue;
             }
             $left = (int) $this->conn->fetchOne(sprintf('SELECT COUNT(*) FROM %s WHERE %s = ?', $this->conn->quoteIdentifier($table), $this->conn->quoteIdentifier($column)), [self::SRC]);
-            self::assertSame(0, $left, "$table.$column zeigt noch auf die Quelle");
+            self::assertSame($table === 'log_dep_member' ? 1 : 0, $left, "$table.$column zeigt noch auf die Quelle"); // im Verlauf nur das Zusammenführen selbst
         }
         // Mitglieder
         self::assertSame(['ulc000000001' => 'dep-u', 'ulc000000002' => 'dep-mw', 'ulc000000003' => 'dep-dc', 'ulc000000004' => 'dep-mw'], $this->conn->fetchAllKeyValue('SELECT user_id, role FROM membership WHERE department_id = ? ORDER BY user_id', [self::TGT]));
@@ -112,7 +113,7 @@ final class DepartmentLifecycleIntegrationTest extends TestCase
         self::assertNotNull($row['archived_at']);
         self::assertSame(self::TGT, $row['merged_into_id']);
         self::assertSame(self::SRC, $this->conn->fetchOne("SELECT department_id FROM audit_event WHERE id = 'auditlc00001'"));
-        self::assertSame(2, (int) $this->conn->fetchOne("SELECT COUNT(*) FROM audit_event WHERE action = 'department_merged'"));
+        self::assertSame(2, (int) $this->conn->fetchOne("SELECT COUNT(*) FROM log_dep_member WHERE action = 'department.merged'"));
     }
 
     private function department(string $id): Department

@@ -5,10 +5,15 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Entity\Activity;
+use App\Entity\Address;
+use App\Entity\Group;
+use App\Entity\GroupMembership;
 use App\Entity\MaterialBatch;
 use App\Entity\MaterialItem;
+use App\Entity\StorageRack;
 use App\Entity\User;
 use App\Entity\WorkshopTicket;
+use App\Security\Permission\DepartmentPermission;
 use App\Service\ActivityAccessService;
 use App\Service\Admin\AdminCapabilityChecker;
 use App\Service\Log\LogService;
@@ -51,6 +56,10 @@ class LogController extends AbstractController
         }
 
         $departmentId = $this->departmentOf($type, $id);
+        if ($type === 'member') {
+            // Eine Person hat je Department einen eigenen Verlauf: member:<user>:<department>
+            [$id, $departmentId] = array_pad(explode(':', $id, 2), 2, null);
+        }
         if ($departmentId === null) {
             return new JsonResponse(['error' => 'Objekt nicht gefunden'], 404);
         }
@@ -68,6 +77,13 @@ class LogController extends AbstractController
             'activity' => $canSeeActivity($id), // wie ActivityController::history
             'workshop_ticket' => $this->permissions->membershipRole($user, $departmentId) !== null // wie WorkshopController
                 || $this->adminCapabilities->canAdministerDepartment($user, $departmentId),
+            'member' => $user->getId() === $id || $this->permissions->can($user, $departmentId, DepartmentPermission::MEMBERS_MANAGE),
+            'group' => $this->permissions->can($user, $departmentId, DepartmentPermission::GROUPS_VIEW_ALL)
+                || $this->permissions->can($user, $departmentId, DepartmentPermission::GROUPS_MANAGE_ALL)
+                || $this->entityManager->getRepository(GroupMembership::class)->findOneBy(['userId' => $user->getId(), 'groupId' => $id]) !== null,
+            // Lagerort: wer ihn bearbeiten darf; andere Adressen nur mit dem Recht auf Adressen
+            'address' => $this->permissions->can($user, $departmentId, DepartmentPermission::ADDRESSES_MANAGE)
+                || ($this->entityManager->find(Address::class, $id)?->getType() === 'storage' && $this->permissions->can($user, $departmentId, DepartmentPermission::MATERIAL_MANAGE)),
             default => $this->permissions->membershipRole($user, $departmentId) !== null, // wie MaterialController::get
         };
         if (!$allowed) {
@@ -88,6 +104,9 @@ class LogController extends AbstractController
             'batch' => $this->entityManager->find(MaterialBatch::class, $id)?->getMaterialItem()->getDepartmentId(),
             'activity' => $this->entityManager->find(Activity::class, $id)?->getDepartmentId(),
             'workshop_ticket' => $this->entityManager->find(WorkshopTicket::class, $id)?->getDepartment()->getId(),
+            'group' => $this->entityManager->find(Group::class, $id)?->getDepartmentId(),
+            'rack' => $this->entityManager->find(StorageRack::class, $id)?->getDepartmentId(),
+            'address' => $this->entityManager->find(Address::class, $id)?->getDepartmentId(),
             default => null,
         };
     }

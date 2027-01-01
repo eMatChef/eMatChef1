@@ -95,6 +95,13 @@
               icon="edit"
               @click="editStorageLocation(location.addressId)"
             />
+            <StorageActionButton
+              v-if="location.addressId"
+              :title="t('components.logHistoryPanel.title')"
+              icon="history"
+              data-testid="storage-location-history"
+              @click="historyOf = { subject: `address:${location.addressId}`, name: location.name }"
+            />
             <StorageCrudActions
               v-if="location.addressId"
               :show-edit="false"
@@ -151,6 +158,12 @@
                   :title="t('namedLabels.order')"
                   icon="cart"
                   @click="orderLabels((o) => o.kind === 'storage' && o.rack_id === rack.id)"
+                />
+                <StorageActionButton
+                  :title="t('components.logHistoryPanel.title')"
+                  icon="history"
+                  data-testid="storage-rack-history"
+                  @click="historyOf = { subject: `rack:${rack.id}`, name: rack.name }"
                 />
                 <StorageCrudActions
                   :show-edit="true"
@@ -238,6 +251,15 @@
 
     <!-- Ladezustand -->
     <ELoadingState v-else variant="list" :message="t('settings.storage.loadingOverview')" />
+
+    <EDialog
+      :model-value="historyOf !== null"
+      :max-width="1000"
+      :title="historyOf ? `${t('components.logHistoryPanel.title')}: ${historyOf.name}` : ''"
+      @update:model-value="historyOf = null"
+    >
+      <LogHistoryPanel v-if="historyOf" :subject="historyOf.subject" />
+    </EDialog>
 
     <EDialog
       v-model="showRackEditDialog"
@@ -394,6 +416,7 @@ import { useI18n } from 'vue-i18n'
 import { useToast } from '@/composables/useToast'
 import { getAddresses, setAddressPrimary, type Address } from '@/api/addresses'
 import AddressModal from '@/components/AddressModal.vue'
+import LogHistoryPanel from '@/components/log/LogHistoryPanel.vue'
 import ELoadingState from '@/components/layout/ELoadingState.vue'
 import { EButton, EDialog, ESearchField, ESelect, ETextField } from '@/components/form/base'
 import StorageConfirmModal from '@/components/storage/StorageConfirmModal.vue'
@@ -433,6 +456,7 @@ const { t } = useI18n()
 const departmentId = computed(() => route.params.departmentId as string)
 const canOrderLabels = useLabelOrdering(() => departmentId.value)
 const labelOrderOpen = ref(false)
+const historyOf = ref<{ subject: string; name: string } | null>(null)
 const labelMatch = ref<(object: LabelObject) => boolean>(() => false)
 function orderLabels(match: (object: LabelObject) => boolean): void {
   labelMatch.value = match

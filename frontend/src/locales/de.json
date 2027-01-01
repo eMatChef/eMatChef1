@@ -10399,12 +10399,26 @@
       }
     },
     "logHistoryPanel": {
+      "title": "Verlauf",
+      "groupRole": {
+        "leader": "Gruppenchef",
+        "member": "Mitglied"
+      },
+      "requestStatus": {
+        "pending": "Offen",
+        "approved": "Angenommen",
+        "rejected": "Abgelehnt",
+        "assigned": "Zugewiesen"
+      },
       "loadFailed": "Verlauf konnte nicht geladen werden.",
       "valueUpdated": "geändert",
       "stockChange": "Bestand {old} → {new}",
       "labelOrder": "Bestellung {number}",
       "batch": "Charge",
       "origin": {
+        "group": "Gruppe",
+        "rack": "Regal",
+        "slot": "Fach",
         "activity": "Aktivität",
         "workshop_ticket": "Werkstatt-Ticket"
       },
@@ -10431,6 +10445,39 @@
       "labelBefore": "Vorher",
       "labelAfter": "Nachher",
       "fields": {
+        "user_id": "Person",
+        "role": "Rolle",
+        "is_primary": "Primär",
+        "is_js_coach": "J+S-Coach",
+        "is_helper": "Helfer",
+        "notification_email": "E-Mail für Benachrichtigungen",
+        "can_procure": "Darf beschaffen",
+        "parent_group_id": "Übergeordnete Gruppe",
+        "grossanlass_kind": "Ebene",
+        "window_start": "Zeitraum ab",
+        "window_end": "Zeitraum bis",
+        "build_status": "Baustatus",
+        "archived_at": "Archiviert am",
+        "archive_reason": "Grund der Archivierung",
+        "location_address_id": "Lagerstandort",
+        "rack_id": "Regal",
+        "is_active": "Aktiv",
+        "address_type": "Art der Adresse",
+        "company": "Firma",
+        "address_line2": "Adresszusatz",
+        "street": "Strasse",
+        "street_number": "Hausnummer",
+        "postal_code": "PLZ",
+        "city": "Ort",
+        "canton": "Kanton",
+        "country": "Land",
+        "contact": "Kontaktperson",
+        "email": "E-Mail",
+        "phone": "Telefon",
+        "mobile": "Mobiltelefon",
+        "additional_info": "Zusatzinformationen",
+        "request_status": "Status der Anfrage",
+        "assigned_role": "Rolle",
         "title": "Titel",
         "type": "Art",
         "status": "Status",
@@ -10569,6 +10616,51 @@
       },
       "logErrorLoad": "Fehler beim Laden der Historie:",
       "actions": {
+        "member": {
+          "created": "Mitglied geworden",
+          "role_changed": "Rolle geändert",
+          "removed": "Aus dem Department entfernt",
+          "primary_changed": "Hauptdepartment geändert",
+          "helper_changed": "Helfer geändert",
+          "js_coach_changed": "J+S-Coach geändert",
+          "notification_email_changed": "E-Mail für Benachrichtigungen geändert"
+        },
+        "group": {
+          "created": "Gruppe erstellt",
+          "updated": "Gruppe geändert",
+          "deleted": "Gruppe gelöscht",
+          "member_added": "Mitglied hinzugefügt",
+          "member_changed": "Funktion in der Gruppe geändert",
+          "member_removed": "Mitglied entfernt"
+        },
+        "rack": {
+          "created": "Regal erstellt",
+          "updated": "Regal geändert",
+          "deleted": "Regal gelöscht"
+        },
+        "slot": {
+          "created": "Fach erstellt",
+          "updated": "Fach geändert",
+          "deleted": "Fach gelöscht"
+        },
+        "address": {
+          "created": "Adresse erstellt",
+          "updated": "Adresse geändert",
+          "deleted": "Adresse gelöscht",
+          "restored": "Adresse wiederhergestellt"
+        },
+        "join_request": {
+          "created": "Beitritt angefragt",
+          "approved": "Beitrittsanfrage angenommen",
+          "rejected": "Beitrittsanfrage abgelehnt"
+        },
+        "admin_join_request": {
+          "created": "Anfrage an den Support erstellt",
+          "auto_created": "Anfrage an den Support erstellt",
+          "queue_created": "Anfrage an den Support erstellt",
+          "assigned": "Vom Support dem Department zugewiesen",
+          "rejected": "Vom Support abgelehnt"
+        },
         "activity": {
           "created": "Aktivität erstellt",
           "updated": "Aktivität geändert",

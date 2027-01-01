@@ -4,6 +4,10 @@ namespace App\Entity;
 
 use Doctrine\ORM\Mapping as ORM;
 
+/**
+ * Nicht mehr beschrieben: Sicherheit steht seit Version20270101100000 in {@see LogSystemSecurity}, Mitgliedschaft und Department in
+ * {@see LogDepMember}. Die alten Zeilen bleiben, IP und Browser werden weiter nach 90 Tagen geleert.
+ */
 #[ORM\Entity]
 #[ORM\Table(name: 'audit_event')]
 #[ORM\Index(name: 'idx_audit_entity', columns: ['entity_type', 'entity_id', 'created_at'])]

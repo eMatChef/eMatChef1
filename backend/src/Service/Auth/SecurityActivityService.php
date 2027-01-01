@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 namespace App\Service\Auth;
 
-use App\Entity\AuditEvent;
+use App\Entity\Log\AbstractLogEntry;
+use App\Entity\LogDepMember;
+use App\Entity\LogSystemSecurity;
 use App\Entity\User;
+use App\Service\AuditLogger;
 use App\Util\UserAgentSummary;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
- * Persönliches Sicherheitsprotokoll aus dem bestehenden Audit-Log (audit_event).
+ * Persönliches Sicherheitsprotokoll aus `log_system_security` und den Mitgliedschaften in `log_dep_member`.
  * Nur eine feste Allowlist von Aktionen und nur ausgewählte, unkritische Felder (nie Roh-Changes, nie Feldwerte).
  * Zugriff ausschliesslich für den betroffenen User (Controller); hier wird immer nach target_user_id gefiltert.
  */
@@ -78,6 +81,22 @@ class SecurityActivityService
         private readonly EntityManagerInterface $entityManager,
     ) {}
 
+    /**
+     * Je Tabelle die gespeicherten Aktionen mit ihrem Namen im Sicherheitsprotokoll: Mitgliedschaften stehen als `member.*` im Verlauf
+     * des Departments, alles andere im Sicherheitsprotokoll.
+     *
+     * @return array<class-string<AbstractLogEntry>, array<string, string>>
+     */
+    private static function actionsByLog(): array
+    {
+        $result = [LogSystemSecurity::class => [], LogDepMember::class => []];
+        foreach (array_keys(self::ACTIONS) as $action) {
+            $result[str_starts_with($action, 'membership_') ? LogDepMember::class : LogSystemSecurity::class][AuditLogger::memberAction($action)] = $action;
+        }
+
+        return $result;
+    }
+
     public static function isSecurityAction(string $action): bool
     {
         return \array_key_exists($action, self::ACTIONS);
@@ -107,45 +126,47 @@ class SecurityActivityService
     ): array
     {
         $limit = max(1, min($limit, self::MAX_LIMIT));
-        $qb = $this->entityManager->createQueryBuilder()
-            ->select('e')
-            ->from(AuditEvent::class, 'e')
-            ->where('e.targetUserId = :user')
-            ->andWhere('e.action IN (:actions)')
-            ->setParameter('user', $user->getId())
-            ->setParameter('actions', array_keys(self::ACTIONS));
-
-        if ($action !== null) {
-            if (!self::isSecurityAction($action)) {
-                throw new \InvalidArgumentException('invalid_event_type');
+        if ($action !== null && !self::isSecurityAction($action)) {
+            throw new \InvalidArgumentException('invalid_event_type');
+        }
+        $position = $cursor !== null ? self::decodeCursor($cursor) : null;
+        $events = [];
+        foreach (self::actionsByLog() as $class => $actions) {
+            $keys = $action === null ? array_keys($actions) : array_keys($actions, $action, true);
+            if ($keys === []) {
+                continue;
             }
-            $qb->andWhere('e.action = :action')->setParameter('action', $action);
+            $qb = $this->entityManager->createQueryBuilder()
+                ->select('e')
+                ->from($class, 'e')
+                ->where('e.targetUserId = :user')
+                ->andWhere('e.action IN (:actions)')
+                ->setParameter('user', $user->getId())
+                ->setParameter('actions', $keys);
+            if ($from !== null) {
+                $qb->andWhere('e.occurredAt >= :from')->setParameter('from', \DateTime::createFromInterface($from)->setTime(0, 0));
+            }
+            if ($to !== null) {
+                $qb->andWhere('e.occurredAt < :toExclusive')->setParameter('toExclusive', \DateTime::createFromInterface($to)->setTime(0, 0)->modify('+1 day'));
+            }
+            if ($position !== null) {
+                $qb->andWhere('(e.occurredAt < :cursorAt OR (e.occurredAt = :cursorAt AND e.id < :cursorId))')
+                    ->setParameter('cursorAt', $position['at'])
+                    ->setParameter('cursorId', $position['id']);
+            }
+            array_push($events, ...$qb->orderBy('e.occurredAt', 'DESC')
+                ->addOrderBy('e.id', 'DESC')
+                ->setMaxResults($limit + 1)
+                ->getQuery()
+                ->getResult());
         }
-        if ($from !== null) {
-            $qb->andWhere('e.createdAt >= :from')->setParameter('from', \DateTime::createFromInterface($from)->setTime(0, 0));
-        }
-        if ($to !== null) {
-            $qb->andWhere('e.createdAt < :toExclusive')->setParameter('toExclusive', \DateTime::createFromInterface($to)->setTime(0, 0)->modify('+1 day'));
-        }
-        if ($cursor !== null) {
-            $position = self::decodeCursor($cursor);
-            $qb->andWhere('(e.createdAt < :cursorAt OR (e.createdAt = :cursorAt AND e.id < :cursorId))')
-                ->setParameter('cursorAt', $position['at'])
-                ->setParameter('cursorId', $position['id']);
-        }
-
-        /** @var list<AuditEvent> $events */
-        $events = $qb->orderBy('e.createdAt', 'DESC')
-            ->addOrderBy('e.id', 'DESC')
-            ->setMaxResults($limit + 1)
-            ->getQuery()
-            ->getResult();
+        usort($events, static fn (AbstractLogEntry $a, AbstractLogEntry $b): int => [$b->getOccurredAt()->getTimestamp(), $b->getId()] <=> [$a->getOccurredAt()->getTimestamp(), $a->getId()]);
 
         $hasMore = \count($events) > $limit;
         $events = \array_slice($events, 0, $limit);
         $actors = $this->actorNames($user, $events);
 
-        $items = array_map(fn (AuditEvent $event): array => $this->serialize($event, $user, $actors), $events);
+        $items = array_map(fn (AbstractLogEntry $event): array => $this->serialize($event, $user, $actors), $events);
         $last = $events === [] ? null : $events[\count($events) - 1];
 
         return [
@@ -154,43 +175,38 @@ class SecurityActivityService
         ];
     }
 
+    /** Tabellen mit IP und User-Agent => Zeitspalte; `audit_event` wird nicht mehr beschrieben, enthält aber noch alte Adressen. */
+    private const CONTEXT_TABLES = ['log_system_security' => 'occurred_at', 'audit_event' => 'created_at'];
+
+    public function countExpiredContext(?\DateTimeImmutable $now = null): int
+    {
+        return array_sum(array_map(fn (string $table): int => (int) $this->entityManager->getConnection()->fetchOne(
+            'SELECT COUNT(*) FROM ' . $table . self::expiredContextSql($table),
+            [$this->cutoff($now)],
+        ), array_keys(self::CONTEXT_TABLES)));
+    }
+
     /**
-     * Leert IP und User-Agent von Sicherheitsereignissen, die älter als die Aufbewahrungsfrist sind.
+     * Leert IP und User-Agent von Ereignissen, die älter als die Aufbewahrungsfrist sind.
      *
      * @return int Anzahl bereinigter Ereignisse
      */
-    public function countExpiredContext(?\DateTimeImmutable $now = null): int
-    {
-        return (int) $this->entityManager->createQueryBuilder()
-            ->select('COUNT(e.id)')
-            ->from(AuditEvent::class, 'e')
-            ->where('e.createdAt < :cutoff')
-            ->andWhere('e.action IN (:actions)')
-            ->andWhere('e.ipAddress IS NOT NULL OR e.userAgent IS NOT NULL')
-            ->setParameter('cutoff', $this->cutoff($now))
-            ->setParameter('actions', array_keys(self::ACTIONS))
-            ->getQuery()
-            ->getSingleScalarResult();
-    }
-
     public function purgeExpiredContext(?\DateTimeImmutable $now = null): int
     {
-        return (int) $this->entityManager->createQueryBuilder()
-            ->update(AuditEvent::class, 'e')
-            ->set('e.ipAddress', 'NULL')
-            ->set('e.userAgent', 'NULL')
-            ->where('e.createdAt < :cutoff')
-            ->andWhere('e.action IN (:actions)')
-            ->andWhere('e.ipAddress IS NOT NULL OR e.userAgent IS NOT NULL')
-            ->setParameter('cutoff', $this->cutoff($now))
-            ->setParameter('actions', array_keys(self::ACTIONS))
-            ->getQuery()
-            ->execute();
+        return array_sum(array_map(fn (string $table): int => (int) $this->entityManager->getConnection()->executeStatement(
+            'UPDATE ' . $table . ' SET ip_address = NULL, user_agent = NULL' . self::expiredContextSql($table),
+            [$this->cutoff($now)],
+        ), array_keys(self::CONTEXT_TABLES)));
     }
 
-    private function cutoff(?\DateTimeImmutable $now): \DateTime
+    private static function expiredContextSql(string $table): string
     {
-        return \DateTime::createFromImmutable(($now ?? new \DateTimeImmutable())->modify('-' . self::CONTEXT_RETENTION_DAYS . ' days'));
+        return ' WHERE ' . self::CONTEXT_TABLES[$table] . ' < ? AND (ip_address IS NOT NULL OR user_agent IS NOT NULL)';
+    }
+
+    private function cutoff(?\DateTimeImmutable $now): string
+    {
+        return ($now ?? new \DateTimeImmutable())->modify('-' . self::CONTEXT_RETENTION_DAYS . ' days')->format('Y-m-d H:i:s');
     }
 
     /**
@@ -198,9 +214,10 @@ class SecurityActivityService
      *
      * @return array<string, mixed>
      */
-    private function serialize(AuditEvent $event, User $user, array $actors): array
+    private function serialize(AbstractLogEntry $event, User $user, array $actors): array
     {
-        $action = $event->getAction();
+        $action = self::actionsByLog()[$event::class][$event->getAction()] ?? $event->getAction();
+        $security = $event instanceof LogSystemSecurity ? $event : null;
         $changes = $event->getChanges();
         $field = self::ACTIONS[$action] ?? null;
         $detail = null;
@@ -229,18 +246,18 @@ class SecurityActivityService
         $actorId = $event->getActorUserId();
         // IP und Browser gehören dem Handelnden: bei Aktionen eines anderen Users (z. B. Admin) nie an den Betroffenen ausliefern.
         $foreignActor = $actorId !== null && $actorId !== $user->getId();
-        $ua = UserAgentSummary::describe($foreignActor ? null : $event->getUserAgent());
+        $ua = UserAgentSummary::describe($foreignActor ? null : $security?->getUserAgent());
 
         return [
             'id' => $event->getId(),
             'action' => $action,
-            'created_at' => $event->getCreatedAt()->format(\DateTimeInterface::ATOM),
+            'created_at' => $event->getOccurredAt()->format(\DateTimeInterface::ATOM),
             'detail' => $detail,
             'auth_method' => $authMethod,
             'mfa_source' => $mfaSource,
             'browser' => $ua['browser'],
             'os' => $ua['os'],
-            'ip_address' => $foreignActor ? null : $event->getIpAddress(),
+            'ip_address' => $foreignActor ? null : $security?->getIpAddress(),
             'changed_fields' => $changedFields,
             // self | other (Name des handelnden Users, z. B. Admin) | null (kein handelnder User erfasst, z. B. System/Reset-Code)
             'actor' => $actorId === null ? null : ($actorId === $user->getId()
@@ -250,7 +267,7 @@ class SecurityActivityService
     }
 
     /**
-     * @param list<AuditEvent> $events
+     * @param list<AbstractLogEntry> $events
      *
      * @return array<string, string>
      */
@@ -281,16 +298,16 @@ class SecurityActivityService
         return $names;
     }
 
-    private static function encodeCursor(AuditEvent $event): string
+    private static function encodeCursor(AbstractLogEntry $event): string
     {
-        return rtrim(strtr(base64_encode($event->getCreatedAt()->format('Y-m-d H:i:s') . '|' . $event->getId()), '+/', '-_'), '=');
+        return rtrim(strtr(base64_encode($event->getOccurredAt()->format('Y-m-d H:i:s') . '|' . $event->getId()), '+/', '-_'), '=');
     }
 
     /** @return array{at: \DateTime, id: string} */
     private static function decodeCursor(string $cursor): array
     {
         $raw = base64_decode(strtr($cursor, '-_', '+/'), true);
-        if ($raw === false || preg_match('/^(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})\|([A-Za-z0-9]{1,13})$/', $raw, $m) !== 1) {
+        if ($raw === false || preg_match('/^(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})\|([A-Za-z0-9]{1,25})$/', $raw, $m) !== 1) {
             throw new \InvalidArgumentException('invalid_cursor');
         }
         $at = \DateTime::createFromFormat('Y-m-d H:i:s', $m[1]);

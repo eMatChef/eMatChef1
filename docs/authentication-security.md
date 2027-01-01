@@ -497,7 +497,7 @@ Das Security-Audit-Log darf keine Secrets, TOTP-Secrets, Recovery Codes oder OAu
 
 Bei wesentlichen Security-Änderungen sendet eMatChef zusätzlich eine Sicherheitsbenachrichtigung an die Primary-Adresse.
 
-`IMPLEMENTIERT` (2026-12-20) Auslöser sind die Ereignisse des `AuditLogger` (keine eigene Ereignistabelle): `EventListener/SecurityNotificationListener` sammelt die gespeicherten `AuditEvent` und versendet erst nach dem erfolgreichen `flush()`; die Zuordnung Aktion → Mail steht in `Service/Auth/SecurityNotificationService::ACTION_EVENTS`.
+`IMPLEMENTIERT` (2026-12-20) Auslöser sind die Ereignisse des `AuditLogger` (keine eigene Ereignistabelle): `EventListener/SecurityNotificationListener` sammelt die gespeicherten Einträge von `log_system_security` und versendet erst nach dem erfolgreichen `flush()`; die Zuordnung Aktion → Mail steht in `Service/Auth/SecurityNotificationService::ACTION_EVENTS`.
 
 | Ereignis | Audit-Aktion | Abschaltbar |
 |---|---|---|

@@ -823,7 +823,7 @@ bash deploy/demo-develop.sh reset grossanlass-event   # ein Szenario auf den See
 
 ## Cron: Sicherheitsprotokoll (IP/User-Agent nach 90 Tagen entfernen)
 
-`audit_event` ist die zentrale Audit-Tabelle (Material, Departments, Grossanlass, Sicherheit). Ereignisse werden **nie** nach Zeit gelöscht. Der Command leert nur `ip_address` und `user_agent` der Sicherheitsereignisse (Allowlist in `SecurityActivityService`), die älter als 90 Tage sind (`SecurityActivityService::CONTEXT_RETENTION_DAYS`).
+`log_system_security` ist das Sicherheitsprotokoll (bis Anfang 2027 `audit_event`, dessen alte Zeilen bleiben). Ereignisse werden **nie** nach Zeit gelöscht. Der Command leert nur `ip_address` und `user_agent` in beiden Tabellen, sobald die Ereignisse älter als 90 Tage sind (`SecurityActivityService::CONTEXT_RETENTION_DAYS`).
 
 Derselbe Lauf löscht Sitzungen (`user_session`, «Aktive Zugriffe» im Profil), die seit 90 Tagen beendet oder ungenutzt sind, samt ihren Refresh-Tokens, sowie entkoppelte oder abgelaufene Lager-Geräte (`warehouse_device`) nach 90 Tagen (Entscheid PO, 2026-12-17). Ein `--dry-run` zählt nur die Sicherheitsereignisse.
 

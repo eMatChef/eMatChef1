@@ -127,8 +127,10 @@ use App\Entity\LabelOrder;
 use App\Entity\LabelProduct;
 use App\Entity\LogDepActivity;
 use App\Entity\LogDepMaterial;
+use App\Entity\LogDepMember;
 use App\Entity\LogDepWorkshop;
 use App\Entity\LogSystemMail;
+use App\Entity\LogSystemSecurity;
 use App\Entity\MaterialBatch;
 use App\Entity\MaterialCheck;
 use App\Entity\MaterialComboComponent;
@@ -322,6 +324,7 @@ final class IdRegistry
         ExternalStructureIdentity::class => ['oes', self::NONE],
         Group::class => ['ogr', self::NONE],
         JoinRequest::class => ['ojr', self::CREATED],
+        LogDepMember::class => ['olg', self::CREATED],
         MiDataMembershipCandidate::class => ['omc', self::NONE],
         MiDataDepartmentOnboarding::class => ['omo', self::NONE],
         Profile::class => ['opr', self::NONE],
@@ -352,6 +355,7 @@ final class IdRegistry
         InboxMessage::class => ['sim', self::CREATED],
         MfaChallenge::class => ['smc', self::NONE],
         LogSystemMail::class => ['sml', self::NONE],
+        LogSystemSecurity::class => ['slg', self::CREATED],
         OnboardingSandboxState::class => ['sob', self::NONE],
         UserPasskey::class => ['spk', self::NONE],
         PasskeyLoginChallenge::class => ['spl', self::NONE],

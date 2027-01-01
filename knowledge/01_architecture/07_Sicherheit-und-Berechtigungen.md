@@ -55,7 +55,7 @@ Mehrere nebeneinander bestehende Mechanismen (kein einheitliches Policy-Framewor
 5. **Zentrale Admin-Regeltabelle**: `Service/Auth/AdminMfaPolicy.php` mit Stufen `admin`, `step_up`, `self_step_up`, `self_sensitive` (z. B. `/api/organisations` Schreibzugriff, `/api/mail/*`, `/api/admin/*`, `/api/users/{id}/admin`, Sitzungsbeendigung, OAuth-Verknüpfung). Durchgesetzt für globale Admins in `EventSubscriber/AdminMfaGuardSubscriber.php` (kernel.request) mit Antworten `mfa_setup_required`, `mfa_required`, `step_up_required` (403). Step-up: `POST /api/auth/step-up`, `Service/Auth/StepUpService.php` (Frische 600 s).
 6. **GA-Gates**: `EventSubscriber/GrossanlassSetupGateSubscriber.php`, `GrossanlassArchiveGateSubscriber.php` (archivierter Anlass nur lesbar), `GrossanlassAvailabilityConflictSubscriber.php`.
 
-Weitere Schutzmassnahmen im Code: `SecurityHeadersSubscriber` (CSP etc.), `ApiAuthRateLimitSubscriber`, `AuditLogger` + `AuditEvent` (Sicherheitsprotokoll, für Benutzer sichtbar über `SecurityActivityService`).
+Weitere Schutzmassnahmen im Code: `SecurityHeadersSubscriber` (CSP etc.), `ApiAuthRateLimitSubscriber`, `AuditLogger` + `log_system_security` (Sicherheitsprotokoll, für Benutzer sichtbar über `SecurityActivityService`).
 
 ## Sicherheits-Monitoring
 
