@@ -35,7 +35,7 @@ Gedruckte URL für alle Typen: `{APP_PUBLIC_QR_URL}/{CODE}` (18 Zeichen, ohne Bi
 
 ### GA-Charge
 
-- `IMPLEMENTIERT` (2027-01-01, #382) Kein eigener Typ: Der Code hängt an der `MaterialBatch` der Zusage (`GrossanlassStockService::sync` → `ensureBatchPublicCode`). Migration `Version20270101170000` gibt bestehenden Chargen einen Code. Wird die Charge mit der Zusage gelöscht, wird der Code `inactive`. Fahrzeuge haben keine Charge und keinen Code.
+- `IMPLEMENTIERT` (2027-01-01, #382) Kein eigener Typ: Der Code hängt an der `MaterialBatch` der Zusage (`GrossanlassStockService::sync` → `ensureBatchPublicCode`). Migration `Version20270101170000` gibt bestehenden Chargen einen Code. Zusagen aus der Zeit vor #508 haben noch keine `MaterialBatch` (keine Datenübernahme, [07](./07_Material-Bestand-und-Chargen.md)); sie erhalten Charge und Code mit der nächsten Änderung oder Buchung, bis dahin zeigt das Panel `ZS-…`. Wird die Charge mit der Zusage gelöscht, wird der Code `inactive`. Fahrzeuge haben keine Charge und keinen Code.
 - `IMPLEMENTIERT` Externe Ansicht als Positivliste (`QrResolver::externalView`): Seriennummer, Beschreibung, Hersteller, Modell und IDs gehen im Grossanlass nicht hinaus. Dasselbe gilt für `material`-Codes eines Grossanlasses. Normale Department-Chargen sind unverändert.
 - `IMPLEMENTIERT` Intern öffnet der Scan `/{departmentId}/ga/material/items/{commitment_id}?tab=stock` (`gaChargePath`), nicht die Materialseite des Departments.
 
