@@ -129,26 +129,41 @@ test.describe.serial('GA Logistik: Disposition bis QR-Ablieferung', () => {
     const places = (await (await mw.request.get(`${base}/places`)).json()) as Array<{ id: string; name: string; public_code: string }>
     const target = places.find((place) => place.name === 'Bauzaun Perimeter')!
 
-    // Falscher Ziel-QR wird abgewiesen, Status bleibt
-    await driver.goto(`/i/k/${packs[0].public_code}`)
-    await expect(driver.locator('.status', { hasText: 'Fahrt frei' })).toBeVisible()
+    const packStatus = async () => ((await (await mw.request.get(`${base}/einsaetze/${trip.einsatz_id}/packs`)).json()) as Array<{ status: string }>)[0].status
+    expect(await packStatus()).toBe('trip_released')
+
+    // Gescannt wird in «Mein Ressort»: Der Pack-Code startet die Fahrt, der Code eines Orts bietet die Ankunft an
+    const scan = async (code: string) => {
+      await driver.locator('#ga-helper-scan-input').fill(code)
+      await driver.locator('#ga-helper-scan-input').press('Enter')
+    }
+    const arrive = async () => {
+      const response = driver.waitForResponse((res) => res.url().includes('/scan-arrive'))
+      await driver.getByRole('button', { name: 'Ankunft buchen' }).click()
+      return response
+    }
+    await driver.goto(`/${DEPT}/ga/my-unit`)
     const started = driver.waitForResponse((res) => res.url().includes('/scan-start'))
-    await driver.getByRole('button', { name: 'Fahrt starten' }).click()
+    await scan(packs[0].public_code)
     const startResponse = await started
     expect(startResponse.status(), await startResponse.text()).toBe(200)
-    await expect(driver.locator('.status', { hasText: 'Unterwegs' })).toBeVisible()
     await expect.poll(() => driver.evaluate(() => sessionStorage.getItem('ematchef.ga.activePack'))).not.toBeNull()
+    const result = driver.locator('.helper-scan-result')
+    await expect(result).toBeVisible()
+    expect(await packStatus()).toBe('in_transit')
+
+    // Falscher Ziel-QR wird abgewiesen, Status bleibt
     const wrong = places.find((place) => place.id !== target.id)!
-    await driver.goto(`/i/p/${wrong.public_code}`)
-    await expect(driver.getByText(/Aktives Pack/)).toBeVisible({ timeout: 30_000 })
-    await driver.getByRole('button', { name: 'Ankunft buchen' }).click()
-    expect((await (await mw.request.get(`${base}/einsaetze/${trip.einsatz_id}/packs`)).json())[0].status).toBe('in_transit')
+    await scan(wrong.public_code)
+    await expect(result.getByRole('heading', { name: wrong.name })).toBeVisible()
+    expect((await arrive()).ok()).toBe(false)
+    expect(await packStatus()).toBe('in_transit')
 
     // Richtiges Ziel: Pack ist am Ziel, der Bedarf erledigt
-    await driver.goto(`/i/p/${target.public_code}`)
-    await expect(driver.getByText(/Aktives Pack/)).toBeVisible({ timeout: 30_000 })
-    await driver.getByRole('button', { name: 'Ankunft buchen' }).click()
-    await expect.poll(async () => ((await (await mw.request.get(`${base}/einsaetze/${trip.einsatz_id}/packs`)).json()) as Array<{ status: string }>)[0].status).toBe('at_place')
+    await scan(target.public_code)
+    await expect(result.getByRole('heading', { name: target.name })).toBeVisible()
+    expect((await arrive()).ok()).toBe(true)
+    await expect.poll(packStatus).toBe('at_place')
     expect((await overview()).needs.find((need) => need.id === trip.id)!.status).toBe('done')
     expect(problems).toEqual([])
   })

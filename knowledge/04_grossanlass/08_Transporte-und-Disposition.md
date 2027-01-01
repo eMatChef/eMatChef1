@@ -56,7 +56,7 @@ Fahrzeuge, Fahrzeugwünsche, Fahraufträge (Einsätze mit Fahrt), Touren, Chauff
 - `IMPLEMENTIERT` Konflikt, wenn sich das Zeitfenster einer Tour mit einer anderen nicht erledigten Tour oder einem Fahrauftrag desselben Fahrzeugs oder Chauffeurs überschneidet; Konflikt blockiert die Bestätigung. Fahrzeuge (Chargen `family = vehicle`) und Unikate werden nie zweimal gleichzeitig eingesetzt (Verfügbarkeitsregel, `GrossanlassAvailabilityService`).
 - `IMPLEMENTIERT` Laufende Fahrt sperrt die Tour; bestätigte, laufende Tour ist nicht änderbar.
 - `IMPLEMENTIERT` Planung erfasst Fahrten ohne Chauffeur (`chauffeur_deferred`); der Chauffeur kommt nur über die Tour; Freigabe ohne Tour verlangt einen gesetzten Chauffeur.
-- `IMPLEMENTIERT` Scans `scan-start`, `scan-arrive`, `arrive-manual` nur durch den zugeteilten Chauffeur oder die Logistik (`canReleaseTrip`); «manuell angekommen» nur mit Begründung ab 5 Zeichen, protokolliert.
+- `IMPLEMENTIERT` Scans `scan-start`, `scan-arrive`, `arrive-manual` nur durch den zugeteilten Chauffeur oder die Logistik (`canReleaseTrip`); «manuell angekommen» nur mit Begründung ab 5 Zeichen, protokolliert. Gescannt wird mit dem Scan-Feld in «Mein Ressort» (`/ga/my-unit`); es steht allen Rollen offen, weil jede Person mit Fahrkarte fahren darf, die Buchung prüft der Server.
 - `IMPLEMENTIERT` Änderungswünsche der Ressorts lassen die bestehende Planung gültig, bis die Logistik entscheidet.
 - `IMPLEMENTIERT` Fahren nur mit freigegebener Benutzerkarte des Anlasses und passender Klasse (`GrossanlassUserCardService::assertMayDrive`); Fahrkarten prüfen nur `mw`/`cmw`.
 

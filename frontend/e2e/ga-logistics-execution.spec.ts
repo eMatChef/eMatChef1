@@ -44,7 +44,8 @@ test.describe.serial('GA Logistik: Freigabe und Auslieferung', () => {
     await page.goto(`/${DEPT}/ga/tasks/all`)
     await page.getByTestId('kind-filter').getByRole('button', { name: 'Fahrten' }).click()
     await expect(page.locator('.ga-card')).toHaveCount(released.length)
-    for (const need of unreleased) await expect(page.getByText(need.title, { exact: true })).toHaveCount(0)
+    // Titel ist das Fahrzeug und kann mehrfach vorkommen: Nicht Freigegebenes darf keine zusätzliche Karte erzeugen
+    for (const { title } of unreleased) await expect(page.locator('.ga-card').filter({ has: page.getByText(title, { exact: true }) })).toHaveCount(released.filter((need) => need.title === title).length)
 
     // «Meine Einsätze»: nur Fahrten, bei denen der angemeldete Benutzer Chauffeur ist (ga-mw fährt nicht)
     await page.goto(`/${DEPT}/ga/tasks`)
@@ -55,7 +56,7 @@ test.describe.serial('GA Logistik: Freigabe und Auslieferung', () => {
   test('Planung zeigt Tour und Link, hat keine Freigabeaktion; Ressort-Wunsch wird in der Disposition begründet abgelehnt', async ({ page }) => {
     await login(page)
     const data = await overview(page)
-    const inTour = data.needs.find((need) => need.einsatz_id && need.tour_id)!
+    const inTour = data.needs.find((need) => need.einsatz_id && need.tour_id && need.released && need.cargo.includes('Teleskoplader'))!
     await page.goto(`/${DEPT}/ga/planning/transports`)
     const tile = page.getByTestId(`trip-tile-${inTour.einsatz_id}`)
     await expect(tile).toBeVisible()
@@ -85,7 +86,7 @@ test.describe.serial('GA Logistik: Freigabe und Auslieferung', () => {
   test('Freigabe zurücknehmen und erneut erteilen; Ablieferung ohne QR mit Begründung; Tour abschliessen', async ({ page }) => {
     await login(page)
     const data = await overview(page)
-    const trip = data.needs.find((need) => need.einsatz_id && need.tour_id && need.released)!
+    const trip = data.needs.find((need) => need.einsatz_id && need.tour_id && need.released && need.cargo.includes('Teleskoplader'))!
     const tour = data.tours.find((row) => row.id === trip.tour_id)!
 
     // Rücknahme und erneute Freigabe in der zentralen Disposition (kein zweiter Weg)
@@ -102,9 +103,10 @@ test.describe.serial('GA Logistik: Freigabe und Auslieferung', () => {
     // Der Teleskoplader ist bestellt, aber noch nicht eingegangen (Demo-Regel: der Seed bucht keine Warenbewegung): Wareneingang buchen
     const commitments = (await (await page.request.get(`/api/departments/${DEPT}/grossanlass/beschaffung/zusagen`)).json()) as Array<{ id: string; name: string }>
     const lader = commitments.find((row) => row.name === 'Teleskoplader')!
-    const received = await page.request.post(`/api/departments/${DEPT}/grossanlass/beschaffung/zusagen/${lader.id}/movements`, { data: { kind: 'received', quantity: 1 } })
-    // (bei einem erneuten Lauf ist der Eingang schon gebucht: die Überlieferung wird abgelehnt, der Scan unten entscheidet)
-    void received
+    const places = (await (await page.request.get(`/api/departments/${DEPT}/grossanlass/places`)).json()) as Array<{ id: string; name: string }>
+    const storage = places.find((place) => place.name === 'Lagerplatz Gelände')!
+    const received = await page.request.post(`/api/departments/${DEPT}/grossanlass/beschaffung/zusagen/${lader.id}/movements`, { data: { kind: 'received', quantity: 1, place_id: storage.id } })
+    expect(received.ok(), await received.text()).toBe(true)
 
     // Material übernehmen (bestehender QR-Ablauf: Pack scannen → unterwegs)
     for (const packId of trip.pack_ids) {
