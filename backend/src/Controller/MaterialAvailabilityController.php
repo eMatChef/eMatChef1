@@ -7,7 +7,10 @@ use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
 use App\Entity\Activity;
 use App\Entity\MaterialComboOption;
 use App\Entity\MaterialComboOptionDelta;
+use App\Entity\Membership;
+use App\Entity\User;
 use App\Entity\WorkshopTicket;
+use App\Service\ActivityAccessService;
 use App\Service\ComboResolutionService;
 use App\Service\MaterialAvailabilityReservationQuery;
 use App\Service\MaterialPeriodAvailability;
@@ -38,7 +41,25 @@ class MaterialAvailabilityController extends AbstractController
         private ComboResolutionService $comboResolution,
         private MaterialPeriodAvailability $periodAvailability,
         private WorkshopComboPartsService $comboParts,
+        private ActivityAccessService $activityAccess,
     ) {}
+
+    /** Bestand einer Abteilung: für ihre Mitglieder und für alle, die eine gemeinsame Aktivität mit ihr sehen dürfen. */
+    private function canReadStock(string $departmentId, string $activityId): bool
+    {
+        $user = $this->getUser();
+        if (!$user instanceof User) {
+            return false;
+        }
+        if ($this->entityManager->getRepository(Membership::class)->findOneBy(['userId' => $user->getId(), 'departmentId' => $departmentId]) !== null) {
+            return true;
+        }
+        $activity = $activityId !== '' ? $this->entityManager->getRepository(Activity::class)->find($activityId) : null;
+
+        return $activity !== null && !$activity->isDeleted()
+            && ($activity->getDepartmentId() === $departmentId || $this->activityAccess->isDepartmentInviteAccepted($activity, $departmentId))
+            && $this->activityAccess->canUserViewActivity($user, $activity);
+    }
 
     /**
      * Suchbegriffe (Leerzeichen getrennt): alle müssen als Teilstring vorkommen; Groß-/Kleinschreibung egal (inkl. Umlaute).
@@ -128,6 +149,10 @@ class MaterialAvailabilityController extends AbstractController
             return new JsonResponse([
                 'error' => 'Fehlender Parameter: departmentId'
             ], 400);
+        }
+
+        if (!$this->canReadStock((string) $departmentId, $activityId !== '' ? $activityId : $excludeActivityId)) {
+            return new JsonResponse(['error' => 'Keine Berechtigung für dieses Department'], 403);
         }
 
         if (!in_array($source, ['all', 'internal', 'js'], true)) {
@@ -572,6 +597,10 @@ class MaterialAvailabilityController extends AbstractController
 
         $quantity = max(1, (int) $request->query->get('quantity', 1));
         $excludeActivityId = trim((string) $request->query->get('excludeActivityId', ''));
+        // Globales J+S-Material ist für alle sichtbar
+        if (!$combo->getIsJsMaterial() && !$this->canReadStock((string) $combo->getDepartmentId(), $excludeActivityId)) {
+            return new JsonResponse(['error' => 'Kombo nicht gefunden'], 404);
+        }
         $startDateTime = $request->query->get('startDate');
         $endDateTime = $request->query->get('endDate');
         $startDate = null;

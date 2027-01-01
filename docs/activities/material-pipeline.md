@@ -180,6 +180,8 @@ Gruppe sieht in der Packliste **4 Transport-Tabs** (ohne «Bestätigt → Gepack
 3. **Abschluss** (`storing` → `completed`) — **Aktivitäts-Abschluss** (Ziel): Material muss physisch geklärt sein (eingelagert **oder** Verlust/Reparatur gemeldet / in Werkstatt). **Keine** Blockade durch ausstehende Buchhaltung oder unfertige Werkstatt-*Kosten*. Effektive Kostenverrechnung = separater **Buchhaltungs-Abschluss** ([accounting.md](../accounting.md#zwei-abschlüsse-kernmodell)). *(Ist-Code blockiert noch durch Werkstatt-Tickets + Accounting-Follow-ups — Umbau geplant.)*
 4. **`completed` steuert nicht die Verfügbarkeit** — nur Vorgangsabschluss. Kosten: optional Einnahme-Vermerk in der Aktivität; Buchung immer in `/accounting`, sobald Kosten geklärt sind.
 5. **Quick / External:** keine Transport-UI; Logistics: volle Pipeline.
+
+Zugriff: Den Bestand einer Abteilung sehen ihre Mitglieder sowie alle, die eine gemeinsame Aktivität mit ihr sehen dürfen (Gastgeber oder angenommene Einladung). Sonst antwortet die Abfrage mit 403, der Kombo-Konfigurator mit 404.
 6. **Verbrauchsmaterial einlagern:** Maximal `quantity_ordered − Verbrauchsmeldungen − quantity_stored` (auch wenn `quantity_returned` noch 0 ist). Formale Retour-Stücke nutzen weiterhin `maxStored` aus Pack-Feldern.
 7. **Mehr Menge als gebucht:** über **Nachlieferung** auf der Aktivität (`activity_item` mit `is_replenishment`), nicht über Einlagern. **Neue Charge/Batch** im Modul Material = physischer Lagerbestand, unabhängig von der Aktivitäts-Buchung.
 8. **Einlagerung rückgängig (Tab «Retour → Ausgepackt», rechts):** ←-Pfeil bucht `quantity_stored` zurück nach links; Bestätigungsdialog warnt, dass die Stücke physisch bereits im Lager liegen können.
