@@ -1,0 +1,56 @@
+# Vorlage: monitoring.sh setzt die Werte aus /etc/ematchef/monitoring.env ein.
+global:
+  smtp_smarthost: $SMTP_SMARTHOST
+  smtp_from: $ALERT_FROM
+  smtp_auth_username: $SMTP_USER
+  smtp_auth_password: $SMTP_PASSWORD
+  smtp_require_tls: true
+
+templates:
+  - /etc/alertmanager/mail.tmpl
+
+route:
+  receiver: haupt
+  # Fällt ein Server aus, kommt eine Mail mit allen Folgen statt einer je Dienst.
+  group_by: [environment]
+  group_wait: 1m
+  group_interval: 5m
+  repeat_interval: 24h
+  routes:
+    - matchers: [severity="none"]
+      receiver: lebenszeichen
+      group_wait: 0s
+      group_interval: 1m
+      repeat_interval: 1m
+    - matchers: [severity="escalation"]
+      receiver: reserve
+      repeat_interval: 4h
+    - matchers: [severity="critical", environment!~"dev|staging"]
+      receiver: haupt
+      repeat_interval: 4h
+
+# Ist etwas kritisch, ist die Warnung dazu überflüssig.
+inhibit_rules:
+  - source_matchers: [severity="critical"]
+    target_matchers: [severity="warning"]
+    equal: [alertname, environment, instance, target]
+
+receivers:
+  - name: haupt
+    email_configs:
+      - to: $ALERT_TO
+        send_resolved: true
+        headers: { Subject: '{{ template "ematchef.subject" . }}' }
+        html: ""
+        text: '{{ template "ematchef.text" . }}'
+  - name: reserve
+    email_configs:
+      - to: $ALERT_TO_RESERVE
+        send_resolved: true
+        headers: { Subject: '{{ template "ematchef.subject" . }}' }
+        html: ""
+        text: '{{ template "ematchef.text" . }}'
+  - name: lebenszeichen
+    webhook_configs:
+      - url: $HEARTBEAT_URL
+        send_resolved: false

@@ -26,6 +26,7 @@ Offene Umsetzungs-Tasks aus der Architekturüberarbeitung (angelegt 2026-10-26, 
 | 22 | Systemmonitoring im Superadmin (Issue #623) | [02_core/16](../02_core/16_Systemmonitoring.md) | Ansicht umgesetzt; offen: Grenzwerte und Wartungsfenster in der Oberfläche bearbeiten, Warteschlangen für PDF, Druck und Importe. Messwerte liefert der Monitoring-Server (Issue #622) |
 | 19 | Etikettenservice: Codes auf Vorrat, vorgedrucktes Etikett scannen und Material erfassen, Vorratsdruck, Bestellung im Shop; später Direktdruck und RFID | [02_core/15](../02_core/15_Etikettenservice-und-RFID.md) | Etappen P1 bis P4 freigegeben (Entscheid PO 2026-12-29); Umsetzung offen |
 | 20 | Tägliches Backup an externe Orte und geplante Jobs (Issue #597) | [01/08](../01_architecture/08_Datenhaltung.md), `deploy/BACKUP.md` | Skripte und Anleitung umgesetzt; offen: Wahl der Ziele, Probe auf leerem Server |
+| 21 | Monitoring mit Messwerten, Alarmen und Grafana (Issue #622), Anzeige im Superadmin (Issue #623) | [01/09](../01_architecture/09_Betrieb-und-Skalierung.md), `deploy/monitoring/README.md` | Konfiguration und Messwerte umgesetzt; offen: Einrichtung auf den Servern, Abnahme, Aufbewahrung 13 Monate |
 
 Reihenfolge der Arbeit (Entscheid PO, 2026-10-26): zuerst Task 7 (ganzer Grossanlass), dann Task 5 (Matrix). Department und Grossanlass werden dabei nie vermischt: jede Funktion wird für den Grossanlass eigenständig beschrieben; Gemeinsames steht in `02_core/`.
 

@@ -1,0 +1,10 @@
+{{ define "ematchef.subject" }}{{ if .Alerts.Firing }}{{ if eq .CommonLabels.severity "warning" }}Warnung{{ else if eq .CommonLabels.severity "escalation" }}Weiterhin kritisch{{ else }}Kritisch{{ end }}{{ else }}Entwarnung{{ end }}: eMatChef {{ .CommonLabels.environment }}{{ if .Alerts.Firing }} ({{ len .Alerts.Firing }} offen){{ end }}{{ end }}
+
+{{ define "ematchef.zeile" }}- {{ .Labels.instance }}, {{ .Labels.service }}: {{ .Annotations.summary }}
+  {{ .Labels.alertname }}, seit {{ (.StartsAt | tz "Europe/Zurich").Format "02.01.2006 15:04" }}{{ if eq .Status "resolved" }} bis {{ (.EndsAt | tz "Europe/Zurich").Format "02.01.2006 15:04" }}{{ end }}
+{{ end }}
+
+{{ define "ematchef.text" }}{{ if .Alerts.Firing }}Offen:
+{{ range .Alerts.Firing }}{{ template "ematchef.zeile" . }}{{ end }}{{ end }}{{ if .Alerts.Resolved }}
+Wieder in Ordnung:
+{{ range .Alerts.Resolved }}{{ template "ematchef.zeile" . }}{{ end }}{{ end }}{{ end }}

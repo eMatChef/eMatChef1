@@ -1,0 +1,101 @@
+# Zentraler Teil des Monitorings: Prometheus, Alertmanager, Grafana, Prüfung von aussen.
+# Start nur über monitoring.sh (Einstellungen: /etc/ematchef/monitoring.env). Anleitung: README.md
+name: ematchef-monitoring
+
+x-defaults: &defaults
+  restart: unless-stopped
+  security_opt:
+    - no-new-privileges:true
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  prometheus:
+    <<: *defaults
+    image: prom/prometheus:v3.17.0
+    mem_limit: 256m
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=${MONITORING_RETENTION:-90d}
+      # Obergrenze, damit das Monitoring nie den Datenträger füllt
+      - --storage.tsdb.retention.size=${MONITORING_RETENTION_SIZE:-10GB}
+      # Dashboards laden wenige Reihen; begrenzt den RAM-Bedarf einer einzelnen Abfrage
+      - --query.max-samples=5000000
+      - --query.max-concurrency=4
+    ports:
+      # Nur privates Netz: Hier liest das Backend für den Superadmin (SYSTEM_MONITORING_PROMETHEUS_URL).
+      - "${MONITORING_PRIVATE_IP:?}:9090:9090"
+    extra_hosts:
+      - "prod-app:${PROD_PRIVATE_IP:-127.0.0.1}"
+      - "dev-app:${DEV_PRIVATE_IP:-127.0.0.1}"
+      - "weblate:${WEBLATE_PRIVATE_IP:-127.0.0.1}"
+      - "monitoring:${MONITORING_PRIVATE_IP}"
+    volumes:
+      - ./prometheus:/etc/prometheus:ro
+      - prometheus_data:/prometheus
+
+  alertmanager:
+    <<: *defaults
+    image: prom/alertmanager:v0.35.1
+    mem_limit: 64m
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+      - --storage.path=/alertmanager
+      # Nur eine Instanz, kein Verbund
+      - --cluster.listen-address=
+    volumes:
+      # Ordner statt Datei: monitoring.sh ersetzt die Datei, ein einzelner Datei-Mount zeigte weiter auf die alte.
+      - ./alertmanager/generated:/etc/alertmanager:ro
+      - alertmanager_data:/alertmanager
+
+  blackbox:
+    <<: *defaults
+    image: prom/blackbox-exporter:v0.30.0
+    mem_limit: 32m
+    command: ["--config.file=/etc/blackbox/blackbox.yml"]
+    volumes:
+      - ./blackbox:/etc/blackbox:ro
+
+  grafana:
+    <<: *defaults
+    image: grafana/grafana:13.0.16
+    mem_limit: 256m
+    ports:
+      # Für Caddy auf demselben Server; das HTTPS-Portal von Weblate greift über das Docker-Netz zu.
+      - "127.0.0.1:3000:3000"
+    environment:
+      GF_SERVER_ROOT_URL: "https://${GRAFANA_DOMAIN:?}"
+      # Anmeldung nur über GitHub (dort mit zweitem Faktor) und nur für die genannten Konten
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_AUTH_BASIC_ENABLED: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_AUTH_GITHUB_ENABLED: "true"
+      GF_AUTH_GITHUB_CLIENT_ID: "${GRAFANA_GITHUB_CLIENT_ID:?}"
+      GF_AUTH_GITHUB_CLIENT_SECRET: "${GRAFANA_GITHUB_CLIENT_SECRET:?}"
+      GF_AUTH_GITHUB_SCOPES: "user:email"
+      GF_AUTH_GITHUB_ROLE_ATTRIBUTE_PATH: "contains([${GRAFANA_ADMIN_LOGINS:?}], login) && 'Admin'"
+      GF_AUTH_GITHUB_ROLE_ATTRIBUTE_STRICT: "true"
+      GF_SECURITY_COOKIE_SECURE: "true"
+      GF_SECURITY_SECRET_KEY: "${GRAFANA_SECRET_KEY:?}"
+      GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION: "true"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+      # Alarme kommen allein aus Prometheus und Alertmanager
+      GF_UNIFIED_ALERTING_ENABLED: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      GF_USERS_DEFAULT_LANGUAGE: "de-DE"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana-dashboards:ro
+      - grafana_data:/var/lib/grafana
+
+volumes:
+  prometheus_data:
+  alertmanager_data:
+  grafana_data:

@@ -18,6 +18,7 @@ PROJECT="${COMPOSE_PROJECT_NAME:-ematchef-prod}"
 JOBS=(security-context mail-log media-retention display-reminders)
 CRON_FILE=/etc/cron.d/ematchef-jobs
 LOG_FILE=/var/log/ematchef-jobs.log
+METRICS_DIR="${EMATCHEF_METRICS_DIR:-/var/lib/ematchef-monitoring/textfile}"
 
 log() { echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) $*"; }
 
@@ -51,7 +52,7 @@ do_list() {
 }
 
 do_run() {
-  local job="$1" name rc=0
+  local job="$1" name rc=0 start
   shift
   name="$(command_of "$job")"
   load_available
@@ -59,10 +60,32 @@ do_run() {
     log "${job}: ${name} auf diesem Server noch nicht vorhanden, übersprungen."
     return 0
   fi
+  start="$(date +%s)"
   log "${job}: Start"
   console "$name" "$@" || rc=$?
   log "${job}: Ende (Exit ${rc})"
+  # Probeläufe (--dry-run) zählen nicht.
+  if (( $# == 0 )); then write_metrics "$job" "$start" "$rc" || log "Hinweis: Messwerte nicht geschrieben."; fi
   return "$rc"
+}
+
+# Letzter Lauf für das Monitoring (deploy/monitoring/). Ohne eingerichteten Agent fehlt der Ordner, dann passiert nichts.
+write_metrics() {
+  local job="$1" start="$2" rc="$3" file tmp success
+  [[ -d "$METRICS_DIR" ]] || return 0
+  file="${METRICS_DIR}/ematchef_job_${job}.prom"
+  tmp="${file}.tmp"
+  if (( rc == 0 )); then
+    success="$start"
+  else
+    success="$(awk '/^ematchef_job_last_success_timestamp_seconds/ { print $2 }' "$file" 2>/dev/null || true)"
+  fi
+  {
+    echo "ematchef_job_last_run_timestamp_seconds{job_name=\"${job}\"} ${start}"
+    echo "ematchef_job_duration_seconds{job_name=\"${job}\"} $(( $(date +%s) - start ))"
+    echo "ematchef_job_last_exit_code{job_name=\"${job}\"} ${rc}"
+    if [[ -n "$success" ]]; then echo "ematchef_job_last_success_timestamp_seconds{job_name=\"${job}\"} ${success}"; fi
+  } > "$tmp" && chmod 0644 "$tmp" && mv "$tmp" "$file"
 }
 
 do_cron() {

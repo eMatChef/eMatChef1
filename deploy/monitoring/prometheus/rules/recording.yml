@@ -1,0 +1,56 @@
+# Verdichtete Werte je environment und instance, Anteile von 0 bis 1. Grundlage für Alarme, Grafana und Superadmin.
+# «>= 0» entfernt NaN (Division durch 0 ohne Anfragen), sonst wäre auch jeder spätere Mittelwert NaN.
+groups:
+  - name: ematchef-server
+    rules:
+      - record: ematchef:node_cpu_used:ratio
+        expr: 1 - avg by (environment, instance) (rate(node_cpu_seconds_total{mode="idle"}[5m]))
+      - record: ematchef:node_memory_used:ratio
+        expr: max by (environment, instance) (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)
+      - record: ematchef:node_swap_used:ratio
+        expr: max by (environment, instance) (1 - node_memory_SwapFree_bytes / node_memory_SwapTotal_bytes) >= 0
+      - record: ematchef:node_disk_used:ratio
+        expr: max by (environment, instance) (1 - node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"})
+
+  - name: ematchef-api
+    rules:
+      - record: ematchef:http_requests:rate5m
+        expr: sum by (environment, instance) (rate(ematchef_http_requests_total[5m]))
+      - record: ematchef:http_requests_by_status:rate5m
+        expr: |
+          sum by (environment, instance, status_class) (
+            label_replace(rate(ematchef_http_requests_total[5m]), "status_class", "${1}xx", "status", "(.)..")
+          )
+      - record: ematchef:http_errors_5xx:ratio5m
+        expr: |
+          (
+            sum by (environment, instance) (rate(ematchef_http_requests_total{status=~"5.."}[5m]))
+            or 0 * ematchef:http_requests:rate5m
+          ) / ematchef:http_requests:rate5m >= 0
+      - record: ematchef:http_request_duration_seconds:p50_5m
+        expr: histogram_quantile(0.50, sum by (environment, instance, le) (rate(ematchef_http_request_duration_seconds_bucket[5m]))) >= 0
+      - record: ematchef:http_request_duration_seconds:p95_5m
+        expr: histogram_quantile(0.95, sum by (environment, instance, le) (rate(ematchef_http_request_duration_seconds_bucket[5m]))) >= 0
+      - record: ematchef:http_request_duration_seconds:p99_5m
+        expr: histogram_quantile(0.99, sum by (environment, instance, le) (rate(ematchef_http_request_duration_seconds_bucket[5m]))) >= 0
+      - record: ematchef:php_fpm_processes_used:ratio
+        expr: |
+          max by (environment, instance) (phpfpm_active_processes)
+          / max by (environment, instance) (ematchef_php_fpm_max_children) >= 0
+
+  # Je Route stündlich: Über die Rohwerte aller Routen wären lange Zeiträume zu langsam.
+  # Mittlere Dauer im Zeitraum = sum_over_time(seconds[…]) / sum_over_time(requests[…])
+  - name: ematchef-api-routen
+    interval: 1h
+    rules:
+      - record: ematchef:http_requests_by_route:increase1h
+        expr: sum by (environment, instance, route) (increase(ematchef_http_requests_total[1h])) > 0
+      - record: ematchef:http_request_seconds_by_route:increase1h
+        expr: sum by (environment, instance, route) (increase(ematchef_http_request_duration_seconds_sum[1h])) > 0
+
+  - name: ematchef-datenbank
+    rules:
+      - record: ematchef:postgres_connections_used:ratio
+        expr: |
+          sum by (environment, instance) (pg_stat_activity_count)
+          / max by (environment, instance) (pg_settings_max_connections)

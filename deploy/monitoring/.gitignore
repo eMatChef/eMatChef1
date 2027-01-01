@@ -1,0 +1,3 @@
+# Entstehen auf dem Server: aktivierte Ziele und die Alertmanager-Konfiguration mit Zugangsdaten
+/prometheus/targets/*.yml
+/alertmanager/generated/

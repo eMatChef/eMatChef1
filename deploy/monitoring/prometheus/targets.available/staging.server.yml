@@ -1,0 +1,7 @@
+# Gleicher Server wie Dev, eigener Agent auf Port 9181. Server und Container misst bereits der Agent von Dev.
+- targets: ["dev-app:9181"]
+  labels: { __metrics_path__: /metrics/postgres, environment: staging, service: postgres, instance: dev-app }
+- targets: ["dev-app:9181"]
+  labels: { __metrics_path__: /metrics/api, environment: staging, service: api, instance: dev-app }
+- targets: ["dev-app:9181"]
+  labels: { __metrics_path__: /metrics/php-fpm, environment: staging, service: php-fpm, instance: dev-app }

@@ -735,6 +735,8 @@ Ein SPA-Teilupdate einzelner Vue-Dateien geht nicht (Vite-Hashes); bei Frontend-
 
 Health-Endpoint für Monitore: `GET /api/health` (ohne Auth, DB-Ping).
 
+Messwerte, Alarme und Grafana: **[`deploy/monitoring/README.md`](monitoring/README.md)**.
+
 ---
 
 ## Geplante Jobs einrichten (`deploy/scheduled-jobs.sh`)

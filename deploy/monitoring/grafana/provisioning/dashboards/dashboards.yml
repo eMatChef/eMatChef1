@@ -1,0 +1,7 @@
+apiVersion: 1
+providers:
+  - name: eMatChef
+    folder: eMatChef
+    allowUiUpdates: false
+    options:
+      path: /var/lib/grafana-dashboards

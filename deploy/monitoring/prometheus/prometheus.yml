@@ -1,0 +1,100 @@
+# Namen und Labels: README.md, Abschnitt «Messwerte». Das Superadmin-Modul hängt davon ab.
+global:
+  scrape_interval: 30s
+  scrape_timeout: 15s
+  evaluation_interval: 30s
+
+rule_files:
+  - rules/*.yml
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["alertmanager:9093"]
+
+scrape_configs:
+  # Server und Dienste. targets/ schreibt monitoring.sh aus targets.available/ (MONITORING_TARGETS).
+  - job_name: ematchef
+    file_sd_configs:
+      - files: ["targets/server.yml"]
+    # Schutz vor einer Flut von Messreihen durch einen Fehler
+    sample_limit: 20000
+    relabel_configs:
+      - source_labels: [service]
+        target_label: job
+    metric_relabel_configs:
+      # Der Node Exporter liefert auch die Textdateien von Backup und Jobs.
+      - source_labels: [__name__]
+        regex: ematchef_(backup|job)_.+
+        target_label: service
+        replacement: $1
+      - source_labels: [service]
+        regex: job
+        target_label: service
+        replacement: jobs
+      - source_labels: [__name__]
+        regex: node_textfile_mtime_seconds
+        action: drop
+      # Container: nur solche aus Compose, erkennbar an project und container. Die wechselnde ID würde bei jedem
+      # Deployment neue Messreihen erzeugen.
+      - source_labels: [container_label_com_docker_compose_project]
+        regex: (.+)
+        target_label: project
+      - source_labels: [container_label_com_docker_compose_service]
+        regex: (.+)
+        target_label: container
+      - source_labels: [__name__, container]
+        regex: (container|machine|cadvisor)_.+;
+        action: drop
+      - regex: id|name|image|container_label_.+
+        action: labeldrop
+      # Dev und Staging teilen sich einen Server; Container von Staging gehören zu Staging.
+      - source_labels: [service, project]
+        regex: containers;.*staging.*
+        target_label: environment
+        replacement: staging
+      - source_labels: [__name__]
+        regex: container_(memory_(cache|kernel_usage|mapped_file|failcnt|failures_total|max_usage_bytes|total_.+)|network_.+_(errors|packets|packets_dropped)_total|spec_(cpu|memory_(reservation|swap)).+|last_seen|health_state)
+        action: drop
+      # PostgreSQL: von Einstellungen und Tabellenwerten nur die benötigten. __tmp_keep markiert sie.
+      - source_labels: [__name__]
+        regex: pg_settings_max_connections|pg_stat_user_tables_(table_size_bytes|index_size_bytes|n_live_tup|n_dead_tup)
+        target_label: __tmp_keep
+        replacement: "1"
+      - source_labels: [__name__, __tmp_keep]
+        regex: pg_(settings|stat_user_tables)_.+;
+        action: drop
+      - source_labels: [__name__]
+        regex: (go|promhttp|process)_.+
+        action: drop
+
+  # Prüfung von aussen über die öffentliche Adresse: DNS, Zertifikat, Reverse-Proxy und API.
+  - job_name: web
+    metrics_path: /probe
+    scrape_interval: 60s
+    file_sd_configs:
+      - files: ["targets/web.yml"]
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__address__]
+        regex: https://([^/]+).*
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox:9115
+
+  # Das Monitoring selbst
+  - job_name: monitoring
+    static_configs:
+      - targets: ["localhost:9090"]
+        labels: { environment: monitoring, service: prometheus, instance: monitoring }
+      - targets: ["alertmanager:9093"]
+        labels: { environment: monitoring, service: alertmanager, instance: monitoring }
+    metric_relabel_configs:
+      - source_labels: [__name__]
+        regex: prometheus_tsdb_(head_series|storage_blocks_bytes|wal_storage_size_bytes|lowest_timestamp_seconds)|prometheus_rule_evaluation_failures_total|alertmanager_notifications(_failed)?_total
+        action: keep
+      # Von den Meldewegen interessieren nur die beiden benutzten.
+      - source_labels: [__name__, integration]
+        regex: alertmanager_.+;(email|webhook)|prometheus_.+
+        action: keep

@@ -91,4 +91,4 @@ Browser (SPA, Origin app.*) ──HTTPS/JSON, Cookies──► /api/* (Symfony) 
 
 ## Offen
 
-- `UNKLAR` Produktives Laufzeitmodell des Backends (siehe oben).
+- Keine. Betrieb und Ausbaustufen: [09](./09_Betrieb-und-Skalierung.md).

@@ -22,7 +22,9 @@ RUN apt-get update && apt-get install -y \
         poppler-utils \
         libfcgi-bin \
         && docker-php-ext-configure gd --with-jpeg --with-webp \
-    && docker-php-ext-install pdo_pgsql mbstring exif pcntl bcmath gd
+    && docker-php-ext-install pdo_pgsql mbstring exif pcntl bcmath gd \
+    && pecl install apcu \
+    && docker-php-ext-enable apcu
 
 # Install Composer
 COPY --from=composer:latest /usr/bin/composer /usr/bin/composer

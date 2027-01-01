@@ -1,0 +1,5 @@
+- targets:
+    - https://api.ematchef.ch/api/health
+    - https://app.ematchef.ch/
+    - https://docs.ematchef.ch/de/
+  labels: { environment: prod, service: web }
