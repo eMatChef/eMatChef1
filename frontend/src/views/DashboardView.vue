@@ -81,6 +81,9 @@
     <div v-else class="dashboard-content">
       <PendingDepartmentInvitesPanel />
 
+      <!-- Superadmin ohne Department: Betriebszustand auf einen Blick -->
+      <SystemMonitoringDashboardPanel v-if="!departmentId && canViewSystemMonitoring" />
+
       <!-- Superadmin: globale Verwaltungs-Shortcuts -->
       <section v-if="isSuperAdmin" class="dashboard-section admin-global-shortcuts">
         <h2 class="section-title">{{ t('dashboard.orgAndDepartments') }}</h2>
@@ -350,6 +353,7 @@ import PageShell from '@/components/layout/PageShell.vue'
 import GrossanlassDashboardPanel from '@/components/grossanlass/GrossanlassDashboardPanel.vue'
 import GrossanlassSetupPanel from '@/components/grossanlass/GrossanlassSetupPanel.vue'
 import PendingDepartmentInvitesPanel from '@/components/dashboard/PendingDepartmentInvitesPanel.vue'
+import SystemMonitoringDashboardPanel from '@/components/dashboard/SystemMonitoringDashboardPanel.vue'
 import { EButton } from '@/components/form/base'
 import { formatEventPeriodCompact } from '@/utils/formatPeriod'
 import { intlLocaleForUiLanguage } from '@/config/languages'
@@ -409,6 +413,7 @@ const globalAdminPendingCount = ref(0)
 // === Role helpers ===
 const role = computed(() => (authStore.currentDepartmentRole || 'u').toLowerCase())
 const isSuperAdmin = computed(() => authStore.userRoles.includes('ROLE_SUPERADMIN'))
+const canViewSystemMonitoring = computed(() => authStore.canAdmin('system_monitoring.view'))
 const { isUserRole } = useDepartmentMemberRole()
 const DC_ROLES = ['dc']
 const MW_DASHBOARD_ROLES = ['mw']
