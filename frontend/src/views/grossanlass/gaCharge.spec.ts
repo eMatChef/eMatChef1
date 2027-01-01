@@ -3,6 +3,7 @@ import type { GrossanlassCommitment } from '@/api/grossanlassCommitments'
 import {
   inboundState,
   inboundStatus,
+  matchesChargeCode,
   missingQty,
   originBadgeKey,
   receivedQty,
@@ -37,6 +38,22 @@ function charge(patch: Partial<GrossanlassCommitment> = {}): GrossanlassCommitme
     ...patch,
   }
 }
+
+describe('matchesChargeCode', () => {
+  const row = { barcode: 'ZS-GCH2027ABCDEFGH12345', public_code: '7K2Q9X4DE8M3P6R1TD' }
+
+  it('finds the charge by printed address, plain code and internal id', () => {
+    expect(matchesChargeCode(row, 'https://qr.ematchef.ch/7K2Q9X4DE8M3P6R1TD')).toBe(true)
+    expect(matchesChargeCode(row, '7k2q9x4de-8m3p6r1td')).toBe(true)
+    expect(matchesChargeCode(row, 'zs-gch2027abcdefgh12345')).toBe(true)
+  })
+
+  it('does not match other input or charges without code', () => {
+    expect(matchesChargeCode(row, '')).toBe(false)
+    expect(matchesChargeCode(row, 'ZS-GCH2027')).toBe(false)
+    expect(matchesChargeCode({ barcode: null, public_code: null }, '7K2Q9X4DE8M3P6R1TD')).toBe(false)
+  })
+})
 
 describe('gaCharge inbound', () => {
   it('uses server quantities for a partial receipt', () => {

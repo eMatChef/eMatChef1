@@ -417,6 +417,10 @@ final class DemoGrossanlassEventLogisticsSeedService
         $created = $this->commitments->create($department, $actor, $data);
         $row = $this->entityManager->find(DepartmentGrossanlassCommitment::class, (string) $created['id']);
         if ($row instanceof DepartmentGrossanlassCommitment) {
+            $batch = $row->getMaterialBatch();
+            if ($batch !== null) {
+                $this->publicCodes->assignStableCode(PublicCodeService::ENTITY_BATCH, $batch->getId(), (string) $department->getId(), DemoStableCodes::code($context->scenarioKey(), $seedKey), true, true);
+            }
             $context->record($seedKey, $row, (string) $row->getId(), ManagedSeedApplier::hash(['seeded' => true]), $version);
             ++$report->created;
         }

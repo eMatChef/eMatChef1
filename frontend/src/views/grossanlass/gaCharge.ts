@@ -1,4 +1,5 @@
 import type { GrossanlassCommitment, GrossanlassInboundState } from '@/api/grossanlassCommitments'
+import { normalizePublicCode } from '@/utils/publicCodeFormat'
 
 export type GaInboundStatus = 'expected' | 'here'
 export type GaInboundMode = 'pickup' | 'delivery'
@@ -84,4 +85,15 @@ export function originBadgeKey(origin: GrossanlassCommitment['origin']): string 
   if (origin === 'buy_resale') return 'buy_resale'
   if (origin === 'buy') return 'buy'
   return 'loan'
+}
+
+/** Scan oder Eingabe trifft genau diese Charge: interne Kennung (`ZS-…`) oder QR-Code, auch als ganze Adresse. */
+export function matchesChargeCode(
+  charge: { barcode?: string | null; public_code?: string | null },
+  input: string,
+): boolean {
+  const q = input.trim()
+  if (!q) return false
+  return (charge.barcode ?? '').toLowerCase() === q.toLowerCase()
+    || (!!charge.public_code && normalizePublicCode(q) === charge.public_code)
 }

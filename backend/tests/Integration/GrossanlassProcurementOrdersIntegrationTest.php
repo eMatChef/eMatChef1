@@ -129,6 +129,11 @@ final class GrossanlassProcurementOrdersIntegrationTest extends TestCase
             self::assertSame('approved', $line['orders'][0]['approval_status']);
             self::assertSame(2, $line['quantity_ordered']);
             self::assertSame('40.00', $conn->fetchOne('SELECT b.unit_value FROM material_batch b JOIN department_grossanlass_commitment c ON c.material_batch_id = b.id WHERE c.id = ?', [$line['orders'][0]['commitment_id']]), '80 CHF für 2 Stück');
+            $code = $conn->fetchOne("SELECT p.public_code FROM public_code p JOIN department_grossanlass_commitment c ON c.material_batch_id = p.entity_id AND p.entity_type = 'batch' AND p.status = 'active' WHERE c.id = ?", [$line['orders'][0]['commitment_id']]);
+            self::assertNotFalse($code, 'QR-Code entsteht mit der Charge');
+            $listed = array_column($commitments->list($d, $u), null, 'id')[$line['orders'][0]['commitment_id']];
+            self::assertSame($code, $listed['public_code']);
+            self::assertStringEndsWith('/' . $code, $listed['public_url']);
 
             // Darüber: wartet auf die Freigabeperson, deckt noch keinen Bedarf.
             $line = $p->createOrder($d, $u, $lineId, ['supplier' => 'B AG', 'no_quote_reason' => 'Webshop', 'no_quote_reason' => 'Webshop', 'quantity' => 3, 'cost_chf' => 500]);

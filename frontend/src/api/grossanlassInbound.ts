@@ -18,6 +18,8 @@ export type GaInboundPosition = {
   order_ref: string
   procurement_line_id: string | null
   barcode: string | null
+  public_code?: string | null
+  public_url?: string | null
   need_id?: string
   transport_status?: string | null
   from?: string | null

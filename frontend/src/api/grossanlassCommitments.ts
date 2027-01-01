@@ -62,6 +62,9 @@ export type GrossanlassCommitmentService = {
 
 export type GrossanlassCommitment = {
   id: string
+  /** QR-Code der Charge; Fahrzeuge haben keinen. */
+  public_code?: string | null
+  public_url?: string | null
   inquiry_id: string | null
   name: string
   family: GrossanlassCommitmentFamily

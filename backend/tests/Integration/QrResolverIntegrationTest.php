@@ -205,7 +205,47 @@ final class QrResolverIntegrationTest extends TestCase
         self::assertSame('Zelt 6x6', $visitor['data']['material']['name']);
         self::assertSame('Abteilung Nord', $visitor['department']['name']);
         self::assertSame('mbaqr0000000000001', $member['data']['batch_id']);
+        self::assertSame('Kohte', $visitor['data']['material']['description'], 'Department-Chargen bleiben unverändert');
+        self::assertArrayNotHasKey('commitment_id', $member['data']);
         self::assertSame(self::D1, $member['department']['id']);
+    }
+
+    private function gaCharge(): void
+    {
+        $this->conn->executeStatement("INSERT INTO material_item (id,department_id,name,description,manufacturer,model,created_at,updated_at) VALUES ('mmaqr0000000000009', ?, 'Bauzaun', 'geheime Notiz', 'Hersteller AG', 'Modell 9', now(), now())", [self::GA]);
+        $this->conn->executeStatement("INSERT INTO material_batch (id,material_item_id,acquired_on,qty,serial_number,label,unit_value,created_at) VALUES ('mbaqr0000000000009','mmaqr0000000000009',current_date,7,'SN-4711','Los 4','99.50',now())");
+        $this->conn->executeStatement("INSERT INTO department_grossanlass_commitment (id,department_id,name,family,source,services,quantity,material_batch_id,created_at,updated_at) VALUES ('gchqr0000000000009', ?, 'Bauzaun', 'material', 'Lieferant AG', '[]', 7, 'mbaqr0000000000009', now(), now())", [self::GA]);
+        $this->conn->executeStatement("INSERT INTO membership (user_id,department_id,role,is_primary) VALUES (?,?,'ga-mw',false)", [self::MANAGER, self::GA]);
+    }
+
+    public function testGaChargeShowsVisitorsOnlyNameEventAndContact(): void
+    {
+        $this->gaCharge();
+        $code = $this->code('batch', 'mbaqr0000000000009', self::GA);
+
+        // Mitglied ohne Recht auf das Material (`ga-u`) sieht dasselbe wie Unbekannte.
+        foreach ([null, $this->user(self::OUTSIDER), $this->user(self::MEMBER)] as $user) {
+            $view = $this->resolver->resolve($code, $user)->toArray();
+            self::assertSame('external', $view['view']);
+            self::assertSame(['event_name', 'material', 'contact', 'contact_note', 'public_ui'], array_keys($view['data']));
+            self::assertSame('Pfingstlager 2027', $view['data']['event_name']);
+            self::assertSame(['name' => 'Bauzaun'], $view['data']['material']);
+            $json = json_encode($view, JSON_THROW_ON_ERROR);
+            foreach (['Lieferant', '99.50', 'SN-4711', 'Los 4', 'geheime', 'Hersteller AG', 'Modell 9', 'mbaqr', 'gchqr'] as $secret) {
+                self::assertStringNotContainsString($secret, $json);
+            }
+        }
+    }
+
+    public function testGaChargeLeadsAuthorisedMembersToTheChargeInTheEvent(): void
+    {
+        $this->gaCharge();
+        $code = $this->code('batch', 'mbaqr0000000000009', self::GA);
+
+        $view = $this->resolver->resolve($code, $this->user(self::MANAGER))->toArray();
+
+        self::assertSame('internal', $view['view']);
+        self::assertSame('gchqr0000000000009', $view['data']['commitment_id']);
     }
 
     public function testStorageCodeShowsOnlyLoginHintToVisitors(): void

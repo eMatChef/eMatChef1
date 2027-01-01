@@ -35,7 +35,8 @@ export function toScanTarget(response: QrResolveResponse, departmentId: string):
     return { kind: 'none', reason: response.state, response }
   }
   if (response.view !== 'internal' || response.department?.id !== departmentId || !response.type) {
-    return { kind: 'none', reason: 'foreign', response }
+    // Eigenes Department ohne Recht auf das Objekt (GA-Charge): nicht «falsches Department» melden.
+    return { kind: 'none', reason: response.department?.id === departmentId ? 'unknown' : 'foreign', response }
   }
   const data = response.data ?? {}
   switch (response.type) {

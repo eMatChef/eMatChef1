@@ -19,6 +19,7 @@ Gedruckte URL für alle Typen: `{APP_PUBLIC_QR_URL}/{CODE}` (18 Zeichen, ohne Bi
 | Typ (`entity_type`) | Objekt | Extern (ohne Anmeldung oder ohne Zugriff aufs Department) | Intern (Zugriff aufs Department) |
 | --- | --- | --- | --- |
 | `batch` | Charge (das Etikett von Material) | Name, Department, Kontaktformular | Verweise `batch_id`, `material_id` plus dieselben Angaben |
+| `batch` im Grossanlass | GA-Charge (Material einer Zusage) | nur `event_name`, Artikelname, Kontaktformular | Verweise wie oben plus `commitment_id`; nur mit `ga.material.view`, sonst die externe Ansicht |
 | `material` | Material allein (kein Etikett mehr) | wie Charge | `material_id` plus Angaben |
 | `activity` | Aktivität | Kurzinfo, Department, Kontakt | `activity_id` plus Angaben |
 | `workshop` | Werkstatt-Ticket | Kurzstatus, Kontakt | `workshop_ticket_id` plus Angaben |
@@ -31,6 +32,12 @@ Gedruckte URL für alle Typen: `{APP_PUBLIC_QR_URL}/{CODE}` (18 Zeichen, ohne Bi
 - `IMPLEMENTIERT` Basis-URL für gedruckte Codes: Env `APP_PUBLIC_QR_URL` (`PublicCodeService::buildQrUrl`), im Frontend `VITE_QR_PUBLIC_HOST` (`utils/publicQrUrl.ts`).
 
 ## Ablauf
+
+### GA-Charge
+
+- `IMPLEMENTIERT` (2027-01-01, #382) Kein eigener Typ: Der Code hängt an der `MaterialBatch` der Zusage (`GrossanlassStockService::sync` → `ensureBatchPublicCode`). Migration `Version20270101170000` gibt bestehenden Chargen einen Code. Wird die Charge mit der Zusage gelöscht, wird der Code `inactive`. Fahrzeuge haben keine Charge und keinen Code.
+- `IMPLEMENTIERT` Externe Ansicht als Positivliste (`QrResolver::externalView`): Seriennummer, Beschreibung, Hersteller, Modell und IDs gehen im Grossanlass nicht hinaus. Dasselbe gilt für `material`-Codes eines Grossanlasses. Normale Department-Chargen sind unverändert.
+- `IMPLEMENTIERT` Intern öffnet der Scan `/{departmentId}/ga/material/items/{commitment_id}?tab=stock` (`gaChargePath`), nicht die Materialseite des Departments.
 
 ### Erzeugung
 
@@ -211,6 +218,7 @@ Lücken: Das Frontend-Rendering von `QrResolveView` ist ausser für reservierte 
 | Typ | Extern |
 | --- | --- |
 | Material / Charge | Name, Department, Kontaktformular |
+| GA-Charge (Entscheid PO, 2026-12-27, #382) | Artikelname, Grossanlass, Kontaktformular; nie Lieferant, Preis, Belege, Mengen |
 | Aktivität | Kurzinfo, Department, Kontakt |
 | Werkstatt-Ticket | Kurzstatus, Kontakt |
 | Lagerort, Regal, Fach | nur «bitte anmelden» |

@@ -58,7 +58,7 @@ Eine Charge hat heute unter anderem:
 | `source` | Firma / Herkunft als Anzeigetext |
 | `family` | `material` \| `vehicle` |
 | `present_from/to`, `handover_from/to`, `return_from/to`, `wish_from/to` | Zeitfenster (vor Ort, Übergabe, Rückgabe, Wunsch) |
-| `barcode` | `ZS-…`, beim Anlegen automatisch gesetzt |
+| `barcode` | `ZS-…`, beim Anlegen automatisch gesetzt; interne Kennung für Listen und Suche, nicht der Inhalt des QR-Codes ([§8.1](#81-identitäten-ist)) |
 | `inquiry_id` | Bezug zur Anfrage |
 | `item_details` (JSON) | u. a. `from_line_id` (bleibt für bestehende Leser; die Relation ist `procurement_line_id`), `quote_id`, `order_id`, `order_ref`, `inbound_status` (vom Server aus den Bewegungen abgeleitet), `inbound_mode` (`pickup` \| `delivery`), `pickup_einsatz_id`, `delivery_einsatz_id`, `qty_checked`, `parts` |
 | `packed`, `returned_to_firm` | Booleans für Pack und Retour an Firma, jeweils für die ganze Charge |
@@ -330,10 +330,13 @@ Der Einsatz ist die Reservierung. Der Server entscheidet verbindlich (`Grossanla
 
 | Ebene | Identität | Auflösbar |
 | --- | --- | --- |
-| Charge | `barcode` `ZS-…` | nein — Text, kein öffentlicher eMatChef-Link |
-| Pack / Palette | `/i/k/{packCode}` | ja |
-| GA-Ort | `/i/ga/{placeCode}` (Alias `/i/p/`) | ja |
-| Lager (Standort/Regal/Fach) | `/i/l/…`, `/i/r/…` auf `app.` | ja — [../qr/storage-location-qr.md](../qr/storage-location-qr.md) |
+| Charge (Material) | QR-Code `{APP_PUBLIC_QR_URL}/{CODE}` an ihrer `MaterialBatch` (`public_code`, Typ `batch`); intern zusätzlich `barcode` `ZS-…` | ja |
+| Fahrzeug | `barcode` `ZS-…` (keine Charge im Materialmodell) | nein — Text |
+| Pack / Palette | QR-Code `{APP_PUBLIC_QR_URL}/{CODE}` (Typ `ga_pack`) | ja |
+| GA-Ort | QR-Code `{APP_PUBLIC_QR_URL}/{CODE}` (Typ `ga_place`) | ja |
+| Lager (Standort/Regal/Fach) | QR-Code `{APP_PUBLIC_QR_URL}/{CODE}` (Typen `storage_*`) | ja, nur angemeldet |
+
+Der Code entsteht mit der Charge (`GrossanlassStockService::sync`); `public_code` und `public_url` stehen in der Antwort der Zusage und des Wareneingangs. Wer das Material des Anlasses sehen darf (`ga.material.view`), landet nach dem Scan beim Artikel im Reiter «Charge / Bestand». Alle anderen sehen nur Artikelname, Grossanlass und Kontaktformular, nie Lieferant, Preis, Belege oder Mengen. Wareneingang und Bestandsliste finden die Charge über `ZS-…` und über den gescannten QR-Code. Regeln für alle Codes: [knowledge/02_core/02](../../knowledge/02_core/02_Public-Codes-und-QR.md).
 
 Regeln:
 
@@ -350,7 +353,7 @@ Fälle mit dem bestehenden Modell:
 | 20 Holzbalken | eine Charge oder eine Charge pro Gebinde |
 | Palette mit verschiedenen Materialien | Pack mit mehreren Pack-Zeilen — Modell vorhanden, Bedienung fehlt ([§7.2](#72-lücken)) |
 
-**SOLL:** Charge-Code öffentlich auflösbar machen (Linkschema [../qr/link-schema.md](../qr/link-schema.md)) und als QR/Etikett darstellen.
+**SOLL:** Charge-Etikett drucken.
 
 ### 8.2 Etikettendruck
 
@@ -497,8 +500,8 @@ Fachlich zu unterscheiden bleiben: GA-/Eigenbestand, Material eines Departments 
 | Einsatz, Pack, Teilpack, Fahrt-Frei, unterwegs, Ankunft GA-Ort | IST |
 | Serverseitige Verfügbarkeit, Überbuchungssperre, Ausgabe nur physisch vorhandener Menge ([§7.4](#74-verfügbarkeit-und-überbuchungsschutz-ist)) | IST |
 | Gast-Freigabe gegen freien Bestand, Blockade im Gast-Department, Ändern/Zurückziehen ([§9.1](#91-ist-guestshare)) | IST |
-| Pack-QR, GA-Ort-QR, Charge-Barcode `ZS-…` | IST |
-| Charge-Code öffentlich auflösbar, Charge-Etikett | SOLL |
+| Pack-QR, GA-Ort-QR, Charge-QR (öffentlich auflösbar), interne Kennung `ZS-…` | IST |
+| Charge-Etikett | SOLL |
 | Druckinfrastruktur | IST |
 | GA-Charge → Druck | SOLL |
 | Department → Grossanlass (GuestShare) | PARTIAL |

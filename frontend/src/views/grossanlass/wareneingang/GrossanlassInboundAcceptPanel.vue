@@ -107,10 +107,10 @@
             </EButton>
           </div>
         </div>
-        <div v-if="pos.barcode" class="inbound-qr">
+        <div v-if="pos.public_url || pos.barcode" class="inbound-qr">
           <PublicQrTag
-            :url="pos.barcode"
-            :code="pos.barcode"
+            :url="pos.public_url || pos.barcode"
+            :code="pos.public_code || pos.barcode"
             :size="72"
             :image-label="pos.name"
             :image-entity-id="pos.commitment_id"

@@ -32,6 +32,23 @@ export function navigateToAppMaterialDetail(
   })
 }
 
+/** Charge im Grossanlass: Artikel mit offenem Reiter «Charge / Bestand». */
+export function gaChargePath(departmentId: string, commitmentId: string): string {
+  return `/${departmentId}/ga/material/items/${commitmentId}?tab=stock`
+}
+
+export function navigateToAppGaCharge(router: Router, departmentId: string, commitmentId: string): void {
+  const path = gaChargePath(departmentId, commitmentId)
+  const linkOrigin = resolvePublicLinkOrigin()
+
+  if (linkOrigin && isQrPublicHost()) {
+    window.location.assign(`${linkOrigin}${path}`)
+    return
+  }
+
+  void router.push(path)
+}
+
 /**
  * Aktivitäts-Detail in der App öffnen (von qr.ematchef.ch).
  */

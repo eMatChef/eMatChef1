@@ -41,6 +41,7 @@ use App\Service\Grossanlass\GrossanlassTaskWorkflowService;
 use App\Service\Grossanlass\GrossanlassWorkshopCaseService;
 use App\Service\Grossanlass\GrossanlassUebersichtService;
 use App\Service\Media\MediaStorageService;
+use App\Service\Public\PublicCodeService;
 use App\Util\DemoAccounts;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -71,7 +72,7 @@ final class DemoGrossanlassEventProcessSeedService
         private GrossanlassPackService $packs,
         private GrossanlassMapService $maps,
         private GrossanlassPlaceService $places,
-        private \App\Service\Public\PublicCodeService $publicCodes,
+        private PublicCodeService $publicCodes,
         private GrossanlassMailMergeService $mail,
         private MediaStorageService $mediaStorage,
         private DemoGrossanlassQuotePdf $quotePdf,
@@ -345,10 +346,10 @@ final class DemoGrossanlassEventProcessSeedService
                 return $this->entityManager->getRepository(\App\Entity\ActivityGrossanlassProcurementOrder::class)->findOneBy(['procurementLineId' => $line->getId()])
                     ?? throw new \LogicException('Bestellung nicht gefunden');
             });
-            $this->once($context, $report, $key . 'zusage', $version, fn (): DepartmentGrossanlassCommitment => $this->entityManager->getRepository(DepartmentGrossanlassCommitment::class)
-                ->findOneBy(['departmentId' => $department->getId(), 'procurementLineId' => $line->getId()]) ?? throw new \LogicException('Zusage der Bestellung nicht gefunden'));
+            $this->once($context, $report, $key . 'zusage', $version, fn (): DepartmentGrossanlassCommitment => $this->withStableCode($context, $key . 'zusage', $this->entityManager->getRepository(DepartmentGrossanlassCommitment::class)
+                ->findOneBy(['departmentId' => $department->getId(), 'procurementLineId' => $line->getId()]) ?? throw new \LogicException('Zusage der Bestellung nicht gefunden')));
         } elseif ($this->chainHasStep($chain, 'zusage')) {
-            $this->once($context, $report, $key . 'zusage', $version, function () use ($department, $actor, $inquiry): DepartmentGrossanlassCommitment {
+            $this->once($context, $report, $key . 'zusage', $version, function () use ($context, $key, $department, $actor, $inquiry): DepartmentGrossanlassCommitment {
                 $row = $this->commitments->ensureFromInquiry($department, $actor, $inquiry->getId());
                 $this->entityManager->refresh($inquiry);
                 $thread = $inquiry->getThread();
@@ -357,7 +358,7 @@ final class DemoGrossanlassEventProcessSeedService
                     $inquiry->setThread($thread);
                 }
 
-                return $this->entityManager->find(DepartmentGrossanlassCommitment::class, $row['id']) ?? throw new \LogicException('Zusage nicht gefunden');
+                return $this->withStableCode($context, $key . 'zusage', $this->entityManager->find(DepartmentGrossanlassCommitment::class, $row['id']) ?? throw new \LogicException('Zusage nicht gefunden'));
             });
         }
     }
@@ -1250,6 +1251,17 @@ final class DemoGrossanlassEventProcessSeedService
         return $entity;
     }
 
+    /** QR-Code der Charge aus dem Seed-Schlüssel: bleibt nach einem Reset gleich. Fahrzeuge haben keine Charge. */
+    private function withStableCode(SeedContext $context, string $seedKey, DepartmentGrossanlassCommitment $charge): DepartmentGrossanlassCommitment
+    {
+        $batch = $charge->getMaterialBatch();
+        if ($batch !== null) {
+            $this->publicCodes->assignStableCode(PublicCodeService::ENTITY_BATCH, $batch->getId(), $charge->getDepartmentId(), DemoStableCodes::code($context->scenarioKey(), $seedKey), true, true);
+        }
+
+        return $charge;
+    }
+
     private function find(string $class, string $id): ?object
     {
         return $this->entityManager->find($class, $id);
@@ -1536,7 +1548,7 @@ final class DemoGrossanlassEventProcessSeedService
                         $quote = $entity instanceof ActivityGrossanlassProcurementQuote ? $entity : null;
                         break;
                     case 'order':
-                        $entity = $line === null ? null : $this->once($context, $report, $seedKey, $version, function () use ($department, $actor, $line, $quote, $step): ?ActivityGrossanlassProcurementOrder {
+                        $entity = $line === null ? null : $this->once($context, $report, $seedKey, $version, function () use ($context, $seedKey, $department, $actor, $line, $quote, $step): ?ActivityGrossanlassProcurementOrder {
                             $payload = [
                                 'quantity' => $step['quantity'],
                                 'cost_chf' => $step['cost'],
@@ -1554,7 +1566,13 @@ final class DemoGrossanlassEventProcessSeedService
                             }
                             $before = array_map(static fn (array $o) => $o['id'], $this->procurement->createOrder($department, $actor, $line->getId(), $payload)['orders']);
 
-                            return $this->find(ActivityGrossanlassProcurementOrder::class, (string) end($before));
+                            $order = $this->find(ActivityGrossanlassProcurementOrder::class, (string) end($before));
+                            $charge = $order === null ? null : $this->entityManager->getRepository(DepartmentGrossanlassCommitment::class)->findOneBy(['orderId' => $order->getId()]);
+                            if ($charge instanceof DepartmentGrossanlassCommitment) {
+                                $this->withStableCode($context, $seedKey, $charge);
+                            }
+
+                            return $order;
                         });
                         if ($entity instanceof ActivityGrossanlassProcurementOrder) {
                             $orderIds[$step['key']] = $entity->getId();
@@ -1569,7 +1587,7 @@ final class DemoGrossanlassEventProcessSeedService
                         });
                         break;
                     case 'loan':
-                        $entity = $line === null ? null : $this->once($context, $report, $seedKey, $version, function () use ($department, $actor, $line, $step): ?DepartmentGrossanlassCommitment {
+                        $entity = $line === null ? null : $this->once($context, $report, $seedKey, $version, function () use ($context, $seedKey, $department, $actor, $line, $step): ?DepartmentGrossanlassCommitment {
                             $row = $this->commitments->create($department, $actor, [
                                 'name' => $line->getLabel(),
                                 'source' => $step['source'],
@@ -1582,7 +1600,9 @@ final class DemoGrossanlassEventProcessSeedService
                                 'released' => true,
                             ]);
 
-                            return $this->find(DepartmentGrossanlassCommitment::class, (string) $row['id']);
+                            $charge = $this->find(DepartmentGrossanlassCommitment::class, (string) $row['id']);
+
+                            return $charge instanceof DepartmentGrossanlassCommitment ? $this->withStableCode($context, $seedKey, $charge) : null;
                         });
                         break;
                 }

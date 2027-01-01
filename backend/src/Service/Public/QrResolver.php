@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service\Public;
 
 use App\Entity\Department;
+use App\Entity\DepartmentGrossanlassCommitment;
 use App\Entity\DepartmentGrossanlassOffer;
 use App\Entity\DepartmentGrossanlassPack;
 use App\Entity\DepartmentGrossanlassPlace;
@@ -13,6 +14,7 @@ use App\Entity\Membership;
 use App\Entity\PublicCode;
 use App\Entity\User;
 use App\Security\Permission\DepartmentPermission;
+use App\Security\Permission\GrossanlassPermission;
 use App\Service\Security\DepartmentAccessGuard;
 use App\Service\Security\DepartmentPermissionChecker;
 use Doctrine\ORM\EntityManagerInterface;
@@ -79,8 +81,9 @@ final class QrResolver
             return new QrResolution(QrResolution::INACTIVE, code: $code);
         }
 
-        $internal = $this->access->canAccess($user, $department->getId());
-        $view = $internal ? $this->internalView($entry) : $this->externalView($entry, $department);
+        $internal = $this->access->canAccess($user, $department->getId())
+            && (!$this->isGaMaterial($entry, $department) || $this->maySeeGaMaterial($user, $department));
+        $view = $internal ? $this->internalView($entry, $department) : $this->externalView($entry, $department);
         if ($view === null) {
             return new QrResolution(QrResolution::INACTIVE, code: $code);
         }
@@ -157,7 +160,7 @@ final class QrResolver
      *
      * @return array{view: string, data: array<string, mixed>|null}|null null = Ziel nicht mehr vorhanden
      */
-    private function internalView(PublicCode $entry): ?array
+    private function internalView(PublicCode $entry, Department $department): ?array
     {
         $type = $entry->getEntityType();
         $id = (string) $entry->getEntityId();
@@ -165,7 +168,7 @@ final class QrResolver
             PublicCodeService::ENTITY_STORAGE_ADDRESS, PublicCodeService::ENTITY_STORAGE_RACK, PublicCodeService::ENTITY_STORAGE_SLOT
                 => $this->publicCodes->internalStoragePayload($entry),
             PublicCodeService::ENTITY_MATERIAL, PublicCodeService::ENTITY_BATCH, PublicCodeService::ENTITY_ACTIVITY, PublicCodeService::ENTITY_WORKSHOP
-                => $this->internalFromExternal($entry),
+                => $this->internalFromExternal($entry, $department),
             PublicCode::TYPE_GA_PLACE => $this->gaPlace($id) === null ? null : ['place_id' => $id, 'name' => $this->gaPlace($id)->getName()],
             PublicCode::TYPE_GA_PACK => $this->gaPack($id) === null ? null : ['pack_id' => $id, 'einsatz_id' => $this->gaPack($id)->getEinsatzId()],
             PublicCode::TYPE_GA_USER_CARD => $this->gaCard($entry) === null ? null : ['user_id' => $id],
@@ -182,7 +185,7 @@ final class QrResolver
      *
      * @return array<string, mixed>|null
      */
-    private function internalFromExternal(PublicCode $entry): ?array
+    private function internalFromExternal(PublicCode $entry, Department $department): ?array
     {
         $payload = $this->publicCodes->externalPayload($entry);
         if ($payload === null) {
@@ -196,12 +199,17 @@ final class QrResolver
             PublicCodeService::ENTITY_ACTIVITY => ['activity_id' => $payload['activity']['id']],
             default => ['workshop_ticket_id' => $payload['workshop']['id']],
         };
+        if ($entry->getEntityType() === PublicCodeService::ENTITY_BATCH && $department->isGrossanlass()) {
+            // Die Charge wird im Grossanlass geöffnet, nicht auf der Materialseite des Departments.
+            $commitment = $this->entityManager->getRepository(DepartmentGrossanlassCommitment::class)->findOneBy(['materialBatch' => $entry->getEntityId()]);
+            $ids['commitment_id'] = $commitment?->getId();
+        }
 
         return $payload + $ids;
     }
 
     /**
-     * Externe Ansicht je Typ (Entscheid PO, 2026-10-25): Lager nur «bitte anmelden», GA-Pack nur der Anlassname,
+     * Externe Ansicht je Typ (Entscheide PO, 2026-10-25 und 2026-12-27): GA-Charge nur Artikelname, Anlass und Kontakt, Lager nur «bitte anmelden», GA-Pack nur der Anlassname,
      * GA-Ort Orts- und Anlassname, GA-Benutzerkarte nur der Anlass (ohne Personendaten, bis die GA-Feindefinition steht).
      *
      * @return array{view: string, data: array<string, mixed>|null}|null
@@ -236,8 +244,31 @@ final class QrResolver
             return null;
         }
         unset($payload['code'], $payload['entity_type'], $payload['department']);
+        if ($this->isGaMaterial($entry, $department)) {
+            // Entscheid PO, 2026-12-27: nur Artikelname, Grossanlass und Kontakt. Positivliste, damit neue Felder nie mitkommen.
+            $payload = [
+                'event_name' => $department->getName(),
+                'material' => ['name' => $payload['material']['name']],
+                'contact' => $payload['contact'],
+                'contact_note' => $payload['contact_note'],
+                'public_ui' => $payload['public_ui'],
+            ];
+        }
 
         return ['view' => QrResolution::VIEW_EXTERNAL, 'data' => $payload];
+    }
+
+    private function isGaMaterial(PublicCode $entry, Department $department): bool
+    {
+        return $department->isGrossanlass()
+            && in_array($entry->getEntityType(), [PublicCodeService::ENTITY_BATCH, PublicCodeService::ENTITY_MATERIAL], true);
+    }
+
+    /** Dieselbe Regel wie die Materialübersicht des Grossanlasses; ohne sie gilt die externe Ansicht. */
+    private function maySeeGaMaterial(?User $user, Department $department): bool
+    {
+        return $user instanceof User
+            && in_array(GrossanlassPermission::MATERIAL_VIEW, $this->permissions->grantedFor($user, $department->getId()), true);
     }
 
     private function gaPlace(string $id): ?DepartmentGrossanlassPlace

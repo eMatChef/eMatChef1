@@ -55,7 +55,7 @@
 
         <dl class="info-grid">
           <div>
-            <dt>{{ t('public.lookup.department') }}</dt>
+            <dt>{{ data.event_name ? t('grossanlass.label') : t('public.lookup.department') }}</dt>
             <dd>{{ data.department.name }}</dd>
           </div>
           <div v-if="data.material.manufacturer">
@@ -68,7 +68,7 @@
           </div>
         </dl>
 
-        <div v-if="isPublicLoggedIn" class="public-material-app-link">
+        <div v-if="isPublicLoggedIn && !data.event_name" class="public-material-app-link">
           <EButton variant="primary" class="public-header-btn public-header-btn--primary" @click="goToApp">
             {{ lookupLoggedInActionLabel }}
           </EButton>
@@ -279,7 +279,8 @@ watch(
 const showPublicContactForm = computed(() => {
   const d = data.value
   if (!d) return false
-  if (isPublicLoggedIn.value) return false
+  // Grossanlass: angemeldet ohne Recht auf die Charge bleibt nur der Kontakt.
+  if (isPublicLoggedIn.value && !d.event_name) return false
   return d.public_ui?.show_contact_form !== false
 })
 
@@ -377,7 +378,7 @@ function goToApp() {
     return true
   }
   const d = data.value
-  if (d?.department?.id && d?.material?.id) {
+  if (d?.department?.id && d.material?.id) {
     if (shouldOpenInNewTab && linkOrigin) {
       const params = new URLSearchParams()
       if (d.entity_type === 'batch' && d.batch?.id) {

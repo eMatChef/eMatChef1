@@ -330,6 +330,12 @@ final class DemoSharedOrganisationEventIntegrationTest extends TestCase
             foreach ($packCodes as $row) {
                 self::assertSame(\App\Service\Demo\DemoStableCodes::code($key, $row['seed_key']), $row['public_code'], $row['seed_key']);
             }
+            $chargeCodes = $conn->fetchAllAssociative("SELECT p.public_code, r.seed_key FROM department_grossanlass_commitment c JOIN public_code p ON p.entity_type='batch' AND p.entity_id=c.material_batch_id AND p.status='active' JOIN demo_seed_record r ON r.entity_id=c.id AND r.entity_class=? WHERE c.department_id=? AND r.seed_key NOT LIKE '%:charge-binding:%'", [\App\Entity\DepartmentGrossanlassCommitment::class, $event]);
+            self::assertNotEmpty($chargeCodes);
+            foreach ($chargeCodes as $row) {
+                self::assertSame(\App\Service\Demo\DemoStableCodes::code($key, $row['seed_key']), $row['public_code'], $row['seed_key']);
+            }
+            self::assertSame(0, (int) $conn->fetchOne("SELECT COUNT(*) FROM department_grossanlass_commitment c WHERE c.department_id=? AND c.material_batch_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM public_code p WHERE p.entity_type='batch' AND p.entity_id=c.material_batch_id AND p.status='active')", [$event]), 'jede Charge hat einen Code');
             $storageCodes = $conn->fetchFirstColumn("SELECT public_code FROM public_code WHERE department_id=? AND entity_type LIKE 'storage_%' ORDER BY public_code", [$event]);
             self::assertCount(1 + 2 + 5, $storageCodes);
 
