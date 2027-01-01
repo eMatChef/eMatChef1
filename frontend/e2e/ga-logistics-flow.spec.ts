@@ -148,11 +148,12 @@ test.describe.serial('GA Logistik: Disposition bis QR-Ablieferung', () => {
     const startResponse = await started
     expect(startResponse.status(), await startResponse.text()).toBe(200)
     await expect.poll(() => driver.evaluate(() => sessionStorage.getItem('ematchef.ga.activePack'))).not.toBeNull()
+    const result = driver.locator('.helper-scan-result')
+    await expect(result).toBeVisible()
     expect(await packStatus()).toBe('in_transit')
 
     // Falscher Ziel-QR wird abgewiesen, Status bleibt
     const wrong = places.find((place) => place.id !== target.id)!
-    const result = driver.locator('.helper-scan-result')
     await scan(wrong.public_code)
     await expect(result.getByRole('heading', { name: wrong.name })).toBeVisible()
     expect((await arrive()).ok()).toBe(false)
