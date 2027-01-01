@@ -7,7 +7,7 @@
 - `IMPLEMENTIERT` (Neuaufbau Task 7) Zentrales QR-System: Tabelle `public_code` (`Service/Public/PublicCodeService.php`) für alle Typen (Material, Charge, Aktivität, Werkstatt, Lagerort/Regal/Fach, GA-Ort, GA-Pack, GA-Benutzerkarte) und eine Auflösung für alle Kanäle: `GET /api/qr/{code}` (`Controller/QrResolveController.php`, `Service/Public/QrResolver.php`). Die früheren Wege (`/api/public/lookup/*`, `/api/storage-qr/lookup/*`, GA-Resolver, Frontend-Routen `/i/…`, `/open-from-qr`) entfallen.
 - `IMPLEMENTIERT` (Neuaufbau Task 4) GA-Orte, GA-Packs und GA-Benutzerkarten tragen keine eigene Codespalte mehr; ihre Codes liegen in `public_code` (Typen `ga_place`, `ga_pack`, `ga_user_card`, `PublicCode::TYPE_GA_*`). Die GA-Services holen Codes über `PublicCodeService::ensureCode/codeFor/activeEntryForCode`. Die Benutzerkarte hat einen zusammengesetzten Schlüssel (Department + Benutzer): `entity_id` ist die Benutzer-ID, das Department gehört zur Suche. Die GA-Lookup-Routen bleiben bis Task 7 bestehen.
 - `IMPLEMENTIERT` (Neuaufbau Task 4) Tabelle `public_code`: `public_code` 18 Zeichen; `status` (`active`, `revoked`, `inactive`) ersetzt `is_active`; `redirect_to_code` für die Weiterleitung einer überführten Charge; Teil-Unique `uq_public_code_active_per_entity` über (`entity_type`, `entity_id`, `department_id`) für aktive Einträge. `PublicCodeService::createEntry` erzeugt Codes nur noch mit `PublicCodeFormat::generate()`; `IdGenerator::generatePublicCode` entfällt. Demo-Codes: `DemoStableCodes::code()` (reproduzierbar, gültiges Format; Seeds geben sie über `PublicCodeService::assignStableCode` und räumen dabei den Code gelöschter Seed-Objekte frei). Lebenszyklus und Auflösung folgen in Task 7.
-- `IMPLEMENTIERT` (Neuaufbau Task 2) Neues Code-Format: `Service/Public/PublicCodeFormat.php` (Erzeugung, Normalisierung, Prüfzeichen, fehlerhafter Block, Druckbild, Kandidaten bei einem falschen Zeichen) und `frontend/src/utils/publicCodeFormat.ts` (gleiche Prüflogik ohne Erzeugung). Prüfverfahren je Block: Σ (Position 1–9 × Zeichenwert) ≡ 0 mod 31; ergibt sich der Prüfwert 30, wird der Block neu gewürfelt (≈ 39,2 Bit Zufall je Block). Normalisierung: Leerzeichen und Bindestriche entfernt, Gross-/Kleinschreibung egal, Code = letzte 18 Zeichen am Ende der Eingabe.
+- `IMPLEMENTIERT` (Neuaufbau Task 2) Neues Code-Format: `Service/Public/PublicCodeFormat.php` (Erzeugung, Normalisierung, Prüfzeichen, fehlerhafter Block, Druckbild, Kandidaten bei einem falschen Zeichen) und `frontend/src/utils/publicCodeFormat.ts` (gleiche Prüflogik ohne Erzeugung). Prüfverfahren je Block: Σ (Position 1–9 × Zeichenwert) ≡ 0 mod 31; ergibt sich der Prüfwert 30, wird der Block neu gewürfelt (≈ 39,2 Bit Zufall je Block). Was als Code gilt, steht unter [Erkennung](#erkennung-und-produktbarcodes).
 - `IMPLEMENTIERT` (2026-12-29) Etiketten auf Vorrat: Status `reserved` (Code ohne Ziel, `entity_type`/`entity_id` leer) und Tabelle `public_code_block` (Department, Bezeichnung, Anzahl, erstellt von/am, freigegeben am); siehe [Codes auf Vorrat](#codes-auf-vorrat).
 - `IMPLEMENTIERT` Nicht Teil dieses Mechanismus: Infoscreen-Adresse `app…/display/{publicId}` (`department_display_screen.public_id`, PIN + Geräte-Cookie) und das Geräte-Pairing (`DisplayPairingRequest`); siehe Infoscreen-Engine (folgt).
 - `IMPLEMENTIERT` `print_task_item.public_code` und `public_found_item_message.public_code` speichern nur eine Kopie des gescannten bzw. gedruckten Codes, keine eigenen Codes.
@@ -104,8 +104,8 @@ Gedruckte URL für alle Typen: `{APP_PUBLIC_QR_URL}/{CODE}` (18 Zeichen, ohne Bi
 
 `GET /api/qr/{code}` (öffentlich erreichbar; ist ein Benutzer angemeldet, gilt er):
 
-1. Ratenbegrenzung je IP-Adresse (`framework.rate_limiter.qr_resolve`, gleitendes Fenster, 60 Abfragen pro Minute) → sonst 429 mit `Retry-After` (im Rahmen von #356 abgenommen, 2026-12-09).
-2. Normalisieren (`PublicCodeFormat::normalize`: Gross-/Kleinschreibung, Bindestrich, URL, Tastaturlayout) und Prüfzeichen prüfen → bei Fehler `state: invalid` (422) mit `faulty_block`; angemeldete Benutzer erhalten `suggestions`: bestehende, aktive Codes mit einem falschen Zeichen, **nur aus Departments, in denen der Benutzer Mitglied ist** (ohne Anmeldung kein Vorschlag).
+1. Ratenbegrenzung (gleitendes Fenster) → sonst 429 mit `Retry-After`: ohne Anmeldung 60 Abfragen pro Minute je IP-Adresse (`framework.rate_limiter.qr_resolve`, abgenommen 2026-12-09), angemeldet 300 pro Minute je Person (`qr_resolve_user`, #637), weil sich ein Lager eine IP-Adresse teilt. Ein ungültiges Token lehnt schon die Firewall mit 401 ab.
+2. Normalisieren (`PublicCodeFormat::normalize`, siehe [Erkennung](#erkennung-und-produktbarcodes)) und Prüfzeichen prüfen → bei Fehler `state: invalid` (422) mit `faulty_block`; angemeldete Benutzer erhalten `suggestions`: bestehende, aktive Codes mit einem falschen Zeichen, **nur aus Departments, in denen der Benutzer Mitglied ist** (ohne Anmeldung kein Vorschlag).
 3. Eintrag suchen → unbekannt: `state: unknown` (404).
 4. Weiterleitung (`redirect_to_code`, höchstens 5 Schritte; Schleife = «nicht mehr aktiv») → die Antwort nennt den neuen Code und `redirected_from`.
 5. Lebenszyklus: `revoked` oder abgelaufen → «Dieser Code ist nicht mehr gültig.» (410); `inactive` oder Ziel gelöscht → «Dieser Code ist nicht mehr aktiv.» (410). Nie wird ein anderes Objekt gezeigt.
@@ -114,6 +114,16 @@ Gedruckte URL für alle Typen: `{APP_PUBLIC_QR_URL}/{CODE}` (18 Zeichen, ohne Bi
 7. Scan zählen (`scan_count`, `last_scanned_at`) bei jeder erfolgreichen Auflösung.
 
 Antwort: `{state, code, message?, type?, view?, department?, data?, redirected_from?, faulty_block?, suggestions?}`. Scan-Abläufe im Department (Pack-Session, Einlagern, Geräte-Hub, GA-Helfer-Scan) lösen über `composables/qrScanTarget.ts` auf: Codes fremder Departments oder ohne Zugriff zählen wie «nicht gefunden».
+
+### Erkennung und Produktbarcodes
+
+`IMPLEMENTIERT` (#637, 2027-01-01) Ein Code 128 mit dem rohen Code öffnet dasselbe Objekt wie der QR-Code. Die Regeln stehen gleich in `PublicCodeFormat.php` und `publicCodeFormat.ts` (gemeinsame Testvektoren):
+
+- **Als Code gilt** nur: der genaue Code mit oder ohne Bindestrich (Leerzeichen und Gross-/Kleinschreibung egal); derselbe mit höchstens drei Zeichen Scanner-Vorspann (z. B. AIM-Kennung `]C1`), dann nur mit stimmenden Prüfzeichen; eine Adresse auf einem eMatChef-Host (`ematchef.ch`, `ematchef.test`, `localhost` und Subdomains) mit dem Code am Ende des Pfads, auch mit verdrehtem Tastaturlayout und mit Abfrage oder Anker. Ein neuer Host muss in beiden Dateien ergänzt werden.
+- **Alles andere** (EAN, UPC, GTIN, Versandcodes, fremde Adressen) sucht `GET /api/materials/lookup-by-code` im eigenen Department nach EAN und Barcode-Kennung. 18 Zeichen mit falschem Prüfzeichen und reine Ziffernfolgen gehen ebenfalls zuerst dorthin; erst ohne Treffer kommt der Prüfzeichenhinweis (`resolveScanInput`).
+- **EAN statt Etikett:** Verbrauchsmaterial findet man über den aufgedruckten Barcode. UPC-A (12 Stellen) und EAN-13 mit führender 0 sind derselbe Aufdruck, die Suche findet beide Schreibweisen und überliest eine AIM-Kennung. Tragen mehrere aktive Chargen desselben Artikels den Code, nennt der 409 zusätzlich `material`; Kopfsuche, Materialliste und Inventur öffnen dann den Artikel ohne Charge. Bei verschiedenen Artikeln bleibt er mehrdeutig. `GEPLANT` (#642): Auswahl der Charge beim Packen und bei der Rücknahme, EAN auf dem Lager-Gerät.
+- **Nie verwechselt:** EAN- und Barcode-Felder lehnen einen eMatChef-Code ab (Hinweis im Formular, 400 beim Speichern; unveränderte Altwerte stören nicht). «Etikett scannen» und «Fehldruck» nehmen keinen Produktbarcode an.
+- **Kamera:** 1920 Bildpunkte Breite als Wunsch, mit Rückfall. Kopplungs- und Beitritts-QR lesen weiterhin nur QR.
 
 ### Lebenszyklus
 
@@ -176,7 +186,7 @@ Ab dem neuen QR-Format (Neuaufbau). Die früheren Invarianten «keine Änderung 
 
 | Fall | Ergebnis |
 | --- | --- |
-| Eingabe ohne 18-stelligen Code | 422, `state: invalid` |
+| Eingabe ohne erkennbaren Code | 422, `state: invalid` |
 | Prüfzeichen falsch | 422, `state: invalid`, `faulty_block` (1 oder 2); Vorschläge nur angemeldet und nur aus eigenen Departments |
 | Code gültig, aber nicht vergeben | 404, `state: unknown` |
 | Code auf Vorrat, noch ohne Ziel | 200, `state: reserved` |
@@ -196,6 +206,8 @@ Am 2026-12-29 ausgeführt, grün: `tests/Integration/PublicCodeBlockIntegrationT
 Am 2026-12-30 ausgeführt, grün: `LabelServiceView.spec.ts`, `tests/Integration/LabelOrderIntegrationTest.php` (Reiter, Suche, Seiten, Mails genau einmal, Mailfehler; Ablauf vom Shop bis zum freien Vorrat, doppeltes Annehmen, fremdes Department, Person ohne Freigabe, geänderter Preis), `LabelBuyHint.spec.ts`.
 
 Am 2026-12-29 ausgeführt, grün: `tests/Integration/MaterialLabelScanIntegrationTest.php` (12 Seriennummern verbrauchen 12 von 100 Etiketten, kein zweiter Code, bei Fehlern bleibt alles frei), `LabelScanField.spec.ts`, `useScanShowMaterial.spec.ts`, `QrResolveView.spec.ts`. Material-Wizard und Zuordnen-Dialog sind nicht automatisch getestet.
+
+Am 2027-01-01 ausgeführt, grün (#637): `PublicCodeFormatTest`, `QrResolveControllerTest` (Limit je Person), `MaterialLabelScanIntegrationTest` (EAN und eMatChef-Code treffen dieselbe Charge, UPC-A/EAN-13, mehrere Chargen, eMatChef-Code im EAN-Feld), `publicCodeFormat.spec.ts`, `useScanResolve.spec.ts`, `useMaterialJourneyScan.spec.ts`, `LabelScanField.spec.ts`, `BarcodeScannerPanel.spec.ts`. Von Hand mit Hand-Scanner, Handgerät, iPhone und Android noch zu prüfen.
 
 Lücken: Das Frontend-Rendering von `QrResolveView` ist ausser für reservierte Codes nicht automatisch getestet; die Ratenbegrenzung läuft ohne `symfony/lock` (`lock_factory: null`), bei Gleichzeitigkeit sind wenige Abfragen mehr möglich; keine Oberfläche für «Code widerrufen und neu vergeben» und kein Aufrufer für die Weiterleitung überführter Chargen.
 
@@ -218,7 +230,7 @@ Lücken: Das Frontend-Rendering von `QrResolveView` ist ausser für reservierte 
 | GA-Pack | nur «Material des Grossanlasses X, bitte anmelden» |
 | GA-Benutzerkarte | folgt in der GA-Feindefinition |
 
-- `ENTSCHIEDEN` (Entscheid PO, 2026-10-25) Die öffentliche Auflösung erhält eine Ratenbegrenzung je IP-Adresse (Vorschlag 60 Abfragen pro Minute; Wert in der Umsetzung festlegen).
+- `ENTSCHIEDEN` (Entscheid PO, 2026-10-25) Die öffentliche Auflösung erhält eine Ratenbegrenzung je IP-Adresse (Vorschlag 60 Abfragen pro Minute; Wert in der Umsetzung festlegen). Angemeldet gilt seit #637 ein Limit je Person, siehe [Auflösung](#auflösung-zentral).
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-25) Code mit Prüfzeichen: 18 Zeichen = zwei Blöcke à 9 Zeichen, je 8 Zufallszeichen + 1 Prüfzeichen (≈ 78,5 Bit Zufall). Druckbild mit Bindestrich zwischen den Blöcken (`XXXXXXXXX-XXXXXXXXX`), in der URL ohne Bindestrich. Scanner und Handeingabe prüfen die Prüfzeichen und lehnen ungültige Codes ab; der fehlerhafte Block wird erkannt.
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-25) Korrekturvorschlag («Meinten Sie …?») bei einem einzelnen falschen Zeichen nur unter existierenden Codes, die zu einem Department des angemeldeten Benutzers gehören; ohne Anmeldung kein Vorschlag.
 - `ENTSCHIEDEN` (Entscheid PO, 2026-10-25) Alle QR-Etiketten werden mit Fehlerkorrekturstufe H (bis ca. 30 % Beschädigung) gedruckt. Ist: `Service/Print/MaterialQrPdfService.php` verwendet Stufe M (ca. 15 %).

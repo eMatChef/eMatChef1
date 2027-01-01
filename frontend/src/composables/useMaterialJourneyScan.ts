@@ -24,7 +24,8 @@ import {
   type MaterialScanTone,
 } from '@/composables/materialScanResolve'
 import { parseStorageLookupData, type StorageLookupResult } from '@/utils/packStorageLocationMatch'
-import { parseScanInput, isScanLikeInput } from '@/utils/scanParser'
+import { isOwnPublicCode } from '@/utils/publicCodeFormat'
+import { parseScanInput, isScanLikeInput, type ScanParseResult } from '@/utils/scanParser'
 import type { MaterialJourneyTaskRow } from '@/components/activities/materialJourneyTaskList'
 import {
   filterMaterialJourneyAtEventInventoryByText,
@@ -40,6 +41,11 @@ export type MaterialScanSessionEntry = {
 
 const SESSION_LOG_MAX = 3
 const SESSION_LOG_LABEL_MAX = 36
+
+/** Nur sichere eMatChef-Codes als Code behandeln; alles andere sucht EAN und Barcode-Kennung. */
+function parseOwnCode(raw: string): ScanParseResult {
+  return isOwnPublicCode(raw) ? parseScanInput(raw) : { type: 'unknown', raw }
+}
 
 function truncateSessionLogLabel(label: string): string {
   const trimmed = label.trim()
@@ -175,7 +181,7 @@ export function useMaterialJourneyScan(options: {
         return
       }
 
-      const parsed = parseScanInput(trimmed)
+      const parsed = parseOwnCode(trimmed)
       const target = parsed.type === 'qr' ? await resolveScanTarget(parsed.code, options.departmentId.value) : null
       let result: MaterialScanResolveResult | null = null
       let materialItemId: string | null = null
@@ -265,7 +271,7 @@ export function useMaterialJourneyScan(options: {
     resolving.value = true
 
     try {
-      const parsed = parseScanInput(trimmed)
+      const parsed = parseOwnCode(trimmed)
       const target = parsed.type === 'qr' ? await resolveScanTarget(parsed.code, options.departmentId.value) : null
 
       if (target?.kind === 'none') {
