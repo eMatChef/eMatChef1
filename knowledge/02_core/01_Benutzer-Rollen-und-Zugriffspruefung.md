@@ -83,7 +83,7 @@ Wie eine Anfrage autorisiert wird und welche Ebenen von Rechten es gibt. Überbl
 
 | Muster | Lesen | Schreiben | Verwaltung ohne Mitgliedschaft | Verwendet in |
 | --- | --- | --- | --- | --- |
-| `DepartmentAccessGuard` | `canAccess`: Verwaltungsrecht im Scope **oder** Mitgliedschaft | `canManage`: Verwaltungsrecht **oder** Mitgliedschaft mit Recht `department.manage` (`DepartmentPermissionMatrix`: `dep-mw`, `dep-dc`; GA `ga-mw`, `ga-cmw`, `ga-dc`) | ja (`canAdministerDepartment`) | `CategoryController`, `DepartmentController`, `DepartmentSettingController`, `TemplateController` |
+| `DepartmentAccessGuard` | `canAccess`: Verwaltungsrecht im Scope **oder** Mitgliedschaft | `canManage`: Verwaltungsrecht **oder** Mitgliedschaft mit Recht `department.manage` (`DepartmentPermissionMatrix`: `dep-mw`, `dep-dc`; GA `ga-mw`, `ga-cmw`, `ga-dc`) | ja (`canAdministerDepartment`) | `CategoryController`, `DepartmentController`, `DepartmentSettingController`, `GroupController` (Lesen), `TemplateController` |
 | Direkte Membership-Abfrage | je Controller/Service | je Controller/Service | je Implementierung | ca. 28 Controller, `ActivityAccessService`, `GroupAccessService` ([01/04](../01_architecture/04_Mandantenstruktur.md#datentrennung)) |
 | GA-`handle()` / `requireMember()` | Mitgliedschaft (`userHasDepartmentMembership`) + GA-Department | wie Lesen; Rolle prüft der Service | **nein** – globale Admins ohne Mitgliedschaft erhalten 403; die Einrichtungssperre nimmt Admins im Scope zwar aus, die Mitgliedschaftsprüfung im Controller gilt trotzdem | alle `Grossanlass*Controller` ausser OAuth-Callbacks |
 

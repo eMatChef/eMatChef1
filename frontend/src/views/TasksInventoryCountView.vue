@@ -349,6 +349,8 @@ async function onScan(text: string) {
     const result = await resolveScanInput(text, departmentId)
     if (result.kind === 'material_code') {
       await handleMaterial(result.lookup.material.id, result.lookup.batch.id, result.lookup.material.name)
+    } else if (result.kind === 'material') {
+      await handleMaterial(result.material.id, null, result.material.name)
     } else if (result.kind === 'material_code_ambiguous') {
       toast.error(t('tasksInventory.scanAmbiguous'))
     } else if (result.kind === 'text') {

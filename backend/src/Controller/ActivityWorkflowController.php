@@ -971,6 +971,15 @@ class ActivityWorkflowController extends AbstractController
     #[IsGranted('ROLE_USER')]
     public function resolveIssue(string $activityId, string $issueId, Request $request): JsonResponse
     {
+        $activity = $this->findActivityForUser($activityId);
+        if ($activity instanceof JsonResponse) {
+            return $activity;
+        }
+        $user = $this->requireUser();
+        if (!$this->activityAccess->canUserResolveActivityIssues($user, $activity)) {
+            return new JsonResponse(['error' => 'Meldungen erledigen dürfen nur Materialwart und Departmentchef.'], 403);
+        }
+
         $report = $this->entityManager->getRepository(ActivityIssueReport::class)->find($issueId);
         if (!$report || $report->getActivityId() !== $activityId) {
             return new JsonResponse(['error' => 'Meldung nicht gefunden'], 404);
@@ -985,10 +994,7 @@ class ActivityWorkflowController extends AbstractController
             $report->setNotes($data['notes']);
         }
 
-        $user = $this->getUser();
-        if ($user instanceof User) {
-            $report->setResolvedByUser($user);
-        }
+        $report->setResolvedByUser($user);
 
         $this->entityManager->flush();
 

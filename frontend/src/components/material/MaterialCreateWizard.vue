@@ -1766,6 +1766,7 @@
                       </label>
                       <input
                         v-model="formData.barcode_tag"
+                        @change="isProductBarcode(formData.barcode_tag)"
                         type="text"
                         class="form-input"
                         :placeholder="t('components.materialDetail.codePlaceholder')"
@@ -1777,8 +1778,8 @@
                         <span class="optional">{{ t('components.materialDetail.optionalShort') }}</span>
                       </label>
                       <div class="ean-scan-row">
-                        <input v-model="formData.ean" type="text" class="form-input" :placeholder="t('components.batchModal.eanPlaceholder')" />
-                        <ScanButton mode="1d" :aria-label="t('components.labelScan.scanEan')" @detected="formData.ean = $event" />
+                        <input v-model="formData.ean" type="text" class="form-input" :placeholder="t('components.batchModal.eanPlaceholder')" @change="isProductBarcode(formData.ean)" />
+                        <ScanButton mode="1d" :aria-label="t('components.labelScan.scanEan')" @detected="onEanDetected" />
                       </div>
                     </div>
                   </div>
@@ -1953,6 +1954,7 @@
                             <label>{{ t('components.materialDetail.labelCode') }}</label>
                             <input
                               v-model="entry.barcode_tag"
+                              @change="isProductBarcode(entry.barcode_tag)"
                               type="text"
                               class="form-input"
                               :placeholder="t('components.materialDetail.codePlaceholder')"
@@ -1962,6 +1964,7 @@
                             <label>{{ t('components.materialDetail.labelEan') }}</label>
                             <input
                               v-model="entry.ean"
+                              @change="isProductBarcode(entry.ean)"
                               type="text"
                               class="form-input"
                               :placeholder="t('components.batchModal.eanPlaceholder')"
@@ -3317,6 +3320,7 @@ import {
 } from '@/utils/allocationStorageHints'
 import { getTemplates, getTemplate, createMaterialFromTemplate, type Template, type TemplateComponent, type CreateMaterialComponentInput } from '@/api/templates'
 import { useToast } from '@/composables/useToast'
+import { useProductBarcodeGuard } from '@/composables/scan/useProductBarcodeGuard'
 import { useConfirm } from '@/composables/useConfirm'
 import { useI18n } from 'vue-i18n'
 import {
@@ -3430,6 +3434,11 @@ const emit = defineEmits<{
 }>()
 
 const toast = useToast()
+const isProductBarcode = useProductBarcodeGuard()
+
+function onEanDetected(text: string): void {
+  if (isProductBarcode(text)) formData.ean = text
+}
 const { confirm: confirmDialog } = useConfirm()
 const { t } = useI18n()
 
