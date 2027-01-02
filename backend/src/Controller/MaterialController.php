@@ -70,9 +70,9 @@ class MaterialController extends AbstractController
         private MaterialStockService $stock,
         private BatchStorageMoveService $batchStorageMove,
         private PublicCodeBlockService $publicCodeBlocks,
+        private DepartmentReferenceGuard $references,
         private LabelOverviewService $labelOverview,
         private StorageSetupGuard $storageSetup,
-        private DepartmentReferenceGuard $references,
     ) {}
 
     /**

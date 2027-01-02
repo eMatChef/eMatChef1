@@ -46,8 +46,8 @@ class TemplateController extends AbstractController
         private MaterialWizardSupplierService $materialWizardSupplierService,
         private MaterialStockService $stock,
         private StorageSetupGuard $storageSetup,
-        private DepartmentAccessGuard $departmentAccess,
         private DepartmentReferenceGuard $references,
+        private DepartmentAccessGuard $departmentAccess,
     ) {}
 
     private function currentUser(): ?User
