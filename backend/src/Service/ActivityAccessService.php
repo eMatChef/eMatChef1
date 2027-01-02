@@ -3,8 +3,11 @@
 namespace App\Service;
 
 use App\Entity\Activity;
+use App\Entity\ActivityItem;
 use App\Entity\ActivityJsOrder;
+use App\Entity\ActivityPackItem;
 use App\Entity\ActivityVehicle;
+use App\Entity\DepartmentVehicle;
 use App\Entity\GroupMembership;
 use App\Entity\Membership;
 use App\Entity\User;
@@ -791,6 +794,13 @@ class ActivityAccessService
         ], true);
     }
 
+    /** Mängelmeldung als erledigt markieren: MW/DC des Gastgebers oder eines angenommenen Gast-Departments. */
+    public function canUserResolveActivityIssues(User $user, Activity $activity): bool
+    {
+        return $this->isHostDepartmentMwOrDc($user, $activity)
+            || $this->isInvitedDepartmentMwOrDc($user, $activity);
+    }
+
     /**
      * Überschuss-Meldung auflösen (Material matchen, Charge, dismiss) — MW/DC.
      */
@@ -935,6 +945,47 @@ class ActivityAccessService
         }
 
         return $activity->getCreatedByUserId() === $user->getId();
+    }
+
+    /**
+     * Fahrzeug zuordnen oder seine Stammdaten über die Aktivität ändern: Fahrzeug des Gastgebers oder eines angenommenen
+     * Gast-Departments, in dem der Benutzer Mitglied ist. Ergänzt `canUserManageActivityVehicles`.
+     */
+    public function canUserUseVehicleInActivity(User $user, Activity $activity, DepartmentVehicle $vehicle): bool
+    {
+        $departmentId = $vehicle->getDepartmentId();
+        if ($departmentId === $activity->getDepartmentId()) {
+            return true;
+        }
+
+        return \in_array($departmentId, array_column($this->getAcceptedInviteEntriesForUser($user, $activity), 'department_id'), true);
+    }
+
+    /**
+     * Material eines anderen Departments lesen, weil es in einer gemeinsamen Aktivität steht, die der Benutzer sehen darf.
+     */
+    public function canUserViewMaterialViaSharedActivity(User $user, string $materialItemId): bool
+    {
+        $activities = $this->entityManager->createQueryBuilder()
+            ->select('a')
+            ->from(Activity::class, 'a')
+            ->where('a.deletedAt IS NULL')
+            ->andWhere('a.invitedDepartments IS NOT NULL')
+            ->andWhere(sprintf(
+                '(EXISTS (SELECT 1 FROM %s ai WHERE ai.activity = a AND ai.materialItemId = :material) OR EXISTS (SELECT 1 FROM %s pi WHERE pi.activity = a AND pi.materialItemId = :material))',
+                ActivityItem::class,
+                ActivityPackItem::class,
+            ))
+            ->setParameter('material', $materialItemId)
+            ->getQuery()
+            ->getResult();
+        foreach ($activities as $activity) {
+            if ($this->canUserViewActivity($user, $activity)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

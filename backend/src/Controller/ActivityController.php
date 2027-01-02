@@ -965,7 +965,11 @@ class ActivityController extends AbstractController
             if (\in_array($requestedType, ['camp', 'event'], true)) {
                 $activity->setStatus(Activity::STATUS_DRAFT);
             } else {
-                $activity->setStatus($data['status'] ?? 'draft');
+                $initialStatus = $data['status'] ?? Activity::STATUS_DRAFT;
+                if (!\in_array($initialStatus, [Activity::STATUS_DRAFT, Activity::STATUS_SUBMITTED], true)) {
+                    return new JsonResponse(['error' => 'Neue Aktivitäten sind Entwurf oder eingereicht.'], 422);
+                }
+                $activity->setStatus($initialStatus);
             }
             if ($activity->getStatus() === Activity::STATUS_SUBMITTED) {
                 $activity->applyStatusTimestamp(Activity::STATUS_SUBMITTED);
@@ -1162,6 +1166,14 @@ class ActivityController extends AbstractController
                 $newStatus = (string) $data['status'];
                 $oldStatus = $activity->getStatus();
                 if ($newStatus !== $oldStatus) {
+                    // Hier nur einreichen; alle anderen Übergänge laufen über PATCH /status
+                    if ($oldStatus !== Activity::STATUS_DRAFT || $newStatus !== Activity::STATUS_SUBMITTED) {
+                        return new JsonResponse(['error' => 'Der Status wird über den Statuswechsel geändert.'], 422);
+                    }
+                    $permissionCheck = $this->checkTransitionPermission($currentUser, $activity, $oldStatus, $newStatus);
+                    if ($permissionCheck !== true) {
+                        return new JsonResponse(['error' => $permissionCheck], 403);
+                    }
                     $activity->setStatus($newStatus);
                     $activity->applyStatusTimestamp($newStatus);
                     if (
@@ -2183,6 +2195,10 @@ class ActivityController extends AbstractController
         $user = $this->getUser();
         if (!$user instanceof User) {
             return new JsonResponse(['error' => 'Nicht authentifiziert'], 401);
+        }
+
+        if (!$this->activityAccess->canUserViewActivity($user, $activity)) {
+            return new JsonResponse(['error' => 'Keine Berechtigung fuer diese Aktivitaet'], 403);
         }
 
         $currentStatus = $activity->getStatus();

@@ -127,9 +127,14 @@ async function startScanner(deviceId?: string) {
   const stale = () => run !== runId
   let lastError: unknown = null
   /** Öffnet und merkt sich den Stream sofort, damit Schliessen ihn auch mitten im Start beenden kann. */
-  const open = async (constraints: MediaStreamConstraints): Promise<MediaStream | null> => {
+  const open = async (video: MediaTrackConstraints): Promise<MediaStream | null> => {
     try {
-      const opened = await openCameraStream(constraints)
+      // Strichcodes brauchen mehr Bildpunkte als QR-Codes; lehnt die Kamera den Wunsch ab, ohne ihn.
+      const opened = await openCameraStream({ video: { ...video, width: { ideal: 1920 } } }).catch((err: unknown) => {
+        // Ohne Erlaubnis oder nach Zeitüberschreitung hilft ein zweiter Versuch nicht.
+        if (stale() || ['NotAllowedError', 'AbortError'].includes((err as { name?: string } | null)?.name ?? '')) throw err
+        return openCameraStream({ video })
+      })
       if (stale()) {
         stopCameraStream(opened)
         return null
@@ -141,15 +146,15 @@ async function startScanner(deviceId?: string) {
       return null
     }
   }
-  const byId = (id: string): MediaStreamConstraints => ({ video: { deviceId: { exact: id } } })
+  const byId = (id: string): MediaTrackConstraints => ({ deviceId: { exact: id } })
 
   const preferred = deviceId ?? readPreferredCameraId()
   // Rückkamera zuerst verlangen; Windows-Geräte melden keine Richtung, dort hilft danach die Geräteliste.
-  const attempts: MediaStreamConstraints[] = [
+  const attempts: MediaTrackConstraints[] = [
     ...(preferred ? [byId(preferred)] : []),
-    { video: { facingMode: { exact: 'environment' } } },
-    { video: { facingMode: { ideal: 'environment' } } },
-    { video: true },
+    { facingMode: { exact: 'environment' } },
+    { facingMode: { ideal: 'environment' } },
+    {},
   ]
   let opened: MediaStream | null = null
   for (const [index, constraints] of attempts.entries()) {
@@ -178,7 +183,7 @@ async function startScanner(deviceId?: string) {
     if (rear && rear !== currentId) {
       // Viele Windows-Tablets öffnen nicht zwei Kameras gleichzeitig: erst die Frontkamera freigeben.
       stopStream(opened)
-      opened = (await open(byId(rear))) ?? (stale() ? null : await open(currentId ? byId(currentId) : { video: true }))
+      opened = (await open(byId(rear))) ?? (stale() ? null : await open(currentId ? byId(currentId) : {}))
       if (stale()) return
     }
   }

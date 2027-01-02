@@ -20,11 +20,37 @@ function blockSum(block: string): number {
   return sum % MODULUS
 }
 
-/** Erkennt den Code als letzte 18 Zeichen am Ende der Eingabe, unabhängig vom Rest der URL. */
+const BARE_RE = /^(.{0,3}?)([0-9A-HJKMNP-TV-X]{9})-?([0-9A-HJKMNP-TV-X]{9})$/i
+/**
+ * Adresse auf einem eMatChef-Host mit dem Code am Ende des Pfads, danach höchstens Abfrage oder Anker. Die Trennzeichen
+ * sind offen, weil ein Scanner mit US-Layout auf einer CH-Tastatur «:» als «é», «/» als «-», «?» als «_» und «-» als «'» schreibt.
+ */
+const URL_RE =
+  /^(?:.{0,3}?https?[^a-z0-9.]{1,8})?(?:[a-z0-9'-]+\.)*(?:ematchef\.(?:ch|test)|localhost)(?:[^a-z0-9.]{1,2}\d{2,5})?[/-](?:[a-z0-9/-]*[/-])?([0-9A-HJKMNP-TV-X]{9})-?([0-9A-HJKMNP-TV-X]{9})[/.-]?(?:[?#_*].*)?$/i
+
+/**
+ * Erkennt nur den genauen Code (Gross-/Kleinschreibung und Leerzeichen egal, Bindestrich in der Mitte erlaubt), denselben
+ * mit höchstens drei Zeichen Scanner-Vorspann und eine Adresse auf einem eMatChef-Host. Fremde Barcodes ergeben null.
+ */
 export function normalizePublicCode(input: string): string | null {
-  const clean = input.replace(/[\s-]+/g, '').toUpperCase().replace(/[/?#.]+$/, '')
-  const match = /([0-9A-HJKMNP-TV-X]{18})$/.exec(clean)
-  return match ? match[1] : null
+  const clean = input.replace(/\s+/g, '')
+  const bare = BARE_RE.exec(clean)
+  if (bare) {
+    const code = (bare[2]! + bare[3]!).toUpperCase()
+    // Mit Vorspann nur bei stimmenden Prüfzeichen: sonst gälte jeder Versandcode mit 19 bis 21 Zeichen als Tippfehler.
+    return bare[1] === '' || (isValidPublicCode(code) && !/^\d+$/.test(code)) ? code : null
+  }
+  const url = URL_RE.exec(clean)
+  return url ? (url[1]! + url[2]!).toUpperCase() : null
+}
+
+/**
+ * Sicher ein eMatChef-Code. Reine Ziffernfolgen zählen nicht dazu: 18 Ziffern sind ein Versandcode (SSCC), dessen
+ * Ziffern zufällig zu den Prüfzeichen passen können; erzeugte Codes bestehen praktisch nie nur aus Ziffern.
+ */
+export function isOwnPublicCode(input: string): boolean {
+  const code = normalizePublicCode(input)
+  return code !== null && isValidPublicCode(code) && !/^\d+$/.test(code)
 }
 
 /** 1 oder 2 für den ersten fehlerhaften Block, null wenn beide Blöcke stimmen. */

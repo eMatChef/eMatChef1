@@ -25,7 +25,7 @@ final class MaterialLabelScanIntegrationTest extends TestCase
 {
     private const DEPARTMENT = 'odplabel00000000000a';
 
-    /** @param \Closure(Connection, list<string>, \Closure(array<string, mixed>, ?string=): JsonResponse): void $test */
+    /** @param \Closure(Connection, list<string>, \Closure(array<string, mixed>, ?string=): JsonResponse, MaterialController, EntityManagerInterface): void $test */
     private function withLabels(int $quantity, \Closure $test): void
     {
         FreshKernel::run(function ($kernel) use ($quantity, $test): void {
@@ -64,7 +64,7 @@ final class MaterialLabelScanIntegrationTest extends TestCase
 
                     return $materialId === null ? $controller->create($request) : $controller->addBatch($materialId, $request);
                 };
-                $test($conn, $codes, $post);
+                $test($conn, $codes, $post, $controller, $em);
             } finally {
                 $conn->rollBack();
             }
@@ -164,6 +164,57 @@ final class MaterialLabelScanIntegrationTest extends TestCase
 
             // Bestehendes Material bleibt bearbeitbar.
             self::assertSame(201, $post(['qty' => 2, 'acquired_on' => '2026-12-02'], $existing)->getStatusCode());
+        });
+    }
+
+    public function testConsumableIsFoundByItsPrintedBarcodeAndByItsCode(): void
+    {
+        $this->withLabels(1, static function (Connection $conn, array $codes, \Closure $post, MaterialController $controller, EntityManagerInterface $em): void {
+            $lookup = static function (string $code) use ($controller): array {
+                $response = $controller->lookupByCode(new Request(['department_id' => self::DEPARTMENT, 'code' => $code]));
+
+                return [$response->getStatusCode(), json_decode((string) $response->getContent(), true)];
+            };
+            $create = static fn (string $name, string $ean): array => json_decode((string) $post(['name' => $name] + self::material(['tracking_type' => 'bulk', 'initial_qty' => 5, 'initial_ean' => $ean]))->getContent(), true);
+
+            $upc = $create('Batterien', '036000291452')['id'];
+            $batch = $conn->fetchOne('SELECT id FROM material_batch WHERE material_item_id = ?', [$upc]);
+            // Kamera: UPC-A mit 12 Stellen; Hand-Scanner: EAN-13 mit führender 0, allenfalls mit AIM-Kennung.
+            foreach (['036000291452', '0036000291452', ']E00036000291452'] as $scan) {
+                [$status, $body] = $lookup($scan);
+                self::assertSame([200, 'ean', $batch], [$status, $body['match_type'] ?? null, $body['batch']['id'] ?? null], $scan);
+            }
+            self::assertSame($batch, $conn->fetchOne("SELECT entity_id FROM public_code WHERE public_code = ? AND entity_type = 'batch'", [$lookup('036000291452')[1]['batch_code']]));
+
+            // Zweite Charge desselben Artikels: Artikel eindeutig. Ein anderer Artikel mit demselben EAN: nicht mehr.
+            self::assertSame(201, $post(['qty' => 2, 'acquired_on' => '2026-12-02', 'ean' => '036000291452'], $upc)->getStatusCode());
+            [$status, $body] = $lookup('0036000291452');
+            self::assertSame([409, 2, ['id' => $upc, 'name' => 'Batterien']], [$status, count($body['batch_ids']), $body['material']]);
+            $create('Andere Batterien', '036000291452');
+            [$status, $body] = $lookup('036000291452');
+            self::assertSame([409, 3, null], [$status, count($body['batch_ids']), $body['material']]);
+
+            // Von Hand eingetippt: Die Materialliste filtert nach den Barcodes ihrer Artikel. Neu laden wie in einer eigenen Anfrage.
+            $em->clear();
+            $list = json_decode((string) $controller->list(new Request(['department_id' => self::DEPARTMENT]))->getContent(), true);
+            self::assertSame(['Andere Batterien' => ['036000291452'], 'Batterien' => ['036000291452']], array_column($list, 'barcodes', 'name'));
+        });
+    }
+
+    public function testOwnCodeIsRefusedAsBarcode(): void
+    {
+        $this->withLabels(1, static function (Connection $conn, array $codes, \Closure $post, MaterialController $controller): void {
+            $own = 'https://qr.ematchef.ch/' . $codes[0];
+            foreach (['initial_ean' => $codes[0], 'initial_barcode_tag' => $own] as $field => $value) {
+                self::assertSame(400, $post(self::material(['tracking_type' => 'bulk', 'initial_qty' => 1, $field => $value]))->getStatusCode(), $field);
+            }
+            self::assertSame(0, (int) $conn->fetchOne('SELECT count(*) FROM material_item WHERE department_id = ?', [self::DEPARTMENT]));
+
+            $material = json_decode((string) $post(self::material(['tracking_type' => 'bulk', 'initial_qty' => 1, 'initial_ean' => '7612345678900']))->getContent(), true)['id'];
+            $batch = (string) $conn->fetchOne('SELECT id FROM material_batch WHERE material_item_id = ?', [$material]);
+            $patch = static fn (array $data): int => $controller->updateBatch($material, $batch, new Request(content: json_encode($data, JSON_THROW_ON_ERROR)))->getStatusCode();
+            self::assertSame(400, $patch(['barcode_tag' => $codes[0]]));
+            self::assertSame(200, $patch(['barcode_tag' => 'KISTE-7', 'notes' => 'neu']));
         });
     }
 }

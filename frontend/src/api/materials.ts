@@ -275,6 +275,8 @@ export interface Material {
   combo_status: 'draft' | 'ready'
   /** Nur in der Liste: welche Etiketten heute kleben; null = keines bekannt */
   labels?: LabelCounts | null
+  /** EAN und Barcode-Kennungen der aktiven Chargen (nur Liste) */
+  barcodes?: string[]
   /** Unterartikel, die der Kombo wegen Werkstatt oder Abschreibung fehlen */
   combo_missing_parts?: { ticket_id: string; component_id: string; name: string; serial_number: string | null; qty: number; written_off: boolean }[]
   is_consumable: boolean
