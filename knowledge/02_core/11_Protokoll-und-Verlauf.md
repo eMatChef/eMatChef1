@@ -89,7 +89,7 @@ Gemeinsame Spalten (`IMPLEMENTIERT`, `MappedSuperclass` `backend/src/Entity/Log/
   4. Department-Protokoll und «Meine Aktivitäten»
   5. Doku
 - `GEPLANT` **Phase 2 Grossanlass**: `log_ga_*`.
-- `GEPLANT` Bestehende Daten werden per Migration übernommen; die alten Tabellen werden danach nicht mehr beschrieben und erst in einem späteren Schritt gelöscht. `IMPLEMENTIERT` für `material_history` (`Version20261226170000`), `activity_history` und `workshop_ticket_history` (`Version20261226180000`), `audit_event` und `admin_join_request_event` (`Version20270101100000`); die IDs der alten Einträge bleiben.
+- `GEPLANT` Bestehende Daten werden per Migration übernommen; die alten Tabellen werden danach nicht mehr beschrieben und erst in einem späteren Schritt gelöscht. `IMPLEMENTIERT` für `material_history` (`Version20261226170000`), `activity_history` und `workshop_ticket_history` (`Version20261226180000`), `audit_event` und `admin_join_request_event` (`Version20270101100000`); die IDs der alten Einträge bleiben. Passt ihr Kürzel nicht zum Präfix-Register der neuen Tabelle, tauscht die Migration nur das Kürzel (`sae`/`oae` → `olg` bzw. `slg`), sonst meldet `app:integrity:check` sie.
 
 ## Offen
 

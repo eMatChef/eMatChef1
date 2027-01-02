@@ -9,7 +9,8 @@ use Doctrine\Migrations\AbstractMigration;
 
 /**
  * Verlauf für Mitglieder, Department und Sicherheit ins gemeinsame Protokoll: Tabellen log_dep_member und log_system_security, Übernahme
- * von audit_event und admin_join_request_event (IDs bleiben). Mitgliedschaft und Department gehen nach log_dep_member (ohne IP und Browser),
+ * von audit_event und admin_join_request_event (ID behält Jahr und Zufallsteil, das Kürzel wird olg bzw. slg, damit app:integrity:check
+ * stimmt). Mitgliedschaft und Department gehen nach log_dep_member (ohne IP und Browser),
  * alles andere nach log_system_security. audit_event wird danach nicht mehr beschrieben; admin_join_request_event bleibt, die App rechnet damit.
  */
 final class Version20270101100000 extends AbstractMigration
@@ -35,7 +36,7 @@ final class Version20270101100000 extends AbstractMigration
         $this->addSql(<<<'SQL'
             INSERT INTO log_dep_member (id, occurred_at, actor_user_id, actor_kind, action, subject_type, subject_id, related,
                 organisation_id, department_id, target_user_id, changes)
-            SELECT e.id, e.created_at, e.actor_user_id, CASE WHEN e.actor_user_id IS NULL THEN 'system' ELSE 'user' END,
+            SELECT 'olg' || SUBSTR(e.id, 4), e.created_at, e.actor_user_id, CASE WHEN e.actor_user_id IS NULL THEN 'system' ELSE 'user' END,
                 REPLACE(REPLACE(e.action, 'membership_', 'member.'), 'department_', 'department.'),
                 CASE e.entity_type WHEN 'membership' THEN 'member' ELSE 'department' END,
                 LEFT(SPLIT_PART(e.entity_id, ':', 1), 25), '[]'::jsonb, d.organisation_id, e.department_id, e.target_user_id, e.changes
@@ -46,7 +47,7 @@ final class Version20270101100000 extends AbstractMigration
         $this->addSql(<<<'SQL'
             INSERT INTO log_system_security (id, occurred_at, actor_user_id, actor_kind, action, subject_type, subject_id, related,
                 organisation_id, department_id, target_user_id, changes, ip_address, user_agent)
-            SELECT e.id, e.created_at, e.actor_user_id, CASE WHEN e.actor_user_id IS NULL THEN 'system' ELSE 'user' END,
+            SELECT 'slg' || SUBSTR(e.id, 4), e.created_at, e.actor_user_id, CASE WHEN e.actor_user_id IS NULL THEN 'system' ELSE 'user' END,
                 e.action, LEFT(e.entity_type, 32), LEFT(e.entity_id, 25), '[]'::jsonb, d.organisation_id, e.department_id, e.target_user_id,
                 e.changes, e.ip_address, e.user_agent
             FROM audit_event e
@@ -56,7 +57,7 @@ final class Version20270101100000 extends AbstractMigration
         $this->addSql(<<<'SQL'
             INSERT INTO log_dep_member (id, occurred_at, actor_user_id, actor_kind, action, subject_type, subject_id, related,
                 organisation_id, department_id, target_user_id, changes)
-            SELECT e.id, e.created_at, e.user_id, 'user', 'admin_join_request.' || e.action, 'admin_join_request', r.id,
+            SELECT 'olg' || SUBSTR(e.id, 4), e.created_at, e.user_id, 'user', 'admin_join_request.' || e.action, 'admin_join_request', r.id,
                 jsonb_build_array(jsonb_build_object('type', 'member', 'id', r.user_id)),
                 d.organisation_id, r.assigned_department_id, r.user_id,
                 CASE WHEN jsonb_typeof(e.payload::jsonb) = 'object' THEN e.payload ELSE '{}'::json END
