@@ -1,0 +1,27 @@
+{
+  "name": "@ematchef/print-agent",
+  "version": "0.1.0",
+  "private": true,
+  "description": "eMatChef Druckprogramm: holt Etiketten-PDFs vom Server und druckt ohne Dialog",
+  "type": "module",
+  "bin": {
+    "ematchef-print-agent": "dist/run.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/run.js",
+    "dev": "tsx src/run.ts"
+  },
+  "dependencies": {
+    "pdf-to-printer": "^5.6.1",
+    "qrcode-terminal": "^0.12.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

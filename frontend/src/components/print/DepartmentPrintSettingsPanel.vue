@@ -48,6 +48,20 @@
         />
       </section>
 
+      <details
+        v-if="showDevices && useAccordions && catalog?.can_manage_presets && departmentId"
+        class="info-card print-accordion"
+        :open="openAccordion === 'station'"
+      >
+        <summary class="print-accordion__summary" @click="onAccordionClick('station', $event)">
+          <span class="print-accordion__title">{{ t('printSettings.accordionPrintStation') }}</span>
+          <span class="print-accordion__chevron" aria-hidden="true">▾</span>
+        </summary>
+        <div class="print-accordion__body">
+          <PrintStationBlock :department-id="departmentId" />
+        </div>
+      </details>
+
       <details v-if="showLayouts && useAccordions && departmentId" class="info-card print-accordion" :open="openAccordion === 'layouts'">
         <summary class="print-accordion__summary" @click="onAccordionClick('layouts', $event)">
           <span class="print-accordion__title">{{ t('printSettings.accordionLayouts') }}</span>
@@ -202,6 +216,7 @@ import PrintLayoutEditor from '@/components/print/PrintLayoutEditor.vue'
 import PrintDeviceThumb from '@/components/print/PrintDeviceThumb.vue'
 import PrintMediaCard from '@/components/print/PrintMediaCard.vue'
 import PrinterFavoritesBlock from '@/components/print/PrinterFavoritesBlock.vue'
+import PrintStationBlock from '@/components/print/PrintStationBlock.vue'
 import {
   createDepartmentPrintPreset,
   deleteDepartmentPrintPreset,
@@ -276,7 +291,7 @@ const proposeOpen = computed({
 const showDevices = computed(() => props.sections !== 'layouts')
 const showLayouts = computed(() => props.sections !== 'devices')
 const useAccordions = computed(() => showDevices.value && showLayouts.value)
-const openAccordion = ref<'printers' | 'layouts' | ''>('layouts')
+const openAccordion = ref<'printers' | 'layouts' | 'station' | ''>('layouts')
 
 function onAccordionClick(id: 'printers' | 'layouts', event: MouseEvent) {
   event.preventDefault()

@@ -195,10 +195,19 @@
         {{ t('printJob.addToCart') }}
       </EButton>
       <EButton
+        v-if="!loading && hasPrinters && stationAvailable"
+        variant="secondary"
+        :loading="stationSending"
+        :disabled="!canPrint || printing || queuing"
+        @click="sendToPrintStation"
+      >
+        {{ t('printJob.sendToStation') }}
+      </EButton>
+      <EButton
         v-if="!loading && hasPrinters"
         variant="primary"
         :loading="printing"
-        :disabled="!canPrint || queuing"
+        :disabled="!canPrint || queuing || stationSending"
         @click="runPrint"
       >
         {{ t('common.print') }}
@@ -274,6 +283,8 @@ import type { AddPrintCartItemRequest } from '@/api/tasks'
 import { usePrintJobStore } from '@/stores/printJob'
 import { usePrintCartStore } from '@/stores/printCart'
 import { usePrintCart } from '@/composables/usePrintCart'
+import { getPrintQueueStatus, submitPrintQueueJob } from '@/api/printStation'
+import { buildCartLayoutPdfBytes } from '@/print/printCartLayout'
 
 const store = usePrintJobStore()
 const printCartStore = usePrintCartStore()
@@ -285,6 +296,8 @@ const toast = useToast()
 const loading = ref(false)
 const printing = ref(false)
 const queuing = ref(false)
+const stationSending = ref(false)
+const stationAvailable = ref(false)
 const loadError = ref('')
 const presets = ref<DepartmentPrintPreset[]>([])
 const layouts = ref<PrintLayout[]>([])
@@ -626,11 +639,13 @@ async function load() {
   loading.value = true
   loadError.value = ''
   try {
-    const [nextPresets, nextLayouts, catalog] = await Promise.all([
+    const [nextPresets, nextLayouts, catalog, queueStatus] = await Promise.all([
       getDepartmentPrintPresets(store.departmentId),
       listDepartmentPrintLayouts(store.departmentId),
       getDepartmentPrintCatalog(store.departmentId),
+      getPrintQueueStatus(store.departmentId).catch(() => ({ has_online_station: false })),
     ])
+    stationAvailable.value = queueStatus.has_online_station
     presets.value = nextPresets
     media.value = catalog.published_media
     canManagePresets.value = catalog.can_manage_presets
@@ -642,6 +657,51 @@ async function load() {
     loadError.value = err.response?.data?.error || t('printJob.loadError')
   } finally {
     loading.value = false
+  }
+}
+
+function bytesToBase64(bytes: Uint8Array): string {
+  let binary = ''
+  const chunk = 0x8000
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunk))
+  }
+  return btoa(binary)
+}
+
+async function sendToPrintStation() {
+  const layout = selectedLayout.value
+  const printer = selectedPrinter.value
+  if (!layout || !printer || !canPrint.value) return
+  stationSending.value = true
+  try {
+    const enabledLayout = layoutWithEnabledFields(layout, layoutKeysFromContent(fieldKeys.value))
+    const jobLayout = jobFields.value.length
+      ? { ...enabledLayout, fields: jobFields.value }
+      : enabledLayout
+    const bytes = await buildCartLayoutPdfBytes(
+      store.departmentId,
+      jobLayout,
+      jobItems.value,
+      Math.max(0, startCell.value - 1),
+      jobFace.value,
+    )
+    const title = jobItems.value.length === 1 ? jobItems.value[0]!.label : t('printJob.stationJobTitle', { count: jobItems.value.length })
+    await submitPrintQueueJob(store.departmentId, {
+      preset_id: printer.id,
+      title,
+      item_count: jobItems.value.length,
+      pdf_base64: bytesToBase64(bytes),
+    })
+    toast.success(t('printJob.stationQueued'))
+    persistJobFields()
+    if (typeof store.onPrinted === 'function') await store.onPrinted()
+    store.close()
+  } catch (e: unknown) {
+    const err = e as { response?: { data?: { error?: string } } }
+    toast.error(err.response?.data?.error || t('printJob.stationError'))
+  } finally {
+    stationSending.value = false
   }
 }
 

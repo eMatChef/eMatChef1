@@ -2136,6 +2136,7 @@
     "requestGlobalNow": "Zur globalen Prüfung einreichen (Org/Suborg)",
     "requestGlobalSuccess": "Zur Prüfung eingereicht — nach Annahme wird es global verdrahtet.",
     "accordionPrinters": "Meine Drucker",
+    "accordionPrintStation": "Druckprogramm",
     "accordionLayouts": "Meine Layouts / Papier",
     "officePrinterHint": "Nur nötig, wenn du Etiketten auf Klebebogen druckst. A4-Blätter gehen immer.",
     "brand": "Marke",
@@ -2288,7 +2289,39 @@
     "itemCount": "Keine Etiketten | {n} Etikette | {n} Etiketten",
     "addToCart": "In Druckauftrag",
     "printOk": "Druckauftrag erstellt",
-    "printError": "Drucken fehlgeschlagen"
+    "printError": "Drucken fehlgeschlagen",
+    "sendToStation": "An Druckstation",
+    "stationQueued": "An die Druckstation gesendet",
+    "stationError": "Druckstation konnte den Auftrag nicht annehmen",
+    "stationJobTitle": "{count} Etiketten"
+  },
+  "printStation": {
+    "pairConfirm": {
+      "title": "Druckprogramm koppeln",
+      "verify": "Vergleiche diesen Code mit dem Bildschirm des Druck-PCs:",
+      "department": "Department",
+      "name": "Name des Computers",
+      "namePlaceholder": "z. B. Materiallager-PC",
+      "confirm": "Koppeln",
+      "done": "Der Druck-PC ist gekoppelt. Dort druckt er Aufträge ohne Dialog.",
+      "toSettings": "Zu den Druckeinstellungen",
+      "noDepartments": "Du darfst in keinem Department Drucker einrichten.",
+      "forbidden": "Keine Berechtigung für dieses Department.",
+      "expired": "Die Kopplung ist abgelaufen. Am Druck-PC neu starten.",
+      "failed": "Kopplung fehlgeschlagen.",
+      "reauth": "Erneut anmelden",
+      "reauthHint": "Bitte melde dich kurz erneut an (Passkey, Authenticator oder Passwort)."
+    },
+    "block": {
+      "description": "Das eMatChef-Druckprogramm auf einem PC holt Aufträge selbst ab und druckt ohne Dialog.",
+      "empty": "Noch kein Druck-PC gekoppelt.",
+      "online": "Bereit",
+      "offline": "Nicht erreichbar",
+      "unlink": "Entkoppeln",
+      "unlinkConfirm": "Druck-PC wirklich entkoppeln?",
+      "unlinked": "Druck-PC entkoppelt",
+      "hint": "Am Druck-PC das Paket print-agent starten und den QR-Code oder Kurzcode in eMatChef freigeben."
+    }
   },
   "printCart": {
     "hint": "{n} in der Warteschlange",

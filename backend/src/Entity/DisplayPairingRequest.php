@@ -18,9 +18,10 @@ class DisplayPairingRequest
     public const STATUS_APPROVED = 'approved';
     public const STATUS_CONSUMED = 'consumed';
 
-    /** Infoscreen (display.) oder Lager-Gerät (devices.); beide nutzen denselben Kopplungsablauf. */
+    /** Infoscreen (display.), Lager-Gerät (devices.) oder Druckprogramm; gemeinsamer Kopplungsablauf. */
     public const KIND_DISPLAY = 'display';
     public const KIND_WAREHOUSE = 'warehouse';
+    public const KIND_PRINT_STATION = 'print_station';
 
     #[ORM\Id]
     #[ORM\Column(type: 'string', length: 25)]
