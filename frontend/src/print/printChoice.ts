@@ -1,5 +1,7 @@
 import { defaultPrintFace, parsePrintFace, type PrintFace } from '@/print/printFace'
 import { LABEL_STYLES, type LabelStyle } from '@/print/labelStyles'
+import { LABEL_PLANS, MAX_LABEL_COPIES, suggestedPlan, type LabelPlan } from '@/print/labelPlan'
+import type { PrintEntity } from '@/print/labelStyles'
 import type { PrintLayoutField } from '@/api/printLayouts'
 
 export function printerStorageKey(dept: string) {
@@ -108,6 +110,26 @@ export function saveLabelStyle(dept: string, suggested: LabelStyle, style: Label
 export function loadLabelStyle(dept: string, suggested: LabelStyle): LabelStyle {
   const stored = localStorage.getItem(styleStorageKey(dept, suggested))
   return LABEL_STYLES.find((item) => item === stored) || suggested
+}
+
+function planStorageKey(dept: string, entity?: PrintEntity) {
+  return `ematchef.print-plan.${dept}.${entity || 'other'}`
+}
+
+/** Merkt sich je Art, wie viele QR- und Barcode-Etiketten zuletzt gedruckt wurden. */
+export function saveLabelPlan(dept: string, entity: PrintEntity | undefined, plan: LabelPlan) {
+  if (dept) localStorage.setItem(planStorageKey(dept, entity), JSON.stringify(plan))
+}
+
+export function loadLabelPlan(dept: string, entity: PrintEntity | undefined): LabelPlan {
+  const valid = (value: unknown) => Number.isInteger(value) && (value as number) >= 0 && (value as number) <= MAX_LABEL_COPIES
+  try {
+    const raw = JSON.parse(localStorage.getItem(planStorageKey(dept, entity)) || 'null') as LabelPlan | null
+    if (raw && valid(raw.qr) && valid(raw.barcode) && raw.qr + raw.barcode > 0) return { qr: raw.qr, barcode: raw.barcode }
+  } catch {
+    // Unlesbar: wieder der Vorschlag.
+  }
+  return { ...LABEL_PLANS[suggestedPlan(entity)] }
 }
 
 function boxesStorageKey(dept: string, layoutId: string) {

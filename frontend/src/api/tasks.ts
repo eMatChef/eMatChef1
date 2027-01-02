@@ -13,6 +13,8 @@ export interface PrintCartItem {
   status: string
   created_at: string
   printed_at?: string | null
+  /** Nur in der Liste: Charge, die eine Kiste ist */
+  is_crate?: boolean
 }
 
 export interface AddPrintCartItemRequest {

@@ -34,7 +34,7 @@
             </button>
             <div v-if="openKey === labelObjectKey(object)" class="object__choice">
               <LabelChoiceFields :model-value="choiceFor(object)" :kind="object.kind" :products="products" @update:model-value="own[labelObjectKey(object)] = $event" />
-              <LabelPreview v-if="templateFor(object)" :template="templateFor(object)!" :label="object" />
+              <LabelPreview v-for="template in templatesFor(object)" :key="template" :template="template" :label="object" />
             </div>
           </template>
         </li>
@@ -46,7 +46,7 @@
       <template v-if="products.length">
         <div v-for="value in chosenKinds" :key="value" class="choice__kind">
           <strong>{{ t(`namedLabels.kinds.${value}`) }}</strong>
-          <LabelChoiceFields :model-value="kindChoice[value]" :kind="value" :products="products" @update:model-value="setKind(value, $event)" />
+          <LabelChoiceFields :model-value="kindChoice[value]" :kind="value === 'rack' || value === 'slot' ? 'storage' : value" :products="products" @update:model-value="setKind(value, $event)" />
         </div>
         <p data-testid="label-picker-sum"><strong>{{ t('namedLabels.sum', { labels, codes: chosen.length }) }}</strong></p>
         <p v-if="labels > MAX_NAMED_LABELS" class="warning" role="alert">{{ t('namedLabels.tooMany', { max: MAX_NAMED_LABELS }) }}</p>
@@ -89,7 +89,7 @@ import { EButton, ECheckbox, ESearchField, ESelect } from '@/components/form/bas
 import LabelChoiceFields from '@/components/labels/LabelChoiceFields.vue'
 import LabelPreview from '@/components/labels/LabelPreview.vue'
 import { useToast } from '@/composables/useToast'
-import { suggestedLabel, titleTooSmall, type LabelChoice } from '@/print/labelTemplates'
+import { choiceCopies, choiceKind, choicePositions, suggestedLabel, titleTooSmall, type LabelChoice, type LabelChoiceKind } from '@/print/labelTemplates'
 
 /** Objekte auswählen, Vorlage und Anzahl festlegen, in den Warenkorb des Departments legen. */
 const props = defineProps<{ departmentId: string; objects: LabelObject[]; products: LabelProduct[]; filterable?: boolean }>()
@@ -99,6 +99,7 @@ const toast = useToast()
 
 const PAGE = 100
 const KINDS: LabelKind[] = ['crate', 'device', 'small', 'storage']
+const CHOICE_KINDS: LabelChoiceKind[] = [...KINDS, 'rack', 'slot']
 const shown = ref(PAGE)
 const search = ref('')
 const address = ref('')
@@ -110,7 +111,7 @@ const busy = ref(false)
 const openKey = ref('')
 const selected = ref(new Set(props.filterable ? [] : props.objects.map(labelObjectKey)))
 /** Auswahl je Art gilt für alle dieser Art, `own` für ein einzelnes Objekt. */
-const kindChoice = reactive(Object.fromEntries(KINDS.map((value) => [value, suggestedLabel(value, props.products)])) as Record<LabelKind, LabelChoice>)
+const kindChoice = reactive(Object.fromEntries(CHOICE_KINDS.map((value) => [value, suggestedLabel(value, props.products)])) as Record<LabelChoiceKind, LabelChoice>)
 const own = reactive<Record<string, LabelChoice>>({})
 
 const all = computed(() => ({ value: '', title: t('namedLabels.all') }))
@@ -141,17 +142,14 @@ const filtered = computed(() => {
 watch([search, address, rack, category, kind, origin], () => { shown.value = PAGE })
 
 const chosen = computed(() => props.objects.filter((object) => selected.value.has(labelObjectKey(object))))
-const chosenKinds = computed(() => KINDS.filter((value) => chosen.value.some((object) => object.kind === value)))
+const chosenKinds = computed(() => CHOICE_KINDS.filter((value) => chosen.value.some((object) => choiceKind(object) === value)))
 const allSelected = computed(() => filtered.value.every((object) => selected.value.has(labelObjectKey(object))))
-const choiceFor = (object: LabelObject) => own[labelObjectKey(object)] ?? kindChoice[object.kind]
-const productFor = (object: LabelObject) => props.products.find((product) => product.id === choiceFor(object).product_id)
-const templateFor = (object: LabelObject) => productFor(object)?.template ?? null
-const choiceText = (object: LabelObject) => t('namedLabels.choice', { name: productFor(object)?.name ?? '', copies: choiceFor(object).copies })
-const labels = computed(() => chosen.value.reduce((sum, object) => sum + choiceFor(object).copies, 0))
-const smallTitles = computed(() => chosen.value.filter((object) => {
-  const template = templateFor(object)
-  return template && titleTooSmall(template, object)
-}).length)
+const choiceFor = (object: LabelObject) => own[labelObjectKey(object)] ?? kindChoice[choiceKind(object)]
+const productById = (id: string) => props.products.find((product) => product.id === id)
+const templatesFor = (object: LabelObject) => choicePositions(choiceFor(object)).flatMap((position) => productById(position.product_id)?.template ?? [])
+const choiceText = (object: LabelObject) => choicePositions(choiceFor(object)).map(({ product_id, copies }) => t('namedLabels.choice', { name: productById(product_id)?.name ?? '', copies })).join(' + ')
+const labels = computed(() => chosen.value.reduce((sum, object) => sum + choiceCopies(choiceFor(object)), 0))
+const smallTitles = computed(() => chosen.value.filter((object) => templatesFor(object).some((template) => titleTooSmall(template, object))).length)
 
 function toggle(object: LabelObject): void {
   const key = labelObjectKey(object)
@@ -165,9 +163,9 @@ function selectAll(on: boolean): void {
   }
 }
 
-function setKind(value: LabelKind, choice: LabelChoice): void {
+function setKind(value: LabelChoiceKind, choice: LabelChoice): void {
   kindChoice[value] = choice
-  for (const object of chosen.value) if (object.kind === value) delete own[labelObjectKey(object)]
+  for (const object of chosen.value) if (choiceKind(object) === value) delete own[labelObjectKey(object)]
 }
 
 /** Nur alter Bestand ohne Angabe lässt sich von Hand setzen, sonst folgt der Stand aus den Vorgängen. */
@@ -188,7 +186,7 @@ async function run(action: () => Promise<void>): Promise<void> {
 }
 
 const add = () => run(async () => {
-  const cart = await addToLabelCart(props.departmentId, chosen.value.map((object) => ({ entity_type: object.entity_type, entity_id: object.entity_id, ...choiceFor(object) })))
+  const cart = await addToLabelCart(props.departmentId, chosen.value.flatMap((object) => choicePositions(choiceFor(object)).map((position) => ({ entity_type: object.entity_type, entity_id: object.entity_id, ...position }))))
   toast.success(t('namedLabels.added'))
   emit('added', cart)
 })

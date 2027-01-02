@@ -66,7 +66,8 @@ const sizeLabel = computed(() => {
   cursor: pointer;
   min-width: 0;
 }
-.media-card:hover { border-color: #93c5fd; }
+.media-card:disabled { opacity: 0.45; cursor: not-allowed; }
+.media-card:hover:enabled { border-color: #93c5fd; }
 .media-card.is-on {
   border-color: #2563eb;
   box-shadow: 0 4px 14px rgba(37, 99, 235, 0.18);

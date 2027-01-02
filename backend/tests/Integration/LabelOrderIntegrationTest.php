@@ -167,6 +167,9 @@ final class LabelOrderIntegrationTest extends TestCase
             self::data($this->shop->addToCart(self::D1, self::json(['items' => $items]), $this->users['mw']));
             $cart = self::data($this->shop->addToCart(self::D1, self::json(['items' => $items]), $this->users['mw']));
             self::assertSame([50, 10, 2500, 700], [$cart['labels'], $cart['codes'], $cart['price_cents'], $cart['shipping_cents']], 'Ein zweiter Klick legt nichts doppelt an');
+            // Der Druckkorb erkennt dieselben Kisten.
+            $this->conn->executeStatement("INSERT INTO print_task_item (id,department_id,entity_type,entity_id,label,public_url,status,created_at) VALUES ('pptk1',?,'batch','mbalo000000000000001','K','https://qr.example.org/x','pending',now()), ('pptk2',?,'activity','mbalo000000000000001','A','https://qr.example.org/x','pending',now())", [self::D1, self::D1]);
+            self::assertEqualsCanonicalizing(['batch' => true, 'activity' => false], array_column(self::data($this->print->list(new Request(['department_id' => self::D1]))), 'is_crate', 'entity_type'));
             // Ein fremdes Department kann das Objekt nicht bestellen.
             self::data($this->shop->addToCart(self::D2, self::json(['items' => $items]), $this->users['fremd']), 404);
 
@@ -248,9 +251,10 @@ final class LabelOrderIntegrationTest extends TestCase
             $place = ['entity_type' => 'storage_address', 'entity_id' => 'oadlo000000000000001'];
             self::data($this->shop->origin(self::D1, self::json(['items' => [$place], 'origin' => 'ordered']), $this->users['mw']), 400);
             // Zwei Formate für dasselbe Objekt: zwei Positionen, ein Code.
-            $items = array_map(fn (string $template): array => $place + ['copies' => 1, 'product_id' => self::data($this->service->saveProduct(self::json(['name' => $template, 'template' => $template, 'shipping_cents' => 0, 'active' => true, 'prices' => [['quantity' => 1, 'price_cents' => 100]]]), $this->users['druck']))['id']], ['standard', 'large']);
+            $items = array_map(fn (string $template): array => $place + ['copies' => 1, 'product_id' => self::data($this->service->saveProduct(self::json(['name' => $template, 'template' => $template, 'shipping_cents' => 0, 'active' => true, 'prices' => [['quantity' => 1, 'price_cents' => 100]]]), $this->users['druck']))['id']], ['crate', 'shelf_barcode']);
             $cart = self::data($this->shop->addToCart(self::D1, self::json(['items' => $items]), $this->users['mw']));
             self::assertSame([2, 1, 200], [$cart['labels'], $cart['codes'], $cart['price_cents']]);
+            self::assertEqualsCanonicalizing(['100x50', '76x25'], array_column($cart['products'], 'size'));
             $order = self::data($this->checkout('Bern', 200), 201);
             self::assertSame(['ordered'], $this->origins());
             self::data($this->shop->cancel(self::D1, $order['id'], $this->users['mw']));

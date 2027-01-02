@@ -25,12 +25,13 @@ import LabelObjectPicker from './LabelObjectPicker.vue'
 
 const object = (id: string, data: Partial<LabelObject>) => ({ entity_type: 'batch', entity_id: id, kind: 'crate', title: `Kiste ${id}`, detail: '', contents: [], line: '', category_id: null, category: null, address_id: null, address: null, rack_id: null, rack: null, slot: null, origin: 'none', public_code: null, public_url: null, ...data }) as LabelObject
 const products = [{ id: 'p-crate', name: 'Kiste', template: 'crate', size: '100x50' }, { id: 'p-tool', name: 'Werkzeug', template: 'tool', size: '60x30' }] as LabelProduct[]
+const withBarcode = [...products, { id: 'p-bar', name: 'Regal mit Barcode', template: 'shelf_barcode', size: '76x25' }, { id: 'p-slot', name: 'Fach mit Barcode', template: 'slot_barcode', size: '76x15' }] as LabelProduct[]
 const objects = [...Array.from({ length: 10 }, (_, i) => object(`k${i}`, {})), object('d1', { kind: 'device', title: 'Säge', origin: 'delivered' }), object('d2', { kind: 'device', title: 'Bohrer', origin: 'unknown' })]
 
 let app: ReturnType<typeof createApp> | undefined
-function mount() {
+function mount(offer = products, list = objects) {
   const el = document.createElement('div')
-  app = createApp({ render: () => h(LabelObjectPicker, { departmentId: 'd', objects, products, filterable: true }) }).use(createI18n({ legacy: false, locale: 'de', messages: { de } as never }))
+  app = createApp({ render: () => h(LabelObjectPicker, { departmentId: 'd', objects: list, products: offer, filterable: true }) }).use(createI18n({ legacy: false, locale: 'de', messages: { de } as never }))
   app.mount(el)
   return el
 }
@@ -55,6 +56,20 @@ describe('LabelObjectPicker', () => {
     const [, items] = mocks.add.mock.calls[0] as unknown as [string, object[]]
     expect(items).toHaveLength(10)
     expect(items[0]).toEqual({ entity_type: 'batch', entity_id: 'k0', product_id: 'p-crate', copies: 5 })
+  })
+
+  it('schlägt für Kisten zwei QR- und zwei Barcode-Etiketten vor, für Regal und Fach den Barcode', async () => {
+    const el = mount(withBarcode, [object('k', {}), object('r', { kind: 'storage', entity_type: 'storage_rack' }), object('s', { kind: 'storage', entity_type: 'storage_slot' })])
+    await click(el, 'Alle 3 auswählen')
+    expect(el.textContent).toContain('Etiketten: 6, verschiedene Codes: 3')
+    await click(el, 'In den Warenkorb')
+    const [, items] = mocks.add.mock.calls[0] as unknown as [string, object[]]
+    expect(items).toEqual([
+      { entity_type: 'batch', entity_id: 'k', product_id: 'p-crate', copies: 2 },
+      { entity_type: 'batch', entity_id: 'k', product_id: 'p-bar', copies: 2 },
+      { entity_type: 'storage_rack', entity_id: 'r', product_id: 'p-bar', copies: 1 },
+      { entity_type: 'storage_slot', entity_id: 's', product_id: 'p-slot', copies: 1 },
+    ])
   })
 
   it('zeigt unter «Noch ohne Etikett» auch alten Bestand und setzt die Angabe nur dort', async () => {

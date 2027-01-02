@@ -12,7 +12,7 @@ Etiketten und A4-Blätter für Material, Aktivitäten, Werkstatt und Lagerorte. 
 
 | Art | Zweck | Inhalt | Stand |
 | --- | --- | --- | --- |
-| Etikette | aufkleben und scannen | QR, Bezeichnung, Code | `IMPLEMENTIERT` (Einschränkungen unten) |
+| Etikette | aufkleben und scannen | QR oder Barcode, Bezeichnung, Code | `IMPLEMENTIERT` (Einschränkungen unten) |
 | Blatt A4 | mitnehmen, abhaken, ablegen | Inhalt des Eintrags und QR | `IMPLEMENTIERT` für Aktivität und Werkstatt, Inhaltsliste der Kombo offen |
 
 ## Ist
@@ -22,6 +22,8 @@ Etiketten und A4-Blätter für Material, Aktivitäten, Werkstatt und Lagerorte. 
 - `IMPLEMENTIERT` (2026-12-30) Ein Druckweg: Der Browser erzeugt ein PDF in Etiketten- bzw. Bogengrösse und öffnet den Druckdialog des Systems (`renderPrintLayout.ts`). Den USB-Direktdruck gibt es nicht mehr.
 - `IMPLEMENTIERT` (2026-12-30) Druckdialog `PrintJobDialog.vue`: Papier, Bogen oder Etikettenband als Karten, bei Endlosband die Länge, Startzelle auf dem Bogen, Vorschau wie im Druck. Ohne eigenes Design gilt ein Startlayout nur für den Auftrag.
 - `IMPLEMENTIERT` (2026-12-30) Stile Kiste, Regal/Gestell, Material gross und Material klein (`labelStyles.ts`), dazu die bisherige Darstellung. Bezeichnung, Zusatzzeile, Schriftgrösse, fett und Ausrichtung gelten je Auftrag und ändern den Eintrag nicht. Die Schrift füllt das Feld (`fitText.ts`), das gilt auch für früher gespeicherte Designs. QR mit Fehlerkorrektur H und Hinweis unter 20 mm.
+- `IMPLEMENTIERT` (2027-01-02, #638) Kennzeichnung je Objekt: QR-Code, Barcode oder beides (`labelPlan.ts`). Vorschlag: Kiste 2 × QR (100 × 50 mm) und 2 × Barcode (76 × 25 mm), Regal und Fach Barcode, sonst QR. Anzahl, Papier und Kennzeichnung sind änderbar, die letzte Wahl je Art merkt sich der Browser. Zwei Grössen ergeben zwei Druckschritte, «Alles in derselben Grösse» einen.
+- `IMPLEMENTIERT` (2027-01-02, #638) Barcode Code 128 (`barcode.ts`, Zeichensatz B, ohne Bibliothek gezeichnet): enthält nur den rohen Code ohne Bindestrich, der QR weiterhin die Adresse. Er ist keine EAN und wird nirgends gespeichert. Strichbreite mindestens 0.25 mm und immer ganze Druckpunkte (203 dpi 2, 300 dpi 3, 600 dpi 6), Rand 10 Strichbreiten, Höhe mindestens 9 mm. Unter 65 × 15 mm gibt es keinen Barcode; auf hochkantem Papier und schmalem Endlosband liegt er quer. Test `barcode.spec.ts` liest ihn aus dem gezeichneten Bild zurück.
 - `IMPLEMENTIERT` (2026-12-30) A4-Blätter Packliste (`ActivityPackListPdf`) und Auftragsblatt (`WorkshopTicketPdf`), siehe [10](./10_PDF-Erzeugung.md). Test: `PrintSheetsIntegrationTest`.
 - `IMPLEMENTIERT` QR-Etiketten für Chargen, physische Kombos (über die verknüpfte Kiste), Aktivitäten, Werkstatt-Tickets und Lagerorte. Aktivität und Werkstatt-Ticket werden einzeln aus der Detailansicht gedruckt.
 - `IMPLEMENTIERT` Der Druckkorb (`PrintTaskItem`, `PrintTaskController`) sammelt Etiketten aus allen Bereichen. Schreiben braucht `material.manage`. Nach dem Drucken fragt die App «Hat es geklappt?» und nimmt die Einträge erst bei Ja heraus.
@@ -32,7 +34,9 @@ Etiketten und A4-Blätter für Material, Aktivitäten, Werkstatt und Lagerorte. 
 | Grenze | Stelle |
 | --- | --- |
 | Ränder und Abstände der Avery-Bogen L7160, L6140, L6107 und L4716 stammen aus öffentlichen Vorlagen Dritter (L6107 von einem baugleichen Bogen abgeleitet), nicht von Avery, und sind nicht auf Papier geprüft. | `PrintSheetGeometry`, Tabelle `print_media` |
-| Im Druckkorb wird der Stil «Kiste» nicht vorgewählt, Kisten sind dort nicht erkennbar. | `PrintTaskItem` |
+| Der Druckkorb speichert Anzahl und Kennzeichnung nicht; beim Drucken gilt wieder der Vorschlag (#581). | `PrintTaskItem` |
+| Der Druckerkatalog kennt keine Auflösung. TSC gilt als 203 dpi, alles andere als 300 dpi (Büro-Drucker mit 600 dpi drucken jeden Punkt doppelt). Ein TSC mit 300 dpi bräuchte dort ein Feld. | `barcode.ts` |
+| Die Formate für Regal und Fach sind nicht endgültig freigegeben, bis echte Etiketten gedruckt und gescannt sind. | #638 |
 | Das eingelegte Band erkennt eMatChef nicht. Es muss im Dialog und im Druckertreiber gleich eingestellt sein. | `PrintJobDialog.vue` |
 | Ab rund 500 Zeilen reicht der Speicher (128 MB) für die Packliste nicht. | `ActivityPackListPdf` |
 
