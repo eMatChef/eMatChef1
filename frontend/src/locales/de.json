@@ -9771,6 +9771,8 @@
       "errLoadManufacturers": "Hersteller aus dem Kontaktbuch konnten nicht geladen werden.",
       "leaveUnsavedMessage": "Mindestens eine Eingabe ist noch nicht gespeichert. Seite trotzdem verlassen und die Eingabe verwerfen?",
       "leaveUnsavedConfirm": "Verlassen",
+      "printContentList": "Inhaltsliste drucken",
+      "printContentListError": "Die Inhaltsliste konnte nicht erstellt werden.",
       "backToList": "Zurück zur Liste",
       "userReadOnlyNoFields": "Keine weiteren Angaben hinterlegt.",
       "refKisteLoanHint": "Diese Kiste bzw. dieser Container gehört fix dazu und geht beim Ausleihen mit.",
@@ -12978,7 +12980,7 @@
           "title": "Materialien",
           "summary": "Das Inventar deines Departments: einzelne Artikel, Kombos, Verbrauchsmaterial, Esswaren und Regale.",
           "p1": "Die Reiter trennen Alle Materialien, Kombos, virtuelle Kombis, Verbrauchsmaterial, Esswaren und Regale.",
-          "p2": "Im Materialdetail siehst du Bestand, Standort, QR-Code, Reservationen und Zustand.",
+          "p2": "Im Materialdetail siehst du Bestand, Standort, QR-Code, Reservationen und Zustand. Bei einer Kombo druckst du dort die Inhaltsliste.",
           "p3": "Neues Material legst du über Vorlagen an; Etiketten druckst du direkt aus der Liste.",
           "p4": "Mit dem Scan-Knopf neben der Lupe oder einem Hand-Scanner scannst du direkt ins Suchfeld: Codes öffnen den Artikel, ein Regal-Code filtert die Liste."
         },
@@ -13009,7 +13011,7 @@
           "p1": "Unter «Meine Drucker» legst du einen Etikettendrucker oder einen Tinten- oder Laserdrucker an und prüfst ihn mit «Testdruck».",
           "p2": "Beim Drucken wählst du Band oder Bogen, Stil und Text. Stelle im Druckdialog des Computers die Skalierung auf 100 % und im Treiber dasselbe Band ein.",
           "p3": "Der Druckkorb sammelt Etiketten. Nach dem Drucken fragt die App «Hat es geklappt?»; bei Ja verlassen sie den Druckkorb.",
-          "p4": "Packliste und Auftragsblatt druckst du direkt in der Aktivität und im Werkstatt-Ticket, auch ohne angelegten Drucker."
+          "p4": "Packliste, Auftragsblatt und Inhaltsliste der Kombo druckst du direkt in der Aktivität, im Werkstatt-Ticket und im Material, auch ohne angelegten Drucker."
         },
         "notifications": {
           "title": "Nachrichtenzentrale",

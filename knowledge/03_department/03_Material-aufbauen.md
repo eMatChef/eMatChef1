@@ -27,7 +27,7 @@ Artikel, Chargen, Vorlagen, Import, Lagerorte, QR-Etiketten und Lieferungen im n
 ## Ist
 
 - `IMPLEMENTIERT` Artikel `MaterialItem` mit Verfolgung (Serie, Menge), Mietfeldern (Umfang `department`, `organisation`, `public`), Mindestbestand und Kennzeichen für Verbrauch und Lebensmittel; Chargen `MaterialBatch` mit Lieferant, Erwerbsdatum, Stückpreis, Rechnung, Seriennummer, Ablaufdatum, Lagerort, Herkunftscharge, Umwandlungsgruppe; Verlauf `LogDepMaterial` (`MaterialController`, rund 40 Routen).
-- `IMPLEMENTIERT` Kombos: Stückliste, Optionen, Options-Gruppen, Zubehör, Fertigstellen.
+- `IMPLEMENTIERT` Kombos: Stückliste, Optionen, Options-Gruppen, Zubehör, Fertigstellen. Inhaltsliste als A4-Blatt (`ComboContentListPdf`, Knopf «Inhaltsliste drucken»).
 - `IMPLEMENTIERT` Bestand auf der Materialseite: «Im Lager» zählt Teile in Kombos mit, «Verfügbar» ohne Teile physischer Kombos; die Buchung in Aktivitäten rechnet gleich. Virtuelle Kombos binden keinen Bestand (`MaterialAvailabilityReservationQuery::boundInPhysicalCombosSql`). Die Datenseite zeigt nur die Zahlen inkl. «In Kombis»; der Reiter «Bestand» nennt die Lagerplätze und bei Teilen physischer Kombos Anzahl und Kombo (`materialStockPlaces.ts`), «Gelagert in» auch den Platz der Kombo.
 - `IMPLEMENTIERT` Lagerorte: Regale, Fächer, Kisten (Container-Chargen), Lagerübersicht (`StorageLocationController`); Etiketten (`StorageQrController`).
 - `IMPLEMENTIERT` Vorlagen (`TemplateController`, `MaterialTemplate*`), Material-Import (`MaterialImportController`), PDF-Einkaufsimport (`docs/material/pdf-purchase-import.md`).

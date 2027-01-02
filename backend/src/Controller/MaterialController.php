@@ -35,6 +35,9 @@ use App\Service\Material\MaterialBatchOwnershipService;
 use App\Service\MaterialAvailabilityReservationQuery;
 use App\Service\Material\MaterialItemPhotoService;
 use App\Service\Media\MediaPhotoNormalizer;
+use App\Service\Pdf\PdfResponseFactory;
+use App\Service\Pdf\PdfTarget;
+use App\Service\Print\ComboContentListPdf;
 use App\Service\Public\PublicCodeBlockService;
 use App\Service\Public\PublicCodeService;
 use App\Service\Workshop\WorkshopComboPartsService;
@@ -43,6 +46,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Symfony\Component\Routing\Annotation\Route;
@@ -68,6 +72,8 @@ class MaterialController extends AbstractController
         private PublicCodeBlockService $publicCodeBlocks,
         private LabelOverviewService $labelOverview,
         private StorageSetupGuard $storageSetup,
+        private ComboContentListPdf $comboContentListPdf,
+        private PdfResponseFactory $pdfResponses,
     ) {}
 
     /**
@@ -433,6 +439,34 @@ class MaterialController extends AbstractController
         $comboStockData = $this->getComboStockBreakdown($material->getDepartmentId());
         $openLossData = $this->getOpenLossReportBreakdown($material->getDepartmentId());
         return new JsonResponse($this->serializeMaterial($material, true, $activityStockData, $comboStockData, $openLossData));
+    }
+
+    /**
+     * Inhaltsliste einer Kombo als A4-PDF. Drucken darf, wer das Material sehen darf.
+     * Ein fehlender QR-Code wird hier nicht erzeugt; ohne eigenen Code bleibt das Blatt ohne QR.
+     */
+    #[Route('/{id}/content-list-pdf', name: 'content_list_pdf', methods: ['GET'])]
+    #[IsGranted('ROLE_USER')]
+    public function contentListPdf(string $id): Response
+    {
+        $material = $this->entityManager->getRepository(MaterialItem::class)->find($id);
+
+        if (!$material || $material->getDeletedAt() !== null) {
+            return new JsonResponse(['error' => 'Material nicht gefunden'], 404);
+        }
+
+        $accessCheck = $this->assertDepartmentAccess($material->getDepartmentId());
+        if ($accessCheck instanceof JsonResponse) {
+            return $accessCheck;
+        }
+
+        if (!\in_array($material->getMaterialType(), ['physical_combo', 'virtual_combo'], true)) {
+            return new JsonResponse(['error' => 'Nur Kombos haben eine Inhaltsliste'], 400);
+        }
+
+        $pdf = $this->comboContentListPdf->render($material);
+
+        return $this->pdfResponses->create($pdf->binary, $pdf->filename, PdfTarget::Print);
     }
 
     /**

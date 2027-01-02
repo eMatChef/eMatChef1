@@ -27,6 +27,16 @@
         </div>
       </div>
       <div class="header-actions">
+        <EButton
+          v-if="isComboMaterialView && material?.id"
+          variant="secondary"
+          size="small"
+          :loading="isPrintingContentList"
+          :disabled="isPrintingContentList"
+          @click="printComboContentList"
+        >
+          {{ t('components.materialDetail.printContentList') }}
+        </EButton>
         <template v-if="canManageMaterials">
           <div
             v-if="showLinkedContainerQrHeader"
@@ -2512,6 +2522,7 @@ import {
   getMaterialActivityBookings,
   type MaterialActivityBookingRow,
   ensureMaterialPublicCode,
+  fetchComboContentListPdf,
   getMaterialStorageLocations,
   getComboComponents,
   addComboComponent,
@@ -2597,6 +2608,7 @@ import { useAuthStore } from '@/stores/auth'
 import { isDepartmentBasicMemberRole } from '@/composables/useDepartmentMemberRole'
 import { usePageHeadStore } from '@/stores/pageHead'
 import { useToast } from '@/composables/useToast'
+import { openPdfBlob } from '@/utils/openPdfBlob'
 import { useConfirm } from '@/composables/useConfirm'
 import { comboPartsText } from '@/utils/workshopComboParts'
 import { materialStockPlaces } from '@/utils/materialStockPlaces'
@@ -3085,6 +3097,21 @@ const comboAssignmentLabelsShort = computed((): Record<string, string> => ({
 }))
 
 const isComboMaterialView = computed(() => isComboMaterialType(material.value))
+
+const isPrintingContentList = ref(false)
+
+async function printComboContentList() {
+  const id = material.value?.id
+  if (!id) return
+  isPrintingContentList.value = true
+  try {
+    openPdfBlob(await fetchComboContentListPdf(id), 'inhaltsliste.pdf')
+  } catch {
+    toast.error(t('components.materialDetail.printContentListError'))
+  } finally {
+    isPrintingContentList.value = false
+  }
+}
 
 /** „optional“ (Zubehör-Toggle) ist nur bei virtueller Kombo sinnvoll; physische Kombo kennt das nicht. */
 const isVirtualComboView = computed(() => material.value?.material_type === 'virtual_combo')

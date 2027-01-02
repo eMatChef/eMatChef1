@@ -7,7 +7,7 @@ namespace App\Service\Print;
 use App\Service\Pdf\PdfPage;
 use App\Service\Public\PublicCodeFormat;
 
-/** Gemeinsame Teile der A4-Blätter (Packliste, Auftragsblatt): Kopfangaben mit QR oben rechts, Kästchen, Unterschriften. */
+/** Gemeinsame Teile der A4-Blätter (Packliste, Auftragsblatt, Inhaltsliste): Kopfangaben mit QR oben rechts, Kästchen, Unterschriften. */
 final class PrintSheet
 {
     public const BOX = '<div class="box"></div>';
