@@ -3928,6 +3928,12 @@
     "loginWithEmatchef": "Sign in with eMatChef",
     "passkeyLogin": "Sign in with passkey",
     "passkeyLoginFailed": "Signing in with the passkey failed.",
+    "lastUsed": {
+      "badge": "Last used",
+      "forgetOnDevice": "Forget on this device",
+      "methodPassword": "Email and password",
+      "aria": "Last signed in with {method} as {email}"
+    },
     "orWith": "or with",
     "socialGoogle": "Google",
     "socialMiData": "MiData",

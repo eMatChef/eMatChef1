@@ -83,6 +83,13 @@
         </form>
 
         <form v-else-if="mode === 'login'" class="login-form" @submit.prevent="handleSubmit">
+          <LastUsedLoginMethodCard
+            v-if="lastUsedLoginEntry"
+            :entry="lastUsedLoginEntry"
+            :disabled="isLoading"
+            @use="onLastUsedLoginUse"
+            @forget="onLastUsedLoginForget"
+          />
           <v-alert
             v-if="claimingExistingAccount && inviteEmailLabel"
             type="info"
@@ -557,6 +564,17 @@ import { setLocale, SUPPORTED_LOCALES } from '@/i18n'
 import { consumeDemoLogin } from '@/utils/demoLogins'
 import { parseInternalRedirectPath } from '@/utils/appHomeRedirect'
 import { externalLoginProviders, type ExternalLoginProviderKey } from '@/config/externalLoginProviders'
+import LastUsedLoginMethodCard from '@/components/auth/LastUsedLoginMethodCard.vue'
+import {
+  clearLastLoginMethod,
+  discardPendingLoginMethod,
+  isLastLoginMethodAvailable,
+  readLastLoginMethod,
+  recordLoginSuccess,
+  stagePendingLoginMethod,
+  type LastLoginMethodEntry,
+  type LastLoginMethodKey,
+} from '@/utils/lastLoginMethodPreference'
 
 /** Site-Key nur wenn nicht bewusst per VITE_TURNSTILE_SKIP übersprungen (lokal testen) */
 const turnstileSiteKey = computed(() => {
@@ -909,6 +927,7 @@ function applyDemoLoginPrefill() {
 
 onMounted(() => {
   void loadMiDataStatus()
+  refreshLastLoginSnapshot()
   applyRegisterPrefillFromQuery()
   applyForgotPrefillFromQuery()
   applyDemoLoginPrefill()
@@ -957,6 +976,7 @@ function onSocialLogin() {
   const redirect =
     inviteRedirect.value || parseInternalRedirectPath(route.query.redirect) || getStoredInviteRedirect()
   isRedirecting.value = true
+  stagePendingLoginMethod('google')
   window.location.assign(googleAuthStartUrl(redirect))
 }
 
@@ -987,6 +1007,7 @@ function onExternalProviderLogin(provider: ExternalLoginProviderKey) {
   const redirect =
     inviteRedirect.value || parseInternalRedirectPath(route.query.redirect) || getStoredInviteRedirect()
   isRedirecting.value = true
+  stagePendingLoginMethod('midata')
   window.location.assign(midataAuthStartUrl(redirect))
 }
 
@@ -1014,6 +1035,7 @@ async function completeExternalOAuthReturn() {
   if (!oauth) return
   const provider = typeof route.query.provider === 'string' ? route.query.provider : 'google'
   if (oauth === 'error') {
+    discardPendingLoginMethod()
     const reason = typeof route.query.reason === 'string' ? route.query.reason : 'failed'
     error.value = oauthErrorMessage(reason, provider)
     return
@@ -1025,8 +1047,10 @@ async function completeExternalOAuthReturn() {
     const trustDays = Number.parseInt(hashParams.get('trust_days') || '', 10)
     window.history.replaceState(null, '', window.location.pathname + window.location.search)
     if (challenge) {
+      pendingLoginMethodForMfa.value = provider === 'midata' ? 'midata' : 'google'
       authStore.beginMfa(challenge, trustDays === 30 || trustDays === 90 ? trustDays : 90)
     } else {
+      discardPendingLoginMethod()
       error.value = t('login.mfa.failed')
     }
     return
@@ -1035,10 +1059,12 @@ async function completeExternalOAuthReturn() {
   isRedirecting.value = true
   const ok = await authStore.loadUserSessionFromCookie(true)
   if (!ok) {
+    discardPendingLoginMethod()
     isRedirecting.value = false
     error.value = t('login.oauthFailed')
     return
   }
+  rememberLastLoginAfterAuth(pendingLoginMethodForMfa.value || (provider === 'midata' ? 'midata' : 'google'))
   setLocale(authStore.profile?.language || 'de')
   await redirectAfterSuccessfulLogin()
 }
@@ -1239,6 +1265,64 @@ async function loadPasskeyLoginOptions() {
 }
 void loadPasskeyLoginOptions()
 
+const lastLoginSnapshot = ref(0)
+const pendingLoginMethodForMfa = ref<LastLoginMethodKey | null>(null)
+
+const lastLoginAvailability = computed(() => ({
+  googleConfigured: googleConfigured.value,
+  midataConfigured: midataConfigured.value,
+  passkeysAvailable,
+  passkeyLoginReady: passkeyLoginOptions.value !== null,
+  providerEnabled: (key: ExternalLoginProviderKey) =>
+    loginProviders.value.find((p) => p.key === key)?.enabled ?? false,
+}))
+
+const lastUsedLoginEntry = computed((): LastLoginMethodEntry | null => {
+  void lastLoginSnapshot.value
+  const entry = readLastLoginMethod()
+  if (!entry) return null
+  return isLastLoginMethodAvailable(entry.method, lastLoginAvailability.value) ? entry : null
+})
+
+function refreshLastLoginSnapshot() {
+  lastLoginSnapshot.value += 1
+}
+
+function profileEmailForLastLogin(): string {
+  return authStore.profile?.email || email.value.trim() || registerEmail.value.trim()
+}
+
+function rememberLastLoginAfterAuth(method: LastLoginMethodKey) {
+  recordLoginSuccess(method, profileEmailForLastLogin())
+  refreshLastLoginSnapshot()
+  pendingLoginMethodForMfa.value = null
+}
+
+function onLastUsedLoginForget() {
+  clearLastLoginMethod()
+  refreshLastLoginSnapshot()
+}
+
+function onLastUsedLoginUse() {
+  const entry = lastUsedLoginEntry.value
+  if (!entry || isLoading.value) return
+  if (entry.method === 'password') {
+    void nextTick(() => document.getElementById('email')?.focus())
+    return
+  }
+  if (entry.method === 'google') {
+    onSocialLogin()
+    return
+  }
+  if (entry.method === 'midata') {
+    onExternalProviderLogin('midata')
+    return
+  }
+  if (entry.method === 'passkey') {
+    void handlePasskeyLogin()
+  }
+}
+
 async function handlePasskeyLogin() {
   const options = passkeyLoginOptions.value
   if (!options) return
@@ -1257,6 +1341,7 @@ async function handlePasskeyLogin() {
     void loadPasskeyLoginOptions()
     return
   }
+  rememberLastLoginAfterAuth('passkey')
   setLocale(authStore.profile?.language || 'de')
   isRedirecting.value = true
   await redirectAfterSuccessfulLogin()
@@ -1294,6 +1379,7 @@ async function handleMfaPasskey() {
     error.value = authStore.error || t('login.mfa.failed')
     return
   }
+  rememberLastLoginAfterAuth(pendingLoginMethodForMfa.value || 'password')
   setLocale(authStore.profile?.language || 'de')
   isRedirecting.value = true
   await redirectAfterSuccessfulLogin()
@@ -1307,6 +1393,8 @@ function toggleMfaMethod() {
 
 function cancelMfa() {
   authStore.cancelMfa()
+  discardPendingLoginMethod()
+  pendingLoginMethodForMfa.value = null
   mfaMethod.value = 'totp'
   mfaCode.value = ''
   mfaTrustDevice.value = false
@@ -1321,6 +1409,7 @@ async function handleMfaSubmit() {
     error.value = authStore.error || t('login.mfa.failed')
     return
   }
+  rememberLastLoginAfterAuth(pendingLoginMethodForMfa.value || 'password')
   setLocale(authStore.profile?.language || 'de')
   isRedirecting.value = true
   await redirectAfterSuccessfulLogin()
@@ -1335,7 +1424,13 @@ async function handleSubmit() {
   }
 
   const success = await authStore.login(email.value.trim(), password.value)
-  if (!success) return
+  if (!success) {
+    if (authStore.pendingMfa) {
+      pendingLoginMethodForMfa.value = 'password'
+    }
+    return
+  }
+  rememberLastLoginAfterAuth('password')
   setLocale(authStore.profile?.language || 'de')
 
   isRedirecting.value = true
@@ -1417,6 +1512,7 @@ async function handleRegister() {
     if (response.invite_ready && inviteFlowActive.value) {
       const success = await authStore.login(registerEmail.value.trim(), registerPassword.value)
       if (success) {
+        rememberLastLoginAfterAuth('password')
         isRedirecting.value = true
         await redirectAfterSuccessfulLogin()
         return

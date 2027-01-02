@@ -4696,6 +4696,12 @@
     "loginWithEmatchef": "Anmelden mit eMatChef",
     "passkeyLogin": "Mit Passkey anmelden",
     "passkeyLoginFailed": "Die Anmeldung mit dem Passkey ist fehlgeschlagen.",
+    "lastUsed": {
+      "badge": "Zuletzt verwendet",
+      "forgetOnDevice": "Auf diesem Gerät vergessen",
+      "methodPassword": "E-Mail und Passwort",
+      "aria": "Zuletzt mit {method} angemeldet als {email}"
+    },
     "orWith": "oder mit",
     "socialGoogle": "Google",
     "socialMiData": "MiData",

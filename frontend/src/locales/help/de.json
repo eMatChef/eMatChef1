@@ -33,6 +33,11 @@
         "title": "Externe Ausleihe",
         "description": "So erstellst du in eMatChef eine externe Ausleihe.",
         "body": "Eine **externe Ausleihe** ist eine Aktivität für Kundinnen und Kunden ausserhalb der eigenen Abteilung — mit Wunsch, Prüfung und oft Rechnung.\n\n## Kurz\n\n1. In der App die Abteilung wählen.\n2. Eine neue Aktivität vom Typ externe Ausleihe / Vermietung anlegen.\n3. Zeitraum und Materialwunsch erfassen.\n4. Einreichen, damit die Materialwartung prüfen und packen kann.\n\nDie geführte Tour in der App zeigt die Buttons in der aktuellen Version. Ergänze diese Seite, sobald der Ablauf feststeht.\n\n## Siehe auch\n\n- [Aktivität anlegen](./aktivitaet-anlegen)\n- [Touren und Hilfe](./tours-und-hilfe)"
+      },
+      "anmeldung": {
+        "title": "Anmeldung bei eMatChef",
+        "description": "E-Mail und Passwort, MiData, Google, Passkey und der Hinweis «Zuletzt verwendet» auf der Login-Seite.",
+        "body": "Auf der Login-Seite von eMatChef meldest du dich mit **E-Mail und Passwort**, **MiData**, **Google** oder einem **Passkey** an — je nachdem, was auf dem Server eingerichtet ist.\n\n## Zuletzt verwendet\n\nHat dein Browser schon einmal erfolgreich angemeldet, erscheint oben eine Zeile mit Logo, Anmeldeart und **maskierter E-Mail** (z. B. `m•••@gmail.com`) sowie dem Hinweis **Zuletzt verwendet**. Ein Klick startet dieselbe Anmeldeart erneut (bei E-Mail und Passwort springt der Fokus ins E-Mail-Feld). Darunter bleiben alle anderen Wege sichtbar.\n\nDer Eintrag liegt nur in diesem Browser (`localStorage`), nicht auf dem Server, und bleibt auch nach dem Abmelden bestehen. Er verfällt nach 90 Tagen ohne Anmeldung. Mit **Auf diesem Gerät vergessen** löschst du ihn. Auf Lager-Geräten (`devices.`) wird nichts gespeichert.\n\nSpeichern passiert erst nach einer **erfolgreichen** Anmeldung (bei Zwei-Faktor erst nach dem zweiten Schritt). Es wird keine volle E-Mail, kein Passwort und kein Token gespeichert.\n\n## Siehe auch\n\n- Profil → Anmeldung (Passwort, verknüpfte Konten, Passkeys)\n- [Touren und Hilfe](./tours-und-hilfe)"
       }
     },
     "dev": {

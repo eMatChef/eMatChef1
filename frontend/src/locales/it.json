@@ -660,6 +660,12 @@
     "loginWithEmatchef": "Accedi con eMatChef",
     "passkeyLogin": "Accedi con passkey",
     "passkeyLoginFailed": "Accesso con passkey non riuscito.",
+    "lastUsed": {
+      "badge": "Usato di recente",
+      "forgetOnDevice": "Dimentica su questo dispositivo",
+      "methodPassword": "E-mail e password",
+      "aria": "Ultimo accesso con {method} come {email}"
+    },
     "orWith": "oppure con",
     "socialGoogle": "Google",
     "socialMicrosoft": "Microsoft",

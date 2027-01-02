@@ -22,6 +22,11 @@
         "title": "Prêt externe",
         "description": "Comment créer un prêt externe dans eMatChef.",
         "body": "Un **prêt externe** est une activité pour des clients hors de ta propre section — avec demande, contrôle, et souvent une facture.\n\n## En bref\n\n1. Choisir la section dans l’app.\n2. Créer une nouvelle activité de type prêt externe / location.\n3. Saisir les dates et la demande de matériel.\n4. Soumettre pour que le responsable matériel puisse contrôler et préparer.\n\nLa visite dans l’app montre les boutons de la version actuelle. Complète cette page une fois le flux figé.\n\n## Voir aussi\n\n- [Créer une activité](./aktivitaet-anlegen)\n- [Visites et aide](./tours-und-hilfe)"
+      },
+      "anmeldung": {
+        "title": "Connexion à eMatChef",
+        "description": "E-mail et mot de passe, MiData, Google, clé d’accès et l’indication « Dernière utilisation » sur la page de connexion.",
+        "body": "Sur la page de connexion d’eMatChef tu te connectes par **e-mail et mot de passe**, **MiData**, **Google** ou une **clé d’accès**, selon la configuration du serveur.\n\n## Dernière utilisation\n\nSi ce navigateur s’est déjà connecté avec succès, une ligne en haut affiche le logo, le mode de connexion et une **e-mail masquée** (p. ex. `m•••@gmail.com`) avec l’indication **Dernière utilisation**. Un clic relance le même mode (pour e-mail et mot de passe, le focus va au champ e-mail). Les autres options restent visibles en dessous.\n\nL’entrée est stockée uniquement dans ce navigateur (`localStorage`), pas sur le serveur, et reste après la déconnexion. Elle expire après 90 jours sans connexion. **Oublier sur cet appareil** la supprime. Rien n’est enregistré sur les appareils d’entrepôt (`devices.`).\n\nL’enregistrement n’a lieu qu’après une connexion **réussie** (avec l’authentification à deux facteurs, après la deuxième étape). Aucune e-mail complète, mot de passe ou jeton n’est stocké.\n\n## Voir aussi\n\n- Profil → Connexion (mot de passe, comptes liés, clés d’accès)\n- [Visites et aide](./tours-und-hilfe)"
       }
     },
     "dev": {
