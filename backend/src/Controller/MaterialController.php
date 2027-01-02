@@ -39,6 +39,7 @@ use App\Service\Media\MediaPhotoNormalizer;
 use App\Service\Public\PublicCodeBlockService;
 use App\Service\Public\PublicCodeFormat;
 use App\Service\Public\PublicCodeService;
+use App\Service\Security\DepartmentReferenceGuard;
 use App\Service\Workshop\WorkshopComboPartsService;
 use App\Service\Storage\StorageSetupGuard;
 use Doctrine\ORM\EntityManagerInterface;
@@ -70,6 +71,7 @@ class MaterialController extends AbstractController
         private MaterialStockService $stock,
         private BatchStorageMoveService $batchStorageMove,
         private PublicCodeBlockService $publicCodeBlocks,
+        private DepartmentReferenceGuard $references,
         private LabelOverviewService $labelOverview,
         private StorageSetupGuard $storageSetup,
         private ActivityAccessService $activityAccess,
@@ -555,6 +557,14 @@ class MaterialController extends AbstractController
         if ($this->scannedLabel($data) !== null && (!empty($data['serial_numbers']) || (int) ($data['initial_qty'] ?? 0) <= 0)) {
             return new JsonResponse(['error' => 'Ein Etikett gehört zu einem Anfangsbestand oder zu einer Seriennummer'], 400);
         }
+        $denied = $this->references->denyForeign([$department->getId()], $data, [
+            'category_id' => DepartmentReferenceGuard::CATEGORY,
+            'storage_address_id' => DepartmentReferenceGuard::ADDRESS,
+            'initial_supplier_id' => DepartmentReferenceGuard::SUPPLIER,
+        ]);
+        if ($denied !== null) {
+            return $denied;
+        }
 
         try {
             // Material erstellen
@@ -970,6 +980,13 @@ class MaterialController extends AbstractController
 
         $department = $this->entityManager->getRepository(Department::class)->find($departmentId);
         if (!$department) return new JsonResponse(['error' => 'Department nicht gefunden'], 404);
+        $denied = $this->references->denyForeign([$departmentId], $data, [
+            'category_id' => DepartmentReferenceGuard::CATEGORY,
+            'storage_address_id' => DepartmentReferenceGuard::ADDRESS,
+        ]);
+        if ($denied !== null) {
+            return $denied;
+        }
 
         $conn = $this->entityManager->getConnection();
         $sql = "
@@ -1088,6 +1105,13 @@ class MaterialController extends AbstractController
         $department = $this->entityManager->getRepository(Department::class)->find($departmentId);
         if (!$department) {
             return new JsonResponse(['error' => 'Department nicht gefunden'], 404);
+        }
+        $denied = $this->references->denyForeign([$departmentId], $data, [
+            'category_id' => DepartmentReferenceGuard::CATEGORY,
+            'storage_address_id' => DepartmentReferenceGuard::ADDRESS,
+        ]);
+        if ($denied !== null) {
+            return $denied;
         }
 
         $conn = $this->entityManager->getConnection();
@@ -1242,6 +1266,15 @@ class MaterialController extends AbstractController
         $department = $this->entityManager->getRepository(Department::class)->find($departmentId);
         if (!$department) {
             return new JsonResponse(['error' => 'Department nicht gefunden'], 404);
+        }
+
+        $denied = $this->references->denyForeign([$departmentId], $data, [
+            'supplier_id' => DepartmentReferenceGuard::SUPPLIER,
+            'category_id' => DepartmentReferenceGuard::CATEGORY,
+            'storage_address_id' => DepartmentReferenceGuard::ADDRESS,
+        ]);
+        if ($denied !== null) {
+            return $denied;
         }
 
         $isPhysicalCombo = $materialType === 'physical_combo';
@@ -1755,6 +1788,13 @@ class MaterialController extends AbstractController
                 return new JsonResponse(['error' => 'Nur Superadmin darf J&S-Material oder externe Quelle ändern'], 403);
             }
         }
+        $denied = $this->references->denyForeign([$material->getDepartmentId()], $data, [
+            'category_id' => DepartmentReferenceGuard::CATEGORY,
+            'storage_address_id' => DepartmentReferenceGuard::ADDRESS,
+        ], ['category_id' => $material->getCategoryId(), 'storage_address_id' => $material->getStorageAddressId()]);
+        if ($denied !== null) {
+            return $denied;
+        }
 
         try {
             // Snapshot VOR der Änderung erstellen
@@ -2204,6 +2244,13 @@ class MaterialController extends AbstractController
         }
 
         $data = json_decode($request->getContent(), true);
+
+        $denied = $this->references->denyForeign([$material->getDepartmentId()], $data, [
+            'supplier_id' => DepartmentReferenceGuard::SUPPLIER,
+        ]);
+        if ($denied !== null) {
+            return $denied;
+        }
 
         if (!isset($data['qty']) || $data['qty'] <= 0) {
             return new JsonResponse(['error' => 'Menge muss größer als 0 sein'], 400);
@@ -2701,6 +2748,12 @@ class MaterialController extends AbstractController
         $this->stock->lockBatches([$batch->getId()]);
         $material = $batch->getMaterialItem();
         $data = json_decode($request->getContent(), true);
+        $denied = $this->references->denyForeign([$material->getDepartmentId()], $data, [
+            'supplier_id' => DepartmentReferenceGuard::SUPPLIER,
+        ], ['supplier_id' => $batch->getSupplierId()]);
+        if ($denied !== null) {
+            return $denied;
+        }
 
         try {
             // Alten Zustand merken für History

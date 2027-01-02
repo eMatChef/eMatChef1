@@ -26,6 +26,7 @@ use App\Service\Issue\IssueReportPhotoService;
 use App\Service\PackPipelineService;
 use App\Service\Log\LogService;
 use App\Service\Storage\PrimaryStorageLookup;
+use App\Service\Security\DepartmentReferenceGuard;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -59,6 +60,7 @@ class ActivityWorkflowController extends AbstractController
         private LogService $logService,
         private ActivityPackLocks $packLocks,
         private PrimaryStorageLookup $primaryStorage,
+        private DepartmentReferenceGuard $references,
     ) {}
 
     // ═══════════════════════════════════════════════
@@ -800,6 +802,10 @@ class ActivityWorkflowController extends AbstractController
         }
 
         $data = json_decode($request->getContent(), true);
+        $denied = $this->references->denyForeignMaterial($activity, [$data['material_item_id'] ?? null]);
+        if ($denied !== null) {
+            return $denied;
+        }
 
         $type = $data['type'] ?? 'damage';
         if (!in_array($type, ActivityIssueReport::ALL_TYPES)) {
