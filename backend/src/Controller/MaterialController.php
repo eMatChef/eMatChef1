@@ -8,6 +8,10 @@ use App\Service\Label\LabelOverviewService;
 use App\Service\Log\LogService;
 use App\Security\Permission\DepartmentPermission;
 use App\Service\BatchStorageMoveService;
+use App\Service\Material\MaterialComboCreateException;
+use App\Service\Material\MaterialComboCreateService;
+use App\Service\Material\MaterialComboLinkedContainerAllocator;
+use App\Service\Material\MaterialComboPublicCodes;
 use App\Service\Material\MaterialStockService;
 use App\Service\Material\StorageTarget;
 use App\Service\Security\DepartmentPermissionChecker;
@@ -68,6 +72,9 @@ class MaterialController extends AbstractController
         private PublicCodeBlockService $publicCodeBlocks,
         private LabelOverviewService $labelOverview,
         private StorageSetupGuard $storageSetup,
+        private MaterialComboCreateService $comboCreate,
+        private MaterialComboLinkedContainerAllocator $comboLinkedContainerAllocator,
+        private MaterialComboPublicCodes $comboPublicCodes,
     ) {}
 
     /**
@@ -888,7 +895,7 @@ class MaterialController extends AbstractController
 
                 $this->stock->receive($batch, (int)$data['initial_qty']);
                 $this->assignScannedLabel($batch, $data);
-                if (!$this->shouldSkipBatchPublicCode($material, $batch)) {
+                if (!$this->comboPublicCodes->shouldSkipBatch($material, $batch)) {
                     $this->publicCodeService->ensureBatchPublicCode($batch, $this->getActorUserId());
                 }
                 $this->entityManager->flush();
@@ -918,107 +925,23 @@ class MaterialController extends AbstractController
     public function createComboFromRack(Request $request): JsonResponse
     {
         $data = json_decode($request->getContent(), true) ?? [];
-        $rackId = (string) ($data['rack_id'] ?? '');
-        $name = trim((string) ($data['name'] ?? ''));
         $departmentId = (string) ($data['department_id'] ?? '');
-        $materialType = $data['material_type'] ?? 'physical_combo';
-
-        if (!$rackId || !$name || !$departmentId) {
-            return new JsonResponse(['error' => 'rack_id, name und department_id sind erforderlich'], 400);
-        }
-        if (!in_array($materialType, ['physical_combo', 'virtual_combo'], true)) {
-            $materialType = 'physical_combo';
-        }
-
-        $accessCheck = $this->assertCanManageMaterial($departmentId);
-        if ($accessCheck instanceof JsonResponse) return $accessCheck;
-        if ($denied = $this->storageSetup->deny($departmentId)) {
-            return $denied;
-        }
-
-        $rack = $this->entityManager->getRepository(StorageRack::class)->find($rackId);
-        if (!$rack || $rack->getDepartmentId() !== $departmentId) {
-            return new JsonResponse(['error' => 'Lagerplatz nicht gefunden oder gehört nicht zum Department'], 404);
-        }
-
-        $department = $this->entityManager->getRepository(Department::class)->find($departmentId);
-        if (!$department) return new JsonResponse(['error' => 'Department nicht gefunden'], 404);
-
-        $conn = $this->entityManager->getConnection();
-        $sql = "
-            SELECT mi.id AS material_id, mi.name AS material_name, mi.tracking_type,
-                   SUM(a.qty) AS qty
-            FROM batch_storage_allocation a
-            INNER JOIN material_batch b ON a.batch_id = b.id
-            INNER JOIN material_item mi ON b.material_item_id = mi.id
-            LEFT JOIN material_batch cb ON a.container_batch_id = cb.id
-            WHERE (a.rack_id = :rackId OR (a.container_batch_id IS NOT NULL AND cb.rack_id = :rackId))
-              AND (mi.deleted_at IS NULL)
-              AND b.status = 'active'
-            GROUP BY mi.id, mi.name, mi.tracking_type
-            ORDER BY mi.name
-        ";
-        $rows = $conn->executeQuery($sql, ['rackId' => $rackId])->fetchAllAssociative();
-        if (empty($rows)) {
-            return new JsonResponse(['error' => 'Lagerplatz ist leer – keine Materialien gefunden'], 400);
-        }
-
         try {
-            $this->entityManager->beginTransaction();
-
-            $comboMaterial = new MaterialItem();
-            $comboMaterial->setDepartment($department);
-            $comboMaterial->setName($name);
-            $comboMaterial->setMaterialType($materialType);
-            $comboMaterial->setTrackingType('serialized');
-            $comboMaterial->setIsContainer(false);
-            $comboMaterial->setComboStatus('draft');
-
-            if (!empty($data['category_id'])) {
-                $category = $this->entityManager->getRepository(Category::class)->find($data['category_id']);
-                if ($category) $comboMaterial->setCategory($category);
+            $this->comboCreate->assertFromRackInput($data);
+            $accessCheck = $this->assertCanManageMaterial($departmentId);
+            if ($accessCheck instanceof JsonResponse) {
+                return $accessCheck;
             }
-            if (!empty($data['storage_address_id'])) {
-                $addr = $this->entityManager->getRepository(Address::class)->find($data['storage_address_id']);
-                if ($addr && $addr->getDepartmentId() === $departmentId) $comboMaterial->setStorageAddress($addr);
+            if ($denied = $this->storageSetup->deny($departmentId)) {
+                return $denied;
             }
 
-            $this->entityManager->persist($comboMaterial);
+            $combo = $this->comboCreate->createFromRack($data);
 
-            if ($materialType === 'physical_combo') {
-                $comboBatch = new MaterialBatch();
-                $comboBatch->setMaterialItem($comboMaterial);
-                $comboBatch->setIsInitial(true);
-                $comboBatch->setBatchType('initial');
-                $comboBatch->setAcquiredOn(new \DateTime($data['purchase_date'] ?? 'now'));
-                $this->stock->receive($comboBatch, 1);
-            }
-
-            $sortOrder = 0;
-            foreach ($rows as $row) {
-                $componentMaterial = $this->entityManager->getRepository(MaterialItem::class)->find($row['material_id']);
-                if (!$componentMaterial) continue;
-
-                $tracking = $row['tracking_type'] ?? 'bulk';
-                $qty = (int) $row['qty'];
-                $assignmentMode = ($tracking === 'serialized') ? 'on_issue' : 'bulk';
-
-                $comp = new MaterialComboComponent();
-                $comp->setParentMaterial($comboMaterial);
-                $comp->setComponentMaterial($componentMaterial);
-                $comp->setQty($qty);
-                $comp->setAssignmentMode($assignmentMode);
-                $comp->setComponentRole($componentMaterial->getName());
-                $comp->setSortOrder($sortOrder++);
-                $this->entityManager->persist($comp);
-            }
-
-            $this->entityManager->flush();
-            $this->entityManager->commit();
-
-            return new JsonResponse($this->serializeMaterial($comboMaterial, true), 201);
+            return new JsonResponse($this->serializeMaterial($combo, true), 201);
+        } catch (MaterialComboCreateException $e) {
+            return new JsonResponse(['error' => $e->getMessage()], $e->statusCode);
         } catch (\Exception $e) {
-            $this->entityManager->rollBack();
             return new JsonResponse(['error' => 'Fehler: ' . $e->getMessage()], 500);
         }
     }
@@ -1033,149 +956,23 @@ class MaterialController extends AbstractController
     public function createComboFromContainerBatch(Request $request): JsonResponse
     {
         $data = json_decode($request->getContent(), true) ?? [];
-        $containerBatchId = (string) ($data['container_batch_id'] ?? '');
-        $name = trim((string) ($data['name'] ?? ''));
         $departmentId = (string) ($data['department_id'] ?? '');
-        $materialType = $data['material_type'] ?? 'physical_combo';
-
-        if (!$containerBatchId || !$name || !$departmentId) {
-            return new JsonResponse(['error' => 'container_batch_id, name und department_id sind erforderlich'], 400);
-        }
-        if (!in_array($materialType, ['physical_combo', 'virtual_combo'], true)) {
-            $materialType = 'physical_combo';
-        }
-
-        $accessCheck = $this->assertCanManageMaterial($departmentId);
-        if ($accessCheck instanceof JsonResponse) {
-            return $accessCheck;
-        }
-        if ($denied = $this->storageSetup->deny($departmentId)) {
-            return $denied;
-        }
-
-        $containerBatch = $this->entityManager->getRepository(MaterialBatch::class)->find($containerBatchId);
-        if (!$containerBatch || $containerBatch->getMaterialItem()->getDepartmentId() !== $departmentId) {
-            return new JsonResponse(['error' => 'Kiste nicht gefunden oder gehört nicht zum Department'], 404);
-        }
-
-        $department = $this->entityManager->getRepository(Department::class)->find($departmentId);
-        if (!$department) {
-            return new JsonResponse(['error' => 'Department nicht gefunden'], 404);
-        }
-
-        $conn = $this->entityManager->getConnection();
-        $sql = "
-            SELECT mi.id AS material_id, mi.name AS material_name, mi.tracking_type,
-                   SUM(a.qty) AS qty
-            FROM batch_storage_allocation a
-            INNER JOIN material_batch b ON a.batch_id = b.id
-            INNER JOIN material_item mi ON b.material_item_id = mi.id
-            WHERE a.container_batch_id = :containerBatchId
-              AND (mi.deleted_at IS NULL)
-              AND b.status = 'active'
-            GROUP BY mi.id, mi.name, mi.tracking_type
-            ORDER BY mi.name
-        ";
-        $rows = $conn->executeQuery($sql, ['containerBatchId' => $containerBatchId])->fetchAllAssociative();
-        if (empty($rows)) {
-            return new JsonResponse(['error' => 'Kiste ist leer – keine Materialien gefunden'], 400);
-        }
-
         try {
-            $this->entityManager->beginTransaction();
-
-            $comboMaterial = new MaterialItem();
-            $comboMaterial->setDepartment($department);
-            $comboMaterial->setName($name);
-            $comboMaterial->setMaterialType($materialType);
-            $comboMaterial->setTrackingType('serialized');
-            $comboMaterial->setIsContainer(false);
-            $comboMaterial->setComboStatus('draft');
-
-            if (!empty($data['category_id'])) {
-                $category = $this->entityManager->getRepository(Category::class)->find($data['category_id']);
-                if ($category) {
-                    $comboMaterial->setCategory($category);
-                }
+            $this->comboCreate->assertFromContainerBatchInput($data);
+            $accessCheck = $this->assertCanManageMaterial($departmentId);
+            if ($accessCheck instanceof JsonResponse) {
+                return $accessCheck;
             }
-            if (!empty($data['storage_address_id'])) {
-                $addr = $this->entityManager->getRepository(Address::class)->find($data['storage_address_id']);
-                if ($addr && $addr->getDepartmentId() === $departmentId) {
-                    $comboMaterial->setStorageAddress($addr);
-                }
+            if ($denied = $this->storageSetup->deny($departmentId)) {
+                return $denied;
             }
 
-            if ($materialType === 'physical_combo') {
-                $comboMaterial->setLinkedContainerBatch($containerBatch);
-            }
+            $combo = $this->comboCreate->createFromContainerBatch($data, $this->getActorUserId());
 
-            $this->entityManager->persist($comboMaterial);
-
-            $comboBatch = null;
-            if ($materialType === 'physical_combo') {
-                $comboBatch = new MaterialBatch();
-                $comboBatch->setMaterialItem($comboMaterial);
-                $comboBatch->setIsInitial(true);
-                $comboBatch->setBatchType('initial');
-                $comboBatch->setAcquiredOn(new \DateTime($data['purchase_date'] ?? 'now'));
-                $this->stock->receive($comboBatch, 1);
-
-                $allocRes = $this->allocateInitialPhysicalComboBatch($comboBatch, $departmentId, $data);
-                if ($allocRes instanceof JsonResponse) {
-                    $this->entityManager->rollBack();
-                    return $allocRes;
-                }
-            }
-
-            $sortOrder = 0;
-            foreach ($rows as $row) {
-                $componentMaterial = $this->entityManager->getRepository(MaterialItem::class)->find($row['material_id']);
-                if (!$componentMaterial) {
-                    continue;
-                }
-
-                $tracking = $row['tracking_type'] ?? 'bulk';
-                $qty = (int) $row['qty'];
-                $assignmentMode = ($tracking === 'serialized') ? 'on_issue' : 'bulk';
-
-                $comp = new MaterialComboComponent();
-                $comp->setParentMaterial($comboMaterial);
-                $comp->setComponentMaterial($componentMaterial);
-                $comp->setQty($qty);
-                $comp->setAssignmentMode($assignmentMode);
-                $comp->setComponentRole($componentMaterial->getName());
-                $comp->setSortOrder($sortOrder++);
-                $this->entityManager->persist($comp);
-            }
-
-            $componentMaterialsForPublicCode = [];
-            $componentBatchesForPublicCode = [];
-            foreach ($rows as $row) {
-                $componentMaterial = $this->entityManager->getRepository(MaterialItem::class)
-                    ->find($row['material_id']);
-                if (!$componentMaterial) {
-                    continue;
-                }
-                $componentMaterialsForPublicCode[$componentMaterial->getId()] = $componentMaterial;
-                $this->collectComponentBatchesFromLinkedContainer(
-                    $containerBatch,
-                    $componentMaterial,
-                    $componentBatchesForPublicCode,
-                );
-            }
-
-            $actorId = $this->getActorUserId();
-            if ($materialType === 'physical_combo') {
-                $this->ensureLinkedContainerBatchPublicCodes($containerBatch, $actorId);
-            }
-            $this->ensureComboComponentPublicCodes($componentMaterialsForPublicCode, $componentBatchesForPublicCode, $actorId);
-
-            $this->entityManager->flush();
-            $this->entityManager->commit();
-
-            return new JsonResponse($this->serializeMaterial($comboMaterial, true), 201);
+            return new JsonResponse($this->serializeMaterial($combo, true), 201);
+        } catch (MaterialComboCreateException $e) {
+            return new JsonResponse(['error' => $e->getMessage()], $e->statusCode);
         } catch (\Exception $e) {
-            $this->entityManager->rollBack();
             return new JsonResponse(['error' => 'Fehler: ' . $e->getMessage()], 500);
         }
     }
@@ -1189,518 +986,27 @@ class MaterialController extends AbstractController
     public function createComboManual(Request $request): JsonResponse
     {
         $data = json_decode($request->getContent(), true) ?? [];
-        $name = trim((string) ($data['name'] ?? ''));
         $departmentId = (string) ($data['department_id'] ?? '');
-        $materialType = $data['material_type'] ?? 'physical_combo';
-        $components = $data['components'] ?? [];
-
-        if (!$name || !$departmentId) {
-            return new JsonResponse(['error' => 'name und department_id sind erforderlich'], 400);
-        }
-        if (!in_array($materialType, ['physical_combo', 'virtual_combo'], true)) {
-            $materialType = 'physical_combo';
-        }
-        if (!is_array($components) || count($components) < 2) {
-            return new JsonResponse(['error' => 'Mindestens zwei Komponenten sind erforderlich'], 400);
-        }
-
-        $accessCheck = $this->assertCanManageMaterial($departmentId);
-        if ($accessCheck instanceof JsonResponse) {
-            return $accessCheck;
-        }
-        if ($denied = $this->storageSetup->deny($departmentId)) {
-            return $denied;
-        }
-
-        $department = $this->entityManager->getRepository(Department::class)->find($departmentId);
-        if (!$department) {
-            return new JsonResponse(['error' => 'Department nicht gefunden'], 404);
-        }
-
-        $isPhysicalCombo = $materialType === 'physical_combo';
-        if ($isPhysicalCombo) {
-            $hasContainer = !empty($data['initial_container_batch_id']);
-            $hasSlot = !empty($data['initial_rack_id']) && !empty($data['initial_slot_id']);
-            if (!$hasContainer && !$hasSlot) {
-                return new JsonResponse([
-                    'error' => 'Für physische Kombination: Gestell/Fach oder Kiste ist erforderlich',
-                ], 400);
-            }
-        }
-
-        $acquiredOnStr = $data['purchase_date'] ?? date('Y-m-d');
-        $acquiredOn = new \DateTime($acquiredOnStr);
-        $year = $acquiredOn->format('Y');
-
-        $supplier = null;
-        if (!empty($data['supplier_id'])) {
-            $supplier = $this->entityManager->getRepository(Address::class)->find((string) $data['supplier_id']);
-        }
-
-        $storageAddress = null;
-        if (!empty($data['storage_address_id'])) {
-            $storageAddress = $this->entityManager->getRepository(Address::class)->find((string) $data['storage_address_id']);
-        }
-
-        $category = null;
-        if (!empty($data['category_id'])) {
-            $category = $this->entityManager->getRepository(Category::class)->find((string) $data['category_id']);
-        }
-
         try {
-            $this->entityManager->beginTransaction();
-
-            $comboMaterial = new MaterialItem();
-            $comboMaterial->setDepartment($department);
-            $comboMaterial->setName($name);
-            $comboMaterial->setMaterialType($materialType);
-            $comboMaterial->setTrackingType('serialized');
-            $comboMaterial->setIsContainer(false);
-            $comboMaterial->setComboStatus('draft');
-            if ($category) {
-                $comboMaterial->setCategory($category);
+            $this->comboCreate->assertManualInput($data);
+            $accessCheck = $this->assertCanManageMaterial($departmentId);
+            if ($accessCheck instanceof JsonResponse) {
+                return $accessCheck;
             }
-            if ($storageAddress) {
-                $comboMaterial->setStorageAddress($storageAddress);
+            if ($denied = $this->storageSetup->deny($departmentId)) {
+                return $denied;
             }
 
-            $linkedContainerBatch = null;
-            if ($isPhysicalCombo && !empty($data['initial_container_batch_id'])) {
-                $linkedContainerBatch = $this->entityManager->getRepository(MaterialBatch::class)
-                    ->find((string) $data['initial_container_batch_id']);
-                if (!$linkedContainerBatch || $linkedContainerBatch->getMaterialItem()->getDepartmentId() !== $departmentId) {
-                    $this->entityManager->rollback();
+            $combo = $this->comboCreate->createManual($data, $this->getActorUserId());
 
-                    return new JsonResponse(['error' => 'initial_container_batch_id ist ungültig'], 400);
-                }
-            }
-
-            $this->entityManager->persist($comboMaterial);
-
-            $comboMainBatch = null;
-            if ($isPhysicalCombo) {
-                $comboMainBatch = new MaterialBatch();
-                $comboMainBatch->setMaterialItem($comboMaterial);
-                $comboMainBatch->setIsInitial(true);
-                $comboMainBatch->setBatchType('initial');
-                $comboMainBatch->setAcquiredOn($acquiredOn);
-                if ($supplier) {
-                    $comboMainBatch->setSupplier($supplier);
-                }
-                $this->stock->receive($comboMainBatch, 1);
-            }
-
-            $linkedContainerFromComponent = null;
-            $pendingLinkedContainerAllocations = [];
-            $componentMaterialsForPublicCode = [];
-            $componentBatchesForPublicCode = [];
-            $sortOrder = 0;
-            $virtualStockComponentCount = 0;
-            foreach ($components as $input) {
-                if (!is_array($input)) {
-                    continue;
-                }
-                $componentSource = (($input['component_source'] ?? null) === 'self_provided') ? 'self_provided' : 'stock';
-                if ($componentSource === 'self_provided' && $isPhysicalCombo) {
-                    $this->entityManager->rollback();
-
-                    return new JsonResponse([
-                        'error' => '«Selbst mitbringen» ist nur bei virtuellen Kombinationen erlaubt',
-                    ], 422);
-                }
-
-                if ($componentSource === 'self_provided') {
-                    $compName = trim((string) ($input['name'] ?? ''));
-                    if ($compName === '') {
-                        $this->entityManager->rollback();
-
-                        return new JsonResponse(['error' => 'Selbst-mitbringen-Teil benötigt einen Namen'], 422);
-                    }
-                    $qty = max(1, (int) ($input['qty'] ?? 1));
-                    $componentMaterial = new MaterialItem();
-                    $componentMaterial->setDepartment($department);
-                    $componentMaterial->setName($compName);
-                    $componentMaterial->setMaterialType('physical');
-                    $componentMaterial->setTrackingType('bulk');
-                    if ($category) {
-                        $componentMaterial->setCategory($category);
-                    }
-                    if ($storageAddress) {
-                        $componentMaterial->setStorageAddress($storageAddress);
-                    }
-                    $this->entityManager->persist($componentMaterial);
-
-                    $comp = new MaterialComboComponent();
-                    $comp->setParentMaterial($comboMaterial);
-                    $comp->setComponentMaterial($componentMaterial);
-                    $comp->setQty($qty);
-                    $comp->setAssignmentMode('bulk');
-                    $comp->setComponentRole($compName);
-                    $comp->setComponentSource('self_provided');
-                    $comp->setSortOrder($sortOrder++);
-                    $this->entityManager->persist($comp);
-
-                    $componentMaterialsForPublicCode[$componentMaterial->getId()] = $componentMaterial;
-
-                    continue;
-                }
-
-                $virtualStockComponentCount++;
-
-                $materialId = trim((string) ($input['material_id'] ?? ''));
-                $mode = ($input['mode'] ?? 'existing') === 'new' ? 'new' : 'existing';
-                $isLinkedContainer = !empty($input['is_linked_container']);
-
-                if ($materialId === '') {
-                    if ($mode !== 'new') {
-                        $this->entityManager->rollback();
-
-                        return new JsonResponse([
-                            'error' => 'Komponente im Modus «Aus Lager» benötigt material_id',
-                        ], 422);
-                    }
-                    $compName = trim((string) ($input['name'] ?? ''));
-                    if ($compName === '') {
-                        $this->entityManager->rollback();
-
-                        return new JsonResponse(['error' => 'Neue Komponente benötigt name'], 422);
-                    }
-                    $tracking = ($input['tracking_type'] ?? 'serialized') === 'serialized' ? 'serialized' : 'bulk';
-                    $componentMaterial = new MaterialItem();
-                    $componentMaterial->setDepartment($department);
-                    $componentMaterial->setName($compName);
-                    $componentMaterial->setMaterialType('physical');
-                    $componentMaterial->setTrackingType($tracking);
-                    if ($isLinkedContainer) {
-                        $componentMaterial->setIsContainer(true);
-                    }
-                    if ($category) {
-                        $componentMaterial->setCategory($category);
-                    }
-                    if ($storageAddress) {
-                        $componentMaterial->setStorageAddress($storageAddress);
-                    }
-                    $this->entityManager->persist($componentMaterial);
-                } else {
-                    $componentMaterial = $this->entityManager->getRepository(MaterialItem::class)->find($materialId);
-                    if (
-                        !$componentMaterial
-                        || $componentMaterial->getDepartmentId() !== $departmentId
-                        || $componentMaterial->getDeletedAt() !== null
-                        || $componentMaterial->getMaterialType() !== 'physical'
-                    ) {
-                        $this->entityManager->rollback();
-
-                        return new JsonResponse([
-                            'error' => sprintf('Komponente "%s" ist ungültig oder kein physischer Artikel', $materialId),
-                        ], 422);
-                    }
-
-                    $tracking = $componentMaterial->getTrackingType() ?? 'bulk';
-                    if ($isLinkedContainer && !$componentMaterial->getIsContainer()) {
-                        $componentMaterial->setIsContainer(true);
-                    }
-                }
-                $componentBatch = null;
-                $qty = max(1, (int) ($input['qty'] ?? 1));
-
-                if ($isPhysicalCombo) {
-                    if ($mode === 'new') {
-                        if ($tracking === 'serialized') {
-                            $serialNumber = trim((string) ($input['serial_number'] ?? ''));
-                            if ($serialNumber === '') {
-                                $this->entityManager->rollback();
-
-                                return new JsonResponse([
-                                    'error' => sprintf(
-                                        'Komponente "%s": Seriennummer ist erforderlich (Neukauf)',
-                                        $componentMaterial->getName(),
-                                    ),
-                                ], 422);
-                            }
-                            $componentBatch = new MaterialBatch();
-                            $componentBatch->setMaterialItem($componentMaterial);
-                            $componentBatch->setIsInitial(false);
-                            $componentBatch->setBatchType('purchase');
-                            $componentBatch->setSerialNumber($serialNumber);
-                            $componentBatch->setAcquiredOn($acquiredOn);
-                            if (isset($input['unit_price']) && $input['unit_price'] !== '') {
-                                $componentBatch->setUnitValue((string) $input['unit_price']);
-                            }
-                            if ($supplier) {
-                                $componentBatch->setSupplier($supplier);
-                            }
-                            $this->stock->receive($componentBatch, 1);
-                            $qty = 1;
-                        } else {
-                            $qty = max(1, (int) ($input['qty'] ?? 1));
-                            $componentBatch = new MaterialBatch();
-                            $componentBatch->setMaterialItem($componentMaterial);
-                            $componentBatch->setIsInitial(false);
-                            $componentBatch->setBatchType('purchase');
-                            $componentBatch->setAcquiredOn($acquiredOn);
-                            if (isset($input['unit_price']) && $input['unit_price'] !== '') {
-                                $componentBatch->setUnitValue((string) $input['unit_price']);
-                            }
-                            if ($supplier) {
-                                $componentBatch->setSupplier($supplier);
-                            }
-                            $this->stock->receive($componentBatch, $qty);
-                        }
-                    } elseif ($tracking === 'serialized') {
-                        $batchId = trim((string) ($input['batch_id'] ?? ''));
-                        if ($batchId === '') {
-                            $this->entityManager->rollback();
-
-                            return new JsonResponse([
-                                'error' => sprintf(
-                                    'Komponente "%s": Seriennummer aus Lager wählen',
-                                    $componentMaterial->getName(),
-                                ),
-                            ], 422);
-                        }
-                        $componentBatch = $this->entityManager->getRepository(MaterialBatch::class)->find($batchId);
-                        if (!$componentBatch || $componentBatch->getMaterialItemId() !== $componentMaterial->getId()) {
-                            $this->entityManager->rollback();
-
-                            return new JsonResponse([
-                                'error' => sprintf('Komponente "%s": Batch ungültig', $componentMaterial->getName()),
-                            ], 422);
-                        }
-                        $qty = 1;
-                    } else {
-                        $qty = max(1, (int) ($input['qty'] ?? 1));
-                    }
-                } else {
-                    $qty = max(1, (int) ($input['qty'] ?? 1));
-                }
-
-                $assignmentMode = 'bulk';
-                if ($tracking === 'serialized') {
-                    $assignmentMode = $isPhysicalCombo ? 'fixed' : 'on_issue';
-                }
-
-                $comp = new MaterialComboComponent();
-                $comp->setParentMaterial($comboMaterial);
-                $comp->setComponentMaterial($componentMaterial);
-                $comp->setQty($qty);
-                $comp->setAssignmentMode($assignmentMode);
-                $comp->setComponentRole($componentMaterial->getName());
-                $comp->setComponentSource('stock');
-                $comp->setSortOrder($sortOrder++);
-                if ($componentBatch) {
-                    $comp->setComponentBatch($componentBatch);
-                }
-                $this->entityManager->persist($comp);
-
-                $componentMaterialsForPublicCode[$componentMaterial->getId()] = $componentMaterial;
-                if ($componentBatch) {
-                    $componentBatchesForPublicCode[$componentBatch->getId()] = $componentBatch;
-                }
-
-                if ($isLinkedContainer) {
-                    if ($linkedContainerFromComponent !== null) {
-                        $this->entityManager->rollback();
-
-                        return new JsonResponse([
-                            'error' => 'Nur ein Artikel kann als Referenz-Sack/Kiste der Kombination markiert werden',
-                        ], 422);
-                    }
-                    if ($componentBatch) {
-                        $componentBatch->setIsContainer(true);
-                        $linkedContainerFromComponent = $componentBatch;
-                    } elseif ($mode === 'existing') {
-                        $this->entityManager->rollback();
-
-                        return new JsonResponse([
-                            'error' => sprintf(
-                                'Komponente "%s": Referenz-Sack/Kiste benötigt eine Seriennummer aus dem Lager',
-                                $componentMaterial->getName(),
-                            ),
-                        ], 422);
-                    } else {
-                        $this->entityManager->rollback();
-
-                        return new JsonResponse([
-                            'error' => sprintf(
-                                'Komponente "%s": Referenz-Sack/Kiste konnte nicht erstellt werden',
-                                $componentMaterial->getName(),
-                            ),
-                        ], 422);
-                    }
-                } elseif ($isPhysicalCombo) {
-                    $pendingLinkedContainerAllocations[] = [
-                        'componentBatch' => $componentBatch,
-                        'componentMaterial' => $componentMaterial,
-                        'mode' => $mode,
-                        'qty' => $qty,
-                    ];
-                }
-            }
-
-            if (!$isPhysicalCombo && $virtualStockComponentCount < 1) {
-                $this->entityManager->rollback();
-
-                return new JsonResponse([
-                    'error' => 'Mindestens ein Teil aus dem Lager ist erforderlich',
-                ], 422);
-            }
-
-            $effectiveLinkedContainerBatch = $linkedContainerFromComponent ?? $linkedContainerBatch;
-            if ($effectiveLinkedContainerBatch) {
-                $comboMaterial->setLinkedContainerBatch($effectiveLinkedContainerBatch);
-            }
-
-            if ($isPhysicalCombo && $comboMainBatch) {
-                if ($linkedContainerFromComponent) {
-                    $rackId = isset($data['initial_rack_id']) && $data['initial_rack_id'] !== ''
-                        ? (string) $data['initial_rack_id']
-                        : null;
-                    $slotId = isset($data['initial_slot_id']) && $data['initial_slot_id'] !== ''
-                        ? (string) $data['initial_slot_id']
-                        : null;
-                    if (!$rackId || !$slotId) {
-                        $this->entityManager->rollback();
-
-                        return new JsonResponse([
-                            'error' => 'Für neuen Referenz-Sack/Kiste: Gestell und Fach sind erforderlich',
-                        ], 400);
-                    }
-                    $rack = $this->entityManager->getRepository(StorageRack::class)->find($rackId);
-                    $slot = $this->entityManager->getRepository(StorageSlot::class)->find($slotId);
-                    if (!$rack || $rack->getDepartmentId() !== $departmentId) {
-                        $this->entityManager->rollback();
-
-                        return new JsonResponse(['error' => 'initial_rack_id ist ungültig'], 400);
-                    }
-                    if (!$slot || $slot->getRack()->getDepartmentId() !== $departmentId) {
-                        $this->entityManager->rollback();
-
-                        return new JsonResponse(['error' => 'initial_slot_id ist ungültig'], 400);
-                    }
-                    $linkedContainerFromComponent->setRack($rack);
-                    $linkedContainerFromComponent->setSlot($slot);
-                    $this->allocateBatchQtyToContainer(
-                        $comboMainBatch,
-                        $linkedContainerFromComponent,
-                        1,
-                        $departmentId,
-                    );
-                } else {
-                    $allocRes = $this->allocateInitialPhysicalComboBatch($comboMainBatch, $departmentId, $data);
-                    if ($allocRes instanceof JsonResponse) {
-                        $this->entityManager->rollback();
-
-                        return $allocRes;
-                    }
-                }
-            }
-
-            if ($isPhysicalCombo && $effectiveLinkedContainerBatch) {
-                $this->stock->lockItems(array_map(static fn (array $p): ?string => $p['componentMaterial']->getId(), $pendingLinkedContainerAllocations));
-                foreach ($pendingLinkedContainerAllocations as $pending) {
-                    $componentBatch = $pending['componentBatch'];
-                    $componentMaterial = $pending['componentMaterial'];
-                    $mode = $pending['mode'];
-                    $qty = $pending['qty'];
-                    if ($componentBatch) {
-                        $this->allocateBatchQtyToContainer(
-                            $componentBatch,
-                            $effectiveLinkedContainerBatch,
-                            $componentBatch->getQty(),
-                            $departmentId,
-                        );
-                    } elseif ($mode === 'existing') {
-                        $this->allocateComponentStockToLinkedContainer(
-                            $componentMaterial,
-                            $effectiveLinkedContainerBatch,
-                            $qty,
-                            $departmentId,
-                        );
-                        $this->collectComponentBatchesFromLinkedContainer(
-                            $effectiveLinkedContainerBatch,
-                            $componentMaterial,
-                            $componentBatchesForPublicCode,
-                        );
-                    }
-                }
-            }
-
-            $actorId = $this->getActorUserId();
-            if ($effectiveLinkedContainerBatch) {
-                $this->ensureLinkedContainerBatchPublicCodes($effectiveLinkedContainerBatch, $actorId);
-            } elseif ($isPhysicalCombo) {
-                $this->publicCodeService->ensureMaterialPublicCode($comboMaterial, $actorId);
-                if ($comboMainBatch && !$this->shouldSkipBatchPublicCode($comboMaterial, $comboMainBatch)) {
-                    $this->publicCodeService->ensureBatchPublicCode($comboMainBatch, $actorId);
-                }
-            }
-            $this->ensureComboComponentPublicCodes($componentMaterialsForPublicCode, $componentBatchesForPublicCode, $actorId);
-
-            $this->entityManager->flush();
-            $this->entityManager->commit();
-
-            return new JsonResponse($this->serializeMaterial($comboMaterial, true), 201);
+            return new JsonResponse($this->serializeMaterial($combo, true), 201);
+        } catch (MaterialComboCreateException $e) {
+            return new JsonResponse(['error' => $e->getMessage()], $e->statusCode);
         } catch (\RuntimeException $e) {
-            if ($this->entityManager->getConnection()->isTransactionActive()) {
-                $this->entityManager->rollback();
-            }
-
             return new JsonResponse(['error' => $e->getMessage()], 400);
         } catch (\Exception $e) {
-            if ($this->entityManager->getConnection()->isTransactionActive()) {
-                $this->entityManager->rollback();
-            }
-
             return new JsonResponse(['error' => 'Fehler: ' . $e->getMessage()], 500);
         }
-    }
-
-    /**
-     * Physische Kombi: initialen Batch im Gestell/Fach oder in einer Kiste verorten.
-     *
-     * @return JsonResponse|null null bei Erfolg
-     */
-    private function allocateInitialPhysicalComboBatch(MaterialBatch $batch, string $departmentId, array $data): ?JsonResponse
-    {
-        $containerBatchId = !empty($data['initial_container_batch_id']) ? (string) $data['initial_container_batch_id'] : null;
-        $rackId = isset($data['initial_rack_id']) && $data['initial_rack_id'] !== '' ? (string) $data['initial_rack_id'] : null;
-        $slotId = isset($data['initial_slot_id']) && $data['initial_slot_id'] !== '' ? (string) $data['initial_slot_id'] : null;
-
-        if ($containerBatchId) {
-            $containerBatch = $this->entityManager->getRepository(MaterialBatch::class)->find($containerBatchId);
-            if (!$containerBatch || $containerBatch->getMaterialItem()->getDepartmentId() !== $departmentId) {
-                return new JsonResponse(['error' => 'initial_container_batch_id ist ungültig'], 400);
-            }
-            $allocation = new BatchStorageAllocation();
-            $allocation->setBatch($batch);
-            $allocation->setContainerBatch($containerBatch);
-            $allocation->setQty(1);
-            $allocation->setDepartmentId($departmentId);
-            $batch->addAllocation($allocation);
-            $this->entityManager->persist($allocation);
-
-            return null;
-        }
-
-        if ($rackId && $slotId) {
-            $rack = $this->entityManager->getRepository(StorageRack::class)->find($rackId);
-            $slot = $this->entityManager->getRepository(StorageSlot::class)->find($slotId);
-            if (!$rack || $rack->getDepartmentId() !== $departmentId) {
-                return new JsonResponse(['error' => 'initial_rack_id ist ungültig'], 400);
-            }
-            if (!$slot || $slot->getRack()->getDepartmentId() !== $departmentId) {
-                return new JsonResponse(['error' => 'initial_slot_id ist ungültig'], 400);
-            }
-            $batch->setRack($rack);
-            $batch->setSlot($slot);
-
-            return null;
-        }
-
-        return new JsonResponse([
-            'error' => 'Für physische Kombination: Gestell/Fach oder Kiste (initial_rack_id + initial_slot_id bzw. initial_container_batch_id) ist erforderlich',
-        ], 400);
     }
 
     /**
@@ -2300,7 +1606,7 @@ class MaterialController extends AbstractController
 
             $this->stock->receive($batch, (int)$data['qty']);
             $this->assignScannedLabel($batch, $data);
-            if (!$this->shouldSkipBatchPublicCode($material, $batch)) {
+            if (!$this->comboPublicCodes->shouldSkipBatch($material, $batch)) {
                 $this->publicCodeService->ensureMaterialPublicCode($material, $this->getActorUserId());
                 $this->publicCodeService->ensureBatchPublicCode($batch, $this->getActorUserId());
             }
@@ -2604,7 +1910,7 @@ class MaterialController extends AbstractController
                 ], $batch->getId());
 
                 $this->assignScannedLabel($batch, $entry);
-                if (!$this->shouldSkipBatchPublicCode($material, $batch)) {
+                if (!$this->comboPublicCodes->shouldSkipBatch($material, $batch)) {
                     $this->publicCodeService->ensureMaterialPublicCode($material, $this->getActorUserId());
                     $this->publicCodeService->ensureBatchPublicCode($batch, $this->getActorUserId());
                 }
@@ -2802,7 +2108,7 @@ class MaterialController extends AbstractController
                 $batch->setIsContainer((bool) $data['is_container']);
             }
 
-            if (!$this->shouldSkipBatchPublicCode($material, $batch)) {
+            if (!$this->comboPublicCodes->shouldSkipBatch($material, $batch)) {
                 $this->publicCodeService->ensureMaterialPublicCode($material, $this->getActorUserId());
                 $this->publicCodeService->ensureBatchPublicCode($batch, $this->getActorUserId());
             }
@@ -3811,7 +3117,7 @@ class MaterialController extends AbstractController
                 if (!$containerBatch) {
                     throw new \RuntimeException('Verknüpfte Kiste nicht gefunden');
                 }
-                $firstMovedBatchId = $this->allocateComponentStockToLinkedContainer(
+                $firstMovedBatchId = $this->comboLinkedContainerAllocator->allocateComponentStockToLinkedContainer(
                     $componentMaterial,
                     $containerBatch,
                     $comp->getQty(),
@@ -3920,7 +3226,7 @@ class MaterialController extends AbstractController
                 $refBatch->setIsContainer(true);
                 $comp->setQty(1);
                 $parentMaterial->setLinkedContainerBatch($refBatch);
-                $this->ensureLinkedContainerBatchPublicCodes($refBatch, $this->getActorUserId());
+                $this->comboPublicCodes->ensureForLinkedContainer($refBatch, $this->getActorUserId());
                 $allocateToContainer = false;
             }
 
@@ -3936,7 +3242,7 @@ class MaterialController extends AbstractController
                 if (!$containerBatch) {
                     throw new \RuntimeException('Verknüpfte Kiste nicht gefunden');
                 }
-                $this->allocateComponentStockToLinkedContainer(
+                $this->comboLinkedContainerAllocator->allocateComponentStockToLinkedContainer(
                     $comp->getComponentMaterial(),
                     $containerBatch,
                     $qtyDelta,
@@ -3997,7 +3303,7 @@ class MaterialController extends AbstractController
                 $containerBatch = $this->entityManager->getRepository(MaterialBatch::class)
                     ->find($parentMaterial->getLinkedContainerBatchId());
                 if ($containerBatch) {
-                    $qtyInContainer = $this->getQtyInContainer(
+                    $qtyInContainer = $this->comboLinkedContainerAllocator->getQtyInContainer(
                         $comp->getComponentMaterialId(),
                         $containerBatch->getId(),
                     );
@@ -4008,7 +3314,7 @@ class MaterialController extends AbstractController
                         if ($toContainerBatchId === $containerBatch->getId()) {
                             throw new \RuntimeException('Ziel-Kiste darf nicht die verknüpfte Quell-Kiste sein.');
                         }
-                        $this->deallocateComponentStockFromLinkedContainer(
+                        $this->comboLinkedContainerAllocator->deallocateComponentStockFromLinkedContainer(
                             $comp->getComponentMaterial(),
                             $containerBatch,
                             $comp->getQty(),
@@ -5314,421 +4620,6 @@ class MaterialController extends AbstractController
         return ['totals' => $totals, 'by_material' => $byMaterial, 'missing_parts' => $parts['missing'], 'parts_in_repair' => $parts['pool']];
     }
 
-    /**
-     * Lagert freien Bestand (nicht in einer Kiste) in die verknüpfte Referenz-Kiste der physischen Kombi.
-     *
-     * @return string|null Erste bewegte batch_id (für optionale Charge-Zuweisung)
-     */
-    private function getQtyInContainer(string $materialItemId, string $containerBatchId): int
-    {
-        $conn = $this->entityManager->getConnection();
-        $sql = "
-            SELECT COALESCE(SUM(a.qty), 0) AS qty
-            FROM batch_storage_allocation a
-            INNER JOIN material_batch b ON a.batch_id = b.id
-            WHERE b.material_item_id = :materialId
-              AND b.status = 'active'
-              AND a.container_batch_id = :containerId
-        ";
-
-        return (int) $conn->executeQuery($sql, [
-            'materialId' => $materialItemId,
-            'containerId' => $containerBatchId,
-        ])->fetchOne();
-    }
-
-    private function allocateBatchQtyToContainer(
-        MaterialBatch $batch,
-        MaterialBatch $containerBatch,
-        int $qty,
-        string $departmentId,
-    ): void {
-        if ($qty <= 0) {
-            return;
-        }
-        $allocation = new BatchStorageAllocation();
-        $allocation->setBatch($batch);
-        $allocation->setContainerBatch($containerBatch);
-        $allocation->setQty($qty);
-        $allocation->setDepartmentId($departmentId);
-        $batch->addAllocation($allocation);
-        $this->entityManager->persist($allocation);
-    }
-
-    private function allocateComponentStockToLinkedContainer(
-        MaterialItem $componentMaterial,
-        MaterialBatch $containerBatch,
-        int $qtyNeeded,
-        string $departmentId,
-    ): ?string {
-        if ($qtyNeeded <= 0) {
-            return null;
-        }
-        if ($containerBatch->getRackId() === null) {
-            throw new \RuntimeException('Die verknüpfte Kiste hat keinen Lagerplatz – zuerst Kiste einlagern');
-        }
-
-        $this->stock->lockItems([$componentMaterial->getId()]);
-        $containerId = $containerBatch->getId();
-        $alreadyInContainer = $this->getQtyInContainer($componentMaterial->getId(), $containerId);
-        $remaining = max(0, $qtyNeeded - $alreadyInContainer);
-        if ($remaining === 0) {
-            return null;
-        }
-
-        $firstBatchId = null;
-
-        $batches = $this->entityManager->getRepository(MaterialBatch::class)
-            ->createQueryBuilder('b')
-            ->where('b.materialItemId = :materialId')
-            ->andWhere('b.status = :status')
-            ->andWhere('b.qty > 0')
-            ->setParameter('materialId', $componentMaterial->getId())
-            ->setParameter('status', 'active')
-            ->orderBy('b.acquiredOn', 'ASC')
-            ->addOrderBy('b.id', 'ASC')
-            ->getQuery()
-            ->getResult();
-
-        foreach ($batches as $batch) {
-            if ($remaining <= 0) {
-                break;
-            }
-            $moved = $this->moveLooseStockFromBatchToContainer($batch, $containerBatch, $remaining, $departmentId);
-            if ($moved > 0 && $firstBatchId === null) {
-                $firstBatchId = $batch->getId();
-            }
-            $remaining -= $moved;
-        }
-
-        if ($remaining > 0) {
-            $remaining -= $this->moveStockFromOtherContainersToContainer(
-                $componentMaterial,
-                $containerBatch,
-                $remaining,
-                $departmentId,
-            );
-        }
-
-        if ($remaining > 0) {
-            $bookedNow = $qtyNeeded - $alreadyInContainer - $remaining;
-            throw new \RuntimeException(
-                'Es konnten nur ' . $bookedNow . ' von ' . $qtyNeeded . ' Stk. in die verknüpfte Kiste gebucht werden'
-                . ($alreadyInContainer > 0 ? ' (' . $alreadyInContainer . ' lagen bereits in der Kiste)' : '')
-                . '. Fehlend: ' . $remaining . ' Stk. – Bestand zuerst ins Lager buchen oder aus anderem Fach/Kiste verschieben.'
-            );
-        }
-
-        return $firstBatchId;
-    }
-
-    /**
-     * Umbuchen aus anderen Kisten in die Ziel-Kiste (wenn kein loses Regal-Fach-Bestand reicht).
-     */
-    private function moveStockFromOtherContainersToContainer(
-        MaterialItem $componentMaterial,
-        MaterialBatch $containerBatch,
-        int $maxQty,
-        string $departmentId,
-    ): int {
-        if ($maxQty <= 0) {
-            return 0;
-        }
-
-        $targetId = $containerBatch->getId();
-        $moved = 0;
-        $material = $componentMaterial;
-
-        $batches = $this->entityManager->getRepository(MaterialBatch::class)
-            ->createQueryBuilder('b')
-            ->where('b.materialItemId = :materialId')
-            ->andWhere('b.status = :status')
-            ->andWhere('b.qty > 0')
-            ->setParameter('materialId', $componentMaterial->getId())
-            ->setParameter('status', 'active')
-            ->orderBy('b.acquiredOn', 'ASC')
-            ->addOrderBy('b.id', 'ASC')
-            ->getQuery()
-            ->getResult();
-
-        foreach ($batches as $batch) {
-            if ($moved >= $maxQty) {
-                break;
-            }
-            foreach ($batch->getAllocations() as $fromAlloc) {
-                if ($moved >= $maxQty) {
-                    break;
-                }
-                $sourceContainerId = $fromAlloc->getContainerBatchId();
-                if (!$sourceContainerId || $sourceContainerId === $targetId) {
-                    continue;
-                }
-                $take = min($fromAlloc->getQty(), $maxQty - $moved);
-                $this->transferAllocationQtyToContainer($fromAlloc, $containerBatch, $take, $material, $batch);
-                $moved += $take;
-            }
-        }
-
-        return $moved;
-    }
-
-    /**
-     * Verschiebt Menge aus «losem» Lager (rack/slot, nicht in Kiste) in die Ziel-Kiste.
-     */
-    private function moveLooseStockFromBatchToContainer(
-        MaterialBatch $batch,
-        MaterialBatch $containerBatch,
-        int $maxQty,
-        string $departmentId,
-    ): int {
-        if ($maxQty <= 0 || $batch->getStatus() !== 'active') {
-            return 0;
-        }
-
-        $moved = 0;
-        $material = $batch->getMaterialItem();
-        $allocations = $batch->getAllocations();
-        $containerId = $containerBatch->getId();
-
-        if ($allocations->count() > 0) {
-            foreach ($allocations as $fromAlloc) {
-                if ($moved >= $maxQty) {
-                    break;
-                }
-                if ($fromAlloc->getContainerBatchId() !== null) {
-                    continue;
-                }
-                $take = min($fromAlloc->getQty(), $maxQty - $moved);
-                $this->transferAllocationQtyToContainer($fromAlloc, $containerBatch, $take, $material, $batch);
-                $moved += $take;
-            }
-
-            return $moved;
-        }
-
-        if ($batch->getRackId() === null) {
-            return 0;
-        }
-
-        $take = min($batch->getQty(), $maxQty);
-        $fromRack = $batch->getRack();
-        $fromSlot = $batch->getSlot();
-        $remainQty = $batch->getQty() - $take;
-
-        if ($remainQty > 0) {
-            $allocStay = new BatchStorageAllocation();
-            $allocStay->setBatch($batch);
-            $allocStay->setRack($fromRack);
-            $allocStay->setSlot($fromSlot);
-            $allocStay->setQty($remainQty);
-            $allocStay->setDepartmentId($departmentId);
-            $batch->addAllocation($allocStay);
-            $this->entityManager->persist($allocStay);
-        }
-
-        $allocNew = new BatchStorageAllocation();
-        $allocNew->setBatch($batch);
-        $allocNew->setContainerBatch($containerBatch);
-        $allocNew->setRack(null);
-        $allocNew->setSlot(null);
-        $allocNew->setQty($take);
-        $allocNew->setDepartmentId($departmentId);
-        $batch->addAllocation($allocNew);
-        $this->entityManager->persist($allocNew);
-
-        $batch->setRack(null);
-        $batch->setSlot(null);
-
-        return $take;
-    }
-
-    /**
-     * Entfernt Komponenten-Bestand aus der verknüpften Kiste (max. Stücklisten-Menge) ins gewählte Ziel.
-     */
-    private function deallocateComponentStockFromLinkedContainer(
-        MaterialItem $componentMaterial,
-        MaterialBatch $sourceContainerBatch,
-        int $qtyLimit,
-        string $departmentId,
-        ?string $toContainerBatchId,
-        ?string $toRackId,
-        ?string $toSlotId,
-    ): void {
-        if ($qtyLimit <= 0) {
-            return;
-        }
-
-        $this->stock->lockItems([$componentMaterial->getId()]);
-        $containerId = $sourceContainerBatch->getId();
-        $remaining = $qtyLimit;
-        $material = $componentMaterial;
-
-        $toContainerBatch = null;
-        $toRack = null;
-        $toSlot = null;
-
-        if ($toContainerBatchId !== null) {
-            $toContainerBatch = $this->entityManager->getRepository(MaterialBatch::class)->find($toContainerBatchId);
-            if (!$toContainerBatch || !$toContainerBatch->getMaterialItem() || $toContainerBatch->getMaterialItem()->getDepartmentId() !== $departmentId) {
-                throw new \RuntimeException('Ziel-Kiste ungültig oder gehört nicht zum Material-Department');
-            }
-            if ($toContainerBatch->getRackId() === null) {
-                throw new \RuntimeException('Ziel-Kiste hat keinen Lagerplatz');
-            }
-        } else {
-            if ($toRackId === null || $toRackId === '') {
-                throw new \RuntimeException('Ziel-Regal ist erforderlich');
-            }
-            $toRack = $this->entityManager->getRepository(StorageRack::class)->find($toRackId);
-            if (!$toRack || $toRack->getDepartmentId() !== $departmentId) {
-                throw new \RuntimeException('Ziel-Gestell ungültig oder gehört nicht zum Material-Department');
-            }
-            if ($toSlotId !== null && $toSlotId !== '') {
-                $toSlot = $this->entityManager->getRepository(StorageSlot::class)->find($toSlotId);
-                if (!$toSlot || $toSlot->getRackId() !== $toRackId) {
-                    throw new \RuntimeException('Ziel-Platz ungültig oder gehört nicht zum Gestell');
-                }
-            }
-        }
-
-        $batches = $this->entityManager->getRepository(MaterialBatch::class)
-            ->createQueryBuilder('b')
-            ->where('b.materialItemId = :materialId')
-            ->andWhere('b.status = :status')
-            ->andWhere('b.qty > 0')
-            ->setParameter('materialId', $componentMaterial->getId())
-            ->setParameter('status', 'active')
-            ->orderBy('b.acquiredOn', 'ASC')
-            ->addOrderBy('b.id', 'ASC')
-            ->getQuery()
-            ->getResult();
-
-        foreach ($batches as $batch) {
-            if ($remaining <= 0) {
-                break;
-            }
-            foreach ($batch->getAllocations() as $fromAlloc) {
-                if ($remaining <= 0) {
-                    break;
-                }
-                if ($fromAlloc->getContainerBatchId() !== $containerId) {
-                    continue;
-                }
-                $take = min($fromAlloc->getQty(), $remaining);
-                if ($toContainerBatch !== null) {
-                    $this->transferAllocationQtyToContainer($fromAlloc, $toContainerBatch, $take, $material, $batch);
-                } else {
-                    $this->transferAllocationQtyFromContainerToRack($fromAlloc, $toRack, $toSlot, $take, $material, $batch);
-                }
-                $remaining -= $take;
-            }
-        }
-    }
-
-    private function transferAllocationQtyFromContainerToRack(
-        BatchStorageAllocation $fromAlloc,
-        StorageRack $rack,
-        ?StorageSlot $slot,
-        int $moveQty,
-        MaterialItem $material,
-        MaterialBatch $batch,
-    ): void {
-        if ($moveQty <= 0) {
-            return;
-        }
-
-        $sourceQty = $fromAlloc->getQty();
-        if ($moveQty > $sourceQty) {
-            throw new \RuntimeException('Interner Fehler: Menge grösser als Kisten-Allokation');
-        }
-
-        $rackId = $rack->getId();
-        $slotId = $slot?->getId();
-
-        $fromAlloc->setQty($sourceQty - $moveQty);
-        if ($fromAlloc->getQty() <= 0) {
-            $batch->removeAllocation($fromAlloc);
-            $this->entityManager->remove($fromAlloc);
-        }
-
-        $existingLoose = null;
-        foreach ($batch->getAllocations() as $a) {
-            if ($a->getContainerBatchId() !== null) {
-                continue;
-            }
-            if ($a->getEffectiveRackId() === $rackId && ($a->getEffectiveSlotId() ?? '') === ($slotId ?? '')) {
-                $existingLoose = $a;
-                break;
-            }
-        }
-
-        if ($existingLoose) {
-            $existingLoose->setQty($existingLoose->getQty() + $moveQty);
-        } else {
-            $newAlloc = new BatchStorageAllocation();
-            $newAlloc->setBatch($batch);
-            $newAlloc->setContainerBatch(null);
-            $newAlloc->setRack($rack);
-            $newAlloc->setSlot($slot);
-            $newAlloc->setQty($moveQty);
-            $newAlloc->setDepartmentId($material->getDepartmentId());
-            $batch->addAllocation($newAlloc);
-            $this->entityManager->persist($newAlloc);
-        }
-    }
-
-    private function transferAllocationQtyToContainer(
-        BatchStorageAllocation $fromAlloc,
-        MaterialBatch $containerBatch,
-        int $moveQty,
-        MaterialItem $material,
-        MaterialBatch $batch,
-    ): void {
-        if ($moveQty <= 0) {
-            return;
-        }
-
-        $containerId = $containerBatch->getId();
-        $sourceQty = $fromAlloc->getQty();
-        if ($moveQty > $sourceQty) {
-            throw new \RuntimeException('Interner Fehler: Menge grösser als Allokation');
-        }
-
-        $fromAlloc->setQty($sourceQty - $moveQty);
-        if ($fromAlloc->getQty() <= 0) {
-            $batch->removeAllocation($fromAlloc);
-            $this->entityManager->remove($fromAlloc);
-        }
-
-        $existingTarget = null;
-        foreach ($batch->getAllocations() as $a) {
-            if ($a->getContainerBatchId() !== null && $a->getContainerBatchId() === $containerId) {
-                $existingTarget = $a;
-                break;
-            }
-        }
-
-        if ($existingTarget) {
-            $existingTarget->setQty($existingTarget->getQty() + $moveQty);
-        } else {
-            $newAlloc = new BatchStorageAllocation();
-            $newAlloc->setBatch($batch);
-            $newAlloc->setContainerBatch($containerBatch);
-            $newAlloc->setRack(null);
-            $newAlloc->setSlot(null);
-            $newAlloc->setQty($moveQty);
-            $newAlloc->setDepartmentId($material->getDepartmentId());
-            $batch->addAllocation($newAlloc);
-            $this->entityManager->persist($newAlloc);
-        }
-    }
-
-    /**
-     * Lädt offene Verlustmeldungen (Issue Reports vom Typ "loss") pro Material.
-     *
-     * Gibt ein Array zurück:
-     * [material_item_id => ['count' => int, 'qty' => int]]
-     */
     private function getOpenLossReportBreakdown(string $departmentId): array
     {
         $conn = $this->entityManager->getConnection();
@@ -5815,12 +4706,12 @@ class MaterialController extends AbstractController
         if ($material->getMaterialType() === 'physical_combo' && $material->getLinkedContainerBatchId()) {
             $linkedBatch = $material->getLinkedContainerBatch();
             if ($linkedBatch !== null) {
-                $this->ensureLinkedContainerBatchPublicCodes($linkedBatch, $actorUserId);
+                $this->comboPublicCodes->ensureForLinkedContainer($linkedBatch, $actorUserId);
             }
         } elseif ($material->getMaterialType() !== 'virtual_combo') {
             $this->publicCodeService->ensureMaterialPublicCode($material, $actorUserId);
             foreach ($material->getBatches() as $batch) {
-                if ($this->shouldSkipBatchPublicCode($material, $batch)) {
+                if ($this->comboPublicCodes->shouldSkipBatch($material, $batch)) {
                     continue;
                 }
                 $this->publicCodeService->ensureBatchPublicCode($batch, $actorUserId);
@@ -5829,27 +4720,6 @@ class MaterialController extends AbstractController
 
         if (in_array($material->getMaterialType(), ['physical_combo', 'virtual_combo'], true)) {
             $this->ensurePublicCodesForComboComponents($material, $actorUserId);
-        }
-    }
-
-    /**
-     * @param array<string, MaterialItem> $componentMaterials
-     * @param array<string, MaterialBatch> $componentBatches
-     */
-    private function ensureComboComponentPublicCodes(
-        array $componentMaterials,
-        array $componentBatches,
-        ?string $actorUserId,
-    ): void {
-        foreach ($componentMaterials as $mat) {
-            $this->publicCodeService->ensureMaterialPublicCode($mat, $actorUserId);
-        }
-        foreach ($componentBatches as $batch) {
-            $mat = $batch->getMaterialItem();
-            if ($mat === null || $this->shouldSkipBatchPublicCode($mat, $batch)) {
-                continue;
-            }
-            $this->publicCodeService->ensureBatchPublicCode($batch, $actorUserId);
         }
     }
 
@@ -5874,76 +4744,11 @@ class MaterialController extends AbstractController
         $linkedBatch = $comboMaterial->getLinkedContainerBatch();
         if ($linkedBatch !== null) {
             foreach ($componentMaterials as $mat) {
-                $this->collectComponentBatchesFromLinkedContainer($linkedBatch, $mat, $componentBatches);
+                $this->comboPublicCodes->collectBatchesInContainer($linkedBatch, $mat, $componentBatches);
             }
         }
 
-        $this->ensureComboComponentPublicCodes($componentMaterials, $componentBatches, $actorUserId);
-    }
-
-    /**
-     * @param array<string, MaterialBatch> $componentBatchesForPublicCode
-     */
-    private function collectComponentBatchesFromLinkedContainer(
-        MaterialBatch $containerBatch,
-        MaterialItem $componentMaterial,
-        array &$componentBatchesForPublicCode,
-    ): void {
-        foreach ($this->findComponentBatchEntitiesInContainer($containerBatch->getId(), $componentMaterial->getId()) as $batch) {
-            $componentBatchesForPublicCode[$batch->getId()] = $batch;
-        }
-    }
-
-    /**
-     * @return MaterialBatch[]
-     */
-    private function findComponentBatchEntitiesInContainer(string $containerBatchId, string $componentMaterialId): array
-    {
-        $conn = $this->entityManager->getConnection();
-        $sql = "
-            SELECT DISTINCT b.id
-            FROM batch_storage_allocation a
-            INNER JOIN material_batch b ON a.batch_id = b.id
-            WHERE a.container_batch_id = :containerId
-              AND b.material_item_id = :materialId
-              AND b.status = 'active'
-        ";
-        $ids = $conn->executeQuery($sql, [
-            'containerId' => $containerBatchId,
-            'materialId' => $componentMaterialId,
-        ])->fetchFirstColumn();
-
-        $repo = $this->entityManager->getRepository(MaterialBatch::class);
-        $result = [];
-        foreach ($ids as $id) {
-            $batch = $repo->find($id);
-            if ($batch !== null) {
-                $result[] = $batch;
-            }
-        }
-
-        return $result;
-    }
-
-    /**
-     * Referenz-Sack/Kiste einer physischen Kombi: Material- + Batch-Public-Code (Etikett am Regal).
-     */
-    private function ensureLinkedContainerBatchPublicCodes(MaterialBatch $linkedBatch, ?string $actorUserId): void
-    {
-        $sackMaterial = $linkedBatch->getMaterialItem();
-        if ($sackMaterial === null) {
-            throw new \RuntimeException('Referenz-Sack/Kiste: Material nicht gefunden');
-        }
-        $this->publicCodeService->ensureMaterialPublicCode($sackMaterial, $actorUserId);
-        if (!$this->shouldSkipBatchPublicCode($sackMaterial, $linkedBatch)) {
-            $this->publicCodeService->ensureBatchPublicCode($linkedBatch, $actorUserId);
-        }
-    }
-
-    private function shouldSkipBatchPublicCode(MaterialItem $material, MaterialBatch $batch): bool
-    {
-        return $material->getTrackingType() === 'serialized'
-            && trim((string) $batch->getSerialNumber()) === '';
+        $this->comboPublicCodes->ensureForComponents($componentMaterials, $componentBatches, $actorUserId);
     }
 
     /** Etiketten-URL der Charge (`{QR-Host}/{CODE}`) — nur mit Batch-public_code. */
