@@ -20,6 +20,10 @@ export function scanResultToSuggestion(result: ScanResolveResult, departmentId: 
       path: `/${departmentId}/dep/materials/${material.id}?batch=${encodeURIComponent(batch.id)}`,
     }
   }
+  if (result.kind === 'material') {
+    const { id, name } = result.material
+    return { id, label: name, type: 'material', path: `/${departmentId}/dep/materials/${id}` }
+  }
   if (result.kind !== 'qr') return null
   const target = qrInternalTarget(result.response)
   if (!target || target.departmentId !== departmentId) return null

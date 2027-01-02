@@ -640,6 +640,7 @@
                   type="text"
                   class="batch-scan-shell__input"
                   :placeholder="t('components.materialDetail.codePlaceholder')"
+                  @change="isProductBarcode(form.barcode_tag)"
                 />
               </div>
             </div>
@@ -675,6 +676,7 @@
                   type="text"
                   class="batch-scan-shell__input"
                   :placeholder="t('components.batchModal.eanPlaceholder')"
+                  @change="isProductBarcode(form.ean)"
                 />
               </div>
             </div>
@@ -1037,6 +1039,7 @@ import { ref, reactive, computed, onMounted, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useToast } from '@/composables/useToast'
+import { useProductBarcodeGuard } from '@/composables/scan/useProductBarcodeGuard'
 import { useConfirm } from '@/composables/useConfirm'
 import {
   departmentHasAccountingRole,
@@ -1148,6 +1151,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const toast = useToast()
+const isProductBarcode = useProductBarcodeGuard()
 const { confirm: confirmDialog } = useConfirm()
 const headerNotificationsStore = useHeaderNotificationsStore()
 const physicalComboWarningStore = usePhysicalComboWarningStore()
@@ -1748,6 +1752,10 @@ function toggleCodeScanner(target: CodeScannerTarget) {
 function onCodeDetected(payload: { text: string }) {
   const value = payload.text.trim()
   if (!value || !codeScannerTarget.value) return
+  if (!isProductBarcode(value)) {
+    codeScannerTarget.value = null
+    return
+  }
   if (codeScannerTarget.value === 'ean') {
     form.ean = value
   } else {
