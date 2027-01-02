@@ -26,6 +26,32 @@ class PublicCodeFormatTest extends TestCase
         ['7K2Q9X4DE8M3P6R1TE', '7K2Q9X4DE8M3P6R1TE', false, 2],
         ['7K2Q9X4DE8M3P6R1T', null, false, null],
         ['7K2Q9X4DE8M3P6R1TI', null, false, null],
+        ['7K2Q9X4DE8M3P6R1TD0', null, false, null],
+        ['7K2Q9X4DE08M3P6R1TD', null, false, null],
+        ['07K2Q9X4DE8M3P6R1TD', '7K2Q9X4DE8M3P6R1TD', true, null],
+        [']C17K2Q9X4DE8M3P6R1TD', '7K2Q9X4DE8M3P6R1TD', true, null],
+        ['ABCD7K2Q9X4DE8M3P6R1TD', null, false, null],
+        ['7K2Q9X4D8EM3P6R1TD', '7K2Q9X4D8EM3P6R1TD', false, 1],
+        ['12345678X-000000016', '12345678X000000016', true, null],
+        ['https://qr.ematchef.ch/7K2Q9X4DE8M3P6R1TD?x=1', '7K2Q9X4DE8M3P6R1TD', true, null],
+        ['https://qr.ematchef.ch/7K2Q9X4DE-8M3P6R1TD#a', '7K2Q9X4DE8M3P6R1TD', true, null],
+        ['httpsé--qr.ematchef.ch-7K2Q9X4DE8M3P6R1TD_x^1', '7K2Q9X4DE8M3P6R1TD', true, null],
+        ['http://qr.localhost:5173/7K2Q9X4DE8M3P6R1TD', '7K2Q9X4DE8M3P6R1TD', true, null],
+        ['https://qr.ematchef.ch/i/m/7K2Q9X4DE8M3P6R1TD', '7K2Q9X4DE8M3P6R1TD', true, null],
+        ['qr.dev.ematchef.ch/7K2Q9X4DE8M3P6R1TD', '7K2Q9X4DE8M3P6R1TD', true, null],
+        ['https://example.org/7K2Q9X4DE8M3P6R1TD', null, false, null],
+        ['https://notematchef.ch/7K2Q9X4DE8M3P6R1TD', null, false, null],
+        ['https://qr.ematchef.ch.example.org/7K2Q9X4DE8M3P6R1TD', null, false, null],
+        ['https://example.org/?u=qr.ematchef.ch/7K2Q9X4DE8M3P6R1TD', null, false, null],
+        ['76123450', null, false, null],
+        ['036000291452', null, false, null],
+        ['7612345678900', null, false, null],
+        [']E07612345678900', null, false, null],
+        ['17612345678907', null, false, null],
+        ['376123450000000018', '376123450000000018', false, 1],
+        ['00376123450000000018', null, false, null],
+        [']C100376123450000000018', null, false, null],
+        ['1Z999AA10123456784', null, false, null],
         ['', null, false, null],
     ];
 
@@ -36,6 +62,17 @@ class PublicCodeFormatTest extends TestCase
             self::assertSame($normalized, $code, $input);
             self::assertSame($valid, $code !== null && PublicCodeFormat::isValid($code), $input);
             self::assertSame($faulty, $code !== null ? PublicCodeFormat::faultyBlock($code) : null, $input);
+        }
+    }
+
+    public function testOwnCodeNeverClaimsDigitsOrProductBarcodes(): void
+    {
+        foreach (['12345678X-000000016', ']C17K2Q9X4DE8M3P6R1TD', 'https://qr.ematchef.ch/7K2Q9X4DE8M3P6R1TD'] as $own) {
+            self::assertTrue(PublicCodeFormat::isOwnCode($own), $own);
+        }
+        // 18 Nullen erfüllen die Prüfzeichen, sind aber kein erzeugter Code.
+        foreach (['000000000000000000', '7612345678900', '7K2Q9X4DE8M3P6R1TE', ''] as $foreign) {
+            self::assertFalse(PublicCodeFormat::isOwnCode($foreign), $foreign);
         }
     }
 

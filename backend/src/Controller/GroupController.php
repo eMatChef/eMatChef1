@@ -9,6 +9,7 @@ use App\Entity\User;
 use App\Service\GroupAccessService;
 use App\Service\GroupDeletionService;
 use App\Service\GroupNotDeletableException;
+use App\Service\Security\DepartmentAccessGuard;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -23,6 +24,7 @@ class GroupController extends AbstractController
         private EntityManagerInterface $entityManager,
         private GroupAccessService $groupAccess,
         private GroupDeletionService $groupDeletion,
+        private DepartmentAccessGuard $departmentAccess,
     ) {}
 
     // ========================================
@@ -40,6 +42,10 @@ class GroupController extends AbstractController
         $departmentId = $request->query->get('department_id');
         if (!$departmentId) {
             return new JsonResponse(['error' => 'department_id Parameter erforderlich'], 400);
+        }
+        $user = $this->getUser();
+        if ($denied = $this->departmentAccess->deny($user instanceof User ? $user : null, (string) $departmentId)) {
+            return $denied;
         }
 
         // Gruppen laden
@@ -116,6 +122,10 @@ class GroupController extends AbstractController
         $group = $this->entityManager->getRepository(Group::class)->find($id);
         if (!$group) {
             return new JsonResponse(['error' => 'Gruppe nicht gefunden'], 404);
+        }
+        $user = $this->getUser();
+        if ($denied = $this->departmentAccess->deny($user instanceof User ? $user : null, $group->getDepartmentId())) {
+            return $denied;
         }
 
         // Memberships laden

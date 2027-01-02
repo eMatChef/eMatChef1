@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Controller;
 
 use App\Controller\QrResolveController;
+use App\Entity\User;
 use App\Service\Public\QrResolution;
 use App\Service\Public\QrResolver;
 use PHPUnit\Framework\TestCase;
@@ -16,9 +17,9 @@ final class QrResolveControllerTest extends TestCase
 {
     private function controller(QrResolver $resolver, int $limit = 3): QrResolveController
     {
-        $factory = new RateLimiterFactory(['id' => 'qr_resolve', 'policy' => 'sliding_window', 'limit' => $limit, 'interval' => '1 minute'], new InMemoryStorage());
+        $factory = static fn (string $id, int $limit): RateLimiterFactory => new RateLimiterFactory(['id' => $id, 'policy' => 'sliding_window', 'limit' => $limit, 'interval' => '1 minute'], new InMemoryStorage());
 
-        return new QrResolveController($resolver, $factory);
+        return new QrResolveController($resolver, $factory('qr_resolve', $limit), $factory('qr_resolve_user', 2 * $limit));
     }
 
     private function request(string $ip): Request
@@ -52,6 +53,19 @@ final class QrResolveControllerTest extends TestCase
 
         self::assertSame([404, 404, 404, 429], $statuses);
         self::assertSame(404, $other, 'eine andere IP hat ein eigenes Kontingent');
+    }
+
+    public function testSignedInPeopleHaveTheirOwnLargerLimit(): void
+    {
+        $resolver = $this->createStub(QrResolver::class);
+        $resolver->method('resolve')->willReturn(new QrResolution(QrResolution::UNKNOWN));
+        $controller = $this->controller($resolver, 1);
+        $user = static fn (string $id): User => (new User())->setId($id);
+        $status = fn (?User $user): int => $controller->resolve($this->request('10.0.0.4'), 'x', $user)->getStatusCode();
+
+        self::assertSame([404, 404, 429], [$status($user('ousa')), $status($user('ousa')), $status($user('ousa'))]);
+        self::assertSame(404, $status($user('ousb')), 'eine andere Person an derselben IP hat ein eigenes Kontingent');
+        self::assertSame([404, 429], [$status(null), $status(null)], 'ohne Anmeldung gilt weiterhin die IP');
     }
 
     public function testTooManyRequestsCarryRetryAfter(): void

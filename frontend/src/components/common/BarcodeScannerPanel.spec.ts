@@ -1,14 +1,14 @@
 // @vitest-environment jsdom
 import { createApp, h, nextTick, ref } from 'vue'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const m = vi.hoisted(() => ({ resolveStart: null as null | ((c: { stop: () => void }) => void) }))
+const m = vi.hoisted(() => ({ resolveStart: null as null | ((c: { stop: () => void }) => void), open: vi.fn() }))
 
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (k: string) => k }) }))
 const track = { stop: vi.fn() }
 vi.mock('@/utils/cameraAccess', () => ({
   canRequestCamera: () => true,
-  openCameraStream: async () => ({ getTracks: () => [track], getVideoTracks: () => [] }),
+  openCameraStream: m.open,
   listCameras: async () => [],
   pickRearCamera: () => null,
   readPreferredCameraId: () => null,
@@ -33,12 +33,26 @@ vi.mock('vuetify/components/VIcon', async () => {
 import BarcodeScannerPanel from './BarcodeScannerPanel.vue'
 
 describe('BarcodeScannerPanel', () => {
-  it('releases the camera when it was closed while the start was still pending', async () => {
-    const active = ref(true)
-    const el = document.createElement('div')
+  beforeEach(() => {
+    m.open.mockReset().mockResolvedValue({ getTracks: () => [track], getVideoTracks: () => [] })
     // jsdom kennt kein Abspielen von Medien
     window.HTMLMediaElement.prototype.pause = vi.fn()
     window.HTMLMediaElement.prototype.load = vi.fn()
+  })
+
+  it('asks for a high resolution and falls back when the camera refuses it', async () => {
+    m.open.mockRejectedValueOnce(Object.assign(new Error('x'), { name: 'OverconstrainedError' }))
+    const root = createApp({ render: () => h(BarcodeScannerPanel, { active: true }) })
+    root.mount(document.createElement('div'))
+    await new Promise((r) => setTimeout(r, 0))
+    const facingMode = { exact: 'environment' }
+    expect(m.open.mock.calls).toEqual([[{ video: { facingMode, width: { ideal: 1920 } } }], [{ video: { facingMode } }]])
+    root.unmount()
+  })
+
+  it('releases the camera when it was closed while the start was still pending', async () => {
+    const active = ref(true)
+    const el = document.createElement('div')
     const root = createApp({ render: () => h(BarcodeScannerPanel, { active: active.value }) })
     root.mount(el)
     await new Promise((r) => setTimeout(r, 0))

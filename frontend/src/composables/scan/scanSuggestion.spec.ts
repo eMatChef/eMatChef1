@@ -18,6 +18,12 @@ describe('scanResultToSuggestion', () => {
     })
   })
 
+  it('builds an article suggestion when several batches carry the code', () => {
+    expect(scanResultToSuggestion({ kind: 'material', material: { id: 'm1', name: 'Batterien' } }, DEPT)).toEqual({
+      id: 'm1', label: 'Batterien', type: 'material', path: '/odp1/dep/materials/m1',
+    })
+  })
+
   it('builds suggestions for batch, activity and workshop codes', () => {
     expect(scanResultToSuggestion(qr('batch', { material_id: 'm1', batch_id: 'b1', material: { name: 'Zelt' } }), DEPT)?.path)
       .toBe('/odp1/dep/materials/m1?batch=b1')
