@@ -2626,6 +2626,9 @@ async function handleActivityQrPrint() {
       label,
       public_code: act.public_code || null,
       public_url: url,
+      entity: 'activity',
+      status: act.status || '',
+      department: act.department_name || '',
       cart: act.id ? {
         department_id: props.departmentId,
         entity_type: 'activity',

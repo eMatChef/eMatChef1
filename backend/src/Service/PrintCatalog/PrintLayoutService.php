@@ -87,12 +87,15 @@ final class PrintLayoutService
         $layout->setOrganisationId($department->getOrganisationId());
         $layout->setFields($this->normalizeFields($data['fields'] ?? self::defaultFields()));
         $layout->setIncludeTemplateOnPrint((bool) ($data['include_template_on_print'] ?? false));
+        $this->applyEditorOptions($layout, $data);
         $layout->setStatus(PrintLayout::STATUS_PUBLISHED);
         $layout->setScope(PrintLayout::SCOPE_ORGANISATION);
         $layout->setGlobalRequested($this->wantsGlobal($data));
         $layout->setCreatedByUserId($user->getId());
         $this->entityManager->persist($layout);
-        $this->entityManager->flush();
+        $this->entityManager->wrapInTransaction(function () use ($layout): void {
+            $this->releaseDefault($layout);
+        });
 
         return $layout;
     }
@@ -144,8 +147,11 @@ final class PrintLayoutService
         if (array_key_exists('include_template_on_print', $data)) {
             $layout->setIncludeTemplateOnPrint((bool) $data['include_template_on_print']);
         }
+        $this->applyEditorOptions($layout, $data);
         $layout->touch();
-        $this->entityManager->flush();
+        $this->entityManager->wrapInTransaction(function () use ($layout): void {
+            $this->releaseDefault($layout);
+        });
 
         return $layout;
     }
@@ -252,6 +258,10 @@ final class PrintLayoutService
         $copy->setTemplateFilename($source->getTemplateFilename());
         $copy->setTemplateSha256($source->getTemplateSha256());
         $copy->setIncludeTemplateOnPrint($source->includeTemplateOnPrint());
+        $copy->setTextBold($source->isTextBold());
+        $copy->setTextAlign($source->getTextAlign());
+        $copy->setLabelWidthMm($source->getLabelWidthMm());
+        $copy->setLabelHeightMm($source->getLabelHeightMm());
         $copy->setStatus(PrintLayout::STATUS_PUBLISHED);
         $copy->setScope(PrintLayout::SCOPE_ORGANISATION);
         $copy->setGlobalRequested(false);
@@ -344,7 +354,11 @@ final class PrintLayoutService
     public function serialize(PrintLayout $layout): array
     {
         $media = $layout->getMedia();
-        $spec = PrintSheetGeometry::specFromMedia($media);
+        $spec = PrintSheetGeometry::withCustomLabelSize(
+            PrintSheetGeometry::specFromMedia($media),
+            $layout->getLabelWidthMm() !== null ? (float) $layout->getLabelWidthMm() : null,
+            $layout->getLabelHeightMm() !== null ? (float) $layout->getLabelHeightMm() : null,
+        );
 
         return [
             'id' => $layout->getId(),
@@ -357,6 +371,11 @@ final class PrintLayoutService
             'template_sha256' => $layout->getTemplateSha256(),
             'has_template' => $layout->getTemplateSha256() !== null || $layout->getTemplateFilename() !== null,
             'include_template_on_print' => $layout->includeTemplateOnPrint(),
+            'default_for' => $layout->getDefaultFor(),
+            'text_bold' => $layout->isTextBold(),
+            'text_align' => $layout->getTextAlign(),
+            'label_width_mm' => $layout->getLabelWidthMm() !== null ? (float) $layout->getLabelWidthMm() : null,
+            'label_height_mm' => $layout->getLabelHeightMm() !== null ? (float) $layout->getLabelHeightMm() : null,
             'status' => $layout->getStatus(),
             'scope' => $layout->getScope(),
             'global_requested' => $layout->isGlobalRequested(),
@@ -401,18 +420,21 @@ final class PrintLayoutService
                 continue;
             }
             $type = (string) ($item['type'] ?? 'text');
-            if (!\in_array($type, ['qr', 'text'], true)) {
+            if (!\in_array($type, ['qr', 'text', 'image'], true)) {
                 $type = 'text';
             }
             $key = (string) ($item['key'] ?? 'label');
-            if (!\in_array($key, ['label', 'public_url', 'public_code'], true)) {
+            if (!\in_array($key, [
+                'label', 'public_url', 'public_code', 'contents',
+                'serial', 'location', 'date', 'department', 'status', 'text', 'logo',
+            ], true)) {
                 $key = 'label';
             }
             $id = trim((string) ($item['id'] ?? ''));
             if ($id === '') {
                 $id = $type . '_' . (count($out) + 1);
             }
-            $out[] = [
+            $field = [
                 'id' => substr($id, 0, 40),
                 'type' => $type,
                 'key' => $key,
@@ -421,6 +443,10 @@ final class PrintLayoutService
                 'w' => $this->clampPct($item['w'] ?? 20, 4, 100),
                 'h' => $this->clampPct($item['h'] ?? 20, 4, 100),
             ];
+            if (isset($item['text']) && \is_string($item['text'])) {
+                $field['text'] = mb_substr(trim($item['text']), 0, 120);
+            }
+            $out[] = $field;
         }
 
         return $out !== [] ? $out : self::defaultFields();
@@ -431,6 +457,75 @@ final class PrintLayoutService
         $n = is_numeric($value) ? (float) $value : 0.0;
 
         return max($min, min($max, $n));
+    }
+
+    /** @param array<string, mixed> $data */
+    private function applyEditorOptions(PrintLayout $layout, array $data): void
+    {
+        if (array_key_exists('default_for', $data)) {
+            $purpose = $data['default_for'];
+            if ($purpose === null || $purpose === '') {
+                $layout->setDefaultFor(null);
+            } else {
+                $purpose = strtolower(trim((string) $purpose));
+                if (!\in_array($purpose, PrintLayout::DEFAULT_FOR, true)) {
+                    throw new \InvalidArgumentException('default_for muss material, crate, storage, activity oder workshop sein');
+                }
+                $layout->setDefaultFor($purpose);
+            }
+        }
+        if (array_key_exists('text_bold', $data)) {
+            $layout->setTextBold((bool) $data['text_bold']);
+        }
+        if (array_key_exists('text_align', $data)) {
+            $align = strtolower(trim((string) $data['text_align']));
+            if (!\in_array($align, PrintLayout::TEXT_ALIGNS, true)) {
+                throw new \InvalidArgumentException('text_align muss left, center oder right sein');
+            }
+            $layout->setTextAlign($align);
+        }
+        if (array_key_exists('label_width_mm', $data) || array_key_exists('label_height_mm', $data)) {
+            $media = $layout->getMedia();
+            $custom = ($data['label_width_mm'] ?? null) !== null || ($data['label_height_mm'] ?? null) !== null;
+            if ($custom && $media->getCols() * $media->getRows() !== 1) {
+                throw new \InvalidArgumentException('Eigene Masse gelten nur für eine einzelne Etikette');
+            }
+            if (array_key_exists('label_width_mm', $data)) {
+                $layout->setLabelWidthMm($this->optionalMm($data['label_width_mm']));
+            }
+            if (array_key_exists('label_height_mm', $data)) {
+                $layout->setLabelHeightMm($this->optionalMm($data['label_height_mm']));
+            }
+        }
+    }
+
+    /** Löst den bisherigen Standard sofort per Update: Doctrine schreibt Inserts zuerst, sonst griffe der eindeutige Index. */
+    private function releaseDefault(PrintLayout $layout): void
+    {
+        $purpose = $layout->getDefaultFor();
+        $departmentId = $layout->getDepartmentId();
+        if ($purpose === null || $departmentId === null) {
+            return;
+        }
+        $this->entityManager->createQuery(
+            'UPDATE ' . PrintLayout::class . ' l SET l.defaultFor = NULL WHERE l.departmentId = :department AND l.defaultFor = :purpose AND l.id != :id',
+        )->execute(['department' => $departmentId, 'purpose' => $purpose, 'id' => $layout->getId()]);
+    }
+
+    private function optionalMm(mixed $value): ?string
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+        if (!is_numeric($value)) {
+            throw new \InvalidArgumentException('Masse müssen Zahlen in mm sein');
+        }
+        $mm = (float) $value;
+        if ($mm < 10 || $mm > 300) {
+            throw new \InvalidArgumentException('Eigene Masse liegen zwischen 10 und 300 mm');
+        }
+
+        return number_format($mm, 2, '.', '');
     }
 
     /** @param array<string, mixed> $data */

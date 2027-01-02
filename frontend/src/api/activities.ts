@@ -290,6 +290,13 @@ export interface ComboConfigSnapshot {
   self_provided_acknowledged_by_user_id?: string | null
 }
 
+export async function listDepartmentActivities(departmentId: string): Promise<ActivityDetail[]> {
+  const { data } = await apiClient.get<ActivityDetail[]>('/api/activities', {
+    params: { department_id: departmentId },
+  })
+  return Array.isArray(data) ? data : []
+}
+
 export async function getActivity(activityId: string, departmentId?: string | null): Promise<ActivityDetail> {
   const params = departmentId ? { department_id: departmentId } : undefined
   const { data } = await apiClient.get<ActivityDetail>(`/api/activities/${activityId}`, { params })

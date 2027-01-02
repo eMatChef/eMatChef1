@@ -20,6 +20,12 @@ export type PrintJobItem = {
   /** Kiste oder Lagerort: bestimmt den vorgewählten Stil. */
   entity?: PrintEntity
   extras?: Partial<Record<'event' | 'ressort' | 'role' | 'drive', string>>
+  serial?: string
+  location?: string
+  status?: string
+  department?: string
+  date?: string
+  text?: string
   /** If set, the print dialog can queue this row into the print cart. */
   cart?: AddPrintCartItemRequest
 }
@@ -65,6 +71,13 @@ export function sampleForPrint(item: PrintJobItem, enabled: PrintContentKey[]): 
     place: placeLine,
     drive,
     extra: name ? item.extra?.trim() || '' : '',
+    serial: item.serial?.trim() || '',
+    location: item.location?.trim() || '',
+    status: item.status?.trim() || '',
+    department: item.department?.trim() || '',
+    date: item.date?.trim() || new Date().toLocaleDateString('de-CH'),
+    text: item.text?.trim() || '',
+    logo_url: '/logo.png',
   }
 }
 

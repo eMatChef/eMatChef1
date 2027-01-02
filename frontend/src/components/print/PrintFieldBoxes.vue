@@ -20,7 +20,7 @@
         :x="box(field).x + 1.5"
         :y="box(field).y + Math.min(6, box(field).h - 1)"
       >
-        {{ field.type === 'qr' ? 'QR' : field.key }}
+        {{ fieldLabel(field) }}
       </text>
       <template v-if="editable && (variant === 'editor' || field.id === selectedId)">
         <rect
@@ -43,6 +43,13 @@
 import { computed } from 'vue'
 import type { PrintLayoutField } from '@/api/printLayouts'
 import { moveField, resizeField, type ResizeHandle } from '@/print/layoutFieldGeom'
+
+function fieldLabel(field: PrintLayoutField) {
+  if (field.type === 'qr') return 'QR'
+  if (field.key === 'public_code') return 'code'
+  if (field.key === 'label') return 'title'
+  return field.key
+}
 
 const props = withDefaults(
   defineProps<{

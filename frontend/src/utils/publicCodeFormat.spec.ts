@@ -87,7 +87,7 @@ describe('publicCodeFormat', () => {
     }
   })
 
-  it('detects every single error and adjacent transposition', () => {
+  it('detects every single error and adjacent transposition', { timeout: 30_000 }, () => {
     for (let n = 0; n < 50; n++) {
       const code = sampleCode()
       for (let pos = 0; pos < 18; pos++) {

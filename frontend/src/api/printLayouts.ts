@@ -2,14 +2,31 @@ import apiClient from './apiClient'
 import { uploadMediaFile } from './media'
 import type { PrintCatalogScope, PrintCatalogStatus, PrintMedia } from './printCatalog'
 
+export type PrintLayoutFieldKey =
+  | 'label'
+  | 'public_url'
+  | 'public_code'
+  | 'contents'
+  | 'serial'
+  | 'location'
+  | 'date'
+  | 'department'
+  | 'status'
+  | 'text'
+  | 'logo'
+
+export type PrintLayoutDefaultFor = 'material' | 'crate' | 'storage' | 'activity' | 'workshop'
+
 export type PrintLayoutField = {
   id: string
-  type: 'qr' | 'text'
-  key: 'label' | 'public_url' | 'public_code' | 'contents'
+  type: 'qr' | 'text' | 'image'
+  key: PrintLayoutFieldKey
   x: number
   y: number
   w: number
   h: number
+  /** Freier Text, nur beim Feld «text». */
+  text?: string
 }
 
 export type PrintSheetCell = {
@@ -47,6 +64,11 @@ export type PrintLayout = {
   template_sha256: string | null
   has_template: boolean
   include_template_on_print: boolean
+  default_for: PrintLayoutDefaultFor | null
+  text_bold: boolean
+  text_align: 'left' | 'center' | 'right'
+  label_width_mm: number | null
+  label_height_mm: number | null
   status: PrintCatalogStatus
   scope: PrintCatalogScope
   global_requested: boolean
@@ -78,6 +100,11 @@ export type PrintLayoutPayload = {
   fields?: PrintLayoutField[]
   include_template_on_print?: boolean
   request_global?: boolean
+  default_for?: PrintLayoutDefaultFor | null
+  text_bold?: boolean
+  text_align?: 'left' | 'center' | 'right'
+  label_width_mm?: number | null
+  label_height_mm?: number | null
 }
 
 export async function listDepartmentPrintLayouts(departmentId: string): Promise<PrintLayout[]> {

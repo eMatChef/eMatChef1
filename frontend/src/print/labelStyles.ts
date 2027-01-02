@@ -6,7 +6,7 @@ export type LabelStyle = (typeof LABEL_STYLES)[number]
 type ArrangedStyle = Exclude<LabelStyle, 'standard'>
 
 /** Was etikettiert wird, soweit bekannt: daraus folgt der vorgewählte Stil. */
-export type PrintEntity = 'crate' | 'storage'
+export type PrintEntity = 'material' | 'crate' | 'storage' | 'activity' | 'workshop'
 
 /** Unter dieser Kantenlänge haben nur noch QR-Codes Platz. */
 export const QR_ONLY_BELOW_MM = 25

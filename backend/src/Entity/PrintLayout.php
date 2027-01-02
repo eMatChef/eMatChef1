@@ -10,6 +10,7 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Table(name: 'print_layout')]
 #[ORM\Index(name: 'idx_print_layout_org', columns: ['organisation_id'])]
 #[ORM\Index(name: 'idx_print_layout_template_sha', columns: ['template_sha256'])]
+#[ORM\UniqueConstraint(name: 'uniq_print_layout_default_for', columns: ['department_id', 'default_for'])]
 class PrintLayout
 {
     public const STATUS_PENDING = 'pending';
@@ -18,6 +19,9 @@ class PrintLayout
 
     public const SCOPE_GLOBAL = 'global';
     public const SCOPE_ORGANISATION = 'organisation';
+
+    public const DEFAULT_FOR = ['material', 'crate', 'storage', 'activity', 'workshop'];
+    public const TEXT_ALIGNS = ['left', 'center', 'right'];
 
     #[ORM\Id]
     #[ORM\Column(type: 'string', length: 25)]
@@ -51,6 +55,22 @@ class PrintLayout
 
     #[ORM\Column(name: 'include_template_on_print', type: 'boolean', options: ['default' => false])]
     private bool $includeTemplateOnPrint = false;
+
+    /** Wofür dieses Layout im Department Standard ist: material, crate, storage, activity, workshop. */
+    #[ORM\Column(name: 'default_for', type: 'string', length: 20, nullable: true)]
+    private ?string $defaultFor = null;
+
+    #[ORM\Column(name: 'text_bold', type: 'boolean', options: ['default' => false])]
+    private bool $textBold = false;
+
+    #[ORM\Column(name: 'text_align', type: 'string', length: 10, options: ['default' => 'left'])]
+    private string $textAlign = 'left';
+
+    #[ORM\Column(name: 'label_width_mm', type: 'decimal', precision: 8, scale: 2, nullable: true)]
+    private ?string $labelWidthMm = null;
+
+    #[ORM\Column(name: 'label_height_mm', type: 'decimal', precision: 8, scale: 2, nullable: true)]
+    private ?string $labelHeightMm = null;
 
     #[ORM\Column(type: 'string', length: 20)]
     private string $status = self::STATUS_PUBLISHED;
@@ -117,6 +137,21 @@ class PrintLayout
 
     public function includeTemplateOnPrint(): bool { return $this->includeTemplateOnPrint; }
     public function setIncludeTemplateOnPrint(bool $include): self { $this->includeTemplateOnPrint = $include; return $this; }
+
+    public function getDefaultFor(): ?string { return $this->defaultFor; }
+    public function setDefaultFor(?string $defaultFor): self { $this->defaultFor = $defaultFor; return $this; }
+
+    public function isTextBold(): bool { return $this->textBold; }
+    public function setTextBold(bool $bold): self { $this->textBold = $bold; return $this; }
+
+    public function getTextAlign(): string { return $this->textAlign; }
+    public function setTextAlign(string $align): self { $this->textAlign = $align; return $this; }
+
+    public function getLabelWidthMm(): ?string { return $this->labelWidthMm; }
+    public function setLabelWidthMm(?string $widthMm): self { $this->labelWidthMm = $widthMm; return $this; }
+
+    public function getLabelHeightMm(): ?string { return $this->labelHeightMm; }
+    public function setLabelHeightMm(?string $heightMm): self { $this->labelHeightMm = $heightMm; return $this; }
 
     public function getStatus(): string { return $this->status; }
     public function setStatus(string $status): self { $this->status = $status; return $this; }

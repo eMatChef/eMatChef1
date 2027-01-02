@@ -157,6 +157,48 @@
           <EButton v-if="canEditSelected" variant="text" size="small" @click="saveFields">{{ t('common.save') }}</EButton>
           <EButton v-if="canEditSelected" variant="danger" size="small" @click="removeSelected">{{ t('common.remove') }}</EButton>
         </div>
+        <div v-if="canEditSelected && canCustomSize" class="size-row">
+          <ETextField
+            :model-value="String(editWidth)"
+            type="number"
+            :label="t('printLayout.widthMm')"
+            hide-details
+            @update:model-value="onWidthInput"
+          />
+          <ETextField
+            :model-value="String(editHeight)"
+            type="number"
+            :label="t('printLayout.heightMm')"
+            hide-details
+            @update:model-value="onHeightInput"
+          />
+        </div>
+        <p v-else-if="selected" class="muted">{{ t('printLayout.sizeFromPaper', { w: selected.sheet.label_width_mm, h: selected.sheet.label_height_mm }) }}</p>
+        <div class="size-row">
+          <ESelect
+            :model-value="selected.default_for || ''"
+            :label="t('printLayout.defaultFor')"
+            :items="defaultForItems"
+            :disabled="!canEditSelected"
+            hide-details
+            @update:model-value="onDefaultFor"
+          />
+          <ESelect
+            :model-value="selected.text_align || 'left'"
+            :label="t('printJob.textAlign')"
+            :items="alignItems"
+            :disabled="!canEditSelected"
+            hide-details
+            @update:model-value="onAlign"
+          />
+          <ECheckbox
+            :model-value="!!selected.text_bold"
+            hide-details
+            :disabled="!canEditSelected"
+            :label="t('printJob.textBold')"
+            @update:model-value="onBold"
+          />
+        </div>
         <div class="field-picks">
           <span class="field-picks__label">{{ t('printLayout.fieldsTitle') }}</span>
           <ECheckbox
@@ -169,6 +211,14 @@
             @update:model-value="onFieldToggle(preset.id, $event)"
           />
         </div>
+        <ETextField
+          v-if="fieldIsOn('text')"
+          :model-value="freeText"
+          :label="t('printLayout.field.text')"
+          :disabled="!canEditSelected"
+          hide-details
+          @update:model-value="onFreeText"
+        />
         <p class="muted">{{ t('printLayout.fieldsHint') }}</p>
         <div v-if="canEditSelected && selectedFieldId" class="size-row">
           <EButton variant="secondary" size="small" @click="scaleSelected(0.85)">
@@ -177,6 +227,25 @@
           <EButton variant="secondary" size="small" @click="scaleSelected(1.15)">
             {{ t('printJob.fieldBigger') }}
           </EButton>
+        </div>
+        <p v-if="qrWarning" class="warn" role="status">{{ qrWarning }}</p>
+        <div class="size-row">
+          <ESelect
+            v-model="previewPurpose"
+            :label="t('printLayout.previewKind')"
+            :items="previewKindItems"
+            hide-details
+          />
+          <ESelect
+            v-model="previewChoiceId"
+            :label="t('printLayout.previewEntry')"
+            :items="previewItems"
+            hide-details
+          />
+        </div>
+        <p v-if="previewError" class="muted">{{ previewError }}</p>
+        <div v-if="previewUrl" class="preview-label" :style="{ aspectRatio: `${previewCell.w} / ${previewCell.h}` }">
+          <img :src="previewUrl" :alt="t('printLayout.previewAlt')" />
         </div>
 
         <div class="sheet-wrap" :style="{ aspectRatio: sheetAspect }">
@@ -325,6 +394,7 @@ import EButton from '@/components/form/base/EButton.vue'
 import ECheckbox from '@/components/form/base/ECheckbox.vue'
 import EDialog from '@/components/form/base/EDialog.vue'
 import ESearchField from '@/components/form/base/ESearchField.vue'
+import ESelect from '@/components/form/base/ESelect.vue'
 import ETextField from '@/components/form/base/ETextField.vue'
 import EEmptyState from '@/components/layout/EEmptyState.vue'
 import ELoadingState from '@/components/layout/ELoadingState.vue'
@@ -342,16 +412,24 @@ import {
   updateDepartmentPrintLayout,
   uploadPrintLayoutTemplate,
   type PrintLayout,
+  type PrintLayoutDefaultFor,
   type PrintLayoutDuplicate,
   type PrintLayoutField,
 } from '@/api/printLayouts'
-import { defaultLayoutFields, fieldEnabled, LAYOUT_FIELD_PRESETS, toggleLayoutField, type LayoutFieldKey } from '@/print/layoutFields'
+import { defaultLayoutFields, fieldEnabled, LAYOUT_FIELD_PRESETS, qrSizeMm, toggleLayoutField, type LayoutFieldKey } from '@/print/layoutFields'
 import { scaleField } from '@/print/layoutFieldGeom'
+import { loadLayoutPreviewChoices, type LayoutPreviewChoice } from '@/print/layoutPreview'
+import { MIN_QR_MM } from '@/print/labelStyles'
 import { mediaCompatibleWithAnyModel, uniqueModelsFromPresets } from '@/print/mediaCompatibility'
-import { buildLayoutPdf, downloadPdfBytes, renderPdfPageToCanvas } from '@/print/renderPrintLayout'
+import { applyLayoutSize } from '@/print/printerPreset'
+import { defaultPrintFace } from '@/print/printFace'
+import { specFromMedia } from '@/print/sheetGeometry'
+import { buildLayoutPdf, downloadPdfBytes, renderLayoutCellToCanvas, renderPdfPageToCanvas } from '@/print/renderPrintLayout'
 
 const props = defineProps<{ departmentId: string; embedded?: boolean }>()
 const emit = defineEmits<{ 'add-printer': [] }>()
+/** Für Kisten, Lagerorte und Einträge ohne geladenen Code: die Vorschau zeigt trotzdem, wo der QR steht. */
+const EXAMPLE_CODE = { public_url: 'https://qr.ematchef.test/7K2Q9X4DE8M3P6R1TD', public_code: '7K2Q9X4DE8M3P6R1TD' }
 
 const { t } = useI18n()
 const toast = useToast()
@@ -379,6 +457,13 @@ const createForm = reactive({
   fields: ['qr', 'title', 'code'] as LayoutFieldKey[],
 })
 const fieldPresets = LAYOUT_FIELD_PRESETS
+const previewPurpose = ref<PrintLayoutDefaultFor>('material')
+const previewChoiceId = ref('')
+const previewChoices = ref<LayoutPreviewChoice[]>([])
+const previewError = ref('')
+const previewUrl = ref('')
+const editWidth = ref(50)
+const editHeight = ref(30)
 const brandFilter = ref('')
 const createBrandFilter = ref('')
 const layoutQuery = ref('')
@@ -422,6 +507,54 @@ const sheetAspect = computed(() => {
 const selectedFamily = computed(() => selected.value?.media.family || '')
 const isOfficeSheet = computed(() => selectedFamily.value === 'office_a4')
 const isTscDesktop = computed(() => selectedFamily.value === 'tsc_desktop')
+const canCustomSize = computed(() => {
+  const layout = selected.value
+  if (!layout) return false
+  return layout.media.cols * layout.media.rows === 1
+})
+const defaultForItems = computed(() => [
+  { title: t('printLayout.defaultNone'), value: '' },
+  { title: t('printLayout.default.material'), value: 'material' },
+  { title: t('printLayout.default.crate'), value: 'crate' },
+  { title: t('printLayout.default.storage'), value: 'storage' },
+  { title: t('printLayout.default.activity'), value: 'activity' },
+  { title: t('printLayout.default.workshop'), value: 'workshop' },
+])
+const previewKindItems = computed(() => defaultForItems.value.filter((item) => item.value))
+const alignItems = computed(() =>
+  (['left', 'center', 'right'] as const).map((value) => ({ title: t(`printJob.textAligns.${value}`), value })),
+)
+const previewItems = computed(() => previewChoices.value.map((item) => ({ title: item.title, value: item.id })))
+const previewSample = computed(() => previewChoices.value.find((item) => item.id === previewChoiceId.value)?.sample || null)
+const freeText = computed(() => selected.value?.fields.find((item) => item.id === 'text')?.text || '')
+const qrWarning = computed(() => {
+  const layout = selected.value
+  if (!layout) return ''
+  const qr = layout.fields.find((item) => item.type === 'qr')
+  const cell = previewCell.value
+  const mm = Math.round(qrSizeMm(qr, cell.w, cell.h))
+  return qr && mm < MIN_QR_MM ? t('printJob.qrTooSmall', { mm, min: MIN_QR_MM }) : ''
+})
+const editorFace = computed(() => ({
+  ...defaultPrintFace('label'),
+  text: {
+    bold: !!selected.value?.text_bold,
+    align: selected.value?.text_align || 'left',
+    size: 'auto' as const,
+    middle: false,
+  },
+}))
+
+function normalizeLayout(item: PrintLayout): PrintLayout {
+  return applyLayoutSize({
+    ...item,
+    default_for: item.default_for || null,
+    text_bold: !!item.text_bold,
+    text_align: item.text_align || 'left',
+    label_width_mm: item.label_width_mm ?? null,
+    label_height_mm: item.label_height_mm ?? null,
+  })
+}
 
 function mediaBrand(item: PrintMedia) {
   const brand = (item.brand || '').trim()
@@ -522,6 +655,7 @@ async function load() {
     const models = printerModels.value
     layouts.value = nextLayouts
       .filter((item) => mediaCompatibleWithAnyModel(models, item.media))
+      .map((item) => normalizeLayout(item))
       .slice()
       .sort((a, b) => {
         const aMine = a.department_id === props.departmentId ? 0 : 1
@@ -537,6 +671,8 @@ async function load() {
       selected.value = layouts.value[0] || null
     }
     includeTemplate.value = selected.value?.include_template_on_print || false
+    syncSizeInputs()
+    if (selected.value?.default_for) previewPurpose.value = selected.value.default_for
   } catch (e: unknown) {
     const err = e as { response?: { data?: { error?: string } } }
     loadError.value = err.response?.data?.error || t('printLayout.loadError')
@@ -549,6 +685,34 @@ function selectLayout(item: PrintLayout) {
   selected.value = item
   includeTemplate.value = item.include_template_on_print
   startIndex.value = 0
+  syncSizeInputs()
+  if (item.default_for) previewPurpose.value = item.default_for
+}
+
+function syncSizeInputs() {
+  const layout = selected.value
+  if (!layout) return
+  editWidth.value = layout.label_width_mm || layout.sheet.label_width_mm
+  editHeight.value = layout.label_height_mm || layout.sheet.label_height_mm
+}
+
+/** Nur abweichende Masse speichern; sonst gilt das Papier und bei Endlosband die Schnittlänge des Druckers. */
+function customSize() {
+  const layout = selected.value
+  if (!layout || !canCustomSize.value) return { label_width_mm: null, label_height_mm: null }
+  const paper = specFromMedia(layout.media)
+  return {
+    label_width_mm: editWidth.value === paper.label_width_mm ? null : editWidth.value,
+    label_height_mm: editHeight.value === paper.label_height_mm ? null : editHeight.value,
+  }
+}
+
+function applyEditedSize() {
+  const layout = selected.value
+  if (!layout || !canCustomSize.value) return
+  layout.label_width_mm = editWidth.value
+  layout.label_height_mm = editHeight.value
+  selected.value = applyLayoutSize({ ...layout })
 }
 
 function nextDesignName(mediaName: string): string {
@@ -630,7 +794,8 @@ async function createLayout() {
     createForm.media_id = ''
     toast.success(t('printLayout.saveSuccess'))
     await load()
-    selected.value = created
+    selected.value = normalizeLayout(created)
+    syncSizeInputs()
   } catch (e: unknown) {
     const err = e as { response?: { data?: { error?: string } } }
     toast.error(err.response?.data?.error || t('printLayout.saveError'))
@@ -640,10 +805,15 @@ async function createLayout() {
 async function saveFields(silent?: boolean) {
   if (!selected.value) return
   try {
-    selected.value = await updateDepartmentPrintLayout(props.departmentId, selected.value.id, {
+    selected.value = normalizeLayout(await updateDepartmentPrintLayout(props.departmentId, selected.value.id, {
       fields: selected.value.fields,
       include_template_on_print: includeTemplate.value,
-    })
+      default_for: selected.value.default_for,
+      text_bold: selected.value.text_bold,
+      text_align: selected.value.text_align,
+      ...customSize(),
+    }))
+    syncSizeInputs()
     if (silent !== true) toast.success(t('printLayout.saveSuccess'))
     await load()
   } catch (e: unknown) {
@@ -791,10 +961,13 @@ async function printSample() {
       layout: selected.value,
       startIndex: startIndex.value,
       templateBytes: await templateBytes(),
-      items: [
-        { label: 'Beispiel Material', public_url: 'https://qr.ematchef.test/7K2Q9X4DE8M3P6R1TD', public_code: '7K2Q9X4DE8M3P6R1TD' },
-        { label: 'Zweites Etikett', public_url: 'https://qr.ematchef.test/8M3P6R1TD7K2Q9X4DE', public_code: '8M3P6R1TD7K2Q9X4DE' },
-      ],
+      items: previewSample.value?.public_url
+        ? [previewSample.value]
+        : [
+          { label: 'Beispiel Material', ...EXAMPLE_CODE },
+          { label: 'Zweites Etikett', public_url: 'https://qr.ematchef.test/8M3P6R1TD7K2Q9X4DE', public_code: '8M3P6R1TD7K2Q9X4DE' },
+        ],
+      face: editorFace.value,
     })
     downloadPdfBytes(bytes, `${selected.value.name}.pdf`)
     toast.success(t('printLayout.pdfReady'))
@@ -814,8 +987,74 @@ watch(
     await loadUnderlay()
   },
 )
-watch(() => props.departmentId, () => { void load() })
-onMounted(() => { void load() })
+async function loadPreviewChoices() {
+  previewError.value = ''
+  previewChoices.value = []
+  previewChoiceId.value = ''
+  if (!props.departmentId) return
+  try {
+    previewChoices.value = await loadLayoutPreviewChoices(props.departmentId, previewPurpose.value)
+    previewChoiceId.value = previewChoices.value[0]?.id || ''
+    if (!previewChoices.value.length) previewError.value = t('printLayout.previewEmpty')
+  } catch {
+    previewError.value = t('printLayout.previewError')
+  }
+}
+
+async function renderPreview() {
+  const layout = selected.value
+  const sample = previewSample.value
+  if (!layout || !sample) {
+    previewUrl.value = ''
+    return
+  }
+  try {
+    const shown = sample.public_url ? sample : { ...sample, ...EXAMPLE_CODE }
+    const canvas = await renderLayoutCellToCanvas(layout, shown, startIndex.value, 120, editorFace.value)
+    previewUrl.value = canvas.toDataURL('image/png')
+  } catch {
+    previewUrl.value = ''
+  }
+}
+
+function onWidthInput(value: string | number) {
+  editWidth.value = Number(value) || editWidth.value
+  applyEditedSize()
+}
+function onHeightInput(value: string | number) {
+  editHeight.value = Number(value) || editHeight.value
+  applyEditedSize()
+}
+async function onDefaultFor(value: unknown) {
+  if (!selected.value || !canEditSelected.value) return
+  selected.value.default_for = (String(value || '') || null) as PrintLayout['default_for']
+  await saveFields(true)
+}
+async function onAlign(value: unknown) {
+  if (!selected.value || !canEditSelected.value) return
+  const align = String(value || 'left')
+  selected.value.text_align = align === 'center' || align === 'right' ? align : 'left'
+  await saveFields(true)
+}
+async function onBold(value: unknown) {
+  if (!selected.value || !canEditSelected.value) return
+  selected.value.text_bold = value === true
+  await saveFields(true)
+}
+function onFreeText(value: string | number) {
+  if (!selected.value) return
+  selected.value.fields = selected.value.fields.map((item) => (
+    item.id === 'text' ? { ...item, text: String(value || '') } : item
+  ))
+}
+
+watch(() => props.departmentId, () => { void load(); void loadPreviewChoices() })
+watch(previewPurpose, () => { void loadPreviewChoices() })
+watch([selected, previewSample, startIndex, editorFace], () => { void renderPreview() }, { deep: true })
+onMounted(() => {
+  void load()
+  void loadPreviewChoices()
+})
 
 defineExpose({ layouts, selected, startIndex, load })
 </script>
@@ -827,6 +1066,9 @@ defineExpose({ layouts, selected, startIndex, load })
 .head-hint { margin: 0; }
 .muted { color: #6b7280; font-size: 14px; }
 .error { color: #b91c1c; }
+.warn { color: #b45309; font-size: 14px; }
+.preview-label { max-width: 360px; border: 1px solid #e5e7eb; border-radius: 8px; overflow: hidden; background: #fff; }
+.preview-label img { display: block; width: 100%; height: auto; }
 .layout-work { display: flex; flex-direction: column; gap: 16px; margin-top: 12px; }
 .picker-block { display: flex; flex-direction: column; gap: 10px; }
 .layout-subacc {

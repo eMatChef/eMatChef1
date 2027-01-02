@@ -98,4 +98,36 @@ class PrintSheetGeometryTest extends TestCase
             $this->assertEqualsWithDelta($fields[0]['w'] * $w, $fields[0]['h'] * $h, 1.0);
         }
     }
+
+    public function testCustomSizeReplacesSingleLabelOnly(): void
+    {
+        $media = new PrintMedia();
+        $media->setName('TSC 50x30');
+        $media->setWidthMm('50.00');
+        $media->setHeightMm('30.00');
+        $media->setCols(1);
+        $media->setRows(1);
+        $media->setFamily('tsc_desktop');
+
+        $custom = PrintSheetGeometry::withCustomLabelSize(PrintSheetGeometry::specFromMedia($media), 62.0, 40.0);
+        $this->assertSame([62.0, 40.0, 62.0, 40.0], [
+            $custom['label_width_mm'],
+            $custom['label_height_mm'],
+            $custom['sheet_width_mm'],
+            $custom['sheet_height_mm'],
+        ]);
+
+        $sheet = new PrintMedia();
+        $sheet->setName('Bogen');
+        $sheet->setWidthMm('70.00');
+        $sheet->setHeightMm('37.00');
+        $sheet->setCols(3);
+        $sheet->setRows(8);
+        $sheet->setFamily('office_a4');
+        $sheet->setSheetWidthMm('210.00');
+        $sheet->setSheetHeightMm('297.00');
+        $unchanged = PrintSheetGeometry::withCustomLabelSize(PrintSheetGeometry::specFromMedia($sheet), 62.0, 40.0);
+        $this->assertSame(70.0, $unchanged['label_width_mm']);
+        $this->assertSame(3, $unchanged['cols']);
+    }
 }
