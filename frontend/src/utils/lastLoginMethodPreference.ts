@@ -146,7 +146,7 @@ function readPending(): PendingLastLoginMethod | null {
     }
     return { method: data.method as LastLoginMethodKey, stagedAt }
   } catch {
-    sessionStorage.removeItem(SESSION_PENDING_KEY)
+    discardPendingLoginMethod()
     return null
   }
 }

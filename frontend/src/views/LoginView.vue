@@ -567,7 +567,6 @@ import { externalLoginProviders, type ExternalLoginProviderKey } from '@/config/
 import LastUsedLoginMethodCard from '@/components/auth/LastUsedLoginMethodCard.vue'
 import {
   clearLastLoginMethod,
-  commitPendingLoginMethod,
   discardPendingLoginMethod,
   isLastLoginMethodAvailable,
   readLastLoginMethod,
@@ -977,6 +976,7 @@ function onSocialLogin() {
   const redirect =
     inviteRedirect.value || parseInternalRedirectPath(route.query.redirect) || getStoredInviteRedirect()
   isRedirecting.value = true
+  stagePendingLoginMethod('google')
   window.location.assign(googleAuthStartUrl(redirect))
 }
 
@@ -1007,6 +1007,7 @@ function onExternalProviderLogin(provider: ExternalLoginProviderKey) {
   const redirect =
     inviteRedirect.value || parseInternalRedirectPath(route.query.redirect) || getStoredInviteRedirect()
   isRedirecting.value = true
+  stagePendingLoginMethod('midata')
   window.location.assign(midataAuthStartUrl(redirect))
 }
 
@@ -1292,11 +1293,6 @@ function profileEmailForLastLogin(): string {
 }
 
 function rememberLastLoginAfterAuth(method: LastLoginMethodKey) {
-  if (commitPendingLoginMethod(profileEmailForLastLogin())) {
-    refreshLastLoginSnapshot()
-    pendingLoginMethodForMfa.value = null
-    return
-  }
   recordLoginSuccess(method, profileEmailForLastLogin())
   refreshLastLoginSnapshot()
   pendingLoginMethodForMfa.value = null

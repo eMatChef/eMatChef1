@@ -78,11 +78,27 @@ describe('lastLoginMethodPreference', () => {
       JSON.stringify({ method: 'password', maskedEmail: 'plain@example.com', usedAt: Date.now() }),
     )
     expect(readLastLoginMethod()).toBeNull()
+    localStorage.setItem(
+      'last_login_method',
+      JSON.stringify({ method: 'password', maskedEmail: 'p•••@example.com', usedAt: Date.now() - 91 * 24 * 60 * 60 * 1000 }),
+    )
+    expect(readLastLoginMethod()).toBeNull()
+  })
+
+  it('survives blocked storage', () => {
+    const blocked = { get: () => { throw new Error('blocked') }, configurable: true }
+    Object.defineProperty(globalThis, 'localStorage', blocked)
+    Object.defineProperty(globalThis, 'sessionStorage', blocked)
+    expect(() => stagePendingLoginMethod('google')).not.toThrow()
+    expect(commitPendingLoginMethod('a@b.ch')).toBe(false)
+    expect(() => saveLastLoginMethod('password', 'a@b.ch')).not.toThrow()
+    expect(readLastLoginMethod()).toBeNull()
   })
 
   it('recordLoginSuccess clears pending', () => {
     stagePendingLoginMethod('midata')
     recordLoginSuccess('password', 'a@b.ch')
     expect(readLastLoginMethod()?.method).toBe('password')
+    expect(sessionStorage.getItem('last_login_method_pending')).toBeNull()
   })
 })
