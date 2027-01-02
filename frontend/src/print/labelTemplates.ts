@@ -91,6 +91,9 @@ export function templateFields(template: LabelTemplate): PrintLayoutField[] {
 
 export type LabelText = Pick<LabelObject, 'title' | 'detail' | 'contents' | 'public_code' | 'public_url'>
 
+/** Das flache Fach-Etikett hat nur für den Namen Platz; Regal und Fach stehen schon darin. */
+const detailFor = (template: LabelTemplate, detail: string) => (template === 'slot_barcode' ? '' : detail)
+
 export async function renderNamedLabel(template: LabelTemplate, label: LabelText, dpi: number): Promise<HTMLCanvasElement> {
   const [w, h] = sizeMm(LABEL_TEMPLATES[template].size)
   const canvas = document.createElement('canvas')
@@ -101,7 +104,7 @@ export async function renderNamedLabel(template: LabelTemplate, label: LabelText
   if (!ctx) throw new Error('Canvas ohne Kontext')
   await drawPrintFace(ctx, canvas.width, canvas.height, {
     layout: { fields: templateFields(template) },
-    item: { label: label.title, extra: label.detail, contents: label.contents, public_code: label.public_code ?? '', public_url: label.public_url ?? '', barcode: normalizePublicCode(label.public_code ?? '') ?? '' },
+    item: { label: label.title, extra: detailFor(template, label.detail), contents: label.contents, public_code: label.public_code ?? '', public_url: label.public_url ?? '', barcode: normalizePublicCode(label.public_code ?? '') ?? '' },
     face: { ...defaultPrintFace('label'), text: style === 'barcode' ? barcodeTextStyle() : defaultTextStyle(style ?? 'crate', w, h) },
   })
   return canvas
@@ -130,7 +133,8 @@ export function titleTooSmall(template: LabelTemplate, label: Pick<LabelObject, 
   if (!field) return false
   const [w, h] = sizeMm(LABEL_TEMPLATES[template].size)
   const parts: TextPart[] = [{ text: label.title, bold: true }]
-  if (label.detail) parts.push({ text: label.detail, scale: 0.55 })
+  const detail = detailFor(template, label.detail)
+  if (detail) parts.push({ text: detail, scale: 0.55 })
   const result = fitText(measure, parts, (field.w / 100) * w, (field.h / 100) * h).size < MIN_TITLE_MM
   tooSmall.set(key, result)
   return result

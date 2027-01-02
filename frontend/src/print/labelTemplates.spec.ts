@@ -39,5 +39,7 @@ describe('labelTemplates', () => {
     expect(titleTooSmall('small', { title: 'Beil', detail: '' }, measure)).toBe(false)
     expect(titleTooSmall('small', long, measure)).toBe(true)
     expect(titleTooSmall('crate', long, measure)).toBe(false)
+    expect(titleTooSmall('slot_barcode', { title: 'Regal B – Küche · B1', detail: 'Materiallager Pfadiheim' }, measure)).toBe(false)
+    expect(titleTooSmall('slot_barcode', long, measure)).toBe(true)
   })
 })
