@@ -108,6 +108,9 @@ use App\Entity\DepartmentGrossanlassUserCard;
 use App\Entity\DepartmentGrossanlassVehicleNeed;
 use App\Entity\DepartmentGrossanlassWorkshopCase;
 use App\Entity\DepartmentPrintPreset;
+use App\Entity\DepartmentPrintQueueJob;
+use App\Entity\DepartmentPrintStation;
+use App\Entity\PrintStationPrinter;
 use App\Entity\DepartmentRepairTemplate;
 use App\Entity\DepartmentSetting;
 use App\Entity\DepartmentVehicle;
@@ -344,6 +347,9 @@ final class IdRegistry
         PublicCodeBlock::class => ['pcb', self::NONE],
         DisplayPairingRequest::class => ['ppq', self::NONE],
         DepartmentPrintPreset::class => ['ppr', self::NONE],
+        DepartmentPrintQueueJob::class => ['pqj', self::CREATED],
+        DepartmentPrintStation::class => ['pst', self::NONE],
+        PrintStationPrinter::class => ['psp', self::NONE],
         WarehouseDevice::class => ['pwd', self::NONE],
         WarehouseDevicePin::class => ['pwp', self::NONE],
         PrintTaskItem::class => ['ppt', self::CREATED],

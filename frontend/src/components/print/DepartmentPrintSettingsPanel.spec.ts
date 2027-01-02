@@ -27,6 +27,7 @@ vi.mock('@/components/form/base/ETextField.vue', () => ({
 vi.mock('@/components/layout/ELoadingState.vue', () => ({ default: { template: '<i />' } }))
 vi.mock('@/components/print/PrintLayoutEditor.vue', () => ({ default: { template: '<i />' } }))
 vi.mock('@/components/print/PrinterFavoritesBlock.vue', () => ({ default: { template: '<button @click="$emit(\'add\')">neu</button>' } }))
+vi.mock('@/components/print/PrintStationBlock.vue', () => ({ default: { template: '<i />' } }))
 
 import DepartmentPrintSettingsPanel from './DepartmentPrintSettingsPanel.vue'
 

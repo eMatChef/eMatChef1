@@ -571,6 +571,15 @@ const routes: RouteRecordRaw[] = [
     },
   },
   {
+    path: '/connect-print-station/:token',
+    name: 'PrintStationPairConfirm',
+    component: () => import('@/views/print/PrintStationPairConfirmView.vue'),
+    meta: {
+      requiresAuth: true,
+      ...routeHead('printSettings', 'printSettings'),
+    },
+  },
+  {
     // devices.: Gerät koppeln (ohne Login).
     path: '/pair',
     name: 'DevicesPair',
@@ -2867,6 +2876,7 @@ router.beforeEach(async (to, from, nextRaw) => {
       !to.path.startsWith('/supplier/') &&
       !to.path.startsWith('/connect-display/') &&
       !to.path.startsWith('/connect-device/') &&
+      !to.path.startsWith('/connect-print-station/') &&
       (to.path.startsWith('/app/') ||
         (to.meta.requiresAuth &&
         !to.params.departmentId &&

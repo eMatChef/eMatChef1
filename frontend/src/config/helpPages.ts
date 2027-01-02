@@ -33,6 +33,7 @@ export const HELP_PAGES: Record<string, HelpPage> = {
   DisplayHome: { area: 'public' },
   DisplayDevice: { area: 'public' },
   DisplayPairConfirm: { area: 'public' },
+  PrintStationPairConfirm: { area: 'public' },
   DevicesPairConfirm: { area: 'public' },
   DevicesPair: { area: 'public' },
   DevicesUnlock: { area: 'public' },
