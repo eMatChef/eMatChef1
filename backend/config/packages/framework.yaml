@@ -41,3 +41,8 @@ framework:
             limit: 60
             interval: '1 minute'
             lock_factory: null # symfony/lock ist nicht installiert; bei Gleichzeitigkeit sind wenige Abfragen mehr möglich
+        qr_resolve_user: # QR-Auflösung angemeldet, je Person
+            policy: sliding_window
+            limit: 300
+            interval: '1 minute'
+            lock_factory: null
