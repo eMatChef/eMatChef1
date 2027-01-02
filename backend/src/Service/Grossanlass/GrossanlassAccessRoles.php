@@ -154,10 +154,16 @@ final class GrossanlassAccessRoles
         return self::isOneOf($role, ['mw', 'cmw']);
     }
 
-    /** Fahrausweis prüfen; zusätzlich, wer gerade Schicht im Materialbüro hat (siehe `GrossanlassAccessService`). */
+    /** Benutzerkarten bearbeiten und drucken (Ausweis prüfen zusätzlich `canSeeDriveDetails`); zusätzlich, wer gerade Schicht im Materialbüro hat (siehe `GrossanlassAccessService`). */
     public static function canVerifyDriveCard(string $role): bool
     {
         return self::isOneOf($role, ['mw', 'cmw', 'lw', 'clw', 'dc', 'hv', 'subhv']);
+    }
+
+    /** Angaben zum Führerausweis anderer Personen sehen und prüfen (Klassen, Nachweis): MW, CMW, Logistik und OK-Leitung (Entscheid PO, 2027-01-02). */
+    public static function canSeeDriveDetails(string $role): bool
+    {
+        return self::isOneOf($role, ['mw', 'cmw', 'lw', 'clw', 'dc']);
     }
 
     /** Eine Schicht im Materialbüro festlegen (Personalbedarf als Schicht markieren). */

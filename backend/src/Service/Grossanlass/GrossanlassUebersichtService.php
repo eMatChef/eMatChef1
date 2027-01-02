@@ -83,7 +83,7 @@ final class GrossanlassUebersichtService
             'conflicts' => $conflicts,
             'issues' => $this->issuesFrom($department, $einsaetze),
             'pack' => $this->packFrom($commitments),
-            'cards' => $this->cards->listCards($department),
+            'cards' => $this->cards->listCards($department, $user),
             'wishes' => $this->wishTemplates($department, $commitments),
             'issued_by_object' => $issued,
             'places' => $this->places->list($department, $user),
@@ -315,7 +315,7 @@ final class GrossanlassUebersichtService
             'objects' => $objects,
             'places' => $this->places->list($department, $user),
             'einsaetze' => $einsaetze,
-            'cards' => $this->cards->listCards($department),
+            'cards' => $this->cards->listCards($department, $user),
         ];
     }
 
@@ -360,7 +360,7 @@ final class GrossanlassUebersichtService
             'einsaetze' => $einsaetze,
             'fahrauftraege' => $fahrauftraege,
             'bauauftraege' => $bauauftraege,
-            'cards' => $this->cards->listCards($department),
+            'cards' => $this->cards->listCards($department, $user),
         ];
     }
 
@@ -451,7 +451,7 @@ final class GrossanlassUebersichtService
             'einsaetze' => $einsaetze,
             'fahrauftraege' => $fahrauftraege,
             'bauauftraege' => $bauauftraege,
-            'cards' => $this->cards->listCards($department),
+            'cards' => $this->cards->listCards($department, $user),
         ];
     }
 
@@ -712,7 +712,7 @@ final class GrossanlassUebersichtService
         $row->setPlace(DepartmentGrossanlassEinsatz::PLACE_OUT);
         $row->setIssuedToUserId($toUser !== '' ? $toUser : null);
         if ($toUser !== '') {
-            foreach ($this->cards->listCards($department) as $card) {
+            foreach ($this->cards->listCards($department, $user) as $card) {
                 if (($card['user_id'] ?? '') === $toUser) {
                     $row->setWho((string) ($card['name'] ?? $row->getWho()));
                     break;

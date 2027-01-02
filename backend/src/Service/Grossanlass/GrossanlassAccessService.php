@@ -279,6 +279,11 @@ class GrossanlassAccessService
             || $this->isOnDeskShift($user, $department);
     }
 
+    public function canSeeDriveDetails(User $user, Department $department): bool
+    {
+        return GrossanlassAccessRoles::canSeeDriveDetails($this->gaRole($user, $department));
+    }
+
     public function canManageDeskShift(User $user, Department $department): bool
     {
         return GrossanlassAccessRoles::canManageDeskShift($this->gaRole($user, $department));

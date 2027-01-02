@@ -82,9 +82,10 @@
               </span>
             </td>
             <td>
-              <button type="button" class="drive-open" @click.stop="openDrive(card)">
+              <button v-if="canSeeDriveDetails" type="button" class="drive-open" @click.stop="openDrive(card)">
                 <span class="chip" :class="{ ok: card.may_drive }">{{ driveSummary(card) }}</span>
               </button>
+              <span v-else class="chip" :class="{ ok: card.may_drive }">{{ driveSummary(card) }}</span>
             </td>
             <td>
               <div class="row-actions">
@@ -124,6 +125,7 @@
     </div>
 
     <GrossanlassDriveRightsDialog
+      v-if="canSeeDriveDetails"
       v-model="showDriveDialog"
       :department-id="departmentId"
       :card="driveCard"
@@ -151,6 +153,7 @@ import {
   type GrossanlassUserCard,
 } from '@/api/grossanlassUserCards'
 import { driveClassLabelKey } from '@/views/grossanlass/grossanlassDriveCategories'
+import { GrossanlassPermission, useDepartmentPermissions } from '@/composables/useDepartmentPermissions'
 import { resolveQrUrl } from '@/utils/publicQrUrl'
 import { usePrintJob } from '@/composables/usePrintJob'
 import { USER_CARD_PRINT_CONTENT } from '@/print/layoutFields'
@@ -174,6 +177,8 @@ const selectedIds = ref<string[]>([])
 const departmentId = computed(
   () => (route.params.departmentId as string) || authStore.activeDepartmentId || '',
 )
+const { can } = useDepartmentPermissions()
+const canSeeDriveDetails = computed(() => can(GrossanlassPermission.DRIVE_DETAILS_VIEW, departmentId.value))
 const preview = computed(
   () => cards.value.find((row) => row.user_id === previewId.value) ?? cards.value[0] ?? null,
 )
@@ -212,6 +217,7 @@ function driveClassLabels(card: GrossanlassUserCard): string[] {
 }
 
 function driveSummary(card: GrossanlassUserCard): string {
+  if (!canSeeDriveDetails.value) return card.may_drive ? t('grossanlass.chain.mayDriveBadge') : '–'
   const labels = driveClassLabels(card)
   if (!labels.length) return t('grossanlass.chain.drive.none')
   const prefix = card.may_drive
