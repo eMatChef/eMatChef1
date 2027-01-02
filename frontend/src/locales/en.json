@@ -7752,10 +7752,24 @@
       }
     },
     "logHistoryPanel": {
+      "title": "History",
+      "groupRole": {
+        "leader": "Group lead",
+        "member": "Member"
+      },
+      "requestStatus": {
+        "pending": "Open",
+        "approved": "Accepted",
+        "rejected": "Rejected",
+        "assigned": "Assigned"
+      },
       "loadFailed": "Could not load history.",
       "valueUpdated": "changed",
       "stockChange": "stock {old} → {new}",
       "origin": {
+        "group": "Group",
+        "rack": "Rack",
+        "slot": "Compartment",
         "activity": "Activity",
         "workshop_ticket": "Workshop ticket"
       },
@@ -7780,6 +7794,39 @@
       "labelBefore": "Before",
       "labelAfter": "After",
       "fields": {
+        "user_id": "Person",
+        "role": "Role",
+        "is_primary": "Primary",
+        "is_js_coach": "J+S coach",
+        "is_helper": "Helper",
+        "notification_email": "Notification email",
+        "can_procure": "May procure",
+        "parent_group_id": "Parent group",
+        "grossanlass_kind": "Level",
+        "window_start": "Period from",
+        "window_end": "Period to",
+        "build_status": "Build status",
+        "archived_at": "Archived on",
+        "archive_reason": "Reason for archiving",
+        "location_address_id": "Storage location",
+        "rack_id": "Rack",
+        "is_active": "Active",
+        "address_type": "Address type",
+        "company": "Company",
+        "address_line2": "Address line 2",
+        "street": "Street",
+        "street_number": "Street number",
+        "postal_code": "Postcode",
+        "city": "City",
+        "canton": "Canton",
+        "country": "Country",
+        "contact": "Contact person",
+        "email": "Email",
+        "phone": "Phone",
+        "mobile": "Mobile",
+        "additional_info": "Additional information",
+        "request_status": "Request status",
+        "assigned_role": "Role",
         "title": "Title",
         "type": "Type",
         "usage_start": "Start",
@@ -7903,6 +7950,51 @@
       },
       "logErrorLoad": "Error loading history:",
       "actions": {
+        "member": {
+          "created": "Became a member",
+          "role_changed": "Role changed",
+          "removed": "Removed from the department",
+          "primary_changed": "Primary department changed",
+          "helper_changed": "Helper flag changed",
+          "js_coach_changed": "J+S coach flag changed",
+          "notification_email_changed": "Notification email changed"
+        },
+        "group": {
+          "created": "Group created",
+          "updated": "Group changed",
+          "deleted": "Group deleted",
+          "member_added": "Member added",
+          "member_changed": "Function in the group changed",
+          "member_removed": "Member removed"
+        },
+        "rack": {
+          "created": "Rack created",
+          "updated": "Rack changed",
+          "deleted": "Rack deleted"
+        },
+        "slot": {
+          "created": "Compartment created",
+          "updated": "Compartment changed",
+          "deleted": "Compartment deleted"
+        },
+        "address": {
+          "created": "Address created",
+          "updated": "Address changed",
+          "deleted": "Address deleted",
+          "restored": "Address restored"
+        },
+        "join_request": {
+          "created": "Asked to join",
+          "approved": "Join request accepted",
+          "rejected": "Join request rejected"
+        },
+        "admin_join_request": {
+          "created": "Support request created",
+          "auto_created": "Support request created",
+          "queue_created": "Support request created",
+          "assigned": "Assigned to the department by support",
+          "rejected": "Rejected by support"
+        },
         "activity": {
           "created": "Activity created",
           "updated": "Activity changed",

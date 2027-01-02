@@ -11,6 +11,7 @@ Ein gemeinsames Protokoll für alle Bereiche: wer hat wann was gemacht, angezeig
   - Angriffserkennung (`security_alert_event`, Zähler für das Monitoring)
   - Import-Abgleich (`department_grossanlass_ext_change`)
   - Kistencheck-Stand (`activity_history`, nur noch Aktion `pack_crate_check`): die Packliste rechnet daraus, der Stand wird mit der Position entfernt; zusätzlich ein Eintrag `activity.pack_crate_check`
+  - Anfragen an den Support (`admin_join_request_event`): die Warteschlange erkennt daran vom System erstellte Anfragen, der MiData-Abgleich liest die Nutzdaten; zusätzlich ein Eintrag `admin_join_request.*`
 - `GEPLANT` `department_grossanlass_order_event` trägt den Zustand eines Bauauftrags (letztes Ereignis je `seq`, `GrossanlassOrderAcceptanceService`). Es wird erst ins Protokoll übernommen, wenn der Zustand als Spalte am Bauauftrag steht; Entscheid in Phase 2.
 - `ENTSCHIEDEN` (Entscheid PO, 2026-12-18) Rückgängig machen aus dem Verlauf gibt es vorerst nicht (später).
 
@@ -27,10 +28,10 @@ Ein gemeinsames Protokoll für alle Bereiche: wer hat wann was gemacht, angezeig
 | `log_dep_material` | Artikel, Charge, Lagerort verschieben, Bestandskorrektur, Inventur, Kontrolle von Kisten und Kombos, Aufteilen, QR-Code erzeugt/gedruckt | `material_history`; geplantes `qr_url_history` (`docs/qr/scan-and-url-history.md`) | 1, `IMPLEMENTIERT` |
 | `log_dep_activity` | Aktivität, Status, Positionen, Packen/Ausgabe/Rücknahme (Pack-Moves, `docs/activities/newUI/SPEC.md` §20.2), Schadensmeldung, Fahrzeug | `activity_history` (ohne Kistencheck-Stand); geplantes `activity_pack_event` | 1, `IMPLEMENTIERT` |
 | `log_dep_workshop` | Werkstatt-Ticket: Triage, Phasen, Kosten, Abschluss | `workshop_ticket_history` | 1, `IMPLEMENTIERT` |
-| `log_dep_member` | Mitglieder (Eintritt, Austritt, Rolle), Beitrittsanfragen, Gruppen, Lagerorte, Department-Einstellungen, Kalender, Adressen | `admin_join_request_event`, fachliche Teile von `audit_event` | 1 |
+| `log_dep_member` | Mitglieder (Eintritt, Austritt, Rolle), Beitrittsanfragen, Gruppen, Lagerorte, Department-Einstellungen, Kalender, Adressen | fachliche Teile von `audit_event`; zusätzlich zu `admin_join_request_event` | 1, `IMPLEMENTIERT` |
 | `log_dep_scan` | Scans (viele Zeilen, Statistik) | geplantes `scan_history` | später |
 | `log_ga_task`, `log_ga_tour`, `log_ga_dispatch`, `log_ga_staffing`, `log_ga_order` | GA-Aufgaben, Touren, Disposition, Einsatzplanung, Bauauftrags-Archiv | `…_task_event`, `…_tour_event`, `…_dispatch_event`, `…_staffing_log`, `…_order_archive_log` | 2 |
-| `log_system_security` | Login, 2FA, Passkeys, Sitzungen, Konto | Sicherheitsteil von `audit_event` | 1 |
+| `log_system_security` | Login, 2FA, Passkeys, Sitzungen, Konto | Sicherheitsteil von `audit_event` | 1, `IMPLEMENTIERT` |
 | `log_system_mail` | Mailversand ohne Inhalt | `var/app/mail_send_log.json` | eigenes Issue (Sicherheits-Mails) |
 
 Gemeinsame Spalten (`IMPLEMENTIERT`, `MappedSuperclass` `backend/src/Entity/Log/AbstractLogEntry.php`, ohne Fremdschlüssel, damit der Verlauf das Löschen von Objekt und Benutzer übersteht):
@@ -53,8 +54,8 @@ Gemeinsame Spalten (`IMPLEMENTIERT`, `MappedSuperclass` `backend/src/Entity/Log/
 
 ## Services, API, Frontend
 
-- `IMPLEMENTIERT` Ein `LogService` (`backend/src/Service/Log/LogService.php`) für alle `log_*`-Tabellen; er setzt Actor, Department, Organisation, Zeit und Request-ID selbst und schwärzt wie `AuditLogger::redact`. Er persistiert nur, der Aufrufer flusht. `GEPLANT` `AuditLogger` schreibt danach über ihn.
-- `IMPLEMENTIERT` API `GET /api/log?subject=<typ>:<id>` (`LogController`, Typen `material`, `batch`, `activity`, `workshop_ticket`, neueste zuerst, 50 je Seite, weiter mit `cursor`, `action` filtert nach Anfang der Aktion); ersetzt die `…/history`-Endpunkte von Material und Werkstatt-Ticket. `GET /api/activities/{id}/history` liefert nur noch Kistenchecks für die Packliste. Zugriff wie auf das Objekt selbst: Material, Charge und Ticket für Mitglieder des Departments, Aktivität nach `ActivityAccessService::canUserViewActivity`. `GEPLANT` Abfrage nach Department und eigenen Einträgen, Filter Zeitraum, Person.
+- `IMPLEMENTIERT` Ein `LogService` (`backend/src/Service/Log/LogService.php`) für alle `log_*`-Tabellen; er setzt Actor, Department, Organisation, Zeit und Request-ID selbst und schwärzt wie `AuditLogger::redact`. Er persistiert nur, der Aufrufer flusht. `IMPLEMENTIERT` Der `AuditLogger` schreibt über ihn: Mitgliedschaft und Department-Lebenszyklus nach `log_dep_member` (`member.*`, `department.*`), alles andere nach `log_system_security`.
+- `IMPLEMENTIERT` API `GET /api/log?subject=<typ>:<id>` (`LogController`, Typen `material`, `batch`, `activity`, `workshop_ticket`, `group`, `rack`, `address` und `member:<user>:<department>`, neueste zuerst, 50 je Seite, weiter mit `cursor`, `action` filtert nach Anfang der Aktion); ersetzt die `…/history`-Endpunkte von Material und Werkstatt-Ticket. `GET /api/activities/{id}/history` liefert nur noch Kistenchecks für die Packliste. Zugriff wie auf das Objekt selbst: Material, Charge und Ticket für Mitglieder des Departments, Aktivität nach `ActivityAccessService::canUserViewActivity`; Mitglied für die Person selbst und mit `members.manage`; Gruppe mit `groups.view_all`/`groups.manage_all` und für ihre Mitglieder; Regal für Mitglieder des Departments; Adresse mit `addresses.manage`, Lagerort auch mit `material.manage`. `GEPLANT` Abfrage nach Department und eigenen Einträgen, Filter Zeitraum, Person.
 - `IMPLEMENTIERT` Verlauf einer Charge: Hauptobjekt der Einträge ist das Material, die Charge steht in `related`.
 - `IMPLEMENTIERT` Einträge aus Aktivität und Werkstatt erscheinen über `related` auch bei Material und Charge. `LogService` liest die IDs aus den Änderungen; bei einer Kisten-Buchung kommen Kiste und Inhalt dazu. Am Material sieht Einträge einer Aktivität nur, wer die Aktivität sehen darf.
 - `IMPLEMENTIERT` Kombos: Die Reparatur eines Teils erscheint auch bei der Kombo, die Reparatur der Kombo auch bei ihren Teilen. Massgebend ist die Stückliste beim Eintrag; ist eine bestimmte Charge verbaut, zählt nur diese. Teile aus Optionen und selbst mitgebrachte Teile zählen nicht.
@@ -64,27 +65,31 @@ Gemeinsame Spalten (`IMPLEMENTIERT`, `MappedSuperclass` `backend/src/Entity/Log/
 - `IMPLEMENTIERT` Kontrolle von Kisten und Kombos: `material.checked` mit Anlass und Ergebnis, `material.unchecked` bei Rückkehr ohne Kontrolle (`MaterialCheckService`).
 - `IMPLEMENTIERT` QR-Code: `material.`/`batch.qr_created` beim Erzeugen (`PublicCodeService`), `material.`/`batch.qr_printed`, wenn ein Eintrag im Druckkorb als gedruckt markiert wird (`PrintTaskController`), `batch.qr_assigned`, wenn ein vorgedrucktes Etikett zugeordnet wird (`PublicCodeBlockService`). Der PDF-Export aller QR-Codes gilt nicht als Druck und schreibt keinen Eintrag.
 - `IMPLEMENTIERT` Etiketten (`LabelLog`): `batch.label_ordered`, `batch.label_delivered`, `batch.label_cancelled` mit Bestellnummer, Vorlage und Anzahl, `batch.label_origin` bei Änderung von Hand (vorher → nachher). Ein Eintrag je Vorgang und Material mit allen Chargen in `labels` und `related`; trägt die Kiste einer Kombo das Etikett, erscheint er auch bei der Kombo. Warenkorb, Anschauen und Scannen schreiben nichts. Storniert der Etikettenservice, steht `actor_kind` `label_service` ohne Person. Die API liefert Seriennummer oder Bezeichnung der Chargen unter `names['batch:<id>']`.
+- `IMPLEMENTIERT` Gruppen, Lagerorte (Regal, Fach), Adressen, Kalender, Einstellungen, Department-Stammdaten und Beitrittsanfragen protokolliert ein Doctrine-Listener (`EventListener/DepartmentLogListener`, `onFlush`), egal welcher Weg sie ändert; direktes SQL sieht er nicht. Er schreibt nur in einer HTTP-Anfrage, nicht bei Seeds und Befehlen, und nie für die Onboarding-Sandbox. Eine reine Umsortierung ist kein Eintrag.
+- `IMPLEMENTIERT` Kontaktdaten einer Adresse (Kontaktperson, E-Mail, Telefon, Zusatzinformationen) und alle Felder einer Benutzeradresse stehen nur als «geändert» im Eintrag, nie mit Wert; ebenso Einstellungen ausserhalb der freigegebenen Präfixe, z. B. der Beitrittscode.
+- `IMPLEMENTIERT` Der Verlauf eines Mitglieds zeigt nur Einträge des angefragten Departments, auch den Wechsel in Gruppen; der Verlauf eines Regals auch seine Fächer, der eines Lagerorts auch Regale und Fächer. Gelöschte Regale und Fächer bleiben dort sichtbar.
+- `IMPLEMENTIERT` Das Sicherheitsprotokoll im Profil (`SecurityActivityService`) liest `log_system_security` und die Mitgliedschaften aus `log_dep_member`; Mitgliedschaften tragen keine IP und keinen Browser mehr.
 - `IMPLEMENTIERT` Lagerort, Person, Gruppe, Adresse und Firma stehen als ID im Eintrag; die API liefert dazu die heutigen Namen (`names`), bei Gelöschtem bleibt die ID sichtbar.
-- `ENTSCHIEDEN` (Entscheid PO, 2026-12-18) Die Anzeige folgt dem Tab «History Log» im Material: Liste mit Zeit und Person, Details mit «Erstellt» und Änderungen alt → neu. `IMPLEMENTIERT` als gemeinsame Komponente `frontend/src/components/log/LogHistoryPanel.vue` (Daten über `frontend/src/api/log.ts`), genutzt im Material-Tab, im Dialog «Charge bearbeiten» und in den Tabs «Verlauf» von Aktivität und Werkstatt-Ticket.
-- `GEPLANT` Anzeige-Orte: Tab «Verlauf» bei Material, Charge, Aktivität, Werkstatt-Ticket, Mitglied, Gruppe, Lagerort; Seite «Protokoll» im Department (Filter, CSV-Export); Profil «Meine Aktivitäten» (eigene Aktionen, Sicherheit, eigene Mails).
+- `ENTSCHIEDEN` (Entscheid PO, 2026-12-18) Die Anzeige folgt dem Tab «History Log» im Material: Liste mit Zeit und Person, Details mit «Erstellt» und Änderungen alt → neu. `IMPLEMENTIERT` als gemeinsame Komponente `frontend/src/components/log/LogHistoryPanel.vue` (Daten über `frontend/src/api/log.ts`), genutzt im Material-Tab, im Dialog «Charge bearbeiten» in den Tabs «Verlauf» von Aktivität und Werkstatt-Ticket, als Abschnitt «Verlauf» in den Dialogen von Mitglied und Gruppe sowie über die Uhr-Schaltfläche bei Lagerort und Regal.
+- `GEPLANT` Weitere Anzeige-Orte: Seite «Protokoll» im Department (Filter, CSV-Export); Profil «Meine Aktivitäten» (eigene Aktionen, Sicherheit, eigene Mails).
 
 ## Invarianten und Sicherheit
 
 - `ENTSCHIEDEN` (Entscheid PO, 2026-12-18) **Sichtbarkeit nach Rollenhierarchie.** Jeder sieht Einträge nur so weit, wie seine Rolle das Objekt bzw. Department sehen darf: Superadmin alles; Organisation (`org`/`sub`) ihre Departments; Department-Leitung (`dep-mw`/`dep-dc`, im GA `ga-mw`/`ga-cmw`/`ga-dc`) ihr Department; übrige Rollen nur den Verlauf der Objekte, die sie sehen dürfen; jeder User seine eigenen Einträge. Prüfung nur im Backend über die bestehende Berechtigungsmatrix ([01](./01_Benutzer-Rollen-und-Zugriffspruefung.md)), keine eigene Logik.
 - Einträge werden nur angehängt, nie geändert.
 - Keine Passwörter, Tokens oder Mailinhalte.
-- `IMPLEMENTIERT` IP und User-Agent werden nach 90 Tagen geleert (`app:security-activity:purge-context`); das bleibt so für `log_system_security`.
+- `IMPLEMENTIERT` IP und User-Agent werden nach 90 Tagen geleert (`app:security-activity:purge-context`); auch in den alten Zeilen von `audit_event`.
 
 ## Umsetzung
 
 - `GEPLANT` **Phase 1 Department**, in dieser Reihenfolge:
   1. Grundlage (Schema, `LogService`, API, Komponente) mit `log_dep_material`: `IMPLEMENTIERT` (Issue #516)
   2. Aktivität und Werkstatt: `IMPLEMENTIERT` (Issue #517)
-  3. Mitglieder, Department und Sicherheit
+  3. Mitglieder, Department und Sicherheit: `IMPLEMENTIERT` (Issue #518)
   4. Department-Protokoll und «Meine Aktivitäten»
   5. Doku
 - `GEPLANT` **Phase 2 Grossanlass**: `log_ga_*`.
-- `GEPLANT` Bestehende Daten werden per Migration übernommen; die alten Tabellen werden danach nicht mehr beschrieben und erst in einem späteren Schritt gelöscht. `IMPLEMENTIERT` für `material_history` (`Version20261226170000`), `activity_history` und `workshop_ticket_history` (`Version20261226180000`); die IDs der alten Einträge bleiben.
+- `GEPLANT` Bestehende Daten werden per Migration übernommen; die alten Tabellen werden danach nicht mehr beschrieben und erst in einem späteren Schritt gelöscht. `IMPLEMENTIERT` für `material_history` (`Version20261226170000`), `activity_history` und `workshop_ticket_history` (`Version20261226180000`), `audit_event` und `admin_join_request_event` (`Version20270101100000`); die IDs der alten Einträge bleiben. Passt ihr Kürzel nicht zum Präfix-Register der neuen Tabelle, tauscht die Migration nur das Kürzel (`sae`/`oae` → `olg` bzw. `slg`), sonst meldet `app:integrity:check` sie.
 
 ## Offen
 

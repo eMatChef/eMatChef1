@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\EventListener;
 
-use App\Entity\AuditEvent;
+use App\Entity\LogSystemSecurity;
 use App\Service\Auth\SecurityNotificationService;
 use Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener;
 use Doctrine\ORM\Event\PostFlushEventArgs;
@@ -20,7 +20,7 @@ use Psr\Log\LoggerInterface;
 #[AsDoctrineListener(event: Events::postFlush)]
 final class SecurityNotificationListener
 {
-    /** @var list<AuditEvent> */
+    /** @var list<LogSystemSecurity> */
     private array $pending = [];
 
     public function __construct(
@@ -32,7 +32,7 @@ final class SecurityNotificationListener
     public function postPersist(PostPersistEventArgs $args): void
     {
         $entity = $args->getObject();
-        if ($entity instanceof AuditEvent && isset(SecurityNotificationService::ACTION_EVENTS[$entity->getAction()])) {
+        if ($entity instanceof LogSystemSecurity && isset(SecurityNotificationService::ACTION_EVENTS[$entity->getAction()])) {
             $this->pending[] = $entity;
         }
     }

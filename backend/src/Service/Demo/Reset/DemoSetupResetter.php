@@ -61,6 +61,8 @@ class DemoSetupResetter
         'log_dep_material' => 'Materialverlauf',
         'log_dep_activity' => 'Verlauf der Aktivitäten',
         'log_dep_workshop' => 'Verlauf der Werkstatt-Tickets',
+        'log_dep_member' => 'Verlauf des Departments',
+        'log_system_security' => 'Sicherheitsprotokoll',
         'supplier_favorite' => 'Favoriten Verein ↔ Firma (keine Einrichtungsdaten)',
     ];
 

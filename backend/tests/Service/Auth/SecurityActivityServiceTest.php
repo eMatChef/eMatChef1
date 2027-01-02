@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 namespace App\Tests\Service\Auth;
 
-use App\Entity\AuditEvent;
+use App\Entity\Log\AbstractLogEntry;
+use App\Entity\LogDepMember;
+use App\Entity\LogSystemSecurity;
 use App\Entity\Profile;
 use App\Entity\User;
+use App\Service\AuditLogger;
 use App\Service\Auth\SecurityActivityService;
+use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\EntityRepository;
 use Doctrine\ORM\Query;
@@ -20,6 +24,14 @@ final class SecurityActivityServiceTest extends TestCase
     private array $parameters = [];
 
     private ?int $maxResults = null;
+
+    private int $age = 0;
+
+    /** Tabelle der laufenden Abfrage */
+    private string $from = '';
+
+    /** @var array<string, list<string>> Tabelle => abgefragte Aktionen */
+    private array $actions = [];
 
     /** @var list<string> */
     private array $where = [];
@@ -37,9 +49,9 @@ final class SecurityActivityServiceTest extends TestCase
 
         self::assertSame('user00000001', $this->parameters['user']);
         self::assertSame(SecurityActivityService::MAX_LIMIT + 1, $this->maxResults);
-        self::assertContains('login_success', $this->parameters['actions']);
-        self::assertContains('profile_updated', $this->parameters['actions']);
-        self::assertNotContains('user_created_self', $this->parameters['actions']);
+        self::assertContains('login_success', $this->actions[LogSystemSecurity::class]);
+        self::assertContains('profile_updated', $this->actions[LogSystemSecurity::class]);
+        self::assertNotContains('user_created_self', $this->actions[LogSystemSecurity::class]);
         self::assertSame(['login_success', 'totp_enabled', 'trusted_device_created'], array_column($page['events'], 'action'));
         self::assertSame('google', $page['events'][0]['auth_method']);
         self::assertNull($page['events'][1]['detail']);
@@ -64,7 +76,7 @@ final class SecurityActivityServiceTest extends TestCase
     {
         $this->service([])->page((new User())->setId('user00000001'));
 
-        foreach ($this->parameters['actions'] as $action) {
+        foreach (array_merge(...array_values($this->actions)) as $action) {
             self::assertDoesNotMatchRegularExpression('/secret|token|challenge|credential/i', $action);
         }
     }
@@ -149,6 +161,7 @@ final class SecurityActivityServiceTest extends TestCase
 
         self::assertSame(['type' => 'self', 'name' => null], $items[0]['actor']);
         self::assertSame(['type' => 'other', 'name' => 'Anna Admin'], $items[1]['actor']);
+        self::assertSame('membership_role_changed', $items[1]['action']);
         self::assertSame('mw', $items[1]['detail']);
         self::assertNull($items[2]['actor']);
     }
@@ -175,18 +188,18 @@ final class SecurityActivityServiceTest extends TestCase
         $user = (new User())->setId('user00000001');
         $events = [];
         for ($i = 0; $i < 3; ++$i) {
-            $events[] = $this->event('login_success', [], id: 'ae0000000000' . $i);
+            $events[] = $this->event('login_success', [], id: 'slg0d8g1mcmnscge7c0' . $i);
         }
 
         $page = $this->service($events)->page($user, 2);
 
         self::assertCount(2, $page['events']);
         self::assertNotNull($page['next_cursor']);
-        self::assertCount(2, $this->where);
+        self::assertCount(2 * 2, $this->where, 'zwei Tabellen');
 
         $this->service([])->page($user, 2, $page['next_cursor']);
-        self::assertCount(3, $this->where);
-        self::assertSame('ae00000000001', $this->parameters['cursorId']);
+        self::assertCount(2 * 3, $this->where);
+        self::assertSame('slg0d8g1mcmnscge7c01', $this->parameters['cursorId'], 'echte IDs haben 20 Zeichen');
         self::assertInstanceOf(\DateTime::class, $this->parameters['cursorAt']);
     }
 
@@ -196,7 +209,12 @@ final class SecurityActivityServiceTest extends TestCase
 
         $this->service([])->page($user, 40, null, 'login_success', new \DateTimeImmutable('2026-10-01 15:00'), new \DateTimeImmutable('2026-10-09 08:00'));
 
-        self::assertSame('login_success', $this->parameters['action']);
+        self::assertSame([LogSystemSecurity::class => ['login_success']], $this->actions);
+
+        $this->service([])->page($user, 40, null, 'membership_removed');
+        self::assertSame([LogDepMember::class => ['member.removed']], $this->actions);
+
+        $this->service([])->page($user, 40, null, 'login_success', new \DateTimeImmutable('2026-10-01 15:00'), new \DateTimeImmutable('2026-10-09 08:00'));
         self::assertSame('2026-10-01 00:00:00', $this->parameters['from']->format('Y-m-d H:i:s'));
         self::assertSame('2026-10-10 00:00:00', $this->parameters['toExclusive']->format('Y-m-d H:i:s'));
         self::assertSame(41, $this->maxResults);
@@ -212,13 +230,13 @@ final class SecurityActivityServiceTest extends TestCase
     public function testAuditIndexesCoverTargetAndActorTimeQueriesWithoutDuplicates(): void
     {
         $indexes = [];
-        foreach ((new \ReflectionClass(AuditEvent::class))->getAttributes(\Doctrine\ORM\Mapping\Index::class) as $attribute) {
+        foreach ((new \ReflectionClass(LogSystemSecurity::class))->getAttributes(\Doctrine\ORM\Mapping\Index::class) as $attribute) {
             $indexes[] = $attribute->newInstance()->columns;
         }
 
-        // Die Seitenabfrage filtert target_user_id und sortiert nach created_at (id nur als Tiebreak): vorhandener Index genügt.
-        self::assertContains(['target_user_id', 'created_at'], $indexes);
-        self::assertContains(['actor_user_id', 'created_at'], $indexes);
+        // Die Seitenabfrage filtert target_user_id und sortiert nach occurred_at (id nur als Tiebreak): vorhandener Index genügt.
+        self::assertContains(['target_user_id', 'occurred_at'], $indexes);
+        self::assertContains(['actor_user_id', 'occurred_at'], $indexes);
         self::assertSame($indexes, array_values(array_unique($indexes, SORT_REGULAR)));
     }
 
@@ -229,48 +247,65 @@ final class SecurityActivityServiceTest extends TestCase
         $this->service([])->page((new User())->setId('user00000001'), 20, 'not-a-cursor');
     }
 
-    public function testPurgeClearsOnlyContextOfSecurityEventsOlderThanRetention(): void
+    public function testPurgeClearsOnlyContextOlderThanRetentionInOldAndNewTable(): void
     {
-        $now = new \DateTimeImmutable('2026-10-09 12:00:00');
-        $service = $this->purgeService($captured);
+        $statements = [];
+        $connection = $this->createMock(Connection::class);
+        $connection->method('executeStatement')->willReturnCallback(function (string $sql, array $params) use (&$statements): int {
+            $statements[] = [$sql, $params];
 
-        $count = $service->purgeExpiredContext($now);
+            return 7;
+        });
+        $em = $this->createMock(EntityManagerInterface::class);
+        $em->method('getConnection')->willReturn($connection);
 
-        self::assertSame(7, $count);
+        $count = (new SecurityActivityService($em))->purgeExpiredContext(new \DateTimeImmutable('2026-10-09 12:00:00'));
+
+        self::assertSame(14, $count);
         self::assertSame(90, SecurityActivityService::CONTEXT_RETENTION_DAYS);
-        self::assertSame('2026-07-11 12:00:00', $captured['cutoff']->format('Y-m-d H:i:s'));
-        self::assertContains('login_success', $captured['actions']);
-        self::assertSame(['e.ipAddress' => 'NULL', 'e.userAgent' => 'NULL'], $captured['set']);
+        self::assertSame([
+            ['UPDATE log_system_security SET ip_address = NULL, user_agent = NULL WHERE occurred_at < ? AND (ip_address IS NOT NULL OR user_agent IS NOT NULL)', ['2026-07-11 12:00:00']],
+            ['UPDATE audit_event SET ip_address = NULL, user_agent = NULL WHERE created_at < ? AND (ip_address IS NOT NULL OR user_agent IS NOT NULL)', ['2026-07-11 12:00:00']],
+        ], $statements);
     }
 
     /**
      * @param array<string, mixed> $changes
      */
-    private function event(string $action, array $changes, ?string $ip = null, ?string $userAgent = null, ?string $actor = null, string $id = 'ae00000000000'): AuditEvent
+    private function event(string $action, array $changes, ?string $ip = null, ?string $userAgent = null, ?string $actor = null, string $id = 'ae00000000000'): AbstractLogEntry
     {
-        $event = new AuditEvent();
+        $event = str_starts_with($action, 'membership_')
+            ? new LogDepMember(AuditLogger::memberAction($action), 'member', 'user00000001', [], $changes)
+            : new LogSystemSecurity($action, 'user', 'user00000001', [], $changes);
         $event->setId($id);
-        $event->setAction($action);
-        $event->setChanges($changes);
-        $event->setIpAddress($ip);
-        $event->setUserAgent($userAgent);
-        $event->setActorUserId($actor);
+        // Reihenfolge der Testdaten = neueste zuerst
+        $event->setOccurredAt(new \DateTimeImmutable('2026-10-09 12:00:00 UTC')->modify('-' . ++$this->age . ' minutes'));
+        if ($event instanceof LogSystemSecurity) {
+            $event->setRequestContext($ip, $userAgent);
+        }
+        $event->setActor($actor, $actor !== null ? AbstractLogEntry::ACTOR_USER : AbstractLogEntry::ACTOR_SYSTEM);
 
         return $event;
     }
 
     /**
-     * @param list<AuditEvent>                      $events
+     * @param list<AbstractLogEntry>                      $events
      * @param array<string, array{string, string}>  $admins actorId => [first, last]
      */
     private function service(array $events, array $admins = []): SecurityActivityService
     {
         $this->parameters = [];
+        $this->actions = [];
         $this->where = [];
         $qb = $this->createMock(QueryBuilder::class);
-        foreach (['select', 'from', 'orderBy', 'addOrderBy'] as $method) {
+        foreach (['select', 'orderBy', 'addOrderBy'] as $method) {
             $qb->method($method)->willReturnSelf();
         }
+        $qb->method('from')->willReturnCallback(function (string $class) use ($qb): QueryBuilder {
+            $this->from = $class;
+
+            return $qb;
+        });
         $qb->method('where')->willReturnCallback(function (string $w) use ($qb): QueryBuilder {
             $this->where[] = $w;
 
@@ -283,6 +318,9 @@ final class SecurityActivityServiceTest extends TestCase
         });
         $qb->method('setParameter')->willReturnCallback(function (string $key, mixed $value) use ($qb): QueryBuilder {
             $this->parameters[$key] = $value;
+            if ($key === 'actions') {
+                $this->actions[$this->from] = $value;
+            }
 
             return $qb;
         });
@@ -293,7 +331,7 @@ final class SecurityActivityServiceTest extends TestCase
         });
         $query = $this->createMock(Query::class);
         $query->method('getResult')->willReturnCallback(function () use ($events): array {
-            return \array_slice($events, 0, (int) $this->maxResults);
+            return \array_slice(array_values(array_filter($events, fn (AbstractLogEntry $e): bool => $e instanceof $this->from)), 0, (int) $this->maxResults);
         });
         $qb->method('getQuery')->willReturn($query);
 
@@ -307,35 +345,6 @@ final class SecurityActivityServiceTest extends TestCase
         $em = $this->createMock(EntityManagerInterface::class);
         $em->method('createQueryBuilder')->willReturn($qb);
         $em->method('getRepository')->willReturn($repo);
-
-        return new SecurityActivityService($em);
-    }
-
-    /**
-     * @param array<string, mixed>|null $captured
-     */
-    private function purgeService(?array &$captured): SecurityActivityService
-    {
-        $captured = ['set' => []];
-        $qb = $this->createMock(QueryBuilder::class);
-        foreach (['update', 'where', 'andWhere'] as $method) {
-            $qb->method($method)->willReturnSelf();
-        }
-        $qb->method('set')->willReturnCallback(function (string $field, string $value) use ($qb, &$captured): QueryBuilder {
-            $captured['set'][$field] = $value;
-
-            return $qb;
-        });
-        $qb->method('setParameter')->willReturnCallback(function (string $key, mixed $value) use ($qb, &$captured): QueryBuilder {
-            $captured[$key] = $value;
-
-            return $qb;
-        });
-        $query = $this->createMock(Query::class);
-        $query->method('execute')->willReturn(7);
-        $qb->method('getQuery')->willReturn($query);
-        $em = $this->createMock(EntityManagerInterface::class);
-        $em->method('createQueryBuilder')->willReturn($qb);
 
         return new SecurityActivityService($em);
     }

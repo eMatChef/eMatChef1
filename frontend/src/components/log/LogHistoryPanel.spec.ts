@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp, h, nextTick } from 'vue'
 import { createI18n } from 'vue-i18n'
+import { createPinia, setActivePinia } from 'pinia'
 import de from '@/locales/de.json'
 
 const api = vi.hoisted(() => ({ getLog: vi.fn() }))
@@ -71,6 +72,37 @@ describe('LogHistoryPanel', () => {
     expect(change.textContent).toContain('Zelt gross')
     expect(el.textContent).toContain('Umbenannt')
     expect(el.querySelector('.more')).toBeNull()
+  })
+
+  it('shows the group at the member, translates roles and never the raw date', async () => {
+    api.getLog.mockResolvedValue({
+      items: [
+        { ...entry('l3', 'group.member_added', { user_id: 'u9', role: { old: null, new: 'leader' } }), subject: { type: 'group', id: 'g1' } },
+        { ...entry('l2', 'member.role_changed', { role: { old: 'dep-u', new: 'dep-mw' } }), subject: { type: 'member', id: 'u9' } },
+        { ...entry('l1', 'address.created', { address_type: { old: null, new: 'storage' }, phone: { updated: true }, start_date: { old: null, new: '2027-01-05' } }), subject: { type: 'address', id: 'a1' } },
+      ],
+      names: { g1: 'Wölfe', u9: 'Beat Beispiel' },
+      next_cursor: null,
+    })
+    setActivePinia(createPinia())
+    const el = await mount('member:u9:d1')
+    const rows = el.querySelectorAll<HTMLElement>('[data-testid="log-history-row"]')
+    const open = async (index: number) => {
+      rows[index]!.click()
+      await nextTick()
+      return el.textContent ?? ''
+    }
+    const group = await open(0)
+    expect(group).toContain('Gruppe: Wölfe')
+    expect(group).toContain('Gruppenchef')
+    expect(group).toContain('Beat Beispiel')
+    const role = await open(1)
+    expect(role).toContain('Materialchef')
+    expect(el.querySelector('[data-testid="log-history-origin"]')).toBeNull()
+    const address = await open(2)
+    expect(address).toContain('Lagerstandort')
+    expect(address).toContain('05.01.2027')
+    expect(address).toContain('geändert')
   })
 
   it('shows plain values as new values and unknown actions by key', async () => {

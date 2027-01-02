@@ -36,6 +36,10 @@
       <circle cx="18" cy="20" r="1.5"/>
       <path d="M2 3h3l2.5 12h11L21 7H6"/>
     </svg>
+    <svg v-else-if="icon === 'history'" :width="iconSize" :height="iconSize" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <circle cx="12" cy="12" r="10"/>
+      <polyline points="12 6 12 12 16 14"/>
+    </svg>
     <svg v-else :width="iconSize" :height="iconSize" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
       <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
       <circle cx="12" cy="12" r="3"/>
@@ -48,7 +52,7 @@ import { computed } from 'vue'
 
 const props = withDefaults(defineProps<{
   title: string
-  icon: 'edit' | 'add' | 'delete' | 'move' | 'open' | 'qr' | 'cart'
+  icon: 'edit' | 'add' | 'delete' | 'move' | 'open' | 'qr' | 'cart' | 'history'
   size?: 'sm' | 'md'
   variant?: 'default' | 'add' | 'delete'
   disabled?: boolean

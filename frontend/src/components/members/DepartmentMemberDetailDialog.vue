@@ -203,6 +203,13 @@
             />
           </div>
         </details>
+
+        <details class="member-profile-accordion" data-testid="member-history" @toggle="historyOpen = ($event.target as HTMLDetailsElement).open">
+          <summary class="member-profile-accordion__summary">{{ t('components.logHistoryPanel.title') }}</summary>
+          <div class="member-profile-accordion__body">
+            <LogHistoryPanel v-if="historyOpen" :subject="`member:${member.user_id}:${departmentId}`" />
+          </div>
+        </details>
       </div>
     </template>
     <template #actions>
@@ -244,6 +251,7 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useToast } from '@/composables/useToast'
+import LogHistoryPanel from '@/components/log/LogHistoryPanel.vue'
 import UserAvatarBadge from '@/components/user/UserAvatarBadge.vue'
 import { EButton, EDialog, ECheckbox } from '@/components/form/base'
 import { buildAvatarInitials, type UserAvatarFields } from '@/utils/userAvatar'
@@ -301,6 +309,7 @@ const { roleSelectItemsFor, canManageMember, removeFromDepartment } = useDepartm
 const swissCantons = SWISS_CANTONS
 const isSaving = ref(false)
 const isSendingPasswordReset = ref(false)
+const historyOpen = ref(false)
 const isEditEmailEnabled = ref(false)
 const editPendingEmail = ref<string | null>(null)
 const editAddressRecordId = ref<string | null>(null)

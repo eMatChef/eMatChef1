@@ -9,7 +9,9 @@ use App\Entity\Department;
 use App\Entity\Log\AbstractLogEntry;
 use App\Entity\LogDepActivity;
 use App\Entity\LogDepMaterial;
+use App\Entity\LogDepMember;
 use App\Entity\LogDepWorkshop;
+use App\Entity\LogSystemSecurity;
 use App\Entity\MaterialItem;
 use App\Entity\User;
 use App\Entity\WorkshopTicket;
@@ -33,6 +35,10 @@ class LogService
         'batch' => ['log_dep_material', 'log_dep_activity', 'log_dep_workshop'],
         'activity' => ['log_dep_activity'],
         'workshop_ticket' => ['log_dep_workshop'],
+        'member' => ['log_dep_member'],
+        'group' => ['log_dep_member'],
+        'rack' => ['log_dep_member'],
+        'address' => ['log_dep_member'],
     ];
 
     private const COLUMNS = 'id, occurred_at, actor_user_id, actor_kind, action, subject_type, subject_id, department_id, related, changes, note';
@@ -96,6 +102,38 @@ class LogService
     }
 
     /**
+     * Eintrag im Verlauf des Departments (Mitglied, Gruppe, Lagerort, Einstellung, …). Betrifft er eine Person, erscheint er auch bei ihr.
+     *
+     * @param array<string, mixed> $changes
+     * @param list<array{type: string, id: string}> $related
+     */
+    public function member(string $action, string $subjectType, string $subjectId, Department|string|null $department, array $changes = [], array $related = [], ?string $targetUserId = null, ?User $actor = null, ?string $note = null): LogDepMember
+    {
+        if ($targetUserId !== null && $subjectType !== 'member') {
+            $related[] = ['type' => 'member', 'id' => $targetUserId];
+        }
+        $entry = new LogDepMember($action, $subjectType, $subjectId, $related, AuditLogger::redact($action, $changes), $note);
+        $entry->setTargetUserId($targetUserId);
+        $this->complete($entry, $department, $actor);
+
+        return $entry;
+    }
+
+    /**
+     * Eintrag im Sicherheitsprotokoll; IP und Browser setzt der {@see AuditLogger}.
+     *
+     * @param array<string, mixed> $changes
+     */
+    public function security(string $action, string $subjectType, string $subjectId, ?Department $department = null, array $changes = [], ?string $targetUserId = null, ?User $actor = null): LogSystemSecurity
+    {
+        $entry = new LogSystemSecurity($action, $subjectType, $subjectId, [], AuditLogger::redact($action, $changes));
+        $entry->setTargetUserId($targetUserId);
+        $this->complete($entry, $department, $actor);
+
+        return $entry;
+    }
+
+    /**
      * Kombos, zu denen das Material des Tickets gehört, bzw. die Teile, wenn es selbst eine Kombo ist (Zusammensetzung beim Eintrag).
      * Ist einer Kombo eine bestimmte Charge zugewiesen, zählt nur diese; selbst mitgebrachte Teile zählen nicht.
      *
@@ -152,9 +190,12 @@ class LogService
     }
 
     /** Ohne `$actor` gilt der angemeldete Benutzer, sonst `system`; die Organisation folgt aus dem Department. */
-    public function complete(AbstractLogEntry $entry, ?string $departmentId, ?User $actor = null, ?string $actorKind = null): void
+    public function complete(AbstractLogEntry $entry, Department|string|null $department, ?User $actor = null, ?string $actorKind = null): void
     {
-        $department = $departmentId !== null ? $this->entityManager->find(Department::class, $departmentId) : null;
+        $departmentId = $department instanceof Department ? $department->getId() : $department;
+        if (is_string($department)) {
+            $department = $this->entityManager->find(Department::class, $department);
+        }
         $actor ??= $this->security?->getUser() instanceof User ? $this->security->getUser() : null;
         $entry->setActor($actor?->getId(), $actorKind ?? ($actor !== null ? AbstractLogEntry::ACTOR_USER : AbstractLogEntry::ACTOR_SYSTEM));
         $entry->setScope($department?->getOrganisationId(), $departmentId);
@@ -187,6 +228,10 @@ class LogService
             ->addOrderBy('l.id', 'DESC')
             ->setMaxResults($limit + 1);
 
+        if ($type === 'member') {
+            // Eine Person kann in mehreren Departments sein: nur Einträge dieses Departments
+            $qb->andWhere('l.department_id = :dep');
+        }
         if ($actionPrefix !== '') {
             $qb->andWhere('starts_with(l.action, :prefix)')->setParameter('prefix', $actionPrefix);
         }
@@ -232,15 +277,19 @@ class LogService
         'material_item_id' => 'SELECT id, name FROM material_item WHERE id IN (?)',
         'user_id' => "SELECT u.id, TRIM(COALESCE(p.first_name, '') || ' ' || COALESCE(p.last_name, '')) FROM \"user\" u JOIN profile p ON p.id = u.profile_id WHERE u.id IN (?)",
         'group_id' => 'SELECT id, name FROM "group" WHERE id IN (?)',
+        'department_id' => 'SELECT id, name FROM department WHERE id IN (?)',
         'address_id' => 'SELECT id, name FROM address WHERE id IN (?) AND name IS NOT NULL',
         'supplier_company_id' => 'SELECT id, name FROM supplier_company WHERE id IN (?)',
         'repair_order_id' => "SELECT id, to_char(created_at, 'DD.MM.YYYY') FROM repair_order WHERE id IN (?)",
         'subject:activity' => 'SELECT id, name FROM activity WHERE id IN (?)',
         'subject:workshop_ticket' => 'SELECT id, title FROM workshop_ticket WHERE id IN (?)',
+        'subject:group' => 'SELECT id, name FROM "group" WHERE id IN (?)',
+        'subject:rack' => 'SELECT id, name FROM storage_rack WHERE id IN (?)',
+        'subject:slot' => 'SELECT id, name FROM storage_slot WHERE id IN (?)',
     ];
 
     /**
-     * Heutige Namen der Objekte, die in den Änderungen als ID stehen, und der Hauptobjekte aus Aktivität und Werkstatt; Gelöschtes fehlt.
+     * Heutige Namen der Objekte, die in den Änderungen als ID stehen, und der Hauptobjekte; Gelöschtes fehlt.
      * Chargen aus `related` stehen unter `batch:<id>` mit Seriennummer oder Bezeichnung.
      *
      * @param list<array<string, mixed>> $items

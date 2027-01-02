@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Service\Auth;
 
-use App\Entity\AuditEvent;
+use App\Entity\LogSystemSecurity;
 use App\Entity\Profile;
 use App\Entity\User;
 use App\Service\AuditLogger;
@@ -110,12 +110,12 @@ class SecurityNotificationServiceTest extends TestCase
     }
 
     /** @param array<string, mixed> $changes */
-    private function event(string $action, array $changes): AuditEvent
+    private function event(string $action, array $changes): LogSystemSecurity
     {
-        return (new AuditEvent())
-            ->setAction($action)
-            ->setTargetUserId('ous0000000000000000u')
-            ->setChanges($changes)
-            ->setUserAgent('Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36');
+        $event = new LogSystemSecurity($action, 'user', 'ous0000000000000000u', [], $changes);
+        $event->setTargetUserId('ous0000000000000000u');
+        $event->setRequestContext(null, 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36');
+
+        return $event;
     }
 }

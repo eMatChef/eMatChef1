@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Tests\Service;
 
-use App\Entity\AuditEvent;
+use App\Entity\Log\AbstractLogEntry;
+use App\Entity\LogDepMember;
+use App\Entity\LogSystemSecurity;
 use App\Entity\User;
 use App\Service\AuditLogger;
+use App\Service\Log\LogService;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\EntityRepository;
 use PHPUnit\Framework\TestCase;
@@ -15,7 +18,7 @@ use Symfony\Component\HttpFoundation\RequestStack;
 
 final class AuditLoggerTest extends TestCase
 {
-    /** @var list<AuditEvent> */
+    /** @var list<AbstractLogEntry> */
     private array $persisted = [];
 
     protected function tearDown(): void
@@ -71,11 +74,26 @@ final class AuditLoggerTest extends TestCase
 
     public function testNonSecurityEventsDoNotRecordRequestContext(): void
     {
-        $logger = $this->logger($this->request('198.51.100.7'));
-        $logger->log('membership', 'm1', 'department_renamed', null, null, null, []);
+        $this->logger($this->request('198.51.100.7'))->log('oauth_provider_setting', 'google', 'update');
 
-        self::assertNull($this->persisted[0]->getIpAddress());
-        self::assertNull($this->persisted[0]->getUserAgent());
+        $entry = $this->persisted[0];
+        self::assertInstanceOf(LogSystemSecurity::class, $entry);
+        self::assertNull($entry->getIpAddress());
+        self::assertNull($entry->getUserAgent());
+    }
+
+    public function testMembershipAndDepartmentGoToTheDepartmentLog(): void
+    {
+        $logger = $this->logger($this->request('198.51.100.7'));
+        $user = (new User())->setId('u1');
+        $logger->log('membership', AuditLogger::buildMembershipEntityId('u1', 'd1'), 'membership_role_changed', null, $user, null, ['role' => ['old' => 'dep-u', 'new' => 'dep-mw']]);
+        $logger->log('department', 'd1', 'department_archived', $user);
+
+        [$member, $department] = $this->persisted;
+        self::assertInstanceOf(LogDepMember::class, $member);
+        self::assertSame(['member.role_changed', 'member', 'u1', 'u1', null, 'system'], [$member->getAction(), $member->getSubjectType(), $member->getSubjectId(), $member->getTargetUserId(), $member->getActorUserId(), $member->getActorKind()]);
+        self::assertInstanceOf(LogDepMember::class, $department);
+        self::assertSame(['department.archived', 'department', 'd1', 'u1', 'user'], [$department->getAction(), $department->getSubjectType(), $department->getSubjectId(), $department->getActorUserId(), $department->getActorKind()]);
     }
 
     public function testSensitiveChangeKeysAreRedacted(): void
@@ -107,13 +125,16 @@ final class AuditLoggerTest extends TestCase
         self::assertSame(['first_name' => ['changed' => true], 'language' => ['changed' => true]], $this->persisted[0]->getChanges());
     }
 
-    private function logLogin(?Request $request): AuditEvent
+    private function logLogin(?Request $request): LogSystemSecurity
     {
         $this->logger($request)->log('user', 'u1', 'login_success', null, (new User())->setId('u1'), null, [
             'auth_method' => ['old' => null, 'new' => 'password'],
         ]);
 
-        return $this->persisted[\count($this->persisted) - 1];
+        $entry = $this->persisted[\count($this->persisted) - 1];
+        self::assertInstanceOf(LogSystemSecurity::class, $entry);
+
+        return $entry;
     }
 
     private function logger(?Request $request): AuditLogger
@@ -128,7 +149,7 @@ final class AuditLoggerTest extends TestCase
             $stack->push($request);
         }
 
-        return new AuditLogger($em, $stack);
+        return new AuditLogger($em, new LogService($em), $stack);
     }
 
     private function request(string $remote, ?string $forwardedFor = null, string $userAgent = 'Test'): Request

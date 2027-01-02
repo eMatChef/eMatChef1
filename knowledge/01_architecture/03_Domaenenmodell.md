@@ -32,7 +32,7 @@ SupplierCompany 1—* SupplierMembership *—1 User ; SupplierCompany 0..1—1 D
 | `SupplierCompany` | Lieferfirma ausserhalb des Department-Bestands, eigene Rollen (`SupplierMembership`) | `Entity/SupplierCompany.php` |
 | `ExternalIdentity`, `ExternalStructureIdentity` | OAuth-Identität (Google/MiData) bzw. Zuordnung externer Gruppen zu Organisation/Department/Group | `Entity/ExternalIdentity.php`, `Entity/ExternalStructureIdentity.php` |
 | `UserSession`, `RefreshToken`, `UserTotp`, `TrustedDevice`, `MfaChallenge` | Sitzungs- und MFA-Zustand | siehe [07](./07_Sicherheit-und-Berechtigungen.md) |
-| `AuditEvent`, `SecurityAlertEvent` | Zentrales Audit-/Sicherheitsprotokoll | `Entity/AuditEvent.php` |
+| `LogSystemSecurity`, `SecurityAlertEvent` | Sicherheitsprotokoll | `Entity/LogSystemSecurity.php` |
 | `JoinRequest`, `AdminJoinRequest` | Beitritts- und Support-Anfragen | `Entity/JoinRequest.php`, `Entity/AdminJoinRequest.php` |
 | `PublicCode` | Öffentliche Kurzcodes für QR-Auflösung (`/i/…`) | `Entity/PublicCode.php` |
 | `DepartmentDisplayScreen/Device/Block/LayoutRevision` | Infoscreens (gilt für Department und GA) | `Entity/DepartmentDisplay*.php` |

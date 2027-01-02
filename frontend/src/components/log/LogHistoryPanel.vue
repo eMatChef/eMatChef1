@@ -68,7 +68,7 @@
       <div class="history-changes">
         <div class="history-changes-header">
           <span class="history-changes-title">{{ t('components.logHistoryPanel.changesTitle') }}</span>
-          <div v-if="selected" class="history-action-badge" :class="BADGE_CLASS[selected.action]">
+          <div v-if="selected" class="history-action-badge" :class="badgeClass(selected.action)">
             {{ actionLabel(selected.action) }}
           </div>
         </div>
@@ -168,12 +168,13 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { EButton } from '@/components/form/base'
 import { getLog, type LogEntry } from '@/api/log'
+import { useDepartmentRoleLabelsStore } from '@/stores/departmentRoleLabels'
 import { formatForPrint } from '@/utils/publicCodeFormat'
 import { groupLogEntries, groupTitle, logEntryLines, logFieldChanges, logFieldValue } from './logEntryDisplay'
 
 /** Gemeinsame Verlaufsanzeige (knowledge/02_core/11_Protokoll-und-Verlauf.md): Liste Zeit/Person, Details alt → neu. */
 const props = defineProps<{
-  /** `<typ>:<id>`, z. B. `material:mit…` */
+  /** `<typ>:<id>`, z. B. `material:mit…`; bei Mitgliedern `member:<user>:<department>` */
   subject: string
   /** Umschalter «Alles / Packen & Buchungen» (Aktivität) */
   packFilter?: boolean
@@ -181,23 +182,16 @@ const props = defineProps<{
 
 const { t, te, tm, locale } = useI18n()
 
-/** Farbklassen aus styles/ui/history.css */
+/** Farbklassen aus styles/ui/history.css; `<bereich>.created|updated|deleted` tragen den Namen der Aktion. */
 const BADGE_CLASS: Record<string, string> = {
-  'material.created': 'created',
-  'material.updated': 'updated',
-  'material.deleted': 'deleted',
   'batch.added': 'batch_added',
   'batch.updated': 'batch_updated',
-  'activity.created': 'created',
-  'activity.updated': 'updated',
-  'activity.deleted': 'deleted',
-  'workshop.created': 'created',
   'workshop.auto_created_issue': 'created',
   'workshop.auto_created_return': 'created',
-  'workshop.updated': 'updated',
   'workshop.completed': 'batch_added',
-  'workshop.deleted': 'deleted',
 }
+
+const badgeClass = (action: string) => BADGE_CLASS[action] ?? /\.(created|updated|deleted)$/.exec(action)?.[1]
 
 const entries = ref<LogEntry[]>([])
 const selectedId = ref<string | null>(null)
@@ -225,10 +219,10 @@ const batchName = computed(() => {
   return batch ? names.value[`batch:${batch.id}`] : undefined
 })
 
-/** Aktivität oder Ticket, aus dem ein Eintrag am Material stammt. */
+/** Anderes Objekt, von dem ein Eintrag stammt: Aktivität oder Ticket am Material, Gruppe beim Mitglied, Fach beim Regal. */
 const origin = computed(() => {
   const s = selected.value?.subject
-  if (!s || !names.value[s.id] || props.subject === `${s.type}:${s.id}`) return null
+  if (!s || !names.value[s.id] || `${props.subject}:`.startsWith(`${s.type}:${s.id}:`) || !te(`components.logHistoryPanel.origin.${s.type}`)) return null
   return { label: t(`components.logHistoryPanel.origin.${s.type}`), name: names.value[s.id] }
 })
 
@@ -309,6 +303,12 @@ function formatValue(val: unknown, field: string): string {
   if (val === null || val === undefined || val === '') return t('components.materialDetail.emDash')
   if (typeof val === 'boolean') return val ? t('components.materialDetail.yes') : t('components.materialDetail.no')
   if (typeof val === 'object') return JSON.stringify(val)
+  if ((field === 'role' && selected.value!.action.startsWith('member.')) || field === 'assigned_role') {
+    return useDepartmentRoleLabelsStore().labelFor(String(val), props.subject.split(':')[2], t)
+  }
+  if (/^\d{4}-\d{2}-\d{2}(T.+)?$/.test(String(val))) {
+    return String(val).includes('T') ? `${formatDate(String(val))}, ${formatTime(String(val))}` : formatDate(`${val}T00:00`)
+  }
   if (field === 'public_code') return formatForPrint(String(val))
   const label = `${VALUE_LABELS[field]}.${String(val)}`
   if (field in VALUE_LABELS && te(label)) return t(label)
@@ -353,7 +353,12 @@ function formatValue(val: unknown, field: string): string {
   color: #374151;
 }
 
-@media (max-width: 768px) {
+/* Nach der eigenen Breite, nicht der des Fensters: das Panel steht auch in schmalen Dialogen */
+.log-history-panel {
+  container-type: inline-size;
+}
+
+@container (max-width: 700px) {
   .history-layout {
     flex-direction: column;
   }

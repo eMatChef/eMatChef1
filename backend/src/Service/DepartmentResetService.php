@@ -148,6 +148,8 @@ class DepartmentResetService
                 [$departmentId]
             );
 
+            $deleted['log_dep_member'] = $conn->executeStatement('DELETE FROM log_dep_member WHERE department_id = ?', [$departmentId]);
+
             // 17. JoinRequest
             $deleted['join_request'] = $conn->executeStatement(
                 'DELETE FROM join_request WHERE department_id = ?',

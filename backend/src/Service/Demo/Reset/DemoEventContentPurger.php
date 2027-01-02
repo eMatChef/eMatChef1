@@ -33,7 +33,8 @@ class DemoEventContentPurger
         'activity_grossanlass_procurement_finance', 'address', 'audit_event', 'category', 'demo_seed_record', 'department_calendar_period',
         'department_grossanlass_budget', 'department_grossanlass_budget_area', 'department_grossanlass_config', 'department_grossanlass_helper',
         'department_grossanlass_mail_template', 'department_grossanlass_participant', 'department_grossanlass_user_card', 'department_setting',
-        'log_dep_activity', 'log_dep_material', 'log_dep_workshop', 'log_system_mail', 'membership',
+        'log_dep_activity', 'log_dep_material', 'log_dep_member', 'log_dep_workshop', 'log_system_mail', 'log_system_security',
+        'membership',
     ];
 
     /**

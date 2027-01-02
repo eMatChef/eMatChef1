@@ -346,6 +346,10 @@
                 </EButton>
               </div>
             </div>
+            <details class="group-history" data-testid="group-history" @toggle="groupHistoryOpen = ($event.target as HTMLDetailsElement).open">
+              <summary>{{ t('components.logHistoryPanel.title') }}</summary>
+              <LogHistoryPanel v-if="groupHistoryOpen" :subject="`group:${selectedGroup.id}`" />
+            </details>
       </template>
       <template #actions>
         <EButton variant="secondary" size="small" @click="closeMembersModal">{{ t('settings.groups.close') }}</EButton>
@@ -364,6 +368,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useToast } from '@/composables/useToast'
 import { useConfirm } from '@/composables/useConfirm'
 import { useGroupManagementScope } from '@/composables/useGroupManagementScope'
+import LogHistoryPanel from '@/components/log/LogHistoryPanel.vue'
 import UserAvatarBadge from '@/components/user/UserAvatarBadge.vue'
 import ELoadingState from '@/components/layout/ELoadingState.vue'
 import EEmptyState from '@/components/layout/EEmptyState.vue'
@@ -430,6 +435,7 @@ const groupForm = ref({
 
 // Members Modal
 const showMembersModal = ref(false)
+const groupHistoryOpen = ref(false)
 const selectedGroup = ref<Group | null>(null)
 const departmentMembers = ref<DepartmentMember[]>([])
 const isLoadingUsers = ref(false)
@@ -818,6 +824,17 @@ onMounted(() => {
 </script>
 
 <style scoped>
+.group-history {
+  margin-top: 16px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+}
+.group-history summary {
+  cursor: pointer;
+  padding: 10px 14px;
+  font-weight: 600;
+}
+
 .midata-import-state { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 12px; }
 
 .midata-import-tree { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }

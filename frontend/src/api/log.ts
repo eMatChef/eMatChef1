@@ -27,7 +27,8 @@ export interface LogPage {
 }
 
 /**
- * Verlauf eines Objekts, neueste zuerst; `subject` als `<typ>:<id>` (Typen `material`, `batch`, `activity`, `workshop_ticket`),
+ * Verlauf eines Objekts, neueste zuerst; `subject` als `<typ>:<id>` (Typen `material`, `batch`, `activity`, `workshop_ticket`,
+ * `group`, `rack`, `address`) oder `member:<user>:<department>`,
  * `action` begrenzt auf Aktionen mit diesem Anfang, z. B. `activity.pack_`.
  */
 export async function getLog(subject: string, cursor?: string | null, action?: string): Promise<LogPage> {

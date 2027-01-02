@@ -153,10 +153,14 @@ const ENUMS: Record<string, string> = {
   resolution_action: 'workshop.resolution',
   material_condition: 'workshop.condition',
   issue_report_type: 'workshop.simpleIssue',
+  'group.role': 'components.logHistoryPanel.groupRole',
+  address_type: 'settings.addressForm.types',
+  'admin_join_request.status': 'components.logHistoryPanel.requestStatus',
+  request_status: 'components.logHistoryPanel.requestStatus',
 }
 
 /** Technische Felder ohne Aussage für Leser. */
-const HIDDEN = ['source', 'source_kind', 'started_at', 'completed_at', 'material_batch_status', 'inventory_task_status', 'cleaning_service_key']
+const HIDDEN = ['source', 'source_kind', 'started_at', 'completed_at', 'material_batch_status', 'inventory_task_status', 'cleaning_service_key', 'target_department_name', 'target_department_id', 'assigned_department_id', 'role_forced_to_mw']
 
 /** Änderungen eines Eintrags als `[feld, {old, new}]`; blosse Werte haben kein `old`. */
 export function logFieldChanges(e: LogEntry, names: Names): [string, LogChange][] {
@@ -175,7 +179,7 @@ export function logFieldChanges(e: LogEntry, names: Names): [string, LogChange][
 /** Lesbarer Wert für Aufzählungen und verschachtelte Werte; `null`, wenn der Wert so angezeigt wird, wie er ist. */
 export function logFieldValue(e: LogEntry, field: string, value: unknown, t: T): string | null {
   if (typeof value === 'string') {
-    const prefix = ENUMS[`${e.action}.${field}`] ?? ENUMS[`${e.action.split('.')[0]}.${field}`] ?? (e.action.startsWith('workshop.') ? ENUMS[field] : undefined)
+    const prefix = ENUMS[`${e.action}.${field}`] ?? ENUMS[`${e.action.split('.')[0]}.${field}`] ?? (/^(workshop|address|join_request)\./.test(e.action) ? ENUMS[field] : undefined)
     return prefix ? label(t, `${prefix}.${value}`, value) : null
   }
   if (value === null || typeof value !== 'object') return null

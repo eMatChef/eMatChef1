@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\Auth;
 
-use App\Entity\AuditEvent;
+use App\Entity\LogSystemSecurity;
 use App\Entity\User;
 use App\Service\AuditLogger;
 use App\Service\Mail\MailSendLogStore;
@@ -66,7 +66,7 @@ class SecurityNotificationService
     ) {}
 
     /** Nach dem Speichern eines Audit-Ereignisses: Mail, falls die Aktion eine Sicherheitsmail auslöst. */
-    public function notifyForAuditEvent(AuditEvent $event): void
+    public function notifyForAuditEvent(LogSystemSecurity $event): void
     {
         $action = $event->getAction();
         $mailEvent = self::ACTION_EVENTS[$action] ?? null;
@@ -83,7 +83,7 @@ class SecurityNotificationService
         $new = static fn (string $field): string => (string) (($changes[$field]['new'] ?? null) ?? ($changes[$field]['old'] ?? ''));
         $device = UserAgentSummary::describe($event->getUserAgent());
         $facts = [
-            'occurred_at' => $event->getCreatedAt(),
+            'occurred_at' => $event->getOccurredAt(),
             'device' => $event->getUserAgent() !== null ? $this->deviceLabel($device) : null,
             'auth_method' => null,
         ];
@@ -185,10 +185,10 @@ class SecurityNotificationService
      *
      * @param array{browser: string|null, os: string|null, label: string} $device
      */
-    private function isNewDevice(User $user, AuditEvent $current, array $device): bool
+    private function isNewDevice(User $user, LogSystemSecurity $current, array $device): bool
     {
         $prior = fn () => $this->entityManager->createQueryBuilder()
-            ->from(AuditEvent::class, 'e')
+            ->from(LogSystemSecurity::class, 'e')
             ->where('e.targetUserId = :user')
             ->andWhere('e.action = :action')
             ->andWhere('e.id <> :current')
@@ -198,7 +198,7 @@ class SecurityNotificationService
 
         $recent = $prior()
             ->select('DISTINCT e.userAgent')
-            ->andWhere('e.createdAt >= :since')
+            ->andWhere('e.occurredAt >= :since')
             ->andWhere('e.userAgent IS NOT NULL')
             ->setParameter('since', (new \DateTime())->modify('-' . self::KNOWN_DEVICE_DAYS . ' days'))
             ->getQuery()
