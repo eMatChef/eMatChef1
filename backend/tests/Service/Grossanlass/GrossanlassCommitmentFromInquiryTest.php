@@ -220,6 +220,7 @@ final class GrossanlassCommitmentFromInquiryTest extends TestCase
             $movements,
             $this->createMock(GrossanlassAvailabilityService::class),
             $this->createMock(GrossanlassStockService::class),
+            $this->createMock(\App\Service\Public\PublicCodeService::class),
         );
     }
 }

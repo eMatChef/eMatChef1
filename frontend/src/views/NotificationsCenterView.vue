@@ -1008,6 +1008,11 @@ async function decide(invite: PendingDepartmentActivityInvite, decision: 'accept
 
 function openFoundMaterial(msg: PublicFoundItemMessage) {
   if (!departmentId.value || !msg.material_id) return
+  if (authStore.isDepartmentGrossanlass(departmentId.value)) {
+    // Grossanlass: die Auflösung des Codes öffnet die Charge dort.
+    void router.push(`/${msg.public_code}`)
+    return
+  }
   const q: Record<string, string> = {}
   if (msg.batch_id) q.batch = msg.batch_id
   void router.push({

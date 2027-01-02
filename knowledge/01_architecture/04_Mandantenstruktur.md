@@ -36,7 +36,7 @@ Zugriffsprüfungen (Details: [07](./07_Sicherheit-und-Berechtigungen.md)):
 
 | Mechanismus | Datei | Verwendung |
 | --- | --- | --- |
-| `DepartmentAccessGuard` (`canAccess`, `canManage`, `deny`, `denyManage`) | `Service/Security/DepartmentAccessGuard.php` | Direkt in `CategoryController`, `DepartmentController`, `DepartmentSettingController`, `TemplateController` |
+| `DepartmentAccessGuard` (`canAccess`, `canManage`, `deny`, `denyManage`) | `Service/Security/DepartmentAccessGuard.php` | Direkt in `CategoryController`, `DepartmentController`, `DepartmentSettingController`, `GroupController` (Lesen), `TemplateController` |
 | Direkte `Membership`-Abfrage im Controller/Service | z. B. `Service/ActivityAccessService.php`, `Service/GroupAccessService.php` | ca. 28 Controller referenzieren `Membership` direkt |
 | `GrossanlassAccessService` und `GrossanlassAccessRoles` | `Service/Grossanlass/` | GA-Rollenmatrix (Planung, Staffing, Beschaffung, Postfach …) |
 | `AdminCapabilityChecker::canAdministerDepartment` | `Service/Admin/AdminCapabilityChecker.php` | Verwaltungszuständigkeit im Scope-Baum |
@@ -59,4 +59,4 @@ Zugriffsprüfungen (Details: [07](./07_Sicherheit-und-Berechtigungen.md)):
 ## Offen
 
 - `UNKLAR` Vollständigkeit der Department-Prüfung über alle Controller (siehe oben).
-- `UNKLAR` Verhalten der Isolation bei Querverweisen (z. B. ID eines fremden Departments im Request-Body); nicht stichprobenartig getestet.
+- `IMPLEMENTIERT` Querverweise (IDs anderer Objekte im Request-Body) prüft `Service/Security/DepartmentReferenceGuard` bei Aktivitäten, Material, Kombos aus Vorlagen und Werkstatt: Das verknüpfte Objekt gehört zum Department, sonst 400. Bei Aktivitäten zählen Gastgeber und angenommene Gast-Departments (Gruppe nur vom Gastgeber), J+S-Material und globale Lieferantenadressen sind erlaubt, bereits gespeicherte Verknüpfungen bleiben speicherbar. Test: `DepartmentReferenceGuardIntegrationTest`. Andere Bereiche prüfen je Controller oder Service.

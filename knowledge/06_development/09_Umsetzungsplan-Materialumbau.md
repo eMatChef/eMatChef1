@@ -65,7 +65,7 @@ Voraussetzung: «Log-Grundlage und Verlauf für Material» (`log_dep_material`, 
 | M10 | Teilnehmendes Department: Material verschiedener Herkunft in Camp/Event | Aktivität zeigt eigenes und vom GA geliehenes/bestelltes Material; GA zählt fremdes Material nur für Statistik | M7 | mittel |
 | M11 | Alte GA-Bestandstabellen entfernen | `commitment` (Restfelder in Bedarf/Leihvorgang), `charge_movement`, `guest_share`, `workshop_case` löschen; `materialfluss.md`, `04_grossanlass/05–10`, `02_core/07` (Ist), Hilfe nachführen | M5–M9 | klein |
 
-Parallel möglich: M3 neben M4; M9 und M10 nach M7 nebeneinander. #382 (öffentlicher QR für GA-Chargen) erst nach M4 und dann direkt an `MaterialBatch`, sonst entsteht der Code an einer Tabelle, die wegfällt. Shop-Livegang #369 (Webserver, Datenschutz) ist unabhängig; nur der Bezug `offer.commitment_id` wechselt in M4.
+Parallel möglich: M3 neben M4; M9 und M10 nach M7 nebeneinander. #382 (öffentlicher QR für GA-Chargen) ist umgesetzt, direkt an `MaterialBatch` ([02_core/02](../02_core/02_Public-Codes-und-QR.md#ga-charge)), damit der Code den Wegfall von `commitment` in M11 übersteht; der Verweis `commitment_id` der Auflösung wechselt dann. Shop-Livegang #369 (Webserver, Datenschutz) ist unabhängig; nur der Bezug `offer.commitment_id` wechselt in M4.
 
 ## Abstimmung mit dem Protokoll ([11](../02_core/11_Protokoll-und-Verlauf.md))
 

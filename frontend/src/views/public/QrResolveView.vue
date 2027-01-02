@@ -79,6 +79,7 @@ import { useAuthStore } from '@/stores/auth'
 import { getAppLoginTarget } from '@/utils/appLoginUrl'
 import {
   navigateToAppActivityDetail,
+  navigateToAppGaCharge,
   navigateToAppMaterialDetail,
   navigateToAppNewMaterialWithLabel,
   navigateToAppWorkshopTicket,
@@ -225,6 +226,7 @@ function openInternal(r: QrResolveResponse): boolean {
   const target = qrInternalTarget(r)
   if (!target) return false
   if (target.kind === 'material') navigateToAppMaterialDetail(router, target.departmentId, target.materialId, target.batchId)
+  else if (target.kind === 'ga_charge') navigateToAppGaCharge(router, target.departmentId, target.commitmentId)
   else if (target.kind === 'activity') navigateToAppActivityDetail(router, target.departmentId, target.activityId)
   else navigateToAppWorkshopTicket(router, target.departmentId, target.ticketId)
   return true

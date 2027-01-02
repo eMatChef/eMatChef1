@@ -27,7 +27,7 @@ describe('resolveScanInput', () => {
       state: 'ok', view: 'internal', code: 'C', type: 'storage_rack', department: { id: DEPT, name: 'N' }, data: { name: 'Regal A' },
     }
     resolveQr.mockResolvedValue(response)
-    const result = await resolveScanInput(`https://x.ch/${CODE}`, DEPT)
+    const result = await resolveScanInput(`https://qr.ematchef.ch/${CODE}`, DEPT)
     expect(result.kind).toBe('qr')
     if (result.kind === 'qr') {
       expect(result.response).toBe(response)
@@ -43,9 +43,37 @@ describe('resolveScanInput', () => {
     expect(lookupMaterialByScanCode).toHaveBeenCalledWith(DEPT, '7612345678901')
   })
 
+  it('resolves the QR address and the raw Code 128 to the same object', async () => {
+    resolveQr.mockResolvedValue({ state: 'ok', view: 'internal', code: CODE, type: 'batch', department: { id: DEPT, name: 'N' }, data: { batch_id: 'b1' } })
+    const fromQr = await resolveScanInput(`https://qr.ematchef.ch/${CODE}`, DEPT)
+    expect(await resolveScanInput(CODE, DEPT)).toEqual(fromQr)
+    expect(resolveQr.mock.calls).toEqual([[CODE], [CODE]])
+  })
+
+  it('looks up shipping codes and foreign addresses, never as an eMatChef code', async () => {
+    const lookup = { material: { id: 'm1' }, batch: { id: 'b1' } }
+    lookupMaterialByScanCode.mockResolvedValue(lookup)
+    for (const raw of ['376123450000000018', '000000000000000000', '00376123450000000018', `https://example.org/${CODE}`]) {
+      expect(await resolveScanInput(raw, DEPT)).toEqual({ kind: 'material_code', lookup })
+    }
+    expect(resolveQr).not.toHaveBeenCalled()
+  })
+
+  it('keeps the check character hint for a typo without a barcode match', async () => {
+    lookupMaterialByScanCode.mockRejectedValue(httpError(404))
+    resolveQr.mockResolvedValue({ state: 'invalid', faulty_block: 2 })
+    expect(await resolveScanInput('7K2Q9X4DE-8M3P6R1TE', DEPT)).toMatchObject({ kind: 'qr', response: { state: 'invalid', faulty_block: 2 } })
+  })
+
   it('maps 409 to ambiguous with batch ids', async () => {
     lookupMaterialByScanCode.mockRejectedValue(httpError(409, { batch_ids: ['b1', 'b2'] }))
     expect(await resolveScanInput('761', DEPT)).toEqual({ kind: 'material_code_ambiguous', batchIds: ['b1', 'b2'] })
+  })
+
+  it('knows the article when all batches with the code belong to it', async () => {
+    const material = { id: 'm1', name: 'Batterien' }
+    lookupMaterialByScanCode.mockRejectedValue(httpError(409, { batch_ids: ['b1', 'b2'], material }))
+    expect(await resolveScanInput('7612345678900', DEPT)).toEqual({ kind: 'material', material })
   })
 
   it.each([404, 400])('maps %i to plain text', async (status) => {

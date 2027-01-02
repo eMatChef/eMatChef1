@@ -172,6 +172,8 @@ import {
   type GaMaterialsTabId,
   type GaPreviewRow,
 } from '@/views/grossanlass/grossanlassMaterialsPreviewData'
+import { matchesChargeCode } from '@/views/grossanlass/gaCharge'
+import { gaChargePath } from '@/utils/qrAppNavigation'
 import { gaBestandArtikelPath } from '@/views/grossanlass/gaBestandPaths'
 import {
   bestandChargeId,
@@ -311,6 +313,12 @@ function expandMatch(query: string) {
 }
 
 function onScanSubmit() {
+  // QR-Code einer Charge: genau diese öffnen; alles andere bleibt Textsuche.
+  const charge = commitments.value.find((row) => matchesChargeCode({ public_code: row.public_code }, searchQuery.value))
+  if (charge) {
+    void router.push(gaChargePath(departmentId.value, charge.id))
+    return
+  }
   expandMatch(searchQuery.value)
 }
 

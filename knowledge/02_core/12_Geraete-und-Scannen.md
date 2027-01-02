@@ -13,7 +13,7 @@ Lager-Geräte (`devices.ematchef.ch`), Infoscreens und das gemeinsame Scanner-Mo
 | --- | --- | --- |
 | Kamera-Knopf | `frontend/src/components/common/scan/ScanButton.vue` | Knopf plus Dialog mit `BarcodeScannerPanel`; meldet nur `detected(text)` |
 | Kamera | `components/common/BarcodeScannerPanel.vue`, `utils/cameraAccess.ts` | Webcam/Handykamera, Kamerarechte |
-| Auflösung | `composables/scan/useScanResolve.ts` (`resolveScanInput(raw, departmentId)`) | `scanParser` → QR über `GET /api/qr/{code}` (`QrResolveController`, via `composables/qrScanTarget.ts`) → sonst Material-Code über `lookupMaterialByScanCode` (409 = mehrdeutig) → sonst Freitext. Ohne Router und Toast |
+| Auflösung | `composables/scan/useScanResolve.ts` (`resolveScanInput(raw, departmentId)`) | `scanParser` → QR über `GET /api/qr/{code}` (`QrResolveController`, via `composables/qrScanTarget.ts`) → sonst Material-Code über `lookupMaterialByScanCode` (409 = mehrere Chargen: gleicher Artikel → Artikel, sonst mehrdeutig) → sonst Freitext. Ohne Router und Toast |
 | Hand-Scanner | `composables/scan/useScanKeyTiming.ts` | erkennt HID-/Handheld-Scanner an der Tippgeschwindigkeit (Enter nach ≥ 6 Zeichen, Mittel < 35 ms) |
 | Suchfelder | `SearchFieldInput` (Prop `scan`: `qr`/`1d`/`all`), `ESearchField`, `GlobalSearchInput` | binden `ScanButton` ein und melden Event `scan` `{ text, source }` |
 | Wirkung Inventarübersicht | `composables/scan/useScanShowMaterial.ts`, `views/MaterialsView.vue` | Artikel/Charge, Aktivität, Reparatur öffnen; Regal/Fach filtert die Liste; sonst Hinweis «Kein Treffer» |

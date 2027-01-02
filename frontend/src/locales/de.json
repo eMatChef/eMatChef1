@@ -1687,7 +1687,7 @@
     "tabFood": "Esswaren",
     "tabStorage": "Regale",
     "searchPlaceholder": "Material suchen (material:, aktivität:, reparatur:)",
-    "searchListPlaceholder": "Name, Hersteller oder Beschreibung suchen…",
+    "searchListPlaceholder": "Name, Hersteller, Beschreibung oder EAN suchen…",
     "comboFilterBoth": "Beide",
     "comboFilterPhysical": "Physisch",
     "comboFilterVirtual": "Virtuell",
@@ -5151,7 +5151,7 @@
       "hintWizardNoPeriod": "Ohne Abhol-/Rückgabezeitraum wird der Gesamtbestand angezeigt.",
       "hintDraftIntro": "Material suchen; Mengen mit den Buttons hinzufügen (Stück oder Bündel gemäss Verpackung).",
       "hintDraftPeriod": "«Frei» bezieht sich auf lose Stück im Zeitraum Abholung/Rückgabe (minus andere Aktivitäten); Teile physischer Kombis sind ausgeschlossen.",
-      "hintDraftNoPeriod": "Ohne Abhol-/Rückgabezeitraum wird der Gesamtbestand angezeigt.",
+      "hintDraftNoPeriod": "Ohne Abhol-/Rückgabezeitraum gilt der Nutzungszeitraum; fehlt auch dieser, wird der Gesamtbestand angezeigt.",
       "inCratesHint": " ({n} in Kisten)",
       "inStorageContainersHint": " ({n} in Behältern)",
       "inPhysComboKistenHint": " ({n} in physischen Kombis)",
@@ -8795,6 +8795,8 @@
       "cameraHint": "QR- oder Barcode in den Rahmen halten"
     },
     "labelScan": {
+      "notOwnCode": "Das ist kein gültiger eMatChef-Code. Der Barcode einer Packung (EAN) gehört nicht in dieses Feld.",
+      "ownCodeAsBarcode": "Das ist ein eMatChef-Code. Hierher gehört der Barcode der Packung oder eine eigene Kennung.",
       "label": "Etikett scannen",
       "placeholder": "Code des Etiketts",
       "scan": "Etikett mit der Kamera scannen",

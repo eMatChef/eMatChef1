@@ -13,6 +13,7 @@ use App\Entity\MaterialItem;
 use App\Entity\MaterialMovement;
 use App\Service\Clock\BusinessClock;
 use App\Service\Material\MaterialStockService;
+use App\Service\Public\PublicCodeService;
 use App\Util\IdGenerator;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
@@ -57,6 +58,7 @@ final class GrossanlassStockService
         private readonly EntityManagerInterface $entityManager,
         private readonly MaterialStockService $stock,
         private readonly BusinessClock $clock,
+        private readonly PublicCodeService $publicCodes,
     ) {
     }
 
@@ -93,6 +95,7 @@ final class GrossanlassStockService
             $commitment->setMaterialBatch($batch);
             // Zusage aus der Zeit vor dem gemeinsamen Modell: mit ihrem heutigen Bestand eröffnen.
             $this->stock->book($batch, $this->movementBalance($commitment), MaterialMovement::OPENING);
+            $this->publicCodes->ensureBatchPublicCode($batch);
         }
 
         return $batch;
@@ -163,6 +166,7 @@ final class GrossanlassStockService
         }
         $commitment->setMaterialBatch(null);
         $item = $batch->getMaterialItem();
+        $this->publicCodes->retireCodesForEntity(PublicCodeService::ENTITY_BATCH, $batch->getId());
         $this->entityManager->remove($batch);
         if ($this->batchCount($item) <= 1) {
             $this->entityManager->remove($item);

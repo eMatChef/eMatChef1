@@ -257,6 +257,8 @@ final class GrossanlassInboundService
                 'order_ref' => (string) ($details['order_ref'] ?? ''),
                 'procurement_line_id' => $row->getProcurementLineId(),
                 'barcode' => $row->getBarcode(),
+                'public_code' => $serialized['public_code'] ?? null,
+                'public_url' => $serialized['public_url'] ?? null,
                 'item_details' => $details,
             ];
         }

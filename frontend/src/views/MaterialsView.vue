@@ -765,7 +765,8 @@ const filteredMaterials = computed(() => {
     result = result.filter(m => 
       m.name.toLowerCase().includes(query) ||
       (m.description && m.description.toLowerCase().includes(query)) ||
-      (m.manufacturer && m.manufacturer.toLowerCase().includes(query))
+      (m.manufacturer && m.manufacturer.toLowerCase().includes(query)) ||
+      m.barcodes?.some(code => code.toLowerCase().includes(query.trim()))
     )
   }
   

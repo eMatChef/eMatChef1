@@ -7,6 +7,7 @@ use App\Entity\MaterialMovement;
 use App\Service\Label\LabelOverviewService;
 use App\Service\Log\LogService;
 use App\Security\Permission\DepartmentPermission;
+use App\Service\ActivityAccessService;
 use App\Service\BatchStorageMoveService;
 use App\Service\Material\MaterialStockService;
 use App\Service\Material\StorageTarget;
@@ -36,7 +37,9 @@ use App\Service\MaterialAvailabilityReservationQuery;
 use App\Service\Material\MaterialItemPhotoService;
 use App\Service\Media\MediaPhotoNormalizer;
 use App\Service\Public\PublicCodeBlockService;
+use App\Service\Public\PublicCodeFormat;
 use App\Service\Public\PublicCodeService;
+use App\Service\Security\DepartmentReferenceGuard;
 use App\Service\Workshop\WorkshopComboPartsService;
 use App\Service\Storage\StorageSetupGuard;
 use Doctrine\ORM\EntityManagerInterface;
@@ -51,6 +54,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[Route('/api/materials', name: 'api_materials_')]
 class MaterialController extends AbstractController
 {
+    private const OWN_CODE_AS_BARCODE = 'Das ist ein eMatChef-Code. In die Felder EAN und Barcode gehört der Barcode der Packung oder eine eigene Kennung.';
+
     public function __construct(
         private EntityManagerInterface $entityManager,
         private PublicCodeService $publicCodeService,
@@ -66,8 +71,10 @@ class MaterialController extends AbstractController
         private MaterialStockService $stock,
         private BatchStorageMoveService $batchStorageMove,
         private PublicCodeBlockService $publicCodeBlocks,
+        private DepartmentReferenceGuard $references,
         private LabelOverviewService $labelOverview,
         private StorageSetupGuard $storageSetup,
+        private ActivityAccessService $activityAccess,
     ) {}
 
     /**
@@ -175,7 +182,17 @@ class MaterialController extends AbstractController
         // Bestand für jedes Material berechnen
         $result = [];
         foreach ($materials as $material) {
-            $result[] = $this->serializeMaterial($material, false, $activityStockData, $comboStockData, $openLossData) + ['labels' => $labels[$material->getId()] ?? null];
+            $barcodes = [];
+            foreach ($material->getBatches() as $batch) {
+                if ($batch->getStatus() === 'active') {
+                    array_push($barcodes, $batch->getEan(), $batch->getBarcodeTag());
+                }
+            }
+            $result[] = $this->serializeMaterial($material, false, $activityStockData, $comboStockData, $openLossData) + [
+                'labels' => $labels[$material->getId()] ?? null,
+                // EAN und Barcode-Kennungen der aktiven Chargen, für die Suche in der Liste.
+                'barcodes' => array_values(array_unique(array_filter($barcodes))),
+            ];
         }
 
         return new JsonResponse($result);
@@ -208,13 +225,20 @@ class MaterialController extends AbstractController
             ->innerJoin('b.materialItem', 'm')
             ->where('m.departmentId = :departmentId')
             ->andWhere('m.deletedAt IS NULL')
-            ->andWhere('b.ean = :code OR b.barcodeTag = :code')
+            ->andWhere('b.ean IN (:codes) OR b.barcodeTag IN (:codes)')
             ->setParameter('departmentId', $departmentId)
-            ->setParameter('code', $code)
             ->addOrderBy('b.createdAt', 'DESC');
 
-        /** @var list<MaterialBatch> $batches */
-        $batches = $qb->getQuery()->getResult();
+        // Genaue Schreibweise zuerst, andere Schreibweisen desselben Aufdrucks nur ohne Treffer.
+        $batches = [];
+        $codes = [$code];
+        foreach (array_filter([[$code], self::barcodeVariants($code)]) as $codes) {
+            /** @var list<MaterialBatch> $batches */
+            $batches = $qb->setParameter('codes', $codes)->getQuery()->getResult();
+            if ($batches !== []) {
+                break;
+            }
+        }
         if ($batches === []) {
             return new JsonResponse(['error' => 'Kein Treffer für diesen Code'], 404);
         }
@@ -228,15 +252,20 @@ class MaterialController extends AbstractController
 
         if (count($candidates) > 1) {
             $ids = array_map(static fn (MaterialBatch $b) => $b->getId(), $candidates);
+            $material = $candidates[0]->getMaterialItem();
+            $sameMaterial = array_filter($candidates, static fn (MaterialBatch $b): bool => $b->getMaterialItemId() !== $material->getId()) === [];
+
             return new JsonResponse([
                 'error' => 'Code ist nicht eindeutig (mehrere Chargen)',
                 'batch_ids' => $ids,
+                // Nur wenn alle Chargen zum selben Artikel gehören: Der Artikel ist dann eindeutig.
+                'material' => $sameMaterial ? ['id' => $material->getId(), 'name' => $material->getName()] : null,
             ], 409);
         }
 
         $batch = $candidates[0];
         $material = $batch->getMaterialItem();
-        $matchType = ($batch->getEan() !== null && $batch->getEan() === $code) ? 'ean' : 'barcode_tag';
+        $matchType = in_array($batch->getEan(), $codes, true) ? 'ean' : 'barcode_tag';
 
         $batchCode = $this->publicCodeService->getActiveBatchPublicCode((string) $batch->getId())?->getPublicCode();
         $publicUrl = $this->publicCodeService->buildBatchQrUrl((string) $batch->getId());
@@ -527,6 +556,14 @@ class MaterialController extends AbstractController
         }
         if ($this->scannedLabel($data) !== null && (!empty($data['serial_numbers']) || (int) ($data['initial_qty'] ?? 0) <= 0)) {
             return new JsonResponse(['error' => 'Ein Etikett gehört zu einem Anfangsbestand oder zu einer Seriennummer'], 400);
+        }
+        $denied = $this->references->denyForeign([$department->getId()], $data, [
+            'category_id' => DepartmentReferenceGuard::CATEGORY,
+            'storage_address_id' => DepartmentReferenceGuard::ADDRESS,
+            'initial_supplier_id' => DepartmentReferenceGuard::SUPPLIER,
+        ]);
+        if ($denied !== null) {
+            return $denied;
         }
 
         try {
@@ -943,6 +980,13 @@ class MaterialController extends AbstractController
 
         $department = $this->entityManager->getRepository(Department::class)->find($departmentId);
         if (!$department) return new JsonResponse(['error' => 'Department nicht gefunden'], 404);
+        $denied = $this->references->denyForeign([$departmentId], $data, [
+            'category_id' => DepartmentReferenceGuard::CATEGORY,
+            'storage_address_id' => DepartmentReferenceGuard::ADDRESS,
+        ]);
+        if ($denied !== null) {
+            return $denied;
+        }
 
         $conn = $this->entityManager->getConnection();
         $sql = "
@@ -1061,6 +1105,13 @@ class MaterialController extends AbstractController
         $department = $this->entityManager->getRepository(Department::class)->find($departmentId);
         if (!$department) {
             return new JsonResponse(['error' => 'Department nicht gefunden'], 404);
+        }
+        $denied = $this->references->denyForeign([$departmentId], $data, [
+            'category_id' => DepartmentReferenceGuard::CATEGORY,
+            'storage_address_id' => DepartmentReferenceGuard::ADDRESS,
+        ]);
+        if ($denied !== null) {
+            return $denied;
         }
 
         $conn = $this->entityManager->getConnection();
@@ -1215,6 +1266,15 @@ class MaterialController extends AbstractController
         $department = $this->entityManager->getRepository(Department::class)->find($departmentId);
         if (!$department) {
             return new JsonResponse(['error' => 'Department nicht gefunden'], 404);
+        }
+
+        $denied = $this->references->denyForeign([$departmentId], $data, [
+            'supplier_id' => DepartmentReferenceGuard::SUPPLIER,
+            'category_id' => DepartmentReferenceGuard::CATEGORY,
+            'storage_address_id' => DepartmentReferenceGuard::ADDRESS,
+        ]);
+        if ($denied !== null) {
+            return $denied;
         }
 
         $isPhysicalCombo = $materialType === 'physical_combo';
@@ -1728,6 +1788,13 @@ class MaterialController extends AbstractController
                 return new JsonResponse(['error' => 'Nur Superadmin darf J&S-Material oder externe Quelle ändern'], 403);
             }
         }
+        $denied = $this->references->denyForeign([$material->getDepartmentId()], $data, [
+            'category_id' => DepartmentReferenceGuard::CATEGORY,
+            'storage_address_id' => DepartmentReferenceGuard::ADDRESS,
+        ], ['category_id' => $material->getCategoryId(), 'storage_address_id' => $material->getStorageAddressId()]);
+        if ($denied !== null) {
+            return $denied;
+        }
 
         try {
             // Snapshot VOR der Änderung erstellen
@@ -2177,6 +2244,13 @@ class MaterialController extends AbstractController
         }
 
         $data = json_decode($request->getContent(), true);
+
+        $denied = $this->references->denyForeign([$material->getDepartmentId()], $data, [
+            'supplier_id' => DepartmentReferenceGuard::SUPPLIER,
+        ]);
+        if ($denied !== null) {
+            return $denied;
+        }
 
         if (!isset($data['qty']) || $data['qty'] <= 0) {
             return new JsonResponse(['error' => 'Menge muss größer als 0 sein'], 400);
@@ -2674,6 +2748,12 @@ class MaterialController extends AbstractController
         $this->stock->lockBatches([$batch->getId()]);
         $material = $batch->getMaterialItem();
         $data = json_decode($request->getContent(), true);
+        $denied = $this->references->denyForeign([$material->getDepartmentId()], $data, [
+            'supplier_id' => DepartmentReferenceGuard::SUPPLIER,
+        ], ['supplier_id' => $batch->getSupplierId()]);
+        if ($denied !== null) {
+            return $denied;
+        }
 
         try {
             // Alten Zustand merken für History
@@ -2693,6 +2773,13 @@ class MaterialController extends AbstractController
                 'is_container' => $batch->getIsContainer(),
                 ...$this->batchOwnership->historyValues($batch),
             ];
+
+            // Unveränderte Altwerte blockieren das Speichern anderer Felder nicht.
+            foreach (['ean' => $batch->getEan(), 'barcode_tag' => $batch->getBarcodeTag()] as $field => $current) {
+                if (($data[$field] ?? null) !== $current && PublicCodeFormat::isOwnCode((string) ($data[$field] ?? ''))) {
+                    return new JsonResponse(['error' => self::OWN_CODE_AS_BARCODE], 400);
+                }
+            }
 
             if ($this->batchOwnership->changesOwnership($batch, $data)) {
                 $user = $this->getUser();
@@ -3340,6 +3427,14 @@ class MaterialController extends AbstractController
         if (!$material) {
             return new JsonResponse(['error' => 'Material nicht gefunden'], 404);
         }
+        // J+S-Material ist für alle lesbar; fremdes Material nur über eine gemeinsame Aktivität
+        $accessCheck = $material->getIsJsMaterial() ? true : $this->assertDepartmentAccess($material->getDepartmentId());
+        $user = $this->getUser();
+        if ($accessCheck instanceof JsonResponse
+            && !($user instanceof User && $this->activityAccess->canUserViewMaterialViaSharedActivity($user, $id))
+        ) {
+            return $accessCheck;
+        }
 
         $components = $this->entityManager->getRepository(MaterialComboComponent::class)
             ->createQueryBuilder('cc')
@@ -3493,6 +3588,10 @@ class MaterialController extends AbstractController
         $material = $this->entityManager->getRepository(MaterialItem::class)->find($id);
         if (!$material) {
             return new JsonResponse(['error' => 'Material nicht gefunden'], 404);
+        }
+        $accessCheck = $this->assertDepartmentAccess($material->getDepartmentId());
+        if ($accessCheck instanceof JsonResponse) {
+            return $accessCheck;
         }
 
         $components = $this->entityManager->getRepository(MaterialComboComponent::class)
@@ -4467,6 +4566,25 @@ class MaterialController extends AbstractController
     }
 
     /**
+     * Derselbe Aufdruck kommt je nach Lesegerät verschieden an: UPC-A mit 12 Stellen oder als EAN-13 mit führender 0,
+     * beim Hand-Scanner allenfalls mit AIM-Kennung (z. B. «]E0»).
+     *
+     * @return list<string>
+     */
+    private static function barcodeVariants(string $code): array
+    {
+        $plain = (string) preg_replace('/^\][A-Za-z][0-9A-Za-z]/', '', $code);
+        $variants = [$plain];
+        if (preg_match('/^\d{12}$/', $plain) === 1) {
+            $variants[] = '0' . $plain;
+        } elseif (preg_match('/^0\d{12}$/', $plain) === 1) {
+            $variants[] = substr($plain, 1);
+        }
+
+        return array_values(array_diff($variants, [$code, '']));
+    }
+
+    /**
      * EAN / barcode_tag auf eine Charge aus Request-Payloads anwenden.
      * Erste Quelle mit gesetztem Key gewinnt. Akzeptiert auch initial_ean / initial_barcode_tag.
      *
@@ -4502,6 +4620,9 @@ class MaterialController extends AbstractController
             }
         }
 
+        if (PublicCodeFormat::isOwnCode((string) $ean) || PublicCodeFormat::isOwnCode((string) $barcode)) {
+            throw new BadRequestHttpException(self::OWN_CODE_AS_BARCODE);
+        }
         if ($eanPresent) {
             $batch->setEan($ean);
         }

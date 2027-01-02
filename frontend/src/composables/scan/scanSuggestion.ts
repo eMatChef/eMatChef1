@@ -1,4 +1,5 @@
 import type { SearchSuggestion } from '@/composables/useSearchNavigation'
+import { gaChargePath } from '@/utils/qrAppNavigation'
 import { qrInternalTarget } from '@/utils/qrRoute'
 import type { ScanResolveResult } from './useScanResolve'
 
@@ -20,6 +21,10 @@ export function scanResultToSuggestion(result: ScanResolveResult, departmentId: 
       path: `/${departmentId}/dep/materials/${material.id}?batch=${encodeURIComponent(batch.id)}`,
     }
   }
+  if (result.kind === 'material') {
+    const { id, name } = result.material
+    return { id, label: name, type: 'material', path: `/${departmentId}/dep/materials/${id}` }
+  }
   if (result.kind !== 'qr') return null
   const target = qrInternalTarget(result.response)
   if (!target || target.departmentId !== departmentId) return null
@@ -32,6 +37,9 @@ export function scanResultToSuggestion(result: ScanResolveResult, departmentId: 
       type: 'material',
       path: `/${departmentId}/dep/materials/${target.materialId}${query}`,
     }
+  }
+  if (target.kind === 'ga_charge') {
+    return { id: target.commitmentId, label: nameOf(data.material) ?? result.code, type: 'material', path: gaChargePath(departmentId, target.commitmentId) }
   }
   if (target.kind === 'activity') {
     return { id: target.activityId, label: nameOf(data.activity) ?? result.code, type: 'activity', path: `/${departmentId}/dep/activities/${target.activityId}` }

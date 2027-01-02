@@ -17,6 +17,7 @@ use App\Entity\DepartmentGrossanlassGuestShare;
 use App\Entity\DepartmentGrossanlassInquiry;
 use App\Entity\DepartmentGrossanlassPackLine;
 use App\Entity\User;
+use App\Service\Public\PublicCodeService;
 use Doctrine\ORM\EntityManagerInterface;
 
 final class GrossanlassCommitmentService
@@ -28,6 +29,7 @@ final class GrossanlassCommitmentService
         private GrossanlassChargeMovementService $movements,
         private GrossanlassAvailabilityService $availability,
         private GrossanlassStockService $stock,
+        private PublicCodeService $publicCodes,
     ) {}
 
     /**
@@ -44,9 +46,12 @@ final class GrossanlassCommitmentService
         $received = $this->movements->receivedByCommitment(
             array_map(static fn (DepartmentGrossanlassCommitment $row) => $row->getId(), $rows),
         );
+        $codes = $this->publicCodes->codesFor(PublicCodeService::ENTITY_BATCH, array_values(array_filter(
+            array_map(static fn (DepartmentGrossanlassCommitment $row) => $row->getMaterialBatch()?->getId(), $rows),
+        )));
 
         return array_map(
-            fn (DepartmentGrossanlassCommitment $row) => $this->serialize($row, $received[$row->getId()] ?? 0),
+            fn (DepartmentGrossanlassCommitment $row) => $this->serialize($row, $received[$row->getId()] ?? 0, $codes[(string) $row->getMaterialBatch()?->getId()] ?? null),
             $rows,
         );
     }
@@ -863,10 +868,14 @@ final class GrossanlassCommitmentService
     }
 
     /**
+     * @param string|null $publicCode bereits geladener Code der Charge (Listen), sonst wird er hier gelesen
+     *
      * @return array<string, mixed>
      */
-    public function serialize(DepartmentGrossanlassCommitment $row, ?int $received = null): array
+    public function serialize(DepartmentGrossanlassCommitment $row, ?int $received = null, ?string $publicCode = null): array
     {
+        $batchId = $row->getMaterialBatch()?->getId();
+        $publicCode ??= $batchId !== null ? $this->publicCodes->codeFor(PublicCodeService::ENTITY_BATCH, $batchId) : null;
         $wishFrom = $row->getWishFrom();
         $wishTo = $row->getWishTo();
         $inbound = $this->movements->inboundSummaryFor($row, $received);
@@ -891,7 +900,9 @@ final class GrossanlassCommitmentService
             'missing_quantity' => $inbound['missing'],
             'inbound_state' => $inbound['state'],
             'item_details' => $row->getItemDetails(),
-            'material_batch_id' => $row->getMaterialBatch()?->getId(),
+            'material_batch_id' => $batchId,
+            'public_code' => $publicCode,
+            'public_url' => $publicCode !== null ? $this->publicCodes->buildQrUrl($publicCode) : null,
             'source' => $row->getSource(),
             'plate' => $row->getPlate(),
             'barcode' => $row->getBarcode(),

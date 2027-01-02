@@ -26,6 +26,7 @@ use App\Service\Issue\IssueReportPhotoService;
 use App\Service\PackPipelineService;
 use App\Service\Log\LogService;
 use App\Service\Storage\PrimaryStorageLookup;
+use App\Service\Security\DepartmentReferenceGuard;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -59,6 +60,7 @@ class ActivityWorkflowController extends AbstractController
         private LogService $logService,
         private ActivityPackLocks $packLocks,
         private PrimaryStorageLookup $primaryStorage,
+        private DepartmentReferenceGuard $references,
     ) {}
 
     // ═══════════════════════════════════════════════
@@ -800,6 +802,10 @@ class ActivityWorkflowController extends AbstractController
         }
 
         $data = json_decode($request->getContent(), true);
+        $denied = $this->references->denyForeignMaterial($activity, [$data['material_item_id'] ?? null]);
+        if ($denied !== null) {
+            return $denied;
+        }
 
         $type = $data['type'] ?? 'damage';
         if (!in_array($type, ActivityIssueReport::ALL_TYPES)) {
@@ -971,6 +977,15 @@ class ActivityWorkflowController extends AbstractController
     #[IsGranted('ROLE_USER')]
     public function resolveIssue(string $activityId, string $issueId, Request $request): JsonResponse
     {
+        $activity = $this->findActivityForUser($activityId);
+        if ($activity instanceof JsonResponse) {
+            return $activity;
+        }
+        $user = $this->requireUser();
+        if (!$this->activityAccess->canUserResolveActivityIssues($user, $activity)) {
+            return new JsonResponse(['error' => 'Meldungen erledigen dürfen nur Materialwart und Departmentchef.'], 403);
+        }
+
         $report = $this->entityManager->getRepository(ActivityIssueReport::class)->find($issueId);
         if (!$report || $report->getActivityId() !== $activityId) {
             return new JsonResponse(['error' => 'Meldung nicht gefunden'], 404);
@@ -985,10 +1000,7 @@ class ActivityWorkflowController extends AbstractController
             $report->setNotes($data['notes']);
         }
 
-        $user = $this->getUser();
-        if ($user instanceof User) {
-            $report->setResolvedByUser($user);
-        }
+        $report->setResolvedByUser($user);
 
         $this->entityManager->flush();
 

@@ -8,6 +8,7 @@ use App\Entity\MaterialItem;
 use App\Entity\User;
 use App\Service\ActivityAccessService;
 use App\Service\ActivityReplenishmentWishService;
+use App\Service\Security\DepartmentReferenceGuard;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -22,6 +23,7 @@ class ActivityReplenishmentWishController extends AbstractController
         private EntityManagerInterface $entityManager,
         private ActivityAccessService $activityAccess,
         private ActivityReplenishmentWishService $wishService,
+        private DepartmentReferenceGuard $references,
     ) {}
 
     #[Route('', name: 'list', methods: ['GET'])]
@@ -90,6 +92,10 @@ class ActivityReplenishmentWishController extends AbstractController
         $material = $this->entityManager->getRepository(MaterialItem::class)->find($materialId);
         if (!$material) {
             return new JsonResponse(['error' => 'Material nicht gefunden'], 404);
+        }
+        $denied = $this->references->denyForeignMaterial($activity, [$materialId]);
+        if ($denied !== null) {
+            return $denied;
         }
 
         $qty = max(1, (int) ($data['quantity'] ?? 1));

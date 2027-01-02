@@ -4413,7 +4413,7 @@
       "comboComponentPartOf": "Part of {names}",
       "comboComponentBookViaCombo": "book via physical combo",
       "physicalComboCrateHint": " ({n} crate in stock)",
-      "hintDraftNoPeriod": "Without pick-up/return times, total stock is shown.",
+      "hintDraftNoPeriod": "Without pick-up/return times, the usage period applies; without that, total stock is shown.",
       "searchPlaceholder": "Search material (e.g. tent, stove, tarp …)",
       "emptyForQuery": "No matches for “{q}”",
       "accessorySuggestTitle": "Add accessories for “{name}”?",

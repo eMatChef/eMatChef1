@@ -49,6 +49,7 @@ use App\Service\Pdf\PdfTarget;
 use App\Service\Print\ActivityPackListPdf;
 use App\Service\Public\PublicCodeService;
 use App\Service\Log\LogService;
+use App\Service\Security\DepartmentReferenceGuard;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -94,6 +95,7 @@ class ActivityController extends AbstractController
         private ActivityNumberService $activityNumbers,
         private ActivityPackListPdf $packListPdf,
         private PdfResponseFactory $pdfResponses,
+        private DepartmentReferenceGuard $references,
     ) {}
 
     private function getActorUserId(): ?string
@@ -942,6 +944,16 @@ class ActivityController extends AbstractController
             ], 403);
         }
 
+        $denied = $this->references->denyForeign([$department->getId()], $data, [
+            'group_id' => DepartmentReferenceGuard::GROUP,
+            'address_id' => DepartmentReferenceGuard::ADDRESS,
+            'venue_address_id' => DepartmentReferenceGuard::ADDRESS,
+            'responsible_user_id' => DepartmentReferenceGuard::MEMBER,
+        ]);
+        if ($denied !== null) {
+            return $denied;
+        }
+
         try {
             $activity = new Activity();
             $activity->setDepartment($department);
@@ -965,7 +977,11 @@ class ActivityController extends AbstractController
             if (\in_array($requestedType, ['camp', 'event'], true)) {
                 $activity->setStatus(Activity::STATUS_DRAFT);
             } else {
-                $activity->setStatus($data['status'] ?? 'draft');
+                $initialStatus = $data['status'] ?? Activity::STATUS_DRAFT;
+                if (!\in_array($initialStatus, [Activity::STATUS_DRAFT, Activity::STATUS_SUBMITTED], true)) {
+                    return new JsonResponse(['error' => 'Neue Aktivitäten sind Entwurf oder eingereicht.'], 422);
+                }
+                $activity->setStatus($initialStatus);
             }
             if ($activity->getStatus() === Activity::STATUS_SUBMITTED) {
                 $activity->applyStatusTimestamp(Activity::STATUS_SUBMITTED);
@@ -1135,6 +1151,22 @@ class ActivityController extends AbstractController
 
         $data = json_decode($request->getContent(), true);
 
+        // Gruppe nur vom Gastgeber; Adressen und Verantwortliche auch von angenommenen Gästen
+        $denied = $this->references->denyForeign([$activity->getDepartmentId()], $data, [
+            'group_id' => DepartmentReferenceGuard::GROUP,
+        ], ['group_id' => $activity->getGroupId()]) ?? $this->references->denyForeign(DepartmentReferenceGuard::activityDepartmentIds($activity), $data, [
+            'address_id' => DepartmentReferenceGuard::ADDRESS,
+            'js_delivery_address_id' => DepartmentReferenceGuard::ADDRESS,
+            'responsible_user_id' => DepartmentReferenceGuard::MEMBER,
+        ], [
+            'address_id' => $activity->getAddressId(),
+            'js_delivery_address_id' => $activity->getJsDeliveryAddressId(),
+            'responsible_user_id' => $activity->getResponsibleUserId(),
+        ]);
+        if ($denied !== null) {
+            return $denied;
+        }
+
         try {
             // Alten Zustand für History merken
             $oldSnapshot = $this->buildSnapshot($activity);
@@ -1162,6 +1194,14 @@ class ActivityController extends AbstractController
                 $newStatus = (string) $data['status'];
                 $oldStatus = $activity->getStatus();
                 if ($newStatus !== $oldStatus) {
+                    // Hier nur einreichen; alle anderen Übergänge laufen über PATCH /status
+                    if ($oldStatus !== Activity::STATUS_DRAFT || $newStatus !== Activity::STATUS_SUBMITTED) {
+                        return new JsonResponse(['error' => 'Der Status wird über den Statuswechsel geändert.'], 422);
+                    }
+                    $permissionCheck = $this->checkTransitionPermission($currentUser, $activity, $oldStatus, $newStatus);
+                    if ($permissionCheck !== true) {
+                        return new JsonResponse(['error' => $permissionCheck], 403);
+                    }
                     $activity->setStatus($newStatus);
                     $activity->applyStatusTimestamp($newStatus);
                     if (
@@ -2185,6 +2225,10 @@ class ActivityController extends AbstractController
             return new JsonResponse(['error' => 'Nicht authentifiziert'], 401);
         }
 
+        if (!$this->activityAccess->canUserViewActivity($user, $activity)) {
+            return new JsonResponse(['error' => 'Keine Berechtigung fuer diese Aktivitaet'], 403);
+        }
+
         $currentStatus = $activity->getStatus();
         $possibleTransitions = Activity::filterTransitionTargets(
             $currentStatus,
@@ -2663,6 +2707,11 @@ class ActivityController extends AbstractController
                 return new JsonResponse(['error' => $floorError], 400);
             }
 
+            $denied = $this->references->denyForeignMaterial($activity, array_column($items, 'material_item_id'));
+            if ($denied !== null) {
+                return $denied;
+            }
+
             // Alle bestehenden Items löschen
             foreach ($existingItems as $existing) {
                 $this->entityManager->remove($existing);
@@ -2798,6 +2847,10 @@ class ActivityController extends AbstractController
             ->find($data['material_item_id']);
         if (!$materialItem) {
             return new JsonResponse(['error' => 'Material nicht gefunden'], 404);
+        }
+        $denied = $this->references->denyForeignMaterial($activity, [$materialItem->getId()]);
+        if ($denied !== null) {
+            return $denied;
         }
 
         try {

@@ -365,7 +365,8 @@ final class GrossanlassUebersichtService
     }
 
     /**
-     * Helfer-Scan: alle Einsätze am GA-Ort (ressortübergreifend), mit operable-Flag für eigene Aufträge.
+     * Scan: alle Einsätze am GA-Ort (ressortübergreifend), mit operable-Flag für eigene Aufträge. Für alle Mitglieder,
+     * weil jede Person mit Fahrkarte fahren darf.
      *
      * @return array<string, mixed>
      */
@@ -376,10 +377,6 @@ final class GrossanlassUebersichtService
         ?string $einsatzId = null,
     ): array {
         $this->access->assertGrossanlassDepartment($department);
-        if (!$this->access->canSeeOwnEinsaetze($user, $department)) {
-            throw new \RuntimeException('Keine Berechtigung für Helfer-Scan');
-        }
-
         $place = null;
         if ($placeId !== null && $placeId !== '') {
             $candidate = $this->entityManager->getRepository(DepartmentGrossanlassPlace::class)->find($placeId);
@@ -433,12 +430,12 @@ final class GrossanlassUebersichtService
         $einsaetze = [];
         $fahrauftraege = [];
         $bauauftraege = [];
-        $onlyReleased = $this->access->seesOnlyReleasedWork($user, $department);
+        $onlyReleased = !$this->access->canSeeAnlassOverview($user, $department) && !$this->access->canManagePlanung($user, $department);
         foreach ($matched as $row) {
             $serialized = $this->serializeHelperEinsatz($department, $user, $row, $groupsById, $destinationPlaceNames);
             $taskKind = $serialized['task_kind'];
             if ($taskKind === 'fahrauftrag' && $onlyReleased && !$row->isReleasedForExecution()) {
-                continue; // Helfer sehen nur freigegebene Fahraufträge
+                continue; // ohne Übersicht oder Planung nur freigegebene Fahraufträge
             }
             if ($taskKind === 'fahrauftrag') {
                 $fahrauftraege[] = $serialized;

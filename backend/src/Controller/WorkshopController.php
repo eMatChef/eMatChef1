@@ -21,6 +21,7 @@ use App\Service\Pdf\PdfTarget;
 use App\Service\Print\WorkshopTicketPdf;
 use App\Service\Public\PublicCodeService;
 use App\Service\Supplier\SupplierFavoriteService;
+use App\Service\Security\DepartmentReferenceGuard;
 use App\Service\Workshop\WorkshopOrderReminderService;
 use App\Service\Workshop\WorkshopPartsUsedValidator;
 use App\Service\Workshop\WorkshopPurchaseLineService;
@@ -67,6 +68,7 @@ class WorkshopController extends AbstractController
         private AdminCapabilityChecker $adminCapabilities,
         private SupplierFavoriteService $supplierFavorites,
         private WorkshopComboPartsService $comboParts,
+        private DepartmentReferenceGuard $references,
         private LogService $logService,
         private WorkshopTicketPdf $ticketPdf,
         private PdfResponseFactory $pdfResponses,
@@ -313,6 +315,15 @@ class WorkshopController extends AbstractController
             return new JsonResponse(['error' => 'Ungültige Priorität. Erlaubt: ' . implode(', ', WorkshopTicket::ALL_PRIORITIES)], 400);
         }
 
+        $denied = $this->references->denyForeign([$department->getId()], $data, [
+            'activity_id' => DepartmentReferenceGuard::ACTIVITY,
+            'issue_report_id' => DepartmentReferenceGuard::ISSUE_REPORT,
+            'assigned_to_user_id' => DepartmentReferenceGuard::MEMBER,
+        ]);
+        if ($denied !== null) {
+            return $denied;
+        }
+
         try {
             $ticket = new WorkshopTicket();
             $ticket->setDepartment($department);
@@ -433,6 +444,13 @@ class WorkshopController extends AbstractController
         }
 
         $data = json_decode($request->getContent(), true);
+
+        $denied = $this->references->denyForeign([$ticket->getDepartmentId()], $data ?? [], [
+            'assigned_to_user_id' => DepartmentReferenceGuard::MEMBER,
+        ], ['assigned_to_user_id' => $ticket->getAssignedToUserId()]);
+        if ($denied !== null) {
+            return $denied;
+        }
 
         try {
             $changes = [];

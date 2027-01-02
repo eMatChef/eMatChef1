@@ -7,7 +7,10 @@ use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
 use App\Entity\Activity;
 use App\Entity\MaterialComboOption;
 use App\Entity\MaterialComboOptionDelta;
+use App\Entity\Membership;
+use App\Entity\User;
 use App\Entity\WorkshopTicket;
+use App\Service\ActivityAccessService;
 use App\Service\ComboResolutionService;
 use App\Service\MaterialAvailabilityReservationQuery;
 use App\Service\MaterialPeriodAvailability;
@@ -38,7 +41,25 @@ class MaterialAvailabilityController extends AbstractController
         private ComboResolutionService $comboResolution,
         private MaterialPeriodAvailability $periodAvailability,
         private WorkshopComboPartsService $comboParts,
+        private ActivityAccessService $activityAccess,
     ) {}
+
+    /** Bestand einer Abteilung: für ihre Mitglieder und für alle, die eine gemeinsame Aktivität mit ihr sehen dürfen. */
+    private function canReadStock(string $departmentId, string $activityId): bool
+    {
+        $user = $this->getUser();
+        if (!$user instanceof User) {
+            return false;
+        }
+        if ($this->entityManager->getRepository(Membership::class)->findOneBy(['userId' => $user->getId(), 'departmentId' => $departmentId]) !== null) {
+            return true;
+        }
+        $activity = $activityId !== '' ? $this->entityManager->getRepository(Activity::class)->find($activityId) : null;
+
+        return $activity !== null && !$activity->isDeleted()
+            && ($activity->getDepartmentId() === $departmentId || $this->activityAccess->isDepartmentInviteAccepted($activity, $departmentId))
+            && $this->activityAccess->canUserViewActivity($user, $activity);
+    }
 
     /**
      * Suchbegriffe (Leerzeichen getrennt): alle müssen als Teilstring vorkommen; Groß-/Kleinschreibung egal (inkl. Umlaute).
@@ -76,8 +97,8 @@ class MaterialAvailabilityController extends AbstractController
      * 
      * Parameter:
      * - departmentId (required)
-     * - startDate (optional, ISO 8601 DateTime – ohne Datum wird Gesamtbestand zurückgegeben)
-     * - endDate (optional, ISO 8601 DateTime – ohne Datum wird Gesamtbestand zurückgegeben)
+     * - startDate, endDate (optional, ISO 8601 DateTime – ohne Datum gilt der Zeitraum der Aktivität aus
+     *   excludeActivityId/activityId, ohne Aktivität oder Zeitraum der Gesamtbestand)
      * - search (optional, filtert nach Materialname, ab 1 Zeichen; leer = erste Treffer ohne Namensfilter)
      * - materialItemIds (optional, Komma-getrennte IDs; max. 50 — Ergebnis auf diese Material-Items begrenzen)
      * - excludeActivityId (optional, um eigene Reservierungen auszuschliessen)
@@ -130,16 +151,19 @@ class MaterialAvailabilityController extends AbstractController
             ], 400);
         }
 
+        if (!$this->canReadStock((string) $departmentId, $activityId !== '' ? $activityId : $excludeActivityId)) {
+            return new JsonResponse(['error' => 'Keine Berechtigung für dieses Department'], 403);
+        }
+
         if (!in_array($source, ['all', 'internal', 'js'], true)) {
             $source = 'all';
         }
 
-        // Datum parsen (optional – ohne Datum wird Gesamtbestand zurückgegeben)
-        $hasPeriod = $startDateTime && $endDateTime;
+        // Datum parsen (optional – ohne Datum gilt der Zeitraum der Aktivität, sonst der Gesamtbestand)
         $startDate = null;
         $endDate = null;
 
-        if ($hasPeriod) {
+        if ($startDateTime && $endDateTime) {
             try {
                 $startDate = new \DateTime($startDateTime);
                 $endDate = new \DateTime($endDateTime);
@@ -148,7 +172,10 @@ class MaterialAvailabilityController extends AbstractController
                     'error' => 'Ungültiges Datumsformat. Verwende ISO 8601 (z.B. 2026-02-08T14:00:00)'
                 ], 400);
             }
+        } else {
+            [$startDate, $endDate] = $this->activityPeriod($excludeActivityId !== '' ? $excludeActivityId : $activityId);
         }
+        $hasPeriod = $startDate !== null && $endDate !== null;
 
         try {
             $allowedDepartmentIds = [$departmentId];
@@ -303,9 +330,6 @@ class MaterialAvailabilityController extends AbstractController
                     'start_date' => $startDate->format('Y-m-d H:i:s'),
                     'end_date' => $endDate->format('Y-m-d H:i:s'),
                 ], $deptParams, $materialIdFilterParams);
-                if ($excludeActivityId !== '') {
-                    $params['exclude_activity_id'] = $excludeActivityId;
-                }
             } else {
                 // Ohne Zeitraum: Gesamtbestand minus physische Pipeline-Sperre (keine Bestell-Reservierung)
                 $sql = "SELECT mi.id AS material_item_id, mi.name, mi.category_id, mi.material_type, mi.department_id AS source_department_id, d.name AS source_department_name,
@@ -355,6 +379,9 @@ class MaterialAvailabilityController extends AbstractController
                         GROUP BY mi.id, mi.name, mi.category_id, mi.material_type, mi.department_id, d.name, reserved.reserved_qty";
 
                 $params = array_merge($deptParams, $materialIdFilterParams);
+            }
+            if ($excludeActivityId !== '') {
+                $params['exclude_activity_id'] = $excludeActivityId;
             }
 
             $isPostgres = $this->connection->getDatabasePlatform() instanceof PostgreSQLPlatform;
@@ -537,6 +564,21 @@ class MaterialAvailabilityController extends AbstractController
     }
 
     /**
+     * Planungszeitraum der Aktivität, sonst Nutzungszeitraum (wie MaterialAvailabilityReservationQuery).
+     *
+     * @return array{0: ?\DateTime, 1: ?\DateTime}
+     */
+    private function activityPeriod(string $activityId): array
+    {
+        $activity = $activityId !== '' ? $this->entityManager->getRepository(Activity::class)->find($activityId) : null;
+
+        return [
+            $activity?->getPlanningStart() ?? $activity?->getUsageStart(),
+            $activity?->getPlanningEnd() ?? $activity?->getUsageEnd(),
+        ];
+    }
+
+    /**
      * Konfigurator-Verfügbarkeit (Paket 6): Basis-Flaschenhals + 3-Zustands-Modell pro Option
      * (nur stock-Teile, im Zeitraum, × Bestellmenge) + Auflösung der aktuellen Auswahl
      * (für „live X× verfügbar"). README Abschnitt 6 „Option = drei Zustände".
@@ -555,6 +597,10 @@ class MaterialAvailabilityController extends AbstractController
 
         $quantity = max(1, (int) $request->query->get('quantity', 1));
         $excludeActivityId = trim((string) $request->query->get('excludeActivityId', ''));
+        // Globales J+S-Material ist für alle sichtbar
+        if (!$combo->getIsJsMaterial() && !$this->canReadStock((string) $combo->getDepartmentId(), $excludeActivityId)) {
+            return new JsonResponse(['error' => 'Kombo nicht gefunden'], 404);
+        }
         $startDateTime = $request->query->get('startDate');
         $endDateTime = $request->query->get('endDate');
         $startDate = null;
@@ -566,6 +612,8 @@ class MaterialAvailabilityController extends AbstractController
             } catch (\Exception) {
                 return new JsonResponse(['error' => 'Ungültiges Datumsformat'], 400);
             }
+        } else {
+            [$startDate, $endDate] = $this->activityPeriod($excludeActivityId);
         }
 
         $selectedOptionIds = [];

@@ -18,6 +18,12 @@ describe('scanResultToSuggestion', () => {
     })
   })
 
+  it('builds an article suggestion when several batches carry the code', () => {
+    expect(scanResultToSuggestion({ kind: 'material', material: { id: 'm1', name: 'Batterien' } }, DEPT)).toEqual({
+      id: 'm1', label: 'Batterien', type: 'material', path: '/odp1/dep/materials/m1',
+    })
+  })
+
   it('builds suggestions for batch, activity and workshop codes', () => {
     expect(scanResultToSuggestion(qr('batch', { material_id: 'm1', batch_id: 'b1', material: { name: 'Zelt' } }), DEPT)?.path)
       .toBe('/odp1/dep/materials/m1?batch=b1')
@@ -25,6 +31,11 @@ describe('scanResultToSuggestion', () => {
       .toEqual({ id: 'a1', label: 'Sola', type: 'activity', path: '/odp1/dep/activities/a1' })
     expect(scanResultToSuggestion(qr('workshop', { workshop_ticket_id: 'w1', workshop: { title: 'Stange' } }), DEPT))
       .toEqual({ id: 'w1', label: 'Stange', type: 'reparatur', path: '/odp1/dep/workshop?ticket=w1' })
+  })
+
+  it('leads to the charge in the Grossanlass', () => {
+    expect(scanResultToSuggestion(qr('batch', { material_id: 'm1', batch_id: 'b1', commitment_id: 'g1', material: { name: 'Bauzaun' } }), DEPT))
+      .toEqual({ id: 'g1', label: 'Bauzaun', type: 'material', path: '/odp1/ga/material/items/g1?tab=stock' })
   })
 
   it('returns null for text, storage and other departments', () => {
