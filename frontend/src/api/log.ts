@@ -17,6 +17,23 @@ export interface LogEntry {
   related: { type: string; id: string }[]
   changes: Record<string, LogChange | unknown>
   note: string | null
+  /** Nur im Protokoll (`getDepartmentLog`, `getMyLog`) */
+  area?: LogArea
+  department_id?: string | null
+}
+
+export const LOG_AREAS = ['material', 'activity', 'workshop', 'member', 'mail', 'security'] as const
+export type LogArea = (typeof LOG_AREAS)[number]
+
+export interface LogFilter {
+  area?: LogArea
+  /** Person, die es gemacht hat (nur im Department) */
+  actor?: string
+  /** Genaue Aktion, z. B. `material.created` */
+  action?: string
+  /** Tage in Schweizer Zeit, `JJJJ-MM-TT`, beide inklusive */
+  from?: string
+  to?: string
 }
 
 export interface LogPage {
@@ -33,5 +50,17 @@ export interface LogPage {
  */
 export async function getLog(subject: string, cursor?: string | null, action?: string): Promise<LogPage> {
   const response = await apiClient.get<LogPage>('/api/log', { params: { subject, cursor: cursor || undefined, action } })
+  return response.data
+}
+
+/** Protokoll eines Departments (Leitung und Verwaltungszuständige), ohne Anmeldungen und persönliche Mails. */
+export async function getDepartmentLog(departmentId: string, filter: LogFilter, cursor?: string | null, limit?: number): Promise<LogPage> {
+  const response = await apiClient.get<LogPage>(`/api/log/department/${departmentId}`, { params: { ...filter, cursor: cursor || undefined, limit } })
+  return response.data
+}
+
+/** «Meine Aktivitäten»: eigene Aktionen, Sicherheitsereignisse und Mails der angemeldeten Person. */
+export async function getMyLog(filter: LogFilter, cursor?: string | null): Promise<LogPage> {
+  const response = await apiClient.get<LogPage>('/api/log/me', { params: { ...filter, cursor: cursor || undefined } })
   return response.data
 }

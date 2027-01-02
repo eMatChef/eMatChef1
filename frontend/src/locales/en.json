@@ -8,6 +8,8 @@
   "router": {
     "meta": {
       "titles": {
+        "settingsLog": "Settings · Log · eMatChef",
+        "profileActivity": "Profile · My activity · eMatChef",
         "supplierCompaniesAdmin": "Admin · Companies · eMatChef",
         "profile": "Profile · eMatChef",
         "profileLogin": "Profile · Sign-in · eMatChef",
@@ -3327,6 +3329,10 @@
     }
   },
   "profile": {
+    "activity": {
+      "title": "My activity",
+      "hint": "What you did and what concerns your account, including sign-ins and emails to you. Only you see this list."
+    },
     "mailboxes": {
       "title": "My mailbox",
       "hint": "Optional: connect your own mail account for a major event. Only company contacts appear in the shared list; other mail stays with you.",
@@ -3340,6 +3346,7 @@
       "back": "Back",
       "tabsAria": "Profile sections",
       "tabs": {
+        "activity": "My activity",
         "basics": "Personal",
         "login": "Sign-in",
         "devices": "Devices & activity",
@@ -5539,6 +5546,10 @@
     }
   },
   "settings": {
+    "log": {
+      "title": "Log",
+      "subtitle": "Who did what and when in this department. Only the leadership sees this page."
+    },
     "displayScreens": {
       "createScreenTitle": "Create infoscreen",
       "createScreenHint": "Design the display – even without a TV. Start empty, from a template or as a copy.",
@@ -5581,6 +5592,7 @@
       }
     },
     "nav": {
+      "log": "Log",
       "workshop": "Workshop",
       "accounting": "Accounting",
       "fixedDates": "Fixed dates",
@@ -6257,6 +6269,34 @@
     }
   },
   "components": {
+    "logOverview": {
+      "area": "Area",
+      "action": "Action",
+      "person": "Person",
+      "from": "From",
+      "to": "To",
+      "all": "All",
+      "export": "Download as CSV",
+      "exportFailed": "The export did not work. Please try again.",
+      "exportLimited": "The file contains the latest {count} entries. Choose a shorter period for older ones.",
+      "areas": {
+        "material": "Material",
+        "activity": "Activities",
+        "workshop": "Workshop",
+        "member": "Members & department",
+        "mail": "Emails",
+        "security": "Sign-in & security"
+      },
+      "csv": {
+        "time": "Time",
+        "person": "Person",
+        "area": "Area",
+        "action": "Action",
+        "object": "Object",
+        "changes": "Changes",
+        "note": "Note"
+      }
+    },
     "scanButton": {
       "openCamera": "Open camera to scan",
       "cameraTitle": "Scan code",
@@ -7752,6 +7792,19 @@
       }
     },
     "logHistoryPanel": {
+      "settingGroups": {
+        "activity": "Activities",
+        "material": "Material",
+        "general": "General",
+        "rental": "Rental",
+        "calendar": "Calendar",
+        "workshop": "Workshop",
+        "accounting": "Accounting",
+        "roles": "Role names",
+        "js": "J+S",
+        "join": "Joining",
+        "grossanlass": "Large event"
+      },
       "title": "History",
       "groupRole": {
         "leader": "Group lead",
@@ -7794,6 +7847,15 @@
       "labelBefore": "Before",
       "labelAfter": "After",
       "fields": {
+        "period_label": "Type",
+        "start_date": "Start",
+        "end_date": "End",
+        "start_time": "Start time",
+        "end_time": "End time",
+        "parent_department_id": "Parent department",
+        "billing_address_id": "Billing address",
+        "recipient": "Recipient",
+        "mail_subject": "Subject",
         "user_id": "Person",
         "role": "Role",
         "is_primary": "Primary",
@@ -7950,6 +8012,45 @@
       },
       "logErrorLoad": "Error loading history:",
       "actions": {
+        "department": {
+          "created": "Department created",
+          "updated": "Department changed",
+          "archived": "Department archived",
+          "unarchived": "Department reactivated",
+          "merged": "Departments merged",
+          "deleted": "Department deleted",
+          "setting_changed": "Setting changed"
+        },
+        "calendar": {
+          "created": "Fixed date created",
+          "updated": "Fixed date changed",
+          "deleted": "Fixed date deleted"
+        },
+        "mail": {
+          "sent": "Email sent",
+          "failed": "Email not sent"
+        },
+        "label_order": {
+          "submitted": "Labels ordered",
+          "accepted": "Order accepted",
+          "assigned": "Printing assigned",
+          "printed": "Labels printed",
+          "shipped": "Labels shipped",
+          "received": "Labels received",
+          "paid": "Order paid",
+          "unpaid": "Payment reverted",
+          "cancelled": "Order cancelled"
+        },
+        "code_block": {
+          "reserved": "Codes reserved",
+          "printed": "Codes printed",
+          "reprinted": "Codes reprinted",
+          "misprint": "Misprint replaced",
+          "released": "Codes released"
+        },
+        "label_service": {
+          "changed": "Label service changed"
+        },
         "member": {
           "created": "Became a member",
           "role_changed": "Role changed",

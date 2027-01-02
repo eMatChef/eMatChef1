@@ -381,6 +381,12 @@ function buildSettingsChildren(prefix: string): RouteRecordRaw[] {
       }
     },
     {
+      path: 'log',
+      name: prefix + 'SettingsLog',
+      component: () => import('@/views/settings/DepartmentLogView.vue'),
+      meta: { ...routeHead('settingsLog'), requirePermission: DP.DEPARTMENT_MANAGE },
+    },
+    {
       path: 'media',
       name: prefix + 'SettingsMedia',
       component: () => import('@/views/settings/MediaLibraryView.vue'),
@@ -1247,6 +1253,12 @@ const routes: RouteRecordRaw[] = [
             name: 'ProfileDevices',
             component: () => import('@/views/profile/ProfileDevicesView.vue'),
             meta: { globalProfile: true, ...routeHead('profileDevices') },
+          },
+          {
+            path: 'activity',
+            name: 'ProfileActivity',
+            component: () => import('@/views/profile/ProfileActivityView.vue'),
+            meta: { globalProfile: true, ...routeHead('profileActivity') },
           },
           // Frühere Tabs (Links, OAuth-Rückweg, 2FA-Hinweis): Ziel samt Query weiterleiten.
           { path: 'security', name: 'ProfileSecurity', redirect: (to) => ({ name: 'ProfileLogin', query: to.query, hash: to.hash }) },

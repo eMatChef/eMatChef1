@@ -17,6 +17,7 @@ use App\Security\Permission\DepartmentPermission;
 use App\Service\ActivityAccessService;
 use App\Service\Admin\AdminCapabilityChecker;
 use App\Service\Log\LogService;
+use App\Service\Security\DepartmentAccessGuard;
 use App\Service\Security\DepartmentPermissionChecker;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -40,6 +41,7 @@ class LogController extends AbstractController
         private DepartmentPermissionChecker $permissions,
         private AdminCapabilityChecker $adminCapabilities,
         private ActivityAccessService $activityAccess,
+        private DepartmentAccessGuard $departmentAccess,
     ) {}
 
     #[Route('', name: 'list', methods: ['GET'])]
@@ -92,6 +94,58 @@ class LogController extends AbstractController
 
         try {
             return new JsonResponse($this->logService->forSubject($type, $id, $departmentId, $request->query->get('cursor'), self::PAGE_SIZE, (string) $request->query->get('action', ''), $canSeeActivity));
+        } catch (\InvalidArgumentException $e) {
+            return new JsonResponse(['error' => $e->getMessage()], 400);
+        }
+    }
+
+    /** Protokoll eines Departments: Leitung (`department.manage`) und Verwaltungszuständige im Scope. */
+    #[Route('/department/{id}', name: 'department', methods: ['GET'])]
+    #[IsGranted('ROLE_USER')]
+    public function department(string $id, Request $request): JsonResponse
+    {
+        $user = $this->getUser();
+
+        return $this->departmentAccess->denyManage($user instanceof User ? $user : null, $id)
+            ?? $this->overview(['departmentId' => $id, 'actorId' => $request->query->getString('actor')], $request);
+    }
+
+    /** «Meine Aktivitäten»: eigene Aktionen, Sicherheitsereignisse und Mails; immer nur die angemeldete Person. */
+    #[Route('/me', name: 'me', methods: ['GET'])]
+    #[IsGranted('ROLE_USER')]
+    public function me(Request $request): JsonResponse
+    {
+        $user = $this->getUser();
+        if (!$user instanceof User) {
+            return new JsonResponse(['error' => 'Nicht authentifiziert'], 401);
+        }
+
+        return $this->overview(['userId' => (string) $user->getId()], $request);
+    }
+
+    /** @param array{departmentId?: string, userId?: string, actorId?: string} $scope */
+    private function overview(array $scope, Request $request): JsonResponse
+    {
+        $query = $request->query;
+        $area = $query->getString('area');
+        if ($area !== '' && !in_array($area, LogService::AREAS, true)) {
+            return new JsonResponse(['error' => 'Unbekannter Bereich'], 400);
+        }
+        $dates = [];
+        foreach (['from', 'to'] as $key) {
+            $value = $query->getString($key);
+            $date = $value === '' ? null : \DateTimeImmutable::createFromFormat('!Y-m-d', $value, new \DateTimeZone('Europe/Zurich'));
+            if ($date === false || ($date !== null && $date->format('Y-m-d') !== $value)) {
+                return new JsonResponse(['error' => 'Datum bitte als JJJJ-MM-TT'], 400);
+            }
+            $dates[$key] = $date;
+        }
+        try {
+            return new JsonResponse($this->logService->overview(
+                $scope + ['area' => $area, 'action' => $query->getString('action'), 'from' => $dates['from'], 'to' => $dates['to']?->modify('+1 day')],
+                $query->get('cursor'),
+                max(1, min(200, $query->getInt('limit', self::PAGE_SIZE))),
+            ));
         } catch (\InvalidArgumentException $e) {
             return new JsonResponse(['error' => $e->getMessage()], 400);
         }

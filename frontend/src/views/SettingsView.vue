@@ -72,6 +72,7 @@ import { useI18n } from 'vue-i18n'
 import { useDisplay } from 'vuetify'
 import { useAuthStore } from '@/stores/auth'
 import { useDepartmentMemberRole } from '@/composables/useDepartmentMemberRole'
+import { DepartmentPermission, useDepartmentPermissions } from '@/composables/useDepartmentPermissions'
 import { gaCanSeeAnlassOverview, gaIsMailboxOnly } from '@/utils/grossanlassAccess'
 import { canAccessDevicesWarehouse } from '@/utils/devicesHost'
 import SettingsSubnavList from '@/components/settings/SettingsSubnavList.vue'
@@ -82,6 +83,7 @@ const authStore = useAuthStore()
 const { t } = useI18n()
 const { mdAndUp } = useDisplay()
 const { isUserRole, canManageMaterials } = useDepartmentMemberRole()
+const { can } = useDepartmentPermissions()
 
 const mobileMenuOpen = ref(false)
 const desktopNavHovered = ref(false)
@@ -175,6 +177,9 @@ onUnmounted(() => {
   if (desktopNavLeaveTimer) clearTimeout(desktopNavLeaveTimer)
 })
 
+/** Protokoll: Leitung des Departments und Verwaltungszuständige, auch im Grossanlass. */
+const LOG_ID = 'log'
+
 const allMenuItems = computed(() => [
   { id: 'my-department', label: t('settings.nav.myDepartment'), mdiIcon: 'mdi-view-grid' },
   { id: 'categories', label: t('settings.nav.categories'), mdiIcon: 'mdi-shape-outline' },
@@ -204,6 +209,7 @@ const allMenuItems = computed(() => [
     requiresMaterialManage: true,
   },
   { id: 'addons', label: t('settings.nav.addons'), mdiIcon: 'mdi-puzzle-outline' },
+  { id: LOG_ID, label: t('settings.nav.log'), mdiIcon: 'mdi-history' },
 ])
 
 /** Lager-Geräte (Liste und eigener PIN): alle Lagerrollen, auch im Grossanlass. */
@@ -238,6 +244,7 @@ const visibleMenuItems = computed(() => {
         return item
       })
     const warehouse = allMenuItems.value.find((item) => item.id === WAREHOUSE_DEVICES_ID)
+    const log = allMenuItems.value.find((item) => item.id === LOG_ID)
     if (warehouse && canAccessDevicesWarehouse(authStore.currentDepartmentRole)) items.push(warehouse)
     if (allowedIds.has('user-karten')) {
       items.push({
@@ -246,6 +253,7 @@ const visibleMenuItems = computed(() => {
         mdiIcon: 'mdi-card-account-details',
       })
     }
+    if (log && can(DepartmentPermission.DEPARTMENT_MANAGE, departmentId.value)) items.push(log)
     return items
   }
 
@@ -257,6 +265,9 @@ const visibleMenuItems = computed(() => {
   }
   if (!canAccessDevicesWarehouse(authStore.currentDepartmentRole)) {
     items = items.filter((item) => item.id !== WAREHOUSE_DEVICES_ID)
+  }
+  if (!can(DepartmentPermission.DEPARTMENT_MANAGE, departmentId.value)) {
+    items = items.filter((item) => item.id !== LOG_ID)
   }
   return items
 })

@@ -20,6 +20,8 @@
       "fallbackDocumentDescription": "Materialverwaltung für Vermietungen – eMatChef.",
       "routeDescriptionDefault": "eMatChef – Materialverwaltung für Vermietungen.",
       "titles": {
+        "settingsLog": "Einstellungen · Protokoll · eMatChef",
+        "profileActivity": "Profil · Meine Aktivitäten · eMatChef",
         "supplierCompaniesAdmin": "Verwaltung · Firmen · eMatChef",
         "profile": "Profil · eMatChef",
         "profileLogin": "Profil · Anmeldung · eMatChef",
@@ -4051,6 +4053,10 @@
     }
   },
   "profile": {
+    "activity": {
+      "title": "Meine Aktivitäten",
+      "hint": "Was du gemacht hast und was dein Konto betrifft, auch Anmeldungen und E-Mails an dich. Nur du siehst diese Liste."
+    },
     "mailboxes": {"title": "Mein Postfach", "hint": "Freiwillig: Verbinde dein eigenes Mail-Konto für einen Grossanlass. Nur Firmenkontakte erscheinen in der gemeinsamen Liste; andere Mails bleiben bei dir.", "notConnected": "Nicht verbunden", "connect": "Verbinden", "disconnect": "Trennen"},
     "page": {
       "title": "Profil",
@@ -4058,6 +4064,7 @@
       "back": "Zurück",
       "tabsAria": "Profilbereiche",
       "tabs": {
+        "activity": "Meine Aktivitäten",
         "basics": "Persönliches",
         "login": "Anmeldung",
         "devices": "Geräte & Aktivität",
@@ -6579,8 +6586,13 @@
     }
   },
   "settings": {
+    "log": {
+      "title": "Protokoll",
+      "subtitle": "Wer hat in diesem Department wann was gemacht. Nur die Leitung sieht diese Seite."
+    },
     "menuTitle": "Einstellungen",
     "nav": {
+      "log": "Protokoll",
       "myDepartment": "Mein Department",
       "timeLocation": "Zeit/Ort",
       "joinCode": "Join-Code",
@@ -8789,6 +8801,34 @@
     }
   },
   "components": {
+    "logOverview": {
+      "area": "Bereich",
+      "action": "Aktion",
+      "person": "Person",
+      "from": "Von",
+      "to": "Bis",
+      "all": "Alle",
+      "export": "Als CSV herunterladen",
+      "exportFailed": "Der Export hat nicht geklappt. Bitte versuche es nochmals.",
+      "exportLimited": "Die Datei enthält die neuesten {count} Einträge. Wähle einen kürzeren Zeitraum für ältere.",
+      "areas": {
+        "material": "Material",
+        "activity": "Aktivitäten",
+        "workshop": "Werkstatt",
+        "member": "Mitglieder & Department",
+        "mail": "E-Mails",
+        "security": "Anmeldung & Sicherheit"
+      },
+      "csv": {
+        "time": "Zeitpunkt",
+        "person": "Person",
+        "area": "Bereich",
+        "action": "Aktion",
+        "object": "Objekt",
+        "changes": "Änderungen",
+        "note": "Notiz"
+      }
+    },
     "scanButton": {
       "openCamera": "Kamera zum Scannen öffnen",
       "cameraTitle": "Code scannen",
@@ -10401,6 +10441,19 @@
       }
     },
     "logHistoryPanel": {
+      "settingGroups": {
+        "activity": "Aktivitäten",
+        "material": "Material",
+        "general": "Allgemein",
+        "rental": "Vermietung",
+        "calendar": "Kalender",
+        "workshop": "Werkstatt",
+        "accounting": "Buchhaltung",
+        "roles": "Rollenbezeichnungen",
+        "js": "J+S",
+        "join": "Beitritt",
+        "grossanlass": "Grossanlass"
+      },
       "title": "Verlauf",
       "groupRole": {
         "leader": "Gruppenchef",
@@ -10447,6 +10500,15 @@
       "labelBefore": "Vorher",
       "labelAfter": "Nachher",
       "fields": {
+        "period_label": "Art",
+        "start_date": "Beginn",
+        "end_date": "Ende",
+        "start_time": "Startzeit",
+        "end_time": "Endzeit",
+        "parent_department_id": "Übergeordnetes Department",
+        "billing_address_id": "Rechnungsadresse",
+        "recipient": "Empfänger",
+        "mail_subject": "Betreff",
         "user_id": "Person",
         "role": "Rolle",
         "is_primary": "Primär",
@@ -10618,6 +10680,45 @@
       },
       "logErrorLoad": "Fehler beim Laden der Historie:",
       "actions": {
+        "department": {
+          "created": "Department erstellt",
+          "updated": "Department geändert",
+          "archived": "Department archiviert",
+          "unarchived": "Department wieder aktiviert",
+          "merged": "Departments zusammengeführt",
+          "deleted": "Department gelöscht",
+          "setting_changed": "Einstellung geändert"
+        },
+        "calendar": {
+          "created": "Fixes Datum erstellt",
+          "updated": "Fixes Datum geändert",
+          "deleted": "Fixes Datum gelöscht"
+        },
+        "mail": {
+          "sent": "E-Mail verschickt",
+          "failed": "E-Mail nicht verschickt"
+        },
+        "label_order": {
+          "submitted": "Etiketten bestellt",
+          "accepted": "Bestellung angenommen",
+          "assigned": "Druck zugewiesen",
+          "printed": "Etiketten gedruckt",
+          "shipped": "Etiketten verschickt",
+          "received": "Etiketten erhalten",
+          "paid": "Bestellung bezahlt",
+          "unpaid": "Zahlung zurückgenommen",
+          "cancelled": "Bestellung storniert"
+        },
+        "code_block": {
+          "reserved": "Codes reserviert",
+          "printed": "Codes gedruckt",
+          "reprinted": "Codes nachgedruckt",
+          "misprint": "Fehldruck ersetzt",
+          "released": "Codes freigegeben"
+        },
+        "label_service": {
+          "changed": "Etikettenservice geändert"
+        },
         "member": {
           "created": "Mitglied geworden",
           "role_changed": "Rolle geändert",

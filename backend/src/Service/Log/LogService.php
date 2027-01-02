@@ -17,6 +17,7 @@ use App\Entity\User;
 use App\Entity\WorkshopTicket;
 use App\Service\AuditLogger;
 use Doctrine\DBAL\ArrayParameterType;
+use Doctrine\DBAL\Query\QueryBuilder;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -40,6 +41,9 @@ class LogService
         'rack' => ['log_dep_member'],
         'address' => ['log_dep_member'],
     ];
+
+    /** Bereiche der View `log_all` */
+    public const AREAS = ['material', 'activity', 'workshop', 'member', 'mail', 'security'];
 
     private const COLUMNS = 'id, occurred_at, actor_user_id, actor_kind, action, subject_type, subject_id, department_id, related, changes, note';
 
@@ -235,6 +239,61 @@ class LogService
         if ($actionPrefix !== '') {
             $qb->andWhere('starts_with(l.action, :prefix)')->setParameter('prefix', $actionPrefix);
         }
+
+        return $this->page($qb, $cursor, $limit, $canSeeActivity === null ? null : static fn (array $r): bool => $r['subject_type'] !== 'activity' || $r['subject_id'] === $id || $canSeeActivity($r['subject_id']));
+    }
+
+    /**
+     * Protokoll über alle Bereiche, neueste zuerst: entweder eines Departments oder einer Person (`userId`: eigene Aktionen und
+     * was sie betrifft). Keine Rechteprüfung: das tut der Aufrufer. Im Department fehlen Anmeldungen und persönliche Mails
+     * (Sicherheit, Konto) der Mitglieder; die sieht nur die Person selbst. Ebenso fehlen die Arbeitsschritte des Etikettenservice
+     * mit den Namen seiner Mitarbeitenden; Bestellung und Lieferung stehen als `batch.label_*` am Material.
+     *
+     * @param array{departmentId?: string, userId?: string, area?: string, actorId?: string, action?: string, from?: ?\DateTimeImmutable, to?: ?\DateTimeImmutable} $filter `to` ausschliesslich
+     * @return array{items: list<array<string, mixed>>, names: object, next_cursor: ?string}
+     */
+    public function overview(array $filter, ?string $cursor, int $limit = 50): array
+    {
+        $qb = $this->entityManager->getConnection()->createQueryBuilder()
+            ->select('l.area, ' . preg_replace('/(\w+)/', 'l.$1', self::COLUMNS))
+            ->from('log_all', 'l')
+            ->orderBy('l.occurred_at', 'DESC')
+            ->addOrderBy('l.id', 'DESC')
+            ->setMaxResults($limit + 1);
+
+        if (isset($filter['departmentId'])) {
+            $qb->where("l.department_id = :dep AND l.area <> 'security' AND l.subject_type NOT IN ('label_order', 'public_code_block', 'label_service') AND NOT (l.area = 'mail' AND l.changes->>'mail_kind' ~ '^(security|auth)\\.')")
+                ->setParameter('dep', $filter['departmentId']);
+        } elseif (isset($filter['userId'])) {
+            // target_user_id ist nur in diesen Bereichen gesetzt und mit Index versehen
+            $qb->where("l.actor_user_id = :me OR (l.area IN ('member', 'security', 'mail') AND l.target_user_id = :me)")->setParameter('me', $filter['userId']);
+        } else {
+            throw new \InvalidArgumentException('departmentId oder userId fehlt');
+        }
+        if (($filter['area'] ?? '') !== '') {
+            $qb->andWhere('l.area = :area')->setParameter('area', $filter['area']);
+        }
+        if (($filter['actorId'] ?? '') !== '') {
+            $qb->andWhere('l.actor_user_id = :actor')->setParameter('actor', $filter['actorId']);
+        }
+        if (($filter['action'] ?? '') !== '') {
+            $qb->andWhere('l.action = :action')->setParameter('action', $filter['action']);
+        }
+        foreach (['from' => '>=', 'to' => '<'] as $key => $operator) {
+            if (isset($filter[$key])) {
+                $qb->andWhere("l.occurred_at $operator :$key")->setParameter($key, $filter[$key]->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s'));
+            }
+        }
+
+        return $this->page($qb, $cursor, $limit);
+    }
+
+    /**
+     * @param (callable(array<string, mixed>): bool)|null $visible
+     * @return array{items: list<array<string, mixed>>, names: object, next_cursor: ?string}
+     */
+    private function page(QueryBuilder $qb, ?string $cursor, int $limit, ?callable $visible = null): array
+    {
         $next = $cursor;
         do {
             if ($next !== null && $next !== '') {
@@ -248,8 +307,8 @@ class LogService
                 $last = $rows[$limit - 1];
                 $next = base64_encode($last['occurred_at'] . '|' . $last['id']);
             }
-            if ($canSeeActivity !== null) {
-                $rows = array_values(array_filter($rows, static fn (array $r): bool => $r['subject_type'] !== 'activity' || $r['subject_id'] === $id || $canSeeActivity($r['subject_id'])));
+            if ($visible !== null) {
+                $rows = array_values(array_filter($rows, $visible));
             }
         } while ($rows === [] && $next !== null); // Seite nur aus ausgeblendeten Einträgen: weiterblättern
 
@@ -262,9 +321,10 @@ class LogService
             'action' => $r['action'],
             'subject' => ['type' => $r['subject_type'], 'id' => $r['subject_id']],
             'related' => json_decode((string) $r['related'], true) ?: [],
-            'changes' => json_decode((string) $r['changes'], true) ?: (object) [],
+            // Rohdaten der Sicherheitsereignisse zeigt nur das Sicherheitsprotokoll, geprüft und gekürzt (SecurityActivityService)
+            'changes' => ($r['area'] ?? '') === 'security' ? (object) [] : (json_decode((string) $r['changes'], true) ?: (object) []),
             'note' => $r['note'],
-        ], $rows);
+        ] + (isset($r['area']) ? ['area' => $r['area'], 'department_id' => $r['department_id']] : []), $rows);
 
         return ['items' => $items, 'names' => (object) $this->names($items), 'next_cursor' => $next];
     }
@@ -301,6 +361,14 @@ class LogService
         $ids = [];
         foreach ($items as $item) {
             $ids['subject:' . $item['subject']['type']][$item['subject']['id']] = true;
+            if (isset($item['area'])) {
+                // Im Protokoll steht das Objekt nicht fest: auch Material, Person und Department benennen
+                $ids['department_id'][(string) $item['department_id']] = true;
+                $kind = ['material' => 'material_item_id', 'batch' => 'batch_id', 'member' => 'user_id', 'address' => 'address_id'][$item['subject']['type']] ?? null;
+                if ($kind !== null) {
+                    $ids[$kind][$item['subject']['id']] = true;
+                }
+            }
             foreach ((array) $item['changes'] as $field => $change) {
                 if (preg_match($pattern, (string) $field, $m) !== 1) {
                     continue;

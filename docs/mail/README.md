@@ -207,7 +207,9 @@ In der Sandbox nur an verifizierte Adressen senden, solange kein Production Acce
 | Ort | Inhalt |
 |-----|--------|
 | App | Superadmin → E-Mail → **Log** |
-| Datenbank | Tabelle `log_system_mail`: Mail-ID, Zeitpunkt (reale Systemzeit, UTC, nie Geschäftszeit), Art, Empfänger, Betreff, Status, Fehler (gekürzt), Bezug User/Department/Organisation; kein Mailinhalt |
+| Department | Einstellungen → **Protokoll** (Leitung, ohne Mails der Arten `security.*` und `auth.*`) |
+| Empfänger | Profil → **Meine Aktivitäten** (eigene Mails) |
+| Datenbank | Tabelle `log_system_mail`, für beide Ansichten über die View `log_all` gelesen: Mail-ID, Zeitpunkt (reale Systemzeit, UTC, nie Geschäftszeit), Art, Empfänger, Betreff, Status, Fehler (gekürzt), Bezug User/Department/Organisation; kein Mailinhalt |
 | Aufbewahrung | 180 Tage; `php bin/console app:mail-log:purge [--dry-run]` per Host-Cron (siehe `deploy/SERVER-UPDATE.md`) |
 
 Die Mail-ID steht im Header `X-eMatChef-Mail-ID` und im Fuss jeder Mail mit `_frame.html`; im Log lässt sich danach suchen. Den Bezug setzen die Mail-Services über `MailLogKind::context()`, wo sie ihn kennen. `var/app/mail_send_log.json` wird nicht mehr geschrieben; alte Einträge wurden nicht übernommen.

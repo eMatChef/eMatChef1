@@ -52,6 +52,7 @@
               <span class="row-time">
                 <span class="time-date">{{ rowTitle(group) }}</span>
                 <span class="time-clock">{{ formatDate(group[0].occurred_at) }}, {{ formatTime(group[0].occurred_at) }}</span>
+                <span v-if="source && names[group[0].subject.id]" class="time-clock" data-testid="log-history-object">{{ names[group[0].subject.id] }}</span>
               </span>
               <span class="row-user">{{ group[0].actor?.name || t(group[0].actor_kind === 'label_service' ? 'labelService.title' : 'components.logHistoryPanel.userSystem') }}</span>
             </div>
@@ -122,7 +123,7 @@
                 <div class="change-field">{{ fieldLabel(field) }}</div>
                 <div class="change-values">
                   <div class="change-new-only">
-                    <span class="change-value">{{ formatValue(change.new, field) }}</span>
+                    <span class="change-value">{{ valueText(change.new, field) }}</span>
                   </div>
                 </div>
               </div>
@@ -137,12 +138,12 @@
             <div v-for="[field, change] in selectedChanges" :key="field" class="history-change-item" data-testid="log-history-change">
               <div class="change-field">{{ fieldLabel(field) }}</div>
               <div v-if="change.old === undefined" class="change-new-only">
-                <span class="change-value">{{ formatValue(change.new, field) }}</span>
+                <span class="change-value">{{ valueText(change.new, field) }}</span>
               </div>
               <div v-else class="change-values">
                 <div class="change-old">
                   <span class="change-label">{{ t('components.logHistoryPanel.labelBefore') }}</span>
-                  <span class="change-value">{{ formatValue(change.old, field) }}</span>
+                  <span class="change-value">{{ valueText(change.old, field) }}</span>
                 </div>
                 <div class="change-arrow">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -152,7 +153,7 @@
                 </div>
                 <div class="change-new">
                   <span class="change-label">{{ t('components.logHistoryPanel.labelAfter') }}</span>
-                  <span class="change-value">{{ formatValue(change.new, field) }}</span>
+                  <span class="change-value">{{ valueText(change.new, field) }}</span>
                 </div>
               </div>
             </div>
@@ -167,20 +168,22 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { EButton } from '@/components/form/base'
-import { getLog, type LogEntry } from '@/api/log'
-import { useDepartmentRoleLabelsStore } from '@/stores/departmentRoleLabels'
-import { formatForPrint } from '@/utils/publicCodeFormat'
-import { groupLogEntries, groupTitle, logEntryLines, logFieldChanges, logFieldValue } from './logEntryDisplay'
+import { getLog, type LogEntry, type LogPage } from '@/api/log'
+import { groupLogEntries, groupTitle, logEntryLines, logFieldChanges } from './logEntryDisplay'
+import { useLogEntryFormat } from './useLogEntryFormat'
 
 /** Gemeinsame Verlaufsanzeige (knowledge/02_core/11_Protokoll-und-Verlauf.md): Liste Zeit/Person, Details alt → neu. */
 const props = defineProps<{
   /** `<typ>:<id>`, z. B. `material:mit…`; bei Mitgliedern `member:<user>:<department>` */
-  subject: string
+  subject?: string
+  /** Statt `subject`: Einträge über mehrere Objekte (Protokoll); die Liste nennt dann auch das Objekt. Neue Funktion = neu laden */
+  source?: (cursor: string | null) => Promise<LogPage>
   /** Umschalter «Alles / Packen & Buchungen» (Aktivität) */
   packFilter?: boolean
 }>()
 
-const { t, te, tm, locale } = useI18n()
+const { t, te } = useI18n()
+const { actionLabel, fieldLabel, formatValue, formatDate, formatTime } = useLogEntryFormat()
 
 /** Farbklassen aus styles/ui/history.css; `<bereich>.created|updated|deleted` tragen den Namen der Aktion. */
 const BADGE_CLASS: Record<string, string> = {
@@ -222,7 +225,7 @@ const batchName = computed(() => {
 /** Anderes Objekt, von dem ein Eintrag stammt: Aktivität oder Ticket am Material, Gruppe beim Mitglied, Fach beim Regal. */
 const origin = computed(() => {
   const s = selected.value?.subject
-  if (!s || !names.value[s.id] || `${props.subject}:`.startsWith(`${s.type}:${s.id}:`) || !te(`components.logHistoryPanel.origin.${s.type}`)) return null
+  if (props.source || !s || !names.value[s.id] || `${props.subject}:`.startsWith(`${s.type}:${s.id}:`) || !te(`components.logHistoryPanel.origin.${s.type}`)) return null
   return { label: t(`components.logHistoryPanel.origin.${s.type}`), name: names.value[s.id] }
 })
 
@@ -231,88 +234,39 @@ function setPackOnly(value: boolean) {
   void load()
 }
 
+let latestLoad = 0
+
 async function load(more = false) {
-  const subject = props.subject
-  const action = packOnly.value ? 'activity.pack_' : undefined
-  const isStale = () => subject !== props.subject || action !== (packOnly.value ? 'activity.pack_' : undefined)
+  const run = ++latestLoad
   isLoading.value = true
   loadFailed.value = false
   if (!more) selectedId.value = null
   try {
-    const page = await getLog(subject, more ? nextCursor.value : null, action)
-    if (isStale()) return // Antwort zum vorherigen Objekt oder Filter
+    const cursor = more ? nextCursor.value : null
+    const page = await (props.source ? props.source(cursor) : getLog(props.subject ?? '', cursor, packOnly.value ? 'activity.pack_' : undefined))
+    if (run !== latestLoad) return // Antwort zum vorherigen Objekt oder Filter
     entries.value = more ? [...entries.value, ...page.items] : page.items
     names.value = more ? { ...names.value, ...page.names } : page.names
     nextCursor.value = page.next_cursor
   } catch (err) {
     console.error(t('components.logHistoryPanel.logErrorLoad'), err)
-    if (!more && !isStale()) {
+    if (!more && run === latestLoad) {
       entries.value = []
       loadFailed.value = true
     }
   } finally {
-    if (!isStale()) isLoading.value = false
+    if (run === latestLoad) isLoading.value = false
   }
 }
 
-watch(() => props.subject, () => load(), { immediate: true })
+watch([() => props.subject, () => props.source], () => load(), { immediate: true })
 
 defineExpose({ reload: () => load() })
 
-function actionLabel(action: string): string {
-  const key = `components.logHistoryPanel.actions.${action}`
-  return te(key) ? t(key) : action
-}
+const valueText = (value: unknown, field: string) => formatValue(selected.value!, value, field, names.value, props.subject?.split(':')[2])
 
 function rowTitle(group: LogEntry[]): string {
   return group.length > 1 ? groupTitle(group, t) : actionLabel(group[0].action)
-}
-
-function fieldLabel(field: string): string {
-  const rows = tm('components.logHistoryPanel.fields') as Record<string, string> | undefined
-  return rows && typeof rows[field] === 'string' ? rows[field] : field
-}
-
-function intlLocale(): string {
-  const s = String(locale.value || 'de').replace('_', '-')
-  if (s.toLowerCase().startsWith('de')) return 'de-CH'
-  if (s.toLowerCase().startsWith('en')) return 'en-GB'
-  return s
-}
-
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString(intlLocale(), { day: '2-digit', month: '2-digit', year: 'numeric' })
-}
-
-function formatTime(iso: string): string {
-  return new Date(iso).toLocaleTimeString(intlLocale(), { hour: '2-digit', minute: '2-digit', second: '2-digit' })
-}
-
-/** Felder mit festen Werten, die übersetzt werden */
-const VALUE_LABELS: Record<string, string> = {
-  'batch.origin': 'components.batchOwnership.origins',
-  'batch.owner_kind': 'components.batchOwnership.owners',
-  'movement.kind': 'components.materialMovements.kinds',
-  'check.occasion': 'components.materialCheck.occasions',
-  'check.result': 'components.materialCheck.results',
-}
-
-function formatValue(val: unknown, field: string): string {
-  const text = logFieldValue(selected.value!, field, val, t)
-  if (text !== null) return text
-  if (val === null || val === undefined || val === '') return t('components.materialDetail.emDash')
-  if (typeof val === 'boolean') return val ? t('components.materialDetail.yes') : t('components.materialDetail.no')
-  if (typeof val === 'object') return JSON.stringify(val)
-  if ((field === 'role' && selected.value!.action.startsWith('member.')) || field === 'assigned_role') {
-    return useDepartmentRoleLabelsStore().labelFor(String(val), props.subject.split(':')[2], t)
-  }
-  if (/^\d{4}-\d{2}-\d{2}(T.+)?$/.test(String(val))) {
-    return String(val).includes('T') ? `${formatDate(String(val))}, ${formatTime(String(val))}` : formatDate(`${val}T00:00`)
-  }
-  if (field === 'public_code') return formatForPrint(String(val))
-  const label = `${VALUE_LABELS[field]}.${String(val)}`
-  if (field in VALUE_LABELS && te(label)) return t(label)
-  return names.value[String(val)] ?? String(val)
 }
 </script>
 

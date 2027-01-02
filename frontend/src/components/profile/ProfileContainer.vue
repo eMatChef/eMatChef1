@@ -45,6 +45,7 @@ const views: Record<ProfileTab, ReturnType<typeof defineAsyncComponent>> = {
   basics: defineAsyncComponent(() => import('@/views/profile/ProfileBasicsView.vue')),
   login: defineAsyncComponent(() => import('@/views/profile/ProfileLoginView.vue')),
   devices: defineAsyncComponent(() => import('@/views/profile/ProfileDevicesView.vue')),
+  activity: defineAsyncComponent(() => import('@/views/profile/ProfileActivityView.vue')),
   departments: defineAsyncComponent(() => import('@/views/profile/ProfileDepartmentsView.vue')),
 }
 

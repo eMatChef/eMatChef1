@@ -51,6 +51,7 @@ export function groupTitle(group: LogEntry[], t: T): string {
 export function logEntryLines(e: LogEntry, t: T, names: Names = {}): string[] | null {
   const ch = e.changes as Row
   const name = (row: Row) => String(row.material_name ?? '').trim() || t('common.material')
+  if (e.action.startsWith('label_order.')) return [t('components.logHistoryPanel.labelOrder', { number: String(ch.number ?? '') })]
   switch (e.action) {
     case 'activity.pack_move':
     case 'activity.pack_moveback': {
@@ -160,7 +161,7 @@ const ENUMS: Record<string, string> = {
 }
 
 /** Technische Felder ohne Aussage für Leser. */
-const HIDDEN = ['source', 'source_kind', 'started_at', 'completed_at', 'material_batch_status', 'inventory_task_status', 'cleaning_service_key', 'target_department_name', 'target_department_id', 'assigned_department_id', 'role_forced_to_mw']
+const HIDDEN = ['mail_kind', 'source', 'source_kind', 'started_at', 'completed_at', 'material_batch_status', 'inventory_task_status', 'cleaning_service_key', 'target_department_name', 'target_department_id', 'assigned_department_id', 'role_forced_to_mw']
 
 /** Änderungen eines Eintrags als `[feld, {old, new}]`; blosse Werte haben kein `old`. */
 export function logFieldChanges(e: LogEntry, names: Names): [string, LogChange][] {
