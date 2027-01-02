@@ -23,33 +23,48 @@ final class MaterialComboCreateService
         private MaterialStockService $stock,
         private MaterialComboLinkedContainerAllocator $linkedContainerAllocator,
         private PublicCodeService $publicCodeService,
+        private MaterialComboPublicCodes $comboPublicCodes,
     ) {
+    }
+
+    /** Pflichtfelder; der Controller ruft dies vor der Berechtigungsprüfung auf. */
+    public function assertFromRackInput(array $data): void
+    {
+        if (empty($data['rack_id']) || !trim((string) ($data['name'] ?? '')) || empty($data['department_id'])) {
+            throw new MaterialComboCreateException('rack_id, name und department_id sind erforderlich', 400);
+        }
+    }
+
+    public function assertFromContainerBatchInput(array $data): void
+    {
+        if (empty($data['container_batch_id']) || !trim((string) ($data['name'] ?? '')) || empty($data['department_id'])) {
+            throw new MaterialComboCreateException('container_batch_id, name und department_id sind erforderlich', 400);
+        }
+    }
+
+    public function assertManualInput(array $data): void
+    {
+        if (!trim((string) ($data['name'] ?? '')) || empty($data['department_id'])) {
+            throw new MaterialComboCreateException('name und department_id sind erforderlich', 400);
+        }
+        $components = $data['components'] ?? [];
+        if (!is_array($components) || count($components) < 2) {
+            throw new MaterialComboCreateException('Mindestens zwei Komponenten sind erforderlich', 400);
+        }
     }
 
     public function createFromRack(array $data): MaterialItem
     {
-        $rackId = (string) ($data['rack_id'] ?? '');
-        $name = trim((string) ($data['name'] ?? ''));
-        $departmentId = (string) ($data['department_id'] ?? '');
-        $materialType = $data['material_type'] ?? 'physical_combo';
-
-        if (!$rackId || !$name || !$departmentId) {
-            throw new MaterialComboCreateException('rack_id, name und department_id sind erforderlich', 400);
-        }
-        if (!in_array($materialType, ['physical_combo', 'virtual_combo'], true)) {
-            $materialType = 'physical_combo';
-        }
+        $this->assertFromRackInput($data);
+        $rackId = (string) $data['rack_id'];
+        $departmentId = (string) $data['department_id'];
 
         $rack = $this->entityManager->getRepository(StorageRack::class)->find($rackId);
         if (!$rack || $rack->getDepartmentId() !== $departmentId) {
             throw new MaterialComboCreateException('Lagerplatz nicht gefunden oder gehört nicht zum Department', 404);
         }
 
-        $department = $this->entityManager->getRepository(Department::class)->find($departmentId);
-        if (!$department) throw new MaterialComboCreateException('Department nicht gefunden', 404);
-
-        $conn = $this->entityManager->getConnection();
-        $sql = "
+        $rows = $this->entityManager->getConnection()->executeQuery("
             SELECT mi.id AS material_id, mi.name AS material_name, mi.tracking_type,
                    SUM(a.qty) AS qty
             FROM batch_storage_allocation a
@@ -61,100 +76,22 @@ final class MaterialComboCreateService
               AND b.status = 'active'
             GROUP BY mi.id, mi.name, mi.tracking_type
             ORDER BY mi.name
-        ";
-        $rows = $conn->executeQuery($sql, ['rackId' => $rackId])->fetchAllAssociative();
-        if (empty($rows)) {
-            throw new MaterialComboCreateException('Lagerplatz ist leer – keine Materialien gefunden', 400);
-        }
+        ", ['rackId' => $rackId])->fetchAllAssociative();
 
-        try {
-            $this->entityManager->beginTransaction();
-
-            $comboMaterial = new MaterialItem();
-            $comboMaterial->setDepartment($department);
-            $comboMaterial->setName($name);
-            $comboMaterial->setMaterialType($materialType);
-            $comboMaterial->setTrackingType('serialized');
-            $comboMaterial->setIsContainer(false);
-            $comboMaterial->setComboStatus('draft');
-
-            if (!empty($data['category_id'])) {
-                $category = $this->entityManager->getRepository(Category::class)->find($data['category_id']);
-                if ($category) $comboMaterial->setCategory($category);
-            }
-            if (!empty($data['storage_address_id'])) {
-                $addr = $this->entityManager->getRepository(Address::class)->find($data['storage_address_id']);
-                if ($addr && $addr->getDepartmentId() === $departmentId) $comboMaterial->setStorageAddress($addr);
-            }
-
-            $this->entityManager->persist($comboMaterial);
-
-            if ($materialType === 'physical_combo') {
-                $comboBatch = new MaterialBatch();
-                $comboBatch->setMaterialItem($comboMaterial);
-                $comboBatch->setIsInitial(true);
-                $comboBatch->setBatchType('initial');
-                $comboBatch->setAcquiredOn(new \DateTime($data['purchase_date'] ?? 'now'));
-                $this->stock->receive($comboBatch, 1);
-            }
-
-            $sortOrder = 0;
-            foreach ($rows as $row) {
-                $componentMaterial = $this->entityManager->getRepository(MaterialItem::class)->find($row['material_id']);
-                if (!$componentMaterial) continue;
-
-                $tracking = $row['tracking_type'] ?? 'bulk';
-                $qty = (int) $row['qty'];
-                $assignmentMode = ($tracking === 'serialized') ? 'on_issue' : 'bulk';
-
-                $comp = new MaterialComboComponent();
-                $comp->setParentMaterial($comboMaterial);
-                $comp->setComponentMaterial($componentMaterial);
-                $comp->setQty($qty);
-                $comp->setAssignmentMode($assignmentMode);
-                $comp->setComponentRole($componentMaterial->getName());
-                $comp->setSortOrder($sortOrder++);
-                $this->entityManager->persist($comp);
-            }
-
-            $this->entityManager->flush();
-            $this->entityManager->commit();
-
-            return $comboMaterial;
-        } catch (\Exception $e) {
-            if ($this->entityManager->getConnection()->isTransactionActive()) {
-                $this->entityManager->rollBack();
-            }
-            throw $e;
-        }
+        return $this->createFromContents($data, $rows, 'Lagerplatz ist leer – keine Materialien gefunden');
     }
 
     public function createFromContainerBatch(array $data, ?string $actorUserId): MaterialItem
     {
-        $containerBatchId = (string) ($data['container_batch_id'] ?? '');
-        $name = trim((string) ($data['name'] ?? ''));
-        $departmentId = (string) ($data['department_id'] ?? '');
-        $materialType = $data['material_type'] ?? 'physical_combo';
-
-        if (!$containerBatchId || !$name || !$departmentId) {
-            throw new MaterialComboCreateException('container_batch_id, name und department_id sind erforderlich', 400);
-        }
-        if (!in_array($materialType, ['physical_combo', 'virtual_combo'], true)) {
-            $materialType = 'physical_combo';
-        }
+        $this->assertFromContainerBatchInput($data);
+        $containerBatchId = (string) $data['container_batch_id'];
 
         $containerBatch = $this->entityManager->getRepository(MaterialBatch::class)->find($containerBatchId);
-        if (!$containerBatch || $containerBatch->getMaterialItem()->getDepartmentId() !== $departmentId) {
+        if (!$containerBatch || $containerBatch->getMaterialItem()->getDepartmentId() !== (string) $data['department_id']) {
             throw new MaterialComboCreateException('Kiste nicht gefunden oder gehört nicht zum Department', 404);
         }
 
-        $department = $this->entityManager->getRepository(Department::class)->find($departmentId);
-        if (!$department) {
-            throw new MaterialComboCreateException('Department nicht gefunden', 404);
-        }
-
-        $conn = $this->entityManager->getConnection();
-        $sql = "
+        $rows = $this->entityManager->getConnection()->executeQuery("
             SELECT mi.id AS material_id, mi.name AS material_name, mi.tracking_type,
                    SUM(a.qty) AS qty
             FROM batch_storage_allocation a
@@ -165,23 +102,37 @@ final class MaterialComboCreateService
               AND b.status = 'active'
             GROUP BY mi.id, mi.name, mi.tracking_type
             ORDER BY mi.name
-        ";
-        $rows = $conn->executeQuery($sql, ['containerBatchId' => $containerBatchId])->fetchAllAssociative();
-        if (empty($rows)) {
-            throw new MaterialComboCreateException('Kiste ist leer – keine Materialien gefunden', 400);
+        ", ['containerBatchId' => $containerBatchId])->fetchAllAssociative();
+
+        return $this->createFromContents($data, $rows, 'Kiste ist leer – keine Materialien gefunden', $containerBatch, $actorUserId);
+    }
+
+    /**
+     * Gemeinsamer Teil für Gestell und Kiste; nur aus einer Kiste werden Verknüpfung, Lagerplatz und Public-Codes gesetzt.
+     *
+     * @param list<array<string, mixed>> $rows
+     */
+    private function createFromContents(
+        array $data,
+        array $rows,
+        string $emptyMessage,
+        ?MaterialBatch $containerBatch = null,
+        ?string $actorUserId = null,
+    ): MaterialItem {
+        $departmentId = (string) $data['department_id'];
+        $isPhysical = $this->materialType($data) === 'physical_combo';
+        $department = $this->entityManager->getRepository(Department::class)->find($departmentId);
+        if (!$department) {
+            throw new MaterialComboCreateException('Department nicht gefunden', 404);
+        }
+        if ($rows === []) {
+            throw new MaterialComboCreateException($emptyMessage, 400);
         }
 
         try {
             $this->entityManager->beginTransaction();
 
-            $comboMaterial = new MaterialItem();
-            $comboMaterial->setDepartment($department);
-            $comboMaterial->setName($name);
-            $comboMaterial->setMaterialType($materialType);
-            $comboMaterial->setTrackingType('serialized');
-            $comboMaterial->setIsContainer(false);
-            $comboMaterial->setComboStatus('draft');
-
+            $comboMaterial = $this->newCombo($department, trim((string) $data['name']), $this->materialType($data));
             if (!empty($data['category_id'])) {
                 $category = $this->entityManager->getRepository(Category::class)->find($data['category_id']);
                 if ($category) {
@@ -194,71 +145,51 @@ final class MaterialComboCreateService
                     $comboMaterial->setStorageAddress($addr);
                 }
             }
-
-            if ($materialType === 'physical_combo') {
+            if ($isPhysical && $containerBatch) {
                 $comboMaterial->setLinkedContainerBatch($containerBatch);
             }
-
             $this->entityManager->persist($comboMaterial);
 
-            $comboBatch = null;
-            if ($materialType === 'physical_combo') {
+            if ($isPhysical) {
                 $comboBatch = new MaterialBatch();
                 $comboBatch->setMaterialItem($comboMaterial);
                 $comboBatch->setIsInitial(true);
                 $comboBatch->setBatchType('initial');
                 $comboBatch->setAcquiredOn(new \DateTime($data['purchase_date'] ?? 'now'));
                 $this->stock->receive($comboBatch, 1);
-
-                $allocRes = $this->allocateInitialPhysicalComboBatchInternal($comboBatch, $departmentId, $data);
-                if ($allocRes !== null) {
-                    $this->entityManager->rollBack();
-                    throw $allocRes;
+                if ($containerBatch) {
+                    $this->allocateInitialPhysicalComboBatch($comboBatch, $departmentId, $data);
                 }
             }
 
             $sortOrder = 0;
+            $componentMaterials = [];
+            $componentBatches = [];
             foreach ($rows as $row) {
                 $componentMaterial = $this->entityManager->getRepository(MaterialItem::class)->find($row['material_id']);
                 if (!$componentMaterial) {
                     continue;
                 }
 
-                $tracking = $row['tracking_type'] ?? 'bulk';
-                $qty = (int) $row['qty'];
-                $assignmentMode = ($tracking === 'serialized') ? 'on_issue' : 'bulk';
-
                 $comp = new MaterialComboComponent();
                 $comp->setParentMaterial($comboMaterial);
                 $comp->setComponentMaterial($componentMaterial);
-                $comp->setQty($qty);
-                $comp->setAssignmentMode($assignmentMode);
+                $comp->setQty((int) $row['qty']);
+                $comp->setAssignmentMode($row['tracking_type'] === 'serialized' ? 'on_issue' : 'bulk');
                 $comp->setComponentRole($componentMaterial->getName());
                 $comp->setSortOrder($sortOrder++);
                 $this->entityManager->persist($comp);
-            }
 
-            $componentMaterialsForPublicCode = [];
-            $componentBatchesForPublicCode = [];
-            foreach ($rows as $row) {
-                $componentMaterial = $this->entityManager->getRepository(MaterialItem::class)
-                    ->find($row['material_id']);
-                if (!$componentMaterial) {
-                    continue;
+                if ($containerBatch) {
+                    $componentMaterials[$componentMaterial->getId()] = $componentMaterial;
+                    $this->comboPublicCodes->collectBatchesInContainer($containerBatch, $componentMaterial, $componentBatches);
                 }
-                $componentMaterialsForPublicCode[$componentMaterial->getId()] = $componentMaterial;
-                $this->collectComponentBatchesFromLinkedContainer(
-                    $containerBatch,
-                    $componentMaterial,
-                    $componentBatchesForPublicCode,
-                );
             }
 
-            $actorId = $actorUserId;
-            if ($materialType === 'physical_combo') {
-                $this->ensureLinkedContainerBatchPublicCodes($containerBatch, $actorId);
+            if ($isPhysical && $containerBatch) {
+                $this->comboPublicCodes->ensureForLinkedContainer($containerBatch, $actorUserId);
             }
-            $this->ensureComboComponentPublicCodes($componentMaterialsForPublicCode, $componentBatchesForPublicCode, $actorId);
+            $this->comboPublicCodes->ensureForComponents($componentMaterials, $componentBatches, $actorUserId);
 
             $this->entityManager->flush();
             $this->entityManager->commit();
@@ -266,28 +197,37 @@ final class MaterialComboCreateService
             return $comboMaterial;
         } catch (\Exception $e) {
             if ($this->entityManager->getConnection()->isTransactionActive()) {
-                $this->entityManager->rollBack();
+                $this->entityManager->rollback();
             }
             throw $e;
         }
     }
 
+    private function materialType(array $data): string
+    {
+        return ($data['material_type'] ?? null) === 'virtual_combo' ? 'virtual_combo' : 'physical_combo';
+    }
+
+    private function newCombo(Department $department, string $name, string $materialType): MaterialItem
+    {
+        $combo = new MaterialItem();
+        $combo->setDepartment($department);
+        $combo->setName($name);
+        $combo->setMaterialType($materialType);
+        $combo->setTrackingType('serialized');
+        $combo->setIsContainer(false);
+        $combo->setComboStatus('draft');
+
+        return $combo;
+    }
+
     public function createManual(array $data, ?string $actorUserId): MaterialItem
     {
+        $this->assertManualInput($data);
         $name = trim((string) ($data['name'] ?? ''));
         $departmentId = (string) ($data['department_id'] ?? '');
-        $materialType = $data['material_type'] ?? 'physical_combo';
-        $components = $data['components'] ?? [];
-
-        if (!$name || !$departmentId) {
-            throw new MaterialComboCreateException('name und department_id sind erforderlich', 400);
-        }
-        if (!in_array($materialType, ['physical_combo', 'virtual_combo'], true)) {
-            $materialType = 'physical_combo';
-        }
-        if (!is_array($components) || count($components) < 2) {
-            throw new MaterialComboCreateException('Mindestens zwei Komponenten sind erforderlich', 400);
-        }
+        $materialType = $this->materialType($data);
+        $components = $data['components'];
 
         $department = $this->entityManager->getRepository(Department::class)->find($departmentId);
         if (!$department) {
@@ -327,13 +267,7 @@ final class MaterialComboCreateService
         try {
             $this->entityManager->beginTransaction();
 
-            $comboMaterial = new MaterialItem();
-            $comboMaterial->setDepartment($department);
-            $comboMaterial->setName($name);
-            $comboMaterial->setMaterialType($materialType);
-            $comboMaterial->setTrackingType('serialized');
-            $comboMaterial->setIsContainer(false);
-            $comboMaterial->setComboStatus('draft');
+            $comboMaterial = $this->newCombo($department, $name, $materialType);
             if ($category) {
                 $comboMaterial->setCategory($category);
             }
@@ -346,8 +280,6 @@ final class MaterialComboCreateService
                 $linkedContainerBatch = $this->entityManager->getRepository(MaterialBatch::class)
                     ->find((string) $data['initial_container_batch_id']);
                 if (!$linkedContainerBatch || $linkedContainerBatch->getMaterialItem()->getDepartmentId() !== $departmentId) {
-                    $this->entityManager->rollback();
-
                     throw new MaterialComboCreateException('initial_container_batch_id ist ungültig', 400);
                 }
             }
@@ -388,8 +320,6 @@ final class MaterialComboCreateService
                 if ($componentSource === 'self_provided') {
                     $compName = trim((string) ($input['name'] ?? ''));
                     if ($compName === '') {
-                        $this->entityManager->rollback();
-
                         throw new MaterialComboCreateException('Selbst-mitbringen-Teil benötigt einen Namen', 422);
                     }
                     $qty = max(1, (int) ($input['qty'] ?? 1));
@@ -436,8 +366,6 @@ final class MaterialComboCreateService
                     }
                     $compName = trim((string) ($input['name'] ?? ''));
                     if ($compName === '') {
-                        $this->entityManager->rollback();
-
                         throw new MaterialComboCreateException('Neue Komponente benötigt name', 422);
                     }
                     $tracking = ($input['tracking_type'] ?? 'serialized') === 'serialized' ? 'serialized' : 'bulk';
@@ -481,9 +409,9 @@ final class MaterialComboCreateService
                             $serialNumber = trim((string) ($input['serial_number'] ?? ''));
                             if ($serialNumber === '') {
                                 throw new MaterialComboCreateException(sprintf(
-                                        'Komponente "%s": Seriennummer ist erforderlich (Neukauf)',
-                                        $componentMaterial->getName(),
-                                    ), 422);
+                                    'Komponente "%s": Seriennummer ist erforderlich (Neukauf)',
+                                    $componentMaterial->getName(),
+                                ), 422);
                             }
                             $componentBatch = new MaterialBatch();
                             $componentBatch->setMaterialItem($componentMaterial);
@@ -518,9 +446,9 @@ final class MaterialComboCreateService
                         $batchId = trim((string) ($input['batch_id'] ?? ''));
                         if ($batchId === '') {
                             throw new MaterialComboCreateException(sprintf(
-                                    'Komponente "%s": Seriennummer aus Lager wählen',
-                                    $componentMaterial->getName(),
-                                ), 422);
+                                'Komponente "%s": Seriennummer aus Lager wählen',
+                                $componentMaterial->getName(),
+                            ), 422);
                         }
                         $componentBatch = $this->entityManager->getRepository(MaterialBatch::class)->find($batchId);
                         if (!$componentBatch || $componentBatch->getMaterialItemId() !== $componentMaterial->getId()) {
@@ -569,14 +497,14 @@ final class MaterialComboCreateService
                         $linkedContainerFromComponent = $componentBatch;
                     } elseif ($mode === 'existing') {
                         throw new MaterialComboCreateException(sprintf(
-                                'Komponente "%s": Referenz-Sack/Kiste benötigt eine Seriennummer aus dem Lager',
-                                $componentMaterial->getName(),
-                            ), 422);
+                            'Komponente "%s": Referenz-Sack/Kiste benötigt eine Seriennummer aus dem Lager',
+                            $componentMaterial->getName(),
+                        ), 422);
                     } else {
                         throw new MaterialComboCreateException(sprintf(
-                                'Komponente "%s": Referenz-Sack/Kiste konnte nicht erstellt werden',
-                                $componentMaterial->getName(),
-                            ), 422);
+                            'Komponente "%s": Referenz-Sack/Kiste konnte nicht erstellt werden',
+                            $componentMaterial->getName(),
+                        ), 422);
                     }
                 } elseif ($isPhysicalCombo) {
                     $pendingLinkedContainerAllocations[] = [
@@ -617,13 +545,9 @@ final class MaterialComboCreateService
                     $rack = $this->entityManager->getRepository(StorageRack::class)->find($rackId);
                     $slot = $this->entityManager->getRepository(StorageSlot::class)->find($slotId);
                     if (!$rack || $rack->getDepartmentId() !== $departmentId) {
-                        $this->entityManager->rollback();
-
                         throw new MaterialComboCreateException('initial_rack_id ist ungültig', 400);
                     }
                     if (!$slot || $slot->getRack()->getDepartmentId() !== $departmentId) {
-                        $this->entityManager->rollback();
-
                         throw new MaterialComboCreateException('initial_slot_id ist ungültig', 400);
                     }
                     $linkedContainerFromComponent->setRack($rack);
@@ -635,12 +559,7 @@ final class MaterialComboCreateService
                         $departmentId,
                     );
                 } else {
-                    $allocRes = $this->allocateInitialPhysicalComboBatchInternal($comboMainBatch, $departmentId, $data);
-                    if ($allocRes !== null) {
-                        $this->entityManager->rollback();
-
-                        throw $allocRes;
-                    }
+                    $this->allocateInitialPhysicalComboBatch($comboMainBatch, $departmentId, $data);
                 }
             }
 
@@ -665,7 +584,7 @@ final class MaterialComboCreateService
                             $qty,
                             $departmentId,
                         );
-                        $this->collectComponentBatchesFromLinkedContainer(
+                        $this->comboPublicCodes->collectBatchesInContainer(
                             $effectiveLinkedContainerBatch,
                             $componentMaterial,
                             $componentBatchesForPublicCode,
@@ -674,26 +593,20 @@ final class MaterialComboCreateService
                 }
             }
 
-            $actorId = $actorUserId;
             if ($effectiveLinkedContainerBatch) {
-                $this->ensureLinkedContainerBatchPublicCodes($effectiveLinkedContainerBatch, $actorId);
+                $this->comboPublicCodes->ensureForLinkedContainer($effectiveLinkedContainerBatch, $actorUserId);
             } elseif ($isPhysicalCombo) {
-                $this->publicCodeService->ensureMaterialPublicCode($comboMaterial, $actorId);
-                if ($comboMainBatch && !$this->shouldSkipBatchPublicCode($comboMaterial, $comboMainBatch)) {
-                    $this->publicCodeService->ensureBatchPublicCode($comboMainBatch, $actorId);
+                $this->publicCodeService->ensureMaterialPublicCode($comboMaterial, $actorUserId);
+                if ($comboMainBatch && !$this->comboPublicCodes->shouldSkipBatch($comboMaterial, $comboMainBatch)) {
+                    $this->publicCodeService->ensureBatchPublicCode($comboMainBatch, $actorUserId);
                 }
             }
-            $this->ensureComboComponentPublicCodes($componentMaterialsForPublicCode, $componentBatchesForPublicCode, $actorId);
+            $this->comboPublicCodes->ensureForComponents($componentMaterialsForPublicCode, $componentBatchesForPublicCode, $actorUserId);
 
             $this->entityManager->flush();
             $this->entityManager->commit();
 
             return $comboMaterial;
-        } catch (\RuntimeException $e) {
-            if ($this->entityManager->getConnection()->isTransactionActive()) {
-                $this->entityManager->rollback();
-            }
-            throw $e;
         } catch (\Exception $e) {
             if ($this->entityManager->getConnection()->isTransactionActive()) {
                 $this->entityManager->rollback();
@@ -702,7 +615,7 @@ final class MaterialComboCreateService
         }
     }
 
-    private function allocateInitialPhysicalComboBatchInternal(MaterialBatch $batch, string $departmentId, array $data): ?MaterialComboCreateException
+    private function allocateInitialPhysicalComboBatch(MaterialBatch $batch, string $departmentId, array $data): void
     {
         $containerBatchId = !empty($data['initial_container_batch_id']) ? (string) $data['initial_container_batch_id'] : null;
         $rackId = isset($data['initial_rack_id']) && $data['initial_rack_id'] !== '' ? (string) $data['initial_rack_id'] : null;
@@ -721,7 +634,7 @@ final class MaterialComboCreateService
             $batch->addAllocation($allocation);
             $this->entityManager->persist($allocation);
 
-            return null;
+            return;
         }
 
         if ($rackId && $slotId) {
@@ -736,81 +649,12 @@ final class MaterialComboCreateService
             $batch->setRack($rack);
             $batch->setSlot($slot);
 
-            return null;
+            return;
         }
 
-        return new MaterialComboCreateException(
+        throw new MaterialComboCreateException(
             'Für physische Kombination: Gestell/Fach oder Kiste (initial_rack_id + initial_slot_id bzw. initial_container_batch_id) ist erforderlich',
             400,
         );
-    }
-
-    private function ensureComboComponentPublicCodes(
-        array $componentMaterials,
-        array $componentBatches,
-        ?string $actorUserId,
-    ): void {
-        foreach ($componentMaterials as $mat) {
-            $this->publicCodeService->ensureMaterialPublicCode($mat, $actorUserId);
-        }
-        foreach ($componentBatches as $batch) {
-            $mat = $batch->getMaterialItem();
-            if ($mat === null || $this->shouldSkipBatchPublicCode($mat, $batch)) {
-                continue;
-            }
-            $this->publicCodeService->ensureBatchPublicCode($batch, $actorUserId);
-        }
-    }
-    private function collectComponentBatchesFromLinkedContainer(
-        MaterialBatch $containerBatch,
-        MaterialItem $componentMaterial,
-        array &$componentBatchesForPublicCode,
-    ): void {
-        foreach ($this->findComponentBatchEntitiesInContainer($containerBatch->getId(), $componentMaterial->getId()) as $batch) {
-            $componentBatchesForPublicCode[$batch->getId()] = $batch;
-        }
-    }
-    private function findComponentBatchEntitiesInContainer(string $containerBatchId, string $componentMaterialId): array
-    {
-        $conn = $this->entityManager->getConnection();
-        $sql = "
-            SELECT DISTINCT b.id
-            FROM batch_storage_allocation a
-            INNER JOIN material_batch b ON a.batch_id = b.id
-            WHERE a.container_batch_id = :containerId
-              AND b.material_item_id = :materialId
-              AND b.status = 'active'
-        ";
-        $ids = $conn->executeQuery($sql, [
-            'containerId' => $containerBatchId,
-            'materialId' => $componentMaterialId,
-        ])->fetchFirstColumn();
-
-        $repo = $this->entityManager->getRepository(MaterialBatch::class);
-        $result = [];
-        foreach ($ids as $id) {
-            $batch = $repo->find($id);
-            if ($batch !== null) {
-                $result[] = $batch;
-            }
-        }
-
-        return $result;
-    }
-    private function ensureLinkedContainerBatchPublicCodes(MaterialBatch $linkedBatch, ?string $actorUserId): void
-    {
-        $sackMaterial = $linkedBatch->getMaterialItem();
-        if ($sackMaterial === null) {
-            throw new \RuntimeException('Referenz-Sack/Kiste: Material nicht gefunden');
-        }
-        $this->publicCodeService->ensureMaterialPublicCode($sackMaterial, $actorUserId);
-        if (!$this->shouldSkipBatchPublicCode($sackMaterial, $linkedBatch)) {
-            $this->publicCodeService->ensureBatchPublicCode($linkedBatch, $actorUserId);
-        }
-    }
-    private function shouldSkipBatchPublicCode(MaterialItem $material, MaterialBatch $batch): bool
-    {
-        return $material->getTrackingType() === 'serialized'
-            && trim((string) $batch->getSerialNumber()) === '';
     }
 }

@@ -7,6 +7,7 @@ namespace App\Tests\Service\Material;
 use App\Service\Material\MaterialComboCreateException;
 use App\Service\Material\MaterialComboCreateService;
 use App\Service\Material\MaterialComboLinkedContainerAllocator;
+use App\Service\Material\MaterialComboPublicCodes;
 use App\Service\Material\MaterialStockService;
 use App\Service\Public\PublicCodeService;
 use Doctrine\ORM\EntityManagerInterface;
@@ -52,6 +53,7 @@ final class MaterialComboCreateServiceTest extends TestCase
             $this->createStub(MaterialStockService::class),
             $this->createStub(MaterialComboLinkedContainerAllocator::class),
             $this->createStub(PublicCodeService::class),
+            $this->createStub(MaterialComboPublicCodes::class),
         );
     }
 }

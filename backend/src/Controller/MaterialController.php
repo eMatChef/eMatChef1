@@ -11,6 +11,7 @@ use App\Service\BatchStorageMoveService;
 use App\Service\Material\MaterialComboCreateException;
 use App\Service\Material\MaterialComboCreateService;
 use App\Service\Material\MaterialComboLinkedContainerAllocator;
+use App\Service\Material\MaterialComboPublicCodes;
 use App\Service\Material\MaterialStockService;
 use App\Service\Material\StorageTarget;
 use App\Service\Security\DepartmentPermissionChecker;
@@ -73,6 +74,7 @@ class MaterialController extends AbstractController
         private StorageSetupGuard $storageSetup,
         private MaterialComboCreateService $comboCreate,
         private MaterialComboLinkedContainerAllocator $comboLinkedContainerAllocator,
+        private MaterialComboPublicCodes $comboPublicCodes,
     ) {}
 
     /**
@@ -893,7 +895,7 @@ class MaterialController extends AbstractController
 
                 $this->stock->receive($batch, (int)$data['initial_qty']);
                 $this->assignScannedLabel($batch, $data);
-                if (!$this->shouldSkipBatchPublicCode($material, $batch)) {
+                if (!$this->comboPublicCodes->shouldSkipBatch($material, $batch)) {
                     $this->publicCodeService->ensureBatchPublicCode($batch, $this->getActorUserId());
                 }
                 $this->entityManager->flush();
@@ -924,14 +926,16 @@ class MaterialController extends AbstractController
     {
         $data = json_decode($request->getContent(), true) ?? [];
         $departmentId = (string) ($data['department_id'] ?? '');
-        $accessCheck = $this->assertCanManageMaterial($departmentId);
-        if ($accessCheck instanceof JsonResponse) {
-            return $accessCheck;
-        }
-        if ($denied = $this->storageSetup->deny($departmentId)) {
-            return $denied;
-        }
         try {
+            $this->comboCreate->assertFromRackInput($data);
+            $accessCheck = $this->assertCanManageMaterial($departmentId);
+            if ($accessCheck instanceof JsonResponse) {
+                return $accessCheck;
+            }
+            if ($denied = $this->storageSetup->deny($departmentId)) {
+                return $denied;
+            }
+
             $combo = $this->comboCreate->createFromRack($data);
 
             return new JsonResponse($this->serializeMaterial($combo, true), 201);
@@ -953,14 +957,16 @@ class MaterialController extends AbstractController
     {
         $data = json_decode($request->getContent(), true) ?? [];
         $departmentId = (string) ($data['department_id'] ?? '');
-        $accessCheck = $this->assertCanManageMaterial($departmentId);
-        if ($accessCheck instanceof JsonResponse) {
-            return $accessCheck;
-        }
-        if ($denied = $this->storageSetup->deny($departmentId)) {
-            return $denied;
-        }
         try {
+            $this->comboCreate->assertFromContainerBatchInput($data);
+            $accessCheck = $this->assertCanManageMaterial($departmentId);
+            if ($accessCheck instanceof JsonResponse) {
+                return $accessCheck;
+            }
+            if ($denied = $this->storageSetup->deny($departmentId)) {
+                return $denied;
+            }
+
             $combo = $this->comboCreate->createFromContainerBatch($data, $this->getActorUserId());
 
             return new JsonResponse($this->serializeMaterial($combo, true), 201);
@@ -981,14 +987,16 @@ class MaterialController extends AbstractController
     {
         $data = json_decode($request->getContent(), true) ?? [];
         $departmentId = (string) ($data['department_id'] ?? '');
-        $accessCheck = $this->assertCanManageMaterial($departmentId);
-        if ($accessCheck instanceof JsonResponse) {
-            return $accessCheck;
-        }
-        if ($denied = $this->storageSetup->deny($departmentId)) {
-            return $denied;
-        }
         try {
+            $this->comboCreate->assertManualInput($data);
+            $accessCheck = $this->assertCanManageMaterial($departmentId);
+            if ($accessCheck instanceof JsonResponse) {
+                return $accessCheck;
+            }
+            if ($denied = $this->storageSetup->deny($departmentId)) {
+                return $denied;
+            }
+
             $combo = $this->comboCreate->createManual($data, $this->getActorUserId());
 
             return new JsonResponse($this->serializeMaterial($combo, true), 201);
@@ -1598,7 +1606,7 @@ class MaterialController extends AbstractController
 
             $this->stock->receive($batch, (int)$data['qty']);
             $this->assignScannedLabel($batch, $data);
-            if (!$this->shouldSkipBatchPublicCode($material, $batch)) {
+            if (!$this->comboPublicCodes->shouldSkipBatch($material, $batch)) {
                 $this->publicCodeService->ensureMaterialPublicCode($material, $this->getActorUserId());
                 $this->publicCodeService->ensureBatchPublicCode($batch, $this->getActorUserId());
             }
@@ -1902,7 +1910,7 @@ class MaterialController extends AbstractController
                 ], $batch->getId());
 
                 $this->assignScannedLabel($batch, $entry);
-                if (!$this->shouldSkipBatchPublicCode($material, $batch)) {
+                if (!$this->comboPublicCodes->shouldSkipBatch($material, $batch)) {
                     $this->publicCodeService->ensureMaterialPublicCode($material, $this->getActorUserId());
                     $this->publicCodeService->ensureBatchPublicCode($batch, $this->getActorUserId());
                 }
@@ -2100,7 +2108,7 @@ class MaterialController extends AbstractController
                 $batch->setIsContainer((bool) $data['is_container']);
             }
 
-            if (!$this->shouldSkipBatchPublicCode($material, $batch)) {
+            if (!$this->comboPublicCodes->shouldSkipBatch($material, $batch)) {
                 $this->publicCodeService->ensureMaterialPublicCode($material, $this->getActorUserId());
                 $this->publicCodeService->ensureBatchPublicCode($batch, $this->getActorUserId());
             }
@@ -3218,7 +3226,7 @@ class MaterialController extends AbstractController
                 $refBatch->setIsContainer(true);
                 $comp->setQty(1);
                 $parentMaterial->setLinkedContainerBatch($refBatch);
-                $this->ensureLinkedContainerBatchPublicCodes($refBatch, $this->getActorUserId());
+                $this->comboPublicCodes->ensureForLinkedContainer($refBatch, $this->getActorUserId());
                 $allocateToContainer = false;
             }
 
@@ -4698,12 +4706,12 @@ class MaterialController extends AbstractController
         if ($material->getMaterialType() === 'physical_combo' && $material->getLinkedContainerBatchId()) {
             $linkedBatch = $material->getLinkedContainerBatch();
             if ($linkedBatch !== null) {
-                $this->ensureLinkedContainerBatchPublicCodes($linkedBatch, $actorUserId);
+                $this->comboPublicCodes->ensureForLinkedContainer($linkedBatch, $actorUserId);
             }
         } elseif ($material->getMaterialType() !== 'virtual_combo') {
             $this->publicCodeService->ensureMaterialPublicCode($material, $actorUserId);
             foreach ($material->getBatches() as $batch) {
-                if ($this->shouldSkipBatchPublicCode($material, $batch)) {
+                if ($this->comboPublicCodes->shouldSkipBatch($material, $batch)) {
                     continue;
                 }
                 $this->publicCodeService->ensureBatchPublicCode($batch, $actorUserId);
@@ -4712,27 +4720,6 @@ class MaterialController extends AbstractController
 
         if (in_array($material->getMaterialType(), ['physical_combo', 'virtual_combo'], true)) {
             $this->ensurePublicCodesForComboComponents($material, $actorUserId);
-        }
-    }
-
-    /**
-     * @param array<string, MaterialItem> $componentMaterials
-     * @param array<string, MaterialBatch> $componentBatches
-     */
-    private function ensureComboComponentPublicCodes(
-        array $componentMaterials,
-        array $componentBatches,
-        ?string $actorUserId,
-    ): void {
-        foreach ($componentMaterials as $mat) {
-            $this->publicCodeService->ensureMaterialPublicCode($mat, $actorUserId);
-        }
-        foreach ($componentBatches as $batch) {
-            $mat = $batch->getMaterialItem();
-            if ($mat === null || $this->shouldSkipBatchPublicCode($mat, $batch)) {
-                continue;
-            }
-            $this->publicCodeService->ensureBatchPublicCode($batch, $actorUserId);
         }
     }
 
@@ -4757,76 +4744,11 @@ class MaterialController extends AbstractController
         $linkedBatch = $comboMaterial->getLinkedContainerBatch();
         if ($linkedBatch !== null) {
             foreach ($componentMaterials as $mat) {
-                $this->collectComponentBatchesFromLinkedContainer($linkedBatch, $mat, $componentBatches);
+                $this->comboPublicCodes->collectBatchesInContainer($linkedBatch, $mat, $componentBatches);
             }
         }
 
-        $this->ensureComboComponentPublicCodes($componentMaterials, $componentBatches, $actorUserId);
-    }
-
-    /**
-     * @param array<string, MaterialBatch> $componentBatchesForPublicCode
-     */
-    private function collectComponentBatchesFromLinkedContainer(
-        MaterialBatch $containerBatch,
-        MaterialItem $componentMaterial,
-        array &$componentBatchesForPublicCode,
-    ): void {
-        foreach ($this->findComponentBatchEntitiesInContainer($containerBatch->getId(), $componentMaterial->getId()) as $batch) {
-            $componentBatchesForPublicCode[$batch->getId()] = $batch;
-        }
-    }
-
-    /**
-     * @return MaterialBatch[]
-     */
-    private function findComponentBatchEntitiesInContainer(string $containerBatchId, string $componentMaterialId): array
-    {
-        $conn = $this->entityManager->getConnection();
-        $sql = "
-            SELECT DISTINCT b.id
-            FROM batch_storage_allocation a
-            INNER JOIN material_batch b ON a.batch_id = b.id
-            WHERE a.container_batch_id = :containerId
-              AND b.material_item_id = :materialId
-              AND b.status = 'active'
-        ";
-        $ids = $conn->executeQuery($sql, [
-            'containerId' => $containerBatchId,
-            'materialId' => $componentMaterialId,
-        ])->fetchFirstColumn();
-
-        $repo = $this->entityManager->getRepository(MaterialBatch::class);
-        $result = [];
-        foreach ($ids as $id) {
-            $batch = $repo->find($id);
-            if ($batch !== null) {
-                $result[] = $batch;
-            }
-        }
-
-        return $result;
-    }
-
-    /**
-     * Referenz-Sack/Kiste einer physischen Kombi: Material- + Batch-Public-Code (Etikett am Regal).
-     */
-    private function ensureLinkedContainerBatchPublicCodes(MaterialBatch $linkedBatch, ?string $actorUserId): void
-    {
-        $sackMaterial = $linkedBatch->getMaterialItem();
-        if ($sackMaterial === null) {
-            throw new \RuntimeException('Referenz-Sack/Kiste: Material nicht gefunden');
-        }
-        $this->publicCodeService->ensureMaterialPublicCode($sackMaterial, $actorUserId);
-        if (!$this->shouldSkipBatchPublicCode($sackMaterial, $linkedBatch)) {
-            $this->publicCodeService->ensureBatchPublicCode($linkedBatch, $actorUserId);
-        }
-    }
-
-    private function shouldSkipBatchPublicCode(MaterialItem $material, MaterialBatch $batch): bool
-    {
-        return $material->getTrackingType() === 'serialized'
-            && trim((string) $batch->getSerialNumber()) === '';
+        $this->comboPublicCodes->ensureForComponents($componentMaterials, $componentBatches, $actorUserId);
     }
 
     /** Etiketten-URL der Charge (`{QR-Host}/{CODE}`) — nur mit Batch-public_code. */
