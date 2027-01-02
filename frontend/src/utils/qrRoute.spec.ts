@@ -30,6 +30,11 @@ describe('qrInternalTarget', () => {
     expect(qrInternalTarget({ ...base, type: 'workshop', data: { workshop_ticket_id: 'wti1' } })).toEqual({ kind: 'workshop', departmentId: dept.id, ticketId: 'wti1' })
   })
 
+  it('opens a charge of a Grossanlass there, not on the material page', () => {
+    expect(qrInternalTarget({ ...base, type: 'batch', data: { material_id: 'mma1', batch_id: 'mba1', commitment_id: 'gch1' } }))
+      .toEqual({ kind: 'ga_charge', departmentId: dept.id, commitmentId: 'gch1' })
+  })
+
   it('has no page for storage and Grossanlass codes or for non-internal results', () => {
     expect(qrInternalTarget({ ...base, type: 'storage_rack', data: {} })).toBeNull()
     expect(qrInternalTarget({ ...base, type: 'ga_pack', data: {} })).toBeNull()

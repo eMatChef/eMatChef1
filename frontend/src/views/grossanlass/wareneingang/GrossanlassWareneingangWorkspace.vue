@@ -126,6 +126,7 @@ import {
 import type { GrossanlassCommitment } from '@/api/grossanlassCommitments'
 import { useGrossanlassCommitmentCatalog } from '@/views/grossanlass/gaCommitmentCatalog'
 import { useToast } from '@/composables/useToast'
+import { matchesChargeCode } from '@/views/grossanlass/gaCharge'
 import { formatGaIsoLabel } from '@/views/grossanlass/grossanlassZusagePreviewData'
 
 type GroupFilter = 'all' | GaInboundShipmentGroup
@@ -176,7 +177,7 @@ const visibleShipments = computed(() => {
         row.title,
         ...row.positions.map((p) => [p.name, p.supplier, p.barcode, p.order_ref].join(' ')),
       ].join(' ').toLowerCase()
-      return hay.includes(q)
+      return hay.includes(q) || row.positions.some((p) => matchesChargeCode(p, q))
     })
     .sort((a, b) => (a.arrives_at || '').localeCompare(b.arrives_at || ''))
 })
@@ -214,7 +215,7 @@ function onScanEnter() {
   const q = search.value.trim().toLowerCase()
   if (!q) return
   const hit = workspace.value?.shipments.find((row) =>
-    row.positions.some((p) => (p.barcode || '').toLowerCase() === q),
+    row.positions.some((p) => matchesChargeCode(p, q)),
   )
   if (hit) {
     phase.value = hit.phase

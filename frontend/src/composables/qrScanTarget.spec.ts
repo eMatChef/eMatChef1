@@ -30,7 +30,7 @@ describe('toScanTarget', () => {
 
   it('treats other departments and views without access like an unknown code', () => {
     expect(toScanTarget(ok({ type: 'batch', department: { id: 'odpother', name: 'X' } }), DEPT)).toMatchObject({ kind: 'none', reason: 'foreign' })
-    expect(toScanTarget(ok({ type: 'batch', view: 'external' }), DEPT)).toMatchObject({ kind: 'none', reason: 'foreign' })
+    expect(toScanTarget(ok({ type: 'batch', view: 'external' }), DEPT)).toMatchObject({ kind: 'none', reason: 'unknown' })
   })
 
   it('passes the failure state through', () => {

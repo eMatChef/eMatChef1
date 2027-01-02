@@ -40,9 +40,9 @@
         </p>
         <div class="charge-qr">
           <PublicQrTag
-            v-if="row.barcode"
-            :url="row.barcode"
-            :code="row.barcode"
+            v-if="row.public_url || row.barcode"
+            :url="row.public_url || row.barcode"
+            :code="row.public_code || row.barcode"
             :size="72"
             :image-label="row.name"
             :image-entity-id="row.id"

@@ -6,6 +6,7 @@ import { resolveScanInput } from '@/composables/scan/useScanResolve'
 import { useUnassignedLabelScan } from '@/composables/scan/useUnassignedLabelScan'
 import {
   navigateToAppActivityDetail,
+  navigateToAppGaCharge,
   navigateToAppMaterialDetail,
   navigateToAppWorkshopTicket,
 } from '@/utils/qrAppNavigation'
@@ -80,6 +81,7 @@ export function useScanShowMaterial(deps: {
     const internal = qrInternalTarget(result.response)
     if (internal && internal.departmentId === departmentId) {
       if (internal.kind === 'material') navigateToAppMaterialDetail(router, departmentId, internal.materialId, internal.batchId)
+      else if (internal.kind === 'ga_charge') navigateToAppGaCharge(router, departmentId, internal.commitmentId)
       else if (internal.kind === 'activity') navigateToAppActivityDetail(router, departmentId, internal.activityId)
       else navigateToAppWorkshopTicket(router, departmentId, internal.ticketId)
       return

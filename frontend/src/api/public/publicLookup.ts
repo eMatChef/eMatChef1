@@ -36,6 +36,8 @@ export interface PublicLookupBatchResponse {
   material_code?: string
   batch_code?: string
   public_url?: string
+  /** Nur bei Material eines Grossanlasses; dann fehlen `batch` und alle Angaben ausser dem Artikelnamen. */
+  event_name?: string
   batch: {
     id: string
     serial_number?: string | null

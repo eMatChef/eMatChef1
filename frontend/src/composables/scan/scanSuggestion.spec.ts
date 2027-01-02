@@ -33,6 +33,11 @@ describe('scanResultToSuggestion', () => {
       .toEqual({ id: 'w1', label: 'Stange', type: 'reparatur', path: '/odp1/dep/workshop?ticket=w1' })
   })
 
+  it('leads to the charge in the Grossanlass', () => {
+    expect(scanResultToSuggestion(qr('batch', { material_id: 'm1', batch_id: 'b1', commitment_id: 'g1', material: { name: 'Bauzaun' } }), DEPT))
+      .toEqual({ id: 'g1', label: 'Bauzaun', type: 'material', path: '/odp1/ga/material/items/g1?tab=stock' })
+  })
+
   it('returns null for text, storage and other departments', () => {
     expect(scanResultToSuggestion({ kind: 'text', text: 'x' }, DEPT)).toBeNull()
     expect(scanResultToSuggestion(qr('storage_rack', { entity_id: 'r1' }), DEPT)).toBeNull()

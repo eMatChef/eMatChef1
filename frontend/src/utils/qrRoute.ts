@@ -13,6 +13,7 @@ export const QR_CODE_ROUTE_PATTERN = `/:code([${PUBLIC_CODE_ALPHABET}${PUBLIC_CO
 
 export type QrInternalTarget =
   | { kind: 'material'; departmentId: string; materialId: string; batchId: string | null }
+  | { kind: 'ga_charge'; departmentId: string; commitmentId: string }
   | { kind: 'activity'; departmentId: string; activityId: string }
   | { kind: 'workshop'; departmentId: string; ticketId: string }
 
@@ -27,6 +28,7 @@ export function qrInternalTarget(result: QrResolveResponse): QrInternalTarget | 
   switch (result.type) {
     case 'material':
     case 'batch':
+      if (data.commitment_id) return { kind: 'ga_charge', departmentId, commitmentId: String(data.commitment_id) }
       return data.material_id
         ? { kind: 'material', departmentId, materialId: String(data.material_id), batchId: data.batch_id ? String(data.batch_id) : null }
         : null
