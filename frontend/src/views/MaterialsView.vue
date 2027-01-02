@@ -1293,4 +1293,11 @@ onMounted(() => {
   padding: 24px;
   text-align: center;
 }
+
+/* Die Kartenansicht hat keine Auswahl. */
+@media (max-width: 959.98px) {
+  .materials-list-select-btn {
+    display: none;
+  }
+}
 </style>

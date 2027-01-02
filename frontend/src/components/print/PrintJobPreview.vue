@@ -80,6 +80,7 @@ import type { DepartmentPrintPreset } from '@/api/printCatalog'
 import type { PrintLayout, PrintLayoutField } from '@/api/printLayouts'
 import PrintDeviceThumb from '@/components/print/PrintDeviceThumb.vue'
 import PrintFieldBoxes from '@/components/print/PrintFieldBoxes.vue'
+import { labelCount } from '@/print/expandPrintJobItems'
 import { layoutKeysFromContent, layoutWithEnabledFields, type PrintContentKey } from '@/print/layoutFields'
 import { defaultPrintFace, type PrintFace } from '@/print/printFace'
 import { sampleForPrint, type PrintJobItem } from '@/print/printJob'
@@ -159,13 +160,13 @@ const showSheet = computed(() => (layout.value?.cells.length || 0) > 1)
 const filledOnFirstPage = computed(() => {
   const n = layout.value?.cells.length || 0
   if (!n) return new Set<number>()
-  return new Set(filledCellIndexesOnPage(items.value.length, n, startIndex.value, 0))
+  return new Set(filledCellIndexesOnPage(labelCount(items.value), n, startIndex.value, 0))
 })
 
 const extraPages = computed(() => {
   const n = layout.value?.cells.length || 0
   if (!n) return 0
-  return Math.max(0, sheetPageCount(items.value.length, n, startIndex.value) - 1)
+  return Math.max(0, sheetPageCount(labelCount(items.value), n, startIndex.value) - 1)
 })
 
 const firstSample = computed(() => {

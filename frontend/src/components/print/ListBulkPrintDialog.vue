@@ -3,7 +3,8 @@
     <ELoadingState v-if="loading" variant="inline" :message="t('common.loading')" />
     <div v-else class="list-bulk-print">
       <p v-if="items.length" class="muted">{{ t('listPrint.dialogIntro', items.length) }}</p>
-      <div v-if="showModePick" class="list-bulk-print__modes" role="radiogroup" :aria-label="t('listPrint.modeLabel')">
+      <p v-if="!items.length" class="muted">{{ t('listPrint.nothing') }}</p>
+      <div v-if="showModePick" class="list-bulk-print__modes" role="radiogroup" :aria-label="t('listPrint.dialogTitle')">
         <label v-if="anyLabel" class="mode-card" :class="{ 'is-on': mode === 'label' }">
           <input v-model="mode" type="radio" value="label" />
           {{ t('listPrint.modeLabel') }}

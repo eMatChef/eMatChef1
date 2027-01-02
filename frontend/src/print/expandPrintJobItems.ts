@@ -1,16 +1,14 @@
 import type { PrintJobItem } from '@/print/printJob'
 
-/** Vervielfacht Zeilen gemäss `print_quantity` oder `quantity` für den Etikettendruck. */
-export function expandPrintJobItems(
-  items: PrintJobItem[],
-  quantities: number[],
-): PrintJobItem[] {
-  const out: PrintJobItem[] = []
-  items.forEach((item, index) => {
-    const qty = Math.max(1, Math.min(999, quantities[index] ?? 1))
-    for (let i = 0; i < qty; i += 1) {
-      out.push({ ...item })
-    }
-  })
-  return out
+export function copiesOf(item: PrintJobItem): number {
+  return Math.max(1, Math.min(999, Math.round(Number(item.copies) || 1)))
+}
+
+export function labelCount(items: PrintJobItem[]): number {
+  return items.reduce((sum, item) => sum + copiesOf(item), 0)
+}
+
+/** Eine Zeile je Kopie, erst unmittelbar vor dem Druck. */
+export function expandPrintJobItems(items: PrintJobItem[]): PrintJobItem[] {
+  return items.flatMap((item) => Array.from({ length: copiesOf(item) }, () => item))
 }

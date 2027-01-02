@@ -4,7 +4,6 @@ import { fetchActivityPackListPdf } from '@/api/activities'
 import { fetchWorkshopTicketSheetPdf } from '@/api/workshop'
 import { usePrintJob } from '@/composables/usePrintJob'
 import { useToast } from '@/composables/useToast'
-import { expandPrintJobItems } from '@/print/expandPrintJobItems'
 import type { PrintJobItem } from '@/print/printJob'
 import type { PrintEntity } from '@/print/labelStyles'
 import { mergePdfBlobs } from '@/utils/mergePdfBlobs'
@@ -91,12 +90,12 @@ export function useListBulkPrint() {
       toast.info(t('listPrint.errors.noLabel'))
       return
     }
-    const items = toPrintJobItems(labelRows).map((item) => ({
+    const items = toPrintJobItems(labelRows).map((item, index) => ({
       ...item,
+      copies: quantities[index],
       cart: item.cart ? { ...item.cart, department_id: departmentId } : undefined,
     }))
-    const expanded = expandPrintJobItems(items, quantities)
-    openPrint({ departmentId, items: expanded, kind: 'label' })
+    openPrint({ departmentId, items, kind: 'label' })
   }
 
   async function printSheets(

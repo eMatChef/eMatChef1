@@ -6,6 +6,7 @@ import {
   layoutWithEnabledFields,
   type PrintContentKey,
 } from '@/print/layoutFields'
+import { expandPrintJobItems } from '@/print/expandPrintJobItems'
 import { downloadCartLayoutPdf } from '@/print/printCartLayout'
 import type { PrintEntity } from '@/print/labelStyles'
 import type { PrintFace } from '@/print/printFace'
@@ -17,6 +18,8 @@ export type PrintJobItem = {
   public_url: string
   /** Freie Zusatzzeile, im Druckdialog für diesen Auftrag eingegeben. */
   extra?: string
+  /** Anzahl Etiketten für diesen Eintrag (Standard 1). */
+  copies?: number
   /** Kiste oder Lagerort: bestimmt den vorgewählten Stil. */
   entity?: PrintEntity
   extras?: Partial<Record<'event' | 'ressort' | 'role' | 'drive', string>>
@@ -81,7 +84,7 @@ export async function executePrintJob(options: {
   const jobLayout = options.fields?.length
     ? { ...enabledLayout, fields: options.fields }
     : enabledLayout
-  const rows = options.items.map((item) => sampleForPrint(item, options.enabledFields))
+  const rows = expandPrintJobItems(options.items).map((item) => sampleForPrint(item, options.enabledFields))
   await downloadCartLayoutPdf(
     options.departmentId,
     jobLayout,

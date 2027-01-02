@@ -2027,13 +2027,14 @@
     "clearSelection": "Auswahl aufheben",
     "dialogTitle": "Auswahl drucken",
     "dialogIntro": "{n} Eintrag wird gedruckt. | {n} Einträge werden gedruckt.",
+    "nothing": "Für diese Auswahl gibt es nichts zu drucken, oder dir fehlt die Berechtigung.",
     "modeLabel": "Etikette",
     "modeSheet": "A4-Blatt",
     "quantity": "Anzahl",
     "errors": {
       "resolve": "Die Auswahl konnte nicht für den Druck aufgelöst werden.",
-      "noLabel": "Keine Etikette darfst du für die Auswahl drucken.",
-      "noSheet": "Kein A4-Blatt steht für die Auswahl zur Verfügung.",
+      "noLabel": "Für diese Auswahl darfst du keine Etiketten drucken.",
+      "noSheet": "Für diese Auswahl gibt es kein A4-Blatt.",
       "sheet": "Die Blätter konnten nicht erstellt werden."
     }
   },
@@ -2084,6 +2085,7 @@
       "action": "Aktion"
     },
     "errors": {
+      "quantity": "Die Anzahl konnte nicht gespeichert werden.",
       "markPrinted": "Nicht alle Einträge konnten als gedruckt markiert werden.",
       "loadCart": "Druckkorb konnte nicht geladen werden.",
       "loadMaterialQrTree": "Materialbaum konnte nicht geladen werden.",

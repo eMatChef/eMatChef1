@@ -4,7 +4,7 @@
     <p v-else-if="loadError" class="error">{{ loadError }}</p>
     <div v-else class="job-body" :class="{ 'job-body--plain': !hasPrinters }">
       <div class="job-grid">
-        <p v-if="items.length" class="muted">{{ t('printJob.itemCount', items.length) }}</p>
+        <p v-if="items.length" class="muted">{{ t('printJob.itemCount', labelTotal) }}</p>
         <div v-if="!hasPrinters" class="empty-printers">
           <p class="muted">{{ t('printJob.noPrinters') }}</p>
           <router-link
@@ -260,6 +260,7 @@ import {
 } from '@/print/printChoice'
 import { defaultPrintFace, type PrintFace, type PrintTextStyle } from '@/print/printFace'
 import { nextStartCell } from '@/print/sheetPlacement'
+import { copiesOf, labelCount } from '@/print/expandPrintJobItems'
 import {
   MAX_CUT_LENGTH_MM,
   MIN_CUT_LENGTH_MM,
@@ -313,6 +314,7 @@ const open = computed({
   },
 })
 const items = computed(() => store.items)
+const labelTotal = computed(() => labelCount(items.value))
 const availableFields = computed(() => store.availableFields)
 const hasPrinters = computed(() => presets.value.length > 0)
 const addPrinterTo = computed(() => ({
@@ -443,7 +445,7 @@ const continueHint = computed(() => {
   if (!layout || layout.cells.length <= 1) return ''
   const start = Math.max(1, startCell.value)
   if (start <= 1) return ''
-  const next = nextStartCell(items.value.length, layout.cells.length, start - 1)
+  const next = nextStartCell(labelTotal.value, layout.cells.length, start - 1)
   return t('printJob.continueHint', { start, next, total: layout.cells.length })
 })
 
@@ -668,7 +670,7 @@ async function runPrint() {
       saveNextStartCell(
         store.departmentId,
         layout.id,
-        nextStartCell(items.value.length, layout.cells.length, Math.max(0, startCell.value - 1)),
+        nextStartCell(labelTotal.value, layout.cells.length, Math.max(0, startCell.value - 1)),
       )
     }
     persistChoiceLabels()
@@ -686,7 +688,11 @@ async function addToCart() {
   const layout = selectedLayout.value
   if (!layout || !canQueue.value || !canPrint.value) return
   const payloads = jobItems.value
-    .map((item) => item.cart && { ...item.cart, label: item.label.replace(/\s+/g, ' ').trim() || item.cart.label })
+    .map((item) => item.cart && {
+      ...item.cart,
+      label: item.label.replace(/\s+/g, ' ').trim() || item.cart.label,
+      ...(item.copies ? { print_quantity: copiesOf(item) } : {}),
+    })
     .filter((row): row is AddPrintCartItemRequest => !!row)
   if (!payloads.length) return
   queuing.value = true

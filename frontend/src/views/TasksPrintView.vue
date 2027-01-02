@@ -157,7 +157,6 @@ import {
   updatePrintCartItemQuantity,
   type PrintCartItem,
 } from '@/api/tasks'
-import { expandPrintJobItems } from '@/print/expandPrintJobItems'
 import StorageLocationQrPdfDialog from '@/components/storage/StorageLocationQrPdfDialog.vue'
 import MaterialCategoryQrPdfDialog from '@/components/material/MaterialCategoryQrPdfDialog.vue'
 import { getDepartmentPrintCatalog, getDepartmentPrintPresets } from '@/api/printCatalog'
@@ -241,8 +240,7 @@ function printOne(item: PrintCartItem) {
     toast.info(t('tasksPrint.noPublicUrl'))
     return
   }
-  const expanded = expandPrintJobItems([row], [printQuantity(item)])
-  openPrint({ departmentId: departmentId.value, items: expanded, kind: 'label', onPrinted: () => askPrinted([item]) })
+  openPrint({ departmentId: departmentId.value, items: [{ ...row, copies: printQuantity(item) }], kind: 'label', onPrinted: () => askPrinted([item]) })
 }
 
 function printAll() {
@@ -254,12 +252,10 @@ function printAll() {
     toast.info(t('tasksPrint.noPublicUrl'))
     return
   }
-  const rows = printable.map((entry) => entry.row)
-  const quantities = printable.map((entry) => printQuantity(entry.item))
   const printed = printable.map((entry) => entry.item)
   openPrint({
     departmentId: departmentId.value,
-    items: expandPrintJobItems(rows, quantities),
+    items: printable.map((entry) => ({ ...entry.row, copies: printQuantity(entry.item) })),
     kind: 'label',
     onPrinted: () => askPrinted(printed),
   })
@@ -275,7 +271,7 @@ async function onQuantityChange(item: PrintCartItem, event: Event) {
     if (idx >= 0) items.value[idx] = updated
   } catch (err: unknown) {
     const ax = err as { response?: { data?: { error?: string } } }
-    toast.error(ax.response?.data?.error || t('tasksPrint.errors.loadCart'))
+    toast.error(ax.response?.data?.error || t('tasksPrint.errors.quantity'))
     input.value = String(printQuantity(item))
   }
 }

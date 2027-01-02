@@ -80,7 +80,7 @@ class PrintTaskController extends AbstractController
         }
         $accessCheck = $this->assertCanWritePrintCart($departmentId, $entityType, $entityId);
         if ($accessCheck instanceof JsonResponse) return $accessCheck;
-        $printQuantity = $this->normalizePrintQuantity($data['print_quantity'] ?? 1);
+        $printQuantity = isset($data['print_quantity']) ? $this->normalizePrintQuantity($data['print_quantity']) : null;
 
         /** @var PrintTaskItem|null $existing */
         $existing = $this->entityManager->getRepository(PrintTaskItem::class)->findOneBy([
@@ -90,8 +90,10 @@ class PrintTaskController extends AbstractController
             'status' => 'pending',
         ]);
         if ($existing) {
-            $existing->setPrintQuantity($printQuantity);
-            $this->entityManager->flush();
+            if ($printQuantity !== null) {
+                $existing->setPrintQuantity($printQuantity);
+                $this->entityManager->flush();
+            }
 
             return new JsonResponse([
                 'created' => false,
@@ -109,7 +111,7 @@ class PrintTaskController extends AbstractController
         $item->setPublicCode($publicCode !== '' ? $publicCode : null);
         $item->setPublicUrl($publicUrl);
         $item->setStatus('pending');
-        $item->setPrintQuantity($printQuantity);
+        $item->setPrintQuantity($printQuantity ?? 1);
         $this->entityManager->persist($item);
         $this->entityManager->flush();
 
@@ -189,6 +191,7 @@ class PrintTaskController extends AbstractController
         if ($departmentId === '' || !is_array($items)) {
             return new JsonResponse(['error' => 'department_id und items[] sind erforderlich'], 400);
         }
+        $denied = null;
         $created = 0;
         $skipped = 0;
         $resultItems = [];
@@ -207,9 +210,10 @@ class PrintTaskController extends AbstractController
             }
             $accessCheck = $this->assertCanWritePrintCart($departmentId, $entityType, $entityId);
             if ($accessCheck instanceof JsonResponse) {
+                $denied = $accessCheck;
                 continue;
             }
-            $printQuantity = $this->normalizePrintQuantity($row['print_quantity'] ?? 1);
+            $printQuantity = isset($row['print_quantity']) ? $this->normalizePrintQuantity($row['print_quantity']) : null;
 
             /** @var PrintTaskItem|null $existing */
             $existing = $this->entityManager->getRepository(PrintTaskItem::class)->findOneBy([
@@ -219,7 +223,9 @@ class PrintTaskController extends AbstractController
                 'status' => 'pending',
             ]);
             if ($existing) {
-                $existing->setPrintQuantity($printQuantity);
+                if ($printQuantity !== null) {
+                    $existing->setPrintQuantity($printQuantity);
+                }
                 $skipped++;
                 $resultItems[] = $this->serializeItem($existing);
                 continue;
@@ -234,12 +240,15 @@ class PrintTaskController extends AbstractController
             $item->setPublicCode($publicCode !== '' ? $publicCode : null);
             $item->setPublicUrl($publicUrl);
             $item->setStatus('pending');
-            $item->setPrintQuantity($printQuantity);
+            $item->setPrintQuantity($printQuantity ?? 1);
             $this->entityManager->persist($item);
             $created++;
             $resultItems[] = $this->serializeItem($item);
         }
 
+        if ($denied !== null && $resultItems === []) {
+            return $denied;
+        }
         $this->entityManager->flush();
 
         return new JsonResponse([

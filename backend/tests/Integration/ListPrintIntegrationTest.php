@@ -28,7 +28,7 @@ final class ListPrintIntegrationTest extends TestCase
     public function testActivityResponsibleMayPrintLabelWhileMemberGetsSheetOnly(): void
     {
         $this->withData(function (Kernel $kernel, Connection $conn): void {
-            $conn->executeStatement("UPDATE activity SET responsible_user_id = 'ouslistu' WHERE id = ?", [self::ACT]);
+            $conn->executeStatement("UPDATE activity SET responsible_user_id = 'ouslistu', created_by_user_id = 'ouslistu' WHERE id = ?", [self::ACT]);
 
             $resolve = fn (string $user, string $source, array $ids): Response => $this->postJson(
                 $kernel,
@@ -64,7 +64,7 @@ final class ListPrintIntegrationTest extends TestCase
                     'entity_type' => 'activity',
                     'entity_id' => self::ACT,
                     'label' => 'Test',
-                    'public_url' => 'https://example.test/q',
+                    'public_url' => self::qrUrl(),
                     'print_quantity' => 3,
                 ],
             );
@@ -81,7 +81,20 @@ final class ListPrintIntegrationTest extends TestCase
             self::assertSame(200, $patch->getStatusCode());
             $updated = json_decode($patch->getContent(), true)['item'];
             self::assertSame(5, $updated['print_quantity']);
+
+            // Nochmals hinzufügen ohne Anzahl (z. B. aus der Detailansicht) behält die eingestellte Anzahl.
+            $row = ['entity_type' => 'activity', 'entity_id' => self::ACT, 'label' => 'Test', 'public_url' => self::qrUrl()];
+            $again = $this->postJson($kernel, 'ouslistmw', '/api/tasks/print-cart/items', $row + ['department_id' => self::DEP]);
+            self::assertSame(5, json_decode($again->getContent(), true)['item']['print_quantity']);
+
+            $denied = $this->postJson($kernel, 'ouslistu', '/api/tasks/print-cart/bulk', ['department_id' => self::DEP, 'items' => [$row]]);
+            self::assertSame(403, $denied->getStatusCode());
         });
+    }
+
+    private static function qrUrl(): string
+    {
+        return 'https://qr.example.test/' . \App\Service\Public\PublicCodeFormat::fromSeed('list-activity');
     }
 
     private function postJson(Kernel $kernel, string $userId, string $path, array $body): Response
@@ -114,6 +127,9 @@ final class ListPrintIntegrationTest extends TestCase
         }
         if ($method === 'POST' && str_ends_with($path, '/items')) {
             return $controller->addItem($request);
+        }
+        if ($method === 'POST' && str_ends_with($path, '/bulk')) {
+            return $controller->addBulk($request);
         }
         if ($method === 'PATCH' && preg_match('#/items/([^/]+)/quantity$#', $path, $matches)) {
             return $controller->updateQuantity($matches[1], $request);

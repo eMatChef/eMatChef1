@@ -876,4 +876,11 @@ watch(
 .activities-pack-journey-root {
   width: 100%;
 }
+
+/* Die Kartenansicht hat keine Auswahl. */
+@media (max-width: 959.98px) {
+  .activities-list-select-btn {
+    display: none;
+  }
+}
 </style>

@@ -77,11 +77,6 @@ class MaterialQrExportCollector
     }
 
     /**
-     * @param list<string> $batchIds
-     *
-     * @return MaterialQrExportRow[]
-     */
-    /**
      * Je Material höchstens eine druckbare Zeile für Listen-Sammeldruck.
      *
      * @param list<string> $materialIds
@@ -169,6 +164,11 @@ class MaterialQrExportCollector
         return $rows;
     }
 
+    /**
+     * @param list<string> $batchIds
+     *
+     * @return MaterialQrExportRow[]
+     */
     public function collectForBatchIds(
         string $departmentId,
         array $batchIds,
