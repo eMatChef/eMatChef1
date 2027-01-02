@@ -47,6 +47,14 @@ final class PrintQueueStorageService
         return dirname($this->directory) . '/' . $relativePath;
     }
 
+    public function delete(string $relativePath): void
+    {
+        $path = $this->absolutePath($relativePath);
+        if (is_file($path)) {
+            unlink($path);
+        }
+    }
+
     public function read(string $relativePath): string
     {
         $path = $this->absolutePath($relativePath);

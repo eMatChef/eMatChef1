@@ -17,6 +17,19 @@ export async function listPrintStations(departmentId: string): Promise<{
   return res.data
 }
 
+export type PrintStationJob = {
+  id: string
+  title: string
+  status: 'pending' | 'claimed' | 'done' | 'failed'
+  created_at: string
+  result_message: string | null
+}
+
+export async function listPrintStationJobs(departmentId: string): Promise<PrintStationJob[]> {
+  const res = await apiClient.get(`/api/print-stations/departments/${encodeURIComponent(departmentId)}/jobs`)
+  return res.data.jobs
+}
+
 export async function revokePrintStation(departmentId: string, stationId: string): Promise<void> {
   await apiClient.delete(
     `/api/print-stations/departments/${encodeURIComponent(departmentId)}/${encodeURIComponent(stationId)}`,
@@ -43,7 +56,7 @@ export async function approvePrintStationPairing(
   })
 }
 
-export async function getPrintQueueStatus(departmentId: string): Promise<{ has_online_station: boolean }> {
+export async function getPrintQueueStatus(departmentId: string): Promise<{ preset_ids: string[] }> {
   const res = await apiClient.get(
     `/api/departments/${encodeURIComponent(departmentId)}/print-queue/status`,
   )

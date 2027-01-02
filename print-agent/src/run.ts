@@ -1,5 +1,14 @@
 import qrcode from 'qrcode-terminal'
-import { claimJob, downloadPdf, pollPairing, reportResult, startPairing, syncPrinters } from './api.js'
+import {
+  UnpairedError,
+  claimJob,
+  downloadPdf,
+  fetchPresets,
+  pollPairing,
+  reportResult,
+  startPairing,
+  syncPrinters,
+} from './api.js'
 import { configPath, loadConfig, saveConfig, type AgentConfig } from './config.js'
 import { printPdf } from './print.js'
 
@@ -34,8 +43,11 @@ async function ensurePaired(config: AgentConfig): Promise<AgentConfig> {
 }
 
 async function loop(config: AgentConfig): Promise<void> {
-  if (config.printers.length) {
-    await syncPrinters(config, config.printers)
+  const presets = await fetchPresets(config)
+  await syncPrinters(config, config.printers)
+  if (!config.printers.length) {
+    console.log(`\nNoch kein Drucker zugeordnet. Trage ihn unter «printers» ein und starte neu:\n${configPath()}`)
+    for (const preset of presets) console.log(`  preset_id ${preset.id}  ${preset.name}`)
   }
   for (;;) {
     try {
@@ -45,16 +57,38 @@ async function loop(config: AgentConfig): Promise<void> {
         continue
       }
       console.log(`Drucke: ${job.title} → ${job.os_printer_name}`)
-      const pdf = await downloadPdf(config, job.pdf_url)
-      await printPdf(job.os_printer_name, pdf)
-      await reportResult(config, job.id, true)
-      console.log('Fertig:', job.id)
+      let error = ''
+      try {
+        await printPdf(job.os_printer_name, await downloadPdf(config, job.pdf_url))
+      } catch (err) {
+        if (err instanceof UnpairedError) throw err
+        error = messageOf(err)
+      }
+      await report(config, job.id, error)
+      console.log(error ? `Fehlgeschlagen: ${error}` : `Fertig: ${job.id}`)
     } catch (err) {
-      const message = err instanceof Error ? err.message : String(err)
-      console.error(message)
+      if (err instanceof UnpairedError) throw err
+      console.error(messageOf(err))
       await sleep(pollMs)
     }
   }
+}
+
+/** Ohne Rückmeldung gäbe der Server den Auftrag nach zwei Minuten nochmals frei und er würde doppelt gedruckt. */
+async function report(config: AgentConfig, jobId: string, error: string): Promise<void> {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      await reportResult(config, jobId, !error, error)
+      return
+    } catch (err) {
+      if (err instanceof UnpairedError || attempt >= 10) throw err
+      await sleep(pollMs)
+    }
+  }
+}
+
+function messageOf(err: unknown): string {
+  return err instanceof Error ? err.message : String(err)
 }
 
 function sleep(ms: number): Promise<void> {
@@ -62,4 +96,10 @@ function sleep(ms: number): Promise<void> {
 }
 
 const config = await ensurePaired(await loadConfig())
-await loop(config)
+try {
+  await loop(config)
+} catch (err) {
+  if (err instanceof UnpairedError) await saveConfig({ apiBase: config.apiBase, printers: config.printers })
+  console.error(messageOf(err), err instanceof UnpairedError ? 'Beim nächsten Start wird neu gekoppelt.' : '')
+  process.exit(1)
+}

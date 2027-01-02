@@ -10,6 +10,7 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[Route('/api/departments/{departmentId}/print-queue', name: 'api_department_print_queue_')]
@@ -52,7 +53,7 @@ final class DepartmentPrintQueueController extends AbstractController
             $job = $this->stations->createQueueJob($this->user(), $departmentId, $presetId, $title, $itemCount, $pdfBytes);
         } catch (\InvalidArgumentException $e) {
             return new JsonResponse(['error' => $e->getMessage()], 400);
-        } catch (\RuntimeException) {
+        } catch (AccessDeniedException) {
             return new JsonResponse(['error' => 'Keine Berechtigung'], 403);
         }
 
@@ -68,10 +69,10 @@ final class DepartmentPrintQueueController extends AbstractController
     {
         $user = $this->user();
         if (!$this->stations->isDepartmentMember($user, $departmentId)) {
-            return new JsonResponse(['has_online_station' => false]);
+            return new JsonResponse(['preset_ids' => []]);
         }
 
-        return new JsonResponse(['has_online_station' => $this->stations->hasOnlineStation($departmentId)]);
+        return new JsonResponse(['preset_ids' => $this->stations->onlinePresetIds($departmentId)]);
     }
 
     private function user(): User

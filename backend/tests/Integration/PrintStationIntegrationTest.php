@@ -60,6 +60,8 @@ final class PrintStationIntegrationTest extends TestCase
                     'printers' => [['preset_id' => $presetId, 'os_printer_name' => 'Brother QL-720NW', 'enabled' => true]],
                 ]));
                 self::assertSame(200, $public->syncPrinters($syncReq)->getStatusCode());
+                // Jeder Start des Druckprogramms meldet die Drucker erneut.
+                self::assertSame(200, $public->syncPrinters($syncReq)->getStatusCode());
 
                 /** @var DepartmentPrintQueueController $queue */
                 $queue = $this->asUser($kernel, $em, 'u', DepartmentPrintQueueController::class);
@@ -72,18 +74,37 @@ final class PrintStationIntegrationTest extends TestCase
                 ])));
                 self::assertSame(201, $createRes->getStatusCode());
 
+                $status = json_decode((string) $queue->status(self::DEP)->getContent(), true);
+                self::assertSame([$presetId], $status['preset_ids']);
+                self::assertSame(400, $queue->create(self::DEP, new Request(content: json_encode([
+                    'preset_id' => $presetId,
+                    'pdf_base64' => base64_encode('kein PDF'),
+                ])))->getStatusCode());
+
                 $claimReq = new Request(server: ['HTTP_AUTHORIZATION' => $auth]);
                 $claimRes = $public->claimJob($claimReq);
                 $claimData = json_decode((string) $claimRes->getContent(), true);
                 self::assertNotNull($claimData['job']['id']);
 
+                self::assertSame('Brother QL-720NW', $claimData['job']['os_printer_name']);
+                self::assertNull(json_decode((string) $public->claimJob($claimReq)->getContent(), true)['job']);
+
                 $jobId = $claimData['job']['id'];
+                self::assertSame(200, $public->jobPdf($jobId, $claimReq)->getStatusCode());
                 $resultReq = new Request(server: ['HTTP_AUTHORIZATION' => $auth], content: json_encode(['success' => true]));
                 self::assertSame(200, $public->jobResult($jobId, $resultReq)->getStatusCode());
 
                 $job = $em->find(DepartmentPrintQueueJob::class, $jobId);
                 self::assertInstanceOf(DepartmentPrintQueueJob::class, $job);
                 self::assertSame(DepartmentPrintQueueJob::STATUS_DONE, $job->getStatus());
+                self::assertSame(404, $public->jobPdf($jobId, $claimReq)->getStatusCode(), 'PDF ist nach dem Druck gelöscht');
+
+                // Ohne freigegebenen Drucker nimmt die Warteschlange nichts an.
+                $public->syncPrinters(new Request(server: ['HTTP_AUTHORIZATION' => $auth], content: json_encode(['printers' => []])));
+                self::assertSame(400, $queue->create(self::DEP, new Request(content: json_encode([
+                    'preset_id' => $presetId,
+                    'pdf_base64' => $pdf,
+                ])))->getStatusCode());
             } finally {
                 $conn->rollBack();
             }

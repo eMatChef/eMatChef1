@@ -293,7 +293,7 @@ const showLayouts = computed(() => props.sections !== 'devices')
 const useAccordions = computed(() => showDevices.value && showLayouts.value)
 const openAccordion = ref<'printers' | 'layouts' | 'station' | ''>('layouts')
 
-function onAccordionClick(id: 'printers' | 'layouts', event: MouseEvent) {
+function onAccordionClick(id: 'printers' | 'layouts' | 'station', event: MouseEvent) {
   event.preventDefault()
   openAccordion.value = openAccordion.value === id ? '' : id
 }

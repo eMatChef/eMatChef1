@@ -25,7 +25,7 @@ Etiketten und A4-Blätter für Material, Aktivitäten, Werkstatt und Lagerorte. 
 - `IMPLEMENTIERT` (2026-12-30) A4-Blätter Packliste (`ActivityPackListPdf`) und Auftragsblatt (`WorkshopTicketPdf`), siehe [10](./10_PDF-Erzeugung.md). Test: `PrintSheetsIntegrationTest`.
 - `IMPLEMENTIERT` QR-Etiketten für Chargen, physische Kombos (über die verknüpfte Kiste), Aktivitäten, Werkstatt-Tickets und Lagerorte. Aktivität und Werkstatt-Ticket werden einzeln aus der Detailansicht gedruckt.
 - `IMPLEMENTIERT` Der Druckkorb (`PrintTaskItem`, `PrintTaskController`) sammelt Etiketten aus allen Bereichen. Schreiben braucht `material.manage`. Nach dem Drucken fragt die App «Hat es geklappt?» und nimmt die Einträge erst bei Ja heraus.
-- `IMPLEMENTIERT` (2026-01-01) Druckprogramm (Stufe 2): gekoppelter Druck-PC (`DepartmentPrintStation`), Warteschlange (`DepartmentPrintQueueJob`, PDF in `var/uploads/print-queue/`), freigegebene Systemdrucker (`PrintStationPrinter`). Node-Paket `print-agent/`; in der App Druckeinstellungen → «Druckprogramm» und «An Druckstation». Einrichten: Matwart/Departmentchef. Test: `PrintStationIntegrationTest`.
+- `IMPLEMENTIERT` (2027-01-02) Druckprogramm (Stufe 2): gekoppelter Druck-PC (`DepartmentPrintStation`), Warteschlange (`DepartmentPrintQueueJob`, PDF in `var/uploads/print-queue/`), freigegebene Systemdrucker (`PrintStationPrinter`). Node-Paket `print-agent/`; in der App Druckeinstellungen → «Druckprogramm» und «An Druckstation» (nur für Drucker, die gerade eine Station bedient). Das PDF wird nach dem Druck gelöscht. Einrichten: Matwart/Departmentchef. Test: `PrintStationIntegrationTest`.
 - `IMPLEMENTIERT` PDF-Export für Material- und Lager-QR in einem festen Raster 3 × 4 auf A4 (`MaterialQrPdfService`), unabhängig vom gewählten Drucker.
 
 ### Bekannte Grenzen
@@ -90,7 +90,9 @@ Die Etikette der eigenen Aktivität für die verantwortliche Person gehört zu #
 
 ## Offen
 
-- `ENTSCHIEDEN` (Entscheid PO, 2026-01-01) Druckprogramm zuerst Windows (still) und Linux (`lp`); macOS bei Bedarf.
+- `UNKLAR` Betriebssysteme für das Druckprogramm: gebaut sind Windows und `lp` (Linux, macOS); mit echten Druckern ist noch nichts getestet.
+- `UNKLAR` Wer an die Druckstation senden darf: heute jedes Mitglied des Departments.
+- `UNKLAR` Wie lange ein wartender Auftrag gilt: heute unbegrenzt, auch wenn die Station erst Tage später wieder läuft.
 - `UNKLAR` Anschluss des TSC DA210 (Netzwerk oder nur USB) und vorhandene Rollen, nötig für den Testdruck.
 - RFID bleibt eine Idee für später, vor allem für die Inventur. Der QR-Code bleibt in jedem Fall auf der Etikette.
 - Etiketten für andere Departments drucken bleibt eine Idee: `docs/future/label-fulfillment.md`.

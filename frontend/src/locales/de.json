@@ -2315,12 +2315,13 @@
     "block": {
       "description": "Das eMatChef-Druckprogramm auf einem PC holt Aufträge selbst ab und druckt ohne Dialog.",
       "empty": "Noch kein Druck-PC gekoppelt.",
+      "failed": "Zuletzt fehlgeschlagene Aufträge",
       "online": "Bereit",
       "offline": "Nicht erreichbar",
       "unlink": "Entkoppeln",
       "unlinkConfirm": "Druck-PC wirklich entkoppeln?",
       "unlinked": "Druck-PC entkoppelt",
-      "hint": "Am Druck-PC das Paket print-agent starten und den QR-Code oder Kurzcode in eMatChef freigeben."
+      "hint": "Am Druck-PC das Druckprogramm starten und den angezeigten QR-Code scannen oder den Link öffnen."
     }
   },
   "printCart": {

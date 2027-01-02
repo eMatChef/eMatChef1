@@ -160,27 +160,11 @@ class DepartmentPrintQueueJob
         return $this->resultMessage;
     }
 
-    public function claim(string $stationId, string $osPrinterName, \DateTimeInterface $until): void
-    {
-        $this->status = self::STATUS_CLAIMED;
-        $this->claimedByStationId = $stationId;
-        $this->claimedUntil = $until;
-        $this->osPrinterName = $osPrinterName;
-    }
-
     public function complete(bool $success, ?string $message): void
     {
         $this->status = $success ? self::STATUS_DONE : self::STATUS_FAILED;
         $this->completedAt = new \DateTime();
         $this->resultMessage = $message !== null && $message !== '' ? mb_substr($message, 0, 500) : null;
         $this->claimedUntil = null;
-    }
-
-    public function releaseToPending(): void
-    {
-        $this->status = self::STATUS_PENDING;
-        $this->claimedByStationId = null;
-        $this->claimedUntil = null;
-        $this->osPrinterName = null;
     }
 }

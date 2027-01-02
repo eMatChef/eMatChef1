@@ -11,11 +11,11 @@ use App\Entity\DepartmentPrintStation;
 use App\Entity\DisplayPairingRequest;
 use App\Entity\PrintStationPrinter;
 use App\Entity\User;
-use App\Service\Display\DisplayRateLimiter;
 use App\Service\PrintCatalog\PrintCatalogService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 
 /**
  * Druckprogramm (#584): Kopplung an ein Department, freigegebene Systemdrucker, Warteschlange.
@@ -43,7 +43,6 @@ class PrintStationService
         private EntityManagerInterface $entityManager,
         private PrintCatalogService $printCatalog,
         private PrintQueueStorageService $queueStorage,
-        private DisplayRateLimiter $rateLimiter,
         #[Autowire('%env(APP_FRONTEND_URL)%')] private string $appFrontendUrl,
     ) {
     }
@@ -233,16 +232,16 @@ class PrintStationService
     }
 
     /**
-     * @param list<array{preset_id: string, os_printer_name: string, enabled?: bool}> $printers
+     * @param array<mixed> $printers Zeilen mit preset_id, os_printer_name, enabled; bei doppeltem preset_id gilt die letzte
      */
     public function syncPrinters(DepartmentPrintStation $station, array $printers): void
     {
         $departmentId = $station->getDepartmentId();
-        $existing = $this->entityManager->getRepository(PrintStationPrinter::class)->findBy(['stationId' => $station->getId()]);
-        foreach ($existing as $row) {
-            $this->entityManager->remove($row);
-        }
+        $links = [];
         foreach ($printers as $row) {
+            if (!\is_array($row)) {
+                continue;
+            }
             $presetId = trim((string) ($row['preset_id'] ?? ''));
             $osName = trim((string) ($row['os_printer_name'] ?? ''));
             if ($presetId === '' || $osName === '' || \strlen($osName) > 255) {
@@ -254,9 +253,16 @@ class PrintStationService
             }
             $link = new PrintStationPrinter($station->getId(), $presetId, $osName);
             $link->setEnabled(($row['enabled'] ?? true) !== false);
-            $this->entityManager->persist($link);
+            $links[$presetId] = $link;
         }
-        $this->entityManager->flush();
+        $this->entityManager->wrapInTransaction(function () use ($station, $links): void {
+            // Sofort löschen: Doctrine schreibt Inserts vor Deletes, sonst griffe der eindeutige Index.
+            $this->entityManager->createQuery('DELETE FROM ' . PrintStationPrinter::class . ' p WHERE p.stationId = :station')
+                ->execute(['station' => $station->getId()]);
+            foreach ($links as $link) {
+                $this->entityManager->persist($link);
+            }
+        });
     }
 
     /**
@@ -290,45 +296,43 @@ class PrintStationService
         string $pdfBytes,
     ): DepartmentPrintQueueJob {
         if (!$this->isDepartmentMember($user, $departmentId)) {
-            throw new \RuntimeException('Keine Berechtigung');
+            throw new AccessDeniedException('Keine Berechtigung');
         }
         $preset = $this->entityManager->find(DepartmentPrintPreset::class, $presetId);
         if (!$preset instanceof DepartmentPrintPreset || $preset->getDepartmentId() !== $departmentId) {
             throw new \InvalidArgumentException('Unbekannter Drucker');
+        }
+        if (!\in_array($presetId, $this->onlinePresetIds($departmentId), true)) {
+            throw new \InvalidArgumentException('Für diesen Drucker ist keine Druckstation erreichbar');
+        }
+        if (!str_starts_with($pdfBytes, '%PDF-')) {
+            throw new \InvalidArgumentException('Ungültiges PDF');
         }
         $job = new DepartmentPrintQueueJob(
             $departmentId,
             $presetId,
             mb_substr(trim($title), 0, 200),
             max(1, $itemCount),
-            'pending',
+            '',
             $user->getId(),
         );
+        // Die ID steht ab persist fest: zuerst die Datei, damit keine Station einen Auftrag ohne PDF sieht.
         $this->entityManager->persist($job);
-        $this->entityManager->flush();
-        $relative = $this->queueStorage->store($job->getId(), $pdfBytes);
-        $job->setPdfPath($relative);
+        $job->setPdfPath($this->queueStorage->store($job->getId(), $pdfBytes));
         $this->entityManager->flush();
 
         return $job;
     }
 
-    public function releaseExpiredClaims(): void
+    private function releaseExpiredClaims(): void
     {
-        $now = new \DateTime();
-        $jobs = $this->entityManager->getRepository(DepartmentPrintQueueJob::class)->createQueryBuilder('j')
-            ->where('j.status = :claimed')
-            ->andWhere('j.claimedUntil < :now')
-            ->setParameter('claimed', DepartmentPrintQueueJob::STATUS_CLAIMED)
-            ->setParameter('now', $now)
-            ->getQuery()
-            ->getResult();
-        foreach ($jobs as $job) {
-            if ($job instanceof DepartmentPrintQueueJob) {
-                $job->releaseToPending();
-            }
-        }
-        $this->entityManager->flush();
+        $this->entityManager->createQuery(
+            'UPDATE ' . DepartmentPrintQueueJob::class . ' j SET j.status = :pending, j.claimedByStationId = NULL, j.claimedUntil = NULL, j.osPrinterName = NULL WHERE j.status = :claimed AND j.claimedUntil < :now',
+        )->execute([
+            'pending' => DepartmentPrintQueueJob::STATUS_PENDING,
+            'claimed' => DepartmentPrintQueueJob::STATUS_CLAIMED,
+            'now' => new \DateTime(),
+        ]);
     }
 
     public function claimNextJob(DepartmentPrintStation $station): ?DepartmentPrintQueueJob
@@ -359,9 +363,21 @@ class PrintStationService
         if (!$job instanceof DepartmentPrintQueueJob) {
             return null;
         }
-        $until = new \DateTime('+' . self::JOB_LEASE_SECONDS . ' seconds');
-        $job->claim($station->getId(), $presetMap[$job->getPresetId()], $until);
-        $this->entityManager->flush();
+        // Bedingtes Update: fragen zwei Stationen gleichzeitig, bekommt nur eine den Auftrag.
+        $claimed = $this->entityManager->createQuery(
+            'UPDATE ' . DepartmentPrintQueueJob::class . ' j SET j.status = :claimed, j.claimedByStationId = :station, j.claimedUntil = :until, j.osPrinterName = :printer WHERE j.id = :id AND j.status = :pending',
+        )->execute([
+            'claimed' => DepartmentPrintQueueJob::STATUS_CLAIMED,
+            'pending' => DepartmentPrintQueueJob::STATUS_PENDING,
+            'station' => $station->getId(),
+            'until' => new \DateTime('+' . self::JOB_LEASE_SECONDS . ' seconds'),
+            'printer' => $presetMap[$job->getPresetId()],
+            'id' => $job->getId(),
+        ]);
+        if ($claimed !== 1) {
+            return null;
+        }
+        $this->entityManager->refresh($job);
 
         return $job;
     }
@@ -373,6 +389,8 @@ class PrintStationService
         }
         $job->complete($success, $message);
         $this->entityManager->flush();
+        // Etiketten und Karten enthalten Namen: nach dem Druck nicht aufbewahren.
+        $this->queueStorage->delete($job->getPdfPath());
 
         return true;
     }
@@ -395,6 +413,39 @@ class PrintStationService
         }
 
         return false;
+    }
+
+    /**
+     * Drucker, die gerade eine erreichbare Station bedient.
+     *
+     * @return list<string>
+     */
+    public function onlinePresetIds(string $departmentId): array
+    {
+        $ids = [];
+        foreach ($this->activeStations($departmentId) as $station) {
+            if (!$this->isOnline($station->getLastSeenAt())) {
+                continue;
+            }
+            foreach ($this->printersForStation($station) as $printer) {
+                if ($printer['enabled']) {
+                    $ids[$printer['preset_id']] = true;
+                }
+            }
+        }
+
+        return array_map(strval(...), array_keys($ids));
+    }
+
+    /**
+     * @return list<array{id: string, name: string}>
+     */
+    public function presetsForStation(DepartmentPrintStation $station): array
+    {
+        return array_values(array_map(
+            static fn (DepartmentPrintPreset $p): array => ['id' => $p->getId(), 'name' => $p->getName()],
+            $this->printCatalog->listPresets($station->getDepartmentId()),
+        ));
     }
 
     /**

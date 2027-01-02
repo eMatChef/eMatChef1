@@ -47,6 +47,7 @@ final class PublicPrintStationController extends AbstractController
             'station' => ['id' => $station->getId(), 'name' => $station->getName()],
             'department' => ['id' => $station->getDepartmentId(), 'name' => $department?->getName()],
             'printers' => $this->stations->printersForStation($station),
+            'presets' => $this->stations->presetsForStation($station),
         ]));
     }
 

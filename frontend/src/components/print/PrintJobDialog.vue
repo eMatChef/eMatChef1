@@ -239,7 +239,7 @@ import {
   type PrintMedia,
 } from '@/api/printCatalog'
 import { listDepartmentPrintLayouts, type PrintLayout, type PrintLayoutField } from '@/api/printLayouts'
-import { defaultFieldsFor, executePrintJob, type PrintJobItem } from '@/print/printJob'
+import { defaultFieldsFor, executePrintJob, sampleForPrint, type PrintJobItem } from '@/print/printJob'
 import { layoutKeysFromContent, layoutWithEnabledFields, type PrintContentKey } from '@/print/layoutFields'
 import { cloneLayoutFields, scaleField } from '@/print/layoutFieldGeom'
 import {
@@ -297,7 +297,7 @@ const loading = ref(false)
 const printing = ref(false)
 const queuing = ref(false)
 const stationSending = ref(false)
-const stationAvailable = ref(false)
+const stationPresetIds = ref<string[]>([])
 const loadError = ref('')
 const presets = ref<DepartmentPrintPreset[]>([])
 const layouts = ref<PrintLayout[]>([])
@@ -448,6 +448,8 @@ function paperTitle(item: PrintLayout) {
 const canPrint = computed(
   () => !!selectedLayout.value && items.value.length > 0 && !printing.value && !queuing.value && fieldKeys.value.length > 0,
 )
+/** Nur Drucker, die gerade ein gekoppelter Druck-PC bedient. */
+const stationAvailable = computed(() => stationPresetIds.value.includes(printerId.value))
 const canQueue = computed(
   () => items.value.length > 0 && items.value.every((item) => !!item.cart),
 )
@@ -643,9 +645,9 @@ async function load() {
       getDepartmentPrintPresets(store.departmentId),
       listDepartmentPrintLayouts(store.departmentId),
       getDepartmentPrintCatalog(store.departmentId),
-      getPrintQueueStatus(store.departmentId).catch(() => ({ has_online_station: false })),
+      getPrintQueueStatus(store.departmentId).catch(() => ({ preset_ids: [] })),
     ])
-    stationAvailable.value = queueStatus.has_online_station
+    stationPresetIds.value = queueStatus.preset_ids
     presets.value = nextPresets
     media.value = catalog.published_media
     canManagePresets.value = catalog.can_manage_presets
@@ -682,7 +684,7 @@ async function sendToPrintStation() {
     const bytes = await buildCartLayoutPdfBytes(
       store.departmentId,
       jobLayout,
-      jobItems.value,
+      jobItems.value.map((item) => sampleForPrint(item, fieldKeys.value)),
       Math.max(0, startCell.value - 1),
       jobFace.value,
     )
@@ -695,8 +697,9 @@ async function sendToPrintStation() {
     })
     toast.success(t('printJob.stationQueued'))
     persistJobFields()
-    if (typeof store.onPrinted === 'function') await store.onPrinted()
+    const after = store.onPrinted
     store.close()
+    if (after) await after()
   } catch (e: unknown) {
     const err = e as { response?: { data?: { error?: string } } }
     toast.error(err.response?.data?.error || t('printJob.stationError'))

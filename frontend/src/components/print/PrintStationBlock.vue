@@ -1,7 +1,7 @@
 <template>
   <div class="print-station-block">
     <p class="description">{{ t('printStation.block.description') }}</p>
-  <ELoadingState v-if="loading" variant="inline" />
+    <ELoadingState v-if="loading" variant="inline" />
     <template v-else>
       <ul v-if="stations.length" class="station-list">
         <li v-for="station in stations" :key="station.id" class="station-row">
@@ -13,6 +13,15 @@
         </li>
       </ul>
       <p v-else class="muted">{{ t('printStation.block.empty') }}</p>
+      <template v-if="failedJobs.length">
+        <p class="station-name">{{ t('printStation.block.failed') }}</p>
+        <ul class="station-list">
+          <li v-for="job in failedJobs" :key="job.id" class="station-row">
+            <span>{{ job.title }}</span>
+            <span class="station-status">{{ job.result_message }}</span>
+          </li>
+        </ul>
+      </template>
       <p class="hint">{{ t('printStation.block.hint') }}</p>
     </template>
   </div>
@@ -24,21 +33,33 @@ import { useI18n } from 'vue-i18n'
 import { useToast } from '@/composables/useToast'
 import ELoadingState from '@/components/layout/ELoadingState.vue'
 import { EButton } from '@/components/form/base'
-import { listPrintStations, revokePrintStation, type PrintStationInfo } from '@/api/printStation'
+import {
+  listPrintStationJobs,
+  listPrintStations,
+  revokePrintStation,
+  type PrintStationInfo,
+  type PrintStationJob,
+} from '@/api/printStation'
 
 const props = defineProps<{ departmentId: string }>()
 const { t } = useI18n()
 const toast = useToast()
 const loading = ref(true)
 const stations = ref<PrintStationInfo[]>([])
+const failedJobs = ref<PrintStationJob[]>([])
 
 async function load() {
   loading.value = true
   try {
-    const data = await listPrintStations(props.departmentId)
+    const [data, jobs] = await Promise.all([
+      listPrintStations(props.departmentId),
+      listPrintStationJobs(props.departmentId),
+    ])
     stations.value = data.stations
+    failedJobs.value = jobs.filter((job) => job.status === 'failed').slice(0, 5)
   } catch {
     stations.value = []
+    failedJobs.value = []
   } finally {
     loading.value = false
   }

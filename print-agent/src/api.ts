@@ -17,6 +17,14 @@ export type ClaimedJob = {
   pdf_url: string
 }
 
+/** Die Station wurde in eMatChef entkoppelt. */
+export class UnpairedError extends Error {}
+
+function check(res: Response, what: string): void {
+  if (res.status === 401) throw new UnpairedError('Diese Station ist nicht mehr gekoppelt.')
+  if (!res.ok) throw new Error(`${what}: HTTP ${res.status}`)
+}
+
 function headers(auth?: string): Record<string, string> {
   const h: Record<string, string> = { Accept: 'application/json' }
   if (auth) h.Authorization = auth
@@ -43,13 +51,21 @@ export async function pollPairing(
   return res.json() as Promise<{ status: string; auth?: string }>
 }
 
+export async function fetchPresets(config: AgentConfig): Promise<{ id: string; name: string }[]> {
+  const res = await fetch(`${config.apiBase}/api/public/print-station`, { headers: headers(config.auth) })
+  check(res, 'Station laden')
+  const data = (await res.json()) as { paired: boolean; presets?: { id: string; name: string }[] }
+  if (!data.paired) throw new UnpairedError('Diese Station ist nicht mehr gekoppelt.')
+  return data.presets ?? []
+}
+
 export async function syncPrinters(config: AgentConfig, printers: PrinterMapping[]): Promise<void> {
   const res = await fetch(`${config.apiBase}/api/public/print-station/printers`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json', ...headers(config.auth) },
     body: JSON.stringify({ printers }),
   })
-  if (!res.ok) throw new Error(`Printer sync failed: ${res.status}`)
+  check(res, 'Drucker melden')
 }
 
 export async function claimJob(config: AgentConfig): Promise<ClaimedJob | null> {
@@ -57,7 +73,7 @@ export async function claimJob(config: AgentConfig): Promise<ClaimedJob | null> 
     method: 'POST',
     headers: headers(config.auth),
   })
-  if (!res.ok) throw new Error(`Claim failed: ${res.status}`)
+  check(res, 'Auftrag abholen')
   const data = (await res.json()) as { job: ClaimedJob | null }
   return data.job
 }
@@ -65,7 +81,7 @@ export async function claimJob(config: AgentConfig): Promise<ClaimedJob | null> 
 export async function downloadPdf(config: AgentConfig, pdfUrl: string): Promise<Buffer> {
   const url = pdfUrl.startsWith('http') ? pdfUrl : `${config.apiBase}${pdfUrl}`
   const res = await fetch(url, { headers: headers(config.auth) })
-  if (!res.ok) throw new Error(`PDF download failed: ${res.status}`)
+  check(res, 'PDF laden')
   return Buffer.from(await res.arrayBuffer())
 }
 
@@ -83,5 +99,5 @@ export async function reportResult(
       body: JSON.stringify({ success, message: message || '' }),
     },
   )
-  if (!res.ok) throw new Error(`Result failed: ${res.status}`)
+  check(res, 'Ergebnis melden')
 }

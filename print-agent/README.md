@@ -28,9 +28,15 @@ Konfiguration liegt in `~/.config/ematchef-print-agent/config.json` (wird bei de
 EMATCHEF_API_BASE=https://app.ematchef.test npm start
 ```
 
-Beim ersten Start: QR-Code und Kurzcode erscheinen in der Konsole. In eMatChef unter **Druckeinstellungen → Druckprogramm** (oder Scan des QR) freigeben.
+Beim ersten Start: QR-Code, Link und Kurzcode erscheinen in der Konsole. QR-Code scannen oder Link öffnen, Kurzcode vergleichen und als Materialwart oder Departmentchef freigeben.
 
-Drucker zuordnen: in der Konfiguration `printers` mit `preset_id` (aus eMatChef) und `os_printer_name` (exakter Name in Windows «Geräte und Drucker» oder `lpstat -p` unter Linux).
+Drucker zuordnen: in der Konfiguration `printers` mit `preset_id` (das Programm zeigt beim Start alle an, solange keiner zugeordnet ist) und `os_printer_name` (exakter Name in Windows «Geräte und Drucker» oder `lpstat -p` unter Linux). Danach neu starten.
+
+```json
+"printers": [{ "preset_id": "ppr…", "os_printer_name": "Brother QL-720NW" }]
+```
+
+Fehlgeschlagene Aufträge stehen in eMatChef unter **Druckeinstellungen → Druckprogramm**. Dort wird ein Druck-PC auch entkoppelt.
 
 ## Umgebungsvariablen
 

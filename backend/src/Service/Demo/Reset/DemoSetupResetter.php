@@ -54,6 +54,8 @@ class DemoSetupResetter
         'department_display_screen' => 'Infoscreen-Geräte (Kopplungen bleiben bestehen)',
         'warehouse_device' => 'Lager-Geräte (Kopplungen bleiben bestehen)',
         'warehouse_device_pin' => 'PIN je Person und Lager-Gerät (bleibt mit der Kopplung bestehen)',
+        'department_print_station' => 'Druck-PCs (Kopplungen bleiben bestehen)',
+        'department_print_queue_job' => 'Druckaufträge (werden nach dem Druck nicht mehr gebraucht)',
         'display_pairing_request' => 'Kopplungsanfragen von Infoscreens und Lager-Geräten (laufen von selbst ab)',
         'demo_seed_record' => 'Seed-Ledger',
         'audit_event' => 'Audit-Protokoll',
