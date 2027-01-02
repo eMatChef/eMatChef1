@@ -1611,6 +1611,9 @@ async function handleWorkshopQrPrint() {
       label,
       public_code: ticket.public_code || null,
       public_url: url,
+      entity: 'workshop',
+      serial: ticket.material_batch?.serial_number || '',
+      status: ticket.status_label || ticket.status,
       cart: ticket.id && currentDepartmentId.value ? {
         department_id: currentDepartmentId.value,
         entity_type: 'workshop',

@@ -222,6 +222,7 @@ import ELoadingState from '@/components/layout/ELoadingState.vue'
 import PrintMediaCard from '@/components/print/PrintMediaCard.vue'
 import PrintJobPreview from '@/components/print/PrintJobPreview.vue'
 import PrintStyleThumb from '@/components/print/PrintStyleThumb.vue'
+import { getDepartment } from '@/api/departments'
 import {
   getDepartmentPrintCatalog,
   getDepartmentPrintPresets,
@@ -231,7 +232,7 @@ import {
 } from '@/api/printCatalog'
 import { listDepartmentPrintLayouts, type PrintLayout, type PrintLayoutField } from '@/api/printLayouts'
 import { defaultFieldsFor, executePrintJob, type PrintJobItem } from '@/print/printJob'
-import { layoutKeysFromContent, layoutWithEnabledFields, type PrintContentKey } from '@/print/layoutFields'
+import { enabledFieldKeys, layoutKeysFromContent, layoutWithEnabledFields, type PrintContentKey } from '@/print/layoutFields'
 import { cloneLayoutFields, scaleField } from '@/print/layoutFieldGeom'
 import {
   LABEL_STYLES,
@@ -305,6 +306,7 @@ const textStyle = reactive<PrintTextStyle>(defaultTextStyle('standard', 1, 1))
 const texts = ref<string[]>([])
 const textIndex = ref(0)
 const extraLine = ref('')
+const departmentName = ref('')
 
 const open = computed({
   get: () => store.isOpen,
@@ -313,7 +315,10 @@ const open = computed({
   },
 })
 const items = computed(() => store.items)
-const availableFields = computed(() => store.availableFields)
+const availableFields = computed(() => {
+  const extra = selectedLayout.value ? enabledFieldKeys(selectedLayout.value.fields) : []
+  return [...new Set([...store.availableFields, ...extra])]
+})
 const hasPrinters = computed(() => presets.value.length > 0)
 const addPrinterTo = computed(() => ({
   name: 'SettingsPrint' as const,
@@ -402,7 +407,13 @@ const jobFace = computed<PrintFace>(() => ({
   text: { ...textStyle, shorten: style.value === 'small' },
 }))
 const jobItems = computed<PrintJobItem[]>(() =>
-  items.value.map((item, index) => ({ ...item, label: texts.value[index] ?? item.label, extra: extraLine.value })),
+  items.value.map((item, index) => ({
+    ...item,
+    label: texts.value[index] ?? item.label,
+    extra: extraLine.value,
+    department: item.department || departmentName.value,
+    date: item.date || new Date().toLocaleDateString('de-CH'),
+  })),
 )
 const textItems = computed(() => jobItems.value.map((item, index) => ({ title: `${index + 1}. ${item.label}`, value: index })))
 const textChanged = computed(() => jobItems.value.some((item, index) => item.label !== items.value[index]?.label))
@@ -446,6 +457,20 @@ const continueHint = computed(() => {
   const next = nextStartCell(items.value.length, layout.cells.length, start - 1)
   return t('printJob.continueHint', { start, next, total: layout.cells.length })
 })
+
+function printPurpose(): PrintLayout['default_for'] {
+  const first = items.value[0]
+  if (!first) return null
+  if (first.entity === 'crate' || first.entity === 'storage' || first.entity === 'activity' || first.entity === 'workshop' || first.entity === 'material') {
+    return first.entity
+  }
+  const type = first.cart?.entity_type || ''
+  if (type === 'activity') return 'activity'
+  if (type === 'workshop') return 'workshop'
+  if (type.startsWith('storage_')) return 'storage'
+  if (type === 'batch') return first.entity === 'crate' ? 'crate' : 'material'
+  return 'material'
+}
 
 function paperExtra(item: PrintLayout) {
   if (!isLabelPrinter.value) return t('printJob.perSheet', item.cells.length)
@@ -552,6 +577,11 @@ function loadJobFields() {
   const stored = loadJobFieldBoxes(store.departmentId, boxesId.value)
   jobFields.value = cloneLayoutFields(enabledFields(stored || []))
   Object.assign(textStyle, defaultTextStyle(style.value, cellSize.value.w, cellSize.value.h))
+  const layout = selectedLayout.value
+  if (style.value === 'standard' && layout) {
+    textStyle.bold = !!layout.text_bold
+    textStyle.align = layout.text_align || 'left'
+  }
   if (!jobFields.value.some((item) => item.id === selectedFieldId.value)) {
     selectedFieldId.value = jobFields.value[0]?.id || ''
   }
@@ -603,7 +633,11 @@ function applyStoredChoices() {
   const storedLayout = localStorage.getItem(layoutStorageKey(dept)) || ''
   // Das Papier des Druckers geht vor; ohne festen Bogen gilt das zuletzt benutzte.
   const anyPaper = defaultPrinter?.media.catalog_key === 'iso_a4'
-  const match = layoutsForPrinter.value.find(
+  const purpose = printPurpose()
+  const preferred = purpose
+    ? layoutsForPrinter.value.find((item) => item.default_for === purpose && (anyPaper || item.media_id === defaultPrinter?.media_id))
+    : null
+  const match = preferred || layoutsForPrinter.value.find(
     (item) => item.id === storedLayout && (anyPaper || item.media_id === defaultPrinter?.media_id),
   )
   layoutId.value = match?.id || layoutsForPrinter.value[0]?.id || ''
@@ -612,7 +646,8 @@ function applyStoredChoices() {
     .split(',')
     .map((item) => item.trim())
     .filter((item): item is PrintContentKey => availableFields.value.includes(item as PrintContentKey))
-  fieldKeys.value = storedFields.length ? storedFields : defaultFieldsFor(availableFields.value)
+  const layoutFields = match ? enabledFieldKeys(match.fields) : []
+  fieldKeys.value = storedFields.length ? storedFields : defaultFieldsFor([...new Set([...availableFields.value, ...layoutFields])])
   face.value = loadPrintFace(dept, store.kind)
   resetTexts()
   textIndex.value = 0
@@ -626,11 +661,13 @@ async function load() {
   loading.value = true
   loadError.value = ''
   try {
-    const [nextPresets, nextLayouts, catalog] = await Promise.all([
+    const [nextPresets, nextLayouts, catalog, department] = await Promise.all([
       getDepartmentPrintPresets(store.departmentId),
       listDepartmentPrintLayouts(store.departmentId),
       getDepartmentPrintCatalog(store.departmentId),
+      getDepartment(store.departmentId).catch(() => null),
     ])
+    departmentName.value = department?.name || ''
     presets.value = nextPresets
     media.value = catalog.published_media
     canManagePresets.value = catalog.can_manage_presets

@@ -15,6 +15,13 @@ export type LayoutSample = {
   extra?: string
   /** Zeilen einer Inhaltsliste. */
   contents?: string[]
+  serial?: string
+  location?: string
+  date?: string
+  department?: string
+  status?: string
+  text?: string
+  logo_url?: string
 }
 
 export function sampleFromUnknown(item: {
@@ -26,6 +33,14 @@ export function sampleFromUnknown(item: {
   place?: string
   drive?: string
   extra?: string
+  serial?: string
+  location?: string
+  date?: string
+  department?: string
+  status?: string
+  text?: string
+  logo_url?: string
+  contents?: string[]
 }): LayoutSample {
   return {
     label: item.label || '',
@@ -36,6 +51,14 @@ export function sampleFromUnknown(item: {
     place: item.place || '',
     drive: item.drive || '',
     extra: item.extra || '',
+    contents: item.contents,
+    serial: item.serial || '',
+    location: item.location || '',
+    date: item.date || '',
+    department: item.department || '',
+    status: item.status || '',
+    text: item.text || '',
+    logo_url: item.logo_url || '',
   }
 }
 

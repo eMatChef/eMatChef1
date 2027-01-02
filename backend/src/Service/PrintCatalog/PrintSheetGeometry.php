@@ -83,6 +83,33 @@ final class PrintSheetGeometry
     }
 
     /**
+     * Eigene Masse gelten nur für eine einzelne Etikette, nicht für Klebebogen mit festem Raster.
+     *
+     * @param SheetSpec $spec
+     * @return SheetSpec
+     */
+    public static function withCustomLabelSize(array $spec, ?float $widthMm, ?float $heightMm): array
+    {
+        if ($spec['cols'] * $spec['rows'] !== 1) {
+            return $spec;
+        }
+        $labelW = $widthMm !== null && $widthMm > 0 ? $widthMm : $spec['label_width_mm'];
+        $labelH = $heightMm !== null && $heightMm > 0 ? $heightMm : $spec['label_height_mm'];
+        $spec['label_width_mm'] = $labelW;
+        $spec['label_height_mm'] = $labelH;
+        $spec['sheet_width_mm'] = $labelW;
+        $spec['sheet_height_mm'] = $labelH;
+        $spec['margin_top_mm'] = 0.0;
+        $spec['margin_left_mm'] = 0.0;
+        $spec['gap_x_mm'] = 0.0;
+        $spec['gap_y_mm'] = 0.0;
+        $spec['cols'] = 1;
+        $spec['rows'] = 1;
+
+        return $spec;
+    }
+
+    /**
      * @param SheetSpec $spec
      * @return list<SheetRect>
      */

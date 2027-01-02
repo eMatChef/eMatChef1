@@ -201,6 +201,10 @@ export async function drawPrintFace(
       if (item.public_url) await drawQr(ctx, item.public_url, x, y + (h - size) / 2, size)
       continue
     }
+    if (field.type === 'image' || field.key === 'logo') {
+      await drawLogo(ctx, item.logo_url || '/logo.png', x, y, w, h)
+      continue
+    }
     ctx.fillStyle = ink.ink
     if (field.key === 'public_code') {
       // Der Code hat keine Leerzeichen; in schmalen Feldern ist er auf zwei Zeilen besser lesbar.
@@ -217,8 +221,48 @@ export async function drawPrintFace(
       if (lines.length) drawFittedText(ctx, [lines], { x, y, w, h }, { ...text, align: 'left', middle: false }, h * 0.024, h * 0.06)
       continue
     }
-    const parts: TextPart[] = item.label.split('\n').map((line) => ({ text: line, bold: text.bold }))
-    if (item.extra) parts.push({ text: item.extra, scale: 0.55 })
+    const value = fieldText(field, item)
+    if (!value) continue
+    const parts: TextPart[] = value.split('\n').map((line) => ({ text: line, bold: text.bold }))
+    if (field.key === 'label' && item.extra) parts.push({ text: item.extra, scale: 0.55 })
     drawFittedText(ctx, [parts], { x, y, w, h }, text, text.shorten ? h * 0.13 : 0)
   }
+}
+
+function fieldText(field: { key: string; text?: string }, item: LayoutSample): string {
+  if (field.key === 'serial') return item.serial || ''
+  if (field.key === 'location') return item.location || ''
+  if (field.key === 'date') return item.date || ''
+  if (field.key === 'department') return item.department || ''
+  if (field.key === 'status') return item.status || ''
+  if (field.key === 'text') return field.text || item.text || ''
+  return item.label
+}
+
+async function drawLogo(
+  ctx: CanvasRenderingContext2D,
+  url: string,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+) {
+  try {
+    const image = await loadImage(url)
+    const scale = Math.min(w / image.width, h / image.height)
+    const dw = image.width * scale
+    const dh = image.height * scale
+    ctx.drawImage(image, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh)
+  } catch {
+    /* Logo bleibt weg, wenn die Datei fehlt. */
+  }
+}
+
+function loadImage(url: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const image = new Image()
+    image.onload = () => resolve(image)
+    image.onerror = () => reject(new Error('logo'))
+    image.src = url
+  })
 }

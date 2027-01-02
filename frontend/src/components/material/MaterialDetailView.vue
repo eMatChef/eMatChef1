@@ -6233,11 +6233,18 @@ function materialQrPrintItem(opts: {
   publicCode: string | null
   publicUrl: string
 }): PrintJobItem {
+  const batch = printableQrRows.value.find((row) => row.id === opts.entityId)
+  const crate = isCrateBatch(opts.entityId)
   const item: PrintJobItem = {
     label: opts.label,
     public_code: opts.publicCode,
     public_url: opts.publicUrl,
-    entity: isCrateBatch(opts.entityId) ? 'crate' : undefined,
+    entity: crate ? 'crate' : 'material',
+    serial: batch?.serial_number || batch?.label || '',
+    location: material.value?.location || material.value?.storage_address?.name || '',
+    status: material.value?.condition
+      ? t(`materialsView.condition${material.value.condition === 'ok' ? 'Ok' : material.value.condition === 'defect' ? 'Defect' : material.value.condition === 'repair' ? 'Repair' : 'Lost'}`)
+      : '',
   }
   if (props.departmentId && opts.entityId) {
     item.cart = {

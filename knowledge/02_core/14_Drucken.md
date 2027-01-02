@@ -22,6 +22,7 @@ Etiketten und A4-Blätter für Material, Aktivitäten, Werkstatt und Lagerorte. 
 - `IMPLEMENTIERT` (2026-12-30) Ein Druckweg: Der Browser erzeugt ein PDF in Etiketten- bzw. Bogengrösse und öffnet den Druckdialog des Systems (`renderPrintLayout.ts`). Den USB-Direktdruck gibt es nicht mehr.
 - `IMPLEMENTIERT` (2026-12-30) Druckdialog `PrintJobDialog.vue`: Papier, Bogen oder Etikettenband als Karten, bei Endlosband die Länge, Startzelle auf dem Bogen, Vorschau wie im Druck. Ohne eigenes Design gilt ein Startlayout nur für den Auftrag.
 - `IMPLEMENTIERT` (2026-12-30) Stile Kiste, Regal/Gestell, Material gross und Material klein (`labelStyles.ts`), dazu die bisherige Darstellung. Bezeichnung, Zusatzzeile, Schriftgrösse, fett und Ausrichtung gelten je Auftrag und ändern den Eintrag nicht. Die Schrift füllt das Feld (`fitText.ts`), das gilt auch für früher gespeicherte Designs. QR mit Fehlerkorrektur H und Hinweis unter 20 mm.
+- `IMPLEMENTIERT` (2027-01-01) Layouteditor (`PrintLayoutEditor.vue`): eigene Masse für eine einzelne Etikette (`print_layout.label_width_mm` / `label_height_mm`), Felder Charge oder Seriennummer, Lagerort, Datum, Department, Status, freier Text und Logo, gespeicherte Schrift (`text_bold`, `text_align`), Standard je Zweck (`default_for`: material, crate, storage, activity, workshop), Vorschau mit einem echten Eintrag, Warnung unter 20 mm. Layouts ändern prüft das Backend mit `print_catalog.manage` (Matwart und Departmentchef). Test: `PrintLayoutEditorIntegrationTest`, `PrintSheetGeometryTest`.
 - `IMPLEMENTIERT` (2026-12-30) A4-Blätter Packliste (`ActivityPackListPdf`) und Auftragsblatt (`WorkshopTicketPdf`), siehe [10](./10_PDF-Erzeugung.md). Test: `PrintSheetsIntegrationTest`.
 - `IMPLEMENTIERT` QR-Etiketten für Chargen, physische Kombos (über die verknüpfte Kiste), Aktivitäten, Werkstatt-Tickets und Lagerorte. Aktivität und Werkstatt-Ticket werden einzeln aus der Detailansicht gedruckt.
 - `IMPLEMENTIERT` Der Druckkorb (`PrintTaskItem`, `PrintTaskController`) sammelt Etiketten aus allen Bereichen. Schreiben braucht `material.manage`. Nach dem Drucken fragt die App «Hat es geklappt?» und nimmt die Einträge erst bei Ja heraus.
@@ -38,7 +39,7 @@ Etiketten und A4-Blätter für Material, Aktivitäten, Werkstatt und Lagerorte. 
 
 ## Entscheide zum Umbau
 
-`ENTSCHIEDEN` (Entscheid PO, 2026-12-29). Gebaut ist, was oben unter «Ist» steht. Offen sind Sammeldruck (#581), Inhaltsliste der Kombo (#582), restlicher Layouteditor (#583) und Druckprogramm (#584).
+`ENTSCHIEDEN` (Entscheid PO, 2026-12-29). Gebaut ist, was oben unter «Ist» steht. Offen sind Sammeldruck (#581), Inhaltsliste der Kombo (#582) und Druckprogramm (#584).
 
 ### Druckweg
 
@@ -55,10 +56,10 @@ Etiketten und A4-Blätter für Material, Aktivitäten, Werkstatt und Lagerorte. 
 
 ### Etiketten im Layouteditor
 
-- Grösse und Inhalt bestimmt der Benutzer im Layouteditor, auch eigene Masse.
-- Neue Felder: Charge oder Seriennummer, Lagerort, Datum, Department, Status, freier Text, Logo.
-- Schrift wächst mit dem Feld, fett und Ausrichtung sind wählbar. Pro Layout lässt sich festlegen, wofür es Standard ist. Die Vorschau zeigt einen echten Eintrag.
-- Der Editor warnt, wenn der QR-Code kleiner als etwa 20 mm ist. Etiketten nutzen wie die übrigen QR-Codes Fehlerkorrektur H, mit weissem Rand.
+- `IMPLEMENTIERT` (2027-01-01) Grösse und Inhalt bestimmt der Benutzer im Layouteditor, auch eigene Masse bei einer einzelnen Etikette. Klebebogen behalten das Raster des Papiers.
+- `IMPLEMENTIERT` Felder: Charge oder Seriennummer, Lagerort, Datum, Department, Status, freier Text, Logo, dazu QR, Bezeichnung und Public-Code.
+- `IMPLEMENTIERT` Schrift wächst mit dem Feld, fett und Ausrichtung sind im Layout gespeichert. Pro Layout lässt sich festlegen, wofür es Standard ist. Die Vorschau zeigt einen echten Eintrag.
+- `IMPLEMENTIERT` Der Editor warnt, wenn der QR-Code kleiner als etwa 20 mm ist. Etiketten nutzen wie die übrigen QR-Codes Fehlerkorrektur H, mit weissem Rand.
 
 ### A4-Blätter
 

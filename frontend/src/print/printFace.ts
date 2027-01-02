@@ -1,6 +1,6 @@
 export type PrintFaceDesign = 'label' | 'badge'
 
-/** Schrift für einen Auftrag; wird nicht gespeichert. */
+/** Schrift für einen Auftrag. Fett und Ausrichtung können vom Layout kommen. */
 export type PrintTextStyle = {
   bold: boolean
   align: 'left' | 'center' | 'right'

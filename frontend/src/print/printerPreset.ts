@@ -45,8 +45,40 @@ export function layoutForPrinter(
   layout: PrintLayout,
   preset: Pick<DepartmentPrintPreset, 'media_id' | 'cut_length_mm'>,
 ): PrintLayout {
-  if (!layout.media.is_continuous || layout.media_id !== preset.media_id) return layout
+  if (!layout.media.is_continuous || layout.media_id !== preset.media_id) {
+    return layout.sheet ? applyLayoutSize(layout) : layout
+  }
   const sheet = specFromMedia(layout.media, preset.cut_length_mm)
+  const sized = applyCustomSize(sheet, layout.label_width_mm, preset.cut_length_mm ?? layout.label_height_mm)
+  return { ...layout, sheet: sized, cells: cellsFromSpec(sized) }
+}
+
+function applyCustomSize(
+  spec: ReturnType<typeof specFromMedia>,
+  widthMm: number | null | undefined,
+  heightMm: number | null | undefined,
+) {
+  if (spec.cols * spec.rows !== 1) return spec
+  const w = widthMm && widthMm > 0 ? widthMm : spec.label_width_mm
+  const h = heightMm && heightMm > 0 ? heightMm : spec.label_height_mm
+  return {
+    ...spec,
+    sheet_width_mm: w,
+    sheet_height_mm: h,
+    margin_top_mm: 0,
+    margin_left_mm: 0,
+    gap_x_mm: 0,
+    gap_y_mm: 0,
+    cols: 1,
+    rows: 1,
+    label_width_mm: w,
+    label_height_mm: h,
+  }
+}
+
+export function applyLayoutSize(layout: PrintLayout): PrintLayout {
+  if (!layout.sheet || (!layout.label_width_mm && !layout.label_height_mm)) return layout
+  const sheet = applyCustomSize(layout.sheet, layout.label_width_mm, layout.label_height_mm)
   return { ...layout, sheet, cells: cellsFromSpec(sheet) }
 }
 
@@ -91,6 +123,11 @@ function starterLayout(media: PrintMedia, departmentId: string, cutLengthMm?: nu
     template_sha256: null,
     has_template: false,
     include_template_on_print: false,
+    default_for: null,
+    text_bold: false,
+    text_align: 'left',
+    label_width_mm: null,
+    label_height_mm: null,
     status: 'published',
     scope: 'organisation',
     global_requested: false,
