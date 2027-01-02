@@ -348,6 +348,9 @@ docker image prune -f \
   --filter "label=com.docker.compose.project=${PROJECT}" \
   --filter "label=com.docker.compose.service=backend" || true
 
+# Build-Cache entfernen, den seit 48 Stunden kein Build gebraucht hat (gilt für den ganzen Server, nicht nur dieses Projekt).
+docker builder prune -af --filter "until=48h" || true
+
 echo ""
 echo "OK: ${PROJECT} db + backend + backend-web gestartet."
 echo "Logs:"

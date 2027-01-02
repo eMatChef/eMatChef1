@@ -25,7 +25,7 @@ cd /opt/ematchef/prod   # anpassen, falls dein Pfad anders ist
 
 Im Repo liegt **`deploy/prod-update.sh`**: holt den konfigurierten Ziel-Branch (Standard `origin/prod`, per `EMATCHEF_GIT_BRANCH` ueberschreibbar) und startet **`db` + `backend` + `backend-web`**.
 
-Ablauf: Override prüfen → Backend-Image bauen → DB-Backup → Backend stoppen und neu anlegen (Composer, Migrationen) → Prod-Cache → `/api/health` über `backend-web` prüfen → ersetzte Backend-Images dieses Projekts löschen. Scheitert einer der ersten drei Schritte, wurde nichts gestoppt. Bleibt `/api/health` rot, endet das Skript mit Logs und Exit-Code 1. Der Image-Bau nutzt den Docker-Cache; nur nach Änderungen an `backend/Dockerfile`, `composer.lock` oder am Basis-Image dauert er mehrere Minuten.
+Ablauf: Override prüfen → Backend-Image bauen → DB-Backup → Backend stoppen und neu anlegen (Composer, Migrationen) → Prod-Cache → `/api/health` über `backend-web` prüfen → ersetzte Backend-Images dieses Projekts und seit 48 Stunden ungenutzten Docker-Build-Cache löschen. Scheitert einer der ersten drei Schritte, wurde nichts gestoppt. Bleibt `/api/health` rot, endet das Skript mit Logs und Exit-Code 1. Der Image-Bau nutzt den Docker-Cache; nur nach Änderungen an `backend/Dockerfile`, `composer.lock` oder am Basis-Image dauert er mehrere Minuten.
 
 Beispiel Produktion:
 
