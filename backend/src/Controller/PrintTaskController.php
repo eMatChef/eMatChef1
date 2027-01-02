@@ -15,6 +15,7 @@ use App\Entity\User;
 use App\Service\Log\LogService;
 use App\Service\Print\MaterialQrExportCollector;
 use App\Service\Print\MaterialQrPdfService;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\EntityManagerInterface;
 use App\Service\Pdf\PdfResponseFactory;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -52,7 +53,17 @@ class PrintTaskController extends AbstractController
             'status' => 'pending',
         ], ['createdAt' => 'DESC']);
 
-        return new JsonResponse(array_map(fn (PrintTaskItem $i) => $this->serializeItem($i), $items));
+        // Kisten bekommen beim Drucken einen anderen Vorschlag; dieselbe Regel wie in LabelItemService::objects.
+        $batchIds = array_values(array_map(static fn (PrintTaskItem $i): string => $i->getEntityId(), array_filter($items, static fn (PrintTaskItem $i): bool => $i->getEntityType() === 'batch')));
+        $crates = $batchIds === [] ? [] : array_flip($this->entityManager->getConnection()->fetchFirstColumn(
+            "SELECT b.id FROM material_batch b JOIN material_item m ON m.id = b.material_item_id
+             WHERE m.department_id = ? AND b.id IN (?) AND (b.is_container OR m.is_container OR m.material_type = 'physical_combo'
+                OR EXISTS (SELECT 1 FROM material_item k WHERE k.linked_container_batch_id = b.id AND k.material_type = 'physical_combo' AND k.deleted_at IS NULL))",
+            [$departmentId, $batchIds],
+            [1 => ArrayParameterType::STRING],
+        ));
+
+        return new JsonResponse(array_map(fn (PrintTaskItem $i) => $this->serializeItem($i) + ['is_crate' => $i->getEntityType() === 'batch' && isset($crates[$i->getEntityId()])], $items));
     }
 
     #[Route('/items', name: 'add_item', methods: ['POST'])]

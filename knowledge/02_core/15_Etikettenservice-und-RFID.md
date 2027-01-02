@@ -123,6 +123,7 @@ Ergänzung des PO vom 2026-12-30. Sie ersetzt ältere Aussagen zu Hardware, Vorl
 - `GEPLANT`: Eine Vorratsbestellung sagt immer beides: Anzahl verschiedener Codes und Anzahl Etiketten. Standard ist eine Kopie pro Code. Mehrere Kopien eines Codes werden hintereinander gedruckt und als Satz verpackt.
 - `GEPLANT`: Vorlagen haben eine Version. Ein bestätigter Auftrag hält Vorlage, Feldwerte, Kopienzahl und Preis fest; spätere Namensänderungen ändern ihn nicht. Der Preis rechnet mit der Zahl der Etiketten, nicht der Codes.
 - `GEPLANT`: Erste Formate zum Testen: 50 × 25 mm klein, 60 × 30 mm Werkzeug, 76 × 25 mm Standard, 100 × 50 mm Kiste, 100 × 100 mm Grossbeschriftung, 100 × 150 mm Inhaltsliste. Lange Namen werden umbrochen und nie unbemerkt abgeschnitten.
+- `IMPLEMENTIERT` (2027-01-02, #638) Vorlagen mit Barcode: `shelf_barcode` «Regal mit Barcode» 76 × 25 mm (auch für die Seiten einer Kiste) und `slot_barcode` «Fach mit Barcode» 76 × 15 mm, beide Version 1. Kisten bekommen als Vorschlag 2 × Kiste und 2 × Regal mit Barcode, das sind zwei Positionen mit demselben Code. Vorgeschlagen wird nur, was der Etikettenservice als Produkt mit Preis anbietet; ohne Produkt bleibt alles wie vorher. Bestehende Vorlagen, Versionen und Bestellungen sind unverändert.
 - `GEPLANT`: Die aufgedruckte Menge ist eine Momentaufnahme. Führend bleibt der Bestand in eMatChef.
 - `GEPLANT`: Gewollte Kopien sind erlaubt, ungewollte Doppel durch Doppelklick oder Wiederholung nicht. Wird ein Code widerrufen, müssen alle Kopien ersetzt werden.
 - `GEPLANT` (mit RFID): Höchstens ein RFID-Träger pro Objekt, weitere Etiketten sind reine QR-Etiketten.
@@ -209,6 +210,7 @@ Der Druckstatus ändert den fachlichen Code nicht automatisch auf active. Drucke
 
 - QR-Adresse: `https://qr.ematchef.ch/{CODE}` (18 Zeichen ohne Bindestrich; Klartext darunter im Format XXXXXXXXX-XXXXXXXXX).
 - QR-Fehlerkorrekturstufe H wie im bestehenden System. Ausreichend grosse Module, vier Module Ruhezone rundum, keine Logos im QR. Scanbarkeit aus der tatsächlichen Etikettengrösse testen, nicht bloss eine verkleinerte Grafik drucken.
+- `IMPLEMENTIERT` (2027-01-02, #638) Barcode Code 128 als zweite Kennzeichnung neben dem QR: nur der rohe Code, gleiche Regeln wie im Dokument 14. Die Kamera-App des Handys öffnet ihn nicht, der Scanner in eMatChef liest ihn.
 - QR-Code mindestens etwa 20 mm gross (gleiche Grenze wie im Layouteditor, Dokument 14). Auf 50 × 25 mm ist das knapp; der Testdruck entscheidet.
 - Generischer Aufdruck: eMatChef, QR, Public Code in lesbarem Klartext, optional neutrales RFID-Symbol. Objekttyp/-name auf Vorratsetiketten weglassen; typbezogen nur bei bekanntem Ziel. Keine personenbezogenen Daten, keine vertrauliche interne ID.
 - Auftrags-/Rollenkennzeichnung separat auf Verpackung, nicht Bestandteil des Public Codes.

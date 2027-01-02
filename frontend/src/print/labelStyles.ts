@@ -5,8 +5,8 @@ export const LABEL_STYLES = ['standard', 'crate', 'shelf', 'large', 'small'] as 
 export type LabelStyle = (typeof LABEL_STYLES)[number]
 type ArrangedStyle = Exclude<LabelStyle, 'standard'>
 
-/** Was etikettiert wird, soweit bekannt: daraus folgt der vorgewählte Stil. */
-export type PrintEntity = 'crate' | 'storage'
+/** Was etikettiert wird, soweit bekannt: daraus folgen Stil und Kennzeichnung. `shelf` = Regal oder Fach, `storage` = Lagerort. */
+export type PrintEntity = 'crate' | 'storage' | 'shelf'
 
 /** Unter dieser Kantenlänge haben nur noch QR-Codes Platz. */
 export const QR_ONLY_BELOW_MM = 25
@@ -28,7 +28,7 @@ export function styleTooSmall(style: LabelStyle, w: number, h: number): boolean 
 
 export function suggestedStyle(entity: PrintEntity | undefined, w: number, h: number): ArrangedStyle {
   if (entity === 'crate') return 'crate'
-  if (entity === 'storage') return 'shelf'
+  if (entity === 'storage' || entity === 'shelf') return 'shelf'
   return styleTooSmall('large', w, h) ? 'small' : 'large'
 }
 

@@ -11,7 +11,11 @@ const measure = (text: string) => text.length * 0.6
 describe('labelTemplates', () => {
   it('schlägt je Art Vorlage und Anzahl vor und nimmt sonst die nächstbeste', () => {
     const all = (Object.keys(LABEL_TEMPLATES) as LabelTemplate[]).map(product)
-    expect(suggestedLabel('crate', all)).toEqual({ product_id: 'crate', copies: 2 })
+    expect(suggestedLabel('crate', all)).toEqual({ product_id: 'crate', copies: 2, second: { product_id: 'shelf_barcode', copies: 2 } })
+    expect(suggestedLabel('crate', [product('crate')])).toEqual({ product_id: 'crate', copies: 2 })
+    expect(suggestedLabel('rack', all).product_id).toBe('shelf_barcode')
+    expect(suggestedLabel('slot', all).product_id).toBe('slot_barcode')
+    expect(suggestedLabel('slot', [product('standard')]).product_id).toBe('standard')
     expect(suggestedLabel('storage', all)).toEqual({ product_id: 'standard', copies: 1 })
     expect(suggestedLabel('device', all).product_id).toBe('tool')
     expect(suggestedLabel('crate', [product('small'), product('large')]).product_id).toBe('large')

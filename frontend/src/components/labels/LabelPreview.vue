@@ -24,7 +24,8 @@ let request = 0
 async function draw(): Promise<void> {
   const current = ++request
   // Ohne Code steht ein gleich dichter Platzhalter; der echte entsteht mit der Bestellung.
-  const label = props.label.public_code ? props.label : { ...props.label, public_code: 'XXXXXXXX', public_url: 'https://qr.ematchef.ch/XXXXXXXX' }
+  const code = LABEL_TEMPLATES[props.template].style === 'barcode' ? 'X'.repeat(18) : 'XXXXXXXX'
+  const label = props.label.public_code ? props.label : { ...props.label, public_code: code, public_url: 'https://qr.ematchef.ch/XXXXXXXX' }
   const image = await renderNamedLabel(props.template, label, 200)
   const target = canvas.value
   if (current !== request || !target) return

@@ -145,7 +145,8 @@ const jobLayout = computed(() => {
 const previewFields = computed(() => jobLayout.value?.fields || [])
 const previewCell = computed(() => {
   const cells = layout.value?.cells || []
-  return cells[startIndex.value] || cells[0] || { x: 0, y: 0, w: 50, h: 30, col: 0, row: 0, index: 0 }
+  const cell = cells[startIndex.value] || cells[0] || { x: 0, y: 0, w: 50, h: 30, col: 0, row: 0, index: 0 }
+  return face.value.turned ? { ...cell, w: cell.h, h: cell.w } : cell
 })
 const labelAspect = computed(() => `${previewCell.value.w} / ${previewCell.value.h}`)
 const cellRadius = computed(() => {

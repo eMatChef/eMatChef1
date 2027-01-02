@@ -31,8 +31,8 @@ export const emptyLabelWish = (): LabelWish => ({ kind: 'none', touched: false, 
 const storageKey = (kind: LabelKind) => `ematchef.labelWish.${kind}`
 
 /** Beim Speichern gemerkt und beim nächsten Material derselben Art vorgewählt. */
-export function rememberLabelWish(objectKind: LabelKind, { kind, product_id, copies }: LabelWish): void {
-  localStorage.setItem(storageKey(objectKind), JSON.stringify({ kind, product_id, copies }))
+export function rememberLabelWish(objectKind: LabelKind, { kind, product_id, copies, second }: LabelWish): void {
+  localStorage.setItem(storageKey(objectKind), JSON.stringify({ kind, product_id, copies, second: second ?? null }))
 }
 
 function remembered(objectKind: LabelKind): Partial<LabelWish> {
@@ -78,7 +78,11 @@ function suggest(): void {
   const last = remembered(props.objectKind)
   const base = suggestedLabel(props.objectKind, products.value)
   const known = products.value.some((product) => product.id === last.product_id)
-  const copies = Number(last.copies)
+  const validCopies = (value: unknown) => Number.isInteger(value) && (value as number) >= 1 && (value as number) <= MAX_NAMED_COPIES
+  // Gemerktes von vor den Barcode-Etiketten kennt keine zweite Position: dann gilt der Vorschlag.
+  const second = last.second === undefined
+    ? base.second
+    : last.second && validCopies(last.second.copies) && products.value.some((product) => product.id === last.second?.product_id) ? last.second : null
   const kind = props.food
     ? 'none'
     : props.scanned
@@ -88,7 +92,8 @@ function suggest(): void {
     kind,
     touched: false,
     product_id: known ? String(last.product_id) : base.product_id,
-    copies: known && Number.isInteger(copies) && copies >= 1 && copies <= MAX_NAMED_COPIES ? copies : base.copies,
+    copies: known && validCopies(last.copies) ? last.copies! : base.copies,
+    second: props.objectKind !== 'crate' ? null : known ? second : base.second,
   }
 }
 

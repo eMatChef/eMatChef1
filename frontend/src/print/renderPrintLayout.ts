@@ -15,6 +15,13 @@ export type LayoutSample = {
   extra?: string
   /** Zeilen einer Inhaltsliste. */
   contents?: string[]
+  /** Code ohne Bindestrich, für den Barcode. */
+  barcode?: string
+  /** Eigene Anordnung dieses Etiketts, sonst gilt die des Auftrags. */
+  fields?: PrintLayoutField[]
+  face?: PrintFace
+  /** Auflösung des Druckers; damit liegt jeder Punkt des Bildes auf einem Druckpunkt. Ohne Angabe 300 dpi, auf die Zelle eingepasst. */
+  dpi?: number
 }
 
 export function sampleFromUnknown(item: {
@@ -26,6 +33,10 @@ export function sampleFromUnknown(item: {
   place?: string
   drive?: string
   extra?: string
+  barcode?: string
+  fields?: PrintLayoutField[]
+  face?: PrintFace
+  dpi?: number
 }): LayoutSample {
   return {
     label: item.label || '',
@@ -36,6 +47,10 @@ export function sampleFromUnknown(item: {
     place: item.place || '',
     drive: item.drive || '',
     extra: item.extra || '',
+    barcode: item.barcode,
+    fields: item.fields,
+    face: item.face,
+    dpi: item.dpi,
   }
 }
 
@@ -88,12 +103,26 @@ export async function renderLayoutCellToCanvas(
   if (!cell) throw new Error('Layout hat keine Zellen')
   const canvas = document.createElement('canvas')
   const pxPerMm = dpi / 25.4
-  canvas.width = Math.max(32, Math.round(cell.w * pxPerMm))
-  canvas.height = Math.max(32, Math.round(cell.h * pxPerMm))
+  const [w, h] = face.turned ? [cell.h, cell.w] : [cell.w, cell.h]
+  canvas.width = Math.max(32, Math.round(w * pxPerMm))
+  canvas.height = Math.max(32, Math.round(h * pxPerMm))
   const ctx = canvas.getContext('2d')
   if (!ctx) throw new Error('Canvas ohne Kontext')
   await drawPrintFace(ctx, canvas.width, canvas.height, { layout, item, face })
   return canvas
+}
+
+/** Lage in PDF-Punkten ab der oberen linken Ecke; `width` und `height` wie das Bild vor dem Drehen. */
+export function imageBox(cell: Pick<PrintSheetCell, 'x' | 'y' | 'w' | 'h'>, image: { width: number; height: number }, dpi?: number, turned = false) {
+  const mm = (value: number) => (value * 72) / 25.4
+  if (!dpi) {
+    const [w, h] = turned ? [cell.h, cell.w] : [cell.w, cell.h]
+    return { x: mm(cell.x), y: mm(cell.y), width: mm(w), height: mm(h) }
+  }
+  const dots = (value: number) => (value * 72) / dpi
+  // Ein Hundertstel Punkt Luft je Seite: Sonst runden PDF-Programme nach aussen und strecken das Bild um einen Punkt.
+  const snap = (value: number) => dots(Math.round((value * dpi) / 25.4) + 0.01)
+  return { x: snap(cell.x), y: snap(cell.y), width: dots(image.width - 0.02), height: dots(image.height - 0.02) }
 }
 
 export function canvasPngBytes(canvas: HTMLCanvasElement): Uint8Array {
@@ -111,7 +140,7 @@ export async function buildLayoutPdf(options: {
   templateBytes?: ArrayBuffer | null
   face?: PrintFace
 }): Promise<Uint8Array> {
-  const { PDFDocument } = await import('pdf-lib')
+  const { PDFDocument, degrees } = await import('pdf-lib')
   const spec = options.layout.sheet
   const cells = options.layout.cells
   const face = options.face || defaultPrintFace('label')
@@ -144,13 +173,18 @@ export async function buildLayoutPdf(options: {
     if (!cell) continue
     const page = pdf.getPage(place.pageIndex)
     const pageH = page.getHeight() || pageHeight
-    const canvas = await renderLayoutCellToCanvas(options.layout, item, place.cellIndex, 300, face)
+    const itemFace = item.face || face
+    const layout = item.fields ? { ...options.layout, fields: item.fields } : options.layout
+    const canvas = await renderLayoutCellToCanvas(layout, item, place.cellIndex, item.dpi || 300, itemFace)
     const png = await pdf.embedPng(canvasPngBytes(canvas))
+    const box = imageBox(cell, canvas, item.dpi, itemFace.turned)
     page.drawImage(png, {
-      x: mm(cell.x),
-      y: pageH - mm(cell.y + cell.h),
-      width: mm(cell.w),
-      height: mm(cell.h),
+      // Gedreht wird um die linke untere Ecke des Bildes, gegen den Uhrzeigersinn.
+      x: box.x + (itemFace.turned ? box.height : 0),
+      y: pageH - box.y - (itemFace.turned ? box.width : box.height),
+      width: box.width,
+      height: box.height,
+      ...(itemFace.turned ? { rotate: degrees(90) } : {}),
     })
   }
 

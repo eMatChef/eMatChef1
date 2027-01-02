@@ -9,6 +9,7 @@ import {
 import { downloadCartLayoutPdf } from '@/print/printCartLayout'
 import type { PrintEntity } from '@/print/labelStyles'
 import type { PrintFace } from '@/print/printFace'
+import { normalizePublicCode } from '@/utils/publicCodeFormat'
 import type { LayoutSample } from '@/print/renderPrintLayout'
 
 export type PrintJobItem = {
@@ -17,7 +18,7 @@ export type PrintJobItem = {
   public_url: string
   /** Freie Zusatzzeile, im Druckdialog für diesen Auftrag eingegeben. */
   extra?: string
-  /** Kiste oder Lagerort: bestimmt den vorgewählten Stil. */
+  /** Bestimmt Stil und Kennzeichnung, die vorgewählt sind. */
   entity?: PrintEntity
   extras?: Partial<Record<'event' | 'ressort' | 'role' | 'drive', string>>
   /** If set, the print dialog can queue this row into the print cart. */
@@ -61,6 +62,7 @@ export function sampleForPrint(item: PrintJobItem, enabled: PrintContentKey[]): 
     name,
     public_url: enabled.includes('qr') ? item.public_url : '',
     public_code: enabled.includes('code') ? (item.public_code || '') : '',
+    barcode: normalizePublicCode(item.public_code || '') || '',
     event,
     place: placeLine,
     drive,
@@ -68,10 +70,13 @@ export function sampleForPrint(item: PrintJobItem, enabled: PrintContentKey[]): 
   }
 }
 
+/** Ein Etikett des Auftrags mit eigener Anordnung. */
+export type PrintJobLabel = PrintJobItem & Pick<LayoutSample, 'fields' | 'face' | 'dpi'>
+
 export async function executePrintJob(options: {
   departmentId: string
   layout: PrintLayout
-  items: PrintJobItem[]
+  items: PrintJobLabel[]
   enabledFields: PrintContentKey[]
   startIndex: number
   face?: PrintFace
@@ -81,7 +86,7 @@ export async function executePrintJob(options: {
   const jobLayout = options.fields?.length
     ? { ...enabledLayout, fields: options.fields }
     : enabledLayout
-  const rows = options.items.map((item) => sampleForPrint(item, options.enabledFields))
+  const rows = options.items.map((item) => ({ ...sampleForPrint(item, options.enabledFields), fields: item.fields, face: item.face, dpi: item.dpi }))
   await downloadCartLayoutPdf(
     options.departmentId,
     jobLayout,

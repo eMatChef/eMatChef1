@@ -17,6 +17,10 @@ type LayoutPrintRow = {
   place?: string
   drive?: string
   extra?: string
+  barcode?: string
+  fields?: LayoutSample['fields']
+  face?: PrintFace
+  dpi?: number
 }
 
 export async function downloadCartLayoutPdf(

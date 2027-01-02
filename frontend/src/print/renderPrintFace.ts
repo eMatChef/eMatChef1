@@ -1,8 +1,10 @@
 import type { PrintLayout } from '@/api/printLayouts'
+import { drawBarcode } from '@/print/barcode'
 import { fitText, LINE_HEIGHT, type TextPart } from '@/print/fitText'
 import { defaultTextStyle } from '@/print/labelStyles'
 import { faceInk, faceRadius, type PrintFace, type PrintTextStyle } from '@/print/printFace'
 import type { LayoutSample } from '@/print/renderPrintLayout'
+import { formatForPrint } from '@/utils/publicCodeFormat'
 
 function roundRectPath(
   ctx: CanvasRenderingContext2D,
@@ -188,7 +190,13 @@ export async function drawPrintFace(
   }
 
   const text = face.text || defaultTextStyle('standard', width, height)
+  const hasBarcode = layout.fields.some((field) => field.type === 'barcode')
   for (const field of layout.fields) {
+    if (field.type === 'barcode') {
+      // Ohne den Randabstand von unten: Der Barcode bringt seinen weissen Rand selbst mit.
+      if (item.barcode) drawBarcode(ctx, item.barcode, { x: (field.x / 100) * width, y: (field.y / 100) * height, w: (field.w / 100) * width, h: (field.h / 100) * height })
+      continue
+    }
     // Nie näher als 3 % an den Rand: Drucker schneiden dort ab.
     const edge = Math.min(width, height) * 0.03
     const x = Math.max(edge, (field.x / 100) * width)
@@ -204,7 +212,7 @@ export async function drawPrintFace(
     ctx.fillStyle = ink.ink
     if (field.key === 'public_code') {
       // Der Code hat keine Leerzeichen; in schmalen Feldern ist er auf zwei Zeilen besser lesbar.
-      const code = item.public_code
+      const code = hasBarcode && item.public_code ? formatForPrint(item.barcode || item.public_code) : item.public_code
       const half = Math.ceil(code.length / 2)
       const one = [{ text: code }]
       const two = [{ text: code.slice(0, half) }, { text: code.slice(half) }]

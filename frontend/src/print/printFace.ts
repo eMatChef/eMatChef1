@@ -16,6 +16,8 @@ export type PrintFace = {
   color: boolean
   rounded: boolean
   text?: PrintTextStyle
+  /** Quer auf hochkantes Papier, damit ein Barcode Platz hat. */
+  turned?: boolean
 }
 
 export const PRINT_FACE_ACCENT = '#166534'

@@ -2288,7 +2288,33 @@
     "itemCount": "Keine Etiketten | {n} Etikette | {n} Etiketten",
     "addToCart": "In Druckauftrag",
     "printOk": "Druckauftrag erstellt",
-    "printError": "Drucken fehlgeschlagen"
+    "printError": "Drucken fehlgeschlagen",
+    "markingTitle": "Kennzeichnung",
+    "marking": {
+      "qr": "QR-Code",
+      "barcode": "Barcode",
+      "set": "Kisten-Set: QR und Barcode"
+    },
+    "copies": {
+      "qr": "QR-Etiketten",
+      "barcode": "Barcode-Etiketten"
+    },
+    "perObject": "Anzahl und Kennzeichnung pro Eintrag ändern",
+    "barcodeHint": "Der Barcode trägt denselben Code wie der QR-Code. Lies ihn mit dem Scanner in eMatChef; die Kamera-App des Handys öffnet ihn nicht.",
+    "barcodeNoPaper": "Für diesen Drucker gibt es kein Papier mit Platz für einen Barcode (mindestens {mm} mm breit).",
+    "barcodeTooNarrow": "Grau: schmaler als {mm} mm, zu klein für einen Barcode.",
+    "barcodeTooSmall": "Der Barcode ist zu klein zum Scannen. Mache das Feld breiter oder höher, oder nimm eine grössere Etikette.",
+    "markingCartHint": "Im Druckauftrag wählst du Anzahl und Kennzeichnung beim Drucken.",
+    "oneSize": "Alles in derselben Grösse drucken",
+    "stepsAria": "Druckschritte",
+    "step": "Schritt {step}: {text}",
+    "stepLabels": {
+      "qr": "{n} QR-Etikette | {n} QR-Etiketten",
+      "barcode": "{n} Barcode-Etikette | {n} Barcode-Etiketten"
+    },
+    "changeRoll": "Zwei Grössen, zwei Druckschritte: Lege vor jedem Schritt das gewählte Papier oder Band ein.",
+    "sameRoll": "Zwei Druckschritte auf demselben Papier oder Band, nur die Grösse der Etikette ändert sich.",
+    "printStep": "Schritt {step} drucken"
   },
   "printCart": {
     "hint": "{n} in der Warteschlange",
@@ -2331,7 +2357,9 @@
       "crate": "Kisten",
       "device": "Geräte und Einzelstücke",
       "small": "Material",
-      "storage": "Lagerorte, Regale, Fächer"
+      "storage": "Lagerorte, Regale, Fächer",
+      "rack": "Regale",
+      "slot": "Fächer"
     },
     "templates": {
       "small": "Klein",
@@ -2339,7 +2367,9 @@
       "standard": "Standard",
       "crate": "Kiste",
       "large": "Grossbeschriftung",
-      "contents": "Inhaltsliste"
+      "contents": "Inhaltsliste",
+      "shelf_barcode": "Regal mit Barcode",
+      "slot_barcode": "Fach mit Barcode"
     },
     "crate": {
       "front": "Vorderseite",
@@ -2348,6 +2378,7 @@
       "lid": "vier Seiten und Deckel",
       "all": "alle Flächen"
     },
+    "crateBarcode": "Dazu Barcode-Etiketten für die Seiten, mit demselben Code",
     "nothing": "Dazu gibt es nichts, was ein Etikett tragen kann.",
     "selectAll": "Den einen Eintrag auswählen | Alle {n} auswählen",
     "more": "Mehr anzeigen (noch {count})",

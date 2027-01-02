@@ -38,6 +38,8 @@ final class LabelItemService
         'crate' => [1, '100x50'],
         'large' => [1, '100x100'],
         'contents' => [1, '100x150'],
+        'shelf_barcode' => [1, '76x25'],
+        'slot_barcode' => [1, '76x15'],
     ];
 
     private const MAX_COPIES = 20;
