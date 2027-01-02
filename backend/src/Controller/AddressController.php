@@ -13,6 +13,7 @@ use App\Service\Grossanlass\GrossanlassStorageLagerplatzService;
 use App\Service\Onboarding\OnboardingSandboxService;
 use App\Service\Onboarding\OnboardingSandboxVisibility;
 use App\Service\MaterialWizardSupplierService;
+use App\Service\Security\DepartmentAccessGuard;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -36,6 +37,7 @@ class AddressController extends AbstractController
         private ActivitySharedVenueService $activitySharedVenueService,
         private \App\Service\Onboarding\OnboardingSandboxService $onboardingSandbox,
         private GrossanlassStorageLagerplatzService $storageLagerplatz,
+        private DepartmentAccessGuard $departmentAccess,
     ) {}
 
     /**
@@ -54,6 +56,11 @@ class AddressController extends AbstractController
             return new JsonResponse(['error' => 'department_id ist erforderlich'], 400);
         }
         
+        $user = $this->getUser();
+        if ($denied = $this->departmentAccess->deny($user instanceof User ? $user : null, (string) $departmentId)) {
+            return $denied;
+        }
+
         $role = $this->resolveDepartmentRole((string) $departmentId);
         $includeDeleted = $request->query->get('include_deleted') === '1'
             && $this->canManageDeletedContacts($role);
@@ -147,7 +154,11 @@ class AddressController extends AbstractController
             return new JsonResponse(['error' => 'Adresse nicht gefunden'], 404);
         }
 
-        $this->assertCanViewContact($address);
+        try {
+            $this->assertCanViewContact($address);
+        } catch (AccessDeniedHttpException $e) {
+            return new JsonResponse(['error' => $e->getMessage()], 403);
+        }
         if ($address->isDeleted() && !$this->canManageDeletedContacts($this->resolveDepartmentRole($address->getDepartmentId()))) {
             return new JsonResponse(['error' => 'Adresse nicht gefunden'], 404);
         }
@@ -560,9 +571,17 @@ class AddressController extends AbstractController
         return $membership ? strtolower(trim((string) $membership->getRole())) : null;
     }
 
+    /** Basissicht: nur ausgewählte Kontakttypen (Mitglied, Leiter 1–3, Helfer). */
     private function isUserContactReader(?string $role): bool
     {
-        return $role !== null && in_array($role, ['u', 'user'], true);
+        return in_array($role, DepartmentPermissionMatrix::BASIC_MEMBER_ROLES, true);
+    }
+
+    /** Kontakte schreiben nur Mitglieder des Departments; eine Verwaltungszuständigkeit allein genügt nicht. */
+    private function requireMemberRole(string $departmentId): string
+    {
+        return $this->resolveDepartmentRole($departmentId)
+            ?? throw new AccessDeniedHttpException('Kein Zugriff auf dieses Department');
     }
 
     private function currentProfileId(): ?string
@@ -595,7 +614,7 @@ class AddressController extends AbstractController
 
     private function assertCanCreateContact(string $departmentId, string $type): void
     {
-        $role = $this->resolveDepartmentRole($departmentId);
+        $role = $this->requireMemberRole($departmentId);
         if ($this->isUserContactReader($role) && !in_array($type, self::USER_CONTACT_CREATE_TYPES, true)) {
             throw new AccessDeniedHttpException('Nur Treffpunkt und Eventstandort dürfen angelegt werden');
         }
@@ -620,7 +639,7 @@ class AddressController extends AbstractController
                 return;
             }
         }
-        $role = $this->resolveDepartmentRole($address->getDepartmentId());
+        $role = $this->requireMemberRole($address->getDepartmentId());
         if ($this->isUserContactReader($role) && !in_array($address->getType(), self::USER_CONTACT_CREATE_TYPES, true)) {
             throw new AccessDeniedHttpException('Keine Berechtigung zum Bearbeiten dieses Kontakts');
         }
@@ -644,6 +663,10 @@ class AddressController extends AbstractController
 
                 return;
             }
+        }
+        $user = $this->getUser();
+        if (!$this->departmentAccess->canAccess($user instanceof User ? $user : null, $address->getDepartmentId())) {
+            throw new AccessDeniedHttpException('Kein Zugriff auf dieses Department');
         }
         $role = $this->resolveDepartmentRole($address->getDepartmentId());
         if ($this->isUserContactReader($role) && !in_array($address->getType(), self::USER_CONTACT_VIEW_TYPES, true)) {

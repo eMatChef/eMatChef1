@@ -62,6 +62,12 @@ describe('useScanShowMaterial', () => {
     expect(m.material).toHaveBeenCalledWith(router, DEPT, 'm2', 'b2')
   })
 
+  it('opens the article without a batch when several of its batches carry the EAN', async () => {
+    m.resolveScanInput.mockResolvedValue({ kind: 'material', material: { id: 'm2', name: 'Batterien' } })
+    await setup().handleScan('7612345678900')
+    expect(m.material).toHaveBeenCalledWith(router, DEPT, 'm2')
+  })
+
   it('opens activities and workshop tickets', async () => {
     m.resolveScanInput.mockResolvedValue(qr('activity', { activity_id: 'a1' }, { kind: 'activity' }))
     await setup().handleScan('C')

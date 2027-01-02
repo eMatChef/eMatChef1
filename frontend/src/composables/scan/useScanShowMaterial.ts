@@ -64,6 +64,9 @@ export function useScanShowMaterial(deps: {
       case 'material_code':
         navigateToAppMaterialDetail(router, departmentId, result.lookup.material.id, result.lookup.batch.id)
         return
+      case 'material':
+        navigateToAppMaterialDetail(router, departmentId, result.material.id)
+        return
       case 'material_code_ambiguous':
         deps.setSearchText(text)
         return

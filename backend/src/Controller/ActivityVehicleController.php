@@ -72,7 +72,7 @@ class ActivityVehicleController extends AbstractController
 
         if ($vehicleId !== '') {
             $vehicle = $this->entityManager->getRepository(DepartmentVehicle::class)->find($vehicleId);
-            if (!$vehicle || !$vehicle->getIsActive()) {
+            if (!$vehicle || !$vehicle->getIsActive() || !$this->activityAccess->canUserUseVehicleInActivity($user, $activity, $vehicle)) {
                 return new JsonResponse(['error' => 'Fahrzeug nicht gefunden'], 404);
             }
         } else {
@@ -145,6 +145,9 @@ class ActivityVehicleController extends AbstractController
 
         $data = json_decode($request->getContent(), true) ?? [];
         $vehicle = $assignment->getVehicle();
+        if (\is_array($data['vehicle'] ?? null) && !$this->activityAccess->canUserUseVehicleInActivity($user, $activity, $vehicle)) {
+            return new JsonResponse(['error' => 'Stammdaten ändert nur das Department, dem das Fahrzeug gehört.'], 403);
+        }
         $before = $this->logState($assignment);
 
         if (array_key_exists('notes', $data)) {

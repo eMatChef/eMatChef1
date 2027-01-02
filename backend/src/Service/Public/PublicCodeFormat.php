@@ -21,6 +21,14 @@ final class PublicCodeFormat
 
     private const BLOCK = 9;
     private const MODULUS = 31;
+    /** Scanner-Vorspann (z. B. AIM-Kennung «]C1»): höchstens drei Zeichen. */
+    private const BARE = '/^(.{0,3}?)([0-9A-HJKMNP-TV-X]{9})-?([0-9A-HJKMNP-TV-X]{9})$/i';
+    /**
+     * Adresse auf einem eMatChef-Host mit dem Code am Ende des Pfads, danach höchstens Abfrage oder Anker. Die Trennzeichen
+     * sind offen, weil ein Scanner mit US-Layout auf einer CH-Tastatur «:» als «é», «/» als «-», «?» als «_» und «-» als «'» schreibt.
+     */
+    private const URL = '~^(?:.{0,3}?https?[^a-z0-9.]{1,8})?(?:[a-z0-9\'-]+\.)*(?:ematchef\.(?:ch|test)|localhost)(?:[^a-z0-9.]{1,2}\d{2,5})?'
+        . '[/-](?:[a-z0-9/-]*[/-])?([0-9A-HJKMNP-TV-X]{9})-?([0-9A-HJKMNP-TV-X]{9})[/.-]?(?:[?#_*].*)?$~i';
     /** Inverses von 9 modulo 31 (9 × 7 = 63 ≡ 1). */
     private const INVERSE_LAST_WEIGHT = 7;
 
@@ -54,17 +62,31 @@ final class PublicCodeFormat
     }
 
     /**
-     * Gross-/Kleinschreibung egal, Leerzeichen und Bindestriche entfernt; erkennt den
-     * Code als letzte 18 Zeichen am Ende der Eingabe, unabhängig vom Rest der URL.
+     * Erkennt nur den genauen Code (Gross-/Kleinschreibung und Leerzeichen egal, Bindestrich in der Mitte erlaubt), denselben
+     * mit Scanner-Vorspann und eine Adresse auf einem eMatChef-Host. Fremde Barcodes und Adressen ergeben null.
      */
     public static function normalize(string $input): ?string
     {
-        $clean = rtrim(strtoupper((string) preg_replace('/[\s-]+/', '', $input)), '/?#.');
-        if (preg_match('/([0-9A-HJKMNP-TV-X]{18})$/', $clean, $m) !== 1) {
-            return null;
+        $clean = (string) preg_replace('/\s+/', '', $input);
+        if (preg_match(self::BARE, $clean, $m) === 1) {
+            $code = strtoupper($m[2] . $m[3]);
+
+            // Mit Vorspann nur bei stimmenden Prüfzeichen: sonst gälte jeder Versandcode mit 19 bis 21 Zeichen als Tippfehler.
+            return $m[1] === '' || (self::isValid($code) && !ctype_digit($code)) ? $code : null;
         }
 
-        return $m[1];
+        return preg_match(self::URL, $clean, $m) === 1 ? strtoupper($m[1] . $m[2]) : null;
+    }
+
+    /**
+     * Sicher ein eMatChef-Code. Reine Ziffernfolgen zählen nicht dazu: 18 Ziffern sind ein Versandcode (SSCC), dessen
+     * Ziffern zufällig zu den Prüfzeichen passen können; erzeugte Codes bestehen praktisch nie nur aus Ziffern.
+     */
+    public static function isOwnCode(string $input): bool
+    {
+        $code = self::normalize($input);
+
+        return $code !== null && self::isValid($code) && !ctype_digit($code);
     }
 
     public static function isValid(string $code): bool
