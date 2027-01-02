@@ -525,6 +525,12 @@ export async function getMaterial(id: string): Promise<Material> {
   return response.data
 }
 
+/** Inhaltsliste einer Kombo als A4-PDF */
+export async function fetchComboContentListPdf(materialId: string): Promise<Blob> {
+  const { data } = await apiClient.get<Blob>(`/api/materials/${materialId}/content-list-pdf`, { responseType: 'blob' })
+  return data
+}
+
 /**
  * Erstellt ein neues Material
  */

@@ -13,7 +13,7 @@ Etiketten und A4-Blätter für Material, Aktivitäten, Werkstatt und Lagerorte. 
 | Art | Zweck | Inhalt | Stand |
 | --- | --- | --- | --- |
 | Etikette | aufkleben und scannen | QR, Bezeichnung, Code | `IMPLEMENTIERT` (Einschränkungen unten) |
-| Blatt A4 | mitnehmen, abhaken, ablegen | Inhalt des Eintrags und QR | `IMPLEMENTIERT` für Aktivität und Werkstatt, Inhaltsliste der Kombo offen |
+| Blatt A4 | mitnehmen, abhaken, ablegen | Inhalt des Eintrags und QR | `IMPLEMENTIERT` für Aktivität, Werkstatt und Inhaltsliste der Kombo |
 
 ## Ist
 
@@ -23,6 +23,7 @@ Etiketten und A4-Blätter für Material, Aktivitäten, Werkstatt und Lagerorte. 
 - `IMPLEMENTIERT` (2026-12-30) Druckdialog `PrintJobDialog.vue`: Papier, Bogen oder Etikettenband als Karten, bei Endlosband die Länge, Startzelle auf dem Bogen, Vorschau wie im Druck. Ohne eigenes Design gilt ein Startlayout nur für den Auftrag.
 - `IMPLEMENTIERT` (2026-12-30) Stile Kiste, Regal/Gestell, Material gross und Material klein (`labelStyles.ts`), dazu die bisherige Darstellung. Bezeichnung, Zusatzzeile, Schriftgrösse, fett und Ausrichtung gelten je Auftrag und ändern den Eintrag nicht. Die Schrift füllt das Feld (`fitText.ts`), das gilt auch für früher gespeicherte Designs. QR mit Fehlerkorrektur H und Hinweis unter 20 mm.
 - `IMPLEMENTIERT` (2026-12-30) A4-Blätter Packliste (`ActivityPackListPdf`) und Auftragsblatt (`WorkshopTicketPdf`), siehe [10](./10_PDF-Erzeugung.md). Test: `PrintSheetsIntegrationTest`.
+- `IMPLEMENTIERT` (2027-01-01) Inhaltsliste der Kombo (`ComboContentListPdf`, `GET /api/materials/{id}/content-list-pdf`): Name, Typ, Department, Lagerort, alle Teile mit Menge und Kästchen «kontrolliert»; bei virtuellen Kombos zusätzlich die Optionen. QR oben rechts nur, wenn die physische Kombo schon einen eigenen Code hat (verknüpfte Kiste oder eigene Charge). Virtuelle Kombos und Kombos ohne Code bleiben ohne QR; der Druck erzeugt keinen Code. Knopf «Inhaltsliste drucken» in der Materialdetailansicht. Test: `ComboContentListIntegrationTest`.
 - `IMPLEMENTIERT` QR-Etiketten für Chargen, physische Kombos (über die verknüpfte Kiste), Aktivitäten, Werkstatt-Tickets und Lagerorte. Aktivität und Werkstatt-Ticket werden einzeln aus der Detailansicht gedruckt.
 - `IMPLEMENTIERT` Der Druckkorb (`PrintTaskItem`, `PrintTaskController`) sammelt Etiketten aus allen Bereichen. Schreiben braucht `material.manage`. Nach dem Drucken fragt die App «Hat es geklappt?» und nimmt die Einträge erst bei Ja heraus.
 - `IMPLEMENTIERT` PDF-Export für Material- und Lager-QR in einem festen Raster 3 × 4 auf A4 (`MaterialQrPdfService`), unabhängig vom gewählten Drucker.
@@ -38,7 +39,7 @@ Etiketten und A4-Blätter für Material, Aktivitäten, Werkstatt und Lagerorte. 
 
 ## Entscheide zum Umbau
 
-`ENTSCHIEDEN` (Entscheid PO, 2026-12-29). Gebaut ist, was oben unter «Ist» steht. Offen sind Sammeldruck (#581), Inhaltsliste der Kombo (#582), restlicher Layouteditor (#583) und Druckprogramm (#584).
+`ENTSCHIEDEN` (Entscheid PO, 2026-12-29). Gebaut ist, was oben unter «Ist» steht. Offen sind Sammeldruck (#581), restlicher Layouteditor (#583) und Druckprogramm (#584).
 
 ### Druckweg
 
@@ -68,7 +69,7 @@ Fest gestaltet, nicht im Layouteditor, ohne Preise, mit QR oben rechts, über de
 | --- | --- |
 | Packliste der Aktivität | Name, Typ, Datum von/bis, Ort, verantwortliche Person, Department; Material mit Menge, Lagerort und Kästchen «gepackt» und «zurück»; Notizen, Druckdatum, Seitenzahl. Umstellbar: Sortierung nach Lagerort (Standard) oder Kategorie, Kisten und Kombos mit Teilen (Standard) oder als eine Zeile, Unterschriften an (Standard) oder aus |
 | Auftragsblatt der Werkstatt | Titel, Status, Priorität, Erstelldatum; Material mit Charge oder Seriennummer, Lagerort und Menge; Schaden mit bis zu zwei Fotos; Checkliste; leere Felder für erledigte Arbeiten, Ersatzteile, Datum und Unterschrift |
-| Inhaltsliste der Kombo | Name, alle Teile mit Menge, Kästchen zum Kontrollieren |
+| Inhaltsliste der Kombo | Name, alle Teile mit Menge, Kästchen zum Kontrollieren; QR nur mit eigenem Code der Kombo |
 
 ### Sammlungen und Druckkorb
 

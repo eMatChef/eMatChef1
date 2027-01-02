@@ -39,6 +39,7 @@ Gemeinsamer Dienst für PDF-Ausgaben von Department und Grossanlass.
   - Recht: dieselbe Leseprüfung wie die Detailansicht, vor dem Erzeugen (nicht `PdfReportService`, weil der nur Department-Rechte kennt). Ein fehlender QR-Code entsteht nur mit dem Recht für öffentliche Codes, sonst bleibt das Blatt ohne QR.
   - Grenze: rund 500 Zeilen je Packliste beim Speicherlimit von 128 MB (gemessen: 300 Zeilen 72 MB, 600 Zeilen 132 MB).
   - Tests: `tests/Integration/PrintSheetsIntegrationTest.php`, `ActivityPackListPrintDialog.spec.ts`.
+- `IMPLEMENTIERT` (2027-01-01) **Inhaltsliste der Kombo** (`Service/Print/ComboContentListPdf`, `GET /api/materials/{id}/content-list-pdf`, `PdfTarget::Print`). Physische und virtuelle Kombos; Teile mit Menge und Kästchen, bei virtuellen Kombos zusätzlich Optionen. QR nur mit vorhandenem eigenem Code, ohne Code-Erzeugung beim Druck. Recht: Department-Mitgliedschaft wie die Materialansicht, vor dem Erzeugen. Test: `tests/Integration/ComboContentListIntegrationTest.php`.
 - `GEPLANT` Druckkorb und QR-Etiketten laufen bereits über denselben `PdfRenderer`; der Umbau der Etiketten steht in 14 (Drucken).
 
 ## Offen
