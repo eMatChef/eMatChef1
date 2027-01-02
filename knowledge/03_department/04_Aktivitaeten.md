@@ -20,6 +20,9 @@ Aktivitäten (Anlass, Lager, Ausleihe) mit Materialpipeline im normalen Departme
 ## Fachliche Regeln
 
 - `IMPLEMENTIERT` Übergänge und Rechte stehen in `Activity::STATUS_TRANSITIONS` und `TRANSITION_PERMISSIONS`: Einreichen Ersteller, Gruppenleiter, `dc`, `mw`; Bestätigen `mw`, `dc`, Gruppenleiter, Admin; Packen, Gepackt, Einlagern `mw` und Admin; Am Anlass und Rückgabe `mw`, Ersteller, Gruppenmitglied.
+- `IMPLEMENTIERT` Beim Anlegen und Ändern einer Aktivität setzt die API nur «Entwurf» und «eingereicht» (gleiche Rechte wie beim Einreichen); alle anderen Übergänge laufen über `PATCH /api/activities/{id}/status`. Mögliche Übergänge liest nur, wer die Aktivität sehen darf.
+- `IMPLEMENTIERT` Mängelmeldungen erledigen `mw` und `dc` des Gastgebers oder eines angenommenen Gast-Departments (`ActivityAccessService::canUserResolveActivityIssues`). Fahrzeuge stammen vom Gastgeber oder aus einem angenommenen Gast-Department, in dem der Benutzer Mitglied ist; nur dann ändert er auch ihre Stammdaten (`canUserUseVehicleInActivity`).
+- `IMPLEMENTIERT` Die Stückliste einer Kombo lesen Mitglieder ihres Departments und wer sie in einer gemeinsamen Aktivität sieht; J+S-Material ist für alle lesbar. Test dieser Regeln: `ActivityAccessRulesIntegrationTest`.
 - `IMPLEMENTIERT` Das Material hat eine eigene Pipeline je Menge: bestellt → gepackt → Transport → am Anlass → retour → eingelagert (`docs/activities/material-pipeline.md`).
 - `IMPLEMENTIERT` Packen mit Kisten, Kistenprüfung, Scan, «nass/trocknen» (`ActivityWetDryingService`), Mängelmeldungen mit Fotos, Überschussmeldungen und Nachschubwünsche.
 - `IMPLEMENTIERT` J+S-Leihmaterial nur für `camp` und `event`: digitales Bestellformular mit Dotationsregeln, Check in der Packliste, Mail an den Coach (`docs/activities/js-material/README.md`, `ActivityJsOrderController`, `JsOrderCoachMailService`).
