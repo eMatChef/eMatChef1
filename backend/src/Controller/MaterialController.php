@@ -7,6 +7,7 @@ use App\Entity\MaterialMovement;
 use App\Service\Label\LabelOverviewService;
 use App\Service\Log\LogService;
 use App\Security\Permission\DepartmentPermission;
+use App\Service\ActivityAccessService;
 use App\Service\BatchStorageMoveService;
 use App\Service\Material\MaterialStockService;
 use App\Service\Material\StorageTarget;
@@ -71,6 +72,7 @@ class MaterialController extends AbstractController
         private PublicCodeBlockService $publicCodeBlocks,
         private LabelOverviewService $labelOverview,
         private StorageSetupGuard $storageSetup,
+        private ActivityAccessService $activityAccess,
     ) {}
 
     /**
@@ -3372,6 +3374,14 @@ class MaterialController extends AbstractController
         if (!$material) {
             return new JsonResponse(['error' => 'Material nicht gefunden'], 404);
         }
+        // J+S-Material ist für alle lesbar; fremdes Material nur über eine gemeinsame Aktivität
+        $accessCheck = $material->getIsJsMaterial() ? true : $this->assertDepartmentAccess($material->getDepartmentId());
+        $user = $this->getUser();
+        if ($accessCheck instanceof JsonResponse
+            && !($user instanceof User && $this->activityAccess->canUserViewMaterialViaSharedActivity($user, $id))
+        ) {
+            return $accessCheck;
+        }
 
         $components = $this->entityManager->getRepository(MaterialComboComponent::class)
             ->createQueryBuilder('cc')
@@ -3525,6 +3535,10 @@ class MaterialController extends AbstractController
         $material = $this->entityManager->getRepository(MaterialItem::class)->find($id);
         if (!$material) {
             return new JsonResponse(['error' => 'Material nicht gefunden'], 404);
+        }
+        $accessCheck = $this->assertDepartmentAccess($material->getDepartmentId());
+        if ($accessCheck instanceof JsonResponse) {
+            return $accessCheck;
         }
 
         $components = $this->entityManager->getRepository(MaterialComboComponent::class)
