@@ -26,7 +26,7 @@
 
 `IMPLEMENTIERT` Die Firewall `/api/auth/microsoft` bedient nur den Outlook-Callback des Grossanlass-Postfachs (`Controller/GrossanlassOutlookOAuthCallbackController.php`, Route `/api/auth/microsoft/outlook/callback`); ein Microsoft-**Login** wurde im Code nicht gefunden (`docs/ARCHITECTURE.md` nennt ihn, Widerspruch: Code gilt). Analog dient Gmail dem GA-Postfach (`GrossanlassGmailOAuthCallbackController`).
 
-Frontend-Seite: Sitzung über `authStore.loadUserSessionFromCookie()` (`GET /api/auth/session`), Router lädt sie bei `requiresAuth`. `frontend/src/utils/authStorage.ts` entfernt Altlasten (`auth_token`, `refresh_token` …) aus `localStorage`; erlaubt bleiben UI-Präferenzen (`active_department_id`, `active_context`, `session_last_activity_at`).
+Frontend-Seite: Sitzung über `authStore.loadUserSessionFromCookie()` (`GET /api/auth/session`), Router lädt sie bei `requiresAuth`. `frontend/src/utils/authStorage.ts` entfernt Altlasten (`auth_token`, `refresh_token` …) aus `localStorage`; erlaubt bleiben UI-Präferenzen (`active_department_id`, `active_context`, `session_last_activity_at`, `last_login_method` in `frontend/src/utils/lastLoginMethodPreference.ts` — nur maskierte E-Mail, Anmeldeart und Zeitpunkt, geräteübergreifend nach Logout, nicht auf `devices.`).
 
 ## Rollenmodell
 

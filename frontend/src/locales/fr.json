@@ -776,6 +776,12 @@
     "loginWithEmatchef": "Se connecter avec eMatChef",
     "passkeyLogin": "Se connecter avec une clé d’accès",
     "passkeyLoginFailed": "La connexion avec la clé d’accès a échoué.",
+    "lastUsed": {
+      "badge": "Dernière utilisation",
+      "forgetOnDevice": "Oublier sur cet appareil",
+      "methodPassword": "E-mail et mot de passe",
+      "aria": "Dernière connexion avec {method} en tant que {email}"
+    },
     "orWith": "ou avec",
     "socialGoogle": "Google",
     "socialMicrosoft": "Microsoft",

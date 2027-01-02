@@ -40,6 +40,7 @@ import { shouldProbeUserSession, shouldSkipLoginRedirect, loginRedirectUrl } fro
 import { isStaleChunkError, reloadForStaleChunk } from './utils/staleChunkReload'
 import { applyCrossSubdomainLogoutSync } from './utils/authCrossOrigin'
 import { purgeLegacyAuthSecrets } from './utils/authStorage'
+import { commitPendingLoginMethod } from './utils/lastLoginMethodPreference'
 import { i18n, setLocale } from './i18n'
 import { loadHelpTextEdits } from './composables/useHelpTextEdits'
 import vuetify from './plugins/vuetify'
@@ -121,6 +122,9 @@ async function bootstrapUserSession(): Promise<void> {
 
   try {
     await authStore.loadUserSessionFromCookie()
+    if (authStore.isLoggedIn) {
+      commitPendingLoginMethod(authStore.profile?.email)
+    }
   } catch {
     authStore.clearAuthState()
   }

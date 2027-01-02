@@ -23,8 +23,8 @@ describe('help sections', () => {
       { file: 'detail', key: 'pages.guides.neueSeite.title', value: 'Neu', accepted: [''] },
       { file: 'detail', key: 'pages.guides.externeAusleihe.title', value: '', accepted: [helpDe.pages.guides.externeAusleihe.title] },
     ])
-    expect(docsPageIds('guides')).toEqual(['aktivitaetAnlegen', 'neueSeite'])
+    expect(docsPageIds('guides')).toEqual(['aktivitaetAnlegen', 'anmeldung', 'neueSeite'])
     applyHelpTextEdits([])
-    expect(docsPageIds('guides')).toEqual(['aktivitaetAnlegen', 'externeAusleihe'])
+    expect(docsPageIds('guides')).toEqual(['aktivitaetAnlegen', 'externeAusleihe', 'anmeldung'])
   })
 })

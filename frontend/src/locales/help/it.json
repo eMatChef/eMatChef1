@@ -22,6 +22,11 @@
         "title": "Prestito esterno",
         "description": "Come creare un prestito esterno in eMatChef.",
         "body": "Un **prestito esterno** è un’attività per clienti fuori dalla propria sezione — con richiesta, controllo e spesso una fattura.\n\n## In breve\n\n1. Scegliere la sezione nell’app.\n2. Creare una nuova attività di tipo prestito esterno / noleggio.\n3. Inserire le date e la richiesta di materiale.\n4. Inviare così la gestione materiale può controllare e preparare.\n\nIl tour nell’app mostra i pulsanti della versione attuale. Completa questa pagina quando il flusso è stabile.\n\n## Vedi anche\n\n- [Creare un’attività](./aktivitaet-anlegen)\n- [Tour e guida](./tours-und-hilfe)"
+      },
+      "anmeldung": {
+        "title": "Accesso a eMatChef",
+        "description": "E-mail e password, MiData, Google, passkey e l’indicazione « Usato di recente » nella pagina di accesso.",
+        "body": "Nella pagina di accesso di eMatChef accedi con **e-mail e password**, **MiData**, **Google** o una **passkey**, a seconda di cosa offre il server.\n\n## Usato di recente\n\nSe questo browser ha già effettuato l’accesso con successo, in alto compare logo, metodo e **e-mail mascherata** (es. `m•••@gmail.com`) con **Usato di recente**. Un clic avvia di nuovo lo stesso metodo (per e-mail e password il focus va al campo e-mail). Sotto restano tutte le altre opzioni.\n\nLa voce è salvata solo in questo browser (`localStorage`), non sul server, e resta dopo la disconnessione. Scade dopo 90 giorni senza accesso. **Dimentica su questo dispositivo** la rimuove. Sui dispositivi di magazzino (`devices.`) non si salva nulla.\n\nIl salvataggio avviene solo dopo un accesso **riuscito** (con l’autenticazione a due fattori, dopo il secondo passo). Non vengono memorizzati e-mail completa, password o token.\n\n## Vedi anche\n\n- Profilo → Accesso (password, account collegati, passkey)\n- [Tour e guida](./tours-und-hilfe)"
       }
     },
     "dev": {

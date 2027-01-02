@@ -26,6 +26,11 @@
         "title": "External loan",
         "description": "How to create an external loan in eMatChef.",
         "body": "An **external loan** is an activity for customers outside your own department — with a request, a check, and often an invoice.\n\n## Short version\n\n1. Choose the department in the app.\n2. Create a new activity of type external loan / rental.\n3. Enter dates and the material request.\n4. Submit so materials management can check and pack.\n\nThe in-app tour shows the buttons in the current version. Expand this page once the flow is settled.\n\n## See also\n\n- [Create an activity](./aktivitaet-anlegen)\n- [Tours and help](./tours-und-hilfe)"
+      },
+      "anmeldung": {
+        "title": "Signing in to eMatChef",
+        "description": "Email and password, MiData, Google, passkey, and the “Last used” hint on the login page.",
+        "body": "On the eMatChef login page you sign in with **email and password**, **MiData**, **Google** or a **passkey** — depending on what the server offers.\n\n## Last used\n\nIf this browser has signed in successfully before, a row at the top shows the logo, sign-in method and a **masked email** (e.g. `m•••@gmail.com`) plus **Last used**. A click starts the same method again (for email and password the focus jumps to the email field). All other options stay visible below.\n\nThe entry is stored only in this browser (`localStorage`), not on the server, and remains after sign-out. It expires after 90 days without signing in. Use **Forget on this device** to remove it. Nothing is stored on warehouse devices (`devices.`).\n\nSaving happens only after a **successful** sign-in (with two-factor authentication, after the second step). No full email, password or token is stored.\n\n## See also\n\n- Profile → Sign-in (password, linked accounts, passkeys)\n- [Tours and help](./tours-und-hilfe)"
       }
     },
     "dev": {
