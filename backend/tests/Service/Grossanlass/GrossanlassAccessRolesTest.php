@@ -206,6 +206,7 @@ class GrossanlassAccessRolesTest extends TestCase
             'canSeeMailSettings' => [fn (string $r) => GrossanlassAccessRoles::canSeeMailSettings($r), [...$mailbox, 'dc']],
             'canOperateAusgabe' => [fn (string $r) => GrossanlassAccessRoles::canOperateAusgabe($r), ['mw', 'cmw']],
             'canVerifyDriveCard' => [fn (string $r) => GrossanlassAccessRoles::canVerifyDriveCard($r), ['mw', 'cmw', 'lw', 'clw', 'dc', 'hv', 'subhv']],
+            'canSeeDriveDetails' => [fn (string $r) => GrossanlassAccessRoles::canSeeDriveDetails($r), ['mw', 'cmw', 'lw', 'clw', 'dc']],
             'canManageDeskShift' => [fn (string $r) => GrossanlassAccessRoles::canManageDeskShift($r), ['mw', 'cmw', 'lw', 'clw']],
             'isBereichsleitung' => [fn (string $r) => GrossanlassAccessRoles::isBereichsleitung($r), ['bl']],
         ];

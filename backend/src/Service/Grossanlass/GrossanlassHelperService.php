@@ -59,7 +59,7 @@ class GrossanlassHelperService
         $membership = $this->entityManager->getRepository(GroupMembership::class)
             ->findOneBy(['userId' => $user->getId(), 'groupId' => $group->getId()]);
         $role = $membership instanceof GroupMembership ? $membership->getRoleLabel() : 'Mitglied';
-        $card = $this->cards->upsertForMember($department, $user, $group->getName(), $role, $mayDrive);
+        $card = $this->cards->upsertForMember($department, $actor, $user, $group->getName(), $role, $mayDrive);
 
         return [
             'created_user' => $createdUser,

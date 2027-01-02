@@ -17,6 +17,9 @@ use App\Service\DepartmentRoleLabelService;
 
 class GrossanlassUserCardService
 {
+    /** Felder von `updateCard`, die den Führerausweis betreffen; ändern darf nur, wer die Angaben sieht. */
+    private const DRIVE_FIELDS = ['drive_classes', 'verify_in_person', 'verify_document', 'revoke_verification', 'may_drive'];
+
     public function __construct(
         private EntityManagerInterface $entityManager,
         private GrossanlassAccessService $access,
@@ -29,14 +32,17 @@ class GrossanlassUserCardService
     }
 
     /**
+     * Angaben zum Führerausweis nur für Rollen mit `canSeeDriveDetails` und auf der eigenen Karte.
+     *
      * @return list<array<string, mixed>>
      */
-    public function listCards(Department $department): array
+    public function listCards(Department $department, User $viewer): array
     {
         $people = $this->collectMembers($department);
+        $seesDrive = $this->access->canSeeDriveDetails($viewer, $department);
         $cards = [];
         foreach ($people as $person) {
-            $cards[] = $this->serialize($this->ensureCard($department, $person['user']), $person);
+            $cards[] = $this->serialize($this->ensureCard($department, $person['user']), $person, $seesDrive || $person['user']->getId() === $viewer->getId());
         }
 
         $this->entityManager->flush();
@@ -51,6 +57,9 @@ class GrossanlassUserCardService
     {
         if (!$this->access->canVerifyDriveCard($actor, $department)) {
             throw new \RuntimeException('Keine Berechtigung für User-Karten');
+        }
+        if (array_intersect(self::DRIVE_FIELDS, array_keys($data)) !== [] && !$this->access->canSeeDriveDetails($actor, $department)) {
+            throw new \RuntimeException('Keine Berechtigung für Angaben zum Führerausweis');
         }
 
         $people = $this->collectMembers($department);
@@ -90,7 +99,7 @@ class GrossanlassUserCardService
         }
         $this->entityManager->flush();
 
-        return $this->serialize($card, $people[$userId]);
+        return $this->serialize($card, $people[$userId], $this->access->canSeeDriveDetails($actor, $department));
     }
 
     /**
@@ -98,8 +107,8 @@ class GrossanlassUserCardService
      */
     public function uploadDriveProof(Department $department, User $actor, string $userId, UploadedFile $file): array
     {
-        if (!$this->access->canVerifyDriveCard($actor, $department)) {
-            throw new \RuntimeException('Keine Berechtigung für User-Karten');
+        if (!$this->access->canSeeDriveDetails($actor, $department)) {
+            throw new \RuntimeException('Keine Berechtigung für Angaben zum Führerausweis');
         }
         $people = $this->collectMembers($department);
         if (!isset($people[$userId])) {
@@ -123,7 +132,7 @@ class GrossanlassUserCardService
         $this->refreshMayDrive($card);
         $this->entityManager->flush();
 
-        return $this->serialize($card, $people[$userId]);
+        return $this->serialize($card, $people[$userId], $this->access->canSeeDriveDetails($actor, $department));
     }
 
     /**
@@ -131,8 +140,8 @@ class GrossanlassUserCardService
      */
     public function deleteDriveProof(Department $department, User $actor, string $userId): array
     {
-        if (!$this->access->canVerifyDriveCard($actor, $department)) {
-            throw new \RuntimeException('Keine Berechtigung für User-Karten');
+        if (!$this->access->canSeeDriveDetails($actor, $department)) {
+            throw new \RuntimeException('Keine Berechtigung für Angaben zum Führerausweis');
         }
         $people = $this->collectMembers($department);
         if (!isset($people[$userId])) {
@@ -155,7 +164,7 @@ class GrossanlassUserCardService
         }
         $this->entityManager->flush();
 
-        return $this->serialize($card, $people[$userId]);
+        return $this->serialize($card, $people[$userId], $this->access->canSeeDriveDetails($actor, $department));
     }
 
     /**
@@ -168,7 +177,7 @@ class GrossanlassUserCardService
         }
 
         $now = $this->clock->now($department);
-        foreach ($this->listCards($department) as $row) {
+        foreach ($this->listCards($department, $actor) as $row) {
             if ($row['printed']) {
                 continue;
             }
@@ -182,13 +191,13 @@ class GrossanlassUserCardService
         }
         $this->entityManager->flush();
 
-        return $this->listCards($department);
+        return $this->listCards($department, $actor);
     }
 
     /**
      * @return array<string, mixed>
      */
-    public function upsertForMember(Department $department, User $user, string $ressortName, string $role, bool $mayDrive): array
+    public function upsertForMember(Department $department, User $actor, User $user, string $ressortName, string $role, bool $mayDrive): array
     {
         $card = $this->ensureCard($department, $user);
         if (!$mayDrive) {
@@ -201,7 +210,7 @@ class GrossanlassUserCardService
             'user' => $user,
             'ressort' => $ressortName,
             'role' => $role,
-        ]);
+        ], $this->access->canSeeDriveDetails($actor, $department));
     }
 
     private function confirmInPerson(DepartmentGrossanlassUserCard $card, User $actor): void
@@ -337,12 +346,12 @@ class GrossanlassUserCardService
      * @param array{user: User, ressort: string, role: string} $person
      * @return array<string, mixed>
      */
-    private function serialize(DepartmentGrossanlassUserCard $card, array $person): array
+    private function serialize(DepartmentGrossanlassUserCard $card, array $person, bool $withDriveDetails): array
     {
         $profile = $person['user']->getProfile();
         $filename = $card->getDriveDocumentFilename();
         $document = null;
-        if ($filename !== '') {
+        if ($withDriveDetails && $filename !== '') {
             $document = [
                 'filename' => $filename,
                 'original_name' => $card->getDriveDocumentOriginalName() ?: $filename,
@@ -365,14 +374,14 @@ class GrossanlassUserCardService
             'code' => $code,
             'qr_url' => $this->publicCodes->buildQrUrl($code),
             'may_drive' => $card->getMayDrive(),
-            'drive_classes' => $card->getDriveClasses(),
-            'drive_proof_kind' => $card->getDriveProofKind(),
-            'drive_verified' => $card->isDriveVerified(),
-            'drive_verified_at' => $card->getDriveVerifiedAt()?->format('c'),
-            'drive_verified_by_name' => $this->verifierName($card->getDriveVerifiedById()),
-            'drive_has_extra_regulation' => GrossanlassDriveCategories::hasExtraRegulation($card->getDriveClasses()),
+            'drive_classes' => $withDriveDetails ? $card->getDriveClasses() : [],
+            'drive_proof_kind' => $withDriveDetails ? $card->getDriveProofKind() : GrossanlassDriveCategories::PROOF_NONE,
+            'drive_verified' => $withDriveDetails && $card->isDriveVerified(),
+            'drive_verified_at' => $withDriveDetails ? $card->getDriveVerifiedAt()?->format('c') : null,
+            'drive_verified_by_name' => $withDriveDetails ? $this->verifierName($card->getDriveVerifiedById()) : null,
+            'drive_has_extra_regulation' => $withDriveDetails && GrossanlassDriveCategories::hasExtraRegulation($card->getDriveClasses()),
             'drive_document' => $document,
-            'profile_license' => $this->licenses->serialize($this->licenses->find($person['user'])),
+            'profile_license' => $withDriveDetails ? $this->licenses->serialize($this->licenses->find($person['user'])) : null,
             'printed' => $card->getCardPrintedAt() !== null,
             'printed_at' => $card->getCardPrintedAt()?->format('c'),
         ];

@@ -39,7 +39,7 @@ class GrossanlassUserCardController extends AbstractController
             return new JsonResponse(['error' => 'Kein Zugriff auf diese Abteilung'], 403);
         }
 
-        return new JsonResponse($this->cards->listCards($department));
+        return new JsonResponse($this->cards->listCards($department, $user));
     }
 
     #[Route('/print-missing', name: 'print_missing', methods: ['POST'])]

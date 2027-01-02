@@ -225,9 +225,7 @@ class MediaFileAccessService
             throw new \InvalidArgumentException('Datei nicht gefunden');
         }
         $this->grossanlassAccess->assertGrossanlassDepartment($department);
-        if (!$this->grossanlassAccess->canSeeAnlassOverview($user, $department)
-            && !$this->grossanlassAccess->canVerifyDriveCard($user, $department)
-        ) {
+        if (!$this->grossanlassAccess->canSeeDriveDetails($user, $department)) {
             throw new AccessDeniedHttpException('Kein Zugriff auf diese Datei');
         }
         $card = $this->entityManager->getRepository(DepartmentGrossanlassUserCard::class)->find([

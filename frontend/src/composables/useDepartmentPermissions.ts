@@ -56,6 +56,7 @@ export const GrossanlassPermission = {
   MAIL_SETTINGS_VIEW: 'ga.mail_settings.view',
   AUSGABE_OPERATE: 'ga.ausgabe.operate',
   DRIVE_CARD_VERIFY: 'ga.drive_card.verify',
+  DRIVE_DETAILS_VIEW: 'ga.drive_details.view',
   DESK_SHIFT_MANAGE: 'ga.desk_shift.manage',
   TRIP_RELEASE: 'ga.trip.release',
   CLOSURE_VIEW: 'ga.closure.view',

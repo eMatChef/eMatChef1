@@ -32,6 +32,7 @@ final class GrossanlassPermission
     public const MAIL_SETTINGS_VIEW = 'ga.mail_settings.view';
     public const AUSGABE_OPERATE = 'ga.ausgabe.operate';
     public const DRIVE_CARD_VERIFY = 'ga.drive_card.verify';
+    public const DRIVE_DETAILS_VIEW = 'ga.drive_details.view';
     public const DESK_SHIFT_MANAGE = 'ga.desk_shift.manage';
     public const TRIP_RELEASE = 'ga.trip.release';
     public const CLOSURE_VIEW = 'ga.closure.view';
@@ -66,6 +67,7 @@ final class GrossanlassPermission
             self::MAIL_SETTINGS_VIEW => GrossanlassAccessRoles::canSeeMailSettings(...),
             self::AUSGABE_OPERATE => GrossanlassAccessRoles::canOperateAusgabe(...),
             self::DRIVE_CARD_VERIFY => GrossanlassAccessRoles::canVerifyDriveCard(...),
+            self::DRIVE_DETAILS_VIEW => GrossanlassAccessRoles::canSeeDriveDetails(...),
             self::DESK_SHIFT_MANAGE => GrossanlassAccessRoles::canManageDeskShift(...),
             self::TRIP_RELEASE => GrossanlassAccessRoles::canReleaseTrip(...),
             self::CLOSURE_VIEW => GrossanlassAccessRoles::canSeeClosure(...),
