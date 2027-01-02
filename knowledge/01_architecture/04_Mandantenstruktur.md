@@ -59,4 +59,4 @@ Zugriffsprüfungen (Details: [07](./07_Sicherheit-und-Berechtigungen.md)):
 ## Offen
 
 - `UNKLAR` Vollständigkeit der Department-Prüfung über alle Controller (siehe oben).
-- `UNKLAR` Verhalten der Isolation bei Querverweisen (z. B. ID eines fremden Departments im Request-Body); nicht stichprobenartig getestet.
+- `IMPLEMENTIERT` Querverweise (IDs anderer Objekte im Request-Body) prüft `Service/Security/DepartmentReferenceGuard` bei Aktivitäten, Material, Kombos aus Vorlagen und Werkstatt: Das verknüpfte Objekt gehört zum Department, sonst 400. Bei Aktivitäten zählen Gastgeber und angenommene Gast-Departments (Gruppe nur vom Gastgeber), J+S-Material und globale Lieferantenadressen sind erlaubt, bereits gespeicherte Verknüpfungen bleiben speicherbar. Test: `DepartmentReferenceGuardIntegrationTest`. Andere Bereiche prüfen je Controller oder Service.

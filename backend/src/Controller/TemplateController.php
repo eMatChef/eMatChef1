@@ -23,6 +23,7 @@ use App\Entity\StorageRack;
 use App\Entity\StorageSlot;
 use App\Service\Material\MaterialStockService;
 use App\Service\Public\PublicCodeService;
+use App\Service\Security\DepartmentReferenceGuard;
 use App\Service\TemplateImportExportService;
 use App\Service\MaterialWizardSupplierService;
 use App\Entity\User;
@@ -46,6 +47,7 @@ class TemplateController extends AbstractController
         private MaterialStockService $stock,
         private StorageSetupGuard $storageSetup,
         private DepartmentAccessGuard $departmentAccess,
+        private DepartmentReferenceGuard $references,
     ) {}
 
     private function currentUser(): ?User
@@ -597,6 +599,15 @@ class TemplateController extends AbstractController
             return $denied;
         }
 
+        $denied = $this->references->denyForeign([$department->getId()], $data, [
+            'supplier_id' => DepartmentReferenceGuard::SUPPLIER,
+            'category_id' => DepartmentReferenceGuard::CATEGORY,
+            'storage_address_id' => DepartmentReferenceGuard::ADDRESS,
+        ]);
+        if ($denied !== null) {
+            return $denied;
+        }
+
         $acquiredOnStr = $data['purchase_date'] ?? date('Y-m-d');
         $acquiredOn = new \DateTime($acquiredOnStr);
         $year = $acquiredOn->format('Y');
@@ -820,6 +831,11 @@ class TemplateController extends AbstractController
                     // Bestehenden Batch verwenden (serialisiert)
                     $componentBatch = $this->entityManager->getRepository(MaterialBatch::class)
                         ->find($input['batch_id']);
+                    if ($componentBatch && $componentBatch->getMaterialItemId() !== $componentMaterial->getId()) {
+                        $this->entityManager->rollback();
+
+                        return new JsonResponse(['error' => sprintf('Komponente "%s": Batch ungültig', $compType)], 422);
+                    }
                     $qty = $componentBatch ? $componentBatch->getQty() : 1;
                 } elseif ($mode === 'existing' && !isset($input['batch_id'])) {
                     // Existing bulk: kein Batch nötig, nur Mengen-Verknüpfung
