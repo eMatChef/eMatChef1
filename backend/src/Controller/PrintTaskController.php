@@ -13,8 +13,10 @@ use App\Entity\PrintTaskItem;
 use App\Entity\PublicCode;
 use App\Entity\User;
 use App\Service\Log\LogService;
+use App\Service\Print\ListPrintResolverService;
 use App\Service\Print\MaterialQrExportCollector;
 use App\Service\Print\MaterialQrPdfService;
+use App\Service\Print\PrintLabelPermissionService;
 use Doctrine\ORM\EntityManagerInterface;
 use App\Service\Pdf\PdfResponseFactory;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -34,6 +36,8 @@ class PrintTaskController extends AbstractController
         private PdfResponseFactory $pdfResponses,
         private DepartmentPermissionChecker $permissions,
         private LogService $logService,
+        private PrintLabelPermissionService $printLabelPermissions,
+        private ListPrintResolverService $listPrintResolver,
     ) {}
 
     #[Route('', name: 'list', methods: ['GET'])]
@@ -74,8 +78,9 @@ class PrintTaskController extends AbstractController
         if ($urlCheck instanceof JsonResponse) {
             return $urlCheck;
         }
-        $accessCheck = $this->assertCanManageMaterial($departmentId);
+        $accessCheck = $this->assertCanWritePrintCart($departmentId, $entityType, $entityId);
         if ($accessCheck instanceof JsonResponse) return $accessCheck;
+        $printQuantity = $this->normalizePrintQuantity($data['print_quantity'] ?? 1);
 
         /** @var PrintTaskItem|null $existing */
         $existing = $this->entityManager->getRepository(PrintTaskItem::class)->findOneBy([
@@ -85,6 +90,9 @@ class PrintTaskController extends AbstractController
             'status' => 'pending',
         ]);
         if ($existing) {
+            $existing->setPrintQuantity($printQuantity);
+            $this->entityManager->flush();
+
             return new JsonResponse([
                 'created' => false,
                 'item' => $this->serializeItem($existing),
@@ -101,6 +109,7 @@ class PrintTaskController extends AbstractController
         $item->setPublicCode($publicCode !== '' ? $publicCode : null);
         $item->setPublicUrl($publicUrl);
         $item->setStatus('pending');
+        $item->setPrintQuantity($printQuantity);
         $this->entityManager->persist($item);
         $this->entityManager->flush();
 
@@ -108,6 +117,66 @@ class PrintTaskController extends AbstractController
             'created' => true,
             'item' => $this->serializeItem($item),
         ], 201);
+    }
+
+    #[Route('/label-rows', name: 'label_rows', methods: ['POST'])]
+    #[IsGranted('ROLE_USER')]
+    public function labelRows(Request $request): JsonResponse
+    {
+        $data = json_decode($request->getContent(), true) ?? [];
+        $departmentId = trim((string) ($data['department_id'] ?? ''));
+        $batchIds = $data['batch_ids'] ?? null;
+        if ($departmentId === '' || !is_array($batchIds)) {
+            return new JsonResponse(['error' => 'department_id und batch_ids[] sind erforderlich'], 400);
+        }
+        $accessCheck = $this->assertCanManageMaterial($departmentId);
+        if ($accessCheck instanceof JsonResponse) {
+            return $accessCheck;
+        }
+        $user = $this->getUser();
+        $actorUserId = $user instanceof User ? $user->getId() : null;
+        try {
+            $rows = $this->materialQrExportCollector->collectForBatchIds($departmentId, $batchIds, $actorUserId, true);
+        } catch (\Throwable $e) {
+            return new JsonResponse(['error' => 'QR-Codes konnten nicht gesammelt werden: ' . $e->getMessage()], 500);
+        }
+
+        return new JsonResponse([
+            'items' => array_map(static fn ($row) => [
+                'entity_type' => 'batch',
+                'entity_id' => $row->batchId,
+                'label' => trim($row->materialName . ($row->lineLabel !== '' ? ' · ' . $row->lineLabel : '')),
+                'public_code' => $row->publicCode !== '' ? $row->publicCode : null,
+                'public_url' => $row->publicUrl,
+            ], $rows),
+        ]);
+    }
+
+    #[Route('/list-resolve', name: 'list_resolve', methods: ['POST'])]
+    #[IsGranted('ROLE_USER')]
+    public function listResolve(Request $request): JsonResponse
+    {
+        $data = json_decode($request->getContent(), true) ?? [];
+        $departmentId = trim((string) ($data['department_id'] ?? ''));
+        $source = trim((string) ($data['source'] ?? ''));
+        $ids = $data['ids'] ?? null;
+        if ($departmentId === '' || $source === '' || !is_array($ids)) {
+            return new JsonResponse(['error' => 'department_id, source und ids[] sind erforderlich'], 400);
+        }
+        $accessCheck = $this->assertDepartmentAccess($departmentId);
+        if ($accessCheck instanceof JsonResponse) {
+            return $accessCheck;
+        }
+        $user = $this->getUser();
+
+        return new JsonResponse([
+            'items' => $this->listPrintResolver->resolve(
+                $departmentId,
+                $source,
+                $ids,
+                $user instanceof User ? $user : null,
+            ),
+        ]);
     }
 
     #[Route('/bulk', name: 'add_bulk', methods: ['POST'])]
@@ -120,9 +189,6 @@ class PrintTaskController extends AbstractController
         if ($departmentId === '' || !is_array($items)) {
             return new JsonResponse(['error' => 'department_id und items[] sind erforderlich'], 400);
         }
-        $accessCheck = $this->assertCanManageMaterial($departmentId);
-        if ($accessCheck instanceof JsonResponse) return $accessCheck;
-
         $created = 0;
         $skipped = 0;
         $resultItems = [];
@@ -139,6 +205,11 @@ class PrintTaskController extends AbstractController
             if ($this->assertValidPublicUrl($entityType, $publicUrl) instanceof JsonResponse) {
                 continue;
             }
+            $accessCheck = $this->assertCanWritePrintCart($departmentId, $entityType, $entityId);
+            if ($accessCheck instanceof JsonResponse) {
+                continue;
+            }
+            $printQuantity = $this->normalizePrintQuantity($row['print_quantity'] ?? 1);
 
             /** @var PrintTaskItem|null $existing */
             $existing = $this->entityManager->getRepository(PrintTaskItem::class)->findOneBy([
@@ -148,6 +219,7 @@ class PrintTaskController extends AbstractController
                 'status' => 'pending',
             ]);
             if ($existing) {
+                $existing->setPrintQuantity($printQuantity);
                 $skipped++;
                 $resultItems[] = $this->serializeItem($existing);
                 continue;
@@ -162,6 +234,7 @@ class PrintTaskController extends AbstractController
             $item->setPublicCode($publicCode !== '' ? $publicCode : null);
             $item->setPublicUrl($publicUrl);
             $item->setStatus('pending');
+            $item->setPrintQuantity($printQuantity);
             $this->entityManager->persist($item);
             $created++;
             $resultItems[] = $this->serializeItem($item);
@@ -176,6 +249,26 @@ class PrintTaskController extends AbstractController
         ], $created > 0 ? 201 : 200);
     }
 
+    #[Route('/items/{id}/quantity', name: 'update_quantity', methods: ['PATCH'])]
+    #[IsGranted('ROLE_USER')]
+    public function updateQuantity(string $id, Request $request): JsonResponse
+    {
+        /** @var PrintTaskItem|null $item */
+        $item = $this->entityManager->getRepository(PrintTaskItem::class)->find($id);
+        if (!$item) {
+            return new JsonResponse(['error' => 'Eintrag nicht gefunden'], 404);
+        }
+        $accessCheck = $this->assertCanWritePrintCart($item->getDepartmentId(), $item->getEntityType(), $item->getEntityId());
+        if ($accessCheck instanceof JsonResponse) {
+            return $accessCheck;
+        }
+        $data = json_decode($request->getContent(), true) ?? [];
+        $item->setPrintQuantity($this->normalizePrintQuantity($data['print_quantity'] ?? 1));
+        $this->entityManager->flush();
+
+        return new JsonResponse(['item' => $this->serializeItem($item)]);
+    }
+
     #[Route('/items/{id}/printed', name: 'mark_printed', methods: ['PATCH'])]
     #[IsGranted('ROLE_USER')]
     public function markPrinted(string $id): JsonResponse
@@ -183,7 +276,7 @@ class PrintTaskController extends AbstractController
         /** @var PrintTaskItem|null $item */
         $item = $this->entityManager->getRepository(PrintTaskItem::class)->find($id);
         if (!$item) return new JsonResponse(['error' => 'Eintrag nicht gefunden'], 404);
-        $accessCheck = $this->assertCanManageMaterial($item->getDepartmentId());
+        $accessCheck = $this->assertCanWritePrintCart($item->getDepartmentId(), $item->getEntityType(), $item->getEntityId());
         if ($accessCheck instanceof JsonResponse) return $accessCheck;
 
         if ($item->getStatus() !== 'printed') {
@@ -212,7 +305,7 @@ class PrintTaskController extends AbstractController
         /** @var PrintTaskItem|null $item */
         $item = $this->entityManager->getRepository(PrintTaskItem::class)->find($id);
         if (!$item) return new JsonResponse(['error' => 'Eintrag nicht gefunden'], 404);
-        $accessCheck = $this->assertCanManageMaterial($item->getDepartmentId());
+        $accessCheck = $this->assertCanWritePrintCart($item->getDepartmentId(), $item->getEntityType(), $item->getEntityId());
         if ($accessCheck instanceof JsonResponse) return $accessCheck;
 
         $this->entityManager->remove($item);
@@ -357,7 +450,15 @@ class PrintTaskController extends AbstractController
             'status' => $item->getStatus(),
             'created_at' => $item->getCreatedAt()->format('c'),
             'printed_at' => $item->getPrintedAt()?->format('c'),
+            'print_quantity' => $item->getPrintQuantity(),
         ];
+    }
+
+    private function normalizePrintQuantity(mixed $value): int
+    {
+        $qty = is_numeric($value) ? (int) $value : 1;
+
+        return max(1, min(999, $qty));
     }
 
     /**
@@ -377,7 +478,20 @@ class PrintTaskController extends AbstractController
         return true;
     }
 
-    /** Schreibende Endpunkte: im Department nur MW/DC (Recht `material.manage`). */
+    private function assertCanWritePrintCart(string $departmentId, string $entityType, string $entityId): true|JsonResponse
+    {
+        $user = $this->getUser();
+        if (!$user instanceof User) {
+            return new JsonResponse(['error' => 'Nicht authentifiziert'], 401);
+        }
+        if (!$this->printLabelPermissions->assertCanWritePrintCartItem($user, $departmentId, $entityType, $entityId)) {
+            return new JsonResponse(['error' => 'Keine Berechtigung fuer den Druckkorb'], 403);
+        }
+
+        return true;
+    }
+
+    /** Lesender PDF-Export und Korb leeren: weiterhin `material.manage`. */
     private function assertCanManageMaterial(string $departmentId): true|JsonResponse
     {
         $user = $this->getUser();

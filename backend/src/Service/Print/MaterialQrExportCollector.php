@@ -81,6 +81,94 @@ class MaterialQrExportCollector
      *
      * @return MaterialQrExportRow[]
      */
+    /**
+     * Je Material höchstens eine druckbare Zeile für Listen-Sammeldruck.
+     *
+     * @param list<string> $materialIds
+     *
+     * @return MaterialQrExportRow[]
+     */
+    public function collectPrimaryListRowsForMaterialIds(
+        string $departmentId,
+        array $materialIds,
+        ?string $actorUserId,
+        bool $ensureMissingCodes = true,
+    ): array {
+        $wanted = [];
+        foreach ($materialIds as $materialId) {
+            $id = trim((string) $materialId);
+            if ($id !== '') {
+                $wanted[$id] = true;
+            }
+        }
+        if ($wanted === []) {
+            return [];
+        }
+
+        if ($ensureMissingCodes) {
+            /** @var MaterialItem[] $toEnsure */
+            $toEnsure = $this->entityManager->getRepository(MaterialItem::class)
+                ->createQueryBuilder('m')
+                ->where('m.departmentId = :departmentId')
+                ->andWhere('m.id IN (:ids)')
+                ->andWhere('m.deletedAt IS NULL')
+                ->setParameter('departmentId', $departmentId)
+                ->setParameter('ids', array_keys($wanted))
+                ->getQuery()
+                ->getResult();
+            foreach ($toEnsure as $material) {
+                $this->ensurePublicCodesForMaterial($material, $actorUserId);
+            }
+            $this->entityManager->flush();
+        }
+
+        /** @var MaterialItem[] $materials */
+        $materials = $this->entityManager->getRepository(MaterialItem::class)
+            ->createQueryBuilder('m')
+            ->leftJoin('m.batches', 'b')
+            ->addSelect('b')
+            ->leftJoin('m.linkedContainerBatch', 'lb')
+            ->addSelect('lb')
+            ->where('m.departmentId = :departmentId')
+            ->andWhere('m.id IN (:ids)')
+            ->andWhere('m.deletedAt IS NULL')
+            ->andWhere('m.materialType != :virtualCombo')
+            ->setParameter('departmentId', $departmentId)
+            ->setParameter('ids', array_keys($wanted))
+            ->setParameter('virtualCombo', 'virtual_combo')
+            ->orderBy('m.name', 'ASC')
+            ->getQuery()
+            ->getResult();
+
+        $rows = [];
+        /** @var array<string, true> $seenRowKeys */
+        $seenRowKeys = [];
+        foreach ($materials as $material) {
+            if ($material->getMaterialType() === 'physical_combo' && $material->getLinkedContainerBatchId()) {
+                $linked = $material->getLinkedContainerBatch();
+                if ($linked !== null) {
+                    $before = count($rows);
+                    $this->appendBatchRow($rows, $seenRowKeys, $material, $linked);
+                    if (count($rows) > $before) {
+                        continue;
+                    }
+                }
+            }
+            foreach ($material->getBatches() as $batch) {
+                if ($batch->getStatus() !== 'active') {
+                    continue;
+                }
+                $before = count($rows);
+                $this->appendBatchRow($rows, $seenRowKeys, $material, $batch);
+                if (count($rows) > $before) {
+                    break;
+                }
+            }
+        }
+
+        return $rows;
+    }
+
     public function collectForBatchIds(
         string $departmentId,
         array $batchIds,

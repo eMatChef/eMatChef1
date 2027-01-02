@@ -96,7 +96,8 @@ Gedruckte URL für alle Typen: `{APP_PUBLIC_QR_URL}/{CODE}` (18 Zeichen, ohne Bi
 - **QR-Dialog im Bestand** (`PublicQrActionModal` mit `BatchLabelPanel`): Code im Druckbild, Etikett mit Datum soweit bekannt als reine Anzeige, «Etiketten für diesen Artikel bestellen» (eigenes Fenster `BatchLabelOrder`: Vorschau, Vorlage, Anzahl, Preis; Warenkorb des Departments, gleicher Code; darunter die neueste nicht stornierte Bestellung mit Datum, Anzahl und Stand) und «Selbst drucken». Bestellen nur mit `supplier_shop.use`.
 - **«Welches Etikett?»** im Material-Wizard (`components/material/LabelWishField.vue`): vorgedrucktes scannen, Druckkorb, Etiketten-Warenkorb, beides mit demselben Code («Selbst drucken und später bestellen», #594) oder keines. Die letzte Wahl je Art bleibt im Browser, Lebensmittel beginnen mit «Kein Etikett». Das Material wird zuerst gespeichert; ein Fehler beim Etikett wird nur gemeldet.
 - Rechte: `supplier_shop.use` für Auswahl, Herkunft, Warenkorb und Bestellung.
-- `NICHT GEBAUT`: Kopien im eigenen Druckkorb (#581), ZPL, Direktdruck, RFID.
+- `IMPLEMENTIERT` (#581): Kopien im Druckkorb (`print_quantity`) und Sammeldruck aus Listen.
+- `NICHT GEBAUT`: ZPL, Direktdruck, RFID.
 
 `IMPLEMENTIERT` (2026-12-29) Lager-Geräte: Ein freies Etikett auf der Startseite öffnet dort den Material-Wizard; siehe [12](./12_Geraete-und-Scannen.md#lager-geräte-devicesematchefch).
 

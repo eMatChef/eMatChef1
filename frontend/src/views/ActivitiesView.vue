@@ -23,6 +23,9 @@
       <template #title>{{ t('activities.title') }}</template>
       <template #subtitle>{{ t('activities.subtitle') }}</template>
       <template #actions>
+        <EButton variant="secondary" class="activities-list-select-btn" @click="toggleSelectionMode">
+          {{ selectionMode ? t('listPrint.doneSelect') : t('listPrint.selectMode') }}
+        </EButton>
         <EButton variant="primary" data-onboarding="activity-new" @click="openCreateActivityWizard">
           <v-icon icon="mdi-plus" start size="20" />
           {{ t('activities.create') }}
@@ -165,6 +168,8 @@
               :items="filteredActivities"
               :department-id="departmentId"
               :selected-id="selectedActivityId"
+              :selection-mode="selectionMode"
+              :selected-ids="selectedIds"
               :sort-field="sortField"
               :sort-dir="sortDir"
               :type-label="getTypeLabel"
@@ -179,6 +184,7 @@
               @open="openActivityDetail"
               @select="selectedActivityId = $event"
               @sort="onTableSort"
+              @update:selected-ids="selectedIds = $event"
             />
           </template>
           <template #mobile>
@@ -194,6 +200,18 @@
             />
           </template>
         </EResponsiveDataList>
+        <ListSelectionBar
+          v-if="selectionMode"
+          :count="selectedIds.length"
+          @print="printOpen = true"
+          @clear="selectedIds = []"
+        />
+        <ListBulkPrintDialog
+          v-model="printOpen"
+          :department-id="departmentId"
+          source="activity"
+          :ids="selectedIds"
+        />
         <div class="table-footer">
           <span>{{ t('activities.table.footer', { shown: filteredActivities.length, total: activities.length }) }}</span>
         </div>
@@ -236,6 +254,9 @@ import { useDetailTabsStore } from '@/stores/detailTabs'
 import { businessToday } from '@/stores/businessClock'
 import { useDepartmentLiveRefresh } from '@/composables/useDepartmentLiveRefresh'
 import { useListSearchQueryRoute } from '@/composables/useListSearchQueryRoute'
+import { useListSelection } from '@/composables/useListBulkPrint'
+import ListBulkPrintDialog from '@/components/print/ListBulkPrintDialog.vue'
+import ListSelectionBar from '@/components/print/ListSelectionBar.vue'
 import { activityStatusClass, activityStatusI18nKey } from '@/utils/activityStatus'
 import {
   ONBOARDING_TOUR_QUERY,
@@ -606,6 +627,10 @@ const filteredActivities = computed(() => {
     price: a.totalPrice ?? 0,
   }))
 })
+
+const { selectionMode, selectedIds, printOpen, toggleSelectionMode } = useListSelection(
+  () => filteredActivities.value.map((a) => a.id),
+)
 
 function getActivityGroupPathLines(activity: ActivityListItem): GroupPathLine[] {
   if (activity.type === 'external') return []

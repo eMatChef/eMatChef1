@@ -3,6 +3,14 @@
     <template #title>{{ t('workshop.title') }}</template>
     <template #subtitle>{{ workshopSubtitle }}</template>
     <template #actions>
+      <EButton
+        v-if="viewMode === 'table'"
+        variant="secondary"
+        class="workshop-list-select-btn"
+        @click="toggleSelectionMode"
+      >
+        {{ selectionMode ? t('listPrint.doneSelect') : t('listPrint.selectMode') }}
+      </EButton>
       <EButton v-if="canManageWorkshopQr" variant="secondary" @click="showRepairOrders = true">
         <v-icon icon="mdi-truck-delivery-outline" start size="20" />
         {{ t('repairOrders.title') }}
@@ -228,6 +236,14 @@
       <table class="workshop-table">
         <thead>
           <tr>
+            <th v-if="selectionMode" class="workshop-select-col">
+              <input
+                type="checkbox"
+                :checked="allTicketsSelected"
+                :aria-label="t('listPrint.selectMode')"
+                @change="toggleAllTickets(($event.target as HTMLInputElement).checked)"
+              />
+            </th>
             <th>{{ t('common.status') }}</th>
             <th>{{ t('workshop.tablePriority') }}</th>
             <th>{{ t('workshop.tableTitle') }}</th>
@@ -241,8 +257,16 @@
           <tr
             v-for="ticket in filteredTickets"
             :key="ticket.id"
-            @click="openTicketDetail(ticket)"
+            @click="onWorkshopTableRowClick(ticket)"
           >
+            <td v-if="selectionMode" class="workshop-select-col" @click.stop>
+              <input
+                type="checkbox"
+                :checked="selectedTicketIds.includes(ticket.id)"
+                :aria-label="ticket.title"
+                @change="toggleTicketSelected(ticket.id, ($event.target as HTMLInputElement).checked)"
+              />
+            </td>
             <td>
               <div class="table-status-cell">
                 <span class="phase-badge" :class="getTicketDisplayPhase(ticket)">
@@ -290,6 +314,18 @@
           </tr>
         </tbody>
       </table>
+      <ListSelectionBar
+        v-if="selectionMode"
+        :count="selectedTicketIds.length"
+        @print="printOpen = true"
+        @clear="selectedTicketIds = []"
+      />
+      <ListBulkPrintDialog
+        v-model="printOpen"
+        :department-id="currentDepartmentId"
+        source="workshop"
+        :ids="selectedTicketIds"
+      />
       </div>
     </div>
 
@@ -1072,6 +1108,9 @@ import {
   getStockPartsForCompletion,
 } from '@/utils/workshopPartsCompletion'
 import PageShell from '@/components/layout/PageShell.vue'
+import ListBulkPrintDialog from '@/components/print/ListBulkPrintDialog.vue'
+import ListSelectionBar from '@/components/print/ListSelectionBar.vue'
+import { useListSelection } from '@/composables/useListBulkPrint'
 import ELoadingState from '@/components/layout/ELoadingState.vue'
 import EEmptyState from '@/components/layout/EEmptyState.vue'
 import { EButton, EDialog, ESelect, ETextField, ETextarea } from '@/components/form/base'
@@ -1397,6 +1436,34 @@ const filteredTickets = computed(() => {
   }
 
   return result
+})
+
+const { selectionMode, selectedIds: selectedTicketIds, printOpen, toggleSelectionMode } = useListSelection(
+  () => filteredTickets.value.map((t) => t.id),
+)
+
+const allTicketsSelected = computed(() => {
+  const visible = filteredTickets.value
+  return visible.length > 0 && visible.every((t) => selectedTicketIds.value.includes(t.id))
+})
+
+function toggleAllTickets(checked: boolean) {
+  selectedTicketIds.value = checked ? filteredTickets.value.map((t) => t.id) : []
+}
+
+function toggleTicketSelected(id: string, checked: boolean) {
+  const next = new Set(selectedTicketIds.value)
+  if (checked) next.add(id)
+  else next.delete(id)
+  selectedTicketIds.value = [...next]
+}
+
+function onWorkshopTableRowClick(ticket: WorkshopTicket) {
+  if (!selectionMode.value) void openTicketDetail(ticket)
+}
+
+watch(viewMode, (mode) => {
+  if (mode !== 'table' && selectionMode.value) toggleSelectionMode()
 })
 
 function getColumnTickets(phase: TicketDisplayPhase): WorkshopTicket[] {

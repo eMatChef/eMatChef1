@@ -25,7 +25,8 @@ Etiketten und A4-Blätter für Material, Aktivitäten, Werkstatt und Lagerorte. 
 - `IMPLEMENTIERT` (2026-12-30) A4-Blätter Packliste (`ActivityPackListPdf`) und Auftragsblatt (`WorkshopTicketPdf`), siehe [10](./10_PDF-Erzeugung.md). Test: `PrintSheetsIntegrationTest`.
 - `IMPLEMENTIERT` QR-Etiketten für Chargen, physische Kombos (über die verknüpfte Kiste), Aktivitäten, Werkstatt-Tickets und Lagerorte. Aktivität und Werkstatt-Ticket werden einzeln aus der Detailansicht gedruckt.
 - `IMPLEMENTIERT` Der Druckkorb (`PrintTaskItem`, `PrintTaskController`) sammelt Etiketten aus allen Bereichen. Schreiben braucht `material.manage`. Nach dem Drucken fragt die App «Hat es geklappt?» und nimmt die Einträge erst bei Ja heraus.
-- `IMPLEMENTIERT` PDF-Export für Material- und Lager-QR in einem festen Raster 3 × 4 auf A4 (`MaterialQrPdfService`), unabhängig vom gewählten Drucker.
+- `IMPLEMENTIERT` (2027-01-02, #581) Sammeldruck aus den Listen Material, Aktivitäten und Werkstatt (Tabellenansicht): Mehrfachauswahl, Dialog Etikette versus A4-Blatt, Anzahl pro Etikette. Material- und Lager-QR-Exporte öffnen denselben Druckdialog wie Einzeletiketten statt eines festen 3 × 4-Rasters (`ListBulkPrintDialog`, `PrintTaskController` `list-resolve` / `label-rows`). Druckkorb: Spalte `print_quantity` (Standard 1). Test: `ListPrintIntegrationTest`.
+- `IMPLEMENTIERT` PDF-Export für Material- und Lager-QR als Legacy-Download auf Anfrage (`MaterialQrPdfService`, Backend-Route `material-qr-pdf`); die UI nutzt den Druckdialog.
 
 ### Bekannte Grenzen
 
@@ -38,7 +39,7 @@ Etiketten und A4-Blätter für Material, Aktivitäten, Werkstatt und Lagerorte. 
 
 ## Entscheide zum Umbau
 
-`ENTSCHIEDEN` (Entscheid PO, 2026-12-29). Gebaut ist, was oben unter «Ist» steht. Offen sind Sammeldruck (#581), Inhaltsliste der Kombo (#582), restlicher Layouteditor (#583) und Druckprogramm (#584).
+`ENTSCHIEDEN` (Entscheid PO, 2026-12-29). Gebaut ist, was oben unter «Ist» steht. Offen sind Inhaltsliste der Kombo (#582), restlicher Layouteditor (#583) und Druckprogramm (#584). Sammeldruck (#581) ist umgesetzt.
 
 ### Druckweg
 
@@ -85,7 +86,7 @@ Fest gestaltet, nicht im Layouteditor, ohne Preise, mit QR oben rechts, über de
 | Etiketten drucken, Druckkorb | Ja | Nur Etikette der eigenen Aktivität | Nein |
 | A4-Blätter drucken | Ja | Ja | Ja |
 
-Die Etikette der eigenen Aktivität für die verantwortliche Person gehört zu #581.
+`IMPLEMENTIERT` (#581) Die verantwortliche Person druckt Etiketten nur für die eigene Aktivität; A4-Blätter wie alle, die den Eintrag sehen (`PrintLabelPermissionService`).
 
 ## Offen
 
