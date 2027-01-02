@@ -25,7 +25,7 @@ final class Version20270102120000 extends AbstractMigration
         $this->addSql("ALTER TABLE print_layout ADD COLUMN IF NOT EXISTS text_align VARCHAR(10) NOT NULL DEFAULT 'left'");
         $this->addSql('ALTER TABLE print_layout ADD COLUMN IF NOT EXISTS label_width_mm NUMERIC(8, 2) DEFAULT NULL');
         $this->addSql('ALTER TABLE print_layout ADD COLUMN IF NOT EXISTS label_height_mm NUMERIC(8, 2) DEFAULT NULL');
-        $this->addSql('CREATE UNIQUE INDEX IF NOT EXISTS uniq_print_layout_default_for ON print_layout (department_id, default_for) WHERE default_for IS NOT NULL AND department_id IS NOT NULL');
+        $this->addSql('CREATE UNIQUE INDEX IF NOT EXISTS uniq_print_layout_default_for ON print_layout (department_id, default_for)');
     }
 
     public function down(Schema $schema): void

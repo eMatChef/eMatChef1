@@ -104,9 +104,10 @@ export async function loadLayoutPreviewChoices(
 
   const materials = await getMaterials(departmentId, { material_source: 'all' })
   const choices: LayoutPreviewChoice[] = []
-  for (const material of materials.slice(0, 20)) {
-    const batches = await getMaterialBatches(material.id).catch(() => [])
-    const batch = batches[0]
+  const shown = materials.slice(0, 20)
+  const batchLists = await Promise.all(shown.map((material) => getMaterialBatches(material.id).catch(() => [])))
+  for (const [index, material] of shown.entries()) {
+    const batch = batchLists[index]?.[0]
     choices.push({
       id: batch?.id || material.id,
       title: material.name,

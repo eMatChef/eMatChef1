@@ -60,6 +60,28 @@ final class PrintLayoutEditorIntegrationTest extends TestCase
             $first = $em->find(PrintLayout::class, $data['id']);
             self::assertInstanceOf(PrintLayout::class, $first);
             self::assertNull($first->getDefaultFor());
+
+            // Zurück auf das erste Layout: der Wechsel per Update darf den eindeutigen Index nicht verletzen.
+            $back = $call('mw', 'PATCH', '/' . $data['id'], ['default_for' => 'material']);
+            self::assertSame(200, $back->getStatusCode(), (string) $back->getContent());
+            $em->clear();
+            self::assertNull($em->find(PrintLayout::class, json_decode((string) $second->getContent(), true)['id'])?->getDefaultFor());
+        });
+    }
+
+    public function testSheetLayoutSavesWithoutCustomSize(): void
+    {
+        $this->withData(function (EntityManagerInterface $em, callable $call): void {
+            $created = $call('mw', 'POST', '', [
+                'name' => 'Bogen',
+                'media_id' => $em->getRepository(PrintMedia::class)->findOneBy(['catalogKey' => 'avery_6122'])?->getId(),
+            ]);
+            self::assertSame(201, $created->getStatusCode(), (string) $created->getContent());
+            $path = '/' . json_decode((string) $created->getContent(), true)['id'];
+
+            // Der Editor schickt die Masse immer mit, beim Bogen leer.
+            self::assertSame(200, $call('mw', 'PATCH', $path, ['text_bold' => true, 'label_width_mm' => null, 'label_height_mm' => null])->getStatusCode());
+            self::assertSame(400, $call('mw', 'PATCH', $path, ['label_width_mm' => 50, 'label_height_mm' => null])->getStatusCode());
         });
     }
 

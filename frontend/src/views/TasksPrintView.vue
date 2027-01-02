@@ -173,7 +173,9 @@ function toPrintItem(item: PrintCartItem): PrintJobItem | null {
         ? 'activity'
         : item.entity_type === 'workshop'
           ? 'workshop'
-          : 'material',
+          : ['batch', 'material'].includes(item.entity_type)
+            ? 'material'
+            : undefined,
   }
 }
 

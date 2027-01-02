@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { defaultLayoutFields, layoutKeysFromContent, qrSizeMm, toggleLayoutField } from './layoutFields'
+import { defaultLayoutFields, layoutExtraKeys, layoutKeysFromContent, qrSizeMm, toggleLayoutField } from './layoutFields'
 
 describe('layoutFields', () => {
   it('adds the new editor fields without dropping QR', () => {
@@ -16,6 +16,12 @@ describe('layoutFields', () => {
       'location',
       'logo',
     ])
+  })
+
+  it('adds only the fields the design has on top of the job selection', () => {
+    const fields = toggleLayoutField(defaultLayoutFields(), 'serial', true)
+    expect(layoutExtraKeys(fields, ['qr', 'title', 'code'])).toEqual(['serial'])
+    expect(layoutExtraKeys(defaultLayoutFields(), ['qr', 'title', 'code'])).toEqual([])
   })
 
   it('measures the QR edge in millimetres', () => {

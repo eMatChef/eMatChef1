@@ -10,6 +10,7 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Table(name: 'print_layout')]
 #[ORM\Index(name: 'idx_print_layout_org', columns: ['organisation_id'])]
 #[ORM\Index(name: 'idx_print_layout_template_sha', columns: ['template_sha256'])]
+#[ORM\UniqueConstraint(name: 'uniq_print_layout_default_for', columns: ['department_id', 'default_for'])]
 class PrintLayout
 {
     public const STATUS_PENDING = 'pending';

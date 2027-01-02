@@ -232,7 +232,7 @@ import {
 } from '@/api/printCatalog'
 import { listDepartmentPrintLayouts, type PrintLayout, type PrintLayoutField } from '@/api/printLayouts'
 import { defaultFieldsFor, executePrintJob, type PrintJobItem } from '@/print/printJob'
-import { enabledFieldKeys, layoutKeysFromContent, layoutWithEnabledFields, type PrintContentKey } from '@/print/layoutFields'
+import { layoutExtraKeys, layoutKeysFromContent, layoutWithEnabledFields, type PrintContentKey } from '@/print/layoutFields'
 import { cloneLayoutFields, scaleField } from '@/print/layoutFieldGeom'
 import {
   LABEL_STYLES,
@@ -316,8 +316,8 @@ const open = computed({
 })
 const items = computed(() => store.items)
 const availableFields = computed(() => {
-  const extra = selectedLayout.value ? enabledFieldKeys(selectedLayout.value.fields) : []
-  return [...new Set([...store.availableFields, ...extra])]
+  const extra = selectedLayout.value ? layoutExtraKeys(selectedLayout.value.fields, store.availableFields) : []
+  return [...store.availableFields, ...extra]
 })
 const hasPrinters = computed(() => presets.value.length > 0)
 const addPrinterTo = computed(() => ({
@@ -460,16 +460,12 @@ const continueHint = computed(() => {
 
 function printPurpose(): PrintLayout['default_for'] {
   const first = items.value[0]
-  if (!first) return null
-  if (first.entity === 'crate' || first.entity === 'storage' || first.entity === 'activity' || first.entity === 'workshop' || first.entity === 'material') {
-    return first.entity
-  }
+  if (!first || store.kind !== 'label') return null
+  if (first.entity) return first.entity
   const type = first.cart?.entity_type || ''
-  if (type === 'activity') return 'activity'
-  if (type === 'workshop') return 'workshop'
+  if (type === 'activity' || type === 'workshop') return type
   if (type.startsWith('storage_')) return 'storage'
-  if (type === 'batch') return first.entity === 'crate' ? 'crate' : 'material'
-  return 'material'
+  return type === 'batch' || type === 'material' ? 'material' : null
 }
 
 function paperExtra(item: PrintLayout) {
@@ -546,7 +542,7 @@ function initialStyle(layout: PrintLayout): LabelStyle {
   const printer = selectedPrinter.value
   const untouched = [layout.media.starter_fields, printer?.media_id === layout.media_id ? printer.starter_fields : []]
     .some((fields) => sameFields(fields, layout.fields))
-  if (!untouched || (stored && !sameFields(stored, layout.fields))) return 'standard'
+  if (!untouched || layout.text_bold || layout.text_align === 'center' || layout.text_align === 'right' || (stored && !sameFields(stored, layout.fields))) return 'standard'
   return loadLabelStyle(store.departmentId, suggested.value)
 }
 
@@ -574,7 +570,10 @@ function applyStartCellForLayout(layout: PrintLayout) {
 }
 
 function loadJobFields() {
+  // Der freie Text gehört zum Design, gemerkt wird hier nur die Anordnung.
+  const freeText = selectedLayout.value?.fields.find((item) => item.id === 'text')?.text
   const stored = loadJobFieldBoxes(store.departmentId, boxesId.value)
+    ?.map((item) => (item.id === 'text' ? { ...item, text: freeText } : item))
   jobFields.value = cloneLayoutFields(enabledFields(stored || []))
   Object.assign(textStyle, defaultTextStyle(style.value, cellSize.value.w, cellSize.value.h))
   const layout = selectedLayout.value
@@ -591,7 +590,14 @@ function startWithLayout() {
   const printer = selectedPrinter.value
   const picked = pickedLayout.value
   if (!printer || !picked) return
-  cutLength.value = cutLengthFor(printer, picked.media)
+  cutLength.value = picked.media.is_continuous && picked.label_height_mm
+    ? clampCutLength(picked.label_height_mm)
+    : cutLengthFor(printer, picked.media)
+  const shared = fieldKeys.value.filter((key) => store.availableFields.includes(key))
+  fieldKeys.value = [
+    ...(shared.length ? shared : defaultFieldsFor(store.availableFields)),
+    ...layoutExtraKeys(picked.fields, store.availableFields),
+  ]
   style.value = initialStyle(picked)
   applyStartCellForLayout(picked)
   loadJobFields()
@@ -635,7 +641,7 @@ function applyStoredChoices() {
   const anyPaper = defaultPrinter?.media.catalog_key === 'iso_a4'
   const purpose = printPurpose()
   const preferred = purpose
-    ? layoutsForPrinter.value.find((item) => item.default_for === purpose && (anyPaper || item.media_id === defaultPrinter?.media_id))
+    ? layoutsForPrinter.value.find((item) => item.department_id === dept && item.default_for === purpose && (anyPaper || item.media_id === defaultPrinter?.media_id))
     : null
   const match = preferred || layoutsForPrinter.value.find(
     (item) => item.id === storedLayout && (anyPaper || item.media_id === defaultPrinter?.media_id),
@@ -645,9 +651,8 @@ function applyStoredChoices() {
   const storedFields = storedFieldsRaw
     .split(',')
     .map((item) => item.trim())
-    .filter((item): item is PrintContentKey => availableFields.value.includes(item as PrintContentKey))
-  const layoutFields = match ? enabledFieldKeys(match.fields) : []
-  fieldKeys.value = storedFields.length ? storedFields : defaultFieldsFor([...new Set([...availableFields.value, ...layoutFields])])
+    .filter((item): item is PrintContentKey => store.availableFields.includes(item as PrintContentKey))
+  fieldKeys.value = storedFields.length ? storedFields : defaultFieldsFor(store.availableFields)
   face.value = loadPrintFace(dept, store.kind)
   resetTexts()
   textIndex.value = 0

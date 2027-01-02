@@ -72,6 +72,11 @@ export function enabledFieldKeys(fields: PrintLayoutField[]): LayoutFieldKey[] {
   return LAYOUT_FIELD_PRESETS.filter((item) => fieldEnabled(fields, item.id)).map((item) => item.id)
 }
 
+/** Felder, die nur dieses Design hat; sie kommen zur Auswahl des Auftrags dazu. */
+export function layoutExtraKeys(fields: PrintLayoutField[], available: PrintContentKey[]): LayoutFieldKey[] {
+  return enabledFieldKeys(fields).filter((id) => !available.includes(id))
+}
+
 export function layoutKeysFromContent(enabled: PrintContentKey[]): LayoutFieldKey[] {
   const keys: LayoutFieldKey[] = []
   if (enabled.includes('qr')) keys.push('qr')

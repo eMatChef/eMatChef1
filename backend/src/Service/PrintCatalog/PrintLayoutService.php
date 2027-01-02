@@ -93,8 +93,9 @@ final class PrintLayoutService
         $layout->setGlobalRequested($this->wantsGlobal($data));
         $layout->setCreatedByUserId($user->getId());
         $this->entityManager->persist($layout);
-        $this->claimDefault($layout);
-        $this->entityManager->flush();
+        $this->entityManager->wrapInTransaction(function () use ($layout): void {
+            $this->releaseDefault($layout);
+        });
 
         return $layout;
     }
@@ -147,9 +148,10 @@ final class PrintLayoutService
             $layout->setIncludeTemplateOnPrint((bool) $data['include_template_on_print']);
         }
         $this->applyEditorOptions($layout, $data);
-        $this->claimDefault($layout);
         $layout->touch();
-        $this->entityManager->flush();
+        $this->entityManager->wrapInTransaction(function () use ($layout): void {
+            $this->releaseDefault($layout);
+        });
 
         return $layout;
     }
@@ -484,7 +486,8 @@ final class PrintLayoutService
         }
         if (array_key_exists('label_width_mm', $data) || array_key_exists('label_height_mm', $data)) {
             $media = $layout->getMedia();
-            if ($media->getCols() * $media->getRows() !== 1) {
+            $custom = ($data['label_width_mm'] ?? null) !== null || ($data['label_height_mm'] ?? null) !== null;
+            if ($custom && $media->getCols() * $media->getRows() !== 1) {
                 throw new \InvalidArgumentException('Eigene Masse gelten nur für eine einzelne Etikette');
             }
             if (array_key_exists('label_width_mm', $data)) {
@@ -496,29 +499,17 @@ final class PrintLayoutService
         }
     }
 
-    private function claimDefault(PrintLayout $layout): void
+    /** Löst den bisherigen Standard sofort per Update: Doctrine schreibt Inserts zuerst, sonst griffe der eindeutige Index. */
+    private function releaseDefault(PrintLayout $layout): void
     {
         $purpose = $layout->getDefaultFor();
         $departmentId = $layout->getDepartmentId();
         if ($purpose === null || $departmentId === null) {
             return;
         }
-        $others = $this->entityManager->getRepository(PrintLayout::class)->findBy([
-            'departmentId' => $departmentId,
-            'defaultFor' => $purpose,
-        ]);
-        $cleared = false;
-        foreach ($others as $other) {
-            if ($other instanceof PrintLayout && $other !== $layout) {
-                $other->setDefaultFor(null);
-                $other->touch();
-                $cleared = true;
-            }
-        }
-        // Zuerst den bisherigen Standard lösen, sonst greift der eindeutige Index.
-        if ($cleared) {
-            $this->entityManager->flush();
-        }
+        $this->entityManager->createQuery(
+            'UPDATE ' . PrintLayout::class . ' l SET l.defaultFor = NULL WHERE l.departmentId = :department AND l.defaultFor = :purpose AND l.id != :id',
+        )->execute(['department' => $departmentId, 'purpose' => $purpose, 'id' => $layout->getId()]);
     }
 
     private function optionalMm(mixed $value): ?string

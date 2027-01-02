@@ -423,10 +423,13 @@ import { MIN_QR_MM } from '@/print/labelStyles'
 import { mediaCompatibleWithAnyModel, uniqueModelsFromPresets } from '@/print/mediaCompatibility'
 import { applyLayoutSize } from '@/print/printerPreset'
 import { defaultPrintFace } from '@/print/printFace'
+import { specFromMedia } from '@/print/sheetGeometry'
 import { buildLayoutPdf, downloadPdfBytes, renderLayoutCellToCanvas, renderPdfPageToCanvas } from '@/print/renderPrintLayout'
 
 const props = defineProps<{ departmentId: string; embedded?: boolean }>()
 const emit = defineEmits<{ 'add-printer': [] }>()
+/** Für Kisten, Lagerorte und Einträge ohne geladenen Code: die Vorschau zeigt trotzdem, wo der QR steht. */
+const EXAMPLE_CODE = { public_url: 'https://qr.ematchef.test/7K2Q9X4DE8M3P6R1TD', public_code: '7K2Q9X4DE8M3P6R1TD' }
 
 const { t } = useI18n()
 const toast = useToast()
@@ -693,6 +696,17 @@ function syncSizeInputs() {
   editHeight.value = layout.label_height_mm || layout.sheet.label_height_mm
 }
 
+/** Nur abweichende Masse speichern; sonst gilt das Papier und bei Endlosband die Schnittlänge des Druckers. */
+function customSize() {
+  const layout = selected.value
+  if (!layout || !canCustomSize.value) return { label_width_mm: null, label_height_mm: null }
+  const paper = specFromMedia(layout.media)
+  return {
+    label_width_mm: editWidth.value === paper.label_width_mm ? null : editWidth.value,
+    label_height_mm: editHeight.value === paper.label_height_mm ? null : editHeight.value,
+  }
+}
+
 function applyEditedSize() {
   const layout = selected.value
   if (!layout || !canCustomSize.value) return
@@ -797,8 +811,7 @@ async function saveFields(silent?: boolean) {
       default_for: selected.value.default_for,
       text_bold: selected.value.text_bold,
       text_align: selected.value.text_align,
-      label_width_mm: canCustomSize.value ? editWidth.value : null,
-      label_height_mm: canCustomSize.value ? editHeight.value : null,
+      ...customSize(),
     }))
     syncSizeInputs()
     if (silent !== true) toast.success(t('printLayout.saveSuccess'))
@@ -948,10 +961,10 @@ async function printSample() {
       layout: selected.value,
       startIndex: startIndex.value,
       templateBytes: await templateBytes(),
-      items: previewSample.value
+      items: previewSample.value?.public_url
         ? [previewSample.value]
         : [
-          { label: 'Beispiel Material', public_url: 'https://qr.ematchef.test/7K2Q9X4DE8M3P6R1TD', public_code: '7K2Q9X4DE8M3P6R1TD' },
+          { label: 'Beispiel Material', ...EXAMPLE_CODE },
           { label: 'Zweites Etikett', public_url: 'https://qr.ematchef.test/8M3P6R1TD7K2Q9X4DE', public_code: '8M3P6R1TD7K2Q9X4DE' },
         ],
       face: editorFace.value,
@@ -996,7 +1009,8 @@ async function renderPreview() {
     return
   }
   try {
-    const canvas = await renderLayoutCellToCanvas(layout, sample, startIndex.value, 120, editorFace.value)
+    const shown = sample.public_url ? sample : { ...sample, ...EXAMPLE_CODE }
+    const canvas = await renderLayoutCellToCanvas(layout, shown, startIndex.value, 120, editorFace.value)
     previewUrl.value = canvas.toDataURL('image/png')
   } catch {
     previewUrl.value = ''
