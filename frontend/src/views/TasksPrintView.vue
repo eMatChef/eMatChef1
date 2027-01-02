@@ -94,6 +94,7 @@
             <th>{{ t('tasksPrint.table.type') }}</th>
             <th>{{ t('tasksPrint.table.label') }}</th>
             <th>{{ t('tasksPrint.table.code') }}</th>
+            <th>{{ t('tasksPrint.table.quantity') }}</th>
             <th>{{ t('tasksPrint.table.created') }}</th>
             <th>{{ t('tasksPrint.table.action') }}</th>
           </tr>
@@ -103,6 +104,17 @@
             <td>{{ entityTypeLabel(item.entity_type) }}</td>
             <td>{{ item.label }}</td>
             <td><code>{{ item.public_code || t('tasksPrint.codeFallback') }}</code></td>
+            <td class="tasks-qty-cell">
+              <input
+                type="number"
+                class="tasks-qty-input"
+                :value="item.print_quantity ?? 1"
+                min="1"
+                max="999"
+                :aria-label="t('tasksPrint.table.quantity')"
+                @change="onQuantityChange(item, $event)"
+              />
+            </td>
             <td>{{ formatDate(item.created_at) }}</td>
             <td class="tasks-actions-cell">
               <button type="button" class="btn-outline btn-sm" @click="printOne(item)">{{ t('common.print') }}</button>
@@ -137,7 +149,15 @@ import { useToast } from '@/composables/useToast'
 import { usePrintJob } from '@/composables/usePrintJob'
 import { useConfirm } from '@/composables/useConfirm'
 import { usePrintCart } from '@/composables/usePrintCart'
-import { clearPrintCart, deletePrintCartItem, getPrintCartItems, markPrintCartItemPrinted, type PrintCartItem } from '@/api/tasks'
+import {
+  clearPrintCart,
+  deletePrintCartItem,
+  getPrintCartItems,
+  markPrintCartItemPrinted,
+  updatePrintCartItemQuantity,
+  type PrintCartItem,
+} from '@/api/tasks'
+import { expandPrintJobItems } from '@/print/expandPrintJobItems'
 import StorageLocationQrPdfDialog from '@/components/storage/StorageLocationQrPdfDialog.vue'
 import MaterialCategoryQrPdfDialog from '@/components/material/MaterialCategoryQrPdfDialog.vue'
 import { getDepartmentPrintCatalog, getDepartmentPrintPresets } from '@/api/printCatalog'
@@ -211,24 +231,53 @@ function formatDate(value: string): string {
   return new Date(value).toLocaleString('de-CH')
 }
 
+function printQuantity(item: PrintCartItem): number {
+  return Math.max(1, Math.min(999, item.print_quantity ?? 1))
+}
+
 function printOne(item: PrintCartItem) {
   const row = toPrintItem(item)
   if (!row || !departmentId.value) {
     toast.info(t('tasksPrint.noPublicUrl'))
     return
   }
-  openPrint({ departmentId: departmentId.value, items: [row], kind: 'label', onPrinted: () => askPrinted([item]) })
+  const expanded = expandPrintJobItems([row], [printQuantity(item)])
+  openPrint({ departmentId: departmentId.value, items: expanded, kind: 'label', onPrinted: () => askPrinted([item]) })
 }
 
 function printAll() {
   if (!departmentId.value) return
-  const rows = items.value.map(toPrintItem).filter((row): row is PrintJobItem => !!row)
-  if (!rows.length) {
+  const printable = items.value
+    .map((item) => ({ item, row: toPrintItem(item) }))
+    .filter((entry): entry is { item: PrintCartItem; row: PrintJobItem } => !!entry.row)
+  if (!printable.length) {
     toast.info(t('tasksPrint.noPublicUrl'))
     return
   }
-  const printed = items.value.filter((item) => toPrintItem(item))
-  openPrint({ departmentId: departmentId.value, items: rows, kind: 'label', onPrinted: () => askPrinted(printed) })
+  const rows = printable.map((entry) => entry.row)
+  const quantities = printable.map((entry) => printQuantity(entry.item))
+  const printed = printable.map((entry) => entry.item)
+  openPrint({
+    departmentId: departmentId.value,
+    items: expandPrintJobItems(rows, quantities),
+    kind: 'label',
+    onPrinted: () => askPrinted(printed),
+  })
+}
+
+async function onQuantityChange(item: PrintCartItem, event: Event) {
+  const input = event.target as HTMLInputElement
+  const qty = Math.max(1, Math.min(999, Number(input.value) || 1))
+  input.value = String(qty)
+  try {
+    const updated = await updatePrintCartItemQuantity(item.id, qty)
+    const idx = items.value.findIndex((row) => row.id === item.id)
+    if (idx >= 0) items.value[idx] = updated
+  } catch (err: unknown) {
+    const ax = err as { response?: { data?: { error?: string } } }
+    toast.error(ax.response?.data?.error || t('tasksPrint.errors.loadCart'))
+    input.value = String(printQuantity(item))
+  }
 }
 
 async function askPrinted(printed: PrintCartItem[]) {
@@ -322,6 +371,18 @@ onMounted(load)
   border-color: #10b981;
   background: #ecfdf3;
   font-weight: 600;
+}
+
+.tasks-qty-cell {
+  width: 88px;
+}
+
+.tasks-qty-input {
+  width: 72px;
+  padding: 4px 8px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  font-size: 14px;
 }
 
 .tasks-actions-cell {

@@ -157,7 +157,7 @@
         :loading="isExporting"
         @click="exportPdf"
       >
-        {{ isExporting ? t('settings.storage.qrPdfExporting') : t('settings.storage.qrPdfDownload') }}
+        {{ isExporting ? t('settings.storage.qrPdfExporting') : t('common.print') }}
       </EButton>
     </template>
   </EDialog>
@@ -168,12 +168,10 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { EButton, EDialog } from '@/components/form/base'
 import MaterialQrPdfMaterialBlock from '@/components/material/MaterialQrPdfMaterialBlock.vue'
-import {
-  downloadMaterialQrPdf,
-  getMaterialQrTree,
-  type MaterialQrTreeMaterial,
-} from '@/api/tasks'
+import { fetchPrintCartLabelRows, getMaterialQrTree, type MaterialQrTreeMaterial } from '@/api/tasks'
 import { useToast } from '@/composables/useToast'
+import { usePrintJob } from '@/composables/usePrintJob'
+import type { PrintJobItem } from '@/print/printJob'
 
 interface CategoryGroup {
   id: string
@@ -197,6 +195,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const toast = useToast()
+const { openPrint } = usePrintJob()
 const isLoading = ref(false)
 const isExporting = ref(false)
 const selectedBatchIds = ref<Set<string>>(new Set())
@@ -408,14 +407,19 @@ async function exportPdf() {
   isExporting.value = true
   try {
     const batchIds = Array.from(selectedBatchIds.value).map((key) => key.replace(/^batch\|/, ''))
-    const blob = await downloadMaterialQrPdf(props.departmentId, batchIds)
-    const url = URL.createObjectURL(blob)
-    const anchor = document.createElement('a')
-    anchor.href = url
-    anchor.download = `material-qr-codes-${props.departmentId}.pdf`
-    anchor.click()
-    URL.revokeObjectURL(url)
-    toast.success(t('tasksPrint.exportMaterialQrPdfSuccess'))
+    const rows = await fetchPrintCartLabelRows(props.departmentId, batchIds)
+    const items: PrintJobItem[] = rows
+      .filter((row) => String(row.public_url || '').trim() !== '')
+      .map((row) => ({
+        label: row.label,
+        public_code: row.public_code,
+        public_url: row.public_url,
+      }))
+    if (!items.length) {
+      toast.info(t('tasksPrint.noPublicUrl'))
+      return
+    }
+    openPrint({ departmentId: props.departmentId, items, kind: 'label' })
     close()
   } catch (err: any) {
     toast.error(err?.message || err?.response?.data?.error || t('tasksPrint.errors.exportMaterialQrPdf'))

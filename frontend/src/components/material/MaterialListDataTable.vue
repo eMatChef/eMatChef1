@@ -5,6 +5,8 @@
     :items="items"
     :items-per-page="-1"
     item-value="id"
+    v-model="tableSelection"
+    :show-select="selectionMode"
     :expanded="expandedIds"
     :show-expand="showComboExpandColumn || showFoodExpandColumn"
     hover
@@ -302,12 +304,16 @@ const props = withDefaults(
     foodBatchesById?: Record<string, MaterialBatch[]>
     foodBatchesLoading?: ReadonlySet<string>
     assignmentLabels: Record<string, string>
+    selectionMode?: boolean
+    selectedIds?: string[]
   }>(),
   {
     showFoodColumns: false,
     showFoodExpandColumn: false,
     foodBatchesById: () => ({}),
     foodBatchesLoading: () => new Set(),
+    selectionMode: false,
+    selectedIds: () => [],
   },
 )
 
@@ -315,7 +321,13 @@ const emit = defineEmits<{
   open: [material: Material]
   'open-component': [materialId: string]
   'update:expandedIds': [ids: string[]]
+  'update:selectedIds': [ids: string[]]
 }>()
+
+const tableSelection = computed({
+  get: () => [...props.selectedIds],
+  set: (ids: string[]) => emit('update:selectedIds', ids),
+})
 
 const { t } = useI18n()
 

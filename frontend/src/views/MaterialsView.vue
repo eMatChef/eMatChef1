@@ -17,6 +17,14 @@
       <template #title>{{ t('materialsView.title') }}</template>
       <template v-if="!isUserMaterialsBrowseOnly" #subtitle>{{ t('materialsView.description') }}</template>
       <template v-if="canManageMaterials" #actions>
+        <EButton
+          v-if="activeTab !== 'storage'"
+          variant="secondary"
+          class="materials-list-select-btn"
+          @click="toggleSelectionMode"
+        >
+          {{ selectionMode ? t('listPrint.doneSelect') : t('listPrint.selectMode') }}
+        </EButton>
         <LabelCartButton :department-id="currentDepartmentId" />
         <EButton variant="primary" data-onboarding="material-new" @click="openCreateWizard">
           <v-icon icon="mdi-plus" start size="20" />
@@ -240,9 +248,12 @@
                     :food-batches-by-id="foodBatchesById"
                     :food-batches-loading="foodBatchesLoading"
                     :assignment-labels="assignmentLabels"
+                    :selection-mode="selectionMode"
+                    :selected-ids="selectedIds"
                     @open="openMaterialDetail"
                     @open-component="openMaterialDetailById"
                     @update:expanded-ids="onExpandedComboIdsUpdate"
+                    @update:selected-ids="selectedIds = $event"
                   />
                 </template>
                 <template #mobile>
@@ -267,6 +278,18 @@
               </EResponsiveDataList>
 
               <p class="table-hint">{{ t('materialsView.tableHint') }}</p>
+              <ListSelectionBar
+                v-if="selectionMode"
+                :count="selectedIds.length"
+                @print="printOpen = true"
+                @clear="selectedIds = []"
+              />
+              <ListBulkPrintDialog
+                v-model="printOpen"
+                :department-id="currentDepartmentId"
+                source="material"
+                :ids="selectedIds"
+              />
             </div>
           </div>
         </template>
@@ -412,6 +435,9 @@ import { useToast } from '@/composables/useToast'
 import { useMaterialChecks } from '@/composables/useMaterialChecks'
 import { useListSearchQueryRoute } from '@/composables/useListSearchQueryRoute'
 import { useDepartmentLiveRefresh } from '@/composables/useDepartmentLiveRefresh'
+import { useListSelection } from '@/composables/useListBulkPrint'
+import ListBulkPrintDialog from '@/components/print/ListBulkPrintDialog.vue'
+import ListSelectionBar from '@/components/print/ListSelectionBar.vue'
 import { useAuthStore } from '@/stores/auth'
 import { isDepartmentBasicMemberRole } from '@/composables/useDepartmentMemberRole'
 import { isComboMaterial as isComboMaterialType } from '@/utils/comboDisplay'
@@ -794,6 +820,14 @@ const filteredMaterials = computed(() => {
   }
   
   return result
+})
+
+const { selectionMode, selectedIds, printOpen, toggleSelectionMode } = useListSelection(
+  () => filteredMaterials.value.map((m) => m.id),
+)
+
+watch(activeTab, (tab) => {
+  if (tab === 'storage' && selectionMode.value) toggleSelectionMode()
 })
 
 const hasActiveFilters = computed(() => {

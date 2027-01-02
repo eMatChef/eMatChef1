@@ -56,6 +56,9 @@ class PrintTaskItem
     #[ORM\Column(name: 'printed_at', type: 'datetime', nullable: true)]
     private ?\DateTime $printedAt = null;
 
+    #[ORM\Column(name: 'print_quantity', type: 'integer', options: ['default' => 1])]
+    private int $printQuantity = 1;
+
     public function __construct()
     {
         $this->createdAt = new \DateTime();
@@ -92,5 +95,13 @@ class PrintTaskItem
 
     public function getPrintedAt(): ?\DateTime { return $this->printedAt; }
     public function setPrintedAt(?\DateTime $printedAt): self { $this->printedAt = $printedAt; return $this; }
+
+    public function getPrintQuantity(): int { return $this->printQuantity; }
+    public function setPrintQuantity(int $printQuantity): self
+    {
+        $this->printQuantity = max(1, $printQuantity);
+
+        return $this;
+    }
 }
 

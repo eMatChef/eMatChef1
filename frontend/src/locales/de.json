@@ -2020,6 +2020,23 @@
     "actionAccountingContinue": "Buchung fortsetzen",
     "actionAccountingView": "Buchung anzeigen"
   },
+  "listPrint": {
+    "selectMode": "Auswählen",
+    "doneSelect": "Fertig",
+    "selectedCount": "{count} ausgewählt",
+    "clearSelection": "Auswahl aufheben",
+    "dialogTitle": "Auswahl drucken",
+    "dialogIntro": "{n} Eintrag wird gedruckt. | {n} Einträge werden gedruckt.",
+    "modeLabel": "Etikette",
+    "modeSheet": "A4-Blatt",
+    "quantity": "Anzahl",
+    "errors": {
+      "resolve": "Die Auswahl konnte nicht für den Druck aufgelöst werden.",
+      "noLabel": "Keine Etikette darfst du für die Auswahl drucken.",
+      "noSheet": "Kein A4-Blatt steht für die Auswahl zur Verfügung.",
+      "sheet": "Die Blätter konnten nicht erstellt werden."
+    }
+  },
   "tasksPrint": {
     "confirmPrintedTitle": "Hat es geklappt?",
     "confirmPrintedMessage": "Der Eintrag wird dann als gedruckt markiert und verlässt den Druckkorb. | Der Eintrag wird dann als gedruckt markiert und verlässt den Druckkorb. | {n} Einträge werden dann als gedruckt markiert und verlassen den Druckkorb.",
@@ -2038,7 +2055,7 @@
     "printLayoutError": "Druck mit Layout fehlgeschlagen",
     "exportMaterialQrPdf": "PDF: Material-QRs…",
     "exportMaterialQrPdfTitle": "Material-QR PDF",
-    "materialQrPdfIntro": "Wähle Material-Chargen für ein PDF (A4, 12 pro Seite). Codes werden bei Bedarf automatisch erzeugt.",
+    "materialQrPdfIntro": "Wähle Material-Chargen für den Druck über deinen Etikettendrucker oder Etikettenbogen (Layout wie im Druckdialog).",
     "materialQrPdfUncategorized": "Ohne Kategorie",
     "materialQrPdfTypeCategory": "Kategorie",
     "materialQrPdfTypeSubcategory": "Unterkategorie",
@@ -2062,6 +2079,7 @@
       "type": "Typ",
       "label": "Bezeichnung",
       "code": "Code",
+      "quantity": "Anzahl",
       "created": "Erstellt",
       "action": "Aktion"
     },

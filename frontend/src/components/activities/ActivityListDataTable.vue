@@ -5,6 +5,8 @@
     :items="items"
     :items-per-page="-1"
     item-value="id"
+    v-model="tableSelection"
+    :show-select="selectionMode"
     hover
     hide-default-footer
     :sort-by="sortBy"
@@ -112,11 +114,15 @@ const props = withDefaults(
     markFirstSubmittedForTour?: boolean
     /** Erste packbare Zeile (Lager bevorzugt) für Pack-Tour markieren. */
     markFirstPackingForTour?: boolean
+    selectionMode?: boolean
+    selectedIds?: string[]
   }>(),
   {
     openOnRowClick: false,
     markFirstSubmittedForTour: false,
     markFirstPackingForTour: false,
+    selectionMode: false,
+    selectedIds: () => [],
   },
 )
 
@@ -124,7 +130,13 @@ const emit = defineEmits<{
   open: [item: ActivityListItem]
   select: [id: string]
   sort: [payload: { field: string; order: 'asc' | 'desc' }]
+  'update:selectedIds': [ids: string[]]
 }>()
+
+const tableSelection = computed({
+  get: () => [...props.selectedIds],
+  set: (ids: string[]) => emit('update:selectedIds', ids),
+})
 
 const { t } = useI18n()
 
@@ -176,12 +188,15 @@ function rowProps({ item }: { item: ActivityListItem }) {
   if (item.status === 'draft') classes.push('activity-list-dt__row--draft')
   if (item.id === props.selectedId) classes.push('activity-list-dt__row--selected')
   const isTourRow = !!tourHighlightId.value && item.id === tourHighlightId.value
-  const openOnClick = props.openOnRowClick || isTourRow
+  const openOnClick = !props.selectionMode && (props.openOnRowClick || isTourRow)
   const attrs: Record<string, unknown> = {
     class: classes.join(' '),
-    onDblclick: () => emit('open', item),
+    onDblclick: () => {
+      if (!props.selectionMode) emit('open', item)
+    },
     // Native click: Tour dismissOnNext / Einfachklick (Vuetify @click:row reicht nicht für el.click())
     onClick: () => {
+      if (props.selectionMode) return
       emit('select', item.id)
       if (openOnClick) emit('open', item)
     },
@@ -193,6 +208,7 @@ function rowProps({ item }: { item: ActivityListItem }) {
 }
 
 function onRowClick(_event: Event, { item }: { item: ActivityListItem }) {
+  if (props.selectionMode) return
   emit('select', item.id)
   if (
     props.openOnRowClick ||

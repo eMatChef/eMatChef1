@@ -13,6 +13,7 @@ export interface PrintCartItem {
   status: string
   created_at: string
   printed_at?: string | null
+  print_quantity?: number
 }
 
 export interface AddPrintCartItemRequest {
@@ -22,6 +23,26 @@ export interface AddPrintCartItemRequest {
   label: string
   public_code?: string | null
   public_url: string
+  print_quantity?: number
+}
+
+export async function fetchPrintCartLabelRows(
+  departmentId: string,
+  batchIds: string[],
+): Promise<Array<{ entity_type: string; entity_id: string; label: string; public_code?: string | null; public_url: string }>> {
+  const { data } = await apiClient.post<{ items: Array<{ entity_type: string; entity_id: string; label: string; public_code?: string | null; public_url: string }> }>(
+    '/api/tasks/print-cart/label-rows',
+    { department_id: departmentId, batch_ids: batchIds },
+  )
+  return data.items ?? []
+}
+
+export async function updatePrintCartItemQuantity(id: string, printQuantity: number): Promise<PrintCartItem> {
+  const { data } = await apiClient.patch<{ item: PrintCartItem }>(
+    `/api/tasks/print-cart/items/${id}/quantity`,
+    { print_quantity: printQuantity },
+  )
+  return data.item
 }
 
 export async function getPrintCartItems(departmentId: string): Promise<PrintCartItem[]> {

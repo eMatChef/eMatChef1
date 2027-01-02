@@ -115,7 +115,7 @@
         :loading="isExporting"
         @click="exportPdf"
       >
-        {{ isExporting ? t('settings.storage.qrPdfExporting') : t('settings.storage.qrPdfDownload') }}
+        {{ isExporting ? t('settings.storage.qrPdfExporting') : t('common.print') }}
       </EButton>
     </template>
   </EDialog>
@@ -127,8 +127,16 @@ import { useI18n } from 'vue-i18n'
 import { EButton, EDialog, ESelect } from '@/components/form/base'
 import { getAddresses, type Address } from '@/api/addresses'
 import { getStorageOverview } from '@/api/storageLocations'
-import { downloadStorageQrPdf, type StorageQrSelectionItem, type StorageQrPdfRack } from '@/api/storageQr'
+import {
+  ensureStorageAddressQr,
+  ensureStorageRackQr,
+  ensureStorageSlotQr,
+  type StorageQrSelectionItem,
+  type StorageQrPdfRack,
+} from '@/api/storageQr'
 import { useToast } from '@/composables/useToast'
+import { usePrintJob } from '@/composables/usePrintJob'
+import type { PrintJobItem } from '@/print/printJob'
 
 const props = withDefaults(defineProps<{
   modelValue: boolean
@@ -151,6 +159,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const toast = useToast()
+const { openPrint } = usePrintJob()
 const isExporting = ref(false)
 const isLoadingStructure = ref(false)
 const selectedKeys = ref<Set<string>>(new Set())
@@ -355,20 +364,31 @@ function buildSelections(): StorageQrSelectionItem[] {
 }
 
 async function exportPdf() {
-  const addressId = effectiveAddressId.value
-  const locationName = effectiveLocationName.value
-  if (!props.departmentId || !addressId || selectedCount.value === 0 || isExporting.value) return
+  if (!props.departmentId || selectedCount.value === 0 || isExporting.value) return
   isExporting.value = true
   try {
-    const blob = await downloadStorageQrPdf(props.departmentId, addressId, buildSelections())
-    const safeName = locationName.replace(/[/\\?%*:|"<>]/g, '-').replace(/\s+/g, '-').slice(0, 80)
-    const url = URL.createObjectURL(blob)
-    const anchor = document.createElement('a')
-    anchor.href = url
-    anchor.download = `lager-qr-${safeName || 'standort'}.pdf`
-    anchor.click()
-    URL.revokeObjectURL(url)
-    toast.success(t('settings.storage.qrPdfSuccess'))
+    const items: PrintJobItem[] = []
+    for (const sel of buildSelections()) {
+      let payload
+      if (sel.entity_type === 'storage_address') {
+        payload = await ensureStorageAddressQr(sel.entity_id)
+      } else if (sel.entity_type === 'storage_rack') {
+        payload = await ensureStorageRackQr(sel.entity_id)
+      } else {
+        payload = await ensureStorageSlotQr(sel.entity_id)
+      }
+      items.push({
+        label: payload.label,
+        public_code: payload.public_code,
+        public_url: payload.public_url,
+        entity: 'storage',
+      })
+    }
+    if (!items.length) {
+      toast.info(t('tasksPrint.noPublicUrl'))
+      return
+    }
+    openPrint({ departmentId: props.departmentId, items, kind: 'label' })
     close()
   } catch (err: any) {
     toast.error(err?.message || err?.response?.data?.error || t('settings.storage.qrPdfError'))
